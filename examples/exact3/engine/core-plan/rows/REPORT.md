@@ -11,50 +11,71 @@ of each affected source file.
 | 2 | 3 | 296 | 4 | 2,401 |
 | All other rungs | 0 | 0 | 0 | 0 |
 
-The 2,697 lines include one promotion since the pre-change check.
-**rows/runs.rs** accounts for 201 lines. CpRowsPatch now owns survivor
-spans, insertion descriptors, UTF-8 bytes and all position lookups.
-K compares recurring keys with the core-eval provider, selects identities,
-plans edits and accounts for visits. Rust holds a session handle and
-converts the existing kept and candidate loans to the requested types.
-The previously complete index and readers rows cover 95 lines.
+No additional rows were raised in the kept batch pass. Index, readers
+and runs remain complete at rung 2. All five paths in the published
+seam were reviewed in descending line count. The four remaining partial
+paths and their missing operations are listed below.
+
+## Shared kept batch
+
+- rows.rs now publishes each rendered occurrence in CpKeptBatch.
+  K retains the key and item, checks generations and serves the row.
+  The bridge creates a K plan store per occurrence, supplies a fresh
+  generation and pins the original allocation for heap identity.
+- rows/remade.rs uses CpKeptFrame links and value loans for enclosing
+  paths in both remake paths. A temporary view lasts for the callback.
+- rows/install.rs retains the parent for a nested change and the
+  previous batch across replacement. The final holder releases it.
+- rows/runs.rs now uses CpKept for recurring key, item, own and
+  charge reads. K already owned the patch and selection algorithms.
+- append.rs takes a dynamic membership view. The rows implementation
+  already queries K for prefix length and collisions. The provider
+  also accepts Standing and Fresh. No rendered CpKept exists for
+  candidate suffix entries. Added differential checks for both queries.
 
 ## Checks
 
-The full pre-change run on Update 7 reproduced the census failure
-in both builds. The updated check covers 47 weighted selections,
-94 map operations and 159 trace records. It compares 4,096 generated
-site batches and 4,096 run and installation transitions with original
-Rust. A further million iterations exercise instruction scanning, page
-projections, address encoding, owner parsing and binary64 identity
-and key comparison. Raw-bit inputs include both zero signs, subnormals,
-both infinities and two NaN payloads, including in nested keys.
+The harness replayed 47 weighted selections, 94 map operations and
+159 trace records. It compared 4,096 generated site batches and
+4,096 run and installation transitions with original Rust. One million
+generator iterations included 1,125,000 kept-value comparisons and
+4,608 frame and replacement cases. Raw-bit inputs cover both zeros,
+subnormals, infinities and two NaN payloads, including in nested keys.
 
-- All 49 portable tests passed on optimized native, forced checks with
-  sanitizers, Pilot and wasm32. Lean approved 1,296 of 2,106 suite
-  sites and 533 of 1,122 library sites. The remaining 810 and 589
-  sites retain runtime checks.
-- Two tie changes and 19 named faults must fail at runtime. The
-  adapter audits cover 62 generated calls, 15 direct map operations
-  and 11 direct run methods.
-- The selective kmutate sweep refused 298 of 301 changes. The other
-  three are equivalent changes to a dead return and two preconditions
-  already guaranteed by callers. See mutation-survivors.tsv and the
-  pin and source digests in oracle/sweep.tsv.
-- Seven alternating benchmark pairs agreed on checksums for 188,000
-  selections per arm. Median times were 40.34 ms Rust and 47.60 ms K.
-  Median peak RSS was 11,520 KiB Rust and 10,752 KiB K. These are
-  run selection measurements on a shared host.
-- The parent ledger accepted the seven claims. All 52 combined build
-  and link steps passed across 12 groups. Lean approved 9,808 of
-  17,083 joined sites. The repository checks passed 22 budget tests,
-  issue validation and reference checks.
+- 49 local and two shared kept tests passed on optimized native,
+  forced checks with sanitizers, Pilot and wasm32. Lean approved
+  1,296 of 2,106 suite sites and 533 of 1,122 library sites. The
+  remaining 810 and 589 sites retain runtime checks. The shared kept
+  Wasm build had 518 approved sites and 195 residual checks.
+- Both tie changes and 20 named faults failed at runtime. Checks
+  refused all 72 generated binding skips, 15 direct map skips and
+  11 direct run method skips.
+- Only cohort.lsrk changed in K. All 12 sampled changes were caught.
+  The pinned sweep now accounts for 310 refusals in 313 samples.
+  The three equivalent survivors are documented in mutation-survivors.tsv.
+- The previous seven alternating benchmark pairs agreed on checksums
+  for 188,000 selections per arm. Median times were 40.34 ms Rust
+  and 47.60 ms K. Median peak RSS was 11,520 KiB Rust and 10,752 KiB K.
+  This measures run selection only. It excludes batch conversion costs.
+
+## Repository and parent checks
+
+The repository gate passed 22 budget tests, issue validation and
+reference checks. The seven rows entries match the assignment, Rust
+line counts, kinds and local files. At aa4e82d684 the parent ledger
+failed resolving clocks/session/live_store.lsrk. The 20-group build
+passed 100 of 110 steps. Mixed indentation in admission/direct.lsrk
+blocked the joined library and owners. The diagnostic 19-group run
+without admission passed 112 steps, including the supplemental
+whole-archive link of CpRowsBatch with all other owners. Lean proved
+10,204 of 17,721 joined sites. Both runs are in the combined evidence.
 
 ## Integration
 
 The final stock and adapted runs matched on all 637 named outcomes.
-The two census files are byte-identical. Each build passed 457 core-plan tests. The dependent
-exact-engine-origin passed 177 tests including its doc test and
+The two census files are byte-identical. Each build passed 457
+core-plan tests. The dependent exact-engine-origin passed 177 tests
+including its doc test and
 ignored two. Stock and adapted Cargo each returned 101. The default
 check exits 1 and preserves the failure. The pinned
 app_and_declared_fixture_plans assertion in tests/census.rs reports
@@ -69,14 +90,14 @@ The original reference, ledger and assertions are unchanged.
 
 | Partial file | Lines | Moved into K | Required provider operation |
 |---|---:|---|---|
-| rows.rs | 1,473 | Reads, slot generations, charges, dirty sets and visit order | Invoke the mounted renderer with the original scope and writable graph |
-| rows/remade.rs | 471 | Site lookup, grouping, override and adjacent deduplication | Resume the enclosing frame around a nested turn |
-| rows/install.rs | 329 | Entry map, transfer order, overrides and position updates | Publish or retire the staged Instances<Value> graph |
+| rows.rs | 1,473 | Kept values and generation, reads, slots, charges and visit order | Share heap identity and invoke the renderer on the mounted scope and graph |
+| rows/remade.rs | 471 | Enclosing paths and value loans, site grouping and deduplication | Resolve context and lazy calls and restore the live scope |
+| rows/install.rs | 329 | Batch pins, transfer order, overrides and positions | Publish or retire the staged Instances<Value> graph |
 | append.rs | 128 | Plan page resolution, landing requests, suffix selection and charges | Borrow Book, key ledger and Forest::appended over the original Scope |
 
 See BLOCKERS.md and repro/ for the reduced K programs and diagnostics.
 The lead's shared mounted handles select the correct provider. They
-still need the payload and callback lifetimes listed in NOTES.md.
+still need the provider operations listed under For the lead in NOTES.md.
 
 ## Handoff
 

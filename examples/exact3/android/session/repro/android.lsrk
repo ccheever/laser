@@ -1,0 +1,2 @@
+pub extern "system" fn fingerprint() -> i64:
+	return 0

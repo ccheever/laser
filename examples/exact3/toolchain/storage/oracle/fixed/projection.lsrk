@@ -1,0 +1,72 @@
+fn xtc_pack_case(slot: u32, pos,len: u64, capacity,words: u32, want: u64) -> bool:
+	facets no_gc, fuel
+	var order: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u64,20]=fixed_new()
+	var names: FixedArray[u8,16]=fixed_new()
+	var stamps: FixedArray[u64,17]=fixed_new()
+	order[0]=slot
+	rows[0]=0
+	rows[1]=2
+	rows[10]=pos
+	rows[11]=len
+	for i in 0..<8:
+		rows[2+i]=as_u64(9+i)
+		rows[12+i]=as_u64(1+i)
+	for i in 0..<16: names[i]=99
+	stamps[16]=42
+	let n=xtc_cache_pack(keys: b"zxa",rows: rows.as_slice(),order: order.as_slice(),edit names: names.as_mut_slice().take_mut(capacity),edit stamps: stamps.as_mut_slice().take_mut(words))
+	if n!=want: return false
+	if n==0xffffffffffffffff: return true
+	if n==11 and not names.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x02\x00\x00\x00zx"): return false
+	if n==10 and not names.as_slice().eq_at(0,b"\x00\x00\x00\x00\x02\x00\x00\x00zx"): return false
+	for i in 0..<16:
+		if stamps[i]!=as_u64(i+1): return false
+	return names[as_u32(n)]==99 and stamps[16]==42
+
+fn xtc_payload_case(input: Slice[u8], size,room: u32, want: bool, expected: Slice[u8], found: u64) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u8,48]=fixed_new()
+	var pairs: FixedArray[u64,6]=fixed_new()
+	var meta: FixedArray[u64,5]=fixed_new()
+	for i in 0..<input.len: keys[i]=input[i]
+	for i in 0..<6: pairs[i]=as_u64(10+i)
+	for i in 0..<5: meta[i]=42
+	if xtc_cache_payload(edit keys: keys.as_mut_slice().take_mut(input.len),edit pairs: pairs.as_mut_slice().take_mut(size),edit meta: meta.as_mut_slice().take_mut(room))!=want: return false
+	if not want: return true
+	if meta[0]!=as_u64(expected.len) or meta[2]!=found or meta[4]!=42: return false
+	if not keys.as_slice().eq_at(0,expected): return false
+	if found==0: return meta[1]==as_u64(size) and meta[3]==0
+	if size==2: return meta[1]==0 and meta[3]==11
+	return meta[1]==4 and meta[3]==13 and pairs[0]==10 and pairs[1]==11 and pairs[2]==14 and pairs[3]==15
+
+pub fn test_xtc_projection() -> bool:
+	facets no_gc, fuel
+	let bad: u64=0xffffffffffffffff
+	var empty: FixedArray[u64,10]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	var names: FixedArray[u8,4]=fixed_new()
+	var stamps: FixedArray[u64,8]=fixed_new()
+	if xtc_cache_pack(keys: b"",rows: empty.as_slice(),order: index.as_slice(),edit names: names.as_mut_slice(),edit stamps: stamps.as_mut_slice())!=4: return false
+	for m in 0..<17:
+		for n in 0..<14:
+			var want=bad
+			if m==16 and n>=11: want=11
+			if not xtc_pack_case(slot: 1,pos: 2,len: 1,capacity: n,words: m,want:): return false
+	if not xtc_pack_case(slot: 1,pos: 3,len: 0,capacity: 10,words: 17,want: 10): return false
+	if not xtc_pack_case(slot: 2,pos: 2,len: 1,capacity: 16,words: 16,want: bad): return false
+	if not xtc_pack_case(slot: 1,pos: 4,len: 0,capacity: 16,words: 16,want: bad): return false
+	if not xtc_pack_case(slot: 1,pos: 2,len: 2,capacity: 16,words: 16,want: bad): return false
+	let entry=b"\x0d\x00\x00\x00manifest.json"
+	let short=b"\x01\x00\x00\x00a\x01\x00\x00\x00z"
+	if not xtc_payload_case(input: b"\x01\x00\x00\x00a\x0d\x00\x00\x00manifest.json\x01\x00\x00\x00z",size: 6,room: 4,want: true,expected: short,found: 1): return false
+	if not xtc_payload_case(input: entry,size: 2,room: 4,want: true,expected: b"",found: 1): return false
+	if not xtc_payload_case(input: short,size: 4,room: 4,want: true,expected: short,found: 0): return false
+	let other=b"\x0d\x00\x00\x00manifest.jsom"
+	if not xtc_payload_case(input: other,size: 2,room: 4,want: true,expected: other,found: 0): return false
+	for n in 0..<6:
+		for m in 0..<6:
+			if m==2 and n==4: continue
+			if not xtc_payload_case(input: entry,size: m,room: n,want: false,expected: b"",found: 0): return false
+	for i in 0..<17:
+		if not xtc_payload_case(input: entry.take(i),size: 2,room: 4,want: false,expected: b"",found: 0): return false
+	return xtc_payload_case(input: b"\x00\x00\x00\x00",size: 2,room: 4,want: true,expected: b"\x00\x00\x00\x00",found: 0)

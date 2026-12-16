@@ -112,6 +112,10 @@ fn turn_cases(emit:bool) {
         ].into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>();
         let route=if use_overlay{b'O'}else{b'I'};
         let answer=[route,11,34,1,1,0];
+        let mut start=header.clone();
+        start[40]=2;
+        let initial: &[u8]=if whole {b"M"} else {&answer};
+        check_loan("fe_css_turn",&start,initial,emit,ffi::cli_fe_css_turn);
         check_loan("fe_css_turn",&header,&answer,emit,ffi::cli_fe_css_turn);
         let reply=[11,34,1,route];
         if bits&16!=0 {header[44]=12;} else {header[44..].copy_from_slice(&reply);}
@@ -151,5 +155,5 @@ fn turn_cases(emit:bool) {
         }
         count+=1;
     }
-    if !emit {println!("{count} CSS selection and {count} retry comparisons, {count} stale replies refused");}
+    if !emit {println!("{count} metadata requests, {count} CSS selection and {count} retry comparisons, {count} stale replies refused");}
 }

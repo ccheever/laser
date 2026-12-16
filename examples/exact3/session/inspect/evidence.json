@@ -5,10 +5,15 @@
   "base": {
     "fields.lsrk": "007",
     "text.lsrk": "007",
-    "number.lsrk": "007"
+    "number.lsrk": "007",
+    "radix.lsrk": "007",
+    "pull.lsrk": "007",
+    "json.lsrk": "007",
+    "digest.lsrk": "007"
   },
   "rung1": {
     "commands": [
+      "python3 $BASE/refresh.py $GROUP/vendor/base",
       "$LASER --version",
       "rustc --version",
       "$LASER verify inspect.lsrk --target=native64 --lean --json",
@@ -17,12 +22,12 @@
       "$LASER build inspect.lsrk --release --lean --target=wasm32 -o inspect.wasm"
     ],
     "native64": {
-      "approved": 6,
-      "residual": 6
+      "approved": 1745,
+      "residual": 843
     },
     "wasm32": {
-      "approved": 6,
-      "residual": 6
+      "approved": 1745,
+      "residual": 843
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -32,19 +37,601 @@
       "rustc --edition=2021 -O positions.rs -L . -lstatic=inspect -o positions",
       "./positions vectors",
       "./positions fuzz",
-      "$LASER test suite.lsrk --json",
-      "$LASER test fault.lsrk --json"
+      "rustc --edition=2021 -O $GROUP/oracle/unicode.rs -o unicode",
+      "./unicode",
+      "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
+      "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "node $GROUP/oracle/wasm.js suite.wasm",
+      "$LASER test fault.lsrk --pilot-fuel 300000000 --json",
+      "$LASER test fault.lsrk --pilot-fuel 300000000 --json",
+      "$LASER test fault.lsrk --pilot-fuel 300000000 --json",
+      "$LASER test fault.lsrk --pilot-fuel 300000000 --json",
+      "$LASER test fault.lsrk --pilot-fuel 300000000 --json",
+      "$LASER test fault.lsrk --pilot-fuel 300000000 --json",
+      "$LASER test fault.lsrk --pilot-fuel 300000000 --json",
+      "cargo build --locked --offline -p exact-cli --bins --message-format=json",
+      "rustc --edition=2021 -O property.rs -Ldependency=rustlib -L . -lstatic=inspect $CARGO_ARTIFACT_FLAGS",
+      "./property",
+      "./property 1000000",
+      "rustc --edition=2021 -O vectors.rs -L . -lstatic=inspect $CARGO_ARTIFACT_FLAGS",
+      "./vectors",
+      "./vectors fuzz",
+      "./vectors trace",
+      "./vectors pretty",
+      "rustc --edition=2021 -O tables.rs -L . -lstatic=inspect -Ldependency=rustlib $CARGO_ARTIFACT_FLAGS",
+      "./tables 1000000",
+      "rustc --edition=2021 -O bypass.rs -L . -lstatic=inspect $CARGO_ARTIFACT_FLAGS",
+      "./bypass",
+      "./bypass ses_lookup",
+      "./bypass ses_provenance",
+      "./bypass ses_select",
+      "./bypass ses_inspect_describe",
+      "./bypass ses_inspect_studio",
+      "./bypass ses_style_read",
+      "./bypass ses_inspect_located"
     ],
-    "position_vectors": 90,
+    "position_vectors": 92,
     "generated_per_position_entry": 1000000,
-    "tests": 45,
+    "debug_table_verified": true,
+    "wasm": 198,
+    "tests": 198,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "refused": [
-      "line<=4294967295"
-    ]
+      "b\"`; near names: \"",
+      "b\"  authored at \"",
+      "b\" keys \"",
+      "line<=4294967295",
+      "found.matches>1",
+      "node>4294967295",
+      "b\"studio tick\""
+    ],
+    "generated_properties": 1000000,
+    "style_properties": 16,
+    "linked_vectors": 119,
+    "generated_targets": 1000010,
+    "generated_traces": 1000000,
+    "generated_pretty": 1000000,
+    "generated_per_table_entry": 1000000,
+    "missing_bindings_refused": [
+      "ses_lookup",
+      "ses_provenance",
+      "ses_select",
+      "ses_inspect_describe",
+      "ses_inspect_studio",
+      "ses_style_read",
+      "ses_inspect_located"
+    ],
+    "sweeps": {
+      "development": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": true,
+        "sampled": 6,
+        "refused": 4,
+        "survivors": 2
+      },
+      "lookup": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": true,
+        "sampled": 6,
+        "refused": 6,
+        "survivors": 0
+      },
+      "position": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "sampled": 6,
+        "refused": 6,
+        "survivors": 0
+      },
+      "property": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "sampled": 6,
+        "refused": 6,
+        "survivors": 0
+      },
+      "select": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": true,
+        "sampled": 6,
+        "refused": 6,
+        "survivors": 0
+      },
+      "studio": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": true,
+        "sampled": 6,
+        "refused": 5,
+        "survivors": 1
+      },
+      "style": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": true,
+        "sampled": 6,
+        "refused": 6,
+        "survivors": 0
+      }
+    }
+  },
+  "rung3": {
+    "fixture": "Temporary roots in support, leases and state_tests relocated to scratch. Four assigned test sources match the pin.",
+    "commands": [
+      "cargo build --offline --locked -p exact-web-bake",
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name=inspect_k lib.rs -Lnative=$BUILD",
+      "cargo build --offline --locked --config profile.dev.package.exact-session.codegen-units=197 -p exact-cli --bins"
+    ],
+    "stock": {
+      "hosts_cli": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --test hosts_cli -- --test-threads=1",
+        "exit": 101,
+        "build_error": false,
+        "passed": 18,
+        "failed": 1,
+        "ignored": 10,
+        "failures": [
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+        ],
+        "output": "failures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 3.17s\n\n\nthread 'the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine' (3661862) panicked at $BUILD/stock_overlay/session/tests/support/mod.rs:931:5:\nweb token edit: \"kept\"\nweb CLI walk: 50 commands, 3.145s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":18,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine' (3661868) panicked at $BUILD/stock_overlay/session/tests/hosts_cli.rs:666:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":18,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 15.44s"
+      },
+      "hosts_cli_hourly": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --test hosts_cli -- --test-threads=1 --ignored",
+        "exit": 0,
+        "build_error": false,
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      "interfaces_cli": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --test interfaces_cli -- --test-threads=1",
+        "exit": 0,
+        "build_error": false,
+        "passed": 12,
+        "failed": 0,
+        "ignored": 14,
+        "failures": []
+      },
+      "interfaces_cli_hourly": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --test interfaces_cli -- --test-threads=1 --ignored",
+        "exit": 101,
+        "build_error": false,
+        "passed": 10,
+        "failed": 4,
+        "ignored": 0,
+        "failures": [
+          "refused_web_edit_names_the_linked_declaration_without_exposing_its_path",
+          "shared_declaration_lookup_finds_both_web_instances",
+          "web_lookup_compile_refusal_uses_the_linked_packages_public_name",
+          "web_lookup_does_not_use_site_numbers_from_unpublished_source"
+        ],
+        "output": "failures:\n\n---- refused_web_edit_names_the_linked_declaration_without_exposing_its_path stdout ----\n\nthread 'refused_web_edit_names_the_linked_declaration_without_exposing_its_path' (3675881) panicked at $BUILD/stock_overlay/session/tests/interfaces_cli.rs:541:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":107,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- shared_declaration_lookup_finds_both_web_instances stdout ----\n\nthread 'shared_declaration_lookup_finds_both_web_instances' (3699659) panicked at $BUILD/stock_overlay/session/tests/interfaces_cli.rs:323:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":76,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n---- web_lookup_compile_refusal_uses_the_linked_packages_public_name stdout ----\n\nthread 'web_lookup_compile_refusal_uses_the_linked_packages_public_name' (3699824) panicked at $BUILD/stock_overlay/session/tests/interfaces_cli.rs:595:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":100,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n---- web_lookup_does_not_use_site_numbers_from_unpublished_source stdout ----\n\nthread 'web_lookup_does_not_use_site_numbers_from_unpublished_source' (3699935) panicked at $BUILD/stock_overlay/session/tests/interfaces_cli.rs:462:5:\nassertion `left == right` failed\n  left: String(\"usage\")\n right: \"pass\"\n\n\nfailures:\n    refused_web_edit_names_the_linked_declaration_without_exposing_its_path\n    shared_declaration_lookup_finds_both_web_instances\n    web_lookup_compile_refusal_uses_the_linked_packages_public_name\n    web_lookup_does_not_use_site_numbers_from_unpublished_source\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 12 filtered out; finished in 35.81s"
+      },
+      "build_why_standalone": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --test build_why_standalone -- --test-threads=1",
+        "exit": 0,
+        "build_error": false,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 1,
+        "failures": []
+      },
+      "build_why_standalone_hourly": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --test build_why_standalone -- --test-threads=1 --ignored",
+        "exit": 101,
+        "build_error": false,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "standalone_build_why_names_the_changed_rust_module"
+        ],
+        "output": "failures:\n\n---- standalone_build_why_names_the_changed_rust_module stdout ----\n\nthread 'standalone_build_why_names_the_changed_rust_module' (3709774) panicked at $BUILD/stock_overlay/session/tests/build_why_standalone.rs:255:9:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    standalone_build_why_names_the_changed_rust_module\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s"
+      },
+      "build_why": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --test build_why -- --test-threads=1",
+        "exit": 0,
+        "build_error": false,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 2,
+        "failures": []
+      },
+      "build_why_hourly": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --test build_why -- --test-threads=1 --ignored",
+        "exit": 101,
+        "build_error": false,
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0,
+        "failures": [
+          "hourly_seeded_wrong_changed_input_is_refused",
+          "hourly_why_names_the_changed_input_and_the_reused_publication_key"
+        ],
+        "output": "failures:\n\n---- hourly_seeded_wrong_changed_input_is_refused stdout ----\n\nthread 'hourly_seeded_wrong_changed_input_is_refused' (3713112) panicked at $BUILD/stock_overlay/session/tests/build_why.rs:17:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":87,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- hourly_why_names_the_changed_input_and_the_reused_publication_key stdout ----\n\nthread 'hourly_why_names_the_changed_input_and_the_reused_publication_key' (3713994) panicked at $BUILD/stock_overlay/session/tests/build_why.rs:17:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":93,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n\nfailures:\n    hourly_seeded_wrong_changed_input_is_refused\n    hourly_why_names_the_changed_input_and_the_reused_publication_key\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.66s"
+      },
+      "same_length": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session --lib -- --test-threads=1 hostless_inspection_refuses_a_same_length_edit_after_its_source_read",
+        "exit": 0,
+        "build_error": false,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session-host-engine -- --test-threads=1",
+        "exit": 0,
+        "build_error": false,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      "session": {
+        "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=196 --no-fail-fast -p exact-session -- --test-threads=1",
+        "exit": 101,
+        "build_error": false,
+        "passed": 427,
+        "failed": 16,
+        "ignored": 76,
+        "failures": [
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value",
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body",
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history",
+          "hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal",
+          "hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+          "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+          "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+          "every_session_id_is_produced_by_its_fixture",
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+          "notes_cli",
+          "verifying_accepts_a_concrete_launcher_in_an_arc",
+          "record_cli",
+          "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+          "seeded_a_why_answered_from_current_state",
+          "seeded_an_absent_node_explained_by_a_condition_that_is_true"
+        ],
+        "output": "failures:\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value' (3745396) panicked at $BUILD/stock_overlay/session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body' (3745541) panicked at $BUILD/stock_overlay/session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history' (3745594) panicked at $BUILD/stock_overlay/session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal stdout ----\n\nthread 'hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal' (3745681) panicked at $BUILD/stock_overlay/session/src/hosts_tests/secure_journal_tests.rs:983:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal stdout ----\n\nthread 'hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal' (3745800) panicked at $BUILD/stock_overlay/session/src/hosts_tests/secure_journal_tests.rs:983:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (3758349) panicked at $BUILD/stock_overlay/session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (3758558) panicked at $BUILD/stock_overlay/session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (3758987) panicked at $BUILD/stock_overlay/session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value\n    hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body\n    hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history\n    hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal\n    hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 265 passed; 8 failed; 17 ignored; 0 measured; 0 filtered out; finished in 39.86s\nfailures:\n\n---- every_session_id_is_produced_by_its_fixture stdout ----\n\nthread 'every_session_id_is_produced_by_its_fixture' (3770626) panicked at $BUILD/stock_overlay/session/tests/fixtures.rs:151:5:\n\nverify.incomplete: exact produces\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\nbut record.json holds\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_session_id_is_produced_by_its_fixture\n\ntest result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.16s\nfailures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 2.56s\n\n\nthread 'the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine' (3776872) panicked at $BUILD/stock_overlay/session/tests/support/mod.rs:931:5:\nweb token edit: \"kept\"\nweb CLI walk: 50 commands, 2.544s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":11,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine' (3776878) panicked at $BUILD/stock_overlay/session/tests/hosts_cli.rs:666:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":11,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 10.81s\nfailures:\n\n---- notes_cli stdout ----\nengine CLI walk: 34 commands, 0.638s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":0,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'notes_cli' (3786293) panicked at $BUILD/stock_overlay/session/tests/notes_cli.rs:34:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":0,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_cli\n\ntest result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 2.03s\nfailures:\n\n---- verifying_accepts_a_concrete_launcher_in_an_arc stdout ----\n\nthread 'verifying_accepts_a_concrete_launcher_in_an_arc' (3788419) panicked at $BUILD/stock_overlay/session/tests/origin_module.rs:68:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    verifying_accepts_a_concrete_launcher_in_an_arc\n\ntest result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.84s\nfailures:\n\n---- record_cli stdout ----\n\nthread 'record_cli' (3799145) panicked at $BUILD/stock_overlay/session/tests/record_cli.rs:270:5:\nassertion `left == right` failed\n  left: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site 0 []; site 1 [0]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 1 at 2.16dad2c3c79110a2\\n  input deliver 1 response 200\\n  handler lands list at app.contract:35:3\\n  completed 1\\n  mounted site 4 [0, 1]; site 4 [0, 2]; site 5 [0, 1]; site 5 [0, 2]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 2 at 3.a3748948c4206704\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] at app.contract:57:5\\n  issued 2 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 3 at 4.ebd5b0d0576ab81a\\n  input back\\n  handler router\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] at absent\\n  cancelled 2\\n  unmounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 4 at 5.66105b8df2ac499c\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[2,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],3] at app.contract:57:5\\n  issued 3 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [2]; site 11 [2]; site 12 [2]; site 13 [2]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 5 at 6.dbbaed5b8429d586\\n  input deliver 3 response 200\\n  handler lands detail at app.contract:36:3\\n  completed 3\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 6 at 7.264435565844aae3\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Clean\\\",\\\"\\\",\\\"\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 7 at 8.6880d4c8ab3b900c\\n  input type title \\\"Draft\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 8 at 9.728ba30088b1fced\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 9 at 9.728ba30088b1fced\\n  input type save \\\"x\\\"\\n  handler absent\\n  commit refused: Event(MissingHandler(Input)); nothing changed\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 10 at 10.b80f4e54b0207367\\n  input press save\\n  handler save at app.contract:60:3\\n  issued 4 PATCH https://notes.example/notes/2 for saved\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 11 at 11.af713ee018d8ce24\\n  input deliver 4 response 200\\n  handler lands saved at app.contract:37:3\\n  write saved null -> [2,\\\"Ideas, sorted\\\"] at absent\\n  issued 5 GET https://notes.example/notes for list\\n  completed 4\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\n\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_a_nodes_mount_attributed_to_the_wrong_turn stdout ----\n\nthread 'seeded_a_nodes_mount_attributed_to_the_wrong_turn' (3800083) panicked at $BUILD/stock_overlay/session/tests/record_cli.rs:302:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why a row's title names the turn that mounted it\")\n\n---- seeded_a_why_answered_from_current_state stdout ----\n\nthread 'seeded_a_why_answered_from_current_state' (3801497) panicked at $BUILD/stock_overlay/session/tests/record_cli.rs:318:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why draft names the last write\")\n\n---- seeded_an_absent_node_explained_by_a_condition_that_is_true stdout ----\n\nthread 'seeded_an_absent_node_explained_by_a_condition_that_is_true' (3801940) panicked at $BUILD/stock_overlay/session/tests/record_cli.rs:312:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why the save's error is absent names the condition that keeps it out\")\n\n\nfailures:\n    record_cli\n    seeded_a_nodes_mount_attributed_to_the_wrong_turn\n    seeded_a_why_answered_from_current_state\n    seeded_an_absent_node_explained_by_a_condition_that_is_true\n\ntest result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.16s"
+      }
+    },
+    "controls": {
+      "bindings": [
+        "cli_loc_error",
+        "ses_deselect",
+        "ses_inspect_absent",
+        "ses_inspect_answer",
+        "ses_inspect_binding",
+        "ses_inspect_board_error",
+        "ses_inspect_board_id",
+        "ses_inspect_checkpoint",
+        "ses_inspect_describe",
+        "ses_inspect_failure",
+        "ses_inspect_family",
+        "ses_inspect_line_text",
+        "ses_inspect_link_status",
+        "ses_inspect_located",
+        "ses_inspect_mount",
+        "ses_inspect_present",
+        "ses_inspect_present_error",
+        "ses_inspect_pretty",
+        "ses_inspect_property",
+        "ses_inspect_read",
+        "ses_inspect_route",
+        "ses_inspect_site",
+        "ses_inspect_sites",
+        "ses_inspect_snapshot",
+        "ses_inspect_start",
+        "ses_inspect_studio",
+        "ses_inspect_subject",
+        "ses_inspect_target_error",
+        "ses_inspect_trace_error",
+        "ses_inspect_trace_route",
+        "ses_inspect_trace_value",
+        "ses_inspect_visit",
+        "ses_lookup",
+        "ses_provenance",
+        "ses_select",
+        "ses_style_read"
+      ],
+      "command": "rustc --emit=metadata (linked exact-session Cargo arguments, isolated out-dir)",
+      "skip": [
+        "cli/selection::describe",
+        "cli/selection::target_query",
+        "cli/selection::host_read",
+        "cli/selection::engine_read",
+        "cli/selection::source",
+        "cli/selection::subject",
+        "cli/selection::select",
+        "cli/selection::deselect",
+        "cli/selection::answer",
+        "lookup::ios",
+        "lookup::site",
+        "lookup::provenance",
+        "lookup::development",
+        "lookup::mapped",
+        "lookup::position",
+        "lookup::lookup",
+        "lookup::mounted_declaration",
+        "lookup::inspection",
+        "style::text",
+        "style::read_trace",
+        "style::read",
+        "studio_cli::studio",
+        "studio_cli::checkpoint"
+      ],
+      "discard": [
+        "cli/selection::describe",
+        "cli/selection::target_query",
+        "cli/selection::host_read",
+        "cli/selection::engine_read",
+        "cli/selection::source",
+        "cli/selection::subject",
+        "cli/selection::select",
+        "cli/selection::deselect",
+        "cli/selection::answer",
+        "lookup::ios",
+        "lookup::site",
+        "lookup::provenance",
+        "lookup::development",
+        "lookup::mapped",
+        "lookup::position",
+        "lookup::lookup",
+        "lookup::mounted_declaration",
+        "lookup::inspection",
+        "style::text",
+        "style::read_trace",
+        "style::read",
+        "studio_cli::studio",
+        "studio_cli::checkpoint"
+      ],
+      "entries": 23,
+      "skips_refused": 23,
+      "substitutions_refused": 23
+    },
+    "live": [
+      [
+        [
+          "open",
+          "/"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "lookup",
+          "badge.contract:5"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "lookup",
+          "app.contract:5:0"
+        ],
+        "findings"
+      ],
+      [
+        [
+          "lookup",
+          "app.contract:0:1"
+        ],
+        "findings"
+      ],
+      [
+        [
+          "select",
+          "b"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "checkpoint"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "inspect"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "inspect",
+          "b"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "provenance",
+          "b"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "style",
+          "b",
+          "--property",
+          "text_color"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "style",
+          "--property",
+          "text_color"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "checkpoint"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "deselect"
+        ],
+        "pass"
+      ],
+      [
+        [
+          "inspect"
+        ],
+        "findings"
+      ],
+      [
+        [
+          "close"
+        ],
+        "pass"
+      ]
+    ],
+    "hosts_cli": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --test hosts_cli -- --test-threads=1",
+      "exit": 101,
+      "build_error": false,
+      "passed": 18,
+      "failed": 1,
+      "ignored": 10,
+      "failures": [
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+      ],
+      "output": "failures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.20s\n\n\nthread 'the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine' (3843116) panicked at $BUILD/overlay/session/tests/support/mod.rs:931:5:\nweb token edit: \"kept\"\nweb CLI walk: 50 commands, 1.192s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":11,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine' (3843121) panicked at $BUILD/overlay/session/tests/hosts_cli.rs:666:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":11,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 8.79s"
+    },
+    "hosts_cli_hourly": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --test hosts_cli -- --test-threads=1 --ignored",
+      "exit": 0,
+      "build_error": false,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "interfaces_cli": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --test interfaces_cli -- --test-threads=1",
+      "exit": 0,
+      "build_error": false,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 14,
+      "failures": []
+    },
+    "interfaces_cli_hourly": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --test interfaces_cli -- --test-threads=1 --ignored",
+      "exit": 101,
+      "build_error": false,
+      "passed": 10,
+      "failed": 4,
+      "ignored": 0,
+      "failures": [
+        "refused_web_edit_names_the_linked_declaration_without_exposing_its_path",
+        "shared_declaration_lookup_finds_both_web_instances",
+        "web_lookup_compile_refusal_uses_the_linked_packages_public_name",
+        "web_lookup_does_not_use_site_numbers_from_unpublished_source"
+      ],
+      "output": "failures:\n\n---- refused_web_edit_names_the_linked_declaration_without_exposing_its_path stdout ----\n\nthread 'refused_web_edit_names_the_linked_declaration_without_exposing_its_path' (3848425) panicked at $BUILD/overlay/session/tests/interfaces_cli.rs:541:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":64,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- shared_declaration_lookup_finds_both_web_instances stdout ----\n\nthread 'shared_declaration_lookup_finds_both_web_instances' (3863306) panicked at $BUILD/overlay/session/tests/interfaces_cli.rs:323:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":50,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n---- web_lookup_compile_refusal_uses_the_linked_packages_public_name stdout ----\n\nthread 'web_lookup_compile_refusal_uses_the_linked_packages_public_name' (3863443) panicked at $BUILD/overlay/session/tests/interfaces_cli.rs:595:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":57,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n---- web_lookup_does_not_use_site_numbers_from_unpublished_source stdout ----\n\nthread 'web_lookup_does_not_use_site_numbers_from_unpublished_source' (3863506) panicked at $BUILD/overlay/session/tests/interfaces_cli.rs:462:5:\nassertion `left == right` failed\n  left: String(\"usage\")\n right: \"pass\"\n\n\nfailures:\n    refused_web_edit_names_the_linked_declaration_without_exposing_its_path\n    shared_declaration_lookup_finds_both_web_instances\n    web_lookup_compile_refusal_uses_the_linked_packages_public_name\n    web_lookup_does_not_use_site_numbers_from_unpublished_source\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 12 filtered out; finished in 18.71s"
+    },
+    "build_why_standalone": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --test build_why_standalone -- --test-threads=1",
+      "exit": 0,
+      "build_error": false,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "failures": []
+    },
+    "build_why_standalone_hourly": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --test build_why_standalone -- --test-threads=1 --ignored",
+      "exit": 101,
+      "build_error": false,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "standalone_build_why_names_the_changed_rust_module"
+      ],
+      "output": "failures:\n\n---- standalone_build_why_names_the_changed_rust_module stdout ----\n\nthread 'standalone_build_why_names_the_changed_rust_module' (3869256) panicked at $BUILD/overlay/session/tests/build_why_standalone.rs:255:9:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    standalone_build_why_names_the_changed_rust_module\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s"
+    },
+    "build_why": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --test build_why -- --test-threads=1",
+      "exit": 0,
+      "build_error": false,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 2,
+      "failures": []
+    },
+    "build_why_hourly": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --test build_why -- --test-threads=1 --ignored",
+      "exit": 101,
+      "build_error": false,
+      "passed": 0,
+      "failed": 2,
+      "ignored": 0,
+      "failures": [
+        "hourly_seeded_wrong_changed_input_is_refused",
+        "hourly_why_names_the_changed_input_and_the_reused_publication_key"
+      ],
+      "output": "failures:\n\n---- hourly_seeded_wrong_changed_input_is_refused stdout ----\n\nthread 'hourly_seeded_wrong_changed_input_is_refused' (3871115) panicked at $BUILD/overlay/session/tests/build_why.rs:17:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":53,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- hourly_why_names_the_changed_input_and_the_reused_publication_key stdout ----\n\nthread 'hourly_why_names_the_changed_input_and_the_reused_publication_key' (3871683) panicked at $BUILD/overlay/session/tests/build_why.rs:17:5:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":45,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n\nfailures:\n    hourly_seeded_wrong_changed_input_is_refused\n    hourly_why_names_the_changed_input_and_the_reused_publication_key\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.49s"
+    },
+    "same_length": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session --lib -- --test-threads=1 hostless_inspection_refuses_a_same_length_edit_after_its_source_read",
+      "exit": 0,
+      "build_error": false,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session-host-engine -- --test-threads=1",
+      "exit": 0,
+      "build_error": false,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "session": {
+      "command": "cargo test --offline --locked --config profile.dev.package.exact-session.codegen-units=197 --no-fail-fast -p exact-session -- --test-threads=1",
+      "exit": 101,
+      "build_error": false,
+      "passed": 427,
+      "failed": 16,
+      "ignored": 76,
+      "failures": [
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value",
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body",
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history",
+        "hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal",
+        "hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "every_session_id_is_produced_by_its_fixture",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "notes_cli",
+        "verifying_accepts_a_concrete_launcher_in_an_arc",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true"
+      ],
+      "output": "failures:\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value' (3882294) panicked at $BUILD/overlay/session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body' (3882326) panicked at $BUILD/overlay/session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history' (3882356) panicked at $BUILD/overlay/session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal stdout ----\n\nthread 'hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal' (3882407) panicked at $BUILD/overlay/session/src/hosts_tests/secure_journal_tests.rs:983:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal stdout ----\n\nthread 'hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal' (3882446) panicked at $BUILD/overlay/session/src/hosts_tests/secure_journal_tests.rs:983:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (3888819) panicked at $BUILD/overlay/session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (3888891) panicked at $BUILD/overlay/session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (3889134) panicked at $BUILD/overlay/session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value\n    hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body\n    hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history\n    hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal\n    hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 265 passed; 8 failed; 17 ignored; 0 measured; 0 filtered out; finished in 30.28s\nfailures:\n\n---- every_session_id_is_produced_by_its_fixture stdout ----\n\nthread 'every_session_id_is_produced_by_its_fixture' (3898907) panicked at $BUILD/overlay/session/tests/fixtures.rs:151:5:\n\nverify.incomplete: exact produces\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\nbut record.json holds\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_session_id_is_produced_by_its_fixture\n\ntest result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.05s\nfailures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.25s\n\n\nthread 'the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine' (3903234) panicked at $BUILD/overlay/session/tests/support/mod.rs:931:5:\nweb token edit: \"kept\"\nweb CLI walk: 50 commands, 1.240s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":12,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine' (3903236) panicked at $BUILD/overlay/session/tests/hosts_cli.rs:666:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":12,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 8.63s\nfailures:\n\n---- notes_cli stdout ----\nengine CLI walk: 34 commands, 0.389s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":0,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'notes_cli' (3908889) panicked at $BUILD/overlay/session/tests/notes_cli.rs:34:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":0,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_cli\n\ntest result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 1.69s\nfailures:\n\n---- verifying_accepts_a_concrete_launcher_in_an_arc stdout ----\n\nthread 'verifying_accepts_a_concrete_launcher_in_an_arc' (3909863) panicked at $BUILD/overlay/session/tests/origin_module.rs:68:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    verifying_accepts_a_concrete_launcher_in_an_arc\n\ntest result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.09s\nfailures:\n\n---- record_cli stdout ----\n\nthread 'record_cli' (3912144) panicked at $BUILD/overlay/session/tests/record_cli.rs:270:5:\nassertion `left == right` failed\n  left: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site 0 []; site 1 [0]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 1 at 2.16dad2c3c79110a2\\n  input deliver 1 response 200\\n  handler lands list at app.contract:35:3\\n  completed 1\\n  mounted site 4 [0, 1]; site 4 [0, 2]; site 5 [0, 1]; site 5 [0, 2]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 2 at 3.a3748948c4206704\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] at app.contract:57:5\\n  issued 2 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 3 at 4.ebd5b0d0576ab81a\\n  input back\\n  handler router\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] at absent\\n  cancelled 2\\n  unmounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 4 at 5.66105b8df2ac499c\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[2,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],3] at app.contract:57:5\\n  issued 3 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [2]; site 11 [2]; site 12 [2]; site 13 [2]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 5 at 6.dbbaed5b8429d586\\n  input deliver 3 response 200\\n  handler lands detail at app.contract:36:3\\n  completed 3\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 6 at 7.264435565844aae3\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Clean\\\",\\\"\\\",\\\"\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 7 at 8.6880d4c8ab3b900c\\n  input type title \\\"Draft\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 8 at 9.728ba30088b1fced\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 9 at 9.728ba30088b1fced\\n  input type save \\\"x\\\"\\n  handler absent\\n  commit refused: Event(MissingHandler(Input)); nothing changed\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 10 at 10.b80f4e54b0207367\\n  input press save\\n  handler save at app.contract:60:3\\n  issued 4 PATCH https://notes.example/notes/2 for saved\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 11 at 11.af713ee018d8ce24\\n  input deliver 4 response 200\\n  handler lands saved at app.contract:37:3\\n  write saved null -> [2,\\\"Ideas, sorted\\\"] at absent\\n  issued 5 GET https://notes.example/notes for list\\n  completed 4\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\n\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_a_nodes_mount_attributed_to_the_wrong_turn stdout ----\n\nthread 'seeded_a_nodes_mount_attributed_to_the_wrong_turn' (3912579) panicked at $BUILD/overlay/session/tests/record_cli.rs:302:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why a row's title names the turn that mounted it\")\n\n---- seeded_a_why_answered_from_current_state stdout ----\n\nthread 'seeded_a_why_answered_from_current_state' (3913318) panicked at $BUILD/overlay/session/tests/record_cli.rs:318:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why draft names the last write\")\n\n---- seeded_an_absent_node_explained_by_a_condition_that_is_true stdout ----\n\nthread 'seeded_an_absent_node_explained_by_a_condition_that_is_true' (3913581) panicked at $BUILD/overlay/session/tests/record_cli.rs:312:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why the save's error is absent names the condition that keeps it out\")\n\n\nfailures:\n    record_cli\n    seeded_a_nodes_mount_attributed_to_the_wrong_turn\n    seeded_a_why_answered_from_current_state\n    seeded_an_absent_node_explained_by_a_condition_that_is_true\n\ntest result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.19s"
+    },
+    "mismatches": [],
+    "all_requested_targets_passed": false,
+    "full_crate": false
   }
 }

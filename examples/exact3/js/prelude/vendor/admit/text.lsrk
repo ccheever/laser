@@ -1,0 +1,152 @@
+// JA_CLASSES stores (codepoint << 2) | class at each change of class.
+fn ja_class(cp: u32) -> u32:
+  facets no_gc, fuel
+  if cp < 128:
+    if cp == 36 or cp == 95 or (cp >= 65 and cp <= 90) or (cp >= 97 and cp <= 122): return 2
+    if cp >= 48 and cp <= 57: return 1
+    return 0
+  if cp == 8204 or cp == 8205: return 1
+  var lo: u32=0
+  var hi=JA_CLASSES.len/4
+  while lo < hi:
+    let mid=(lo+hi)/2
+    let entry=JA_CLASSES.read_u32_le(mid*4)
+    if (entry>>2) <= cp: lo=mid+1
+    else: hi=mid
+  if lo == 0: return 0
+  return JA_CLASSES.read_u32_le((lo-1)*4)&3
+
+// EOF is distinct from NUL. Limit source length before looking ahead.
+fn ja_byte(s: Slice[u8], i: u32) -> u32:
+  facets no_gc
+  if i >= s.len: return 256
+  return as_u32(s[i])
+
+fn ja_width(c: u32) -> u32:
+  facets no_gc
+  if c < 128: return 1
+  if c < 224: return 2
+  if c < 240: return 3
+  return 4
+
+fn ja_utf8(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return base_validate(s)==as_u64(s.len)
+
+fn ja_scalar(s: Slice[u8], i: u32) -> u32:
+  facets no_gc
+  return as_u32(base_scalar(s:,at:i))
+
+fn ja_encode(edit buf: Slice[u8], at, cp: u32) -> u32:
+  facets no_gc, fuel
+  if cp<128:
+    buf[at]=as_u8(cp)
+    return at+1
+  var n: u32=2
+  var tag: u32=192
+  if cp>=2048:
+    n=3
+    tag=224
+  if cp>=65536:
+    n=4
+    tag=240
+  var x=cp
+  for j in 1..<n:
+    buf[at+(n-j)]=as_u8(128 | (x&63))
+    x=x>>6
+  buf[at]=as_u8(tag | x)
+  return at+n
+
+fn ja_lt(s: Slice[u8], i: u32) -> u32:
+  facets no_gc
+  let c=ja_byte(s:,i:)
+  if c==10: return 1
+  if c==13:
+    if ja_byte(s:,i: i+1)==10: return 2
+    return 1
+  if c==226 and ja_byte(s:,i: i+1)==128:
+    let d=ja_byte(s:,i: i+2)
+    if d==168 or d==169: return 3
+  return 0
+
+fn ja_digit(c: u32) -> u32:
+  facets no_gc
+  if c>=48 and c<=57: return c-48
+  if c>=65 and c<=70: return c-55
+  if c>=97 and c<=102: return c-87
+  return 16
+
+const JA_BAD: u32=4294967295
+
+fn ja_hex(s: Slice[u8], a, b: u32) -> u32:
+  facets no_gc, fuel
+  if b>s.len or a>=b or b-a>6: return JA_BAD
+  var i=a
+  // The reference uses unsigned from_str_radix, including a leading plus.
+  if s[i]==43: i+=1
+  if i==b: return JA_BAD
+  var cp: u32=0
+  while i<b:
+    let d=ja_digit(as_u32(s[i]))
+    if d==16: return JA_BAD
+    cp=cp*16+d
+    i+=1
+  return cp
+
+fn ja_unicode(s: Slice[u8], edit cur: JaCursor) -> u32:
+  facets no_gc, fuel
+  let a=cur.pos+2
+  var end=a
+  var cp: u32=0
+  if ja_byte(s:,i:a)==123:
+    end=a+1
+    while end<s.len and s[end]!=125: end+=1
+    if end==s.len: return JA_BAD
+    cp=ja_hex(s:,a:a+1,b:end)
+    end+=1
+  else:
+    if s.len-a<4: return JA_BAD
+    end=a+4
+    cp=ja_hex(s:,a:,b:end)
+  if cp>=55296 and cp<=56319 and s.len-end>=6 and ja_byte(s:,i:end)==92 and ja_byte(s:,i:end+1)==117:
+    let low=ja_hex(s:,a:end+2,b:end+6)
+    if low>=56320 and low<=57343:
+      cp=65536+((cp-55296)*1024)+(low-56320)
+      end+=6
+  if cp>1114111 or (cp>=55296 and cp<=57343): return JA_BAD
+  cur.pos=end
+  return cp
+
+fn ja_escape(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let i=cur.pos+1
+  if i>=s.len: return 1
+  let lt=ja_lt(s:,i:)
+  if lt!=0:
+    cur.pos=i+lt
+    cur.line=cur.line+1
+    return 0
+  let c=as_u32(s[i])
+  var cp=c
+  if c==117:
+    cp=ja_unicode(s:,edit cur:)
+    if cp==JA_BAD: return 4
+  else if c==120:
+    if s.len-i<3: return 3
+    cp=ja_hex(s:,a:i+1,b:i+3)
+    if cp==JA_BAD: return 3
+    cur.pos=i+3
+  else:
+    if c==110: cp=10
+    if c==114: cp=13
+    if c==116: cp=9
+    if c==98: cp=8
+    if c==102: cp=12
+    if c==118: cp=11
+    if ja_digit(c)<10:
+      if c!=48 or ja_digit(ja_byte(s:,i:i+1))<10: return 2
+      cp=0
+    if c>=128: cp=ja_scalar(s:,i:)
+    cur.pos=i+ja_width(c)
+  cur.used=ja_encode(edit buf:,at:cur.used,cp:)
+  return 0

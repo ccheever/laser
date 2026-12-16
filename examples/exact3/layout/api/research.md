@@ -2295,3 +2295,187 @@ The separate shared run through e540a5516e passed 121 K tests, 822
 page operations and 38 controls. Both targets approved 7,294 of 11,690
 sites. The final glyph sweep caught 39/40, up from 36/40. The remaining
 guard is on the fixed 13-word hash stream.
+
+### Retried validation and stale line readers
+
+The joined run at 088ab9a8cd passed 123 shared tests, 822 stock page
+operations and all 39 negative controls. The production replay also
+passed on all three arms. See evidence.json for the archived inputs.
+
+Two further tests exercise the line and validation owners. The line
+test tries an empty list, a saturated shared reference, a stale reader
+and short metadata. It raises the line sweep from 31 to 39 of 40. The
+remaining guard is equivalent at the end of the allocation. Validation
+checks short stores, a truncated turn, retries with the pending node,
+a mismatched session and generation, and a closed transaction. Its
+sweep rose from 28 to 40 of 40. Neither sweep timed out.
+
+### Page boundary checks
+
+The two-slot tree test removes nodes in reverse order, exercises
+invalid and cyclic links, takes the first free node, undoes its reuse
+and restores both original rows. This distinguishes a valid one-based
+link to the last row from a link past the end. The sweep improved
+from 26/40 to 40/40. The text test now rejects partial and stale scan
+loans, short checkpoints, mismatched release identities and a skipped
+first page, even when both pages have equal lengths. A blank suffix
+keeps the previous line-break class. The sweep improved from 33/40
+to 39/40. The only survivor computes a zero page count at EOF.
+
+### Debug values and answer refusals
+
+The exact 48-byte scalar loan now checks FloatSide, FlexWrap,
+JustifyContent, AlignItems and inset_credit using the pinned enum
+order. It formats 2.0 and declines 1.5. The style sweep improved
+from 32/40 to 40/40. The held-answer test also refuses an absent
+root, a short arena, an isolated root passed as a boundary, a
+mismatched transaction, malformed counts and an occupied return
+slot. These failed transfers must leave the live owners intact.
+
+### Shared sweeps through 5b3ce11fdd
+
+The held-answer sweep rose from 32/40 to 40/40. The shaping sweep
+rose from 26/40 to 40/40. Its new cases reject short and misaligned
+sources, saturated references, stale tickets, an invalid optional-map
+flag and requests past the text loan. They also cover an absent map
+and a batch ending exactly at the end of the collector's slice.
+
+The latest run per implementation covers all 43 shared modules.
+Of 1,691 seeds, 1,669 were refused and 22 survived. No seed timed
+out. All 1,691 original source lines were checked against this tree.
+The 22 surviving changes match the shared entries in
+[mutation-survivors.tsv](mutation-survivors.tsv) by file, line,
+operator and replacement. These are sampled fault checks. They do
+not establish full coverage of each consumer or each Rust adapter.
+
+### Live jobs consumers in the lead build
+
+The independent transaction replay loaded the new jobs adapter exports
+without their live-frame functions. Its symbol check reported 14 missing
+calls. The original flat source reader could only append declarations.
+The module-aware loader now groups imports before emitting any bodies.
+With that loader a scratch join of all six jobs consumers and the
+adapter exports passed the symbol check and native64 Lean verification.
+The stock transaction suite still builds its own list. See LEAD-NOTES.md.
+
+The production build at 30e43d5878 includes the six consumer sources
+and omits the test adapter. It checks 2,869 declared symbols in a
+130-file join with twelve shared siblings and the generated public
+record module. Both targets approved 8,049/14,216 sites with 6,167
+residual. The Wasm module had 369 exports and no imports. The shared
+consumer approved 7,561/12,041 sites on both targets and passed 127
+tests, 822 page operations and 39 negative controls. The full joined
+replay counts are in evidence.json.
+
+Restoring the flat reader also repaired the independent jobs and
+observe suites. Jobs passed 344 K and Wasm cases and 22 integrated
+fault checks on 7b685c7de8. Observe passed 61 K and Wasm cases, 62
+seeded faults and 37 adapter bypass checks on 2da8be5307. Its linked
+layout, grid and vectors tests passed 115, 65 and 10 respectively.
+The flat reader remains independent of the module manifest extension.
+
+### Merged tree and transaction journals
+
+The first whole-crate run at 66a5dbf4f8 failed when the focused
+session generator kept record imports but discarded the other module
+headers. The compiler reported missing LaTreeSlot and LaStyleHold.
+Restoring each complete header resulted in an unused la_slot_writable.
+The generator now keeps the used names from each published sibling
+and computes the transitive record closure for the exchange module.
+The root gate still requires the separate suites, core replay, session
+checks and every seeded rejection before a full pass.
+
+After merge 06fc225606 the tree uses shared/fields.lsrk. The lead
+moved its generated exchange to exchange.lsrk, follows the tree's
+module recipe for the two reference loops and passes the writable
+heap to la_simple_tree_restore_children. The transaction producer
+moved the style hold into LaFieldSave. The consumer now exercises
+la_txn_finish_fields and verifies an epoch above 32 bits on rollback.
+The externally visible journal and ticket layouts are unchanged.
+
+The clean joined run at cb834f73b9 checked 2,892 symbols in 132
+sources and staged thirteen unchanged shared modules. Production Lean
+approved 8,246/14,516 sites on each target, with 6,270 residual.
+The shared consumer approved 7,577/12,063 with 4,486 residual.
+It passed 127 tests, 822 page operations and 39 negative controls.
+The Wasm module had 387 exports, zero imports and 471,526 bytes.
+The three session runs each replayed all 41 controls on three arms
+and Wasm. They partitioned the 132 original seeds by position modulo
+three. All 132 failed one to seven tests each. The sources and all
+four imported modules were compared to the focused entry from this
+joined build. The earlier runs on the old journal were interrupted
+after the merge and are excluded.
+
+The first sweep of the revised node journal refused 38/40. A one-byte
+arena tests the allocation refusal before either reference is taken.
+A nonempty output field slot tests refusal before the top ticket moves.
+Both passed on three arms. The repeat sweep refused 40/40. The 1,691
+total shared seeds and the 22 equivalent survivors are unchanged.
+
+### Independent core replay and final consumer rerun
+
+The standalone core run used the 30e43d5878 joined fixtures and
+the core routine extracted at 2f3e2796f5. The 02:46 integration did
+not change the core files or the lead adapter. The current module
+build and session checks are recorded separately above. The core
+verified 589/938 Lean sites per target, with 349 residual. Its replay
+transport verified 972/1,521 sites with 549 residual. The host
+adapter verified 1,222/1,793 with 571 residual.
+
+The three builds passed 1,661 tests including 729 vector batches,
+34 private tests, 41 mark batches, 140 page batches and 717 map
+batches. The ten long table replays completed on all three builds.
+Native, Wasm and the sanitizer run matched Rust for 388,398 vectors,
+83,218 marks, 1,753,581 operations across 1,631 page tables and
+44,440 map and set operations. All 184 seeded core changes were
+rejected. The host comparison passed 1,320 styles with 42 batches.
+The integrated adapter passed 112 layout and 67 flex tests and
+detected all 31 bypasses.
+
+The additional journal boundaries at 43df973299 passed the separate
+consumer run. All 127 tests, 822 stock page operations and 39 negative
+controls passed. Both targets approved 7,583/12,069 sites with 4,486
+residual. The earlier joined run used cb834f73b9.
+The independent suite failures in LEAD-NOTES.md still prevent a full
+gate pass.
+
+### Clean integration build on 16 December
+
+A new clone at aa4e82d684f rejected the join in one second with
+`unresolved joined calls ['la_tree_bind_removed', 'la_tree_take_removed']`.
+The two operations live in tree/journal.lsrk. The production list
+omitted that source. The fixes at 70afd15c05 and 5313df6c71 include it
+with the tree provider and session, use its restore operation with a
+writable heap and preserve the separate tree reference loops for testing.
+Omitting the journal alone from the repaired list reproduces precisely
+the same two unresolved calls.
+
+After a local fast-forward to 85440972af, `./check.sh build` completed
+in 111 seconds with an empty compiler cache and RUST_TREE pointing
+to a missing directory. The clean working tree produced libcombined.a
+and a 471,526-byte combined.wasm. Each target approved 8,246/14,516
+Lean sites with 6,270 residual. This command ends after the two builds.
+The product, accepted root and consumer probes still run under
+`./check.sh joined` and the full gate. The generated entry, its
+exchange module and all thirteen siblings were byte-identical across
+the separate build and replay directories.
+
+A fresh three-module import experiment on 3214567e again accepted
+130/138 records on both targets. The first LSR0203 diagnostic on each
+of the other eight identifies a sum field in the record or a required
+nested record. The per-record sources, reader, constructor and diagnostics
+are listed in the lead's BLOCKERS.md. The layouts and preamble are
+unchanged.
+
+The independent joined replay on 85440972af built the same Wasm bytes
+and matched 66,112 products, 1,914 stock rows and 294 additional owner
+rows with zero imports. It passed 127 shared tests, 822 page operations
+and all 39 negative controls. The consumer approved 7,583/12,069 Lean
+sites on each target with 4,486 residual. Native O3, ASan/UBSan and
+Pilot replayed 1,024 host and 480 forwarding cases in 24 batches, 41
+private session tests and 205 projection pairs in 13 batches.
+
+The refreshed evidence.json records only this joined replay. Separate
+suite issues in lists, graph, scene and txn remain in LEAD-NOTES.md.
+The coverage totals are unchanged. The build change edited no K file
+or vector, so the existing mutation results still apply.

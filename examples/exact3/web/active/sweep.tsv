@@ -15,22 +15,22 @@ active_store.lsrk	84	1	not web_active_live_binding(entries:, view:, deps:, r: r)
 active_store.lsrk	112	1	not ready	false	refused	10	if not ready: return -1
 active_store.lsrk	158	1	not bytes.push(text[i])	true	refused	9	if not bytes.push(text[i]): return false
 active_store.lsrk	201	1	i<0	false	refused	13	if i<0: return -3
-auth.lsrk	27	1	ends[i]-at==text.len and bytes.eq_at(at,text)	false	refused	9	if ends[i]-at==text.len and bytes.eq_at(at,text): return i
-auth.lsrk	46	1	!=	==	refused	9	if base_validate(bytes.tail(start).take(n))!=as_u64(n): return -2
-auth.lsrk	46	1	base_validate(bytes.tail(start).take(n))!=as_u64(n)	true	refused	15	if base_validate(bytes.tail(start).take(n))!=as_u64(n): return -2
-auth.lsrk	54	1	source<0 or web_active_index(ids: fetches, key: tag)>=0	false	refused	13	if source<0 or web_active_index(ids: fetches, key: tag)>=0: continue
-auth.lsrk	87	1	declared==0	false	refused	11	if declared==0: return 0
-auth.lsrk	88	1	router!=0	true	refused	9	"if router!=0: return web_events_copy(s: b""account sign-in on the web is published for a page without routes; remove `routes` or build for a native host"", edit dst:)"
-auth.lsrk	92	1	live==0	false	refused	10	"if live==0: return web_events_copy(s: b""account sign-in on the web is published only with its live account runtime; build for a native host"", edit dst:)"
-auth.lsrk	118	1	declared!=0 and web_active_auth_source(name)==1	false	refused	15	if declared!=0 and web_active_auth_source(name)==1:
-build.lsrk	12	1	and	or	refused	11	return req.serial==done.serial and req.epoch==done.epoch and req.handle==done.handle and done.count==0 and done.bytes==0 and req.payload==done.payload
-build.lsrk	28	1	!=	==	refused	13	if state[1]!=1 or reply.len!=7: return -3
-build.lsrk	29	1	or	and	refused	11	if reply[2]>4294967295 or reply[3]>4294967295 or reply[4]>4294967295 or reply[6]>4294967295: return -3
-build.lsrk	35	1	==	!=	refused	13	if done.status==1: return -10-as_i64(step)
-build.lsrk	38	1	==	!=	refused	10	if step+1==4-mode:
-build.lsrk	59	1	step==1	true	refused	10	if step==1:
-build.lsrk	79	1	code==-22	true	refused	9	"if code==-22: return web_events_copy(s: b""Install the workspace wasm32-unknown-unknown target"", edit dst:)"
-build.lsrk	80	1	==	!=	refused	10	"if code==-23: return web_events_copy(s: b""compile reader did not succeed"", edit dst:)"
+auth.lsrk	18	1	<=	<	refused	16	if fetches[i]>=1 and fetches[i]<=3: return true
+auth.lsrk	87	1	declared==0	true	refused	15	if declared==0: return 0
+auth.lsrk	111	1	==	!=	refused	16	"if tag==0 and declared!=0: return web_active_wrap(prefix: b""args=>(accountSend(),("", text: request, suffix: b"")(args))"", edit dst:)"
+auth.lsrk	118	1	declared!=0 and web_active_auth_source(name)==1	false	refused	14	if declared!=0 and web_active_auth_source(name)==1:
+auth.lsrk	139	1	==	!=	refused	16	if ids[i]==0xffffffff and as_u64(end-start)==length:
+auth.lsrk	148	1	or	and	refused	12	if count>3 or rows.len<1+9*count or append.len<ids.len: return -1
+auth.lsrk	157	1	<	<=	refused	1	for i in 0..<count:
+auth.lsrk	160	1	or	and	refused	16	if j==5 or j==6: continue
+build.lsrk	21	1	!=	==	refused	18	if state[2]!=0 or step>=4-mode: return -3
+build.lsrk	29	1	or	and	refused	17	if reply[2]>4294967295 or reply[3]>4294967295 or reply[4]>4294967295 or reply[6]>4294967295: return -3
+build.lsrk	35	1	==	!=	refused	14	if done.status==1: return -10-as_i64(step)
+build.lsrk	38	1	==	!=	refused	18	if step+1==4-mode:
+build.lsrk	57	1	mode==0	true	refused	18	"if mode==0: return web_events_copy(s: b""cargo:rerun-if-changed=../markdown/src"", edit dst:)"
+build.lsrk	65	1	>	>=	refused	19	if step>3: return -3
+build.lsrk	79	1	code==-12	false	refused	19	if code==-12:
+build.lsrk	85	1	==	!=	refused	22	"if code==-22: return web_events_copy(s: b""Install the workspace wasm32-unknown-unknown target"", edit dst:)"
 control.lsrk	8	1	==	!=	refused	11	"if kind==2: let _=web_events_put(edit dst:, edit pos:, s: b"")"")"
 control.lsrk	8	1	kind==2	true	refused	12	"if kind==2: let _=web_events_put(edit dst:, edit pos:, s: b"")"")"
 control.lsrk	15	1	finish>1 or kind>2 or flags>=64	false	refused	16	if finish>1 or kind>2 or flags>=64: return -3
@@ -48,13 +48,13 @@ effects.lsrk	32	1	!=	==	refused	10	if (name.len==0 or name[0]!=64) and numeric!=
 effects.lsrk	44	1	and	or	refused	8	if numeric!=0 and arithmetic!=0: return 2
 effects.lsrk	51	1	code==-17	true	refused	9	"if code==-17: return web_events_copy(s: b""an event handler argument writes state"", edit dst:)"
 live_reader.lsrk	12	1	<	<=	refused	1	for i in 0..<4: dst[pos+i]=as_u8(value>>(8*i))
-live_reader.lsrk	25	1	text.len>16384	true	refused	19	if text.len>16384: return -3
-live_reader.lsrk	31	1	!=	==	refused	13	if w[MD_ERR]!=0: return -1
-live_reader.lsrk	32	1	md_find(a: MD_TEXT, b: w[MD_END], c: 91, w:)<w[MD_END]	false	refused	19	if md_find(a: MD_TEXT, b: w[MD_END], c: 91, w:)<w[MD_END]:
-live_reader.lsrk	42	1	!=	==	refused	16	if web_active_reader_forbidden(role: w[p+4], atom: w[p+10], linked: href!=0 and w[href]!=0): return -3
-live_reader.lsrk	44	1	or	and	refused	18	if dst.len-size<11 or n>dst.len-size-11: return -1
-live_reader.lsrk	44	1	dst.len-size<11 or n>dst.len-size-11	false	refused	13	if dst.len-size<11 or n>dst.len-size-11: return -1
-live_reader.lsrk	44	1	>	>=	refused	14	if dst.len-size<11 or n>dst.len-size-11: return -1
+live_reader.lsrk	25	1	text.len>16384	true	refused	18	if text.len>16384: return -3
+live_reader.lsrk	31	1	!=	==	refused	19	if w[MD_ERR]!=0: return -1
+live_reader.lsrk	32	1	md_find(a: MD_TEXT, b: w[MD_END], c: 91, w:)<w[MD_END]	false	refused	20	if md_find(a: MD_TEXT, b: w[MD_END], c: 91, w:)<w[MD_END]:
+live_reader.lsrk	42	1	!=	==	refused	17	if web_active_reader_forbidden(role: w[p+4], atom: w[p+10], linked: href!=0 and w[href]!=0): return -3
+live_reader.lsrk	44	1	or	and	refused	17	if dst.len-size<11 or n>dst.len-size-11: return -1
+live_reader.lsrk	44	1	dst.len-size<11 or n>dst.len-size-11	false	refused	15	if dst.len-size<11 or n>dst.len-size-11: return -1
+live_reader.lsrk	44	1	>	>=	refused	18	if dst.len-size<11 or n>dst.len-size-11: return -1
 live_replies.lsrk	10	1	streams==0	true	refused	12	"if streams==0: return web_active_wrap(prefix: b"""", text: src, suffix: b"""", edit dst:)"
 live_replies.lsrk	39	1	(fresh and ns==sites.len) or (add and nc==codes.len/2)	true	refused	21	if (fresh and ns==sites.len) or (add and nc==codes.len/2): return -1
 live_replies.lsrk	78	1	or	and	refused	15	if end<at or end>data.len: return -3
@@ -71,14 +71,14 @@ reply_store.lsrk	94	1	not web_active_reply_add(edit keys: sites, key: site)	true
 reply_store.lsrk	116	1	or	and	refused	15	if idle<100 or idle>3600000: return -3
 reply_store.lsrk	116	1	idle<100 or idle>3600000	true	refused	14	if idle<100 or idle>3600000: return -3
 reply_store.lsrk	151	1	not web_active_stream_put(edit rows: streams, row: r)	true	refused	14	if not web_active_stream_put(edit rows: streams, row: r): return false
-runtime.lsrk	38	1	gated!=0	false	refused	10	if gated!=0:
-runtime.lsrk	50	1	pos>1	false	refused	10	"if pos>1: let _=web_events_put(edit dst:, edit pos:, s: b"","")"
-runtime.lsrk	115	1	m==-4	false	refused	12	if m==-4: return -15
-runtime.lsrk	134	1	==	!=	refused	10	"if code==-10: return web_events_copy(s: b""account sign-in on the web needs `auth.web`"", edit dst:)"
-runtime.lsrk	135	1	==	!=	refused	9	"if code==-11: return web_events_copy(s: b""Restore the request runtime the account runtime edits: credentials:'omit'"", edit dst:)"
-runtime.lsrk	139	1	==	!=	refused	8	"if code==-15: return web_events_copy(s: b""Restore the request runtime the account runtime edits: const result=turn(apply(decodeReply(entry,reply)));"", edit dst:)"
-runtime.lsrk	141	1	code==-17	false	refused	12	"if code==-17: return web_events_copy(s: b""account sign-in on the web needs the page's own request rows; this page has none for (accountLeave(),"", edit dst:)"
-runtime.lsrk	142	1	code==-18	false	refused	9	"if code==-18: return web_events_copy(s: b""Restore the turn the account runtime precedes: function turn("", edit dst:)"
+runtime.lsrk	35	1	!=	==	refused	23	if pages!=0:
+runtime.lsrk	50	1	pos>1	true	refused	16	"if pos>1: let _=web_events_put(edit dst:, edit pos:, s: b"","")"
+runtime.lsrk	94	1	len<0	true	refused	17	if len<0: return len
+runtime.lsrk	108	1	<	<=	SURVIVED	16	if m<0: return m
+runtime.lsrk	114	1	true	false	refused	18	"m=web_active_edit(n: m, key: b""options.cache=forced?'reload':'default';"", value: b""options.cache=request.cache||(forced?'reload':'default');"", unique: true, edit dst:, edit tmp:)"
+runtime.lsrk	123	1	m==-4	false	refused	22	if m==-4: return -15
+runtime.lsrk	144	1	==	!=	refused	20	"if code==-11: return web_events_copy(s: b""Restore the request runtime the account runtime edits: credentials:'omit'"", edit dst:)"
+runtime.lsrk	151	1	==	!=	refused	19	"if code==-18: return web_events_copy(s: b""Restore the turn the account runtime precedes: function turn("", edit dst:)"
 stage.lsrk	20	1	end<at or end>reads.len or flags[i]>15	false	refused	8	if end<at or end>reads.len or flags[i]>15: return -3
 stage.lsrk	30	1	web_active_index(ids: reads.tail(at).take(end-at), key: ids[j])>=0	true	refused	9	if web_active_index(ids: reads.tail(at).take(end-at), key: ids[j])>=0:
 stage.lsrk	35	1	at!=reads.len	true	refused	12	if at!=reads.len: return -3

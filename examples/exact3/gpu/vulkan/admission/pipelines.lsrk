@@ -1,0 +1,214 @@
+// Inputs are typed descriptor loans. Relative offsets point at counted
+// arrays. Names are byte arrays taken from the checked frame arena.
+// Per entry: stage, name, local size (0 absent), bindings, vertex inputs,
+// interface inputs and interface outputs. Offsets are relative to a.
+fn gv_admission_entry(a: Slice[u64], name, stage: u32) -> u32:
+	facets fuel
+	let len=as_u32(a[name])
+	for i in 0..<len:
+		if a[name+1+i]==0: return 1
+	let start=as_u32(a[21])
+	let n=as_u32(a[start])
+	for i in 0..<n:
+		let at=start+1+i*7
+		if a[at]!=as_u64(stage): continue
+		let other=as_u32(a[at+1])
+		if a[other]!=as_u64(len): continue
+		var same=true
+		for j in 0..<len:
+			if a[name+1+j]!=a[other+1+j]: same=false
+		if same: return at
+	return 0
+
+fn gv_admission_bindings(a: Slice[u64], entry: u32) -> bool:
+	facets fuel
+	let layout=as_u32(a[22])
+	let declared=as_u32(a[layout])
+	let stage=a[entry]
+	let start=as_u32(a[entry+3])
+	let count=as_u32(a[start])
+	for i in 0..<count:
+		let b=start+1+4*i
+		var found=false
+		for j in 0..<declared:
+			let d=layout+1+4*j
+			if a[d]!=a[b] or a[d+1]!=a[b+1]: continue
+			if a[d+2]!=a[b+2] and not (a[d+2]==2 and a[b+2]==11): return false
+			if a[d+3]!=stage and not (stage!=3 and a[d+3]==2): return false
+			found=true
+			break
+		if not found: return false
+	return true
+
+fn gv_admission_pair(a: Slice[u64], vertex, fragment: u32, edit info: Slice[u64]) -> u32:
+	facets fuel
+	let vo=as_u32(a[vertex+6])
+	let nv=as_u32(a[vo])
+	if fragment!=0:
+		let fi=as_u32(a[fragment+5])
+		let ni=as_u32(a[fi])
+		for j in 0..<ni:
+			let input=fi+1+j*3
+			var found=false
+			for i in 0..<nv:
+				let output=vo+1+i*3
+				if a[input]!=a[output]: continue
+				found=a[input+1]==a[output+1] and a[output+2]>=a[input+2]
+				break
+			if not found:
+				info[0]=a[input]
+				return 73
+		if ni!=0 and (a[fi+3*ni-2]+1)*4>a[11]: return 74
+		let fo=as_u32(a[fragment+6])
+		let no=as_u32(a[fo])
+		for i in 0..<no:
+			let at=fo+1+i*3
+			if a[at]>=a[12] or (a[at]<a[17] and a[at+1]!=0): return 74
+	if nv!=0 and (a[vo+3*nv-2]+1)*4>a[10]: return 74
+	return 0
+
+// Feed a field in the manifest's canonical little-endian order. The
+// aggregate supplies the same SHA implementation as cache authentication.
+fn gv_admission_feed(edit h: FixedArray[u32,24], at, value: u64, n: u32) -> u64:
+	facets fuel
+	var x=value
+	for i in 0..<n:
+		let _=gm_push(edit h:, at: at+as_u64(i), byte: as_u8(x&255))
+		x=x>>8
+	return at+as_u64(n)
+
+fn gv_admission_digest(a: Slice[u64], start: u32) -> bool:
+	facets fuel
+	var h: FixedArray[u32,24]=fixed_new()
+	let _=gm_init(edit h:)
+	let tag=gm_tag(edit h:, at: 0, tag: GM_LAYOUT_TAG)
+	var at=gv_admission_feed(edit h:, at: tag, value: a[19], n: 8)
+	var p=start
+	let layouts=as_u32(a[19])
+	for i in 0..<layouts:
+		at=gv_admission_feed(edit h:, at:, value: a[p], n: 8)
+		at=gv_admission_feed(edit h:, at:, value: a[p+1], n: 1)
+		at=gv_admission_feed(edit h:, at:, value: a[p+2], n: 8)
+		let attrs=as_u32(a[p+2])
+		p+=3
+		for j in 0..<attrs:
+			at=gv_admission_feed(edit h:, at:, value: a[p], n: 1)
+			at=gv_admission_feed(edit h:, at:, value: a[p+1], n: 8)
+			at=gv_admission_feed(edit h:, at:, value: a[p+2], n: 4)
+			p+=4
+	var digest: FixedArray[u8,32]=fixed_new()
+	let _=gm_finish(edit h:, at:, edit dst: digest.as_mut_slice())
+	let first=as_u32(a[23])
+	let count=as_u32(a[first])
+	for i in 0..<count:
+		var same=true
+		for j in 0..<32:
+			if as_u64(digest[j])!=a[first+1+32*i+j]: same=false
+		if same: return true
+	return false
+
+fn gv_admission_locations(a: Slice[u64], start, vertex: u32) -> u32:
+	facets fuel
+	var seen: Arena[u64]=arena_new(0)
+	var pos=start
+	let n=as_u32(a[19])
+	for i in 0..<n:
+		if a[pos]>a[7]: return 75
+		let attrs=as_u32(a[pos+2])
+		pos+=3
+		for j in 0..<attrs:
+			let loc=a[pos+2]
+			if a[pos+1]>a[8] or loc>=a[9]: return 76
+			for k in 0..<seen.len:
+				if seen.at(k)==loc: return 76
+			if not seen.push(loc): return 255
+			pos+=4
+	let inputs=as_u32(a[vertex+4])
+	let required=as_u32(a[inputs])
+	for i in 0..<required:
+		var found=false
+		for j in 0..<seen.len:
+			if seen.at(j)==a[inputs+1+i]: found=true
+		if not found: return 77
+	return 0
+
+// Samples (zero for compute), color and depth masks, target/vertex bounds,
+// independent blend, attribute limits, stage bounds, local limits, target,
+// depth and layout counts, shader presence, table offsets and two names.
+fn gv_admission_pipeline(a: Slice[u64]) -> u32:
+	facets fuel
+	var info: FixedArray[u64,7]=fixed_new()
+	return gv_admission_decide(a:, edit info: info.as_mut_slice())
+
+// On success publish the selected entry offsets. A refusal carries only
+// the operands required to explain the first failure.
+fn gv_admission_decide(a: Slice[u64], edit info: Slice[u64]) -> u32:
+	facets fuel
+	if a[0]==0:
+		if a[20]==0: return 65
+		let entry=gv_admission_entry(a:, name: as_u32(a[24]), stage: 3)
+		if entry==1: return 80
+		if entry==0: return 81
+		let size=as_u32(a[entry+2])
+		if size==0: return 82
+		var q: FixedArray[u64,7]=fixed_new()
+		for i in 0..<3:
+			q[i]=a[size+i]
+			q[3+i]=a[13+i]
+		q[6]=a[16]
+		if gv_admission_compute(edit q: q.as_mut_slice())!=0:
+			for j in 0..<7: info[j]=q[j]
+			return 83
+		if not gv_admission_bindings(a:, entry:): return 84
+		info[0]=as_u64(entry)
+		return 0
+	let targets=as_u32(a[17])
+	let count=targets+as_u32(a[18])
+	var different=false
+	for i in 0..<count:
+		let at=26+4*i
+		var need: u64=128
+		if i>=targets: need=512
+		else:
+			if a[at+2]!=0: need=384
+			if a[at+2]!=a[28] or a[at+3]!=a[29]: different=true
+		if (a[at+1]&need)!=need:
+			info[0]=a[at]
+			info[1]=need
+			return 61
+		var mask=a[1]
+		if a[at]==4: mask=a[2]
+		if (mask&a[0])!=a[0]: return 62
+	let start=26+4*count
+	var p=start
+	let layouts=as_u32(a[19])
+	for i in 0..<layouts:
+		let stride=a[p]
+		let attrs=as_u32(a[p+2])
+		p+=3
+		for j in 0..<attrs:
+			if (a[p+3]&64)==0:
+				info[0]=a[p]
+				return 63
+			if a[p]!=5 and (a[p+1]%4!=0 or stride%4!=0): return 64
+			p+=4
+	if a[20]==0: return 65
+	if not gv_admission_digest(a:, start:): return 66
+	if a[17]>a[3] or a[19]>a[4]: return 67
+	if a[5]==0 and different: return 68
+	var vertex: u32=0
+	var fragment: u32=0
+	for stage in 0..<2:
+		let name=as_u32(a[24+stage])
+		if name==0: continue
+		let entry=gv_admission_entry(a:, name:, stage:)
+		if entry==1: return 69
+		if entry==0: return 70
+		if not gv_admission_bindings(a:, entry:): return 71
+		if stage==0: vertex=entry
+		else: fragment=entry
+	let err=gv_admission_pair(a:, vertex:, fragment:, edit info:)
+	if err!=0: return err
+	info[0]=as_u64(vertex)
+	info[1]=as_u64(fragment)
+	return gv_admission_locations(a:, start:, vertex:)

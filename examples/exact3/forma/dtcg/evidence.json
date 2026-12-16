@@ -1,0 +1,120 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "tool_sha256": {
+    "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": false,
+  "failures": [],
+  "rung1": {
+    "sha256": "703af98d5f8b7faf9538ab6cb4865cedd1d5740edb0ed15e88503d533d29093a",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/forma-dtcg-reader/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-dtcg-reader/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-dtcg-reader/abi --static-lib $CARGO_TARGET_DIR/forma-dtcg-reader/abi/libforma.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/forma-dtcg-reader/forma.lsrk --target=wasm32 --lean --json"
+    ],
+    "native64": {
+      "approved": 552,
+      "residual": 393,
+      "functions": 85
+    },
+    "wasm32": {
+      "approved": 552,
+      "residual": 393,
+      "functions": 85
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/forma-dtcg-reader/source && python3 oracle/group.py dtcg harvest",
+      "cd $CARGO_TARGET_DIR/forma-dtcg-reader/source && python3 oracle/group_audit.py dtcg recorded",
+      "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/replay.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/mutants_0.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-dtcg-reader/mutants_8.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000"
+    ],
+    "recorded_independent_audit": {
+      "command": "./dtcg/check.sh audit",
+      "seeded": 160,
+      "refused": 158,
+      "equivalent": 2,
+      "table_sha256": "e9f317b7e337d6ef6ad14d701ea879889e45a833f0d77dd77ca3042f263dbb37"
+    },
+    "passed": 9,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "axis_case",
+      "empty_name",
+      "type_duration",
+      "reported_type",
+      "legacy_shape",
+      "array_zero",
+      "subvalue",
+      "alias_end",
+      "member_charge",
+      "object_order",
+      "nested_copy",
+      "charge_left",
+      "missing_group",
+      "chain_limit",
+      "cycle_word",
+      "extension_order"
+    ],
+    "vectors": 341,
+    "sha256": "10d5a815ccd8ae828c9769bf0a1421589e238fde63871c59c6445c924b6b90a4",
+    "mutation_batches": [
+      [
+        "axis_case",
+        "empty_name",
+        "type_duration",
+        "reported_type",
+        "legacy_shape",
+        "array_zero",
+        "subvalue",
+        "alias_end"
+      ],
+      [
+        "member_charge",
+        "object_order",
+        "nested_copy",
+        "charge_left",
+        "missing_group",
+        "chain_limit",
+        "cycle_word",
+        "extension_order"
+      ]
+    ],
+    "mutation_pilot_fuel": 50000000,
+    "mutation_fuel_exhausted": 0
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/forma-dtcg-reader/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-dtcg-reader/replay.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-dtcg-reader/replay.wasm"
+    ],
+    "approved": 628,
+    "residual": 419,
+    "tests": [
+      "laser_test_forma_short_pointer_segment",
+      "laser_test_forma_group_scratch",
+      "laser_test_forma_subtree_fit",
+      "laser_test_forma_dtcg_0",
+      "laser_test_forma_dtcg_1",
+      "laser_test_forma_dtcg_2",
+      "laser_test_forma_dtcg_3",
+      "laser_test_forma_dtcg_4",
+      "laser_test_forma_dtcg_5"
+    ]
+  },
+  "rung3": {
+    "suites": {}
+  },
+  "group": "dtcg",
+  "scope": "DTCG reader differential only"
+}

@@ -1,0 +1,44 @@
+// Store each CpDerived as a tag and slot pair followed by its full cell id.
+fn cp_table_derived(edit s: CpSessionMeta, edit walk: Arena[u64], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<6 or msg[0]>0xffffffff: return 8
+	let base=s.anchor_end
+	let id=as_u32(msg[0])
+	if op==166:
+		if s.derived_count!=0: return 8
+		if id>0x7fffffff or not cp_table_insert(edit s:, edit walk:, at: base, count: 2*id): return 6
+		for i in 0..<id:
+			walk[base+2*i]=3
+			walk[base+2*i+1]=0
+		s.derived_count=id
+		return 0
+	var row=CpDerived(kind: 3, slot: 0, cell: 0)
+	if id<s.derived_count:
+		let word=walk.at(base+2*id)
+		row=CpDerived(kind: as_u32(word), slot: as_u32(word>>32), cell: walk.at(base+2*id+1))
+	if op==167:
+		if id>=s.derived_count or row.kind!=3: return 8
+		if msg[1]>0xffffffff or msg[2]>0xffffffff or msg[3]>1 or msg[4]>1: return 8
+		var one: Arena[CpDerived]=arena_new(0)
+		if not cp_derived_start(edit rows: one, count: 1): return 6
+		if not cp_derived_install(edit rows: one, id: 0, slot: as_u32(msg[1]), authored: as_u32(msg[2]), paginated: msg[3]!=0, alias: msg[4]!=0, cell: msg[5]): return 8
+		let installed=cp_derived_get(rows: one, id: 0)
+		walk[base+2*id]=(as_u64(installed.slot)<<32)|as_u64(installed.kind)
+		walk[base+2*id+1]=installed.cell
+		return 0
+	if op==168:
+		msg[0]=as_u64(row.kind)
+		msg[1]=as_u64(row.slot)
+		msg[2]=row.cell
+		return 0
+	if op!=169: return 8
+	msg[1]=0
+	msg[2]=0
+	for i in id..<s.derived_count:
+		let kind=as_u32(walk.at(base+2*i))
+		msg[0]=as_u64(i)+1
+		if kind==1 or kind==2:
+			msg[1]=1
+			msg[2]=walk.at(base+2*i+1)
+			break
+	return 0

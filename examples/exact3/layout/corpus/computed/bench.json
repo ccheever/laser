@@ -1,0 +1,91 @@
+{
+  "workload": "computed agreement",
+  "calls_per_sample": 35000,
+  "warmup_calls": 35000,
+  "pairs": [
+    {
+      "rust": {
+        "ns": 31224380,
+        "peak_bytes": 11796480
+      },
+      "k": {
+        "ns": 20547712,
+        "peak_bytes": 11796480
+      }
+    },
+    {
+      "k": {
+        "ns": 35708180,
+        "peak_bytes": 11796480
+      },
+      "rust": {
+        "ns": 17149813,
+        "peak_bytes": 10223616
+      }
+    },
+    {
+      "rust": {
+        "ns": 51591631,
+        "peak_bytes": 11796480
+      },
+      "k": {
+        "ns": 13713064,
+        "peak_bytes": 11010048
+      }
+    },
+    {
+      "k": {
+        "ns": 12818652,
+        "peak_bytes": 10223616
+      },
+      "rust": {
+        "ns": 39927583,
+        "peak_bytes": 11796480
+      }
+    },
+    {
+      "rust": {
+        "ns": 16240418,
+        "peak_bytes": 11796480
+      },
+      "k": {
+        "ns": 13152543,
+        "peak_bytes": 11796480
+      }
+    },
+    {
+      "k": {
+        "ns": 20823887,
+        "peak_bytes": 10223616
+      },
+      "rust": {
+        "ns": 16264985,
+        "peak_bytes": 11796480
+      }
+    },
+    {
+      "rust": {
+        "ns": 17886118,
+        "peak_bytes": 11796480
+      },
+      "k": {
+        "ns": 23897551,
+        "peak_bytes": 11796480
+      }
+    }
+  ],
+  "median": {
+    "rust": {
+      "ns": 17886118,
+      "peak_bytes": 11796480
+    },
+    "k": {
+      "ns": 20547712,
+      "peak_bytes": 11796480
+    }
+  },
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

@@ -12,9 +12,9 @@ The implementation keeps the release path free of guard calls.
 the lengths of the selected messages, alternating order. No kernel allocates.
 The input storage counts cover the two projected arrays only. Rust reads
 a prebuilt reduced job and K reads prepacked flags via the native ABI.
-Across eleven pairs the median batches took 889,709 ns for Rust and
-1,227,833 ns for K.
-The median of the paired K/Rust ratios was 1.38. Projected storage was
+Across eleven pairs the median batches took 226,250 ns for Rust and
+554,125 ns for K.
+The median of the paired K/Rust ratios was 2.40. Projected storage was
 12,288 and 768 bytes respectively, excluding any Vec backing storage.
 The samples include warmup and scheduling noise. The K boundary loses time
 in this microbenchmark. The different projections and omitted packing cost
@@ -58,12 +58,12 @@ return to the host. Each operation opens at most eight slots and
 writes back just the changed one. The image costs 16 bytes per job
 plus 56 bytes per issued slot before spare capacity and overlay loans.
 
-[Observed] The disposable cold interface borrows a checked slice.
-K produces every element in order, including u64::MAX. Rust converts
-each key to usize and holds the output until insertion or retirement.
-The concrete BTreeSet type disappears in the disposable adapter.
-Clients that require that type would see an API change. Grid needs
-only iteration. The original Rust checkout stays unchanged.
+[Observed] The public cold method still borrows a BTreeSet.
+K emits the full sorted view, including u64::MAX. The adapter checks
+strict order and converts the result to the required Rust type. It
+invalidates the projection after insertion or retirement. Neither
+the underlying directory nor the placement cursor reads this set.
+The gate checks that job/cold.rs is byte-identical to the reference.
 
 The compatibility functions remain available for existing callers. The current list clone, prefix,
 replacement and arena effects are requests to the list and graph owners.
@@ -130,12 +130,13 @@ bodies. All Cargo builds use the original versions with the pinned Rust
 toolchain. The unchanged test suites give 115 layout and 65 grid passes
 both before and after replacing the group. These include the two compile
 failures expected by rustdoc and the release linkage test. The instrumented
-layout count includes ten additional private tests. The same stock tests
+layout count includes fourteen additional private tests. The same stock tests
 are counted once.
 
-[Observed] The 410 distinct transition vectors comprise 175 recordings,
+[Observed] The 428 distinct transition vectors comprise 178 recordings,
 205 parent comparisons, twelve saved lists, five dirty ranges, ten isolated
-comparisons and three cold bookmark sequences. Guard inputs are enumerated separately.
+comparisons, three cold bookmark sequences, eight ancestry cases and seven
+sparse overlay schedules. Guard inputs are enumerated separately.
 The trace saw six flag patterns from 53 fixture names, including two of
 the private probes. The enumerator covers all 192 legal combinations. The original tests
 do not enter every private branch. The added fixtures include a seeded
@@ -301,7 +302,7 @@ build command. Only the group ran its full Rust-backed gate. The lead
 uses the wide directory and the remaining borrowed BTreeSet projection
 keeps children.rs partial pending the jobs API change.
 
-## Typed bookmark storage on 3214567e
+## Historical slice rehearsal and typed bookmark storage on 3214567e
 
 [Observed] The shared declarations are imported once from pages.lsrk
 and bookmarks.lsrk. The lead's cold view uses the same radix lookup
@@ -374,3 +375,85 @@ the replay and producer test without the Rust tree. Both entries
 completed and every case passed. I checked the clean archive's reports
 against the same entry and case conditions. The production sources,
 fixtures, adapter and linked modules were unchanged.
+
+## Independent audit of 03cc742837
+
+[Observed] The reviewer found no wrong answer in the baseline on the
+reported inputs. The old replay accepted three changes. The new
+fixtures call Rust's actual ancestry walk, placement loop and
+recording path. The stock harvest now contains 428 distinct rows
+and 232 ordered arena actions. The [response](AUDIT-RESPONSE.md)
+lists the inputs and the exact divergences after relinking M3, M7
+and M12. A missing trace file initially caused an unrelated error
+in the M3 probe. The driver rejected it and now requires the named
+test to run and fail an assertion.
+
+[Observed] The old temporary slice interface was incompatible with
+the reference jobs signature. The group now runs the pinned public
+method unchanged. Rust allocates the concrete return set and checks
+that K already produced a strictly increasing sequence. This costs
+an additional allocation and set insertion per cold key on first
+borrow. It exposes a borrowed set until the next edit. K owns the
+index and the order. The group asks the lead to keep this interface
+in the joint adapter.
+
+[Observed] Each physical directory and overlay loan fits the u32
+binding. The host caps growth at the largest whole number of eight-word
+entries and can lend further buffers. One logical lookup can require
+more than one call. For overlays, la_obs_window combines the lower
+bounds for both retained ranges across the loans. The next poll can
+choose either result, even when a yield restarts the two ranges.
+The cold path requests the same bound twice. A spill increases work
+per lookup in proportion to the number of buffers. Retirement never
+narrows the total overlay count to u32.
+
+[Observed] With scratch limits of 64 marks per directory and two
+keys per overlay buffer, the million-operation fixture produced the
+same 53,237,360 bytes as stock Rust. This exercises actual spills,
+including duplicate keys and a full-width final key. It does not
+allocate a physical buffer at the 32 GiB boundary. The integrated
+gate forces two-entry buffers in segmented_vectors. The separate
+native index test matched one million operations and lower bounds.
+The production Wasm passed all 49 direct host calls.
+
+[Observed] The child successor now reports overflow and the wrapped
+endpoint. The adapter runs the Rust overflow operation before the
+dirty edit. With overflow checks enabled both builds panic at MAX
+and leave the previous range unchanged. With them disabled both
+return zero for the end. This holds with either debug assertion
+setting. All other endpoints compare exactly.
+
+[Observed] The three renewed exploratory sweeps sampled 120 edits.
+Children and observe refused 40 each. Index refused 39. Its four-word
+header case has no possible live leaf and remained equivalent when
+retried. The tool counted three nonterminating index edits as refusals
+under the CPU guard. These are separate from the assertion failures
+in the fixed gate. The other logs are historical results, with source,
+log and compiler identities in oracle/sweeps/rechecked.json. No
+exploratory count is substituted for a current test run.
+
+[Observed] The lead's build command now accepts the current pin. It
+resolved 2,698 symbols, approved 7,812 of 13,799 sites on both targets
+and retained 5,987 checks each. The freestanding Wasm had zero imports
+and passed 66,112 product cases. The shared checks ran 66 tests and
+822 stock page operations. This is a build check for the aggregate.
+The observe gate owns the integrated Rust comparison.
+
+[Observed] The full check ran from a clean archive on macOS arm64
+with Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and rustc
+1.100.1. The archive digest was unchanged after the run. The
+combined source SHA-256 was
+`a1be63aca5933d3222a804e9c26a6d5d2ccd466580f41c52c66fcaccdc22f72f`.
+Lean approved 621 of 1,099 sites on each target, retaining 478
+checks. All 62 tests passed on native O3, ASan/UBSan, Pilot and
+Wasm. Instrumented replay entered 103 functions. The producer join
+passed and verified the table from snapshot 007. All 67 fixed
+edits failed tests. Both bypass modes failed on all 38 witnesses,
+and real jobs completed calls to all 35 active bindings.
+
+[Observed] Stock and integrated runs each passed 115 layout and
+65 grid tests. The harvest passed 129 tests. The 15 integrated
+probes matched 428 vectors, 232 ordered arena actions and three
+dumps. With ordinary buffer limits the million bookmark operations
+also matched the stock 53,237,360-byte stream. Its SHA-256 was
+`2844d31b0426bf987f66130a315ea4ed0dd5dc58ae288e78f84209a36ae34c52`.

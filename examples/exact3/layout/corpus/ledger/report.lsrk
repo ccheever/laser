@@ -1,0 +1,78 @@
+// Look up specification text using split_once(tab). Later matching rows
+// replace earlier ones, including when the last value is the empty string.
+fn lc_reduce_rule(rules, shape: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var i: u32=0
+	var first: u32=0
+	var end: u32=0
+	while i<rules.len:
+		let line=lcl_line(s: rules, offset: i)
+		let row=rules.tail(i).take(as_u32(line)-i)
+		let tab=lcl_tab(s: row, start: 0)
+		if tab<row.len and row[0]!=35 and base_compare(a: row.take(tab), b: shape)==0:
+			first=i+tab+1
+			end=as_u32(line)
+		i=as_u32(line>>32)
+	if first==0: return lcl_add(s: b"unattributed", edit dst:, edit pos:)
+	return lcl_add(s: rules.tail(first).take(end-first), edit dst:, edit pos:)
+
+fn lc_reduce_compact(frames: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	let first=pos[0]
+	if not lcl_add(s: frames, edit dst:, edit pos:): return false
+	for i in first..<pos[0]:
+		if dst[i]==9: dst[i]=32
+	return true
+
+// count=0 emits one reduction for the command line. The file form
+// includes the seed, lookup result and a trailing newline.
+@export_abi
+pub fn lc_reduce_row(count, seed: u64, shape, difference, rules, html, expected, actual: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if lc_ranges_containing(seed:, set_id: 0)==0xffffffff: return -2
+	if base_validate(shape)!=as_u64(shape.len) or base_validate(difference)!=as_u64(difference.len) or base_validate(rules)!=as_u64(rules.len): return -2
+	if base_validate(html)!=as_u64(html.len) or base_validate(expected)!=as_u64(expected.len) or base_validate(actual)!=as_u64(actual.len): return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if count>0:
+		let _=lcl_uint(value: count, edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: shape, edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_uint(value: seed, edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: difference, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+	if count>0:
+		let _=lc_reduce_rule(rules:, shape:, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: html, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lc_reduce_compact(frames: expected, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+	if not lc_reduce_compact(frames: actual, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	if count==0:
+		for i in 0..<pos[0]:
+			if dst[i]==9: dst[i]=10
+	else:
+		if not lcl_add(s: b"\n", edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+@export_abi
+pub fn lc_reduce_publish(binding, rows: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(binding)!=as_u64(binding.len) or base_validate(rows)!=as_u64(rows.len): return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	let _=lcl_add(s: b"# layout corpus clusters; ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: binding, edit dst:, edit pos: pos.as_mut_slice())
+	if not lcl_add(s: b"; body ", edit dst:, edit pos: pos.as_mut_slice()): return -1
+	let hash=pos[0]
+	if dst.len-hash<33: return -1
+	pos[0]+=32
+	let _=lcl_add(s: b"\n", edit dst:, edit pos: pos.as_mut_slice())
+	let start=pos[0]
+	let _=lcl_add(s: b"# count\tshape\tdevelopment seed\tfirst difference\trule\tminimal document\tChrome frames\tengine frames\n", edit dst:, edit pos: pos.as_mut_slice())
+	if not lcl_add(s: rows, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	var digest: FixedArray[u8, 32]=fixed_new()
+	if not lc_captures_hex(bytes: dst.take(pos[0]).tail(start), edit dst: digest.as_mut_slice()): return -2
+	for i in 0..<32: dst[hash+i]=digest[i]
+	return as_i64(pos[0])

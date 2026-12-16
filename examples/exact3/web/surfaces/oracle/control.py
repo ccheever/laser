@@ -26,10 +26,10 @@ def diagnostic(d,tree,results):
         cmd+=['--','--exact',*failed]
         path=d/(package+'-control.log')
         with path.open('w') as f:
-            env=dict(os.environ,RUST_TEST_THREADS='2',CARGO_TARGET_DIR=str(P(os.environ['CARGO_TARGET_DIR'])/'surfaces-reference'))
+            env=dict(os.environ,RUST_TEST_THREADS='2',CARGO_TARGET_DIR=str(P(os.environ['CARGO_TARGET_DIR'])/'surfaces-control'))
             proc=sp.run(cmd,cwd=root,env=env,stdout=f,stderr=sp.STDOUT)
         errors=re.findall(r'^test (\S+) \.\.\. FAILED$',path.read_text(),re.M)
-        control[package]=dict(command=' '.join(cmd),code=proc.returncode,selected=len(failed),failed=len(errors),unmatched=sorted(set(failed)-set(errors)))
+        control[package]=dict(command=' '.join(cmd),code=proc.returncode,selected=len(failed),failed=len(errors),failed_tests=errors,unmatched=sorted(set(failed)-set(errors)))
     return control
 
 def compare_locations(d,results):
@@ -55,3 +55,26 @@ def compare_locations(d,results):
         right=messages(d/(package+'-control.log'))
         row['same_normalized_panic']=sum(bool(msg) and msg==right.get(name) for name,msg in left.items())
         row['different_normalized_panics']=sorted(k for k in left.keys() & right.keys() if left[k]!=right[k])
+
+def compare_failures(results,controls):
+    """Accept only completed suites with no failure absent from stock Rust."""
+    for package,result in results.items():
+        if not result['passed'] or not result['suites']:
+            return False
+        failed=result['failed_tests']
+        if len(failed)!=result['failed']:
+            return False
+        if not failed:
+            if result['code']!=0:
+                return False
+            continue
+        if result['code']!=101 or package not in controls:
+            return False
+        row=controls[package]
+        if row['code']!=101 or row['selected']!=len(failed):
+            return False
+        if sorted(failed)!=sorted(row['failed_tests']):
+            return False
+        if row['different_panic_locations']:
+            return False
+    return bool(results)

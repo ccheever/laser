@@ -1,0 +1,23 @@
+from "fields.lsrk" import GsAt
+from "fields.lsrk" import GsConflict
+
+// The host projects exactly the UTF-8 file span of a static location.
+// Both coordinates are one-based. Refuse before writing on a short loan.
+@export_abi
+pub fn gs_at_text(edit dst: Slice[u8], file: Slice[u8], at: GsAt) -> u32:
+	if at.file.first!=0 or at.file.count!=file.len: return GS_NONE
+	if at.line==0 or at.column==0 or not gd_utf8(file): return GS_NONE
+	var line: FixedArray[u8, 10]=fixed_new()
+	var column: FixedArray[u8, 10]=fixed_new()
+	let a=gd_decimal(edit dst: line.as_mut_slice(), n: as_u64(at.line))
+	let b=gd_decimal(edit dst: column.as_mut_slice(), n: as_u64(at.column))
+	if as_u64(file.len)+as_u64(a+b+2)>as_u64(dst.len): return GS_NONE
+	var n=gd_copy(edit dst:, at: 0, src: file)
+	n=gd_copy(edit dst:, at: n, src: b":")
+	n=gd_copy(edit dst:, at: n, src: line.as_slice().take(a))
+	n=gd_copy(edit dst:, at: n, src: b":")
+	return gd_copy(edit dst:, at: n, src: column.as_slice().take(b))
+
+@export_abi
+pub fn gs_conflict_flags(prior: GsConflict) -> u32:
+	return prior.query|(prior.whole<<1)|(prior.mutable<<2)

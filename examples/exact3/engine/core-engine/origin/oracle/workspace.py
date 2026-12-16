@@ -17,7 +17,7 @@ def restore():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target",".lake"))
     for rel in (P("Cargo.lock"),pkg/"Cargo.toml"):
         write(tree/rel,(rust/rel).read_text())
-    for name in ("lib.rs","origin_hooks.rs","terminal_companion.rs","terminal_reload.rs"):
+    for name in ("lib.rs","journal.rs","state.rs","origin_hooks.rs","terminal_companion.rs","terminal_reload.rs"):
         rel=pkg/"src"/name
         write(tree/rel,(rust/rel).read_text())
     write(tree/pkg/"build.rs",(rust/pkg/"build.rs").read_text())
@@ -45,8 +45,9 @@ def harvest(run):
     capture.unlink(missing_ok=True)
     os.environ["ORIGIN_CAPTURE"]=str(capture)
     from adapter.proof import native
-    cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture"]
-    run(*cmd,cwd=tree)
+    cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture","--","--test-threads=1"]
+    results=run(*cmd,cwd=tree)
+    assert all("test "+name+" ... ok" in results for name in ("turn_loans","terminal_without_data","harvest"))
     result=run("env",native,*cmd,"native_observation",cwd=tree)
     assert "test native_observation ... ok" in result
     return capture.read_text()
@@ -68,7 +69,10 @@ def integrated(run,stage,abi):
     command=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development"]
     os.environ["ORIGIN_CAPTURE"]=str(capture)
     capture.unlink(missing_ok=True)
-    run(*command,"--test","origin_capture",cwd=tree)
+    results=run(*command,"--test","origin_capture","--","--test-threads=1",cwd=tree)
+    assert all("test "+name+" ... ok" in results for name in ("turn_loans","terminal_without_data","harvest"))
+    stage["turn_loans"]=True
+    stage["terminal_without_data"]=True
     assert capture.read_text()==P("oracle/capture.tsv").read_text()
     assert stock==boundary.read_bytes()==P("oracle/boundary.txt").read_bytes()
     stage["boundary_lines"]=len(stock.splitlines())
@@ -121,7 +125,7 @@ def skipped(run,stage,abi):
             write(path,s)
         from adapter import proof
         names=proof.guard(sources,tree,pkg,rust,cases)
-        cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture"]
+        cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture","--","--test-threads=1"]
         baseline=P("oracle/capture.tsv").read_text()
         capture.unlink(missing_ok=True)
         run(*cmd,cwd=tree)
@@ -129,13 +133,15 @@ def skipped(run,stage,abi):
         native=run("env",proof.native,*cmd,"native_observation",cwd=tree)
         assert "test native_observation ... ok" in native
         stage["native_observation"]=True
+        stage["observed_loans"]=proof.loans
         proof.original(run,stage,tree,cmd,names)
         for methods in cases.values():
             for name in methods:
                 capture.unlink(missing_ok=True)
                 os.environ["ORIGIN_SKIP"]=name
                 try:
-                    run(*cmd,cwd=tree)
+                    # These 30 controls specifically measure the harvest trace.
+                    run(*cmd,"harvest",cwd=tree)
                 except RuntimeError as err:
                     if "test harvest ... FAILED" not in str(err): raise
                 else:

@@ -1,0 +1,112 @@
+pub fn test_cl_components_definition_range() -> bool:
+  facets fuel
+  var d: FixedArray[u32,5]=fixed_new()
+  if cl_components_plan_def(name: 2,arm: 3,instance: 8,first: 7,end: 10,edit dst: d.as_mut_slice())!=1: return false
+  if d[0]!=2: return false
+  if d[1]!=3: return false
+  if d[2]!=7: return false
+  if d[3]!=3: return false
+  if d[4]!=8: return false
+  if cl_components_plan_def(name: 2,arm: 3,instance: 8,first: 7,end: 7,edit dst: d.as_mut_slice())!=1: return false
+  if d[3]!=0: return false
+  if cl_components_plan_def(name: CL_NONE,arm: 3,instance: 8,first: 7,end: 10,edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_components_plan_def(name: 2,arm: CL_NONE,instance: 8,first: 7,end: 10,edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_components_plan_def(name: 2,arm: 3,instance: 8,first: 7,end: 10,edit dst: d.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  if cl_components_plan_def(name: 2,arm: 3,instance: 8,first: 7,end: 6,edit dst: d.as_mut_slice())!=CL_NONE: return false
+  return true
+
+pub fn test_cl_components_use_loan() -> bool:
+  facets fuel
+  var c: FixedArray[u8,5]=fixed_new()
+  c[1]=40
+  c[2]=1
+  c[3]=2
+  c[4]=40
+  var a: FixedArray[u32,4]=fixed_new()
+  a[0]=2
+  a[1]=3
+  a[3]=2
+  var s: FixedArray[u32,10]=fixed_new()
+  s[0]=1
+  s[1]=1
+  s[2]=3
+  s[3]=4
+  s[4]=8
+  s[5]=2
+  s[8]=4
+  s[9]=9
+  var d: FixedArray[u32,12]=fixed_new()
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=1: return false
+  if d[0]!=3: return false
+  if d[1]!=CL_NONE: return false
+  if d[2]!=0: return false
+  if d[3]!=8: return false
+  if d[4]!=11: return false
+  if d[5]!=2: return false
+  if d[6]!=8: return false
+  if d[7]!=9: return false
+  if d[8]!=2: return false
+  if d[9]!=3: return false
+  if d[10]!=0: return false
+  if d[11]!=2: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice().take(0),site: s.as_slice().take(0),edit dst: d.as_mut_slice().take_mut(8))!=1: return false
+  if d[0]!=3: return false
+  if d[1]!=CL_NONE: return false
+  if d[2]!=0: return false
+  if d[3]!=8: return false
+  if d[4]!=11: return false
+  if d[5]!=0: return false
+  if d[6]!=CL_NONE: return false
+  if d[7]!=CL_NONE: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 4294967293,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=1: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 4294967294,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_components_plan_use(generation: 9,plan: CL_NONE,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: CL_NONE,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice().take(3),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice().take(9),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice().take(4),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice().take_mut(11))!=CL_NONE: return false
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice().take_mut(7))!=CL_NONE: return false
+  s[4]=CL_NONE
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  s[4]=8
+  s[9]=CL_NONE
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  s[9]=9
+  s[3]=CL_NONE
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  s[3]=4
+  s[8]=3
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  s[8]=4
+  s[8]=5
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  s[8]=4
+  a[0]=6
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  a[0]=2
+  a[1]=0
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  a[1]=3
+  a[3]=1
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  a[3]=2
+  a[3]=6
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  a[3]=2
+  c[4]=39
+  if cl_components_plan_use(generation: 9,plan: 5,def: 3,parent: CL_NONE,arm: 0,order: 8,first: 11,code: c.as_slice(),args: a.as_slice(),site: s.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  c[4]=40
+  return true
+
+pub fn test_cl_components_owner_chain() -> bool:
+  facets fuel
+  var a: FixedArray[u32,2]=fixed_new()
+  var p: FixedArray[u32,2]=fixed_new()
+  a[1]=1
+  p[0]=CL_NONE
+  if cl_sharing_reach(arms: a.as_slice(),parents: p.as_slice(),reader: 1,owner: CL_NONE)!=3: return false
+  if cl_sharing_reach(arms: a.as_slice(),parents: p.as_slice(),reader: 0,owner: 1)!=0: return false
+  if cl_sharing_reach(arms: a.as_slice(),parents: p.as_slice(),reader: 1,owner: 1)!=1: return false
+  if cl_sharing_reach(arms: a.as_slice(),parents: p.as_slice(),reader: 2,owner: CL_NONE)!=CL_NONE: return false
+  return true

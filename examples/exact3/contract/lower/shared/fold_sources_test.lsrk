@@ -1,0 +1,73 @@
+from "types.lsrk" import ClFold
+from "fold_sources.lsrk" import ClFoldSource, cl_fold_latest, cl_fold_write, cl_fold_heads, cl_fold_parts, cl_fold_select
+
+fn cl_fold_example(edit rows: Arena[ClFoldSource], name, phase, span, base, base_choice, class_choice: u32, inherited, metric, mapped: bool) -> bool:
+  facets fuel
+  return cl_fold_write(edit rows:, generation: 18, name:, phase:, span:, condition: 10+phase, value: 100+span, base:, base_choice:, class_choice:, row: b"border-color", written: true, inherited:, metric:, mapped:)
+
+pub fn test_cl_fold_source_order() -> bool:
+  facets fuel
+  var rows: Arena[ClFoldSource]=arena_new(0)
+  let none: u32=4294967295
+  if not cl_fold_example(edit rows:, name: 7, phase: 1, span: 51, base: 6, base_choice: none, class_choice: 75, inherited: true, metric: false, mapped: true): return false
+  let a=rows.at(0)
+  if a.fold.base!=6 or a.fold.parts!=0 or a.fold.selection!=0 or a.phase!=1 or a.no!=6 or a.yes!=75 or not a.by_class or not a.written or a.previous!=none: return false
+  if not cl_fold_example(edit rows:, name: 8, phase: 1, span: 52, base: none, base_choice: none, class_choice: none, inherited: true, metric: false, mapped: true): return false
+  if rows.at(1).yes!=152 or rows.at(1).no!=52 or rows.at(1).action!=50: return false
+  if not cl_fold_example(edit rows:, name: 7, phase: 1, span: 53, base: 99, base_choice: 89, class_choice: 72, inherited: false, metric: false, mapped: true): return false
+  let b=rows.at(2)
+  if b.fold.base!=6 or b.previous!=0 or b.no!=0 or b.yes!=153 or b.by_class or b.fold.parts!=2 or b.fold.selection!=2: return false
+  if not cl_fold_example(edit rows:, name: 7, phase: 2, span: 54, base: none, base_choice: none, class_choice: 76, inherited: true, metric: true, mapped: true): return false
+  let c=rows.at(3)
+  if c.by_class or c.written or c.fold.base!=none or c.previous!=2 or c.yes!=76 or c.no!=2 or c.condition!=12: return false
+  if cl_fold_latest(rows:, generation: 19, name: 7)!=none or cl_fold_latest(rows:, generation: 18, name: 7)!=3: return false
+  var dst: FixedArray[u32,3]=fixed_new()
+  if cl_fold_heads(rows:, generation: 18, edit dst: dst.as_mut_slice())!=2 or dst[0]!=1 or dst[1]!=3: return false
+  if cl_fold_parts(rows:, generation: 18, head: 3, edit dst: dst.as_mut_slice())!=3: return false
+  return dst[0]==0 and dst[1]==2 and dst[2]==3 and rows.at(2).span==53
+
+pub fn test_cl_fold_source_shape() -> bool:
+  facets fuel
+  var rows: Arena[ClFoldSource]=arena_new(0)
+  let none: u32=4294967295
+  if not cl_fold_example(edit rows:, name: 1, phase: 2, span: 0, base: 2, base_choice: 3, class_choice: 5, inherited: false, metric: true, mapped: true): return false
+  if rows.at(0).no!=3 or rows.at(0).yes!=100 or rows.at(0).fold.base!=none or rows.at(0).action!=36: return false
+  if cl_fold_example(edit rows:, name: 1, phase: 1, span: 4, base: 5, base_choice: none, class_choice: none, inherited: false, metric: false, mapped: true): return false
+  if cl_fold_example(edit rows:, name: 1, phase: 2, span: 4, base: 5, base_choice: none, class_choice: none, inherited: false, metric: false, mapped: false): return false
+  if cl_fold_example(edit rows:, name: 1, phase: 3, span: 4, base: 5, base_choice: none, class_choice: none, inherited: false, metric: false, mapped: true): return false
+  if cl_fold_write(edit rows:, generation: 19, name: 1, phase: 2, span: 4, condition: 0, value: 0, base: 1, base_choice: none, class_choice: none, row: b"x", written: false, inherited: true, metric: false, mapped: true): return false
+  var dst: FixedArray[u32,1]=fixed_new()
+  if cl_fold_parts(rows:, generation: 19, head: 0, edit dst: dst.as_mut_slice())!=none or cl_fold_heads(rows:, generation: 19, edit dst: dst.as_mut_slice())!=none: return false
+  if cl_fold_parts(rows:, generation: 18, head: 1, edit dst: dst.as_mut_slice())!=none: return false
+  if cl_fold_parts(rows:, generation: 18, head: 0, edit dst: dst.as_mut_slice().take_mut(0))!=none: return false
+  return rows.len==1 and cl_fold_heads(rows:, generation: 18, edit dst: dst.as_mut_slice().take_mut(0))==none
+
+pub fn test_cl_fold_source_unmapped() -> bool:
+  facets fuel
+  var rows: Arena[ClFoldSource]=arena_new(0)
+  let none: u32=4294967295
+  if not cl_fold_write(edit rows:, generation: 18, name: 0, phase: 1, span: 0, condition: 0, value: 0, base: 0, base_choice: 8, class_choice: 2, row: b"x", written: false, inherited: true, metric: false, mapped: false): return false
+  let part=rows.at(0)
+  if part.yes!=none or part.no!=none or part.written or part.fold.selection!=8 or part.fold.base!=0 or part.action!=1: return false
+  if not cl_fold_example(edit rows:, name: 0, phase: 2, span: 3, base: 6, base_choice: none, class_choice: none, inherited: true, metric: true, mapped: false): return false
+  let last=rows.at(1)
+  return last.by_class and last.fold.selection==8 and last.fold.base==none and last.previous==0 and last.action==0
+
+pub fn test_cl_fold_source_selection() -> bool:
+  facets fuel
+  var rows: Arena[ClFoldSource]=arena_new(0)
+  if not cl_fold_example(edit rows:, name: 8, phase: 2, span: 3, base: 4, base_choice: 6, class_choice: 7, inherited: true, metric: false, mapped: true): return false
+  var a: FixedArray[u32,1]=fixed_new()
+  var b: FixedArray[u32,1]=fixed_new()
+  var other: FixedArray[u64,2]=fixed_new()
+  var dst: FixedArray[u64,2]=fixed_new()
+  var candidates: FixedArray[u32,2]=fixed_new()
+  var inputs: FixedArray[u32,3]=fixed_new()
+  a[0]=13
+  b[0]=21
+  other[0]=2
+  for i in 0..<5:
+    let n=cl_fold_select(rows:, generation: 18+as_u64(i==0), id: as_u32(i==1), selected: 7+as_u32(i==2), fallback: 6+as_u32(i==3), yes: a.as_slice(), no: b.as_slice(), left: b.as_slice(), right: a.as_slice(), other: other.as_slice(), edit candidates: candidates.as_mut_slice(), edit inputs: inputs.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if i<4 and n!=5: return false
+    if i==4 and n!=0: return false
+  return candidates[0]==13 and candidates[1]==21 and inputs[0]==12 and inputs[1]==21 and inputs[2]==13 and dst[0]==2 and dst[1]==0x3ff0000000000000

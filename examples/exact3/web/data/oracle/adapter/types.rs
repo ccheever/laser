@@ -6,10 +6,7 @@ fn message(status:u32,reason:&str)->String {
 }
 
 fn type_report(status:u32,code:&str,text:&str,range:Option<Range>)->Diagnostic {
-    let position=range.map(|r|serde_json::to_vec(&r).unwrap()).unwrap_or_default();
-    super::data_diagnostic(|nodes,pool,a,b,fix,dst|
-        k::web_data_type_report(status,code.as_bytes(),text.as_bytes(),&position,
-            nodes,pool,a,b,fix,dst).unwrap())
+    super::data_diagnostic(status,code,"",text,range)
 }
 
 pub(crate) fn check(

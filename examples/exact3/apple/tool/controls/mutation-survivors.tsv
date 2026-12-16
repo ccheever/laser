@@ -1,0 +1,2 @@
+file	line	was	became	reason
+controls/append.lsrk	11	2	3	The third cursor word is never read or published. base_append and base_claim use only words 0 and 1 and require at least two words.

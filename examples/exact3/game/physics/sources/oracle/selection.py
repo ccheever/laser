@@ -8,15 +8,7 @@ def install():
     replace(f,'use exact_game_core::math::Vec3;', '''fn side(s:Sided)->u32{match s {Sided::Solid=>0,Sided::Front=>1,Sided::OneWay=>2}}''')
     span(f,'const SIDES:', 'fn tile(', '')
     body(f,'fn tile(', (root/'adapter/tile.rs').read_text())
-    replace(f,'if forward { v } else { (v + 2) % 3 }','k::ps_fan(forward,true,v.into()).unwrap() as u8')
-    replace(f,'(across.edge + if forward { 1 } else { 2 }) % 3','k::ps_fan(forward,false,across.edge.into()).unwrap() as u8')
-    span(f,'let Some(across) = here.across','here = r','''let link=here.across(facet,edge);
-            let action=k::ps_fan_action(link.is_some(),link.as_ref().is_some_and(|a|a.part==part),link.as_ref().is_some_and(|a|a.piece==piece)).unwrap();
-            if action==0 {break;}
-            let across=link.unwrap();
-            points.push(across.ghost);
-            if action==1{return Ok(points);}
-            ''')
+    body(f,'fn fan(', (root/'adapter/fan.rs').read_text())
     body(f,'pub fn group(','''    let keys:Vec<_>=faces.iter().flat_map(|f|f.patch.words()).collect();
     let i=k::ps_group(&keys,&patch.words()).unwrap() as usize;
     if faces.get(i).is_none_or(|f|f.patch!=patch){

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+web.lsrk	4	1	!=	==	refused	28	return word!=0
+web.lsrk	10	1	old<bytes.len	true	SURVIVED	36	if old<bytes.len:
+web.lsrk	20	1	true	false	refused	51	return ply_bank(plain: true, seeded: false, failed: false)
+web.lsrk	20	1	false	true	SURVIVED	35	return ply_bank(plain: true, seeded: false, failed: false)
+web.lsrk	28	1	failed	false	refused	28	if failed: return 1
+web.lsrk	53	1	keys<=858993459	true	refused	37	if keys<=858993459: return as_u64(gaw_words(keys))
+web.lsrk	54	1	checked	false	refused	41	if checked: return 4294967296
+web.lsrk	54	1	checked	true	refused	42	if checked: return 4294967296

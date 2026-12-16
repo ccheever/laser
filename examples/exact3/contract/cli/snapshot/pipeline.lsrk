@@ -1,0 +1,135 @@
+from "shared.lsrk" import CliEntry, CliEntryDeclaration, CliResult
+from "refresh.lsrk" import cli_snapshot_refresh_action
+
+// One row per admitted declaration. The manifest owner lends a dense
+// lexical key rank and the driver lends a decoded plan and admission ID.
+// The attempt owns the suffix of both arenas until commit.
+pub record CliSnapshotBatch:
+	first: u32
+	issues: u32
+	expected: u32
+	processed: u32
+	selected: u32
+	stage: u32
+
+pub record CliSnapshotItem:
+	key: u32
+	entry: CliEntry
+
+pub fn cli_compile_entries(entries: Arena[CliSnapshotItem], errors: Arena[u32], count: u32) -> CliSnapshotBatch:
+	return CliSnapshotBatch(first: entries.len, issues: errors.len, expected: count, processed: 0, selected: 4294967295, stage: 0)
+
+pub fn cli_compile_entries_for_build(entries: Arena[CliSnapshotItem], errors: Arena[u32], count, selected: u32) -> CliSnapshotBatch:
+	var turn=cli_compile_entries(entries:, errors:, count:)
+	turn.selected=selected
+	return turn
+
+pub fn cli_snapshot_save_admission(turn: CliSnapshotBatch, key: u32) -> bool:
+	return turn.selected==4294967295 or turn.selected==key
+
+fn cli_snapshot_abort(edit turn: CliSnapshotBatch, edit entries: Arena[CliSnapshotItem], edit errors: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	while entries.len>turn.first:
+		entries.pop()
+	while errors.len>turn.issues:
+		errors.pop()
+	turn.stage=3
+	return false
+
+// A success has a decoded plan. A refusal has an ordered diagnostic
+// suffix. Source leases remain at the producer until the caller takes
+// the published prefix or drops the attempt. A stale reply consumes none.
+pub fn cli_inspect_entries(edit turn: CliSnapshotBatch, edit entries: Arena[CliSnapshotItem], edit errors: Arena[u32], sequence, key: u32, declaration: CliEntryDeclaration, row: CliEntry, rejected: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if turn.stage!=0 or sequence!=turn.processed or turn.processed>=turn.expected: return false
+	if entries.len<turn.first or errors.len<turn.issues: return false
+	if declaration.tag>2 or declaration.count!=1 or key==4294967295: return false
+	if rejected.len!=0:
+		for i in 0..<rejected.len:
+			if not errors.push(rejected[i]): return cli_snapshot_abort(edit turn:, edit entries:, edit errors:)
+	else:
+		if row.declaration==4294967295 or row.plan==4294967295: return false
+		if cli_snapshot_save_admission(turn:, key:) and row.admission==4294967295: return false
+		var item=CliSnapshotItem(key:, entry: row)
+		if not cli_snapshot_save_admission(turn:, key:): item.entry=CliEntry(declaration: row.declaration, plan: row.plan, admission: 4294967295)
+		var slot=turn.first
+		while slot<entries.len:
+			if entries.at(slot).key>=key: break
+			slot+=1
+		if slot<entries.len and entries.at(slot).key==key:
+			entries[slot]=item
+		else:
+			var end=entries.len
+			if not entries.push(item): return cli_snapshot_abort(edit turn:, edit entries:, edit errors:)
+			while end>slot:
+				let prior=entries.at(end-1)
+				entries[end]=prior
+				end-=1
+			entries[slot]=item
+	turn.processed+=1
+	return true
+
+// Status 0 publishes the sorted suffix. Status 1 publishes only
+// diagnostics, 2 is pending, 3 canceled, 4 already handed off.
+pub fn cli_snapshot_commit(edit turn: CliSnapshotBatch, edit entries: Arena[CliSnapshotItem], edit errors: Arena[u32], cancel: bool) -> CliResult:
+	facets no_gc, fuel
+	let done=turn.processed
+	let left=turn.expected-done
+	if turn.stage!=0: return CliResult(status: 4, value: 4294967295, progress: done, remaining: left)
+	if cancel:
+		let discarded=cli_snapshot_abort(edit turn:, edit entries:, edit errors:)
+		return CliResult(status: 3, value: 4294967295, progress: done, remaining: left)
+	if left!=0: return CliResult(status: 2, value: 4294967295, progress: done, remaining: left)
+	if errors.len!=turn.issues:
+		while entries.len>turn.first:
+			entries.pop()
+		turn.stage=2
+		return CliResult(status: 1, value: turn.issues, progress: done, remaining: 0)
+	turn.stage=1
+	return CliResult(status: 0, value: turn.first, progress: done, remaining: 0)
+
+// The caller holds separate refresh and app data leases. Never present
+// a bake request until the refresh lease has been dropped. The terminal
+// operation retains the warning rows only for bake_app_with_warnings.
+pub record CliSnapshotBake:
+	op: u32
+	index: u32
+	count: u32
+	warnings: bool
+	refused: bool
+
+pub fn cli_bake_app_with_warnings(count: u32) -> CliSnapshotBake:
+	var op: u32=1
+	if count==0: op=4
+	return CliSnapshotBake(op:, index: 0, count:, warnings: true, refused: false)
+
+pub fn cli_bake_app(count: u32) -> CliSnapshotBake:
+	var turn=cli_bake_app_with_warnings(count)
+	turn.warnings=false
+	return turn
+
+// Op 1 bind and answer at epoch zero, 2 inspect immediate value,
+// 3 discard continuation, 4 release refresh data, 5 bake, 6 done,
+// 7 refused. Count includes only entries with a refresh source.
+pub fn cli_check_refreshes(edit turn: CliSnapshotBake, op, index, answer: u32, continuation, success: bool) -> bool:
+	if op!=turn.op or index!=turn.index or op>=6: return false
+	if op==4:
+		turn.op=5
+		if turn.refused: turn.op=7
+		return true
+	if op==5:
+		turn.op=6
+		if not success: turn.op=7
+		return true
+	if op==1:
+		let action=cli_snapshot_refresh_action(answer:, continuation:)
+		if action==5: return false
+		if action==1 or action==2:
+			turn.op=action+1
+			return true
+		if action!=0: turn.refused=true
+	if op==2 and not success: turn.refused=true
+	turn.index+=1
+	turn.op=1
+	if turn.index==turn.count or turn.refused: turn.op=4
+	return true

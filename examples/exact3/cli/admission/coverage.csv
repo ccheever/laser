@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+cli/src/ops/check.rs,417,src,partial,2,check.lsrk report.lsrk session.lsrk context.lsrk site_map.lsrk guidance.lsrk ../shared/admission_context.lsrk ../shared/admission_ranges.lsrk ../shared/admission_sites.lsrk ../shared/admission_guidance.lsrk,K owns site collection and guidance and platform and report formatting. Rust retains compilation and plan construction and host refusals and edit conversion and report accumulation.
+cli/src/ops/check_admit.rs,426,src,partial,2,../shared/admission_context.lsrk ../shared/admission_ranges.lsrk ../shared/admission_sites.lsrk ../shared/admission_guidance.lsrk context.lsrk admit.lsrk paths.lsrk site_map.lsrk guidance.lsrk,K owns selection and site ordering and authored source mapping. Inherited complete claim withheld pending full controls and multi-loan support for oversized maps.
+cli/src/ops/check_overlays.rs,37,src,partial,2,overlays.lsrk check.lsrk session.lsrk,K validates buffers and handles duplicates. Contract K resolves keys and stores ranges. Rust retains alternate serde shapes and errors and a compiler mirror.
+cli/src/ops/fmt.rs,168,src,partial,2,fmt.lsrk atomic.lsrk,Mode and diagnostics and atomic write sequencing in K. Contract formatting and JSON materialization still use Rust.
+cli/src/ops/module.rs,223,src,partial,2,module.lsrk manifest.lsrk inspect.lsrk starter.lsrk,K owns starter files and manifest changes and inspection output and both publication protocols. Rust supplies Contract and local inspection and release projection and serde errors.
+cli/tests/module.rs,140,test,untouched,0,,admission
+cli/tests/table/authored.rs,306,test,untouched,0,,admission

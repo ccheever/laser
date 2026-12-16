@@ -39,6 +39,15 @@ fn main() {
             println!("{}",message(|| { over(); }));
         }
     }
+    let log = [1,2,3,4,u64::MAX];
+    let expire = |bound: u64| {
+        #[cfg(adapter)]
+        { log_boundary(log.len(), bound, true, |i| log[i]) }
+        #[cfg(not(adapter))]
+        { log.partition_point(|at| *at + 1 < bound) }
+    };
+    assert_eq!(expire(5), 3);
+    println!("{}",message(|| { expire(6); }));
     for phase in [1.0e20_f32,f32::INFINITY] {
         let text=message(|| {
             #[cfg(adapter)]
@@ -55,6 +64,19 @@ fn main() {
             }
         });
         println!("{text}");
+    }
+    for last in [9,10] {
+        let mut o=Observer::default();
+        assert_eq!(o.since(Some(6),7),Some(observer::Restart::AnotherHistory));
+        for e in [Event::Clear(8),Event::Restored(Tick(9)),Event::Begin(9),Event::Restored(Tick(0)),
+                  Event::Begin(9),Event::Clear(9),Event::Restored(Tick(u64::MAX-1)),
+                  Event::Clear(last),Event::Begin(last)] { o.event(e); }
+        if last==9 {
+            println!("{}",message(|| o.event(Event::Restored(Tick(10)))));
+        } else {
+            o.event(Event::Restored(Tick(10)));
+            assert_eq!(o.since(Some(9),10),Some(observer::Restart::Restore(Tick(10))));
+        }
     }
     let mut nonmono=Observer::default();
     nonmono.since(None,0);

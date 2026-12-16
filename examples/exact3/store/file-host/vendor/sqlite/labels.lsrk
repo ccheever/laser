@@ -1,0 +1,60 @@
+// Stage callbacks and store-owned diagnostics use the same byte loan.
+// Only the last message accepts an operating-system detail.
+fn sq_join(edit dst: Slice[u8], head, tail: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if head.len>dst.len: return 0
+	if tail.len>dst.len-head.len: return 0
+	let n=sa_copy(edit dst:, pos: 0, src: head)
+	return sa_copy(edit dst:, pos: n, src: tail)
+
+@export_abi
+pub fn sq_notice(id: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return sq_join(edit dst:, head: b"lease absent", tail: b"")
+	if id==2: return sq_join(edit dst:, head: b"parent synced", tail: b"")
+	if id==3: return sq_join(edit dst:, head: b"reading recorded epoch", tail: b"")
+	if id==4: return sq_join(edit dst:, head: b"recorded epoch read", tail: b"")
+	if id==5: return sq_join(edit dst:, head: b"removing staged name", tail: b"")
+	if id==6: return sq_join(edit dst:, head: b"syncing directory", tail: b"")
+	if id==7: return sq_join(edit dst:, head: b"selecting journal", tail: b"")
+	if id==8: return sq_join(edit dst:, head: b"admitting epoch write", tail: b"")
+	if id==9: return sq_join(edit dst:, head: b"rereading recorded epoch", tail: b"")
+	if id==10: return sq_join(edit dst:, head: b"writing next epoch", tail: b"")
+	if id==11: return sq_join(edit dst:, head: b"committing next epoch", tail: b"")
+	if id==12: return sq_join(edit dst:, head: b"returning handle", tail: b"")
+	if id==13: return sq_join(edit dst:, head: b"created", tail: b"")
+	if id==14: return sq_join(edit dst:, head: b"uncommitted", tail: b"")
+	if id==15: return sq_join(edit dst:, head: b"committed", tail: b"")
+	if id==16: return sq_join(edit dst:, head: b"closed", tail: b"")
+	if id==17: return sq_join(edit dst:, head: b"renamed", tail: b"")
+	if id==18: return sq_join(edit dst:, head: b"lease released", tail: b"")
+	if id==40: return sq_join(edit dst:, head: b"database missing with a sidecar present", tail: b"")
+	if id==41: return sq_join(edit dst:, head: b"store schema is missing or damaged", tail: b"")
+	if id==42: return sq_join(edit dst:, head: b"the epoch cannot advance", tail: b"")
+	if id==43: return sq_join(edit dst:, head: b"store page has invalid reserved bytes", tail: b"")
+	if id==44: return sq_join(edit dst:, head: b"store page has no local payload", tail: b"")
+	if id==45: return sq_join(edit dst:, head: b"invalid SQLite store header", tail: b"")
+	if id==46: return sq_join(edit dst:, head: b"expected a body reference", tail: b"")
+	if id==47: return sq_join(edit dst:, head: b"referenced body is missing", tail: b"")
+	if id==48: return sq_join(edit dst:, head: b"store value has an invalid cell type", tail: b"")
+	if id==49: return sq_join(edit dst:, head: b"store row is not a blob", tail: b"")
+	if id==50: return sq_join(edit dst:, head: b"writer epoch is missing or damaged", tail: b"")
+	if id==60: return sq_join(edit dst:, head: b"the store's name is published and the store may be found on reopen: out of space", tail: b"")
+	if id==61: return sq_join(edit dst:, head: b"the store's name is published and the store may be found on reopen: ", tail: detail)
+	return 0
+
+// Each group uses the same slot number as the open or destroy request.
+// 0 staged names, 1 live sidecars followed by the database when removing.
+@export_abi
+pub fn sq_path(live: bool, slot: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if slot>=4: return 0
+	if live:
+		if slot==0: return sq_join(edit dst:, head: b"store.sqlite-wal", tail: b"")
+		if slot==1: return sq_join(edit dst:, head: b"store.sqlite-shm", tail: b"")
+		if slot==2: return sq_join(edit dst:, head: b"store.sqlite-journal", tail: b"")
+		return sq_join(edit dst:, head: b"store.sqlite", tail: b"")
+	if slot==0: return sq_join(edit dst:, head: b"store.sqlite-new", tail: b"")
+	if slot==1: return sq_join(edit dst:, head: b"store.sqlite-new-wal", tail: b"")
+	if slot==2: return sq_join(edit dst:, head: b"store.sqlite-new-shm", tail: b"")
+	return sq_join(edit dst:, head: b"store.sqlite-new-journal", tail: b"")

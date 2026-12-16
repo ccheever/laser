@@ -26,7 +26,7 @@ impl Rng {
         }
     }
 }
-fn compare_decode<const N: usize>(s: &str) -> bool {
+pub(super) fn compare_decode<const N: usize>(s: &str) -> bool {
     let a = decode::<N>(s);
     let mut v = [0; N];
     let b = xtc::xtc_release_decode(s.as_bytes(), &mut v)
@@ -40,7 +40,8 @@ pub fn run() {
     let mut rng = Rng(seed);
     let ascii: Vec<u8> = (0..128).collect();
     let all: Vec<u8> = (0..=255).collect();
-    let mut counts = [0; 11];
+    let mut counts = [0; 12];
+    let mut paths = Rng(seed);
     let mut ticks = Rng(seed);
     let host = "aarch64-apple-darwin";
     let h = "ac".repeat(32);
@@ -59,6 +60,12 @@ pub fn run() {
     let partial = serde_json::to_vec(&altered).unwrap();
     let mut s = vec![];
     for i in 0..1_000_000 {
+        let mut path = [0u8; 48];
+        let n = paths.at(path.len() + 1);
+        for byte in &mut path[..n] {
+            *byte = b"///...ab\x00\xff"[paths.at(10)];
+        }
+        counts[11] += parents::compare(&path[..n], false) as usize;
         use std::time::Duration;
         let seconds = ticks.next();
         let nanos = ticks.at(1_000_000_000) as u32;
@@ -223,7 +230,7 @@ pub fn run() {
     }
     for (kind, ok) in [
         "label", "origin", "timeout", "decode32", "decode64", "commit", "headers", "head",
-        "record", "pem", "remaining",
+        "record", "pem", "remaining", "root_path",
     ]
     .iter()
     .zip(counts)

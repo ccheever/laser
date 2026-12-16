@@ -1,0 +1,1699 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "build",
+        "cwd": "$WORK",
+        "command": "$LASER build imports.lsrk --release --lean --emit-abi abi --static-lib libimports.a",
+        "exit": 0,
+        "approved": 486,
+        "residual": 252
+      },
+      {
+        "name": "verify",
+        "cwd": "$WORK",
+        "command": "$LASER verify imports.lsrk --lean",
+        "exit": 0,
+        "approved": 361,
+        "residual": 163
+      },
+      {
+        "name": "wasm_build",
+        "cwd": "$WORK",
+        "command": "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_import_member_paths --wasm-export laser_test_cli_recovery_0 --wasm-export laser_test_cli_recovery_12 --wasm-export laser_test_cli_recovery_24 --wasm-export laser_test_cli_recovery_36 --wasm-export laser_test_cli_recovery_48 --wasm-export laser_test_cli_recovery_60 --wasm-export laser_test_cli_recovery_72 --wasm-export laser_test_cli_recovery_84 --wasm-export laser_test_cli_recovery_96 --wasm-export laser_test_cli_recovery_108 --wasm-export laser_test_cli_recovery_120 --wasm-export laser_test_cli_recovery_132 --wasm-export laser_test_cli_recovery_144 --wasm-export laser_test_cli_recovery_156 --wasm-export laser_test_cli_recovery_168 --wasm-export laser_test_cli_recovery_180 --wasm-export laser_test_cli_recovery_192 --wasm-export laser_test_cli_recovery_204 --wasm-export laser_test_cli_recovery_216 --wasm-export laser_test_cli_recovery_228 --wasm-export laser_test_cli_recovery_240 --wasm-export laser_test_cli_recovery_252 --wasm-export laser_test_cli_recovery_264 --wasm-export laser_test_cli_recovery_276 --wasm-export laser_test_cli_recovery_288 --wasm-export laser_test_cli_recovery_300 --wasm-export laser_test_cli_recovery_312 --wasm-export laser_test_cli_recovery_324 --wasm-export laser_test_cli_apply_0 --wasm-export laser_test_cli_apply_1 --wasm-export laser_test_cli_apply_2 --wasm-export laser_test_cli_apply_3 --wasm-export laser_test_cli_apply_4 --wasm-export laser_test_cli_apply_5 --wasm-export laser_test_cli_apply_6 --wasm-export laser_test_cli_apply_7 --wasm-export laser_test_cli_apply_8 --wasm-export laser_test_cli_apply_9 --wasm-export laser_test_cli_apply_10 --wasm-export laser_test_cli_apply_11 --wasm-export laser_test_cli_apply_12 --wasm-export laser_test_cli_apply_13 --wasm-export laser_test_cli_apply_14 --wasm-export laser_test_cli_apply_15 --wasm-export laser_test_cli_apply_16 --wasm-export laser_test_cli_apply_17 --wasm-export laser_test_cli_apply_18 --wasm-export laser_test_cli_apply_19 --wasm-export laser_test_cli_apply_20 --wasm-export laser_test_cli_apply_21 --wasm-export laser_test_cli_apply_22 --wasm-export laser_test_cli_apply_23 --wasm-export laser_test_cli_apply_24 --wasm-export laser_test_cli_apply_25 --wasm-export laser_test_cli_apply_26 --wasm-export laser_test_cli_apply_27 --wasm-export laser_test_cli_apply_28 --wasm-export laser_test_cli_apply_29 --wasm-export laser_test_cli_apply_30 --wasm-export laser_test_cli_apply_31 --wasm-export laser_test_cli_apply_32 --wasm-export laser_test_cli_apply_33 --wasm-export laser_test_cli_apply_34 --wasm-export laser_test_cli_apply_35 --wasm-export laser_test_cli_apply_36 --wasm-export laser_test_cli_apply_37 --wasm-export laser_test_cli_apply_38 --wasm-export laser_test_cli_apply_39 --wasm-export laser_test_cli_apply_40 --wasm-export laser_test_cli_apply_41 --wasm-export laser_test_cli_apply_42 --wasm-export laser_test_cli_apply_43 --wasm-export laser_test_cli_apply_44 --wasm-export laser_test_cli_apply_45 --wasm-export laser_test_cli_apply_46 --wasm-export laser_test_cli_apply_47 --wasm-export laser_test_cli_recovery_storage --wasm-export laser_test_cli_recovery_hidden --wasm-export laser_test_cli_entry_sequence --wasm-export laser_test_cli_home_selection --wasm-export laser_test_cli_import_packages --wasm-export laser_test_cli_import_library --wasm-export laser_test_cli_import_helpers --wasm-export laser_test_cli_import_members --wasm-export laser_test_cli_import_graph -o imports.wasm",
+        "exit": 0,
+        "approved": 1576,
+        "residual": 252
+      },
+      {
+        "name": "binding_build",
+        "cwd": "$WORK",
+        "command": "$LASER build binding.lsrk --lean --release --emit-abi abi --static-lib libbinding.a",
+        "exit": 0,
+        "approved": 43,
+        "residual": 24
+      },
+      {
+        "name": "binding_wasm_build",
+        "cwd": "$WORK",
+        "command": "$LASER build binding_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_member_join_loan --wasm-export laser_test_cli_member_join_order --wasm-export laser_test_cli_member_syntax_owner -o binding.wasm",
+        "exit": 0,
+        "approved": 95,
+        "residual": 24
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$WORK",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "oracle_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 member.rs -o member",
+        "exit": 0
+      },
+      {
+        "name": "oracle_members",
+        "cwd": "$WORK",
+        "command": "./member",
+        "exit": 0,
+        "comparisons": 75
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo test --offline --locked -p contract --test it --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compare_build",
+        "cwd": "$WORK",
+        "command": "rustc @recovery.args",
+        "exit": 0
+      },
+      {
+        "name": "recovery",
+        "cwd": "$WORK",
+        "command": "./recovery",
+        "exit": 0,
+        "vectors": 332
+      },
+      {
+        "name": "edit_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O edits.rs -L native=. -l static=imports -o edits",
+        "exit": 0
+      },
+      {
+        "name": "edits",
+        "cwd": "$WORK",
+        "command": "./edits",
+        "exit": 0,
+        "vectors": 48
+      },
+      {
+        "name": "random_edits",
+        "cwd": "$WORK",
+        "command": "./edits --large",
+        "exit": 0,
+        "comparisons": 1000000
+      },
+      {
+        "name": "replay",
+        "cwd": "$WORK",
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 0,
+        "passed": 86
+      },
+      {
+        "name": "mutation",
+        "cwd": "$WORK",
+        "command": "$LASER test fault.lsrk --json",
+        "exit": 1
+      },
+      {
+        "name": "wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js imports.wasm test_cli_import_member_paths test_cli_recovery_0 test_cli_recovery_12 test_cli_recovery_24 test_cli_recovery_36 test_cli_recovery_48 test_cli_recovery_60 test_cli_recovery_72 test_cli_recovery_84 test_cli_recovery_96 test_cli_recovery_108 test_cli_recovery_120 test_cli_recovery_132 test_cli_recovery_144 test_cli_recovery_156 test_cli_recovery_168 test_cli_recovery_180 test_cli_recovery_192 test_cli_recovery_204 test_cli_recovery_216 test_cli_recovery_228 test_cli_recovery_240 test_cli_recovery_252 test_cli_recovery_264 test_cli_recovery_276 test_cli_recovery_288 test_cli_recovery_300 test_cli_recovery_312 test_cli_recovery_324 test_cli_apply_0 test_cli_apply_1 test_cli_apply_2 test_cli_apply_3 test_cli_apply_4 test_cli_apply_5 test_cli_apply_6 test_cli_apply_7 test_cli_apply_8 test_cli_apply_9 test_cli_apply_10 test_cli_apply_11 test_cli_apply_12 test_cli_apply_13 test_cli_apply_14 test_cli_apply_15 test_cli_apply_16 test_cli_apply_17 test_cli_apply_18 test_cli_apply_19 test_cli_apply_20 test_cli_apply_21 test_cli_apply_22 test_cli_apply_23 test_cli_apply_24 test_cli_apply_25 test_cli_apply_26 test_cli_apply_27 test_cli_apply_28 test_cli_apply_29 test_cli_apply_30 test_cli_apply_31 test_cli_apply_32 test_cli_apply_33 test_cli_apply_34 test_cli_apply_35 test_cli_apply_36 test_cli_apply_37 test_cli_apply_38 test_cli_apply_39 test_cli_apply_40 test_cli_apply_41 test_cli_apply_42 test_cli_apply_43 test_cli_apply_44 test_cli_apply_45 test_cli_apply_46 test_cli_apply_47 test_cli_recovery_storage test_cli_recovery_hidden test_cli_entry_sequence test_cli_home_selection test_cli_import_packages test_cli_import_library test_cli_import_helpers test_cli_import_members test_cli_import_graph",
+        "exit": 0,
+        "passed": 86,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_refused",
+        "cwd": "$WORK/audit",
+        "command": "kmutate refused.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/refused-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+        "exit": 0,
+        "hash": "1ed57dd6405c354867a4bf91a06780a0ecb908e82884107797cd1ab6a5c2a635",
+        "mutations": [
+          {
+            "file": "refused.lsrk",
+            "line": "69",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if member or not (any or cli_imp_eq(a: kind,b: b\"keyframes\")): return false"
+          },
+          {
+            "file": "refused.lsrk",
+            "line": "140",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if keys.len%6!=0 or hidden.len%7!=0 or flags.len!=keys.len/6: return false"
+          }
+        ]
+      },
+      {
+        "name": "audit_members",
+        "cwd": "$WORK/audit",
+        "command": "kmutate members.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/members-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+        "exit": 0,
+        "hash": "0bc2cccad80d4bffb58d71ea3da554f7c8f12924bc2708a2429cd702901cbbac",
+        "mutations": [
+          {
+            "file": "members.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if parts.len%2!=0: return -2"
+          },
+          {
+            "file": "members.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "unit>=blocks.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if unit>=blocks.len: return -2"
+          }
+        ]
+      },
+      {
+        "name": "audit_entry_file",
+        "cwd": "$WORK/audit",
+        "command": "kmutate entry_file.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/entry_file-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+        "exit": 0,
+        "hash": "95887eebb99057c4f36d822e2f9c303dde38c84db147addfdc4a0ca6d7c17b42",
+        "mutations": [
+          {
+            "file": "entry_file.lsrk",
+            "line": "20",
+            "class": "1",
+            "was": "policy",
+            "became": "false",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if policy: return 3"
+          },
+          {
+            "file": "entry_file.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)): return 3"
+          }
+        ]
+      },
+      {
+        "name": "audit_home",
+        "cwd": "$WORK/audit",
+        "command": "kmutate home.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/home-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+        "exit": 0,
+        "hash": "5dbbcc625c9c48b22512b1e4a68a3e84d207d41b06ac30f5586ed566c562c512",
+        "mutations": [
+          {
+            "file": "home.lsrk",
+            "line": "7",
+            "class": "1",
+            "was": "ours and cli_under(root: dir,path: root)>=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if ours and cli_under(root: dir,path: root)>=0: return 2"
+          },
+          {
+            "file": "home.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "byte==92",
+            "became": "true",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if byte==92: byte=47"
+          }
+        ]
+      },
+      {
+        "name": "audit_packages",
+        "cwd": "$WORK/audit",
+        "command": "kmutate packages.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/packages-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+        "exit": 0,
+        "hash": "21ec9dcb56b4fad6b82f298732b61e3bc6efa46d576138ba559e9b3ea83f1701",
+        "mutations": [
+          {
+            "file": "packages.lsrk",
+            "line": "10",
+            "class": "1",
+            "was": "roots[kept[j]]==roots[i]",
+            "became": "false",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if roots[kept[j]]==roots[i]:"
+          },
+          {
+            "file": "packages.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "i>0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "13",
+            "source": "while i>0:"
+          }
+        ]
+      },
+      {
+        "name": "audit_library",
+        "cwd": "$WORK/audit",
+        "command": "kmutate library.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/library-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+        "exit": 0,
+        "hash": "3f1ac6efee2d82ee6a800904dc6ec2492656206be195f747158f44b4d477218e",
+        "mutations": [
+          {
+            "file": "library.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "used.len>name.len and used[name.len]==47 and used.eq_at(0,name)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if used.len>name.len and used[name.len]==47 and used.eq_at(0,name): return as_i64(name.len+1)"
+          },
+          {
+            "file": "library.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": "used.len>0 and used[0]==46",
+            "became": "true",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if used.len>0 and used[0]==46: return -1"
+          }
+        ]
+      },
+      {
+        "name": "audit_helpers",
+        "cwd": "$WORK/audit",
+        "command": "kmutate helpers.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/helpers-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+        "exit": 0,
+        "hash": "71c6e89f685e5ca42d89c2964eff2b1d55e362305d0241c32c189d58854895ec",
+        "mutations": [
+          {
+            "file": "helpers.lsrk",
+            "line": "42",
+            "class": "1",
+            "was": "i!=0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if i!=0: n=cs_bytes(edit dst:,pos: n,src: b\", \")"
+          },
+          {
+            "file": "helpers.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": "lo!=names.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if lo!=names.len: return -2"
+          }
+        ]
+      },
+      {
+        "name": "audit_uses",
+        "cwd": "$WORK/audit",
+        "command": "kmutate uses.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/uses-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+        "exit": 1,
+        "hash": "b2bc88ba8ca8a492c16562265de15f3236a52c6c7425fc94e77d749bd60e9c6a",
+        "mutations": [
+          {
+            "file": "uses.lsrk",
+            "line": "44",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if prev!=edges.len: return -2"
+          },
+          {
+            "file": "uses.lsrk",
+            "line": "110",
+            "class": "1",
+            "was": "true",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "13",
+            "source": "if true:"
+          }
+        ]
+      },
+      {
+        "name": "walk_build",
+        "cwd": "$WORK",
+        "command": "rustc @walk.args",
+        "exit": 0
+      },
+      {
+        "name": "walk",
+        "cwd": "$WORK",
+        "command": "./walk",
+        "exit": 0,
+        "paths": 1000256,
+        "vectors": 48
+      },
+      {
+        "name": "walk_replay",
+        "cwd": "$WORK",
+        "command": "$LASER test walk_test.lsrk",
+        "exit": 0,
+        "passed": 30,
+        "tests": 30
+      },
+      {
+        "name": "binding_tests",
+        "cwd": "$WORK",
+        "command": "$LASER test binding_test.lsrk",
+        "exit": 0,
+        "passed": 3,
+        "tests": 3
+      },
+      {
+        "name": "binding_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js binding.wasm test_cli_member_join_loan test_cli_member_join_order test_cli_member_syntax_owner",
+        "exit": 0,
+        "passed": 3
+      },
+      {
+        "name": "audit_binding",
+        "cwd": "$WORK/binding-audit",
+        "command": "kmutate member_join.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/binding-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat provider.txt member_join.lsrk cases.txt > test.lsrk && exec \"$LASER\" test test.lsrk'",
+        "exit": 0,
+        "mutations": [
+          {
+            "file": "member_join.lsrk",
+            "line": "7",
+            "class": "1",
+            "was": "skip>=ends.len",
+            "became": "true",
+            "result": "refused",
+            "seconds": "1",
+            "source": "if skip>=ends.len: return -2"
+          },
+          {
+            "file": "member_join.lsrk",
+            "line": "65",
+            "class": "1",
+            "was": "n>=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if n>=0: code[0]=2"
+          }
+        ]
+      },
+      {
+        "name": "edits_called_build",
+        "cwd": "$WORK",
+        "command": "rustc @edits_called.args",
+        "exit": 0
+      },
+      {
+        "name": "cli_apply_uses_called",
+        "cwd": "$WORK",
+        "command": "./edits_called",
+        "env": {
+          "EXPECT_ENTRY": "cli_apply_uses"
+        },
+        "exit": 0
+      },
+      {
+        "name": "edits_bypass_build",
+        "cwd": "$WORK",
+        "command": "rustc @edits_bypass.args",
+        "exit": 0
+      },
+      {
+        "name": "cli_apply_uses_bypass",
+        "cwd": "$WORK",
+        "command": "./edits_bypass",
+        "env": {
+          "EXPECT_ENTRY": "cli_apply_uses"
+        },
+        "exit": 101
+      },
+      {
+        "name": "walk_called_build",
+        "cwd": "$WORK",
+        "command": "rustc @walk_called.args",
+        "exit": 0
+      },
+      {
+        "name": "cli_read_relative_called",
+        "cwd": "$WORK",
+        "command": "./walk_called",
+        "env": {
+          "EXPECT_ENTRY": "cli_read_relative"
+        },
+        "exit": 0
+      },
+      {
+        "name": "walk_bypass_build",
+        "cwd": "$WORK",
+        "command": "rustc @walk_bypass.args",
+        "exit": 0
+      },
+      {
+        "name": "cli_read_relative_bypass",
+        "cwd": "$WORK",
+        "command": "./walk_bypass",
+        "env": {
+          "EXPECT_ENTRY": "cli_read_relative"
+        },
+        "exit": 101
+      },
+      {
+        "name": "recovery_called_build",
+        "cwd": "$WORK",
+        "command": "rustc @recovery_called.args",
+        "exit": 0
+      },
+      {
+        "name": "cli_refused_hides_called",
+        "cwd": "$WORK",
+        "command": "./recovery_called",
+        "env": {
+          "EXPECT_ENTRY": "cli_refused_hides"
+        },
+        "exit": 0
+      },
+      {
+        "name": "cli_refused_join_called",
+        "cwd": "$WORK",
+        "command": "./recovery_called",
+        "env": {
+          "EXPECT_ENTRY": "cli_refused_join"
+        },
+        "exit": 0
+      },
+      {
+        "name": "cli_import_suppression_called",
+        "cwd": "$WORK",
+        "command": "./recovery_called",
+        "env": {
+          "EXPECT_ENTRY": "cli_import_suppression"
+        },
+        "exit": 0
+      },
+      {
+        "name": "recovery_bypass_build",
+        "cwd": "$WORK",
+        "command": "rustc @recovery_bypass.args",
+        "exit": 0
+      },
+      {
+        "name": "cli_refused_hides_bypass",
+        "cwd": "$WORK",
+        "command": "./recovery_bypass",
+        "env": {
+          "EXPECT_ENTRY": "cli_refused_hides"
+        },
+        "exit": 101
+      },
+      {
+        "name": "cli_refused_join_bypass",
+        "cwd": "$WORK",
+        "command": "./recovery_bypass",
+        "env": {
+          "EXPECT_ENTRY": "cli_refused_join"
+        },
+        "exit": 101
+      },
+      {
+        "name": "cli_import_suppression_bypass",
+        "cwd": "$WORK",
+        "command": "./recovery_bypass",
+        "env": {
+          "EXPECT_ENTRY": "cli_import_suppression"
+        },
+        "exit": 101
+      },
+      {
+        "name": "change_id",
+        "cwd": "$WORK",
+        "command": "$LASER test change_id.lsrk --json",
+        "exit": 1
+      },
+      {
+        "name": "omit_push",
+        "cwd": "$WORK",
+        "command": "$LASER test omit_push.lsrk --json",
+        "exit": 1
+      }
+    ],
+    "3": [
+      {
+        "name": "copy",
+        "cwd": "$WORK",
+        "command": "python3 $CLI/oracle/adapter/integrate.py stock",
+        "exit": 0
+      },
+      {
+        "name": "stock",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
+        "exit": 101,
+        "contract": {
+          "passed": 2275,
+          "ignored": 2,
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query",
+            "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+            "styles_rows::a_class_choice_is_the_class_it_chooses",
+            "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+            "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+            "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+            "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+            "tables::a_rows_cells_may_come_from_a_for",
+            "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+            "theme::a_refused_boot_keeps_the_threads_overrides",
+            "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+            "theme::a_reload_with_other_overrides_re_presents",
+            "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+            "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+            "theme::an_unbound_resolve_beside_another_session_asserts",
+            "theme::two_plans_each_read_their_own_names",
+            "theme::white_on_an_accent_fill_is_not_one_scheme",
+            "timelines::a_row_outside_its_grammar_is_refused_by_name",
+            "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+            "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+            "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+            "typography::text_box_trims_a_paragraph_to_its_edges",
+            "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+            "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+            "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+            "vocab::contextual_attributes_are_refused_elsewhere",
+            "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+            "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+            "vocab::no_name_prints_the_card_and_all_prints_every_table",
+            "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+            "when::a_refresh_while_idle_asks_nothing",
+            "when::a_store_write_settles_while_a_store_reader_sleeps",
+            "when::closing_lets_go_of_the_request_and_keeps_the_value",
+            "when::opening_asks_and_its_answer_is_current",
+            "when::waking_asks_again_and_is_not_current_until_it_answers"
+          ]
+        },
+        "dependent": {
+          "passed": 19,
+          "ignored": 0,
+          "failures": []
+        },
+        "assigned_passed": [
+          "library_rules::a_controls_role_is_the_native_controls",
+          "library_rules::a_library_button_is_named_and_says_the_state_its_look_shows",
+          "library_rules::a_library_package_never_reads_the_host",
+          "library_rules::a_librarys_knobs_are_never_literals",
+          "library_rules::a_librarys_names_are_its_api",
+          "library_rules::a_package_is_its_own_name_and_base_names_are_no_packages",
+          "library_rules::a_style_one_component_alone_applies_reads_its_params",
+          "members::a_binding_outside_the_block_still_renames_the_listing_files_declarations",
+          "members::a_block_call_counts_its_own_files_spliced_actions_too",
+          "members::a_deferred_refusal_is_reported_with_the_rest",
+          "members::a_member_declared_in_two_of_a_components_files_names_both",
+          "members::a_member_in_another_file_shadows_a_timeline_as_one_written_here_does",
+          "members::a_member_shares_its_name_with_a_shape_as_in_one_file",
+          "members::a_members_block_holds_members_only",
+          "members::a_members_file_formats_as_a_component_does",
+          "members::a_members_file_is_checked_where_it_is_written",
+          "members::a_members_file_is_its_listing_components_once",
+          "members::a_members_files_own_fn_is_renamed_away_from_the_components_bindings",
+          "members::a_method_call_in_a_block_template_counts_the_components_actions",
+          "members::a_method_name_is_decided_where_the_call_is_written",
+          "members::a_param_in_a_members_files_state_is_refused_as_in_the_components_own",
+          "members::a_text_with_no_path_names_no_members_file",
+          "members::an_action_named_like_a_method_is_the_components_wherever_it_is_written",
+          "members::an_initializer_sees_another_files_members_as_it_sees_its_own",
+          "members::component_members_across_files_compile_to_the_one_file_plan",
+          "members::fmt_uses_writes_no_use_back_to_the_file_that_lists_a_members_file",
+          "r#use::a_file_reached_only_through_a_refused_cycle_is_not_written",
+          "r#use::a_name_reached_only_through_another_file_is_refused_with_its_use",
+          "r#use::a_name_this_file_declares_and_uses_is_refused_and_as_renames_it",
+          "r#use::a_root_that_names_no_file_has_its_lines_written",
+          "r#use::a_use_in_a_text_has_no_path_to_resolve_from",
+          "r#use::a_used_component_brings_its_shape_and_style_and_the_using_file_stays_the_root",
+          "r#use::an_unknown_name_an_unreadable_file_and_a_cycle_are_refused_by_name",
+          "r#use::provided_root_bytes_keep_their_path_for_uses",
+          "r#use::the_missing_use_lines_are_named_and_written",
+          "r#use::two_files_of_the_same_names_load_together_and_each_reads_its_own",
+          "r#use::two_shapes_with_the_same_fields_are_told_a_shape_is_its_name",
+          "r#use::uses_are_dot_relative_contained_and_relative_to_the_using_file"
+        ],
+        "missing": [],
+        "it_total": 1928,
+        "it_interrupted": 517,
+        "aborts": [
+          "stack_depth::deep_whens_fit_a_small_stack"
+        ]
+      },
+      {
+        "name": "stock_list",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --list",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_resume_1",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::deep_whens_fit_a_small_stack",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": -6
+      },
+      {
+        "name": "stock_resume_2",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::discarded_slot_fill_does_not_consume_expanded_site_depth",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_resume_3",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::discarded_slot_fill_under_deep_callers_fits_a_small_stack",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_resume_4",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::implicit_button_text_uses_a_site",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_resume_5",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::probe_view_pass_on_a_small_stack",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_resume_6",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::recursive_empty_slot_fills_are_bounded",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_resume_7",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically static_data_pages::check_refuses_overlapping_siblings static_data_pages::seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch static_data_pages::seeded_static_data_and_pages_symbols_editor_types_and_partial_recovery static_data_pages::seeded_static_data_cst_and_fmt_roundtrip_and_contextual_keyword static_data_pages::seeded_static_data_multifile_use_source_graph_and_1000_record_sharing static_data_pages::seeded_static_data_path_security_and_text_types static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why static_data_pages::seeded_static_data_root_state_init_never_uses_late_or_load_derive static_data_pages::seeded_static_data_validation_errors_report_exact_json_pointers status_bar::a_literal_outside_the_set_is_refused status_bar::the_status_bar_props_lower_and_follow_state style_hosts::a_blend_is_undrawn_on_ios_and_on_tvos_which_reads_its_column style_hosts::best_effort_and_an_unset_value_say_nothing style_hosts::each_host_says_its_own_reason_and_a_host_that_draws_it_says_nothing style_hosts::it_is_information_like_forma_unreachable styles::a_box_that_clips_transforms_or_animates_is_lowered_relative styles::a_class_applies_its_style_and_the_nodes_own_attribute_wins styles::a_class_chooses_between_two_styles_by_state styles::a_computed_decoration_and_a_class_take_the_css_pair_in_either_order_and_case styles::a_css_width_transition_names_the_engine_limit_not_a_syntax_error styles::a_glass_group_is_a_spacing_and_refused_where_it_cannot_group styles::a_glass_group_may_take_its_spacing_from_its_gap styles::a_style_is_refused_with_the_css_name_for_an_old_spelling styles::a_zero_minimum_scroller_can_shrink_under_a_bounded_column styles::aspect_ratio_takes_the_css_grammar styles::attribute_typos_suggest_only_unambiguous_accepted_spellings styles::auto_enum_literals_in_branches_keep_dimension_refusals_separate styles::backdrop_saturation_is_admitted_alone_and_beside_blur styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name styles::both_decoration_lines_are_written_as_css_in_either_order styles::context_panel_can_be_the_authored_absolute_root styles::context_source_can_scroll_in_the_authored_root styles::corner_radii_refuse_negative_nonfinite_lengths_percentages_and_auto styles::css_border_and_decoration_shorthands_reset_and_preserve_choices styles::css_flex_factor_order_and_intrinsic_basis_refusals_are_precise styles::css_flex_shorthands_lower_in_order_to_the_longhands styles::css_font_fallback_lists_keep_every_member_in_order styles::css_grid_rows_compile_with_the_closed_kernel_grammar styles::css_native_interaction_gaps_are_named_precisely styles::cursor_keywords_are_css_and_inherit styles::direction_is_css_direction styles::enum_refusals_list_accepted_values_and_each_suggestion_compiles styles::flex_grow_is_a_longhand_and_the_later_binding_wins styles::host_context_transform_recipients_contain_absolute_descendants styles::logical_alignment_keywords_compile_from_the_schema styles::nowrap_and_tabular_nums_reach_the_kernel_and_other_numeric_keywords_are_refused_by_name styles::overflow_auto_is_a_scroll_container_on_either_axis styles::percentage_corner_radii_survive_boot_and_dynamic_updates styles::pre_and_backdrop_filter_reach_the_kernel_and_the_rest_of_css_filters_is_refused_by_name styles::repeated_context_branches_contain_descendants_in_every_instance styles::text_wrap_balance_shorthand_and_longhand_reach_the_kernel styles::the_background_shorthand_names_background_color styles::transparent_is_a_colour styles::viewport_units_are_admitted_on_dimension_rows styles_rows::a_class_choice_is_the_class_it_chooses styles_rows::a_material_is_a_name_in_the_table_or_none styles_rows::a_node_knows_which_of_its_rows_its_author_wrote styles_rows::absent_flex_restores_initial_longhands_and_intrinsic_width styles_rows::calculated_grid_tracks_lower_in_attributes_and_styles styles_rows::contain_intrinsic_height_admits_only_pixels_and_none styles_rows::contain_intrinsic_height_keeps_common_style_checks styles_rows::contain_intrinsic_height_malformed_utf8_and_empty_refuse_without_panic styles_rows::containment_inherit_refusal_names_css_wide_keywords styles_rows::content_visibility_and_contain_intrinsic_height_lower_admitted_values styles_rows::content_visibility_and_contain_intrinsic_height_refusals_name_rule_and_location styles_rows::contract_fmt_resolves_imported_styles_in_both_modes styles_rows::explicit_clear_intent_differs_from_a_missing_class_row styles_rows::image_rendering_is_inherited_and_changes_with_dynamic_styles styles_rows::inherit_unset_and_currentcolor_are_csss styles_rows::logical_insets_can_share_an_element_with_disjoint_physical_edges styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount styles_rows::logical_insets_size_scrollports_and_empty_press_targets styles_rows::non_web_hosts_accept_and_ignore_containment_properties styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again styles_rows::popover_flip_fallbacks_compile_in_authored_order styles_rows::position_area_places_a_popover_in_the_admitted_subset_only styles_rows::scroll_padding_and_svg_radii_refuse_negative_literals styles_rows::unset_flex_restores_initial_longhands_and_intrinsic_width styles_rows::user_select_text_and_all_compile_and_contain_is_refused_by_name styles_rows::vocab_answers_for_content_visibility_and_contain_intrinsic_height svg::a_computed_part_composes_one_animation svg::animation_lists_refuse_computed_longhands svg::attribute_lengths_bound_shared_derive_work svg::attribute_lengths_check_choices_with_literal_neighbors svg::attribute_lengths_check_concatenated_literals svg::attribute_lengths_check_match_arms svg::attribute_lengths_check_shared_derive_bodies svg::attribute_lengths_check_shared_derive_values svg::attribute_lengths_keep_marker_keywords_with_empty_neighbors svg::attribute_lengths_keep_marker_keywords_with_unknown_padding svg::attribute_lengths_keep_shared_derive_context svg::attribute_lengths_keep_split_tokens svg::attribute_lengths_preserve_marker_keywords svg::attribute_lengths_refuse_deferred_units_and_functions svg::attribute_lengths_refuse_finished_bare_exponents svg::box_transforms_are_refused_inline_and_through_classes svg::box_transforms_lower_to_their_rows_inline_through_classes_and_choices svg::box_transforms_report_independent_attribute_refusals svg::d_transitions_and_all_covers_it svg::literal_longhands_keep_the_shorthand_list svg::refusals_are_named svg::stage_eight_masks_and_patterns svg::stage_five_text svg::stage_four_clipping svg::stage_nine_filters svg::stage_one_geometry_transforms_and_classes svg::stage_seven_markers svg::stage_six_events svg::stage_ten_geometry_and_blend svg::stage_three_references_and_servers svg::stage_two_colour_and_transform_motion svg::svg_transforms_keep_static_dynamic_and_class_rows svg::text_path_refusal_points_to_positioned_svg_text svg::the_sparkline_compiles_to_nodes_rows_and_resolved_animations svg_use_foreign_object::svg_use_foreign_object_checks_expanded_components_once_per_source svg_use_foreign_object::svg_use_foreign_object_keeps_repeated_source_definitions svg_use_foreign_object::svg_use_foreign_object_names_the_use_and_repairs svg_use_foreign_object::svg_use_foreign_object_requires_all_copies_to_agree svg_use_foreign_object::svg_use_foreign_object_resolves_only_unambiguous_literal_targets symbol_ink::a_computed_sources_state_tint_a_partial_template_and_an_apps_own_starts_with symbol_ink::a_grouped_rows_symbol_with_a_colour_and_only_a_states_tint_is_its_colour_not_the_sheets symbol_ink::a_shape_named_starts_with_makes_no_answer_through_it symbol_ink::a_states_tint_is_answered_in_and_out_of_the_state_and_a_computed_source_by_what_it_is symbol_ink::a_symbols_tint_is_its_colour_and_a_native_face_or_a_raster_keeps_its_own symbol_tint::a_class_colour_a_state_tint_and_a_row_a_face_shares_get_their_own_repairs symbol_tint::a_drawn_button_in_a_component_used_twice_with_other_rows_still_warns symbol_tint::a_drawn_default_button_a_class_tint_and_a_components_second_use_are_warned symbol_tint::a_native_buttons_face_keeps_its_tint_and_a_drawn_buttons_symbol_warns symbol_tint::a_native_face_under_an_if_or_with_a_button_style_keeps_its_tint symbol_tint::a_symbol_by_template_or_choice_warns_and_a_raster_or_an_unknown_source_does_not symbol_tint::a_symbol_tint_repair_keeps_params_in_expressions_classes_and_state_rows symbol_tint::a_symbol_tint_repair_keeps_the_authored_param_name symbol_tint::a_tint_from_a_components_prop_is_shown_as_written_not_as_one_uses_value symbol_tint::a_tinted_symbol_warns_with_the_color_to_write symbols::a_bounded_lists_binders_read_the_element_shapes_fields symbols::a_call_refers_to_its_callee_and_the_caller_writes_what_it_writes symbols::a_declaration_the_check_leaves_out_has_no_type_of_its_namesake symbols::a_file_of_routes_alone_is_read_without_a_component symbols::a_fn_that_calls_t_keeps_its_edges_when_something_else_is_refused symbols::a_let_is_a_local_for_its_block_and_a_record_names_its_shape_and_fields symbols::a_name_declared_twice_has_no_edge_whatever_reads_it symbols::a_name_declared_twice_in_one_scope_has_no_edge symbols::a_program_that_does_not_load_keeps_each_file_that_parsed symbols::a_program_with_no_refusal_prints_exactly_its_definitions_and_references symbols::a_refusal_in_a_members_file_keeps_its_other_members symbols::a_refused_check_keeps_the_declared_types_of_shapes_and_fields_only symbols::a_refused_member_hides_its_name_in_its_own_component_only symbols::a_refused_name_is_hidden_in_its_own_file_and_component symbols::a_refused_route_table_leaves_shapes_and_functions_their_edges symbols::a_refused_shape_or_function_leaves_the_others_their_edges symbols::a_shape_typescript_cannot_name_is_written_by_an_alias_no_shape_has symbols::a_syntax_refusal_in_one_file_keeps_the_symbols_of_what_parsed symbols::a_type_refusal_keeps_what_names_alone_resolve symbols::an_ambiguous_call_in_an_imported_component_is_refused_alike_with_its_declaration symbols::an_unresolved_name_has_no_reference_and_the_rest_resolve symbols::bounded_lists_keep_the_element_shape_symbol symbols::built_in_type_names_do_not_resolve_to_unrelated_authored_shapes symbols::cli_is_read_only_json_and_refuses_extra_arguments symbols::cli_named_queries_accept_literal_names_and_keep_json_read_only symbols::duplicate_ids_report_all_authored_targets symbols::each_definition_has_its_type_as_typescript_and_the_shapes_its_types_name symbols::editor_adds_types_shapes_and_elements_and_changes_nothing_else symbols::elements_report_their_tag_attribute_names_string_values_and_open_line_ends symbols::exact_name_queries_preserve_ambiguous_definitions_and_reference_targets symbols::exact_ranges_cover_declarations_sources_locals_fields_and_ids symbols::field_references_use_the_inferred_shape_and_component_arguments_name_props symbols::files_read_on_their_own_keep_their_own_shapes_of_one_name symbols::font_families_resolve_literal_element_and_style_uses_with_exact_ranges symbols::imported_definitions_are_canonical_and_imports_point_at_names symbols::imported_fonts_keep_their_declaration_and_use_locations symbols::navigation_uses_build_import_refusals_including_cached_name_checks_and_cycles symbols::parameters_and_branch_bindings_shadow_reads_but_never_assignment_targets symbols::resource_context_references_resolve_at_their_original_source_ranges symbols::resource_gate_each_mutation_refreshes_and_sequence_references_resolve symbols::route_paths_and_router_slot_offsets_follow_the_type_checker symbols::shape_and_function_only_modules_are_queryable_without_a_fake_app tables::a_cell_takes_vertical_align tables::a_dl_may_wrap_each_group_in_a_div tables::a_rows_cells_may_come_from_a_for tables::a_tables_own_rows_are_a_tbody_and_rowspan_0_is_admitted tables::border_collapse_names_border_spacing tables::border_spacing_takes_css_lengths_and_cells_in_a_terminal tables::rows_in_a_mixed_branch_are_in_a_tbody_of_their_own tables::rows_may_repeat_and_a_cell_may_come_and_go tables::the_content_model_and_the_cell_attributes_are_held tables::the_elements_are_views_by_their_html_names tables::vocab_answers_with_the_tags tests_decl::a_file_and_a_test_carry_their_launch_facts tests_decl::a_list_position_in_a_state_path_parses tests_decl::a_negative_number_is_an_expect_state_value tests_decl::a_perf_block_and_its_counts_parse_to_the_drivers_steps tests_decl::a_perf_block_refuses_the_wall_clock_and_counts_need_a_block tests_decl::a_request_body_may_be_a_json_scalar tests_decl::a_step_that_is_not_an_operation_is_refused tests_decl::a_test_answers_a_held_picker_by_its_node tests_decl::a_test_asserts_that_a_control_is_disabled_or_enabled tests_decl::a_test_asserts_which_node_has_the_focus tests_decl::a_test_block_parses_to_the_eight_operations_and_expects tests_decl::a_test_closes_the_window_as_its_close_button_does tests_decl::a_test_double_clicks_scrolls_a_list_appends_reloads_and_reads_a_field tests_decl::a_test_drags_a_card_to_another_list tests_decl::a_test_drags_and_opens_at_its_size tests_decl::a_test_goes_back_as_a_person_does tests_decl::a_test_names_its_hosts tests_decl::a_test_opts_into_dragging_to_the_keyboard tests_decl::a_test_pinches_holds_a_key_and_indexes_state tests_decl::a_test_resizes_the_window_mid_test tests_decl::a_test_traverses_browser_history tests_decl::a_test_waits_for_the_apps_data_unless_it_says_before_data tests_decl::a_test_wheels_back_toward_the_start tests_decl::a_test_writes_through_the_apps_server_as_another_person tests_decl::an_assertion_word_from_elsewhere_names_its_rewrite tests_decl::authored_fetch_responses_preserve_http_fields_and_json_numbers tests_decl::clipboard_steps_parse_and_print tests_decl::clock_held_names_its_targets_up_to_the_line_end_and_a_bound_last tests_decl::clock_until_state_takes_a_path_a_json_literal_and_a_bound tests_decl::epoch_now_is_the_machines_clock_read_by_the_driver_at_launch tests_decl::expect_value_says_text_reads_a_controls_value tests_decl::expected_refusal_keeps_the_mutation_and_source_line tests_decl::fail_fetch_leads_as_a_launch_line_or_is_a_step_and_inherits_by_prefix tests_decl::failure_kind_refusals_list_the_words_of_the_requested_family tests_decl::fresh_resets_the_backend_before_each_test_it_leads tests_decl::media_preferences_inherit_by_name_and_can_change_between_steps tests_decl::only_a_tests_leading_fail_fetch_overrides_the_files tests_decl::state_steps_compare_numeric_bounds_and_literal_membership tests_decl::the_apps_tests_parse tests_decl::the_forms_guide_key_syntax_parses_as_a_key_step tests_decl::typed_failure_words_parse_and_print_by_name text_item::a_text_can_be_hidden_from_assistive_technology text_item::a_text_takes_the_flex_item_properties text_px_width::role_text_in_a_px_width_is_named_with_its_repair text_px_width::text_px_width_follows_known_fonts_styles_and_branches text_px_width::text_px_width_leaves_fixed_fonts_and_unknown_values_alone text_px_width::text_width_checks_paragraph_boxes_not_inline_widths text_px_width::text_width_counts_text_fields text_px_width::text_width_defaults_to_the_root_font text_px_width::text_width_descends_through_uncertain_display text_px_width::text_width_diagnoses_absolute_boxes_without_counting_them_in_ancestors text_px_width::text_width_inherits_cleared_font_rows text_px_width::text_width_initial_minimum_preserves_a_fixed_ceiling text_px_width::text_width_names_the_bound_to_repair text_px_width::text_width_preserves_shared_slot_styles_when_only_the_parent_axis_differs text_px_width::text_width_proves_a_fixed_ceiling_after_bounds text_px_width::text_width_recognizes_absolute_lengths_and_math text_px_width::text_width_requires_a_known_width_constraint text_px_width::text_width_respects_flex_shorthand_order text_px_width::text_width_respects_growing_minimum_widths text_px_width::text_width_restarts_inheritance_at_native_controls text_px_width::text_width_skips_effectively_hidden_classes text_px_width::text_width_stays_silent_for_an_unresolved_class text_px_width::text_width_stops_at_positioned_subtrees text_px_width::text_width_stops_at_separate_presentations text_px_width::text_width_uses_grouped_list_typography text_px_width::text_width_uses_lowered_control_appearance text_px_width::text_width_uses_parents_inserted_by_lowering text_px_width::text_width_uses_the_parents_effective_flex_axis text_px_width::text_width_uses_visible_paragraph_runs text_px_width::text_width_walks_html_inside_svg_foreign_objects text_px_width::text_width_zero_font_multipliers_never_scale theme::a_plan_without_overrides_leaves_another_sessions_its_own theme::a_refused_boot_keeps_the_threads_overrides theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles theme::a_reload_with_other_overrides_re_presents theme::a_role_replaced_by_a_tint_role_paints_the_tint theme::a_theme_is_checked_where_it_is_declared theme::a_theme_name_is_a_colour_in_every_colour_row_and_embedded_colour theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it theme::an_unbound_resolve_beside_another_session_asserts theme::names_are_exact_profiles_are_colours_and_the_lint_reads_the_theme theme::names_read_their_entry_and_a_role_entry_overrides_the_role theme::two_plans_each_read_their_own_names theme::white_on_an_accent_fill_is_not_one_scheme three_forms::a_fn_body_may_start_on_the_next_line three_forms::a_footer_that_chooses_its_text_by_a_match_is_one_text three_forms::a_footer_that_chooses_its_text_is_one_text three_forms::h1_to_h6_are_headings_of_their_level timelines::a_row_outside_its_grammar_is_refused_by_name timelines::a_timeline_drives_paint_rows_only timelines::animation_checks_read_every_arm_a_value_can_take timelines::the_rows_reach_the_kernel_and_a_computed_animation_keeps_its_binding tips::a_tip_without_an_id_a_part_without_a_tip_and_an_image_that_is_no_symbol_are_refused tips::a_tips_parts_are_props_and_done_follows_state top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events transform_binding::a_guard_can_limit_a_transform_target_to_one_literal_row transform_binding::a_match_arm_limits_a_transform_target_to_the_rows_that_take_it transform_binding::a_root_transform_target_needs_a_clipping_parent transform_binding::a_template_target_cannot_equal_a_shorter_literal_ancestor_id transform_binding::a_transform_target_repeated_by_a_row_template_is_warned_once transform_binding::an_ineligible_transform_target_is_named_with_its_repair transform_binding::an_invalid_translate_clears_every_axis_and_the_next_move_recovers transform_binding::child_transform_choices_can_vary_with_row_state_and_props transform_binding::complementary_sibling_guards_keep_transform_targets_exclusive transform_binding::constant_templates_and_strings_resolve_to_the_same_transform_target transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values transform_binding::eligible_transform_styles_follow_shorthand_overrides_and_effective_insets transform_binding::exact_numeric_arity_and_string_idref_are_required transform_binding::hidden_or_unresolved_transform_bindings_are_not_competitors transform_binding::literal_number_and_boolean_template_parts_resolve_transform_targets transform_binding::mutually_exclusive_transform_targets_do_not_compete transform_binding::numeric_types_are_rechecked_after_child_action_inlining transform_binding::one_transform_handler_without_the_other_is_refused transform_binding::one_transform_target_can_have_several_handles_even_in_a_loop transform_binding::opposite_arms_in_different_rows_can_bind_different_transform_targets transform_binding::pixel_translate_literals_and_dynamic_template_reach_kernel_rows transform_binding::separate_handles_in_different_rows_can_own_distinct_transform_targets transform_binding::shadowed_row_names_do_not_resolve_to_an_outer_transform_target transform_binding::shared_conditions_keep_transform_handles_exclusive_across_rows transform_binding::simultaneous_transform_targets_name_both_binding_sites transform_binding::static_class_visibility_respects_inline_overrides_for_transform_targets transform_binding::static_transform_geometry_failures_name_the_target_or_clip_and_repair transform_binding::statically_unreachable_match_arms_cannot_own_a_transform_drag transform_binding::transform_diagnostics_apply_class_overrides_before_rewriting_transforms transform_binding::transform_diagnostics_assume_no_defaults_below_a_grouped_list transform_binding::transform_diagnostics_check_authored_rows_below_controls_and_collections transform_binding::transform_diagnostics_check_dialog_and_control_path_rows transform_binding::transform_diagnostics_name_statically_inert_or_disabled_path_elements transform_binding::transform_diagnostics_preserve_view_defaults_in_dialogs transform_binding::transform_geometry_is_checked_independently_of_scroll_ancestors transform_binding::transform_handlers_compile_bake_roundtrip_and_export_old_and_new_ordinals transform_binding::transform_targets_and_clips_must_be_views transient_resources::a_declared_keep_reads_only_constants_and_the_router transient_resources::a_kept_request_reads_only_literals_the_router_and_pure_functions_of_them transient_resources::a_transient_resource_is_marked_in_the_plan transient_resources::keep_is_explicit_for_surface_readers_and_declared_sources_only transient_resources::keep_is_refused_on_a_request_a_presence_secret_authorizes transient_resources::keep_is_refused_on_a_request_authorized_by_a_secret transient_resources::keep_is_refused_whichever_header_names_the_secret transient_resources::keep_on_secret_source_admits_under_account_partition_and_refuses_non_account_gate transient_resources::keep_refuses_mutating_http_and_admits_readonly_graphql_post_1240_002 trim::a_draft_of_spaces_leaves_send_disabled trim::trim_takes_a_string typescript::a_contract_without_sources_has_no_summary typescript::compress_image_is_declared_as_the_docs_give_it typescript::generated_request_init_names_cache_modes_and_preloads typescript::malformed_plan_tables_are_refused_before_generating_types typescript::mutation_source_types_follow_compiled_sends_in_imported_and_inlined_actions typescript::named_record_types_exported_without_builtin_or_container_collisions typescript::router_shapes_are_already_named_by_the_plan_type_generator typescript::the_cli_emits_types_and_refuses_bad_inputs_without_touching_last_good_output typescript::the_file_opens_with_what_app_ts_writes_one_line_each typescript::the_summary_preserves_enum_members_and_array_precedence typescript::types_check_is_read_only_and_build_reports_only_changed_declarations typescript::unknown_handlers_continue_through_siblings_children_and_timer_targets typescript_refusals::a_ternary_a_list_of_lists_and_a_list_argument_are_not_indexing typescript_refusals::each_refused_form_names_an_edit_that_compiles typescript_refusals::the_reversal_reverse_names_is_the_list_last_to_first typography::font_smoothing_is_inherited_and_refuses_what_no_host_draws typography::fragmentation_outside_columns_is_refused_by_what_it_would_need typography::hyphens_none_carries_no_soft_hyphen_break_and_inherits typography::multicol_rows_lower_with_their_keywords typography::text_box_trims_a_paragraph_to_its_edges typography::text_indent_is_a_length_that_inherits_and_reaches_the_paragraph typography::unsupported_text_wrap_styles_name_the_css_values_we_support unsaved::unsaved_text_of_a_used_file_is_built_with_its_app unsaved::unsaved_text_on_stdin_gives_what_the_same_text_saved_gives unused_components::a_bad_literal_in_a_component_nothing_uses_is_refused unused_components::a_used_component_is_refused_once unused_components::what_needs_a_caller_is_left_to_the_caller visible_fields::a_conditional_class_clears_to_the_kernel_without_sheet_fallbacks visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else visible_fields::admitted_non_disabling_rows_keep_the_field_native visible_fields::background_remains_a_refused_spelling_of_background_color visible_fields::buttons_default_to_the_platform_control visible_fields::classes_resolve_before_appearance_and_own_attributes_win visible_fields::default_native_fields_have_no_sheet_or_appearance_row visible_fields::disabled_fields_have_no_compiled_dimming visible_fields::every_disabling_longhand_devolves_the_default_and_is_refused_under_auto visible_fields::excluded_text_inputs_and_markdown_editor_always_get_none visible_fields::fields_and_buttons_share_the_literal_appearance_error visible_fields::non_native_fields_keep_authored_appearance_only_when_it_is_always_none visible_fields::outline_none_takes_any_elements_ring_off visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared visible_fields::shorthands_are_checked_as_expanded_longhands visible_fields::textfield_is_the_platforms_field_without_a_number_fields_stepper visual::a_haptic_kind_is_checked_in_each_arm_and_a_near_one_named visual::a_motion_end_handler_names_the_gated_timer visual::a_rolling_number_uses_the_numerals_capability visual::a_vendor_prefixed_name_is_an_attribute_before_its_equals_and_a_negation_elsewhere visual::native_buttons_accept_touch_feedback_and_distinguish_action_outcomes visual::pointercancel_names_the_pointerup_that_ends_a_hold visual::regular_native_button_size_uses_the_existing_medium_operand visual::the_three_rows_take_css_in_a_literal_a_style_and_a_conditional visual::what_no_host_draws_is_refused_by_name vocab::a_closed_output_pipe_ends_quietly vocab::a_colour_lists_the_roles_it_takes vocab::a_content_part_says_its_props_and_what_it_draws vocab::a_function_shows_its_signature_rules_and_example vocab::a_function_the_web_has_and_contract_refuses_says_what_to_write vocab::a_handler_and_a_tag_say_what_they_are vocab::a_handler_leads_with_the_action_it_calls vocab::a_handler_names_its_parameters_and_record_as_data vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note vocab::a_miss_points_at_what_it_means vocab::a_name_that_is_an_attribute_and_a_function_shows_both vocab::a_recipe_name_prints_the_recipe_in_its_place vocab::a_style_shows_its_rows_codec_and_default vocab::an_empty_symbol_name_is_no_symbol vocab::an_exact_name_is_looked_up_and_the_platforms_spellings_name_it vocab::an_iframe_takes_a_frame_name vocab::an_unknown_name_gets_the_compilers_suggestion_and_exit_1 vocab::appearance_vocab_explains_authored_bars vocab::button_states_the_platforms_default_style_per_host vocab::collection_edges_name_the_required_shape_and_the_plain_feed_alternative vocab::color_scheme_and_exact_midi_say_what_a_port_asked vocab::concepts_answer_together_after_the_tags_of_their_name vocab::contextual_attributes_are_refused_elsewhere vocab::entries::compiler_attributes_answer_in_text_json_and_listings vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling vocab::entries::headings_answer_in_text_json_and_listings vocab::entries::listed_keywords_compile_and_refused_ones_are_named vocab::entries::module_tags_distinguish_app_props_from_package_declarations vocab::event_records_and_recipe_words_answer_in_one_lookup vocab::every_concepts_code_compiles_and_its_names_are_its_own vocab::every_content_part_ends_with_one_working_call vocab::every_function_has_rows_and_every_written_example_holds vocab::every_recipe_and_pattern_answers_by_name vocab::font_family_vocabulary_describes_runtime_native_lists vocab::header_states_when_it_is_the_navigation_bar vocab::json_lists_everything_and_one_entry vocab::link_transfer_reports_a_record_and_its_public_fields vocab::menu_bar_attributes_explain_the_fixed_removal_ids vocab::min_max_and_step_say_a_negative_number_is_written_bare vocab::navigation_detent_vocab_names_its_validated_forms vocab::no_name_prints_the_card_and_all_prints_every_table vocab::placeholder_answers_with_its_block vocab::range_is_the_function_and_names_the_slider vocab::right_to_left_leads_to_the_strings_table vocab::screen_lock_help_reports_the_engine_refusal_in_both_formats vocab::several_names_print_in_order_and_one_unknown_exits_1 vocab::symbol_lists_the_roles vocab::text_path_refusal_names_the_supported_svg_text vocab::text_width_vocabulary_names_the_accessibility_warning_and_rem_repair vocab::the_functions_are_listed_and_in_the_json vocab::the_grammars_words_each_answer_in_under_a_kilobyte vocab::the_host_commands_are_listed_and_answer_by_name vocab::time_names_numeric_instant_sources vocab::titlebar_vocab_explains_routes_that_withhold_their_bars vocab::transform_vocab_names_the_box_refusal_and_individual_properties wakelock::a_literal_outside_the_two_words_is_refused wakelock::it_lowers_on_any_element wakelock::test_steps_read_the_holder_record warnings::a_back_control_drawn_under_the_system_back_is_named_with_the_opt_out warnings::a_back_control_the_bar_stands_for_or_a_route_with_no_bar_is_not_warned warnings::a_builds_text_says_the_literal_colours_in_one_line_and_json_lists_each warnings::a_button_with_words_a_name_or_a_doubt_is_not_named warnings::a_chosen_noun_a_string_a_unit_or_a_total_is_not_named warnings::a_content_heading_that_says_the_bars_title_is_named_with_its_repair warnings::a_count_before_a_plural_noun_is_named_with_its_repair warnings::a_dialog_a_popover_and_a_modal_route_are_not_named warnings::a_dialog_role_on_a_box_is_named_with_its_repair warnings::a_full_width_box_with_padding_is_named_with_its_repair warnings::a_full_width_view_root_with_padding_or_border_is_named warnings::a_grouped_lists_rows_are_not_named_for_width_and_padding warnings::a_header_a_box_below_its_route_is_named_with_the_repair warnings::a_header_node_the_ios_bar_drops_is_named_with_its_repair warnings::a_header_with_no_heading_or_two_is_named_as_no_bar warnings::a_heading_edit_keeps_the_level_in_both_attribute_spellings warnings::a_level_beside_a_role_is_not_named warnings::a_level_with_no_heading_role_is_named_with_its_repair warnings::a_line_height_in_points_written_bare_is_named warnings::a_literal_colour_on_the_page_is_named_with_its_repair warnings::a_round_button_label_longer_than_the_circle_holds_is_named_with_its_repair warnings::a_send_and_an_assignment_of_one_mutation_on_one_path_is_named_once_in_either_order warnings::a_symbol_by_another_spelling_than_its_role_is_named_with_the_role warnings::a_tab_bar_of_one_tab_is_named_and_two_are_not warnings::an_authors_own_round_button_is_not_the_circle warnings::another_name_no_bar_or_a_sections_own_name_is_not_named warnings::every_literal_colour_is_named_past_the_cap_with_one_line_on_why warnings::exclusive_arms_and_a_queue_send_beside_an_assignment_are_not_named warnings::symbols_answer_to_apple_names_and_aliases_and_the_plan_carries_the_role warnings::the_accent_pair_roles_and_artwork_are_not_named warnings::what_fits_or_the_compiler_cannot_see_is_not_named_for_width_and_padding warnings::what_the_bar_places_or_the_compiler_cannot_see_is_not_warned warnings_role_keys::a_group_is_judged_by_what_its_uses_and_slots_draw warnings_role_keys::a_group_is_named_by_what_an_aria_controls_can_evaluate_to warnings_role_keys::an_aria_controls_in_another_file_names_the_group warnings_role_keys::composite_roles_without_keys_warn_with_a_repair warnings_role_keys::handled_controlled_and_platform_composites_do_not_warn warnings_role_keys::the_role_that_applies_is_read_as_aria_reads_it warnings_screens::a_swap_inside_a_route_is_named_and_the_routes_are_not warnings_screens::complementary_sibling_screens_are_named_once_at_the_first_if warnings_screens::one_slot_wrapped_two_ways_by_state_is_one_screen warnings_screens::pages_named_by_one_state_are_named_without_headings_and_when_kept warnings_screens::persisted_state_in_a_viewport_arm_does_not_hide_a_later_screen_swap warnings_screens::responsive_chain_with_a_disclosure_stays_quiet warnings_screens::routes_tabs_loading_empty_disclosure_and_overlays_are_not_named warnings_screens::screens_swapped_by_state_without_routes_are_named_with_the_repair warnings_screens::sibling_comparisons_accept_option_and_list_operands warnings_screens::sibling_swaps_keep_the_screen_exemptions_and_outermost_warning warnings_screens::top_nav_name_route_switch_is_exempt_from_screen_by_state warnings_screens::unrelated_responsive_and_loading_siblings_stay_quiet warnings_time::a_banked_duration_with_a_reset_is_not_named warnings_time::a_launch_relative_time_in_a_persisted_state_is_named warnings_time::a_launch_relative_time_sent_to_a_source_is_named_with_its_repair warnings_time::composed_actions_keep_the_clock_arguments_of_each_entry warnings_time::epoch_at_zero_passed_as_child_prop_is_recognized_as_wall_clock warnings_time::the_wall_clock_time_and_a_duration_are_not_named when::a_closed_gate_asks_nothing_at_boot when::a_gate_is_a_bool_and_a_family_takes_none when::a_refresh_while_idle_asks_nothing when::a_store_write_settles_while_a_store_reader_sleeps when::closing_lets_go_of_the_request_and_keeps_the_value when::lean_carries_the_gate_and_current when::opening_asks_and_its_answer_is_current when::waking_asks_again_and_is_not_current_until_it_answers window_commands::a_held_quit_s_window_commands window_commands::a_utility_hides_its_window_and_shows_it_again windows_shortcuts::a_chord_windows_never_delivers_warns_in_an_app_with_a_windows_host",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 101
+      },
+      {
+        "name": "install",
+        "cwd": "$WORK",
+        "command": "python3 $IMPORTS/oracle/adapter/install.py",
+        "exit": 0
+      },
+      {
+        "name": "adapter",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_PROFILE_TEST_DEBUG": "0",
+          "RUSTC_WRAPPER": "$CLI/oracle/adapter/compiler.py",
+          "CLI_WORK": "$WORK",
+          "RUSTDOCFLAGS": "-L dependency=$WORK --extern cli_k=$WORK/libcli_k.rlib"
+        },
+        "exit": 101,
+        "contract": {
+          "passed": 2275,
+          "ignored": 2,
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query",
+            "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+            "styles_rows::a_class_choice_is_the_class_it_chooses",
+            "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+            "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+            "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+            "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+            "tables::a_rows_cells_may_come_from_a_for",
+            "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+            "theme::a_refused_boot_keeps_the_threads_overrides",
+            "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+            "theme::a_reload_with_other_overrides_re_presents",
+            "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+            "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+            "theme::an_unbound_resolve_beside_another_session_asserts",
+            "theme::two_plans_each_read_their_own_names",
+            "theme::white_on_an_accent_fill_is_not_one_scheme",
+            "timelines::a_row_outside_its_grammar_is_refused_by_name",
+            "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+            "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+            "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+            "typography::text_box_trims_a_paragraph_to_its_edges",
+            "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+            "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+            "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+            "vocab::contextual_attributes_are_refused_elsewhere",
+            "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+            "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+            "vocab::no_name_prints_the_card_and_all_prints_every_table",
+            "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+            "when::a_refresh_while_idle_asks_nothing",
+            "when::a_store_write_settles_while_a_store_reader_sleeps",
+            "when::closing_lets_go_of_the_request_and_keeps_the_value",
+            "when::opening_asks_and_its_answer_is_current",
+            "when::waking_asks_again_and_is_not_current_until_it_answers"
+          ]
+        },
+        "dependent": {
+          "passed": 19,
+          "ignored": 0,
+          "failures": []
+        },
+        "assigned_passed": [
+          "library_rules::a_controls_role_is_the_native_controls",
+          "library_rules::a_library_button_is_named_and_says_the_state_its_look_shows",
+          "library_rules::a_library_package_never_reads_the_host",
+          "library_rules::a_librarys_knobs_are_never_literals",
+          "library_rules::a_librarys_names_are_its_api",
+          "library_rules::a_package_is_its_own_name_and_base_names_are_no_packages",
+          "library_rules::a_style_one_component_alone_applies_reads_its_params",
+          "members::a_binding_outside_the_block_still_renames_the_listing_files_declarations",
+          "members::a_block_call_counts_its_own_files_spliced_actions_too",
+          "members::a_deferred_refusal_is_reported_with_the_rest",
+          "members::a_member_declared_in_two_of_a_components_files_names_both",
+          "members::a_member_in_another_file_shadows_a_timeline_as_one_written_here_does",
+          "members::a_member_shares_its_name_with_a_shape_as_in_one_file",
+          "members::a_members_block_holds_members_only",
+          "members::a_members_file_formats_as_a_component_does",
+          "members::a_members_file_is_checked_where_it_is_written",
+          "members::a_members_file_is_its_listing_components_once",
+          "members::a_members_files_own_fn_is_renamed_away_from_the_components_bindings",
+          "members::a_method_call_in_a_block_template_counts_the_components_actions",
+          "members::a_method_name_is_decided_where_the_call_is_written",
+          "members::a_param_in_a_members_files_state_is_refused_as_in_the_components_own",
+          "members::a_text_with_no_path_names_no_members_file",
+          "members::an_action_named_like_a_method_is_the_components_wherever_it_is_written",
+          "members::an_initializer_sees_another_files_members_as_it_sees_its_own",
+          "members::component_members_across_files_compile_to_the_one_file_plan",
+          "members::fmt_uses_writes_no_use_back_to_the_file_that_lists_a_members_file",
+          "r#use::a_file_reached_only_through_a_refused_cycle_is_not_written",
+          "r#use::a_name_reached_only_through_another_file_is_refused_with_its_use",
+          "r#use::a_name_this_file_declares_and_uses_is_refused_and_as_renames_it",
+          "r#use::a_root_that_names_no_file_has_its_lines_written",
+          "r#use::a_use_in_a_text_has_no_path_to_resolve_from",
+          "r#use::a_used_component_brings_its_shape_and_style_and_the_using_file_stays_the_root",
+          "r#use::an_unknown_name_an_unreadable_file_and_a_cycle_are_refused_by_name",
+          "r#use::provided_root_bytes_keep_their_path_for_uses",
+          "r#use::the_missing_use_lines_are_named_and_written",
+          "r#use::two_files_of_the_same_names_load_together_and_each_reads_its_own",
+          "r#use::two_shapes_with_the_same_fields_are_told_a_shape_is_its_name",
+          "r#use::uses_are_dot_relative_contained_and_relative_to_the_using_file"
+        ],
+        "missing": [],
+        "it_total": 1928,
+        "it_interrupted": 517,
+        "aborts": [
+          "stack_depth::deep_whens_fit_a_small_stack"
+        ]
+      },
+      {
+        "name": "adapter_list",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --list",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapter_resume_1",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::deep_whens_fit_a_small_stack",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": -6
+      },
+      {
+        "name": "adapter_resume_2",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::discarded_slot_fill_does_not_consume_expanded_site_depth",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapter_resume_3",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::discarded_slot_fill_under_deep_callers_fits_a_small_stack",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapter_resume_4",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::implicit_button_text_uses_a_site",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapter_resume_5",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::probe_view_pass_on_a_small_stack",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapter_resume_6",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact stack_depth::recursive_empty_slot_fills_are_bounded",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapter_resume_7",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2 --exact shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically static_data_pages::check_refuses_overlapping_siblings static_data_pages::seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch static_data_pages::seeded_static_data_and_pages_symbols_editor_types_and_partial_recovery static_data_pages::seeded_static_data_cst_and_fmt_roundtrip_and_contextual_keyword static_data_pages::seeded_static_data_multifile_use_source_graph_and_1000_record_sharing static_data_pages::seeded_static_data_path_security_and_text_types static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why static_data_pages::seeded_static_data_root_state_init_never_uses_late_or_load_derive static_data_pages::seeded_static_data_validation_errors_report_exact_json_pointers status_bar::a_literal_outside_the_set_is_refused status_bar::the_status_bar_props_lower_and_follow_state style_hosts::a_blend_is_undrawn_on_ios_and_on_tvos_which_reads_its_column style_hosts::best_effort_and_an_unset_value_say_nothing style_hosts::each_host_says_its_own_reason_and_a_host_that_draws_it_says_nothing style_hosts::it_is_information_like_forma_unreachable styles::a_box_that_clips_transforms_or_animates_is_lowered_relative styles::a_class_applies_its_style_and_the_nodes_own_attribute_wins styles::a_class_chooses_between_two_styles_by_state styles::a_computed_decoration_and_a_class_take_the_css_pair_in_either_order_and_case styles::a_css_width_transition_names_the_engine_limit_not_a_syntax_error styles::a_glass_group_is_a_spacing_and_refused_where_it_cannot_group styles::a_glass_group_may_take_its_spacing_from_its_gap styles::a_style_is_refused_with_the_css_name_for_an_old_spelling styles::a_zero_minimum_scroller_can_shrink_under_a_bounded_column styles::aspect_ratio_takes_the_css_grammar styles::attribute_typos_suggest_only_unambiguous_accepted_spellings styles::auto_enum_literals_in_branches_keep_dimension_refusals_separate styles::backdrop_saturation_is_admitted_alone_and_beside_blur styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name styles::both_decoration_lines_are_written_as_css_in_either_order styles::context_panel_can_be_the_authored_absolute_root styles::context_source_can_scroll_in_the_authored_root styles::corner_radii_refuse_negative_nonfinite_lengths_percentages_and_auto styles::css_border_and_decoration_shorthands_reset_and_preserve_choices styles::css_flex_factor_order_and_intrinsic_basis_refusals_are_precise styles::css_flex_shorthands_lower_in_order_to_the_longhands styles::css_font_fallback_lists_keep_every_member_in_order styles::css_grid_rows_compile_with_the_closed_kernel_grammar styles::css_native_interaction_gaps_are_named_precisely styles::cursor_keywords_are_css_and_inherit styles::direction_is_css_direction styles::enum_refusals_list_accepted_values_and_each_suggestion_compiles styles::flex_grow_is_a_longhand_and_the_later_binding_wins styles::host_context_transform_recipients_contain_absolute_descendants styles::logical_alignment_keywords_compile_from_the_schema styles::nowrap_and_tabular_nums_reach_the_kernel_and_other_numeric_keywords_are_refused_by_name styles::overflow_auto_is_a_scroll_container_on_either_axis styles::percentage_corner_radii_survive_boot_and_dynamic_updates styles::pre_and_backdrop_filter_reach_the_kernel_and_the_rest_of_css_filters_is_refused_by_name styles::repeated_context_branches_contain_descendants_in_every_instance styles::text_wrap_balance_shorthand_and_longhand_reach_the_kernel styles::the_background_shorthand_names_background_color styles::transparent_is_a_colour styles::viewport_units_are_admitted_on_dimension_rows styles_rows::a_class_choice_is_the_class_it_chooses styles_rows::a_material_is_a_name_in_the_table_or_none styles_rows::a_node_knows_which_of_its_rows_its_author_wrote styles_rows::absent_flex_restores_initial_longhands_and_intrinsic_width styles_rows::calculated_grid_tracks_lower_in_attributes_and_styles styles_rows::contain_intrinsic_height_admits_only_pixels_and_none styles_rows::contain_intrinsic_height_keeps_common_style_checks styles_rows::contain_intrinsic_height_malformed_utf8_and_empty_refuse_without_panic styles_rows::containment_inherit_refusal_names_css_wide_keywords styles_rows::content_visibility_and_contain_intrinsic_height_lower_admitted_values styles_rows::content_visibility_and_contain_intrinsic_height_refusals_name_rule_and_location styles_rows::contract_fmt_resolves_imported_styles_in_both_modes styles_rows::explicit_clear_intent_differs_from_a_missing_class_row styles_rows::image_rendering_is_inherited_and_changes_with_dynamic_styles styles_rows::inherit_unset_and_currentcolor_are_csss styles_rows::logical_insets_can_share_an_element_with_disjoint_physical_edges styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount styles_rows::logical_insets_size_scrollports_and_empty_press_targets styles_rows::non_web_hosts_accept_and_ignore_containment_properties styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again styles_rows::popover_flip_fallbacks_compile_in_authored_order styles_rows::position_area_places_a_popover_in_the_admitted_subset_only styles_rows::scroll_padding_and_svg_radii_refuse_negative_literals styles_rows::unset_flex_restores_initial_longhands_and_intrinsic_width styles_rows::user_select_text_and_all_compile_and_contain_is_refused_by_name styles_rows::vocab_answers_for_content_visibility_and_contain_intrinsic_height svg::a_computed_part_composes_one_animation svg::animation_lists_refuse_computed_longhands svg::attribute_lengths_bound_shared_derive_work svg::attribute_lengths_check_choices_with_literal_neighbors svg::attribute_lengths_check_concatenated_literals svg::attribute_lengths_check_match_arms svg::attribute_lengths_check_shared_derive_bodies svg::attribute_lengths_check_shared_derive_values svg::attribute_lengths_keep_marker_keywords_with_empty_neighbors svg::attribute_lengths_keep_marker_keywords_with_unknown_padding svg::attribute_lengths_keep_shared_derive_context svg::attribute_lengths_keep_split_tokens svg::attribute_lengths_preserve_marker_keywords svg::attribute_lengths_refuse_deferred_units_and_functions svg::attribute_lengths_refuse_finished_bare_exponents svg::box_transforms_are_refused_inline_and_through_classes svg::box_transforms_lower_to_their_rows_inline_through_classes_and_choices svg::box_transforms_report_independent_attribute_refusals svg::d_transitions_and_all_covers_it svg::literal_longhands_keep_the_shorthand_list svg::refusals_are_named svg::stage_eight_masks_and_patterns svg::stage_five_text svg::stage_four_clipping svg::stage_nine_filters svg::stage_one_geometry_transforms_and_classes svg::stage_seven_markers svg::stage_six_events svg::stage_ten_geometry_and_blend svg::stage_three_references_and_servers svg::stage_two_colour_and_transform_motion svg::svg_transforms_keep_static_dynamic_and_class_rows svg::text_path_refusal_points_to_positioned_svg_text svg::the_sparkline_compiles_to_nodes_rows_and_resolved_animations svg_use_foreign_object::svg_use_foreign_object_checks_expanded_components_once_per_source svg_use_foreign_object::svg_use_foreign_object_keeps_repeated_source_definitions svg_use_foreign_object::svg_use_foreign_object_names_the_use_and_repairs svg_use_foreign_object::svg_use_foreign_object_requires_all_copies_to_agree svg_use_foreign_object::svg_use_foreign_object_resolves_only_unambiguous_literal_targets symbol_ink::a_computed_sources_state_tint_a_partial_template_and_an_apps_own_starts_with symbol_ink::a_grouped_rows_symbol_with_a_colour_and_only_a_states_tint_is_its_colour_not_the_sheets symbol_ink::a_shape_named_starts_with_makes_no_answer_through_it symbol_ink::a_states_tint_is_answered_in_and_out_of_the_state_and_a_computed_source_by_what_it_is symbol_ink::a_symbols_tint_is_its_colour_and_a_native_face_or_a_raster_keeps_its_own symbol_tint::a_class_colour_a_state_tint_and_a_row_a_face_shares_get_their_own_repairs symbol_tint::a_drawn_button_in_a_component_used_twice_with_other_rows_still_warns symbol_tint::a_drawn_default_button_a_class_tint_and_a_components_second_use_are_warned symbol_tint::a_native_buttons_face_keeps_its_tint_and_a_drawn_buttons_symbol_warns symbol_tint::a_native_face_under_an_if_or_with_a_button_style_keeps_its_tint symbol_tint::a_symbol_by_template_or_choice_warns_and_a_raster_or_an_unknown_source_does_not symbol_tint::a_symbol_tint_repair_keeps_params_in_expressions_classes_and_state_rows symbol_tint::a_symbol_tint_repair_keeps_the_authored_param_name symbol_tint::a_tint_from_a_components_prop_is_shown_as_written_not_as_one_uses_value symbol_tint::a_tinted_symbol_warns_with_the_color_to_write symbols::a_bounded_lists_binders_read_the_element_shapes_fields symbols::a_call_refers_to_its_callee_and_the_caller_writes_what_it_writes symbols::a_declaration_the_check_leaves_out_has_no_type_of_its_namesake symbols::a_file_of_routes_alone_is_read_without_a_component symbols::a_fn_that_calls_t_keeps_its_edges_when_something_else_is_refused symbols::a_let_is_a_local_for_its_block_and_a_record_names_its_shape_and_fields symbols::a_name_declared_twice_has_no_edge_whatever_reads_it symbols::a_name_declared_twice_in_one_scope_has_no_edge symbols::a_program_that_does_not_load_keeps_each_file_that_parsed symbols::a_program_with_no_refusal_prints_exactly_its_definitions_and_references symbols::a_refusal_in_a_members_file_keeps_its_other_members symbols::a_refused_check_keeps_the_declared_types_of_shapes_and_fields_only symbols::a_refused_member_hides_its_name_in_its_own_component_only symbols::a_refused_name_is_hidden_in_its_own_file_and_component symbols::a_refused_route_table_leaves_shapes_and_functions_their_edges symbols::a_refused_shape_or_function_leaves_the_others_their_edges symbols::a_shape_typescript_cannot_name_is_written_by_an_alias_no_shape_has symbols::a_syntax_refusal_in_one_file_keeps_the_symbols_of_what_parsed symbols::a_type_refusal_keeps_what_names_alone_resolve symbols::an_ambiguous_call_in_an_imported_component_is_refused_alike_with_its_declaration symbols::an_unresolved_name_has_no_reference_and_the_rest_resolve symbols::bounded_lists_keep_the_element_shape_symbol symbols::built_in_type_names_do_not_resolve_to_unrelated_authored_shapes symbols::cli_is_read_only_json_and_refuses_extra_arguments symbols::cli_named_queries_accept_literal_names_and_keep_json_read_only symbols::duplicate_ids_report_all_authored_targets symbols::each_definition_has_its_type_as_typescript_and_the_shapes_its_types_name symbols::editor_adds_types_shapes_and_elements_and_changes_nothing_else symbols::elements_report_their_tag_attribute_names_string_values_and_open_line_ends symbols::exact_name_queries_preserve_ambiguous_definitions_and_reference_targets symbols::exact_ranges_cover_declarations_sources_locals_fields_and_ids symbols::field_references_use_the_inferred_shape_and_component_arguments_name_props symbols::files_read_on_their_own_keep_their_own_shapes_of_one_name symbols::font_families_resolve_literal_element_and_style_uses_with_exact_ranges symbols::imported_definitions_are_canonical_and_imports_point_at_names symbols::imported_fonts_keep_their_declaration_and_use_locations symbols::navigation_uses_build_import_refusals_including_cached_name_checks_and_cycles symbols::parameters_and_branch_bindings_shadow_reads_but_never_assignment_targets symbols::resource_context_references_resolve_at_their_original_source_ranges symbols::resource_gate_each_mutation_refreshes_and_sequence_references_resolve symbols::route_paths_and_router_slot_offsets_follow_the_type_checker symbols::shape_and_function_only_modules_are_queryable_without_a_fake_app tables::a_cell_takes_vertical_align tables::a_dl_may_wrap_each_group_in_a_div tables::a_rows_cells_may_come_from_a_for tables::a_tables_own_rows_are_a_tbody_and_rowspan_0_is_admitted tables::border_collapse_names_border_spacing tables::border_spacing_takes_css_lengths_and_cells_in_a_terminal tables::rows_in_a_mixed_branch_are_in_a_tbody_of_their_own tables::rows_may_repeat_and_a_cell_may_come_and_go tables::the_content_model_and_the_cell_attributes_are_held tables::the_elements_are_views_by_their_html_names tables::vocab_answers_with_the_tags tests_decl::a_file_and_a_test_carry_their_launch_facts tests_decl::a_list_position_in_a_state_path_parses tests_decl::a_negative_number_is_an_expect_state_value tests_decl::a_perf_block_and_its_counts_parse_to_the_drivers_steps tests_decl::a_perf_block_refuses_the_wall_clock_and_counts_need_a_block tests_decl::a_request_body_may_be_a_json_scalar tests_decl::a_step_that_is_not_an_operation_is_refused tests_decl::a_test_answers_a_held_picker_by_its_node tests_decl::a_test_asserts_that_a_control_is_disabled_or_enabled tests_decl::a_test_asserts_which_node_has_the_focus tests_decl::a_test_block_parses_to_the_eight_operations_and_expects tests_decl::a_test_closes_the_window_as_its_close_button_does tests_decl::a_test_double_clicks_scrolls_a_list_appends_reloads_and_reads_a_field tests_decl::a_test_drags_a_card_to_another_list tests_decl::a_test_drags_and_opens_at_its_size tests_decl::a_test_goes_back_as_a_person_does tests_decl::a_test_names_its_hosts tests_decl::a_test_opts_into_dragging_to_the_keyboard tests_decl::a_test_pinches_holds_a_key_and_indexes_state tests_decl::a_test_resizes_the_window_mid_test tests_decl::a_test_traverses_browser_history tests_decl::a_test_waits_for_the_apps_data_unless_it_says_before_data tests_decl::a_test_wheels_back_toward_the_start tests_decl::a_test_writes_through_the_apps_server_as_another_person tests_decl::an_assertion_word_from_elsewhere_names_its_rewrite tests_decl::authored_fetch_responses_preserve_http_fields_and_json_numbers tests_decl::clipboard_steps_parse_and_print tests_decl::clock_held_names_its_targets_up_to_the_line_end_and_a_bound_last tests_decl::clock_until_state_takes_a_path_a_json_literal_and_a_bound tests_decl::epoch_now_is_the_machines_clock_read_by_the_driver_at_launch tests_decl::expect_value_says_text_reads_a_controls_value tests_decl::expected_refusal_keeps_the_mutation_and_source_line tests_decl::fail_fetch_leads_as_a_launch_line_or_is_a_step_and_inherits_by_prefix tests_decl::failure_kind_refusals_list_the_words_of_the_requested_family tests_decl::fresh_resets_the_backend_before_each_test_it_leads tests_decl::media_preferences_inherit_by_name_and_can_change_between_steps tests_decl::only_a_tests_leading_fail_fetch_overrides_the_files tests_decl::state_steps_compare_numeric_bounds_and_literal_membership tests_decl::the_apps_tests_parse tests_decl::the_forms_guide_key_syntax_parses_as_a_key_step tests_decl::typed_failure_words_parse_and_print_by_name text_item::a_text_can_be_hidden_from_assistive_technology text_item::a_text_takes_the_flex_item_properties text_px_width::role_text_in_a_px_width_is_named_with_its_repair text_px_width::text_px_width_follows_known_fonts_styles_and_branches text_px_width::text_px_width_leaves_fixed_fonts_and_unknown_values_alone text_px_width::text_width_checks_paragraph_boxes_not_inline_widths text_px_width::text_width_counts_text_fields text_px_width::text_width_defaults_to_the_root_font text_px_width::text_width_descends_through_uncertain_display text_px_width::text_width_diagnoses_absolute_boxes_without_counting_them_in_ancestors text_px_width::text_width_inherits_cleared_font_rows text_px_width::text_width_initial_minimum_preserves_a_fixed_ceiling text_px_width::text_width_names_the_bound_to_repair text_px_width::text_width_preserves_shared_slot_styles_when_only_the_parent_axis_differs text_px_width::text_width_proves_a_fixed_ceiling_after_bounds text_px_width::text_width_recognizes_absolute_lengths_and_math text_px_width::text_width_requires_a_known_width_constraint text_px_width::text_width_respects_flex_shorthand_order text_px_width::text_width_respects_growing_minimum_widths text_px_width::text_width_restarts_inheritance_at_native_controls text_px_width::text_width_skips_effectively_hidden_classes text_px_width::text_width_stays_silent_for_an_unresolved_class text_px_width::text_width_stops_at_positioned_subtrees text_px_width::text_width_stops_at_separate_presentations text_px_width::text_width_uses_grouped_list_typography text_px_width::text_width_uses_lowered_control_appearance text_px_width::text_width_uses_parents_inserted_by_lowering text_px_width::text_width_uses_the_parents_effective_flex_axis text_px_width::text_width_uses_visible_paragraph_runs text_px_width::text_width_walks_html_inside_svg_foreign_objects text_px_width::text_width_zero_font_multipliers_never_scale theme::a_plan_without_overrides_leaves_another_sessions_its_own theme::a_refused_boot_keeps_the_threads_overrides theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles theme::a_reload_with_other_overrides_re_presents theme::a_role_replaced_by_a_tint_role_paints_the_tint theme::a_theme_is_checked_where_it_is_declared theme::a_theme_name_is_a_colour_in_every_colour_row_and_embedded_colour theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it theme::an_unbound_resolve_beside_another_session_asserts theme::names_are_exact_profiles_are_colours_and_the_lint_reads_the_theme theme::names_read_their_entry_and_a_role_entry_overrides_the_role theme::two_plans_each_read_their_own_names theme::white_on_an_accent_fill_is_not_one_scheme three_forms::a_fn_body_may_start_on_the_next_line three_forms::a_footer_that_chooses_its_text_by_a_match_is_one_text three_forms::a_footer_that_chooses_its_text_is_one_text three_forms::h1_to_h6_are_headings_of_their_level timelines::a_row_outside_its_grammar_is_refused_by_name timelines::a_timeline_drives_paint_rows_only timelines::animation_checks_read_every_arm_a_value_can_take timelines::the_rows_reach_the_kernel_and_a_computed_animation_keeps_its_binding tips::a_tip_without_an_id_a_part_without_a_tip_and_an_image_that_is_no_symbol_are_refused tips::a_tips_parts_are_props_and_done_follows_state top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events transform_binding::a_guard_can_limit_a_transform_target_to_one_literal_row transform_binding::a_match_arm_limits_a_transform_target_to_the_rows_that_take_it transform_binding::a_root_transform_target_needs_a_clipping_parent transform_binding::a_template_target_cannot_equal_a_shorter_literal_ancestor_id transform_binding::a_transform_target_repeated_by_a_row_template_is_warned_once transform_binding::an_ineligible_transform_target_is_named_with_its_repair transform_binding::an_invalid_translate_clears_every_axis_and_the_next_move_recovers transform_binding::child_transform_choices_can_vary_with_row_state_and_props transform_binding::complementary_sibling_guards_keep_transform_targets_exclusive transform_binding::constant_templates_and_strings_resolve_to_the_same_transform_target transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values transform_binding::eligible_transform_styles_follow_shorthand_overrides_and_effective_insets transform_binding::exact_numeric_arity_and_string_idref_are_required transform_binding::hidden_or_unresolved_transform_bindings_are_not_competitors transform_binding::literal_number_and_boolean_template_parts_resolve_transform_targets transform_binding::mutually_exclusive_transform_targets_do_not_compete transform_binding::numeric_types_are_rechecked_after_child_action_inlining transform_binding::one_transform_handler_without_the_other_is_refused transform_binding::one_transform_target_can_have_several_handles_even_in_a_loop transform_binding::opposite_arms_in_different_rows_can_bind_different_transform_targets transform_binding::pixel_translate_literals_and_dynamic_template_reach_kernel_rows transform_binding::separate_handles_in_different_rows_can_own_distinct_transform_targets transform_binding::shadowed_row_names_do_not_resolve_to_an_outer_transform_target transform_binding::shared_conditions_keep_transform_handles_exclusive_across_rows transform_binding::simultaneous_transform_targets_name_both_binding_sites transform_binding::static_class_visibility_respects_inline_overrides_for_transform_targets transform_binding::static_transform_geometry_failures_name_the_target_or_clip_and_repair transform_binding::statically_unreachable_match_arms_cannot_own_a_transform_drag transform_binding::transform_diagnostics_apply_class_overrides_before_rewriting_transforms transform_binding::transform_diagnostics_assume_no_defaults_below_a_grouped_list transform_binding::transform_diagnostics_check_authored_rows_below_controls_and_collections transform_binding::transform_diagnostics_check_dialog_and_control_path_rows transform_binding::transform_diagnostics_name_statically_inert_or_disabled_path_elements transform_binding::transform_diagnostics_preserve_view_defaults_in_dialogs transform_binding::transform_geometry_is_checked_independently_of_scroll_ancestors transform_binding::transform_handlers_compile_bake_roundtrip_and_export_old_and_new_ordinals transform_binding::transform_targets_and_clips_must_be_views transient_resources::a_declared_keep_reads_only_constants_and_the_router transient_resources::a_kept_request_reads_only_literals_the_router_and_pure_functions_of_them transient_resources::a_transient_resource_is_marked_in_the_plan transient_resources::keep_is_explicit_for_surface_readers_and_declared_sources_only transient_resources::keep_is_refused_on_a_request_a_presence_secret_authorizes transient_resources::keep_is_refused_on_a_request_authorized_by_a_secret transient_resources::keep_is_refused_whichever_header_names_the_secret transient_resources::keep_on_secret_source_admits_under_account_partition_and_refuses_non_account_gate transient_resources::keep_refuses_mutating_http_and_admits_readonly_graphql_post_1240_002 trim::a_draft_of_spaces_leaves_send_disabled trim::trim_takes_a_string typescript::a_contract_without_sources_has_no_summary typescript::compress_image_is_declared_as_the_docs_give_it typescript::generated_request_init_names_cache_modes_and_preloads typescript::malformed_plan_tables_are_refused_before_generating_types typescript::mutation_source_types_follow_compiled_sends_in_imported_and_inlined_actions typescript::named_record_types_exported_without_builtin_or_container_collisions typescript::router_shapes_are_already_named_by_the_plan_type_generator typescript::the_cli_emits_types_and_refuses_bad_inputs_without_touching_last_good_output typescript::the_file_opens_with_what_app_ts_writes_one_line_each typescript::the_summary_preserves_enum_members_and_array_precedence typescript::types_check_is_read_only_and_build_reports_only_changed_declarations typescript::unknown_handlers_continue_through_siblings_children_and_timer_targets typescript_refusals::a_ternary_a_list_of_lists_and_a_list_argument_are_not_indexing typescript_refusals::each_refused_form_names_an_edit_that_compiles typescript_refusals::the_reversal_reverse_names_is_the_list_last_to_first typography::font_smoothing_is_inherited_and_refuses_what_no_host_draws typography::fragmentation_outside_columns_is_refused_by_what_it_would_need typography::hyphens_none_carries_no_soft_hyphen_break_and_inherits typography::multicol_rows_lower_with_their_keywords typography::text_box_trims_a_paragraph_to_its_edges typography::text_indent_is_a_length_that_inherits_and_reaches_the_paragraph typography::unsupported_text_wrap_styles_name_the_css_values_we_support unsaved::unsaved_text_of_a_used_file_is_built_with_its_app unsaved::unsaved_text_on_stdin_gives_what_the_same_text_saved_gives unused_components::a_bad_literal_in_a_component_nothing_uses_is_refused unused_components::a_used_component_is_refused_once unused_components::what_needs_a_caller_is_left_to_the_caller visible_fields::a_conditional_class_clears_to_the_kernel_without_sheet_fallbacks visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else visible_fields::admitted_non_disabling_rows_keep_the_field_native visible_fields::background_remains_a_refused_spelling_of_background_color visible_fields::buttons_default_to_the_platform_control visible_fields::classes_resolve_before_appearance_and_own_attributes_win visible_fields::default_native_fields_have_no_sheet_or_appearance_row visible_fields::disabled_fields_have_no_compiled_dimming visible_fields::every_disabling_longhand_devolves_the_default_and_is_refused_under_auto visible_fields::excluded_text_inputs_and_markdown_editor_always_get_none visible_fields::fields_and_buttons_share_the_literal_appearance_error visible_fields::non_native_fields_keep_authored_appearance_only_when_it_is_always_none visible_fields::outline_none_takes_any_elements_ring_off visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared visible_fields::shorthands_are_checked_as_expanded_longhands visible_fields::textfield_is_the_platforms_field_without_a_number_fields_stepper visual::a_haptic_kind_is_checked_in_each_arm_and_a_near_one_named visual::a_motion_end_handler_names_the_gated_timer visual::a_rolling_number_uses_the_numerals_capability visual::a_vendor_prefixed_name_is_an_attribute_before_its_equals_and_a_negation_elsewhere visual::native_buttons_accept_touch_feedback_and_distinguish_action_outcomes visual::pointercancel_names_the_pointerup_that_ends_a_hold visual::regular_native_button_size_uses_the_existing_medium_operand visual::the_three_rows_take_css_in_a_literal_a_style_and_a_conditional visual::what_no_host_draws_is_refused_by_name vocab::a_closed_output_pipe_ends_quietly vocab::a_colour_lists_the_roles_it_takes vocab::a_content_part_says_its_props_and_what_it_draws vocab::a_function_shows_its_signature_rules_and_example vocab::a_function_the_web_has_and_contract_refuses_says_what_to_write vocab::a_handler_and_a_tag_say_what_they_are vocab::a_handler_leads_with_the_action_it_calls vocab::a_handler_names_its_parameters_and_record_as_data vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note vocab::a_miss_points_at_what_it_means vocab::a_name_that_is_an_attribute_and_a_function_shows_both vocab::a_recipe_name_prints_the_recipe_in_its_place vocab::a_style_shows_its_rows_codec_and_default vocab::an_empty_symbol_name_is_no_symbol vocab::an_exact_name_is_looked_up_and_the_platforms_spellings_name_it vocab::an_iframe_takes_a_frame_name vocab::an_unknown_name_gets_the_compilers_suggestion_and_exit_1 vocab::appearance_vocab_explains_authored_bars vocab::button_states_the_platforms_default_style_per_host vocab::collection_edges_name_the_required_shape_and_the_plain_feed_alternative vocab::color_scheme_and_exact_midi_say_what_a_port_asked vocab::concepts_answer_together_after_the_tags_of_their_name vocab::contextual_attributes_are_refused_elsewhere vocab::entries::compiler_attributes_answer_in_text_json_and_listings vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling vocab::entries::headings_answer_in_text_json_and_listings vocab::entries::listed_keywords_compile_and_refused_ones_are_named vocab::entries::module_tags_distinguish_app_props_from_package_declarations vocab::event_records_and_recipe_words_answer_in_one_lookup vocab::every_concepts_code_compiles_and_its_names_are_its_own vocab::every_content_part_ends_with_one_working_call vocab::every_function_has_rows_and_every_written_example_holds vocab::every_recipe_and_pattern_answers_by_name vocab::font_family_vocabulary_describes_runtime_native_lists vocab::header_states_when_it_is_the_navigation_bar vocab::json_lists_everything_and_one_entry vocab::link_transfer_reports_a_record_and_its_public_fields vocab::menu_bar_attributes_explain_the_fixed_removal_ids vocab::min_max_and_step_say_a_negative_number_is_written_bare vocab::navigation_detent_vocab_names_its_validated_forms vocab::no_name_prints_the_card_and_all_prints_every_table vocab::placeholder_answers_with_its_block vocab::range_is_the_function_and_names_the_slider vocab::right_to_left_leads_to_the_strings_table vocab::screen_lock_help_reports_the_engine_refusal_in_both_formats vocab::several_names_print_in_order_and_one_unknown_exits_1 vocab::symbol_lists_the_roles vocab::text_path_refusal_names_the_supported_svg_text vocab::text_width_vocabulary_names_the_accessibility_warning_and_rem_repair vocab::the_functions_are_listed_and_in_the_json vocab::the_grammars_words_each_answer_in_under_a_kilobyte vocab::the_host_commands_are_listed_and_answer_by_name vocab::time_names_numeric_instant_sources vocab::titlebar_vocab_explains_routes_that_withhold_their_bars vocab::transform_vocab_names_the_box_refusal_and_individual_properties wakelock::a_literal_outside_the_two_words_is_refused wakelock::it_lowers_on_any_element wakelock::test_steps_read_the_holder_record warnings::a_back_control_drawn_under_the_system_back_is_named_with_the_opt_out warnings::a_back_control_the_bar_stands_for_or_a_route_with_no_bar_is_not_warned warnings::a_builds_text_says_the_literal_colours_in_one_line_and_json_lists_each warnings::a_button_with_words_a_name_or_a_doubt_is_not_named warnings::a_chosen_noun_a_string_a_unit_or_a_total_is_not_named warnings::a_content_heading_that_says_the_bars_title_is_named_with_its_repair warnings::a_count_before_a_plural_noun_is_named_with_its_repair warnings::a_dialog_a_popover_and_a_modal_route_are_not_named warnings::a_dialog_role_on_a_box_is_named_with_its_repair warnings::a_full_width_box_with_padding_is_named_with_its_repair warnings::a_full_width_view_root_with_padding_or_border_is_named warnings::a_grouped_lists_rows_are_not_named_for_width_and_padding warnings::a_header_a_box_below_its_route_is_named_with_the_repair warnings::a_header_node_the_ios_bar_drops_is_named_with_its_repair warnings::a_header_with_no_heading_or_two_is_named_as_no_bar warnings::a_heading_edit_keeps_the_level_in_both_attribute_spellings warnings::a_level_beside_a_role_is_not_named warnings::a_level_with_no_heading_role_is_named_with_its_repair warnings::a_line_height_in_points_written_bare_is_named warnings::a_literal_colour_on_the_page_is_named_with_its_repair warnings::a_round_button_label_longer_than_the_circle_holds_is_named_with_its_repair warnings::a_send_and_an_assignment_of_one_mutation_on_one_path_is_named_once_in_either_order warnings::a_symbol_by_another_spelling_than_its_role_is_named_with_the_role warnings::a_tab_bar_of_one_tab_is_named_and_two_are_not warnings::an_authors_own_round_button_is_not_the_circle warnings::another_name_no_bar_or_a_sections_own_name_is_not_named warnings::every_literal_colour_is_named_past_the_cap_with_one_line_on_why warnings::exclusive_arms_and_a_queue_send_beside_an_assignment_are_not_named warnings::symbols_answer_to_apple_names_and_aliases_and_the_plan_carries_the_role warnings::the_accent_pair_roles_and_artwork_are_not_named warnings::what_fits_or_the_compiler_cannot_see_is_not_named_for_width_and_padding warnings::what_the_bar_places_or_the_compiler_cannot_see_is_not_warned warnings_role_keys::a_group_is_judged_by_what_its_uses_and_slots_draw warnings_role_keys::a_group_is_named_by_what_an_aria_controls_can_evaluate_to warnings_role_keys::an_aria_controls_in_another_file_names_the_group warnings_role_keys::composite_roles_without_keys_warn_with_a_repair warnings_role_keys::handled_controlled_and_platform_composites_do_not_warn warnings_role_keys::the_role_that_applies_is_read_as_aria_reads_it warnings_screens::a_swap_inside_a_route_is_named_and_the_routes_are_not warnings_screens::complementary_sibling_screens_are_named_once_at_the_first_if warnings_screens::one_slot_wrapped_two_ways_by_state_is_one_screen warnings_screens::pages_named_by_one_state_are_named_without_headings_and_when_kept warnings_screens::persisted_state_in_a_viewport_arm_does_not_hide_a_later_screen_swap warnings_screens::responsive_chain_with_a_disclosure_stays_quiet warnings_screens::routes_tabs_loading_empty_disclosure_and_overlays_are_not_named warnings_screens::screens_swapped_by_state_without_routes_are_named_with_the_repair warnings_screens::sibling_comparisons_accept_option_and_list_operands warnings_screens::sibling_swaps_keep_the_screen_exemptions_and_outermost_warning warnings_screens::top_nav_name_route_switch_is_exempt_from_screen_by_state warnings_screens::unrelated_responsive_and_loading_siblings_stay_quiet warnings_time::a_banked_duration_with_a_reset_is_not_named warnings_time::a_launch_relative_time_in_a_persisted_state_is_named warnings_time::a_launch_relative_time_sent_to_a_source_is_named_with_its_repair warnings_time::composed_actions_keep_the_clock_arguments_of_each_entry warnings_time::epoch_at_zero_passed_as_child_prop_is_recognized_as_wall_clock warnings_time::the_wall_clock_time_and_a_duration_are_not_named when::a_closed_gate_asks_nothing_at_boot when::a_gate_is_a_bool_and_a_family_takes_none when::a_refresh_while_idle_asks_nothing when::a_store_write_settles_while_a_store_reader_sleeps when::closing_lets_go_of_the_request_and_keeps_the_value when::lean_carries_the_gate_and_current when::opening_asks_and_its_answer_is_current when::waking_asks_again_and_is_not_current_until_it_answers window_commands::a_held_quit_s_window_commands window_commands::a_utility_hides_its_window_and_shows_it_again windows_shortcuts::a_chord_windows_never_delivers_warns_in_an_app_with_a_windows_host",
+        "env": {
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "CARGO_MANIFEST_DIR": "$WORK/tree/contract/cli"
+        },
+        "exit": 101
+      },
+      {
+        "name": "instrument",
+        "cwd": "$WORK",
+        "command": "python3 $IMPORTS/oracle/adapter/install.py trace.rs",
+        "exit": 0
+      },
+      {
+        "name": "assigned",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- --test-threads=2 --exact library_rules::a_librarys_knobs_are_never_literals library_rules::a_controls_role_is_the_native_controls library_rules::a_library_package_never_reads_the_host library_rules::a_style_one_component_alone_applies_reads_its_params library_rules::a_librarys_names_are_its_api library_rules::a_package_is_its_own_name_and_base_names_are_no_packages library_rules::a_library_button_is_named_and_says_the_state_its_look_shows members::component_members_across_files_compile_to_the_one_file_plan members::a_members_file_is_its_listing_components_once members::a_member_declared_in_two_of_a_components_files_names_both members::a_members_block_holds_members_only members::a_members_file_is_checked_where_it_is_written members::a_members_file_formats_as_a_component_does members::a_member_in_another_file_shadows_a_timeline_as_one_written_here_does members::a_text_with_no_path_names_no_members_file members::a_param_in_a_members_files_state_is_refused_as_in_the_components_own members::fmt_uses_writes_no_use_back_to_the_file_that_lists_a_members_file members::an_initializer_sees_another_files_members_as_it_sees_its_own members::an_action_named_like_a_method_is_the_components_wherever_it_is_written members::a_member_shares_its_name_with_a_shape_as_in_one_file members::a_members_files_own_fn_is_renamed_away_from_the_components_bindings members::a_method_name_is_decided_where_the_call_is_written members::a_deferred_refusal_is_reported_with_the_rest members::a_method_call_in_a_block_template_counts_the_components_actions members::a_binding_outside_the_block_still_renames_the_listing_files_declarations members::a_block_call_counts_its_own_files_spliced_actions_too 'r#use::a_used_component_brings_its_shape_and_style_and_the_using_file_stays_the_root' 'r#use::provided_root_bytes_keep_their_path_for_uses' 'r#use::a_use_in_a_text_has_no_path_to_resolve_from' 'r#use::an_unknown_name_an_unreadable_file_and_a_cycle_are_refused_by_name' 'r#use::two_shapes_with_the_same_fields_are_told_a_shape_is_its_name' 'r#use::a_name_this_file_declares_and_uses_is_refused_and_as_renames_it' 'r#use::uses_are_dot_relative_contained_and_relative_to_the_using_file' 'r#use::two_files_of_the_same_names_load_together_and_each_reads_its_own' 'r#use::a_name_reached_only_through_another_file_is_refused_with_its_use' 'r#use::the_missing_use_lines_are_named_and_written' 'r#use::a_root_that_names_no_file_has_its_lines_written' 'r#use::a_file_reached_only_through_a_refused_cycle_is_not_written'",
+        "env": {
+          "RUSTC_WRAPPER": "$CLI/oracle/adapter/compiler.py",
+          "CLI_WORK": "$WORK",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "CARGO_PROFILE_TEST_DEBUG": "0",
+          "TMPDIR": "$CARGO_TARGET_DIR/../contract-import-fixtures",
+          "IMPORT_TRACE": "$WORK/entries.txt"
+        },
+        "exit": 0,
+        "passed": 38,
+        "exports": 34,
+        "seen": [
+          "cli_apply_uses",
+          "cli_compiler_call",
+          "cli_described",
+          "cli_home",
+          "cli_import_reaches",
+          "cli_import_read",
+          "cli_import_scopes",
+          "cli_import_suppression",
+          "cli_library_read",
+          "cli_link_members",
+          "cli_listed_by",
+          "cli_member_deferred",
+          "cli_member_duplicate",
+          "cli_member_outer",
+          "cli_name_error",
+          "cli_named_home",
+          "cli_packages",
+          "cli_prepare_members",
+          "cli_read_relative",
+          "cli_refused_join",
+          "cli_scope_of",
+          "cli_splice_members",
+          "cli_standalone_members",
+          "cs_splice"
+        ],
+        "calls": {
+          "library_rules::a_librarys_knobs_are_never_literals": [
+            "cli_described",
+            "cli_home",
+            "cli_import_read",
+            "cli_import_scopes",
+            "cli_library_read",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "library_rules::a_controls_role_is_the_native_controls": [
+            "cli_described",
+            "cli_home",
+            "cli_import_read",
+            "cli_import_scopes",
+            "cli_library_read",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "library_rules::a_library_package_never_reads_the_host": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_read",
+            "cli_import_scopes",
+            "cli_library_read",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "library_rules::a_style_one_component_alone_applies_reads_its_params": [
+            "cli_described",
+            "cli_home",
+            "cli_import_read",
+            "cli_import_scopes",
+            "cli_library_read",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "library_rules::a_librarys_names_are_its_api": [
+            "cli_described",
+            "cli_home",
+            "cli_import_read",
+            "cli_import_scopes",
+            "cli_library_read",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "library_rules::a_package_is_its_own_name_and_base_names_are_no_packages": [
+            "cli_described",
+            "cli_home",
+            "cli_import_read",
+            "cli_import_scopes",
+            "cli_library_read",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "library_rules::a_library_button_is_named_and_says_the_state_its_look_shows": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_read",
+            "cli_import_scopes",
+            "cli_library_read",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "members::component_members_across_files_compile_to_the_one_file_plan": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of",
+            "cli_splice_members",
+            "cli_standalone_members",
+            "cs_splice"
+          ],
+          "members::a_members_file_is_its_listing_components_once": [
+            "cli_described",
+            "cli_home",
+            "cli_link_members",
+            "cli_name_error",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join"
+          ],
+          "members::a_member_declared_in_two_of_a_components_files_names_both": [
+            "cli_home",
+            "cli_link_members",
+            "cli_member_duplicate",
+            "cli_name_error",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join"
+          ],
+          "members::a_members_block_holds_members_only": [
+            "cli_home",
+            "cli_import_suppression",
+            "cli_link_members",
+            "cli_name_error",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join"
+          ],
+          "members::a_members_file_is_checked_where_it_is_written": [
+            "cli_home",
+            "cli_import_scopes",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_splice_members",
+            "cs_splice"
+          ],
+          "members::a_members_file_formats_as_a_component_does": [],
+          "members::a_member_in_another_file_shadows_a_timeline_as_one_written_here_does": [
+            "cli_home",
+            "cli_import_scopes",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_splice_members",
+            "cli_standalone_members",
+            "cs_splice"
+          ],
+          "members::a_text_with_no_path_names_no_members_file": [
+            "cli_name_error",
+            "cli_standalone_members"
+          ],
+          "members::a_param_in_a_members_files_state_is_refused_as_in_the_components_own": [
+            "cli_home",
+            "cli_link_members",
+            "cli_named_home",
+            "cli_read_relative",
+            "cli_refused_join"
+          ],
+          "members::fmt_uses_writes_no_use_back_to_the_file_that_lists_a_members_file": [
+            "cli_compiler_call",
+            "cli_home",
+            "cli_import_reaches",
+            "cli_import_scopes",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join"
+          ],
+          "members::an_initializer_sees_another_files_members_as_it_sees_its_own": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_reaches",
+            "cli_import_scopes",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "members::an_action_named_like_a_method_is_the_components_wherever_it_is_written": [
+            "cli_compiler_call",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_import_suppression",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_deferred",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_splice_members",
+            "cli_standalone_members",
+            "cs_splice"
+          ],
+          "members::a_member_shares_its_name_with_a_shape_as_in_one_file": [
+            "cli_compiler_call",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_deferred",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_splice_members",
+            "cli_standalone_members",
+            "cs_splice"
+          ],
+          "members::a_members_files_own_fn_is_renamed_away_from_the_components_bindings": [
+            "cli_compiler_call",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_deferred",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_splice_members",
+            "cli_standalone_members",
+            "cs_splice"
+          ],
+          "members::a_method_name_is_decided_where_the_call_is_written": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_import_suppression",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of",
+            "cli_splice_members",
+            "cs_splice"
+          ],
+          "members::a_deferred_refusal_is_reported_with_the_rest": [
+            "cli_compiler_call",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_import_suppression",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_deferred",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_splice_members",
+            "cs_splice"
+          ],
+          "members::a_method_call_in_a_block_template_counts_the_components_actions": [
+            "cli_compiler_call",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_import_suppression",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_deferred",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_splice_members",
+            "cs_splice"
+          ],
+          "members::a_binding_outside_the_block_still_renames_the_listing_files_declarations": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_deferred",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of",
+            "cli_splice_members",
+            "cs_splice"
+          ],
+          "members::a_block_call_counts_its_own_files_spliced_actions_too": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_import_suppression",
+            "cli_link_members",
+            "cli_listed_by",
+            "cli_member_deferred",
+            "cli_member_duplicate",
+            "cli_member_outer",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of",
+            "cli_splice_members",
+            "cs_splice"
+          ],
+          "r#use::a_used_component_brings_its_shape_and_style_and_the_using_file_stays_the_root": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::provided_root_bytes_keep_their_path_for_uses": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::a_use_in_a_text_has_no_path_to_resolve_from": [
+            "cli_standalone_members"
+          ],
+          "r#use::an_unknown_name_an_unreadable_file_and_a_cycle_are_refused_by_name": [
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_name_error",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join"
+          ],
+          "r#use::two_shapes_with_the_same_fields_are_told_a_shape_is_its_name": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::a_name_this_file_declares_and_uses_is_refused_and_as_renames_it": [
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_name_error",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::uses_are_dot_relative_contained_and_relative_to_the_using_file": [
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_name_error",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::two_files_of_the_same_names_load_together_and_each_reads_its_own": [
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::a_name_reached_only_through_another_file_is_refused_with_its_use": [
+            "cli_described",
+            "cli_home",
+            "cli_import_reaches",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::the_missing_use_lines_are_named_and_written": [
+            "cli_apply_uses",
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_reaches",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::a_root_that_names_no_file_has_its_lines_written": [
+            "cli_apply_uses",
+            "cli_compiler_call",
+            "cli_described",
+            "cli_home",
+            "cli_import_reaches",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_packages",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_refused_join",
+            "cli_scope_of"
+          ],
+          "r#use::a_file_reached_only_through_a_refused_cycle_is_not_written": [
+            "cli_apply_uses",
+            "cli_described",
+            "cli_home",
+            "cli_import_reaches",
+            "cli_import_scopes",
+            "cli_listed_by",
+            "cli_named_home",
+            "cli_prepare_members",
+            "cli_read_relative",
+            "cli_scope_of"
+          ]
+        }
+      }
+    ]
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "contract_delta": {
+    "added": [],
+    "removed": []
+  },
+  "dependent_delta": {
+    "added": [],
+    "removed": []
+  },
+  "integrated_clean": false,
+  "failed_steps": []
+}

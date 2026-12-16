@@ -13,11 +13,11 @@
         let mut window = None;
         let mut refused = None;
         let mut routed = false;
-        let index = self.next_turn_index();
+        let index = k::ce_data_turn_index(&self.log.turns.store).unwrap();
         loop {
             step = k::ce_apply_origin_writes(
                 step,
-                self.session.is_some(),
+                self.is_open(),
                 result.as_ref().is_some_and(Result::is_ok),
                 routed,
                 !facts.is_empty(),
@@ -125,7 +125,7 @@
         loop {
             step = k::ce_type_from_host(
                 step,
-                self.session.is_some(),
+                self.is_open(),
                 target.is_some(),
                 verdict as u32,
             )
@@ -199,7 +199,7 @@
     }
 
     pub fn set_action_hook(&mut self, hook: Option<Rc<RefCell<dyn ActionHook>>>) {
-        match k::ce_set_action_hook(self.session.is_some(), hook.is_some()).unwrap() {
+        match k::ce_set_action_hook(self.is_open(), hook.is_some()).unwrap() {
             0 => (),
             1 => self.session.as_mut().unwrap().set_action_hook(hook),
             2 => self.session.as_mut().unwrap().set_action_hook(None),
@@ -209,13 +209,13 @@
 
     pub fn account_seal(&self) -> Option<&str> {
         let seal = self.session.as_ref().and_then(|s| s.account_seal());
-        k::ce_account_seal(self.session.is_some(), seal.is_some())
+        k::ce_account_seal(self.is_open(), seal.is_some())
             .unwrap()
             .then(|| seal.unwrap())
     }
 
     pub fn enable_accounts(&mut self) -> Option<String> {
-        if !k::ce_enable_accounts(self.session.is_some()).unwrap() {
+        if !k::ce_enable_accounts(self.is_open()).unwrap() {
             return None;
         }
         self.session.as_mut().unwrap().enable_accounts()
@@ -223,7 +223,7 @@
 
     pub fn now_ms(&self) -> f64 {
         k::ce_now_ms(
-            self.session.is_some(),
+            self.is_open(),
             self.session.as_ref().map(Session::now).unwrap_or_default(),
         )
         .unwrap()

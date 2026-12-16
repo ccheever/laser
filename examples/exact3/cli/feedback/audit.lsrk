@@ -1,0 +1,205 @@
+// The private audit tape has four counts, then 8 words per command,
+// 2 per note and 1 per acknowledgment. Commands lend ID, verb, target,
+// status, epoch, code list offset and count. Byte offsets address
+// length-prefixed strings. Zero is None, distinct from an empty target.
+fn xf_cmp(g: Slice[u8],a,b: u32) -> i32:
+	if a==b: return 0
+	if a==0: return -1
+	if b==0: return 1
+	return base_compare(a: g.tail(a+4).take(g.read_u32_le(a)),b: g.tail(b+4).take(g.read_u32_le(b)))
+
+fn xf_is(g: Slice[u8],at: u32,s: Slice[u8]) -> bool:
+	return at!=0 and g.read_u32_le(at)==s.len and g.eq_at(at+4,s)
+
+fn xf_ref(g: Slice[u8],at: u32,edit d: Slice[u8],edit p: u32) -> bool:
+	return xf_put(edit d:,edit p:,s: g.tail(at+4).take(g.read_u32_le(at)))
+
+fn xf_key_cmp(g: Slice[u8],a,b: u32) -> i32:
+	let cmp=xf_cmp(g:,a: g.read_u32_le(a+4),b: g.read_u32_le(b+4))
+	if cmp!=0: return cmp
+	return xf_cmp(g:,a: g.read_u32_le(a+8),b: g.read_u32_le(b+8))
+
+fn xf_codes(g: Slice[u8],at: u32,n: u32,edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	var i: u32=0
+	while i<n:
+		let cmp=xf_cmp(g:,a: tmp[i],b: at)
+		if cmp==0: return n
+		if cmp>0: break
+		i+=1
+	var j=n
+	while j>i:
+		tmp[j]=tmp[j-1]
+		j-=1
+	tmp[i]=at
+	return n+1
+
+fn xf_mark(g: Slice[u8],first,notes,acks: u32,diff: bool,edit result: Slice[u32],r: u32) -> unit:
+	facets fuel
+	var explained=diff and (result[5]!=0 or result[6]!=0 or result[7]!=0)
+	var acked=false
+	for j in 0..<g.read_u32_le(4):
+		let id=g.read_u32_le(notes+8*j+4)
+		if diff:
+			if xf_is(g:,at: id,s: b"diff-check"): explained=true
+		else if xf_cmp(g:,a: id,b: g.read_u32_le(first))==0: explained=true
+	if not explained:
+		for j in 0..<g.read_u32_le(8):
+			let id=g.read_u32_le(acks+4*j)
+			if diff:
+				if xf_is(g:,at: id,s: b"diff-check"): acked=true
+			else if xf_cmp(g:,a: id,b: g.read_u32_le(first))==0: acked=true
+	result[r+6]=0
+	result[r+7]=0
+	if explained:
+		result[r+6]=1
+		result[1]+=1
+	else if acked:
+		result[r+7]=1
+		result[2]+=1
+	else: result[3]+=1
+
+fn xf_emit(g: Slice[u8],start,end,stop,r: u32,edit tmp: Slice[u32],edit result: Slice[u32],edit d: Slice[u8],edit p: u32) -> i32:
+	facets fuel
+	var total: u32=0
+	var used: u32=0
+	var last: u64=0
+	var j=start
+	while j<end:
+		if xf_key_cmp(g:,a: j,b: start)==0:
+			total+=1
+			last=g.read_u64_le(j+16)
+			let codes=g.read_u32_le(j+24)
+			for k in 0..<g.read_u32_le(j+28):
+				if used>=tmp.len: return -1
+				used=xf_codes(g:,at: g.read_u32_le(codes+4*k),n: used,edit tmp:)
+		j+=32
+	let recovered=end<stop
+	if recovered:
+		if total<2: return 0
+		last=g.read_u64_le(end+16)
+	let epoch=g.read_u64_le(start+16)
+	var span: u64=0
+	if last>epoch:
+		span=last-epoch
+		if span>18446744073709551: span=0xffffffffffffffff
+		else: span=span*1000
+	result[r]=(start-16)/32
+	result[r+1]=0
+	if recovered: result[r+1]=1
+	result[r+2]=total
+	result[r+3]=as_u32(span)
+	result[r+4]=as_u32(span>>32)
+	result[r+5]=0
+	if used>0: result[r+5]=tmp[0]
+	result[r+8]=p
+	if not xf_put(edit d:,edit p:,s: b"exact \x60"): return -1
+	if not xf_ref(g:,at: g.read_u32_le(start+4),edit d:,edit p:): return -1
+	if recovered:
+		if not xf_put(edit d:,edit p:,s: b"\x60 failed "): return -1
+	else if not xf_put(edit d:,edit p:,s: b"\x60 exited non-zero "): return -1
+	if not xf_number(x: as_u64(total),width: 0,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b"x ("): return -1
+	for k in 0..<used:
+		if k>0 and not xf_put(edit d:,edit p:,s: b", "): return -1
+		if not xf_ref(g:,at: tmp[k],edit d:,edit p:): return -1
+	if recovered:
+		if not xf_put(edit d:,edit p:,s: b") before passing ("): return -1
+		if not xf_number(x: span/1000,width: 0,edit p:,edit d:): return -1
+		if not xf_put(edit d:,edit p:,s: b"s)"): return -1
+	else if not xf_put(edit d:,edit p:,s: b") \xe2\x80\x94 not yet passed"): return -1
+	result[r+9]=p
+	return 1
+
+@export_abi
+pub fn xcli_audit_word(id: u32,edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	var ok=false
+	if id==0: ok=xf_put(edit d:,edit p:,s: b"unrecovered_failure")
+	if id==1: ok=xf_put(edit d:,edit p:,s: b"retry_streak")
+	if id==2: ok=xf_put(edit d:,edit p:,s: b"diff_check")
+	if id==3: ok=xf_put(edit d:,edit p:,s: b"error_code")
+	if id==4: ok=xf_put(edit d:,edit p:,s: b"exact3")
+	if id==5: ok=xf_put(edit d:,edit p:,s: b"cli")
+	if id==6: ok=xf_put(edit d:,edit p:,s: b"diff-check")
+	if not ok: return -1
+	return as_i64(p)
+
+// Open streaks stay in key order. A recovery publishes immediately.
+// The remaining entries publish in that order after the last input.
+// The output starts with summary counts then eleven words per receipt.
+@export_abi
+pub fn xcli_audit(g: Slice[u8],edit tmp: Slice[u32],edit result: Slice[u32],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if g.len<16: return -2
+	let n=g.read_u32_le(0)
+	let count=g.read_u32_le(4)
+	if n>(g.len-16)/32: return -2
+	let notes=16+n*32
+	if count>(g.len-notes)/8: return -2
+	let acks=notes+count*8
+	if g.read_u32_le(8)>(g.len-acks)/4: return -2
+	if tmp.len<n or result.len<23+n*11: return -1
+	for i in 0..<12: result[i]=0
+	result[4]=count
+	result[10]=n
+	for i in 0..<count:
+		let kind=g.read_u32_le(notes+i*8)
+		if xf_is(g:,at: kind,s: b"workaround"): result[5]+=1
+		if xf_is(g:,at: kind,s: b"need"): result[6]+=1
+		if xf_is(g:,at: kind,s: b"win"): result[7]+=1
+	var p: u32=0
+	var open_n: u32=0
+	var r: u32=12
+	for i in 0..<n:
+		let line=16+i*32
+		var j: u32=0
+		while j<open_n and xf_key_cmp(g:,a: tmp[j],b: line)<0: j+=1
+		let found=j<open_n and xf_key_cmp(g:,a: tmp[j],b: line)==0
+		if g.read_u32_le(line+12)!=0:
+			result[9]+=1
+			let codes=g.read_u32_le(line+24)
+			let size=g.read_u32_le(line+28)
+			var uncoded=size==0
+			for k in 0..<size:
+				if xf_is(g:,at: g.read_u32_le(codes+k*4),s: b"UNCODED"): uncoded=true
+			if uncoded: result[8]+=1
+			if not found:
+				var pos=open_n
+				while pos>j:
+					tmp[pos]=tmp[pos-1]
+					pos-=1
+				tmp[j]=line
+				open_n+=1
+		else if found:
+			let first=tmp[j]
+			let emitted=xf_emit(g:,start: first,end: line,stop: notes,r:,edit tmp: tmp.tail_mut(n),edit result:,edit d:,edit p:)
+			if emitted<0: return -1
+			if emitted>0:
+				xf_mark(g:,first:,notes:,acks:,diff: false,edit result:,r:)
+				result[r+10]=1
+				r+=11
+			open_n-=1
+			for k in j..<open_n: tmp[k]=tmp[k+1]
+	for j in 0..<open_n:
+		let first=tmp[j]
+		if xf_emit(g:,start: first,end: notes,stop: notes,r:,edit tmp: tmp.tail_mut(n),edit result:,edit d:,edit p:)<0: return -1
+		xf_mark(g:,first:,notes:,acks:,diff: false,edit result:,r:)
+		result[r+10]=1
+		if result[r+2]<2: result[r+10]=3
+		r+=11
+	result[11]=(r-12)/11
+	let changed=g.read_u32_le(12)
+	if changed>0:
+		for i in 0..<11: result[r+i]=0
+		result[r]=n
+		result[r+1]=2
+		result[r+8]=p
+		if not xf_put(edit d:,edit p:,s: b"local diff ("): return -1
+		if not xf_number(x: as_u64(changed),width: 0,edit p:,edit d:): return -1
+		if not xf_put(edit d:,edit p:,s: b" file(s) changed, local only \xe2\x80\x94 never uploaded): did you hand-roll any helper, shim, or Contract workaround even though tests pass?"): return -1
+		result[r+9]=p
+		xf_mark(g:,first: 0,notes:,acks:,diff: true,edit result:,r:)
+		r+=11
+	result[0]=(r-12)/11
+	return as_i64(p)

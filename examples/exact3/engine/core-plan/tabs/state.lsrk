@@ -1,0 +1,72 @@
+// Selection links are dispatch rows. The chosen mask goes to both
+// region shape and lowering. The last word controls window dispatch.
+@export_abi
+pub fn cp_tab_regions_with(rows: u32, windows: bool) -> u64:
+	if windows: return as_u64(rows)+4294967296
+	return as_u64(rows)
+
+@export_abi
+pub fn cp_tabs_forest(tabbed, inner, bare: bool) -> u32:
+	if tabbed:
+		if inner: return 1
+		return 0
+	if bare: return 2
+	return 0
+
+@export_abi
+pub fn cp_tabs_informs(nodes: u32) -> bool:
+	return nodes!=0
+
+@export_abi
+pub fn cp_tabs_waits(waiting: u32) -> bool:
+	return waiting!=0
+
+@export_abi
+pub fn cp_tabs_collecting(tabbed, seen: bool) -> bool:
+	return tabbed and seen
+
+@export_abi
+pub fn cp_tabs_window_link(tabbed, linked: bool) -> bool:
+	return tabbed and linked
+
+@export_abi
+pub fn cp_tabs_rows(tabbed, root: bool) -> u32:
+	if not tabbed: return 1
+	if root: return 0
+	return 2
+
+// Stand::Free, Open, Held. The caller performs the requested instance
+// write only on Open, or publishes the waiting site on Held.
+@export_abi
+pub fn cp_tabs_gate(panels: Slice[u32], id: u32, made, requested: bool) -> u32:
+	facets fuel
+	if not cp_tabs_contains(ids: panels, id:): return 0
+	if made or requested: return 1
+	return 2
+
+@export_abi
+pub fn cp_tabs_pass(before, asked, seen: u32) -> bool:
+	return asked!=before and asked<=seen
+
+@export_abi
+pub fn cp_tabs_turn(waits, moved, rendered, read, linked, hook: bool) -> bool:
+	return waits and (moved or rendered or read) and not (linked and hook)
+
+// A patch keeps fresh addresses still in order, retires stale ones
+// and needs a whole replacement only when adding an unknown address.
+// Output has one flag per retained slot then one per fresh slot.
+@export_abi
+pub fn cp_tabs_patch(old, fresh, order: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	if old.len>flags.len or fresh.len>flags.len-old.len: return 2
+	for i in 0..<old.len:
+		flags[i]=0
+		if not cp_tabs_contains(ids: order, id: old[i]): flags[i]=1
+	var replace: u32=0
+	for i in 0..<fresh.len:
+		flags[old.len+i]=0
+		let address=fresh[i]
+		if cp_tabs_contains(ids: order, id: address):
+			flags[old.len+i]=1
+			if not cp_tabs_contains(ids: old, id: address): replace=1
+	return replace

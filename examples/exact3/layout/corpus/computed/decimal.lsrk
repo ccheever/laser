@@ -1,0 +1,70 @@
+// A successful round trip must reproduce the normalized coefficient and
+// exponent exactly. There is only one possible shortest fixed-point spelling.
+// Compare its integer digits with the exact binary value scaled by 10^places,
+// including the tie-to-even boundary. Extra places can only reduce tolerance.
+fn lcm_rounds(c: u64, exponent: i32, places, zeros: u32) -> bool:
+	facets fuel
+	let scale=f64_from_bits(base_powi(x: f64_to_bits(10.0), n: exponent))
+	let bits=f64_to_bits(i64_to_f64(as_i64(c))*scale*100.0)
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	let e=as_i32(bits>>52)-1075
+	var actual: FixedArray[u32, 120]=fixed_new()
+	actual[0]=as_u32(mantissa)
+	actual[1]=as_u32(mantissa>>32)
+	var n=base_scale10(edit a: actual, used: 2, exponent: places)
+	var wanted: FixedArray[u32, 120]=fixed_new()
+	wanted[0]=as_u32(c)
+	wanted[1]=as_u32(c>>32)
+	var m: u32=1
+	if wanted[1]!=0: m=2
+	m=base_scale10(edit a: wanted, used: m, exponent: zeros)
+	let even=(wanted[0]&1)==0
+	if e>=0:
+		n=base_shift(edit a: actual, used: n, bits: as_u32(e))
+		return base_magnitude(a: actual, n:, b: wanted, m:)==0
+	let shift=as_u32(0-e)
+	m=base_shift(edit a: wanted, used: m, bits: shift)
+	var half: FixedArray[u32, 120]=fixed_new()
+	half[0]=1
+	let h=base_shift(edit a: half, used: 1, bits: shift-1)
+	var cmp: i32=0
+	if base_magnitude(a: actual, n:, b: wanted, m:)>=0:
+		n=base_subtract(edit a: actual, n:, b: wanted, m:)
+		cmp=base_magnitude(a: actual, n:, b: half, m: h)
+	else:
+		m=base_subtract(edit a: wanted, n: m, b: actual, m: n)
+		cmp=base_magnitude(a: wanted, n: m, b: half, m: h)
+	return cmp<0 or (cmp==0 and even)
+
+@export_abi
+pub fn lc_computed_decimal(lo, hi: u32, exponent: i32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let bits=as_u64(lo)|(as_u64(hi)<<32)
+	if bits==0: return lcm_copy(s: b"0", edit dst:)
+	var c=bits
+	if as_i64(bits)<0: c=as_u64(0)-%bits
+	// Parsing trims trailing zeros. 5^23 already exceeds a 53-bit
+	// significand, so a larger positive power cannot be exact.
+	if c>9223372036854775807 or c%10==0 or exponent< -19 or exponent>20: return -7
+	var places: u32=0
+	var zeros: u32=0
+	if exponent< -2:
+		places=as_u32(-2-exponent)
+	else:
+		zeros=as_u32(exponent+2)
+	if not lcm_rounds(c:, exponent:, places:, zeros:): return -7
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let n=as_u32(base_digits(bits: c, is_signed: false, edit dst: buf.as_mut_slice()))
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if as_i64(bits)<0 and not base_append(s: b"-", edit dst:, edit state: pos.as_mut_slice()): return -1
+	if places>=n:
+		if not base_append(s: b"0.", edit dst:, edit state: pos.as_mut_slice()): return -1
+		for i in n..<places:
+			if not base_append(s: b"0", edit dst:, edit state: pos.as_mut_slice()): return -1
+	for i in 0..<n:
+		if i!=0 and n-i==places:
+			if not base_append(s: b".", edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: buf.as_slice().tail(i).take(1), edit dst:, edit state: pos.as_mut_slice()): return -1
+	for i in 0..<zeros:
+		if not base_append(s: b"0", edit dst:, edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

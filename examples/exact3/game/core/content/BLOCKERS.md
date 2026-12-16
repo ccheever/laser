@@ -113,7 +113,8 @@ AnyResource, Rc and the boxed FnOnce that updates Sim. Rust performs
 the typed Data operations, calls the game's maker and resolver, retains
 typed roots, applies debug effects and constructs and raises host
 Fragments. K owns the live queue, its free slots, the restore search
-and the development text of all eleven refusals. A generated hook table with typed root retain, release and
+and the development text, argument order and receipt bytes of all
+eleven refusals. A generated hook table with typed root retain, release and
 publish operations would let K own these lifetimes. Indices alone do
 not run a previously unseen maker or release its captured resources.
 
@@ -172,3 +173,25 @@ The generated bindings included both functions. nm showed neither in
 the archive. I wanted export changes included in the object cache key.
 Building with an empty cache produced both global symbols and identical
 Rust declarations. check.sh now makes a fresh cache directory per run.
+
+## Integration audit at aa4e82d684
+
+At 03cc742837 the auditor found LSR0102 at both calls to gd_describe.
+The standalone join now supplies the lead's Game Data wire projection
+and checks its definition before compilation. The World counter uses
+the lead's with_meter helper. The first run after limiting the join to
+used shared modules approved 2,768 of 4,995 sites, down from 2,771 of
+4,986. I compared the residuals by function, site kind and source
+span. No unchanged function gained a residual. The smaller join
+removed 45 unrelated functions and included the newer Schema,
+Delivery and Store meter operations. For example, shared/meter.lsrk
+added 30 residual checks in gs_meter_present. The subsequent
+fragment build approved 2,887 of 5,172 sites on native64 and wasm32. Comparing the final
+residuals by function, check kind and UTF-8 byte span also showed
+no new residual in an unchanged function.
+
+The lead's separate provider comparison at aa4e82d684 stops with
+`shared/records.lsrk differs from its provider`. Game Data has added
+records after GdsFragment. The Content check compares the actual
+vendor/base files to the latest snapshot independently. I made no
+changes to the lead's files or provider contracts.

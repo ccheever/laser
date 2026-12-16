@@ -40,13 +40,13 @@ failures:
 
 ---- cold_entries_match_full_publications_in_chromium stdout ----
 
-thread 'cold_entries_match_full_publications_in_chromium' (3657473) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entries_match_full_publications_in_chromium' (1555379) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- cold_entry_browser_subset stdout ----
 
-thread 'cold_entry_browser_subset' (3657474) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entry_browser_subset' (1555380) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 
 
@@ -54,6 +54,6 @@ failures:
     cold_entries_match_full_publications_in_chromium
     cold_entry_browser_subset
 
-test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
 error: test failed, to rerun pass `-p exact-static-web --test cold-entries`

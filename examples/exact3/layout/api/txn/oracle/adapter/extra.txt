@@ -42,3 +42,22 @@ TXN range 0 2
 TXN patch false 0
 TXN patch false 64
 TXN patch true 65
+TXN named 0 1 1 Some(Block)
+TXN named 1 1 1 Some(Block)
+TXN named 255 1 1 Some(Block)
+TXN named 256 1 1 Some(Block)
+TXN named 257 1 1 Some(Block)
+TXN program calc-type 1 4625478292286210048 71 true
+TXN suffix None 39 true
+TXN suffix None 7 true
+TXN suffix Some(0) 1 true
+TXN ancestors None 1 true
+TXN ancestors None 1 true
+TXN ancestors None 0 true
+TXN ancestors None 0 true
+TXN ancestors None 0 true
+TXN ancestors None 0 true
+TXN ancestors Some(1) 0 false
+TXN abandon 0 16 1 32 0
+TXN abandon 1 15 2 0 0
+TXN abandon 2 14 3 0 0
