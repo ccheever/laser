@@ -50,3 +50,15 @@ shared slot and a source column for every cell. This adds temporary
 memory until the Rust views take the result. The K layout writer now
 supplies the text and hash to the adapter. The public ShapeParagraph
 constructor recalculates the hash, which the adapter checks for equality.
+
+## Public readers and copies
+
+The shared K tables are visible while the owner is live. Once returned
+to Rust, Flow still exposes public vectors. The adapter projects the
+current keys of the sparse atomic and edge lists on demand. This keeps
+the Rust view authoritative after an external edit, but it adds a linear
+copy before the K binary search. The source and tag conversions and the
+selection of optional columns now run through the same portable library
+for copied cells. The new three-arm view replay passed eight tests.
+The exact source-endpoint mutation previously survived the random sweep.
+The added u32 boundary test detected it in all three builds.

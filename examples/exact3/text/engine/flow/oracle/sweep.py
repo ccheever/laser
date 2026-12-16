@@ -8,7 +8,7 @@ import sys
 flow = Path(__file__).resolve().parents[1]
 scratch = Path(os.environ["TMPDIR"]).resolve()
 units = {
-    "whitespace": "flow_tests", "items": "flow_tests", "index": "index_cases",
+    "access": "access_tests", "whitespace": "flow_tests", "items": "flow_tests", "index": "index_cases",
     "paragraph": "paragraph_tests", "views": "view_tests", "publish": "publish_tests",
     "store": "store_cases", "item_owner": "store", "owner": "paragraph",
 }
@@ -22,7 +22,7 @@ def replay(name):
     def fragment(root):
         body = (root / (name + ".lsrk")).read_text()
         body = re.sub(r'^from "[^"]+" import .+$', '', body, flags=re.M)
-        if unit not in ("flow_tests", "index_cases"):
+        if unit not in ("flow_tests", "index_cases", "access_tests"):
             body = re.sub("^@export_abi\n", "", body, flags=re.M).replace("pub fn ", "fn ")
         return body
 
@@ -47,9 +47,14 @@ def replay(name):
 if os.environ.get("KMUTATE_ROOT"):
     replay(sys.argv[1])
 else:
+    failed = []
     for name in sys.argv[1:] or units:
         assert name in units
         command = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/sweep.py ' + name
-        subprocess.run(["kmutate", name + ".lsrk", "--root", ".", "--run", command,
+        proc = subprocess.run(["kmutate", name + ".lsrk", "--root", ".", "--run", command,
                         "--seed", "1", "--out", scratch / ("sweep-" + name + ".tsv")],
-                       cwd=flow, check=True, env=dict(os.environ, FLOW_REFERENCE=str(flow)))
+                       cwd=flow, env=dict(os.environ, FLOW_REFERENCE=str(flow)))
+        if proc.returncode:
+            failed.append(name)
+    if failed:
+        raise SystemExit("Check the mutation reports for " + ", ".join(failed))

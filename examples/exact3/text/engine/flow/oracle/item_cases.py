@@ -27,6 +27,7 @@ def cases(literal):
 
 def mutations():
     return [
+        ("item_endpoint", "source>0xffffffff-text.len", "source>=0xffffffff-text.len"),
         ("item_break", "cp==11 or cp==12", "cp==11 or cp==14"),
         ("item_tab", "if cp==9: return 6", "if cp==9: return 5"),
         ("item_payload", "if tag==8: payload=cp", "if tag==7: payload=cp"),
@@ -79,12 +80,14 @@ def store_library(run):
                             "--lean", "--emit-abi", "store", "--static-lib", "libstore.a", "--json"))
     info=result["lean_ir"]
     assert result["verification_mode"]=="lean4"
+    (scratch / "store-lean.json").write_text(json.dumps(info))
     return info
 
 
-def store_build(run):
+def store_build(run, reuse=False):
     from assemble import here
-    info = store_library(run)
+    import json
+    info = json.loads((scratch / "store-lean.json").read_text()) if reuse else store_library(run)
     run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=store",
         here / "flow/oracle/store.rs", "-o", "store_test")
     events=int(run("./store_test"))

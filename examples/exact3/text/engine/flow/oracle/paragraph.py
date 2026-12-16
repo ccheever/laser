@@ -39,7 +39,7 @@ def owner(run):
     return dict(approved=n, residual=info["lean_ir"]["total"]-n)
 
 
-def cases(literal, short=False, views=False):
+def cases(literal, short=False, views=False, access=False):
     data = (scratch / ("views.bin" if views else "paragraph.bin")).read_bytes()
     p = 0
     count = 0
@@ -54,7 +54,10 @@ def cases(literal, short=False, views=False):
         if short and count == (24 if views else 135): break
     assert (short or p==len(data)) and (count==(24 if short else 25) if views else count>=135)
     tests = (oracle / "paragraph.lsrk").read_text()
-    if views:
+    if access:
+        assert views
+        tests = (oracle / "access.lsrk").read_text() + tests.replace("return p==data.len", "return te_flow_access(rows:, edges:, j:, data: data.tail(p))", 1)
+    elif views:
         tests = (oracle / "views.lsrk").read_text() + tests.replace("return p==data.len", "return te_flow_view_case(rows:, edges:, j:, data: data.tail(p))", 1)
     for i, batch in enumerate(batches):
         tests += (f"\npub fn test_te_paragraph_{i}() -> bool:\n\tfacets no_gc, fuel\n"

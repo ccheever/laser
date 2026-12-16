@@ -11,7 +11,7 @@ import sys
 
 here = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(here.parent / "oracle"))
-from run import run, test, literal, commands, scratch, rust_pin, compiler_pin, laser, release
+from run import run, literal, commands, scratch, rust_pin, compiler_pin, laser, release
 from workspace import dependency_paths, prepare
 from groups import fragment, members
 import paragraph
@@ -20,6 +20,22 @@ import linked
 
 oracle = here / "oracle"
 root = here.parent
+
+
+def test(source, name, failure=False):
+    path = name + ".lsrk"
+    (scratch / path).write_text(source)
+    result = json.loads(run(laser, "test", path, "--target=native64", "--json", failure=failure))
+    entry, = result["entries"]
+    assert entry["path"] == path and entry["status"] == "complete", result
+    assert not result["entry_errors"] and not result["fuel_exhausted"], result
+    assert set(result["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    assert len(entry["tests"]) == result["passed"] + result["failed"] > 0
+    if failure:
+        assert not result["ok"] and result["failed"] > 0, result
+    else:
+        assert result["ok"] and result["passed"] and not result["failed"], result
+    return result["failed" if failure else "passed"]
 
 
 def record():
@@ -100,6 +116,10 @@ def sources():
     return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", *members("flow")])
 
 
+def access_source():
+    return paragraph.source() + "\n" + fragment(here / "items.lsrk") + "\n" + fragment(here / "access.lsrk")
+
+
 def main():
     evidence = here / "evidence.json"
     evidence.write_text('{"ok":false}\n')
@@ -119,9 +139,14 @@ def main():
     trace, counts["paragraph"] = paragraph.cases(literal)
     publication, counts["publication"] = paragraph.publication(literal)
     views, counts["views"] = paragraph.cases(literal, views=True)
+    access, _ = paragraph.cases(literal, views=True, access=True)
+    passed += test(access_source()+access, "access_tests")
     passed += test(paragraph.source()+views, "view_tests")
     passed += test(paragraph.source()+trace, "paragraph_tests")
     passed += test(paragraph.source()+publication, "publish_tests")
+    seal = (here / "owner.lsrk").read_text().split("owner TeFlowOwner:")[0]
+    seal_tests = (oracle / "seal.lsrk").read_text()
+    passed += test(paragraph.source()+seal+seal_tests, "seal_tests")
     item_owner = item_cases.store_source()
     item_vectors = item_cases.store_cases(literal)
     passed += test(item_owner+item_vectors, "store_cases")
@@ -130,7 +155,7 @@ def main():
     proof = build(source)
     proof["byte_queries"] = item_cases.check_index(run)
     proof["owner"] = paragraph.owner(run)
-    proof["store"] = item_cases.store_build(run)
+    proof["store"] = item_cases.store_build(run, reuse=True)
     run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=paragraph",
         oracle / "owner.rs", "-o", "flow_owner")
     proof["cancellations"] = int(run("./flow_owner"))
@@ -166,6 +191,33 @@ def main():
     ):
         assert item_owner.count(old)==1, key
         refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
+    for key, old, new in (
+        ("store_atomic", "dst[2]=as_u32(cell.width)", "dst[2]=as_u32(cell.height)"),
+        ("store_room_empty", "need=3", "need=2"),
+        ("store_wrong_id", "item[1]>=cells.len", "item[1]>cells.len"),
+    ):
+        assert item_owner.count(old)==1
+        refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
+    access_cases, _ = paragraph.cases(literal, short=True, views=True, access=True)
+    for key, old, new in (
+        ("access_kind", "payload: tag-4", "payload: tag-3"),
+        ("access_edge", "upper and key==byte", "upper and key<byte"),
+        ("access_atomic", "keys[pos]!=index", "keys[pos]==index"),
+        ("access_style", "style_left!=style_right", "style_left==style_right"),
+        ("access_source", "as_u64(end)<<32", "as_u64(start)<<32"),
+        ("access_room", "byte>0xffffffff-width", "byte>=0xffffffff-width"),
+        ("access_decor", "as_u32(not paint_only)", "as_u32(paint_only)"),
+        ("access_shapes", "kind==7: bits=bits|16", "kind==7: bits=bits|8"),
+    ):
+        unit = access_source()
+        assert unit.count(old)==1, key
+        refused[key] = test(unit.replace(old, new)+access_cases, key, True)
+    for key, old, new in (
+        ("seal_oom", "if not columns.push(entry): return false", "if not columns.push(entry): return true"),
+        ("seal_reversed", "if not columns.push(entry):", "if false:"),
+    ):
+        assert seal.count(old)==1
+        refused[key] = test(paragraph.source()+seal.replace(old,new)+seal_tests, key, True)
     short_views, _ = paragraph.cases(literal, short=True, views=True)
     for key, old, new in paragraph.view_mutations():
         assert paragraph.source().count(old)==1, key

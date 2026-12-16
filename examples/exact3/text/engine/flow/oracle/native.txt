@@ -21,3 +21,11 @@ te_flow_style
 te_flow_styles_valid
 te_phase_two
 te_wraps
+te_item_kind_glyphless_interval
+te_flow_source_pair
+te_flow_item_kind
+te_flow_raw_plan
+te_flow_edge_range
+te_flow_atomic_slot
+te_flow_same_run
+te_flow_decoration

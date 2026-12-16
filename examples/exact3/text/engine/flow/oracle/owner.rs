@@ -95,6 +95,7 @@ fn main() {
         let mut s = fresh();
         assert!(s.begin(0, 3, 0, 0).unwrap());
         assert_eq!(s.ingest(0, b"x", &bad, u32::MAX).unwrap(), -1);
+        assert_eq!(s.finish(0).unwrap(), -1);
         assert!(!s.read(0, 0, &mut []).unwrap());
     }
     let mut s = fresh();
@@ -115,5 +116,14 @@ fn main() {
         assert_eq!(s.index(0, i as u64).unwrap(), expected);
     }
     assert_eq!(s.index(0, u64::MAX).unwrap(), 3);
+    let mut s = fresh();
+    assert!(s.begin(0, 3, 0, 0).unwrap());
+    for start in [100, 2] {
+        assert_eq!(s.ingest(0,b" ",&[0,0,0,0,start,start+1,0,0],2).unwrap(),0);
+    }
+    assert_eq!(s.finish(0).unwrap(),0);
+    let mut page = [0;7];
+    assert!(s.project(0,0,&mut page).unwrap());
+    assert_eq!(&page[2..4], &[100,3]);
     println!("{cancellations}");
 }
