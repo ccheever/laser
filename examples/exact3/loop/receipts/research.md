@@ -26,3 +26,23 @@ and UTF-8 validation. Peak RSS via wait4 was 15,892,480 bytes in every
 process, consistent with an inherited launcher high water mark. That
 measurement cannot resolve the extra K loan. The slowest and fastest
 pairs differ substantially. This gives no reason to replace shipping Rust.
+
+## Keys, control paths and history
+
+The native parser comparison uses the pinned cargo_packages,
+option_values and partial functions. history_ref runs the original
+History::load against a process double and records old-object reads.
+It omits serde derives. The one-million-case generator for each parser
+passed. It composes quoted commands, segment separators, option forms,
+empty names, multibyte paths, malformed records, duplicate diffs,
+deletions and first-parent log fragments. These are correlated seeded
+cases. The histories are short. Empty and invalid replies have separate
+state tests. The control map imports shared/unit_controls.lsrk and
+borrows catalog counts. The adapter still builds the TOML projections,
+provides old and new readings and materializes maps for Rust consumers.
+
+The fixed suite passed 190 tests on each arm. It includes 40 components,
+54 qualification, key and tool contracts, 91 grammar cases and five
+projection and state tests. The last five are K-only and cannot establish
+agreement with an independent caller. See oracle/grammar.tsv and
+oracle/contract.json. Fields in contract.json come from Rust.

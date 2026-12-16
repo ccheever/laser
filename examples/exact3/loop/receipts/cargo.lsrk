@@ -1,0 +1,98 @@
+// Keep spelling and quotes until a package option has been recognized.
+// Following a backslash, continuation bytes cannot be shell delimiters.
+fn lo_receipts_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn lo_receipts_separator(s: Slice[u8], i: u32) -> u32:
+	if i>=s.len: return 0
+	if s.len-i>=2 and (s.eq_at(i,b"&&") or s.eq_at(i,b"||")): return 2
+	if s[i]==59 or s[i]==124: return 1
+	return 0
+
+fn lo_receipts_word(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	var quote: u8=0
+	while i<s.len:
+		let c=s[i]
+		if quote==0:
+			if lo_receipts_space(c) or lo_receipts_separator(s:, i:)!=0: break
+			if c==39 or c==34: quote=c
+		else:
+			if c==quote: quote=0
+		if quote!=39 and c==92 and s.len-i>1: i+=1
+		i+=1
+	return i
+
+fn lo_receipts_quote(c: u8) -> bool:
+	return c==39 or c==34
+
+fn lo_receipts_package(s: Slice[u8], start, end: u32) -> u64:
+	facets fuel
+	var a=start
+	var b=end
+	while a<b and lo_receipts_quote(s[a]): a+=1
+	while a<b and lo_receipts_quote(s[b-1]): b-=1
+	var i=a
+	while i<b and s[i]!=64: i+=1
+	return lo_receipts_span(start: a, count: i-a)
+
+fn lo_receipts_assignment(word: Slice[u8]) -> bool:
+	facets fuel
+	if word.len==3 and word.eq_at(0,b"env"): return true
+	for i in 0..<word.len:
+		if word[i]==61: return true
+	return false
+
+// A word used as an option value is still examined as an option itself.
+// mode 0 skips assignments, 1 scans Cargo flags, 2 consumes the tail.
+@export_abi
+pub fn lo_receipts_cargo(command: Slice[u8], edit names: Slice[u64]) -> u64:
+	facets fuel
+	if base_validate(command)!=as_u64(command.len): return LO_RECEIPTS_BAD
+	var i: u32=0
+	var mode: u32=0
+	var pending=false
+	var n: u32=0
+	while i<command.len:
+		let sep=lo_receipts_separator(s: command, i:)
+		if sep>0:
+			i+=sep
+			mode=0
+			pending=false
+			continue
+		if lo_receipts_space(command[i]):
+			i+=1
+			continue
+		let start=i
+		i=lo_receipts_word(s: command, start:)
+		let word=command.tail(start).take(i-start)
+		if mode==0:
+			if lo_receipts_assignment(word): continue
+			mode=2
+			if word.len==5 and word.eq_at(0,b"cargo"): mode=1
+			if word.len>=6 and word.eq_at(word.len-6,b"/cargo"): mode=1
+			continue
+		if mode==2: continue
+		if word.len==2 and word.eq_at(0,b"--"):
+			mode=2
+			continue
+		if pending:
+			let value=lo_receipts_package(s: command, start:, end: i)
+			if lo_receipts_size(value)!=0:
+				if n<names.len: names[n]=value
+				n+=1
+		pending=false
+		var p=i
+		if word.len>=2 and word.eq_at(0,b"-p"):
+			p=start+2
+			if p==i: pending=true
+			if p<i and command[p]==61: p+=1
+		if word.len==9 and word.eq_at(0,b"--package"): pending=true
+		if word.len>=10 and word.eq_at(0,b"--package="): p=start+10
+		if p<i:
+			let value=lo_receipts_package(s: command, start: p, end: i)
+			if lo_receipts_size(value)!=0:
+				if n<names.len: names[n]=value
+				n+=1
+	return as_u64(n)

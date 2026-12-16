@@ -1,0 +1,140 @@
+// A history row is seven words. Path, old oid/mode and new oid/mode
+// index diff. The commit indexes log. The last word records the
+// first-parent visitation order for the old control loads.
+fn lo_receipts_end(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=start
+	while p<s.len and s[p]!=0:
+		p+=1
+	return p
+
+fn lo_receipts_find(rows: Slice[u64], count: u32, diff, path: Slice[u8]) -> u32:
+	facets fuel
+	var a: u32=0
+	var b=count
+	while a<b:
+		let mid=a+(b-a)/2
+		let name=rows[mid*7]
+		let cmp=base_compare(a: diff.tail(lo_receipts_start(name)).take(lo_receipts_size(name)), b: path)
+		if cmp<0:
+			a=mid+1
+		else:
+			b=mid
+	return a
+
+fn lo_receipts_diff(diff: Slice[u8], edit rows: Slice[u64]) -> u64:
+	facets fuel
+	var p: u32=0
+	var count: u32=0
+	var fields: FixedArray[u64,5]=fixed_new()
+	while p<diff.len:
+		let end=lo_receipts_end(s: diff, start: p)
+		if end==diff.len or end+1==diff.len: return LO_RECEIPTS_BAD+1
+		let start=end+1
+		let next=lo_receipts_end(s: diff, start:)
+		while p<end and diff[p]==58:
+			p+=1
+		var n: u32=0
+		while p<end:
+			if lo_receipts_space(diff[p]):
+				p+=1
+				continue
+			if n==5: return LO_RECEIPTS_BAD+2
+			let from_pos=p
+			while p<end and not lo_receipts_space(diff[p]):
+				p+=1
+			fields[n]=lo_receipts_span(start: from_pos, count: p-from_pos)
+			n+=1
+		if n!=5: return LO_RECEIPTS_BAD+2
+		let path=diff.tail(start).take(next-start)
+		let row=lo_receipts_find(rows:, count:, diff:, path:)
+		let at=row*7
+		if row==count or not lo_receipts_eq(text: diff, a: rows[at], b: path):
+			if count>=rows.len/7: return LO_RECEIPTS_BAD+3
+			var k=count*7
+			while k>at:
+				k-=1
+				rows[k+7]=rows[k]
+			count+=1
+		rows[at]=lo_receipts_span(start:, count: next-start)
+		for side in 0..<2:
+			let i=at+1+side*2
+			if lo_receipts_eq(text: diff, a: fields[side], b: b"000000"):
+				rows[i]=LO_RECEIPTS_NONE
+				rows[i+1]=LO_RECEIPTS_NONE
+			else:
+				rows[i]=fields[2+side]
+				rows[i+1]=fields[side]
+		rows[at+5]=LO_RECEIPTS_NONE
+		rows[at+6]=0
+		p=next
+		if p<diff.len: p+=1
+	return as_u64(count)
+
+fn lo_receipts_pair(s: Slice[u8], start, limit: u32, second: u8) -> u32:
+	facets fuel
+	var p=start
+	while p<limit:
+		if limit-p>=2 and s[p]==0 and s[p+1]==second: return p
+		p+=1
+	return limit
+
+// A zero log allows validation before the second Git request. An
+// unmatched row has no commit. An empty but present commit has a span.
+@export_abi
+pub fn lo_receipts_history(diff, log: Slice[u8], edit rows: Slice[u64]) -> u64:
+	facets fuel
+	if base_validate(diff)!=as_u64(diff.len) or base_validate(log)!=as_u64(log.len): return LO_RECEIPTS_BAD
+	let result=lo_receipts_diff(diff:, edit rows:)
+	if result>=LO_RECEIPTS_BAD: return result
+	let count=as_u32(result)
+	var matched: u32=0
+	var p: u32=0
+	if log.len>0 and log[0]==0: p=1
+	while p<log.len and matched<count:
+		let end=lo_receipts_pair(s: log, start: p, limit: log.len, second: 0)
+		let split=lo_receipts_pair(s: log, start: p, limit: end, second: 10)
+		if split<end:
+			let commit=lo_receipts_span(start: p, count: split-p)
+			var pos=split+2
+			while pos<end:
+				let next=lo_receipts_end(s: log.take(end), start: pos)
+				let path=log.tail(pos).take(next-pos)
+				let row=lo_receipts_find(rows:, count:, diff:, path:)
+				let at=row*7
+				if row<count and rows[at+5]==LO_RECEIPTS_NONE and lo_receipts_eq(text: diff, a: rows[at], b: path):
+					matched+=1
+					rows[at+5]=commit
+					rows[at+6]=as_u64(matched)
+				pos=next
+				if pos<end: pos+=1
+		if end==log.len: break
+		p=end+2
+	return result
+
+@export_abi
+pub fn lo_receipts_causes(readings: Slice[u64], text: Slice[u8], edit indices: Slice[u32], edit charge: Slice[u64]) -> u64:
+	facets fuel
+	if readings.len%2!=0 or charge.len==0: return LO_RECEIPTS_BAD
+	let count=readings.len/2
+	charge[0]=as_u64(readings.len)
+	var n: u32=0
+	for i in 0..<count:
+		let hit=lo_receipts_different(text:, a: readings[i*2], b: readings[i*2+1])
+		if hit==2: return LO_RECEIPTS_BAD
+		if hit==1:
+			if n<indices.len: indices[n]=i
+			n+=1
+	return as_u64(n)
+
+@export_abi
+pub fn lo_receipts_diagnostic(code: u32, path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if code==1: return as_u64(lo_receipts_append(edit dst:, at: 0, s: b"missing changed input path"))
+	if code==2: return as_u64(lo_receipts_append(edit dst:, at: 0, s: b"invalid changed input entry"))
+	if code!=0 or base_validate(path)!=as_u64(path.len): return LO_RECEIPTS_BAD
+	let prefix=b"cause not found: "
+	let need=as_u64(prefix.len)+as_u64(path.len)
+	if need>as_u64(dst.len): return need
+	let p=lo_receipts_append(edit dst:, at: 0, s: prefix)
+	return as_u64(lo_receipts_append(edit dst:, at: p, s: path))

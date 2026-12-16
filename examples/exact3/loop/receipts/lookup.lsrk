@@ -1,0 +1,116 @@
+
+const LO_RECEIPTS_NONE: u64=0xffffffffffffffff
+
+fn lo_receipts_cmp(text: Slice[u8], a, b: u64) -> i32:
+	return base_compare(a: text.tail(lo_receipts_start(a)).take(lo_receipts_size(a)), b: text.tail(lo_receipts_start(b)).take(lo_receipts_size(b)))
+
+fn lo_receipts_eq(text: Slice[u8], a: u64, b: Slice[u8]) -> bool:
+	return lo_receipts_size(a)==b.len and text.eq_at(lo_receipts_start(a), b)
+
+fn lo_receipts_check(words: Slice[u64], text: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<words.len:
+		if not lo_receipts_valid(text:, word: words[i]): return false
+	return true
+
+// id, gate_version, command, tools, budget, inputs per row. The first
+// row is integrated. High half is the selected prior row (one based).
+// Low bits are changed components, or bit 5 if there is no match.
+@export_abi
+pub fn lo_receipts_rerun(keys: Slice[u64], text: Slice[u8]) -> u64:
+	facets fuel
+	if keys.len<6 or keys.len%6!=0 or not lo_receipts_check(words: keys, text:): return LO_RECEIPTS_BAD
+	var fallback: u32=0
+	var chosen: u32=0
+	var matches: u32=0
+	let count=keys.len/6
+	for i in 1..<count:
+		if lo_receipts_cmp(text:, a: keys[0], b: keys[6*i])==0: fallback=i
+		if lo_receipts_cmp(text:, a: keys[2], b: keys[6*i+2])==0:
+			chosen=i
+			matches+=1
+	if matches!=1: chosen=fallback
+	if chosen==0: return 32
+	var bits: u64=as_u64(chosen)<<32
+	for i in 1..<6:
+		if lo_receipts_cmp(text:, a: keys[i], b: keys[6*chosen+i])!=0:
+			bits=bits|(as_u64(1)<<as_u64(i-1))
+	return bits
+
+fn lo_receipts_append(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	if at<=dst.len and s.len<=dst.len-at:
+		for i in 0..<s.len: dst[at+i]=s[i]
+	return at+s.len
+
+@export_abi
+pub fn lo_receipts_reason(mask: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if mask>32: return 0
+	let prefix=lo_receipts_append(edit dst:, at: 0, s: b"re-run: ")
+	if mask==32: return lo_receipts_append(edit dst:, at: prefix, s: b"no matching qualification")
+	if mask==0: return lo_receipts_append(edit dst:, at: prefix, s: b"receipt missing")
+	var n=prefix
+	for i in 0..<5:
+		if (mask&(1<<i))==0: continue
+		if n!=prefix: n=lo_receipts_append(edit dst:, at: n, s: b", ")
+		if i==0: n=lo_receipts_append(edit dst:, at: n, s: b"gate version")
+		if i==1: n=lo_receipts_append(edit dst:, at: n, s: b"command")
+		if i==2: n=lo_receipts_append(edit dst:, at: n, s: b"tools")
+		if i==3: n=lo_receipts_append(edit dst:, at: n, s: b"budget")
+		if i==4: n=lo_receipts_append(edit dst:, at: n, s: b"inputs")
+	return n
+
+// Ordered pairs of tool name and digest. Reject repeated names.
+fn lo_receipts_map(rows: Slice[u64], text: Slice[u8]) -> bool:
+	facets fuel
+	if rows.len%2!=0 or not lo_receipts_check(words: rows, text:): return false
+	let n=rows.len/2
+	for i in 1..<n:
+		if lo_receipts_cmp(text:, a: rows[i*2-2], b: rows[i*2])>=0: return false
+	return true
+
+@export_abi
+pub fn lo_receipts_changed_tools(prior, current: Slice[u64], text: Slice[u8], edit names: Slice[u64]) -> u64:
+	facets fuel
+	if not lo_receipts_map(rows: prior, text:) or not lo_receipts_map(rows: current, text:): return LO_RECEIPTS_BAD
+	var a: u32=0
+	var b: u32=0
+	var n: u32=0
+	while a<prior.len or b<current.len:
+		var order: i32=1
+		if b==current.len: order=-1
+		if a<prior.len and b<current.len: order=lo_receipts_cmp(text:, a: prior[a], b: current[b])
+		if order==0 and lo_receipts_cmp(text:, a: prior[a+1], b: current[b+1])==0:
+			a+=2
+			b+=2
+			continue
+		if n<names.len:
+			if order<=0:
+				names[n]=prior[a]
+			else:
+				names[n]=current[b]
+		if order<=0: a+=2
+		if order>=0: b+=2
+		n+=1
+	return as_u64(n)
+
+@export_abi
+pub fn lo_receipts_qualification_path(cache, revision: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(revision)!=as_u64(revision.len): return LO_RECEIPTS_BAD
+	let dir=b"qualification-inputs/"
+	var size=as_u64(revision.len)+5
+	let absolute=revision.len>0 and revision[0]==47
+	let slash=cache.len>0 and cache[cache.len-1]!=47
+	if not absolute:
+		size+=as_u64(cache.len)+as_u64(dir.len)
+		if slash: size+=1
+	if size>as_u64(dst.len): return size
+	var n: u32=0
+	if not absolute:
+		n=lo_receipts_append(edit dst:, at: 0, s: cache)
+		if slash: n=lo_receipts_append(edit dst:, at: n, s: b"/")
+		n=lo_receipts_append(edit dst:, at: n, s: dir)
+	n=lo_receipts_append(edit dst:, at: n, s: revision)
+	return as_u64(lo_receipts_append(edit dst:, at: n, s: b".json"))
