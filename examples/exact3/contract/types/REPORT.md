@@ -1973,3 +1973,10 @@ vectors and 88 refused directed faults. The advice rerun rejected
 gives the same answer for both zero and positive lengths. See
 [the survivor ledger](mutation-survivors.tsv) for that case and
 the redundant assignment at the end of selective expansion.
+
+The [seeded audit](oracle/mutation-audit.tsv) now covers 25 lead
+and shared modules. Of 1,000 seeded changes 984 failed a check,
+14 have equivalent behavior and two exceeded the execution budget.
+The operator tests refused 40 of 40. The checker tests refused
+39 of 40. The timeout cases in placeholder and records still carry
+no credit.
