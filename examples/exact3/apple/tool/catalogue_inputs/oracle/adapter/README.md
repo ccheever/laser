@@ -10,11 +10,19 @@ receipts by worker, cancels after failure and publishes either ordered
 tickets or the first failed ticket in join order. Rust owns the closure,
 the scoped threads and the opaque slots until it can move or drop T.
 
-Archive rows are NUL-separated process arguments. The operating system
-cannot launch a program with NUL in an argument. For archive keys, empty
-and arbitrary text fields are represented independently by lengths.
-The two paths have different framing. Only procedural commands use the
-separator. std::process::Command::output returns
+K emits length-prefixed archive fields, including empty arguments.
+A source tag identifies any remaining bytes in the caller's target,
+directory or package. K checks every borrowed window and returns
+the next u64 offset. The host materializes String values after the
+last piece. The seven cfg tokens are immutable strings produced by
+K and held in one OnceLock per token. A long catalogue name cannot
+match any exact name once the first 64 KiB has been read. K retains
+the prefix decision through subsequent windows. For long flags the
+host supplies first, separator and last markers and K emits the
+corresponding configuration fragments. The archive key uses its
+own digest framing. The command helpers remain partial.
+
+std::process::Command::output returns
 raw streams and platform status. Rust passes the OS error or status
 display and the OS success bit. K selects the class and message.
 

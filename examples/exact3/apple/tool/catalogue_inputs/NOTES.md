@@ -3,7 +3,12 @@
 Use the K files in order. The standalone join uses the complete
 fields, number, text, digest and TOML reader sources from base 007. Each SDK has recipes numbered 0 through 49.
 Call at_catalogue_recipe(simulator, index, edit dst) until zero. Successful
-rows contain one NUL between arguments. Negative lengths require a larger
+rows contain a source byte and a little-endian u32 length before
+each argument. Read the specified byte count even when a byte is zero.
+The SDK rows are entirely inline (source zero). For caller archive
+rows, source 1, 2 or 3 selects the target, directory or package
+continuation after the first 64 KiB. at_catalogue_part validates
+windows against the total u64 length. Negative lengths require a larger
 window and leave it unchanged. at_catalogue_target uses the same convention.
 at_catalogue_snapshot compares the two observed file-state word vectors,
 including symlink and optional digest. at_catalogue_key takes the bypass bit,
@@ -11,6 +16,16 @@ common, package and target digests, concatenated argv bytes and cumulative
 u32 ends. It emits the 64 lowercase hex bytes.
 
 ## For the lead
+
+Please refresh aggregate.csv from this coverage.csv. The resolver
+uses cargo_config.lsrk. The current aggregate names config.lsrk.
+The archive interfaces now preserve embedded NUL. at_catalogue_recipe
+keeps its call signature. Consumers must decode length-prefixed frames.
+at_catalogue_flags accepts two additional fields (offset and prior,
+both zero on the first window). at_catalogue_token returns the bytes
+for each ID. at_catalogue_rustflags accepts first, separate and last
+markers. Pass true, false and true for a full list. Its invalid-cut
+result is -9223372036854775807. The empty list returns zero.
 
 No change to types.lsrk. AtCiWatchRow, AtCiGraphRow and AtCiReceipt
 are private to this group's adapter interface. Each is declared once in

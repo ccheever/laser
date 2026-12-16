@@ -99,7 +99,7 @@ def main():
         subprocess.run([sys.executable,"-B","oracle/bench.py"],check=True)
         return
     if mode!=['check']: raise ValueError(mode)
-    import workspace, overlay, probe, targeted
+    import workspace, overlay, probe, targeted, return_check
     report=standalone()
     save(report)
     workspace.prepare()
@@ -123,6 +123,8 @@ def main():
     report['mutations']=sweep()
     save(report)
     report['targeted']=targeted.run()
+    save(report)
+    report['rust_substitutions']=return_check.run()
     save(report)
     if report['adapter']['refused']!=len(report['adapter']['bypasses']):
         raise SystemExit(1)

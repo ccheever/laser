@@ -9,8 +9,8 @@ Shipping Rust stays in place.
 All K entry names below have the prefix at_catalogue_. Handles in the
 lead's types.lsrk index payloads within one discovery job. The adapter does
 not retain K references across calls. Borrowed paths are OS bytes,
-text comes from Rust strings, lengths and indices are u32, and worker
-budgets are u64. One job owns each mutable storage window.
+text comes from Rust strings, and slice lengths and indices are u32.
+Archive stream positions and worker budgets are u64. One job owns each mutable storage window.
 
 | Rust item | K entry or record | Owner and remaining work |
 | --- | --- | --- |
@@ -22,8 +22,8 @@ budgets are u64. One job owns each mutable storage window.
 | cargo, job_limit, jobs_for | cargo, limit, jobs, job_value, core_error | K parses the environment value and encodes a share. The host counts cores, reads the environment and sets the Command. |
 | run | entries, schedule, next, share, claim, reply, complete, publish, AtCiReceipt | K selects entry directories, manages worker queues and request identities, cancels and selects the first worker error. Rust lends synchronized storage, runs callbacks and moves opaque results by ticket. See NOTES.md for the serial zero-job exception. |
 | publish_with_compiler outcomes | audit, totals | K selects verification and checks worker and entry order. The producer lends hit and bypass observations. |
-| archive_recipes, rust_archive_args, rust_archive_in | recipe, archive | K selects and emits each row including package, target and directory. The build adopts completed rows. |
-| catalogue_flags, push_rustflags | flags, cfg, rustflags | K orders cfg pairs and writes Cargo arguments. Rust interns cfg tokens. |
+| archive_recipes, rust_archive_args, rust_archive_in | recipe, archive, part | K selects the arguments, emits length-prefixed bytes and identifies each borrowed continuation. Rust constructs the returned strings. |
+| catalogue_flags, push_rustflags | flags, cfg, token, rustflags | K owns the seven token texts, their order and the configuration syntax. Rust interns the returned bytes. |
 | Snapshot.watch, verify, first_changed, present, watched | snapshot_new, listing, lookup, watch, watch_next, stat, changed, AtSnapshot, AtWatchedInput | K orders paths, captures the first state including absence and selects the first change. Rust performs I/O and retains the backing arrays and verification loops. |
 | Settings.hash, bypass, settings | config, build_environment, feed, finish, settings, discover, options, AtSettings | K classifies common TOML overrides, hashes the stream, selects dispatcher options and keeps the first refusal. Rust chooses fields and interprets target-specific flags. |
 | load_recipes arguments, packages, targets | batch, AtRecipeRange, AtRecipeMember, AtSpan | K indexes each argument, resolves the first flag pair and lends the sorted sets. The producer converts spans to arguments and paths. |
@@ -36,8 +36,11 @@ budgets are u64. One job owns each mutable storage window.
 | compiler_loader | loader | K selects an ordered subset of path observations. Rust splits, joins and retains the paths. |
 | target_libraries | directory, feed, finish | K orders library names, compares observations and hashes the stream. Rust lists directories and indexes directory loans by path. |
 
-Archive rows contain NUL-delimited process arguments. This interface
-accepts OS arguments without embedded NUL. The key path uses length
+Every archive argument carries a source byte, a four-byte little-endian
+length and that many bytes. Zero-length arguments and embedded NULs
+are distinct. K validates 64 KiB windows using u64 stream positions.
+The host decodes UTF-8 only after reassembling an entire argument.
+The key path uses length
 framing, including empty arguments. Writers report a negative required
 length for a short destination. A failed queue setup discards the
 private queue. A digest rejects malformed loans and overflowing lengths
@@ -57,14 +60,17 @@ bypass probe builds a separate instrumented test binary.
 
 Run ./check.sh build without a Rust tree for the joined K static library
 and ABI. Use ./check.sh replay for three native builds or ./check.sh
-bench for nine paired timings and peak RSS on each of four workloads.
+bench for nine paired timings and peak RSS on each of five workloads.
+Use ./check.sh large for the physical 4 GiB package and name comparison.
+It needs about 13 GB of resident memory. The default run checks the same
+offset boundary with a reusable 64 KiB window.
 The native library, mutation probes and native and Wasm replays all
 import the shared types and operations. The build stages unchanged
 provider files beside the entry module. No shared declaration is
 maintained here. The lead join and this group use the same snapshot
 007 TOML reader. stream.lsrk uses the joined digest compressor directly.
 
-Scaffolding comprises 2,738 lines of oracle code and 1,005 lines of adapter
+Scaffolding comprises 3,129 lines of oracle code and 1,057 lines of adapter
 Rust. Counts exclude data, generated bindings, docs and check.sh.
 
 
@@ -86,9 +92,20 @@ Both runner arms borrow the same argument vectors. The Rust comparison
 uses the original flag and final-component lookup. Timings exclude
 filesystem I/O and Cargo execution.
 
-oracle/mutation-pins.json ties the four-site sample per file to its
-source, replay and original compiler. A changed replay or missing sample
-causes a fresh sweep. oracle/forwards lists required adapter calls.
-A changed set or a bypass that reproduces every observation fails the
-check. The linked tests keep their original assertions. See REPORT.md
-for failed gates and the scope of each comparison.
+The archive comparison exercises 100 SDK rows, the audit inputs and
+eight extra UTF-8 window cases. A seeded generator runs 5.4 million
+comparisons. It covers both archive builders, catalogue flags and
+rustflags on selected tokens and independent lists.
+
+Every full check seeds 40 mutations each in archive.lsrk and
+recipe.lsrk and executes the targeted regressions for those files.
+Changes to other implementations or their vectors trigger a sweep
+for them as well. Evidence separates live results from historical
+records, which retain their original compiler pins. New fingerprints
+cover the compiler, replay body and vendor bytes. The bypass probe
+checks the entire forwarding list. The return-value control also
+builds one Rust substitution for each of the five archive APIs.
+The stock and linked library suites must have identical counts and
+failed test names. Compilation errors, incomplete summaries, new
+failures and failures in group or dependent tests fail the check.
+See AUDIT-RESPONSE.md and REPORT.md for the results.
