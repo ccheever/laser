@@ -74,29 +74,57 @@ impl Seed {
                 ));
             }
             1 => {
-                for _ in 0..1 + self.next() % 4 {
-                    let value = Expr::Number(
-                        self.pick(&[-1., 0., 1., 1.5, 2., 63., 64., 65., f64::INFINITY]),
-                        sp(11),
-                    );
-                    let body = if self.next() % 2 == 0 {
-                        vec![each()]
-                    } else {
-                        vec![Node::Empty(sp(3))]
-                    };
-                    nodes.push(sec(
-                        self.pick(&[
-                            "empty", "grid", "rows", "loading", "header", "error", "sticky",
-                        ]),
-                        vec![attr("columns", value)],
-                        body,
-                    ));
+                let lines = [0, 1, 20, 40];
+                let mut a = vec![];
+                match self.next() % 5 {
+                    0 | 1 => {
+                        let mut reach = attr(self.pick(&["reachend", "reach-margin"]), flag());
+                        reach.span = Span::at(self.pick(&lines), self.pick(&[0, 13]), 15, 17);
+                        a.push(reach);
+                    }
+                    2 => a.push(attr("virtualized", flag())),
+                    _ => {}
                 }
-                let a = match self.next() % 4 {
-                    0 => vec![attr("virtualized", flag())],
-                    1 => vec![attr("reachend", flag())],
-                    _ => vec![],
-                };
+                if self.next() % 5 == 0 {
+                    for line in [0, 20] {
+                        nodes.push(at_section("empty", line, vec![Node::Hole(sp(9))]));
+                    }
+                } else {
+                    for _ in 0..1 + self.next() % 5 {
+                        let name = self.pick(&[
+                            "empty",
+                            "grid",
+                            "rows",
+                            "loading",
+                            "loading-more",
+                            "header",
+                            "error",
+                            "error-more",
+                            "sticky",
+                            "footer",
+                            "other",
+                        ]);
+                        let value = Expr::Number(
+                            self.pick(&[-1., -0., 0., 1., 1.5, 2., 63., 64., 65., f64::INFINITY]),
+                            sp(11),
+                        );
+                        let mut columns = attr("columns", value);
+                        columns.span = Span::at(self.pick(&lines), self.pick(&[0, 13]), 15, 17);
+                        let body = if self.next() % 2 == 0 {
+                            vec![each()]
+                        } else {
+                            vec![Node::Hole(sp(3))]
+                        };
+                        let mut section = at_section(name, self.pick(&lines), body);
+                        if let Node::Section { attrs, when, .. } = &mut section {
+                            attrs.push(columns);
+                            if self.next() % 4 == 0 {
+                                *when = Some(self.expr());
+                            }
+                        }
+                        nodes.push(section);
+                    }
+                }
                 nodes = vec![elem("list", a, nodes)];
             }
             2 => {
@@ -207,7 +235,7 @@ fn generated() {
     for i in 0..1_000_000 {
         let f = random.generate(i);
         let (w, e, root, err) = pair(&f);
-        let (out, s) = invoke(&w);
+        let (out, s) = invoke(&w).unwrap();
         let d = e.document();
         if s[5] != root
             || s[6] != err

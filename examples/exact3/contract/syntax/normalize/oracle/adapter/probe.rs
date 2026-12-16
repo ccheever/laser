@@ -24,3 +24,21 @@ fn observed_normalization() {
     }
     println!("compared {total} adapted trees");
 }
+
+#[test]
+fn k_answer() {
+    let mut f = file(vec![]);
+    f.names.vnext_mut().app = Some(AppDecl {
+        root: "absent".into(),
+        capabilities: vec![],
+        span: sp(1),
+    });
+    let err = normalize_merged(&mut f).unwrap_err();
+    assert_eq!(err.id, "syntax-app-unknown-root");
+    let expected = if std::env::var_os("NORM_CHALLENGE").is_some() {
+        "`app absent` returned by challenge K library"
+    } else {
+        "`app absent` names no component declared in this file"
+    };
+    assert_eq!(err.message, expected, "K answer not observed");
+}

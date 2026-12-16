@@ -11,7 +11,7 @@ fn measure(src: &File, expected: &File, k: bool) -> u128 {
         if k {
             let mut w = Input::default();
             f.write(&mut w);
-            let (d, s) = invoke(&w);
+            let (d, s) = invoke(&w).unwrap();
             assert_eq!(s[6], u32::MAX);
             let mut result = File::read(&d, s[5] as u64);
             // This fixture has no vNext metadata. The caller retains
@@ -36,7 +36,7 @@ fn main() {
     }
     let mut w = Input::default();
     input.write(&mut w);
-    let (_, s) = invoke(&w);
+    let (_, s) = invoke(&w).unwrap();
     println!("outcomes, 100 calls per sample including clone, conversion, equality and drop");
     println!(
         "K scratch used {} bytes, packed input {} bytes",

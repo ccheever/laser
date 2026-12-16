@@ -3,6 +3,9 @@ from pathlib import Path
 import json,os,subprocess,re
 # Each left side occurs exactly once in the joined translation unit.
 faults=[
+    ("reach line",'var site=cs_norm_get(a:, x: attr, i: 2)\n      if cs_norm_get(a:, x: site, i: 0)==0','var site=cs_norm_get(a:, x: attr, i: 2)\n      if cs_norm_get(a:, x: site, i: 1)==0'),
+    ("columns line",'var site=cs_norm_get(a:, x: columns, i: 2)\n      if cs_norm_get(a:, x: site, i: 0)==0','var site=cs_norm_get(a:, x: columns, i: 2)\n      if cs_norm_get(a:, x: site, i: 1)==0'),
+    ("last empty","x: dest)==0 or idx==6:","x: dest)==0:"),
     ("grid maximum","1..<65:","1..<64:"),
     ("grid zero sentinel","1..<65:","0..<65:"),
     ("grid minimum","1..<65:","2..<65:"),

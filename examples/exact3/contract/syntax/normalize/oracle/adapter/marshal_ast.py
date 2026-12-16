@@ -21,6 +21,15 @@ def field(i,f,t):
 def generate(internal):
     wire=(syntax/'tree/oracle/adapter/wire.rs').read_text()
     wire=wire[:wire.index("impl Wire for usize")]
+    # Stop assigning indices before any word count can overflow. The
+    # sentinel is sticky and invoke rejects it before materializing the store.
+    for marker,guard in [
+        ("self.ops\n            .extend", "if self.nr>=u32::MAX/4 {self.nr=u32::MAX;return 0;}"),
+        ("self.ops.extend", "if self.np>=u32::MAX/2 || n>u32::MAX as usize {self.np=u32::MAX;return 0;}"),
+        ("w.bytes.extend", "if self.len()>(u32::MAX as usize).saturating_sub(w.bytes.len()) {w.np=u32::MAX;return 0;}"),
+    ]:
+        assert wire.count(marker)==1
+        wire=wire.replace(marker,guard+'\n        '+marker)
     imports='crate' if internal else 'contract_syntax'
     code=[f'use {imports}::{{*,anatomy::*,members::{{Members,MembersLine,Splice,Deferred}},params::*,tool::*}};',wire,(here/'types.rs').read_text()]
     occ='self.expression.map_or(0,|x|x.get())' if internal else '0'

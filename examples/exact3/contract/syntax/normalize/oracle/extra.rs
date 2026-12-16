@@ -356,5 +356,51 @@ fn extra() -> Vec<File> {
         f.components[0].span = Span::at(u32::MAX - 1, u32::MAX, 0, u32::MAX);
         cases.push(f);
     }
+    cases.extend(diagnostic_sites());
+    cases
+}
+
+fn at_section(name: &str, line: u32, body: Vec<Node>) -> Node {
+    Node::Section {
+        name: name.into(),
+        attrs: vec![],
+        when: None,
+        body,
+        span: Span::at(line, 4, 5, 6),
+    }
+}
+
+fn diagnostic_sites() -> Vec<File> {
+    let mut cases = Vec::new();
+    for (line, col, section) in [(0, 13, 0), (1, 0, 20), (9, 13, 40), (0, 0, 20)] {
+        for name in ["reach-margin", "reachend", "columns"] {
+            let mut a = attr(name, flag());
+            a.span = Span::at(line, col, 15, 17);
+            let mut grid = at_section("grid", section, vec![]);
+            let mut attrs = vec![];
+            if name == "columns" {
+                if let Node::Section { attrs, .. } = &mut grid {
+                    attrs.push(a);
+                }
+            } else {
+                attrs.push(a);
+            }
+            cases.push(file(vec![elem("list", attrs, vec![grid])]));
+        }
+    }
+    for (first, last) in [(0, 20), (20, 0), (20, 40)] {
+        for virtualized in [false, true] {
+            let sections = vec![
+                at_section("empty", first, vec![Node::Hole(sp(3))]),
+                at_section("empty", last, vec![Node::Hole(sp(9))]),
+            ];
+            let attrs = if virtualized {
+                vec![attr("virtualized", flag())]
+            } else {
+                vec![]
+            };
+            cases.push(file(vec![elem("list", attrs, sections)]));
+        }
+    }
     cases
 }
