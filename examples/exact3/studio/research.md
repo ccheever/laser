@@ -318,3 +318,35 @@ were rejected on 3214567e. The 135 rows from unchanged files retain
 the recorded pin 91ed8193. No sampled fault survived or timed out.
 The per-file digests and commands are in oracle/kmutate-pins.tsv.
 These samples cannot rule out faults at untested sites.
+
+## Final archive run
+
+[observed] The unedited full check passed in a Git archive of
+13cabbd899 on macOS-27.2.1-arm64-arm-64bit using rustc 1.100.1 (20ddd0171 2026-11-25)
+and K 3214567e49a7c269f30b969994aa3e2fde1541a2. All 110 archived file
+hashes were unchanged. The archive reused private Cargo and Laser
+caches. A separate build without RUST_TREE produced the same K source
+digest. Lean approved 621 of 971 sites and retained 350 run-time checks.
+
+[observed] The board matched all 145 operations in 26 scripts. Both
+board builds passed 9 tests. The 49 synchronous calls matched byte for
+byte. The unchanged dependent passed 5 tests and canvas passed 7.
+The separate server helper build also passed 5. The original board
+and dependent tests recorded 2,740 returned K calls. Their 1,039
+distinct transitions supplied 65 fresh checks per Laser arm.
+The saved suite and archive passed 223 and 65 tests respectively
+on optimized native, sanitizer, Pilot and WebAssembly.
+
+[observed] The million generated manifests, million revision keys
+and million server inputs matched Rust. Each of the seven board and
+nine server bypasses changed the comparison. The ordinary check
+refused 47 implementation mutations and four canvas edits.
+
+[observed] The first clean attempt hit a connection reset during the
+original server's request-limit test and a browser context timeout
+during the web test. The unfiltered server retry passed. Browser retries
+also encountered a context timeout in the test's direct Rust launch
+and a shutdown error. The successful integration retry and full run
+used Playwright Chromium headless shell 1255 through the optional
+launcher documented in README.md. The original helper, assertions and
+deadlines remained unchanged. Linux was not run.

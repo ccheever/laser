@@ -63,3 +63,13 @@ SHA-256. Include every .lsrk under Studio except the separate api
 package, plus order, vendor/order and vendor/base/SNAPSHOT. The digest
 covers the actual fixtures and dependencies of that revision. The old
 samples are historical results. No current-compiler count includes them.
+
+## Verification
+
+The [full archive run](evidence.json) passed with K 3214567e on
+macOS arm64. Each Laser arm and WebAssembly passed 288 saved tests.
+Both Rust board builds passed 9 tests. The original server and the
+helper replacement each passed 5. Canvas passed 7. The [study](research.md)
+records the earlier connection reset and browser failures, the
+launcher used for the passing run and the separate build without
+a Rust tree. The reviewer's SDK and Linux remain untested here.
