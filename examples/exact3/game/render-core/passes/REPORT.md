@@ -13,27 +13,40 @@ blocked. Keep the shipping Rust implementation.
 
 Lighting is complete (80 lines). Batch, phases, pixel and post are
 partial (1,948 lines). Four test files are replayed (2,691 lines).
-This uses physical lines at the pin. The prior combined run covered
-a different implementation and cannot certify this revision.
+All counts use the physical
+lines specified in the brief.
 
 ## What changed
 
-K now builds and compares batches, publishes checked draw rows, plans
-depth clears and tiled passes, stably orders non-spatial blended draws,
-maintains the view grid table, emits clear bytes and decides which post
-targets retire. It uses the shared pass contract and base 007 merge.
-The Rust adapter still owns live caller objects and backing allocations.
+| Source | Work moved to K | Remaining owner dependency |
+|---|---|---|
+| phases.rs | Validate the registered slot before fit, publish checked plan windows and order draws. Retain revision and motion descriptors. | Producer fit and draw results, spatial owner comparison, live order cache, cameras and target views. |
+| pixel.rs | Reserve the writer prefixes, charge uploads, fill bytes, select clear pipelines and uniform routes. | Synchronized seat, UniformWrite, actual device commands, handles and epoch loan. |
+| batch.rs | Validate renderer and owner, pipeline and geometry indices, layout runs, optional range and signed reach. | Store spans, clips, geometry cache, filter and counted draw callbacks. |
+| post.rs | Resolve registration and hook actions, compare target names, select variants, validate phase and decide retirement. | Producer scene and schedule results, presentation unwind guard and release of named targets. |
+
+The group imports the lead's declarations directly. See NOTES.md under
+“For the lead” for each missing interface. Each callback reproducer in
+repro/ fails with LSR0105 on compiler 3214567e. The public
+boundary needs runtime producer requests and completions.
 
 ## Verification
 
-* Standalone native archive and 26,691-byte Wasm module built with a
-  nonexistent Rust tree. Lean verified 79 functions per target with
-  204 of 293 sites approved and 89 residual. The combined join had
-  2,299 of 3,113 sites approved and 814 residual per target.
-* 1,835 Rust vectors matched. All 32 tests passed on optimized native,
-  checked sanitizer, Pilot and Wasm. All 35 hand-seeded faults failed.
-  The deterministic sample rejected 199 of 200 mutations, with the
-  single equivalent assignment explained in mutation-survivors.tsv.
+* With a nonexistent Rust tree, the release build produced a native
+  archive and a 32,362-byte Wasm module. Lean verified 102 functions
+  per target with 267 of 394 sites approved and 127 residual. The full
+  join had 2,428 of 3,290 sites approved and 862 residual per target.
+* The default check matched 1,835 Rust vectors and ran 47 K tests per
+  configuration on optimized native, native with sanitizers, Pilot and
+  Wasm. The generated native run compared one million inputs each for
+  depth, deferred cache matches, phase partitioning, clear and upload
+  decisions, batch admission and post schedules.
+* All 35 hand-seeded faults were rejected. The recorded sweeps rejected
+  413 of 417 sampled changes across eleven implementation files. Four
+  equivalent changes are explained in mutation-survivors.tsv and
+  oracle/cases/mutation-survivors.tsv. Unchanged inputs reused checked
+  receipts. The shared contract suite separately passed nine tests per
+  configuration.
 * In 21 paired samples of 262,144 depth keys, K took 16.44% longer
   than shipping Rust and 2.09% less time than flat checked Rust.
   The timed loop allocates nothing. Inputs take 64 bytes per matrix
@@ -58,38 +71,30 @@ All 48 assigned cases passed and entered K. The 23 passes cases,
 used passes functions. The other three round3 cases exercised frame
 and device functions for conflicting targets and repeated multisampling.
 
-The selected integration traces covered 27 passes exports. Direct
-Rust probes exercised five more. Suppressing each call independently
-failed its control in all 32 cases. The direct-only witnesses cover
-rc_batch_draws, rc_batch_equal, rc_blend_holds, rc_lit_message and
-rc_post_present. These probes supplement the unmodified suites.
+The integration traces entered 41 passes exports. Direct Rust
+probes covered the other 11. Suppressing each call failed its
+positive witness. A second, direct control changed each successful
+native answer and rejected substitution of the original answer on
+all 52 exports. Direct probes establish the ABI behavior only.
+The individual witnesses are in evidence.json.
 
-The repository's `npm run check` passed all 22 cap regression tests,
-issue formatting and LLP validation. `git diff --check` passed.
+The repository's `npm run check` and `git diff --check` passed.
 
-## Remaining work
+## Integration blockers
 
-* batch.rs needs the registered producer, geometry reach and Store
-  loans for draw filtering, counted draws and live span and clip runs.
-* phases.rs needs producer fit and draw completions, spatial owner
-  comparisons, frame caches and typed camera and device loans.
-* pixel.rs needs the live seat and frame writer, uniform callback,
-  GPU command stream and resource handles.
-* post.rs needs the guarded presentation, schedule callbacks and
-  device retirement. Public runtime callbacks fail with LSR0105.
-  NOTES.md describes the requests to the owners.
-* The shared manifest reports `AssertionError: game/render-core/src/faults.rs`.
-  The lead's inventory counts a terminal empty row. This group checks
-  the nine paths and physical lengths against the pin, then runs the
-  common production join in the specified order. The aggregate ledger
-  remains with the lead.
-* The workspace Bun is missing. Both Cargo runs fail at
-  `tests/suite/registered.rs:12` in `every_test_file_is_registered`.
+The shared source list still needs contracts/passes.lsrk,
+contracts/writer.lsrk and contracts/reach.lsrk. The group runner resolves
+them in scratch before the common join. The aggregate manifest reports
+`AssertionError: game/render-core/src/faults.rs` because the lead's
+inventory includes a terminal empty row. This runner validates all nine
+physical counts against the pin. Only the lead can update the aggregate.
+
+Both Cargo runs failed at `tests/suite/registered.rs:12` in
+`every_test_file_is_registered`. The workspace requires Bun 1.4.5.
 
 ```text
 run the registration check with the workspace's Bun: Os { code: 2, kind: NotFound, message: "No such file or directory" }
 ```
 
-Run `./check.sh` with the pinned Bun available before promoting any
-row. Repeat the direct probes when the lead incorporates the shared
-contract. Keep the four sources partial until the owner loans land.
+Repeat the full check with the pinned Bun and the owner interfaces
+before promoting the affected rows.
