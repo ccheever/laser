@@ -1,0 +1,64 @@
+// Commands from a single revocation operation. The host lends the page
+// or byte range at (index, offset), grows loans and performs the requested
+// release. K chooses the table, probes, writes and terminates the search.
+pub record SiCursor:
+	index: u64
+	offset: u64
+	phase: u32
+	need: u32
+
+// Phases 1 and 2 search and insert into trie pages. Phases 3 and 4
+// compare and copy arbitrarily long IDs, using one root as the terminal.
+// Return 0 miss/done, 1 found, 2 lend again, 3 resize words, 4 append
+// byte storage, 5 remove the indicated byte storage, 6 release all.
+@export_abi
+pub fn si_store(edit c: SiCursor, op, cap: u32, total, count, large, stored: u64, edit words: Slice[u32], edit bytes: Slice[u8], key: Slice[u8]) -> u32:
+	requires cap>=8 and key.len<=65536
+	facets no_gc, fuel
+	if op==3: return 6
+	if c.phase==0:
+		c.phase=1
+		if total>65536 or total>as_u64((cap-8)/4): c.phase=3
+		return 2
+	if c.phase==1:
+		if c.index<count:
+			if si_revocations(op: 0, edit users: words, id: key)==1:
+				if op==2: return si_revocations(op: 2, edit users: words, id: key)
+				return 1
+			c.index+=1
+			return 2
+		if op!=1: return 0
+		c.index=0
+		c.phase=2
+		return 2
+	if c.phase==2:
+		if c.index==count:
+			c.need=8+4*key.len
+			return 3
+		let answer=si_revocations(op: 1, edit users: words, id: key)
+		if answer!=4294967295: return answer
+		if words.len==cap:
+			c.index+=1
+			return 2
+		c.need=cap
+		if words.len<=cap/2: c.need=words.len*2
+		return 3
+	if c.phase==3:
+		if c.index==large:
+			if op!=1: return 0
+			c.phase=4
+			return 4
+		if total!=stored or base_compare(a: key, b: bytes)!=0:
+			c.index+=1
+			c.offset=0
+			return 2
+		c.offset+=as_u64(key.len)
+		if c.offset<total: return 2
+		if op==2: return 5
+		return 1
+	if key.len!=bytes.len: return 7
+	for i in 0..<key.len:
+		bytes[i]=key[i]
+	c.offset+=as_u64(key.len)
+	if c.offset<total: return 2
+	return si_revocations(op: 1, edit users: words, id: b"")

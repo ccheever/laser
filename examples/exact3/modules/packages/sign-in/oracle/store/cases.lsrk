@@ -1,0 +1,43 @@
+pub fn test_pages() -> bool:
+	var c=SiCursor(index: 0, offset: 0, phase: 0, need: 0)
+	var u: FixedArray[u32,12]=fixed_new()
+	var v: FixedArray[u32,24]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	if si_store(edit c:, op: 1, cap: 12, total: 1, count: 0, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=2 or c.phase!=1: return false
+	if si_store(edit c:, op: 1, cap: 12, total: 1, count: 0, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=2 or c.phase!=2: return false
+	if si_store(edit c:, op: 1, cap: 12, total: 1, count: 0, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=3 or c.need!=12: return false
+	if si_store(edit c:, op: 1, cap: 12, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=0: return false
+	if si_store(edit c:, op: 1, cap: 24, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=3 or c.need!=24: return false
+	if si_store(edit c:, op: 1, cap: 16, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=3 or c.need!=16: return false
+	if si_store(edit c:, op: 1, cap: 12, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=2 or c.index!=1: return false
+	c.phase=1
+	if si_store(edit c:, op: 0, cap: 12, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=0: return false
+	c.index=0
+	if si_store(edit c:, op: 0, cap: 12, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=1: return false
+	if si_store(edit c:, op: 2, cap: 12, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=0: return false
+	if si_store(edit c:, op: 0, cap: 12, total: 1, count: 1, large: 0, stored: 0, edit words: u.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=2 or c.index!=1: return false
+	return si_store(edit c:, op: 3, cap: 12, total: 0, count: 1, large: 0, stored: 0, edit words: v.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"")==6
+
+pub fn test_big_keys() -> bool:
+	var c=SiCursor(index: 0, offset: 0, phase: 0, need: 0)
+	var w: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	if si_store(edit c:, op: 1, cap: 8, total: 2, count: 0, large: 0, stored: 0, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=2 or c.phase!=3: return false
+	if si_store(edit c:, op: 0, cap: 8, total: 2, count: 0, large: 0, stored: 0, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=0: return false
+	if si_store(edit c:, op: 1, cap: 8, total: 2, count: 0, large: 0, stored: 0, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=4 or c.phase!=4: return false
+	if si_store(edit c:, op: 1, cap: 8, total: 2, count: 0, large: 1, stored: 2, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"ab")!=7: return false
+	if si_store(edit c:, op: 1, cap: 8, total: 2, count: 0, large: 1, stored: 2, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=2 or c.offset!=1 or b[0]!=97: return false
+	if si_store(edit c:, op: 1, cap: 8, total: 2, count: 0, large: 1, stored: 2, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=0 or c.offset!=2 or b[0]!=98: return false
+	if si_revocations(op: 0, edit users: w.as_mut_slice(), id: b"")!=1: return false
+	c.phase=3
+	c.offset=0
+	if si_store(edit c:, op: 0, cap: 8, total: 2, count: 0, large: 3, stored: 1, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=2 or c.index!=1: return false
+	if si_store(edit c:, op: 0, cap: 8, total: 2, count: 0, large: 3, stored: 2, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"a")!=2 or c.index!=2: return false
+	if si_store(edit c:, op: 0, cap: 8, total: 2, count: 0, large: 3, stored: 2, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=2 or c.offset!=1: return false
+	if si_store(edit c:, op: 0, cap: 8, total: 2, count: 0, large: 3, stored: 2, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=1: return false
+	c.offset=1
+	if si_store(edit c:, op: 2, cap: 8, total: 2, count: 0, large: 3, stored: 2, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"b")!=5: return false
+	c.phase=0
+	if si_store(edit c:, op: 1, cap: 500000, total: 65536, count: 0, large: 0, stored: 0, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"")!=2 or c.phase!=1: return false
+	c.phase=0
+	return si_store(edit c:, op: 1, cap: 500000, total: 65537, count: 0, large: 0, stored: 0, edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), key: b"")==2 and c.phase==3

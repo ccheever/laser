@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+provider.lsrk	5	1	tag==0	false	refused	1	if tag==0: return si_put(edit dst:, at:, v: b"Ios")
+provider.lsrk	5	1	==	!=	refused	2	if tag==0: return si_put(edit dst:, at:, v: b"Ios")
+provider.lsrk	5	1	tag==0	true	refused	5	if tag==0: return si_put(edit dst:, at:, v: b"Ios")
+provider.lsrk	6	1	==	!=	refused	3	if tag==1: return si_put(edit dst:, at:, v: b"Macos")
+provider.lsrk	6	1	tag==1	true	refused	4	if tag==1: return si_put(edit dst:, at:, v: b"Macos")
+provider.lsrk	6	1	tag==1	false	refused	3	if tag==1: return si_put(edit dst:, at:, v: b"Macos")
+provider.lsrk	7	1	==	!=	refused	2	if tag==2: return si_put(edit dst:, at:, v: b"Tvos")
+provider.lsrk	7	1	tag==2	true	refused	1	if tag==2: return si_put(edit dst:, at:, v: b"Tvos")
+provider.lsrk	7	1	tag==2	false	refused	2	if tag==2: return si_put(edit dst:, at:, v: b"Tvos")
+provider.lsrk	8	1	tag==3	false	refused	2	if tag==3: return si_put(edit dst:, at:, v: b"Android")
+provider.lsrk	8	1	==	!=	refused	4	if tag==3: return si_put(edit dst:, at:, v: b"Android")
+provider.lsrk	8	1	tag==3	true	refused	4	if tag==3: return si_put(edit dst:, at:, v: b"Android")
+provider.lsrk	9	1	tag==4	false	refused	1	if tag==4: return si_put(edit dst:, at:, v: b"Web")
+provider.lsrk	9	1	tag==4	true	refused	5	if tag==4: return si_put(edit dst:, at:, v: b"Web")
+provider.lsrk	9	1	==	!=	refused	2	if tag==4: return si_put(edit dst:, at:, v: b"Web")
+provider.lsrk	10	1	tag==5	false	refused	1	if tag==5: return si_put(edit dst:, at:, v: b"Linux")
+provider.lsrk	10	1	==	!=	refused	1	if tag==5: return si_put(edit dst:, at:, v: b"Linux")
+provider.lsrk	10	1	tag==5	true	refused	1	if tag==5: return si_put(edit dst:, at:, v: b"Linux")
+provider.lsrk	19	1	first	false	refused	2	if first:
+provider.lsrk	19	1	first	true	refused	3	if first:
+provider.lsrk	21	1	==	!=	refused	1	if code==11 or code==12: return n
+provider.lsrk	21	1	or	and	refused	1	if code==11 or code==12: return n
+provider.lsrk	21	1	code==11 or code==12	true	refused	5	if code==11 or code==12: return n
+provider.lsrk	21	1	code==11 or code==12	false	refused	3	if code==11 or code==12: return n
+provider.lsrk	21	1	==	!=	refused	2	if code==11 or code==12: return n
+provider.lsrk	22	1	code==14	false	refused	2	if code==14:
+provider.lsrk	22	1	code==14	true	refused	4	if code==14:
+provider.lsrk	26	1	==	!=	refused	1	if code==10:
+provider.lsrk	26	1	code==10	true	refused	2	if code==10:
+provider.lsrk	26	1	code==10	false	refused	1	if code==10:
+provider.lsrk	27	1	==	!=	refused	2	if tag==0: n=si_put(edit dst:, at: n, v: b" { provider: Apple, client_id: \"")
+provider.lsrk	27	1	tag==0	false	refused	2	if tag==0: n=si_put(edit dst:, at: n, v: b" { provider: Apple, client_id: \"")
+provider.lsrk	31	1	not last or n>dst.len	false	refused	1	if not last or n>dst.len: return n
+provider.lsrk	31	1	not last or n>dst.len	true	refused	1	if not last or n>dst.len: return n
+provider.lsrk	31	1	or	and	refused	2	if not last or n>dst.len: return n
+provider.lsrk	31	1	>	>=	SURVIVED	5	if not last or n>dst.len: return n
+provider.lsrk	31	1	not	(removed)	refused	2	if not last or n>dst.len: return n
+provider.lsrk	32	1	==	!=	refused	2	if code==10: return si_put(edit dst:, at: n, v: b"\" }")
+provider.lsrk	32	1	code==10	true	refused	1	if code==10: return si_put(edit dst:, at: n, v: b"\" }")
+provider.lsrk	32	1	code==10	false	refused	2	if code==10: return si_put(edit dst:, at: n, v: b"\" }")

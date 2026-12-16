@@ -89,6 +89,16 @@ fn limits(wide: &str) -> Value {
         .get_apple_credential_state(&mut d, &mut c, 1, "small")
         .unwrap();
     assert_eq!(state, "authorized");
+    // The edge always says Authorized, including after revoke_user.
+    // The host's own fence must override that answer for just this ID.
+    h.revoke_credential("small");
+    let fence = h
+        .get_apple_credential_state(&mut d, &mut c, 1, "small")
+        .unwrap();
+    let sibling = h
+        .get_apple_credential_state(&mut d, &mut c, 1, "small2")
+        .unwrap();
+    assert_eq!(sibling, "authorized");
     h.destroy(&mut d, &mut c);
-    json!({"state":state,"reply":reply,"refusal":refusal,"nonce_bytes":bytes,"user_bytes":wide.len()})
+    json!({"fence":fence,"sibling":sibling,"state":state,"reply":reply,"refusal":refusal,"nonce_bytes":bytes,"user_bytes":wide.len()})
 }

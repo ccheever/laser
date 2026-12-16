@@ -139,7 +139,7 @@ fn generate<'a>(
     )
 }
 
-use k::{base_compare, si_revocations};
+use k::{si_store, SiCursor};
 fn dispatch(store: &mut Revocations, user: &str) -> u32 {
     let (words, key) = store.loan(user);
     k::si_dispatch(2, false, words, key).unwrap()
@@ -147,6 +147,25 @@ fn dispatch(store: &mut Revocations, user: &str) -> u32 {
 use std::collections::BTreeSet;
 
 fn native_regression() -> Value {
+    let mut cursor = SiCursor::default();
+    for (cap, len) in [(7, 0), (8, 65537)] {
+        assert!(matches!(
+            si_store(
+                &mut cursor,
+                0,
+                cap,
+                len as u64,
+                0,
+                0,
+                0,
+                &mut [],
+                &mut [],
+                &vec![0; len]
+            ),
+            Err(k::LaserError::ContractViolation)
+        ));
+        assert_eq!(cursor.phase, 0);
+    }
     let mut users = Revocations::default();
     let lengths = [127, 128, 129, 200, 255, 256, 300, 70_000];
     for n in lengths {

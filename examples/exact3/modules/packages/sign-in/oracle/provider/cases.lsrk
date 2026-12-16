@@ -1,0 +1,32 @@
+pub fn test_provider_errors() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	let v0=b"ClientIdGrantDenied { provider: Apple, client_id: \"a\\n\" }"
+	if si_error(code: 10, tag: 0, part: b"a\n", first: true, last: true, edit dst: dst.as_mut_slice())!=v0.len or not dst.as_slice().eq_at(0,v0): return false
+	let v1=b"ClientIdGrantDenied { provider: Google, client_id: \""
+	if si_error(code: 10, tag: 1, part: b"", first: true, last: false, edit dst: dst.as_mut_slice())!=v1.len or not dst.as_slice().eq_at(0,v1): return false
+	let v2=b"x\" }"
+	if si_error(code: 10, tag: 1, part: b"x", first: false, last: true, edit dst: dst.as_mut_slice())!=v2.len or not dst.as_slice().eq_at(0,v2): return false
+	let v3=b"NonceMismatch"
+	if si_error(code: 11, tag: 0, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v3.len or not dst.as_slice().eq_at(0,v3): return false
+	let v4=b"InvalidNonce"
+	if si_error(code: 12, tag: 0, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v4.len or not dst.as_slice().eq_at(0,v4): return false
+	let v5=b"Unavailable(\"\\t\")"
+	if si_error(code: 13, tag: 0, part: b"\t", first: true, last: true, edit dst: dst.as_mut_slice())!=v5.len or not dst.as_slice().eq_at(0,v5): return false
+	let v6=b"'"
+	if si_error(code: 13, tag: 0, part: b"'", first: false, last: false, edit dst: dst.as_mut_slice())!=v6.len or not dst.as_slice().eq_at(0,v6): return false
+	let v7=b"UnsupportedOnTarget(Ios)"
+	if si_error(code: 14, tag: 0, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v7.len or not dst.as_slice().eq_at(0,v7): return false
+	let v8=b"UnsupportedOnTarget(Macos)"
+	if si_error(code: 14, tag: 1, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v8.len or not dst.as_slice().eq_at(0,v8): return false
+	let v9=b"UnsupportedOnTarget(Tvos)"
+	if si_error(code: 14, tag: 2, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v9.len or not dst.as_slice().eq_at(0,v9): return false
+	let v10=b"UnsupportedOnTarget(Android)"
+	if si_error(code: 14, tag: 3, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v10.len or not dst.as_slice().eq_at(0,v10): return false
+	let v11=b"UnsupportedOnTarget(Web)"
+	if si_error(code: 14, tag: 4, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v11.len or not dst.as_slice().eq_at(0,v11): return false
+	let v12=b"UnsupportedOnTarget(Linux)"
+	if si_error(code: 14, tag: 5, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v12.len or not dst.as_slice().eq_at(0,v12): return false
+	let v13=b"UnsupportedOnTarget(Windows)"
+	if si_error(code: 14, tag: 6, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v13.len or not dst.as_slice().eq_at(0,v13): return false
+	return si_error(code: 10, tag: 1, part: b"a", first: true, last: true, edit dst: tiny.as_mut_slice())==4294967295

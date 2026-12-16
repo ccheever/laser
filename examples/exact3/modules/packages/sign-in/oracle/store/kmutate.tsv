@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+store.lsrk	16	1	>=	>	refused	2	requires cap>=8 and key.len<=65536
+store.lsrk	16	1	and	or	SURVIVED	7	requires cap>=8 and key.len<=65536
+store.lsrk	18	1	op==3	true	refused	3	if op==3: return 6
+store.lsrk	18	1	op==3	false	refused	3	if op==3: return 6
+store.lsrk	21	1	total>65536 or total>as_u64((cap-8)/4)	true	refused	3	if total>65536 or total>as_u64((cap-8)/4): c.phase=3
+store.lsrk	21	1	>	>=	refused	5	if total>65536 or total>as_u64((cap-8)/4): c.phase=3
+store.lsrk	21	1	total>65536 or total>as_u64((cap-8)/4)	false	refused	2	if total>65536 or total>as_u64((cap-8)/4): c.phase=3
+store.lsrk	23	1	==	!=	refused	2	if c.phase==1:
+store.lsrk	23	1	c.phase==1	false	refused	3	if c.phase==1:
+store.lsrk	23	1	c.phase==1	true	refused	4	if c.phase==1:
+store.lsrk	25	1	==	!=	refused	5	if si_revocations(op: 0, edit users: words, id: key)==1:
+store.lsrk	25	1	si_revocations(op: 0, edit users: words, id: key)==1	true	refused	3	if si_revocations(op: 0, edit users: words, id: key)==1:
+store.lsrk	25	1	si_revocations(op: 0, edit users: words, id: key)==1	false	refused	2	if si_revocations(op: 0, edit users: words, id: key)==1:
+store.lsrk	26	1	op==2	false	refused	1	if op==2: return si_revocations(op: 2, edit users: words, id: key)
+store.lsrk	26	1	==	!=	refused	3	if op==2: return si_revocations(op: 2, edit users: words, id: key)
+store.lsrk	30	1	op!=1	true	refused	6	if op!=1: return 0
+store.lsrk	30	1	!=	==	refused	2	if op!=1: return 0
+store.lsrk	34	1	==	!=	refused	4	if c.phase==2:
+store.lsrk	34	1	c.phase==2	true	refused	4	if c.phase==2:
+store.lsrk	35	1	c.index==count	true	refused	2	if c.index==count:
+store.lsrk	39	1	!=	==	refused	1	if answer!=4294967295: return answer
+store.lsrk	40	1	words.len==cap	true	refused	3	if words.len==cap:
+store.lsrk	40	1	==	!=	refused	2	if words.len==cap:
+store.lsrk	40	1	words.len==cap	false	refused	2	if words.len==cap:
+store.lsrk	44	1	<=	<	SURVIVED	13	if words.len<=cap/2: c.need=words.len*2
+store.lsrk	44	1	words.len<=cap/2	false	SURVIVED	6	if words.len<=cap/2: c.need=words.len*2
+store.lsrk	46	1	c.phase==3	false	refused	5	if c.phase==3:
+store.lsrk	46	1	c.phase==3	true	refused	2	if c.phase==3:
+store.lsrk	47	1	==	!=	refused	1	if c.index==large:
+store.lsrk	48	1	op!=1	true	refused	3	if op!=1: return 0
+store.lsrk	51	1	total!=stored or base_compare(a: key, b: bytes)!=0	true	refused	4	if total!=stored or base_compare(a: key, b: bytes)!=0:
+store.lsrk	51	1	total!=stored or base_compare(a: key, b: bytes)!=0	false	refused	2	if total!=stored or base_compare(a: key, b: bytes)!=0:
+store.lsrk	56	1	<	<=	refused	4	if c.offset<total: return 2
+store.lsrk	57	1	==	!=	refused	4	if op==2: return 5
+store.lsrk	59	1	!=	==	refused	4	if key.len!=bytes.len: return 7
+store.lsrk	59	1	key.len!=bytes.len	false	refused	3	if key.len!=bytes.len: return 7
+store.lsrk	59	1	key.len!=bytes.len	true	refused	3	if key.len!=bytes.len: return 7
+store.lsrk	60	1	<	<=	refused	0	for i in 0..<key.len:
+store.lsrk	63	1	<	<=	refused	2	if c.offset<total: return 2
+store.lsrk	63	1	c.offset<total	true	refused	2	if c.offset<total: return 2

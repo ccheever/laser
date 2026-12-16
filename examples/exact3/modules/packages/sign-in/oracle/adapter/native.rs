@@ -223,7 +223,21 @@ impl<E: SignInEdge> SignInNativeHost<E> {
                 9 => {
                     return Err(DoorError::Custom {
                         code: label(frame[2]),
-                        message: format!("{:?}", provider_error.unwrap()),
+                        message: {
+                            let e = provider_error.unwrap();
+                            let (tag, arg) = match &e {
+                                SignInError::ClientIdGrantDenied {
+                                    provider,
+                                    client_id,
+                                } => (*provider as u32, client_id.as_str()),
+                                SignInError::UnsupportedOnTarget(t) => (*t as u32, ""),
+                                SignInError::Unavailable(s) => (0, s.as_str()),
+                                _ => (0, ""),
+                            };
+                            pieces::render_parts(arg, |part, first, last, dst| {
+                                si_error(frame[2], tag, part, first, last, dst).unwrap()
+                            })
+                        },
                     })
                 }
                 10 => {

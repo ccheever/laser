@@ -185,7 +185,7 @@ native_entries={
     'device': 'dev_batch dev_command dev_device_info_json dev_event dev_finish dev_network_state_json dev_shift dev_append dev_request dev_script dev_wakes',
     'media': 'med_admission med_bridge med_file med_filename med_host med_edge_error med_recording_json med_request med_scenario med_text',
     'photos': 'ph_publish ph_settle ph_call ph_cleanup ph_default ph_forward ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_stage ph_wakes',
-    'sign-in': 'si_assertion si_door si_host si_label si_next si_revocations si_scenario si_unbound',
+    'sign-in': 'si_assertion si_door si_host si_label si_next si_store si_error si_scenario si_unbound',
 }
 
 # Baseline inventory includes reducer, schema and native calls. Missing
@@ -194,7 +194,7 @@ package_entries={
     'device': 'dev_batch dev_battery dev_command dev_device_info_json dev_event dev_finish dev_initial dev_logical_cpus dev_tick dev_network_state_json dev_shift dev_append dev_request dev_schema dev_script dev_step dev_wakes',
     'media': 'med_admission med_bridge med_capture med_take med_file med_filename med_host med_initial med_edge_error med_metadata med_profile_step med_offer med_recording_json med_request med_scenario med_schema med_text',
     'photos': 'ph_publish ph_settle ph_call ph_cleanup ph_default ph_forward ph_initial ph_requests ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_schema ph_stage ph_step ph_scan ph_wakes',
-    'sign-in': 'si_assertion si_grant_part si_login si_door si_host si_initial si_label si_next si_revocations si_scenario si_schema si_step si_unbound si_verify_assertion_nonce',
+    'sign-in': 'si_assertion si_grant_part si_login si_door si_host si_initial si_label si_next si_store si_error si_scenario si_schema si_step si_unbound si_verify_assertion_nonce',
 }
 
 supplemental={'media':['med_index_error']}
@@ -415,11 +415,20 @@ if name=='media':
     stage['panics']=sum('panic' in row[-1] for row in reference)
     print(len(projected),'checked profile cases including',stage['panics'],'panics',flush=True)
 stage['additional_controls']=[]
-for entry in supplemental.get(name, ()):
+extra_controls=list(supplemental.get(name, ()))
+if name=='sign-in':
+    assert limit_reference['checks']['fence']=='revoked'
+    extra_controls.append('si_store_miss')
+for entry in extra_controls:
     env['EXACT_TEST_WRONG_K']=entry
     try:
         if entry=='med_index_error':
             assert panic_cases()!=reference,entry
+        elif entry=='si_store_miss':
+            altered=limits()
+            assert altered['checks']['fence']=='authorized'
+            altered['checks']['fence']='revoked'
+            assert altered==limit_reference
         else:
             raise AssertionError(entry)
     finally:

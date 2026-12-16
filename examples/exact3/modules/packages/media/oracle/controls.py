@@ -23,7 +23,7 @@ CHANGES = {
     'si_door':'return Ok(!out_ret);',
     'si_host':'return Ok(7);',
     'si_next':'return Ok(6);',
-    'si_revocations':'return Ok(u32::MAX - 1);',
+    'si_store':'return Ok(7);',
     'si_scenario':'return Ok(3);',
     'si_verify_assertion_nonce':'return Ok(4);',
     'dev_batch':'return Ok(0);',
@@ -69,6 +69,12 @@ def inject(bindings, entries):
     }
 '''.replace('NAME', name).replace('CHANGE', change)
         assert '    Ok(out_ret)' in m[0], name
+        if name=='si_store':
+            branch+="""
+    if std::env::var_os("EXACT_TEST_WRONG_K").as_deref() == Some(std::ffi::OsStr::new("si_store_miss")) {
+        return Ok(0);
+    }
+"""
         return m[0].replace('    Ok(out_ret)',branch+'    Ok(out_ret)')
     out = re.sub(r'^pub fn (\w+)\(.*?^\}', edit, bindings, flags=re.M|re.S)
     assert out.count('changed K output ') == len(entries)
