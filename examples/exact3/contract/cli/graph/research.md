@@ -412,3 +412,15 @@ hit changed sign, from a paired median loss of 61499 ns to a gain
 of 46875 ns. Media, bindings and rewriting remained slower. Neither
 repeat measures the cost of an integrated application or demonstrates
 parity. Retain Rust.
+
+[observed] On the final full run, 217 of 352 sites were approved
+and 135 retained checks. The binding module accounted for 25 of 44,
+up from 19 of 24 before adding the writer. All 176 tests and eleven
+million section comparisons matched, including one million binding
+inputs against the pinned Rust formatter. The full check reused ten
+matching samples. The isolated diagnostic workspace normalized its
+output directory with the CLI prefix instead of the work prefix.
+This changed the recorded command hash, so the full check sampled
+bindings again. All 40 were refused. Count that file once. The two Cargo arms retained identical
+failed names, the isolated abort and all 19 dependent passes. The
+[report](REPORT.md) records the separate repository gate timeout.

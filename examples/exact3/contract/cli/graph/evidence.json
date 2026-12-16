@@ -129,16 +129,16 @@
         "cwd": "$WORK",
         "command": "$LASER verify bindings.lsrk --lean",
         "exit": 0,
-        "approved": 19,
-        "residual": 5
+        "approved": 25,
+        "residual": 19
       },
       {
         "name": "build_bindings",
         "cwd": "$WORK",
         "command": "$LASER build bindings.lsrk --lean --release --static-lib libbindings.a --emit-abi abi",
         "exit": 0,
-        "approved": 162,
-        "residual": 78
+        "approved": 168,
+        "residual": 92
       },
       {
         "name": "verify_tables",
@@ -241,8 +241,8 @@
         "cwd": "$WORK",
         "command": "$LASER build graph_bindings.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_bind -o graph_bindings.wasm",
         "exit": 0,
-        "approved": 189,
-        "residual": 78
+        "approved": 205,
+        "residual": 96
       },
       {
         "name": "build_graph_tables",
@@ -1186,13 +1186,12 @@
       },
       {
         "name": "audit_bindings",
-        "command": "kmutate bindings.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/bindings-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test bindings_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test bindings_test.lsrk && \"$LASER\" build bindings.lsrk --release --lean --static-lib libbindings.a --emit-abi abi && rustc --edition=2024 bindings_oracle.rs -L native=. -l static=bindings -o probe && ./probe 4096'",
         "cwd": "$WORK/sweep-bindings",
+        "command": "kmutate bindings.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/bindings-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test bindings_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test bindings_test.lsrk && \"$LASER\" build bindings.lsrk --release --lean --static-lib libbindings.a --emit-abi abi && rustc --edition=2024 bindings_oracle.rs -L native=. -l static=bindings -o probe && ./probe 4096'",
         "exit": 0,
-        "reused": true,
-        "inputs_sha256": "f5778898fc71c140c4f54f5bc961630314ab9debf3afb65b26ae423928c11bb3",
+        "inputs_sha256": "6abebaa6f51d78704812a00a383c12de14a65a2cc45b5e0a9ee1470d963e4972",
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 85,
+        "possible": 121,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
