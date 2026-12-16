@@ -325,3 +325,13 @@ second positions independently. Both must yield the original provider
 diagnostic. The focused rerun matched all 374 lines, and a skipped
 style reply now changes the answer. The earlier exploratory comparison
 also needed RUST_TREE set for the source fixture reader.
+
+The Windows lookup fault survived. The five occurrences of windows
+in the pinned schema ROM begin at byte offsets 38773, 41470, 97184,
+97280 and 256992. None follows a little-endian length of seven.
+sc_is requires that length immediately before the spelling. The painted
+entry instead emits Linux, Windows and Android by ordinal. The unchanged
+output is specific to this schema. Recheck on every schema update.
+The injected inclusive range at vocab.lsrk line 225 was refused during
+parsing with "expected exclusive upper bound". This is a compiler
+rejection and provides no behavioral evidence for the reader.
