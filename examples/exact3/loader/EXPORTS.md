@@ -4,7 +4,7 @@ From `examples/exact3/loader`, run `python3 -B oracle/stage_shared.py DEST`
 with a new destination directory. Vendor the staged siblings together.
 The script copies [shared/loader_types.lsrk](shared/loader_types.lsrk)
 and the three modules below unchanged. It stages the engine group's
-`types.lsrk` and `shell.lsrk` unchanged and builds `loader_core.lsrk`
+`types.lsrk` and `shell.lsrk` unchanged and builds `loader_core.lsrk` and `loader_drive_ops.lsrk`
 from the same production functions used by the loader library. Keep one
 definition of each type per graph. When Apple also has a type-only
 `types.lsrk`, concatenate the two type files in that sibling, as
@@ -13,7 +13,7 @@ their defining file, including the records in function signatures.
 
 | Consumer | Rust item | K records in loader_types.lsrk | Operations to vendor |
 | --- | --- | --- | --- |
-| Apple | Loaded, Faults | LoaderLoaded, LoaderFaults | [loader_loaded.lsrk](shared/loader_loaded.lsrk) and loader_core.lsrk |
+| Apple | Loaded, Faults | LoaderLoaded, LoaderFaults | [loader_loaded.lsrk](shared/loader_loaded.lsrk), loader_core.lsrk and loader_drive_ops.lsrk |
 | Android hybrid | Loader, Exchange, Request | Loader, LoaderExchange, LoaderRequest | [loader_exchange.lsrk](shared/loader_exchange.lsrk), [loader_request.lsrk](shared/loader_request.lsrk) and loader_core.lsrk |
 | Apple | Exchange | LoaderExchange | [loader_exchange.lsrk](shared/loader_exchange.lsrk) and loader_core.lsrk |
 
@@ -45,8 +45,14 @@ handle as key, the reply slot and the three words returned by start.
    settle fails. Outside settle use `loader_clock` with settle false.
 2. In phase 1 pump the live engine and loader with `loaded.held` as
    the number already reported. Call `loader_settle_pumped` with the
-   updated shell and count. The caller owns the engine-specific pump,
-   including its capability and reply storage.
+   updated shell and count. Use `loader_dispatch` from
+   `loader_drive_ops.lsrk` with seed zero, a five-word drive initialized
+   to [0, held, 0, 0, 0] and event false. Commands 1 and 3 read the
+   engine's held flag, 2 takes cancellations and 6 takes new work.
+   Return the flag or whether the drain was nonempty as event. Commands
+   4 and 5 hold or deliver the group at drive[4], and 7 starts the
+   work batch. Command 0 returns the new held count in drive[1].
+   The caller supplies engine operations, capabilities and replies.
 3. In phase 2 call `loader_settle_scan`. Provide room in each output
    for three words per pending entry. A missing exchange, bad row or
    short output fails before compaction. Retry in place. Each output

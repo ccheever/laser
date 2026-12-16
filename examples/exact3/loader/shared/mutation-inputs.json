@@ -1,0 +1,19 @@
+{
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": {
+    "oracle/shared.py": "ab4315ae6b557d57bb3e75bfa8c00d6c93c88bee7e13bf15b76072b02bc932cc",
+    "oracle/stage_shared.py": "9becae7d95027ea4b0a178751499fd3bb71f4db32c9e9813a368116d23db386e",
+    "shared/mutation-survivors.tsv": "4fa8e17cb59fdc5543f2251b9929b48473006b41bdcd2dd98d1be9edba6469a3",
+    "shared/mutations.tsv": "b26993adcb9c5dc876e6bf41103752dfcbdcec97c3dee7edb17fddd57d9f4da7",
+    "shared/tests/exchange.lsrk": "d79b4c09d8af29081d89ee6d0ccdedea29287e4bec93caa971a69eba6054d9ac",
+    "shared/tests/loaded.lsrk": "faa0463edc905c9b2f1baea530b93e85e74e5b61dd46d7a3b56fe09a4d15e384",
+    "shared/tests/request.lsrk": "229a503fb6d380f95e85c1489365a6723407c611c47bf81b74e9e55d8c97aa76",
+    "staged/loader_core.lsrk": "a36c309780ead76bea9b04c51879838fa909ad03d0a294c1ad3fc4b8f4bb1915",
+    "staged/loader_exchange.lsrk": "cfe64782ece477f205213d2db79ea6db50fed928e7eb9851339f8c13c0c35611",
+    "staged/loader_loaded.lsrk": "920de56b8c23709cec106c52f613618aeb2b39cc83f1eebd65e4d3b394fb5c35",
+    "staged/loader_request.lsrk": "cd7ec052962a0c464f98c0aa0617ac2b603dfc5d9d55595499c86d2a4e515b0c",
+    "staged/loader_types.lsrk": "34131673b80d0b287b0a7f2e8212d4622c2e073499dafd7b7b012a086e594f0d",
+    "staged/shell.lsrk": "b039ff44b35b85c6cbffd094dddbd752df653dc93cd84553da1acff5423c06e2",
+    "staged/types.lsrk": "9ff61b644bad74b1e7ab63a940a8d7bc86b75d24a84c3a8e4f6c4a94e10953eb"
+  }
+}

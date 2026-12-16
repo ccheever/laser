@@ -1,0 +1,3 @@
+file	line	was	became	reason
+shared/loader_request.lsrk	27	>	>=	When first equals headers.len the remaining triple count is zero. Every unsigned index is at least zero, so the second guard already refuses the call before writing.
+shared/loader_exchange.lsrk	11	>	>=	When group equals g.len there are zero words left. The guard requiring twelve words already refuses that group before reading the arena.
