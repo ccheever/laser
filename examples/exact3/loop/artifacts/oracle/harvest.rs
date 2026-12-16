@@ -33,4 +33,30 @@ fn artifact_vectors() {
         writeln!(output,"{}",serde_json::json!(["relative",path,relative_manifest(path)])).unwrap();
         writeln!(output,"{}",serde_json::json!(["directory",path,workspace_directory(Path::new(path))])).unwrap();
     }
+    let mut commands = vec![
+        "", "env", "env X=1 cargo test", "X='a b' sh -c 'Y=c cargo test first&&bun test x'",
+        "cd a ; bun test b | c || d", "env a=1 sh -c \"sh -c 'echo hi'\"",
+        "sh -c 'a&&b' && sh -c 'c && d'", "x # end\n\\x a\\ b", "a\\", "a \"\\a\\$\"",
+        "a 'b", "a \"b", "sh -c \"'\"", "env 0=bad =bad _=ok", "a &&", "|| x",
+        "a '' b", "x \"\" a\\\nb", "env Y=2 bun test 'one two' && bun test two",
+        "sh -c 'env Z=3 bun test abc && bun test def'", "a '&&' b", "sh -c ''",
+        "cargo test --lib -p foo", "cargo test --manifest-path=side/Cargo.toml --lib",
+        "env Z=9 A=2 Z=1 cargo run --bin example -- aa", "cargo test foo bar",
+        "cargo test --manifest-path side/Cargo.toml -Fabc", "cargo build --offline",
+    ].into_iter().map(str::to_string).collect::<Vec<_>>();
+    for line in include_str!("artifacts/evidence_tests.rs").lines() {
+        if let Some(s) = line.split('"').nth(1) {
+            if (s.contains("cargo ") || s.contains("bun test ")) && !s.contains('{') && !s.contains('\\') {
+                commands.push(s.into());
+            }
+        }
+    }
+    commands.extend(["bun test 'a b' && bun test ''", "cd a && bun test && bun test", "bun test || bun test", "bun test && bun test &&", "foo bun test && env A='a b' bun test a", "bun test \"a'b\" && bun test 'a^b!'"].map(String::from));
+    for cmd in commands {
+        if cmd.contains("bun") {
+            writeln!(output,"{}",serde_json::json!(["chain",cmd,chained_bun_steps(&cmd)])).unwrap();
+        }
+        let split=steps(&cmd).map(|v| v.into_iter().map(|s| (s.joined,s.assignments,s.words)).collect::<Vec<_>>());
+        writeln!(output,"{}",serde_json::json!(["steps",cmd,split])).unwrap();
+    }
 }

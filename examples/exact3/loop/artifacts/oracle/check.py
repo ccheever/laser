@@ -26,6 +26,7 @@ def overlay():
             dst.symlink_to(item)
     if not (root/'loop').exists():
         shutil.copytree(tree/'loop',root/'loop',symlinks=True)
+    shutil.copyfile(tree/'loop/build.rs',root/'loop/build.rs')
     for f in Path('coverage.csv').read_text().splitlines()[1:]:
         path = f.split(',')[0]
         shutil.copyfile(tree/path,root/path)
@@ -39,6 +40,10 @@ def harvest():
         f.write('\n#[cfg(test)] #[path="art_harvest.rs"] mod art_harvest;\n')
     result=run(cargo+['artifact_vectors'],root,ART_VECTORS=str(work/'vectors.jsonl'))
     assert '1 passed' in result
+    ev=src/'artifacts/evidence.rs'
+    ev.write_text(ev.read_text().replace('pub(crate) fn refuse_empty_tests(', 'fn rust_refuse(')+'\n'+Path('oracle/capture.rs').read_text())
+    capture=run(cargo+['evidence_tests::','--','--test-threads=1'],root,ART_VECTORS=str(work/'vectors.jsonl'))
+    assert '11 passed' in capture, capture[-600:]
     if mode=='record':
         shutil.copyfile(work/'vectors.jsonl', vectors)
     assert vectors.read_bytes()==(work/'vectors.jsonl').read_bytes()
@@ -57,6 +62,66 @@ def stage():
 def tests(rows):
     result=[]
     for i,(op,s,n) in enumerate(rows):
+        if op=='chain':
+            out=[f'fn test_lo_artifacts_chain_{i}() -> bool:',
+                 '\tvar data: FixedArray[u8,1024]=fixed_new()','\tvar rows: FixedArray[u64,256]=fixed_new()',
+                 '\tvar dst: FixedArray[u8,1024]=fixed_new()','\tvar ends: FixedArray[u32,128]=fixed_new()',
+                 f'\tlet n=lo_artifacts_chain(line: {lit(s)},edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice())']
+            k=0
+            for j,word in enumerate(n or []):
+                out.append(f'\tif not dst.as_slice().eq_at({k},{lit(word)}): return false')
+                k+=len(word.encode())
+                out.append(f'\tif ends[{j}]!={k}: return false')
+            out.append(f'\treturn n=={len(n or [])}')
+            result.append('\n'.join(out)+'\n')
+            continue
+        if op=='steps':
+            out=[f'fn test_lo_artifacts_steps_{i}() -> bool:',
+                 '\tvar data: FixedArray[u8,1024]=fixed_new()','\tvar rows: FixedArray[u64,256]=fixed_new()',
+                 f'\tlet size=lo_artifacts_steps(line: {lit(s)},edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())']
+            if n is None:
+                out.append('\treturn size==LO_ARTIFACTS_ABSENT')
+            else:
+                k=0
+                for join,assign,words in n:
+                    if join is None:
+                        out.append(f'\tif rows[{k}]!=LO_ARTIFACTS_ABSENT: return false')
+                    else:
+                        out.append(f'\tif not lo_artifacts_is(data: data.as_slice(),span: rows[{k}],word: {lit(join)}): return false')
+                    out.append(f'\tif rows[{k+1}]!={len(assign)} or rows[{k+2}]!={len(words)}: return false')
+                    k+=3
+                    for word in assign+words:
+                        out.append(f'\tif not lo_artifacts_is(data: data.as_slice(),span: rows[{k}],word: {lit(word)}): return false')
+                        k+=1
+                out.append(f'\treturn as_u32(size>>32)=={k}')
+            result.append('\n'.join(out)+'\n')
+            continue
+        if op=='evidence':
+            log,blocking,success,known,passed,code,after=n
+            meta=''
+            spans=[]
+            for manifest,path,name,kind in known:
+                for item in (manifest,'',path,name,['','lib','bin','example','test','bench'][kind or 0]):
+                    spans.append((len(meta.encode())<<32)+len(item.encode()))
+                    meta+=item
+            out=[f'fn test_lo_artifacts_evidence_{i}() -> bool:',
+                 '\tvar data: FixedArray[u8,1024]=fixed_new()','\tvar rows: FixedArray[u64,256]=fixed_new()',
+                 f'\tvar meta: FixedArray[u64,{max(1,len(spans))}]=fixed_new()']
+            for j,v in enumerate(spans):
+                out.append(f'\tmeta[{j}]={v}')
+            out.append(f'\tlet result=lo_artifacts_evidence(line: {lit(s)},log: {lit(log)},blocking: {str(blocking).lower()},text: {lit(meta)},targets: meta.as_slice().take({len(spans)}),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())')
+            out.append(f'\tif result>3 or (result&2)!={2*int(passed)}: return false')
+            if not passed:
+                assert code==1 and after.startswith(log)
+                msg=after[len(log):]
+                out.append('\tlet n=lo_artifacts_refusal(edit dst: data.as_mut_slice())')
+                out.append(f'\treturn n=={len(msg.encode())} and data.as_slice().eq_at(0,{lit(msg)})')
+            else:
+                assert log==after
+                out.append('\treturn true')
+            result.append('\n'.join(out)+'\n')
+            continue
+
         if op in ('relative','directory'):
             data='path' if op=='directory' else 'text'
             size=64 if op=='directory' else max(1,len(s.encode()))
@@ -85,6 +150,14 @@ def build():
     return data
 
 stage()
+def adapter(filters):
+    from adapter.install import install
+    root=overlay()
+    install(root,work)
+    return run(cargo+['--']+filters+['--include-ignored','--test-threads=1'],root)
+if mode=='adapter':
+    print(adapter(['hourly::artifacts::evidence_tests::']))
+    sys.exit()
 if mode=='build':
     print(build())
     sys.exit()

@@ -6,21 +6,39 @@
   "rung1": {
     "native": {
       "command": "laser build artifacts.lsrk --release --lean --json --emit-abi abi --static-lib libart.a",
-      "approved": 231,
-      "residual": 97
+      "approved": 483,
+      "residual": 304
     },
     "wasm": {
       "command": "laser build artifacts.lsrk --release --lean --json --target=wasm32 -o art.wasm",
-      "approved": 231,
-      "residual": 97
+      "approved": 483,
+      "residual": 304
     }
   },
   "rung2": {
     "command": "laser test replay.lsrk --json",
-    "vectors": 95,
+    "vectors": 251,
     "arms": 3,
     "oracle": "cargo test --offline --locked -p exact-loop --lib artifact_vectors",
     "refused": [
+      [
+        "chain",
+        "bun<2",
+        "bun<3",
+        7
+      ],
+      [
+        "evidence",
+        "summary==1 or",
+        "summary==4 or",
+        23
+      ],
+      [
+        "steps",
+        "c==35",
+        "c==34",
+        7
+      ],
       [
         "relative",
         "text[0]==47",
@@ -43,6 +61,10 @@
   },
   "rung3": {
     "claimed": false,
-    "dependents": 0
+    "dependents": 0,
+    "evidence_tests": {
+      "passed": 11,
+      "command": "bash check.sh adapter"
+    }
   }
 }

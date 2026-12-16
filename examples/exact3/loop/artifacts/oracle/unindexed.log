@@ -1,0 +1,189 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling libc v0.2.191
+   Compiling version_check v0.9.5
+   Compiling serde_core v1.0.230
+   Compiling generic-array v0.14.7
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling proc-macro2 v1.0.107
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling digest v0.10.7
+   Compiling errno v0.3.15
+   Compiling memchr v2.8.4
+   Compiling winnow v1.0.5
+   Compiling cpufeatures v0.2.17
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling rustix v1.1.6
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling zmij v1.0.23
+   Compiling getrandom v0.4.4
+   Compiling syn v3.0.10
+   Compiling sha2 v0.10.9
+   Compiling aho-corasick v1.1.5
+   Compiling serde_spanned v1.1.3
+   Compiling bitflags v2.13.2
+   Compiling regex-syntax v0.8.12
+   Compiling serde v1.0.230
+   Compiling signal-hook v0.4.6
+   Compiling hashbrown v0.17.2
+   Compiling equivalent v1.0.3
+   Compiling serde_json v1.0.157
+   Compiling indexmap v2.14.2
+   Compiling serde_derive v1.0.230
+   Compiling regex-automata v0.4.19
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling exact-loop v0.1.0 ($LANE_ROOT/rust/loop)
+   Compiling signal-hook-registry v1.4.9
+   Compiling fastrand v2.5.0
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.19
+   Compiling tempfile v3.27.0
+   Compiling exact-piece-table v0.1.0 ($LANE_ROOT/rust/piece-table)
+   Compiling regex v1.13.2
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling shlex v2.0.1
+    Finished `test` profile [unoptimized] target(s) in 1m 24s
+     Running unittests src/lib.rs ($LANE_ROOT/scratch/stock/target/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196)
+
+running 51 tests
+test hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo ... FAILED
+test hourly::artifact_tests::artifacts_restore_toolchain_selection_without_parent_rustup ... ok
+test hourly::artifact_tests::binary_and_integration_only_packages_keep_their_test_verdict ... ok
+test hourly::artifact_tests::blocking_doctest_rows_keep_their_passing_evidence ... ok
+test hourly::artifact_tests::build_preparation_precedes_artifact_execution_and_keeps_failures ... ok
+test hourly::artifact_tests::declared_relinker_excludes_its_readers_and_missing_ownership_falls_back ... ok
+test hourly::artifact_tests::dispatcher_law_counts_a_single_case ... ok
+test hourly::artifact_tests::dispatcher_law_counts_commands_and_artifacts_at_eightfold_sizes ... ok
+test hourly::artifact_tests::doctest_failures_and_declared_clippy_flags_are_not_lost ... ok
+test hourly::artifact_tests::dynamic_library_products_keep_shared_directory_ownership ... ok
+test hourly::artifact_tests::preparations_stay_with_the_generated_input_they_check ... ok
+test hourly::artifact_tests::processor_budgets_require_quiet_readings_on_the_calibrated_class ... ok
+test hourly::artifact_tests::undeclared_builds_run_with_private_ownership_and_keep_their_verdict ... ok
+test hourly::artifact_tests::worker_and_test_thread_settings_reach_the_real_record ... ok
+test hourly::artifacts::evidence_tests::a_printed_failed_summary_and_count_line_stay_in_their_harness ... ok
+test hourly::artifacts::evidence_tests::bun_counts_only_its_own_pass_lines ... ok
+test hourly::artifacts::evidence_tests::custom_path_binaries_and_examples_are_read_from_cargo_metadata ... ok
+test hourly::artifacts::evidence_tests::each_bun_invocation_is_judged_by_its_last_summary ... ok
+test hourly::artifacts::evidence_tests::every_substring_filter_needs_its_own_passing_test ... ok
+test hourly::artifacts::evidence_tests::inline_harness_names_select_their_own_summary ... ok
+test hourly::artifacts::evidence_tests::named_harnesses_need_a_pass_without_a_filter ... ok
+test hourly::artifacts::evidence_tests::only_explicitly_named_harnesses_need_their_own_pass ... ok
+test hourly::artifacts::evidence_tests::printed_output_cannot_stand_for_libtest_or_bun_summaries ... ok
+test hourly::artifacts::evidence_tests::shell_wrapped_cargo_tests_need_the_evidence_a_bare_one_does ... ok
+test hourly::artifacts::evidence_tests::skip_ignored_and_inline_harness_checks_need_a_pass ... ok
+test hourly::artifacts::workspace_tests::workspace_plans_admit_only_plain_tests ... ok
+test hourly::artifacts::workspace_tests::workspace_plans_build_once_and_run_from_workspace_targets ... ok
+test hourly::artifacts::workspace_tests::workspace_plans_keep_one_target_across_shell_preparation_and_check ... ok
+test hourly::artifacts::workspace_tests::workspace_plans_load_standalone_declarations ... ok
+test hourly::artifacts::workspace_tests::workspace_plans_refuse_nonliteral_untracked_and_opaque_commands ... ok
+test hourly::artifacts::workspace_tests::workspace_plans_refuse_preparation_in_a_different_workspace ... ok
+test hourly::artifacts::workspace_tests::workspace_plans_report_a_broken_tracked_manifest ... ok
+test hourly::artifacts::workspace_tests::workspace_shell_preparation_preserves_a_declared_cargo_target ... ok
+test hourly::regressions_tests::cargo_admission::admitted_device_wrapper_is_the_wrapper_cargo_runs ... FAILED
+test hourly::regressions_tests::cargo_admission::an_inherited_target_directory_holds_shared_device_snapshots ... FAILED
+test hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted ... FAILED
+test hourly::regressions_tests::cargo_admission::catalogue_release_config_follows_an_isolated_checkout_with_its_own_target ... ok
+test hourly::regressions_tests::cargo_admission::device_wrapper_refusals_name_their_cause ... FAILED
+test hourly::regressions_tests::cargo_admission::isolated_checkout_requires_its_own_wrapper_snapshot ... ok
+test hourly::regressions_tests::cargo_admission::the_account_origin_row_builds_its_archive_with_the_device_recipe ... FAILED
+test hourly::regressions_tests::cargo_admission::the_account_simulator_row_builds_its_archive_with_the_device_recipe ... FAILED
+test hourly::regressions_tests::cargo_admission::the_sign_in_row_builds_its_archive_with_the_device_recipe ... FAILED
+test hourly::regressions_tests::cargo_admission::verifier_can_build_the_carrier_for_an_app_outside_the_checkout ... FAILED
+test units::table_checks::tool_paths::a_published_document_and_a_mode_label_are_no_build_products ... ok
+test units::table_checks::tool_paths::fixed_lookup_in_another_package_selects_the_hourly_audit ... FAILED
+test units::table_checks::tool_paths::fixed_tool_audit_accepts_cargo_artifact_paths ... ok
+test units::table_checks::tool_paths::tool_path_audit_refuses_an_extra_lookup_in_an_excepted_file ... ok
+test units::table_checks::tool_paths::tool_path_audit_refuses_every_profile_seed_through_the_inventory ... ok
+test units::table_checks::tool_paths::tool_path_audit_refuses_exception_growth_before_main_has_the_table ... ok
+test units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths ... FAILED
+test units::table_checks::tool_paths::writing_fixture_names_does_not_open_build_products ... ok
+
+failures:
+
+---- hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo stdout ----
+hourly: dispatch deadline bound 33180 s (32400 s for commands plus helper waits); cold replay estimate 759.629 s (18 workers)
+hourly: 2 passed, 3 failed (0 timed out), 0 refused, 0 skipped; makespan 6.476 s; processor 3.569 s; quiet 0.000 s
+hourly: failed "cargo test --workspace --no-fail-fast" log $LANE_ROOT/scratch/stock/.tmp3KBBbq/hourly/04fb6a3b0651d737f837b6a6fbe41c84f85e8ee1/@workspace-test.log
+hourly: failed "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact" log $LANE_ROOT/scratch/stock/.tmp3KBBbq/hourly/04fb6a3b0651d737f837b6a6fbe41c84f85e8ee1/row-000.log
+hourly: failed "cargo test -p leaf" log $LANE_ROOT/scratch/stock/.tmp3KBBbq/hourly/04fb6a3b0651d737f837b6a6fbe41c84f85e8ee1/default:leaf.log
+hourly: 0 Apple simulator rows have no trace entry
+
+thread 'hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo' (1057351302) panicked at loop/src/tests/artifacts.rs:64:5:
+assertion `left == right` failed: Command { apple_trace_request: None, apple_trace: None, dispatch_work: DispatchWork { artifact_runs: 1, build_requests: 2, source_inventories: 4, shared_builds: 0, denied_builds: 0, undeclared_builds: 0, artifact_write_overlaps: 0, scheduler_visits: 0 }, units: ["row-000"], command: "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact", exit_code: Some(101), status: "failed", seconds: 0.6107782090000002, timeout: None, start_offset_seconds: 2.255966333, worker: 1, processor_seconds: 0.6890000000000001, log_tail: Some("     Running tests/environment.rs ($LANE_ROOT/scratch/stock/.tmpp054LA/target/hourly/e3370345bc16976b1bfdff4965c38442d981a59ed7c6f37e80dbe7f62a45839a/debug/build/leaf/6e75449d59148c2b/out/environment-6e75449d59148c2b)\n\nrunning 1 test\ntest environment ... FAILED\n\nfailures:\n\n---- environment stdout ----\n\nthread 'environment' (1057361219) panicked at leaf/tests/environment.rs:14:5:\nCargo profile ancestry is preserved\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    environment\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s\n\n"), log_file: Some("04fb6a3b0651d737f837b6a6fbe41c84f85e8ee1/row-000.log"), capture: Capture { spool: None, bytes: None }, refused_by: None, readings_ms: [], budget_judged: false, execution: "artifacts", resources: ["early-target"], shared_resources: [], simulator_slots: None, build_seconds: 2.104867625, build_start_offset_seconds: 0.151098625, build_preparation: None, test_cases: 1 }
+  left: "failed"
+ right: "passed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- hourly::regressions_tests::cargo_admission::admitted_device_wrapper_is_the_wrapper_cargo_runs stdout ----
+
+thread 'hourly::regressions_tests::cargo_admission::admitted_device_wrapper_is_the_wrapper_cargo_runs' (1058098781) panicked at loop/src/hourly/cargo_admission_tests.rs:475:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- hourly::regressions_tests::cargo_admission::an_inherited_target_directory_holds_shared_device_snapshots stdout ----
+
+thread 'hourly::regressions_tests::cargo_admission::an_inherited_target_directory_holds_shared_device_snapshots' (1058098935) panicked at loop/src/hourly/cargo_admission_tests.rs:776:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted stdout ----
+
+thread 'hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted' (1058100604) panicked at loop/src/hourly/cargo_admission_tests.rs:120:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- hourly::regressions_tests::cargo_admission::device_wrapper_refusals_name_their_cause stdout ----
+
+thread 'hourly::regressions_tests::cargo_admission::device_wrapper_refusals_name_their_cause' (1058104686) panicked at loop/src/hourly/cargo_admission_tests.rs:776:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- hourly::regressions_tests::cargo_admission::the_account_origin_row_builds_its_archive_with_the_device_recipe stdout ----
+
+thread 'hourly::regressions_tests::cargo_admission::the_account_origin_row_builds_its_archive_with_the_device_recipe' (1058122812) panicked at loop/src/hourly/cargo_admission_tests.rs:1276:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- hourly::regressions_tests::cargo_admission::the_account_simulator_row_builds_its_archive_with_the_device_recipe stdout ----
+
+thread 'hourly::regressions_tests::cargo_admission::the_account_simulator_row_builds_its_archive_with_the_device_recipe' (1058122896) panicked at loop/src/hourly/cargo_admission_tests.rs:1276:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- hourly::regressions_tests::cargo_admission::the_sign_in_row_builds_its_archive_with_the_device_recipe stdout ----
+
+thread 'hourly::regressions_tests::cargo_admission::the_sign_in_row_builds_its_archive_with_the_device_recipe' (1058123015) panicked at loop/src/hourly/cargo_admission_tests.rs:1276:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- hourly::regressions_tests::cargo_admission::verifier_can_build_the_carrier_for_an_app_outside_the_checkout stdout ----
+
+thread 'hourly::regressions_tests::cargo_admission::verifier_can_build_the_carrier_for_an_app_outside_the_checkout' (1058123236) panicked at loop/src/hourly/cargo_admission_tests.rs:61:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- units::table_checks::tool_paths::fixed_lookup_in_another_package_selects_the_hourly_audit stdout ----
+
+thread 'units::table_checks::tool_paths::fixed_lookup_in_another_package_selects_the_hourly_audit' (1058123410) panicked at loop/src/tool_paths_tests.rs:331:46:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+---- units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths stdout ----
+
+thread 'units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths' (1058129732) panicked at loop/src/tool_paths_tests.rs:206:42:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+
+
+failures:
+    hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo
+    hourly::regressions_tests::cargo_admission::admitted_device_wrapper_is_the_wrapper_cargo_runs
+    hourly::regressions_tests::cargo_admission::an_inherited_target_directory_holds_shared_device_snapshots
+    hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted
+    hourly::regressions_tests::cargo_admission::device_wrapper_refusals_name_their_cause
+    hourly::regressions_tests::cargo_admission::the_account_origin_row_builds_its_archive_with_the_device_recipe
+    hourly::regressions_tests::cargo_admission::the_account_simulator_row_builds_its_archive_with_the_device_recipe
+    hourly::regressions_tests::cargo_admission::the_sign_in_row_builds_its_archive_with_the_device_recipe
+    hourly::regressions_tests::cargo_admission::verifier_can_build_the_carrier_for_an_app_outside_the_checkout
+    units::table_checks::tool_paths::fixed_lookup_in_another_package_selects_the_hourly_audit
+    units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths
+
+test result: FAILED. 40 passed; 11 failed; 0 ignored; 0 measured; 455 filtered out; finished in 538.82s
+
+error: test failed, to rerun pass `-p exact-loop --lib`

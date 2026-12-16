@@ -37,3 +37,23 @@ one byte per input byte. Directory hashing uses a local arena for 25
 framing bytes plus the path, a 32-byte hash and a 64-byte output. Every
 push can fail. The digest comes unchanged from snapshot 007. The host
 still performs discovery. No parity claim for this operation.
+
+## Commands and evidence
+
+[observed] An explicit frame stack replaces recursive shlex splitting.
+The lexer retains its source separately from token output. The step
+table holds three words per step plus one per argument and assignment.
+Each layer can increase temporary byte storage. The Rust projection
+keeps target declaration strings and K resolves conflicting target
+kinds at lookup. K retains one current match bit per filter until
+the final summary of a run. Quiet runs can split at a count line.
+Bun's last terminal summary is independent of earlier printed counts.
+The original eleven evidence tests passed through the adapter after
+refreshing the bindings. An earlier adapter build had failed with
+E0425 for lo_artifacts_chain because it used the preceding archive.
+The original unindexed stock run is in oracle/unindexed.log.
+
+[inferred] Repeated metadata scans trade CPU for a simpler projection.
+An indexed target table and a measured comparison with the complete
+dispatch path are still needed before adoption. A local iterative
+parser suffices without a change to K.
