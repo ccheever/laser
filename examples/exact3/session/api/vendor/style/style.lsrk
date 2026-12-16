@@ -6,7 +6,8 @@ const STYLE_MAX: usize=~0
 
 fn style_schema(k: u32, b: Slice[u8], t: Slice[u32], a: u32) -> u32:
 	if k!=2 and k!=6: return k
-	let tag=style_get(b:, t:, a:, key: b"kind")
+	var tag=style_get(b:, t:, a:, key: b"kind")
+	if b[t[a]]==91: tag=style_nth(t:, a:, i: 0)
 	if k==2:
 		if style_is(b:, t:, a: tag, key: b"\"authored\"") or style_is(b:, t:, a: tag, key: b"\"component_default\""): return 8
 		if style_is(b:, t:, a: tag, key: b"\"shared\""): return 9
@@ -30,7 +31,10 @@ fn style_begin(row: u32) -> u32:
 fn style_scalar(k: u32, b: Slice[u8], t: Slice[u32], a: u32) -> bool:
 	if k==3: return style_is(b:, t:, a:, key: b"\"css\"") or style_is(b:, t:, a:, key: b"\"platform\"")
 	let c=b[t[a]]
-	if k==11: return c==34
+	if k==11:
+		if c!=34: return false
+		let bytes=b.tail(t[a]).take(t[a+1]-t[a])
+		return base_validate(bytes)==as_u64(bytes.len)
 	if k==13: return c==116 or c==102
 	if k==14 and c==110: return true
 	var limit: u64=4294967295
@@ -46,6 +50,36 @@ fn style_scalar(k: u32, b: Slice[u8], t: Slice[u32], a: u32) -> bool:
 		x=x*10+v
 	return true
 
+fn style_keys(b: Slice[u8], t: Slice[u32], a: u32) -> bool:
+	facets fuel
+	var i=a+4
+	while i<t[a+2]:
+		let key=b.tail(t[i]).take(t[i+1]-t[i])
+		if base_validate(key)!=as_u64(key.len): return false
+		i=t[i+6]
+	return true
+
+// Serde buffers an internally tagged enum as Content, including unknown
+// values. Validate the entire subtree and charge its outer nesting level.
+fn style_buffered(b: Slice[u8], t: Slice[u32], a,depth: u32) -> bool:
+	let part=b.tail(t[a]).take(t[a+1]-t[a])
+	if not base_accept(part): return false
+	var stack: FixedArray[u32, 128]=fixed_new()
+	var level=depth-1
+	let end=t[a+2]
+	var i=a
+	for step in a..<end:
+		if i>=end: break
+		if level>=depth and i==stack[level]:
+			level-=1
+			continue
+		if b[t[i]]==91 or b[t[i]]==123:
+			level+=1
+			if level>=128: return false
+			stack[level]=t[i+2]
+		i+=4
+	return true
+
 // Serialize with an explicit continuation per open aggregate. Indices
 // refer to the validated token tape, even when object members move.
 fn style_walk(root: u32, b: Slice[u8], t: Slice[u32], edit dst: Slice[u8]) -> u32:
@@ -59,9 +93,13 @@ fn style_walk(root: u32, b: Slice[u8], t: Slice[u32], edit dst: Slice[u8]) -> u3
 	nodes[1]=4
 	kinds[1]=root
 	while depth>0:
-		let a=nodes[depth]
+		var a=nodes[depth]
 		let k=kinds[depth]
 		let c=b[t[a]]
+		if depth>=128 and (c==123 or c==91): return 0
+		if k==3 and c==123:
+			if t[a+2]!=a+12 or not style_is(b:, t:, a: a+8, key: b"null"): return 0
+			a+=4
 		if k==3 or k>=11:
 			if not style_scalar(k:, b:, t:, a:): return 0
 			p=style_copy(edit dst:, p:, s: b, lo: t[a], hi: t[a+1])
@@ -77,7 +115,10 @@ fn style_walk(root: u32, b: Slice[u8], t: Slice[u32], edit dst: Slice[u8]) -> u3
 				p=style_write(edit dst:, p:, s: b"[")
 				j=a+4
 			else:
-				if c!=123 and (c!=91 or k==2 or k==6): return 0
+				if c!=123 and c!=91: return 0
+				if k==2 or k==6:
+					if not style_buffered(b:, t:, a:, depth:): return 0
+				else if c==123 and not style_keys(b:, t:, a:): return 0
 				let row=style_schema(k:, b:, t:, a:)
 				if row==STYLE_BAD: return 0
 				j=style_begin(row)
@@ -122,13 +163,13 @@ fn style_walk(root: u32, b: Slice[u8], t: Slice[u32], edit dst: Slice[u8]) -> u3
 			let key=tail.take(hi-lo)
 			if c==91:
 				child=style_nth(t:, a:, i: n)
-				if child==0: return 0
+				if child==0 and ty!=5: return 0
 			else:
 				child=style_get(b:, t:, a:, key:)
 			if child==STYLE_BAD: return 0
 			if ty==5 and (child==0 or b[t[child]]==110):
-				if c==91 and t[child+2]!=end: return 0
-				if c==91: counts[depth]=n+1
+				if c==91 and child!=0 and t[child+2]!=end: return 0
+				if c==91 and child!=0: counts[depth]=n+1
 				continue
 			if child==0 and ty!=14: return 0
 			if n!=0: p=style_write(edit dst:, p:, s: b",")

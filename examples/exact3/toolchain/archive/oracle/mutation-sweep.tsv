@@ -77,3 +77,9 @@ archive/gzip.lsrk	75	1	true	false	refused	6	while true:
 archive/gzip.lsrk	87	1	err==1	true	refused	6	if err==1: return 5
 archive/gzip.lsrk	102	1	job.len!=3 or bound==0 or bound>0xffffffff	false	refused	6	if job.len!=3 or bound==0 or bound>0xffffffff: return 255
 archive/gzip.lsrk	130	1	checksum!=src.read_u32_le(tail) or n!=src.read_u32_le(tail+4)	false	refused	6	if checksum!=src.read_u32_le(tail) or n!=src.read_u32_le(tail+4): return 4
+archive/part_index.lsrk	15	1	<	<=	refused	0	for i in 0..<ends.len:
+archive/part_index.lsrk	17	1	end<start or end>keys.len	true	refused	5	if end<start or end>keys.len: return 0xffffffff
+archive/part_index.lsrk	19	1	or	and	refused	6	if key_id==0 or key_id>=12: return 0xffffffff
+archive/part_index.lsrk	19	1	==	!=	refused	6	if key_id==0 or key_id>=12: return 0xffffffff
+archive/part_index.lsrk	24	1	wanted==0 or wanted>=12	true	refused	6	if wanted==0 or wanted>=12: return 0
+archive/part_index.lsrk	24	1	wanted==0 or wanted>=12	false	refused	6	if wanted==0 or wanted>=12: return 0

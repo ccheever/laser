@@ -63,6 +63,9 @@ def probe(root, work):
         assert output['ok']
         return output
     test = check('test','client.lsrk')
+    assert test['test_report_version']==2 and not test['entry_errors']
+    assert [(e['path'],e['status']) for e in test['entries']]==[('client.lsrk','complete')]
+    assert len(test['entries'][0]['tests'])==test['passed']+test['failed']
     assert test['passed'] == len(records) and not test['fuel_exhausted']
     return dict(records=list(records), fields=sum(map(len, records.values())),
                 tests=test['passed'], arms=test['arms'])

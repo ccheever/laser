@@ -15,7 +15,6 @@ pub fn web_routing_names(text: Slice[u8], ends: Slice[u32], route: u32, edit spa
 	if comparisons.len==0: return -1
 	if route!=4294967295 and route>=ends.len: return -3
 	var width: u32=8
-	while width<ends.len and width<1073741824: width=width*2
 	var heads: Arena[u32]=arena_new(0)
 	for j in 0..<width:
 		if not heads.push(0): return -1
@@ -23,6 +22,7 @@ pub fn web_routing_names(text: Slice[u8], ends: Slice[u32], route: u32, edit spa
 	var start: u32=0
 	var n: u32=0
 	var checks: u64=0
+	var probes: u64=0
 	for r in 0..<ends.len:
 		let end=ends[r]
 		if end<start or end>text.len: return -3
@@ -38,9 +38,10 @@ pub fn web_routing_names(text: Slice[u8], ends: Slice[u32], route: u32, edit spa
 			let len=stop-offset
 			var hash: u32=2166136261
 			for j in offset..<stop: hash=(hash^as_u32(text[j]))*%16777619
-			let bucket=hash&(width-1)
+			var bucket=hash&(width-1)
 			var p=heads.at(bucket)
 			while p!=0:
+				probes+=1
 				let row=names.at(p-1)
 				if row.hash==hash and row.span.count==len:
 					checks+=1
@@ -48,6 +49,20 @@ pub fn web_routing_names(text: Slice[u8], ends: Slice[u32], route: u32, edit spa
 				p=row.next
 			let fresh=p==0
 			if fresh:
+				// Grow on distinct names. Rebuild links in place without
+				// changing the first-occurrence ordinals or seen bits.
+				if names.len==width:
+					for j in 0..<width:
+						heads[j]=0
+						if not heads.push(0): return -1
+					width=width*2
+					for j in 0..<names.len:
+						var old=names.at(j)
+						let dest=old.hash&(width-1)
+						old.next=heads.at(dest)
+						names[j]=old
+						heads[dest]=j+1
+					bucket=hash&(width-1)
 				let span=WebSpan(start: offset, count: len)
 				if not names.push(WebRoutingName(span:, hash:, next: heads.at(bucket), seen: 0)): return -1
 				p=names.len
@@ -64,4 +79,5 @@ pub fn web_routing_names(text: Slice[u8], ends: Slice[u32], route: u32, edit spa
 		start=end
 	if start!=text.len: return -3
 	comparisons[0]=checks
+	if comparisons.len>1: comparisons[1]=probes
 	return as_i64(n/3)

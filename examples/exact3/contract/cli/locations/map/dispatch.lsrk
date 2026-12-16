@@ -1,0 +1,119 @@
+// One diagnostic row references parallel borrowed payload columns.
+// The host owns strings and paths for the duration of the call.
+fn cli_loc_diagnostic_batch(files: Slice[u32],limit: u32,edit rows: Arena[CliCompileError],batch: CliDiagnosticBatch) -> bool:
+	facets no_gc, fuel
+	if limit>files.len: return false
+	for i in 0..<limit:
+		let row=cli_diagnostic(phase: i,id: i,message: i,span: i,file: files[i],related: i)
+		if not cli_diagnostic_push(edit rows:,batch:,row:): return false
+	return true
+
+@export_abi
+pub fn cli_loc_errors(files: Slice[u32],first: bool,edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var rows: Arena[CliCompileError]=arena_new(0)
+	var n=files.len
+	if first and n>0: n=1
+	if n>dst.len/6: return -1
+	let batch=cli_diagnostics(rows:,limit: n)
+	if not cli_loc_diagnostic_batch(files:,limit: n,edit rows:,batch:): return -2
+	for i in 0..<n:
+		if not cli_diagnostic_write(rows:,batch:,index: i,edit dst: dst.tail_mut(i*6)): return -2
+	return as_i64(n)
+
+// A path without supplied bytes first needs a read. The staged result
+// is replayed from immutable input handles, never by re-invoking a
+// producer. The original selection API requests surfaces in both modes.
+@export_abi
+pub fn cli_loc_compile(supplied,mapped: bool,stage,value,map,errors: u32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<5: return CLI_LOC_NONE
+	let cx: CliCompileCx=cli_context_empty(store: 0)
+	var kind: u32=5
+	var source=CLI_LOC_NONE
+	if supplied:
+		kind=4
+		source=0
+	var turn=cli_compile_begin(kind:,path: 0,source:,mapped:)
+	if stage==11 and not supplied:
+		if not cli_compile_resume(edit turn:,stage: 10,value: 0,map: CLI_LOC_NONE,errors: 0): return CLI_LOC_NONE
+	if stage!=0:
+		if not cli_compile_resume(edit turn:,stage:,value:,map:,errors:): return CLI_LOC_NONE
+	if turn.stage<=1:
+		// These APIs do not collect lowering warnings.
+		var warnings: Arena[CliRankedWarning]=arena_new(0)
+		if not cli_compile_warnings(turn:,edit rows: warnings,first: 0,syntax_errors: false): return CLI_LOC_NONE
+	dst[0]=cx.contract_overlays
+	dst[1]=turn.source
+	dst[2]=turn.plan
+	dst[3]=turn.map
+	dst[4]=turn.errors
+	return turn.stage
+
+fn cli_loc_absent(paths: Slice[u32],path: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<paths.len:
+		if paths[i]==path: return true
+	return false
+
+// Paths are interned under host Path equality. Preserve both streams'
+// order and duplicates. Only owner manifest additions are deduplicated.
+@export_abi
+pub fn cli_loc_graph(paths,read,packages,owners,files,absent: Slice[u32],edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if owners.len%2!=0 or packages.len%2!=0: return -2
+	var sources: Arena[CliSource]=arena_new(0)
+	var reached: Arena[CliPackage]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(0)
+	var errors: Arena[CliCompileError]=arena_new(0)
+	var linked: Arena[CliPackage]=arena_new(0)
+	let start=cli_graph_begin(sources:,packages: reached,consulted:,errors:,owners: linked)
+	for i in 0..<paths.len:
+		if not cli_loc_absent(paths: absent,path: paths[i]):
+			if not sources.push(CliSource(path: paths[i],origin: i)): return -1
+	let np=packages.len/2
+	for i in 0..<np:
+		if not reached.push(CliPackage(name: i,version: i,root: packages[i*2],manifest: packages[i*2+1])): return -1
+	for i in 0..<read.len:
+		if not consulted.push(read[i]): return -1
+	let batch=cli_diagnostics(rows: errors,limit: files.len)
+	if not cli_loc_diagnostic_batch(files:,limit: files.len,edit rows: errors,batch:): return -1
+	let no=owners.len/2
+	for i in 0..<no:
+		if not linked.push(CliPackage(name: i,version: i,root: owners[i*2],manifest: owners[i*2+1])): return -1
+	if not cli_graph_manifests(owners: linked,start:,edit consulted:): return -1
+	var lists: Arena[CliRange]=arena_new(0)
+	var graph=CliSourceGraph(sources: 0,packages: 0,consulted: 0,errors: 0,owners: 0)
+	if not cli_graph_seal(start:,sources:,packages: reached,consulted:,errors:,owners: linked,edit lists:,edit graph:): return -1
+	if dst.len<5: return -1
+	dst[0]=lists.at(graph.sources).end
+	dst[1]=lists.at(graph.packages).end
+	dst[2]=0
+	dst[3]=lists.at(graph.errors).end
+	dst[4]=lists.at(graph.owners).end
+	var p: u32=5
+	for i in 0..<sources.len:
+		if p>=dst.len: return -1
+		dst[p]=sources.at(i).origin
+		p+=1
+	for i in 0..<lists.at(graph.consulted).end:
+		if cli_loc_absent(paths: absent,path: consulted.at(i)): continue
+		dst[2]+=1
+		if p>=dst.len: return -1
+		dst[p]=consulted.at(i)
+		p+=1
+	return as_i64(p)
+
+@export_abi
+pub fn cli_loc_context(edit dst: Slice[u32]) -> bool:
+	if dst.len<8: return false
+	let cx=cli_context_empty(store: 0)
+	dst[0]=cx.contract_overlays
+	dst[1]=cx.design_overlay
+	dst[2]=cx.policy
+	dst[3]=cx.cache
+	dst[4]=cx.retention
+	dst[5]=cx.verification_entry
+	dst[6]=cx.observed_paths
+	dst[7]=cx.diagnostic_sources
+	return true

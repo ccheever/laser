@@ -1,0 +1,98 @@
+from "types.lsrk" import AtHostInputs
+
+// A Cargo row is private until all its fields have been decoded. Only
+// the first archive in that row is eligible. Each stream has its own
+// rule for which matching row wins.
+pub record AtHostArtifact:
+	stream: u32
+	path: u32
+
+pub fn at_host_inputs_new() -> AtHostInputs:
+	return AtHostInputs(check: 4294967295, session: 4294967295, development: 4294967295)
+
+fn at_host_equal(a, b: Slice[u8]) -> bool:
+	facets fuel
+	return a.len==b.len and a.eq_at(0,b)
+
+// 0 ignore, 1 examples, 2 session, 3 development. The K JSON reader
+// lends the decoded reason and target name, not the original escapes.
+pub fn at_host_artifact(stream: u32, reason, name: Slice[u8]) -> AtHostArtifact:
+	facets fuel
+	var slot: u32=0
+	if at_host_equal(a: reason, b: b"compiler-artifact"):
+		if stream==1 and at_host_equal(a: name, b: b"input-check"): slot=1
+		if stream==2 and at_host_equal(a: name, b: b"exact_apple_session"): slot=2
+		if stream==3 and at_host_equal(a: name, b: b"exact_apple_development"): slot=3
+	return AtHostArtifact(stream: slot, path: 4294967295)
+
+fn at_host_archive_extension(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	var archive=false
+	for i in 0..<path.len:
+		let sep=path[i]==47
+		if not sep and i+1!=path.len: continue
+		var end=i
+		if not sep: end+=1
+		let n=end-start
+		if n!=0 and (n!=1 or path[start]!=46):
+			archive=n>=3 and path.eq_at(end-2,b".a")
+		start=i+1
+	return archive
+
+// Pass executable=true for the executable field and false for strings
+// in filenames, in Cargo order. Never offer a non-string value.
+pub fn at_host_offer(edit row: AtHostArtifact, executable: bool, path: Slice[u8], handle: u32) -> bool:
+	facets fuel
+	requires handle!=4294967295
+	if row.stream==0 or row.path!=4294967295: return false
+	if executable:
+		if row.stream!=1: return false
+	else:
+		if row.stream==1 or not at_host_archive_extension(path:): return false
+	row.path=handle
+	return true
+
+pub fn at_host_record(edit inputs: AtHostInputs, row: AtHostArtifact) -> bool:
+	if row.path==4294967295: return false
+	if row.stream==1:
+		if inputs.check!=4294967295: return false
+		inputs.check=row.path
+	else if row.stream==2: inputs.session=row.path
+	else if row.stream==3: inputs.development=row.path
+	else: return false
+	return true
+
+pub fn at_host_missing(inputs: AtHostInputs, outputs: u32) -> u32:
+	if outputs!=3: return 1
+	if inputs.check==4294967295: return 2
+	if inputs.session==4294967295: return 3
+	if inputs.development==4294967295: return 4
+	return 0
+
+pub fn at_host_inputs_find(rows: Arena[AtHostInputs], check: u32) -> u32:
+	facets no_gc, fuel
+	requires check!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).check==check: return i
+	return 4294967295
+
+pub fn at_host_inputs_publish(edit rows: Arena[AtHostInputs], inputs: AtHostInputs, outputs: u32) -> bool:
+	facets fuel
+	if at_host_missing(inputs:, outputs:)!=0: return false
+	return rows.push(inputs)
+
+fn at_host_emit(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<text.len: return -as_i64(text.len)
+	for i in 0..<text.len: dst[i]=text[i]
+	return as_i64(text.len)
+
+@export_abi
+pub fn at_host_error(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==1: return at_host_emit(text: b"expected Cargo records of the three host recipes", edit dst:)
+	if code==2: return at_host_emit(text: b"Cargo reported no input-check example; run prebuild host", edit dst:)
+	if code==3: return at_host_emit(text: b"Cargo reported no exact_apple_session archive; run prebuild host", edit dst:)
+	if code==4: return at_host_emit(text: b"Cargo reported no exact_apple_development archive; run prebuild host", edit dst:)
+	return 0

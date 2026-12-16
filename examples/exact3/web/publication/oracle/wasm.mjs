@@ -123,5 +123,5 @@ function policies() {
     }
     assert.equal(calls,Object.values(counts).reduce((sum,n)=>sum+n,0))
     const report={compiler_pin:process.env.K_PIN, rust_pin:process.env.EXACT3_PIN, calls, counts}
-    writeFileSync('wasm-policy.json',JSON.stringify(report,null,2)+'\n')
+    writeFileSync(process.env.TMPDIR+'/wasm-policy.json',JSON.stringify(report,null,2)+'\n')
 }

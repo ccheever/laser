@@ -5,6 +5,7 @@ record DgState:
 	err: u32
 	at: u32
 	width: u32
+	typed: bool
 
 record DgWriter:
 	pos: u32

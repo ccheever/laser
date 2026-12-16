@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publisher.lsrk	6	1	state[0]!=session or state[1]!=as_u64(generation)	true	refused	3	if state[0]!=session or state[1]!=as_u64(generation): return 1
+publisher.lsrk	6	1	state[0]!=session or state[1]!=as_u64(generation)	false	refused	3	if state[0]!=session or state[1]!=as_u64(generation): return 1
+publisher.lsrk	58	1	==	!=	refused	2	if state[3]!=0 and state[3]==state[2]: bits=1
+publisher.lsrk	59	1	state[4]!=0	false	refused	5	if state[4]!=0: bits+=2
+publisher.lsrk	85	1	state.len!=6 or candidate.len!=5	true	refused	2	if state.len!=6 or candidate.len!=5: return false
+publisher.lsrk	85	1	!=	==	refused	5	if state.len!=6 or candidate.len!=5: return false
+publisher.lsrk	100	1	state.len!=6 or candidate.len!=5	false	refused	2	if state.len!=6 or candidate.len!=5: return false
+publisher.lsrk	101	1	state[0]!=candidate[0] or state[1]!=candidate[1]	false	refused	3	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
+publisher.lsrk	101	1	false	true	refused	2	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
+publisher.lsrk	101	1	!=	==	refused	3	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
+publisher.lsrk	102	1	state[2]==18446744073709551615 or candidate[2]!=state[2]+1	true	refused	3	if state[2]==18446744073709551615 or candidate[2]!=state[2]+1: return false
+publisher.lsrk	102	1	false	true	refused	2	if state[2]==18446744073709551615 or candidate[2]!=state[2]+1: return false
+publisher.lsrk	103	1	==	!=	refused	6	if candidate[4]==1:
+publisher.lsrk	114	1	not read and not whole and count<64	false	refused	2	if not read and not whole and count<64: return 0
+publisher.lsrk	114	1	not read and not whole and count<64	true	refused	3	if not read and not whole and count<64: return 0
+publisher.lsrk	114	1	and	or	refused	4	if not read and not whole and count<64: return 0
+publisher.lsrk	115	1	==	!=	refused	2	if count==0: return 3
+publisher.lsrk	126	1	==	!=	refused	3	return table==node or table==entry
+publisher.lsrk	126	1	==	!=	refused	3	return table==node or table==entry
+publisher.lsrk	134	1	nodes>counts.len or counts.len>tables.len	false	refused	2	if nodes>counts.len or counts.len>tables.len: return 3
+publisher.lsrk	135	1	or	and	refused	2	if result.len<4 or counts.len>result.len-4: return 3
+publisher.lsrk	144	1	i<nodes	false	refused	3	if i<nodes:
+publisher.lsrk	145	1	>	>=	refused	2	if children>4294967295 or n>4294967295: return 1
+publisher.lsrk	161	1	node	true	refused	2	if node: return key&as_u64(4294967295)
+publisher.lsrk	169	1	or	and	refused	3	if keys.len!=values.len or keys.len>rows.len/3: return 4294967295
+publisher.lsrk	175	1	lo<hi	false	refused	3	while lo<hi:
+publisher.lsrk	181	1	==	!=	refused	2	if lo==used or ce_publish_id(key:rows[3*lo],node:)!=id:
+publisher.lsrk	183	1	>	>=	refused	3	while cursor>lo:
+publisher.lsrk	198	1	or	and	refused	3	if rows[pos+1]==0 or old!=current: rows[pos+2]=as_u64(j)+1
+publisher.lsrk	205	1	<	<=	refused	3	if matches.len<fresh.len or gone.len<old.len: return false
+publisher.lsrk	205	1	matches.len<fresh.len or gone.len<old.len	false	refused	3	if matches.len<fresh.len or gone.len<old.len: return false
+publisher.lsrk	208	1	<	<=	refused	0	for j in 0..<fresh.len:
+publisher.lsrk	211	1	j<old.len and old[j]==fresh[j]	true	refused	3	if j<old.len and old[j]==fresh[j]:
+publisher.lsrk	216	1	<	<=	refused	0	for i in 0..<old.len:
+publisher.lsrk	219	1	old[i]==fresh[j]	true	refused	4	if old[i]==fresh[j]: gone[i]=0
+publisher.lsrk	227	1	previous[i]!=current[i]	false	refused	2	if previous[i]!=current[i]: return false
+publisher.lsrk	241	1	not equal	true	refused	2	if not equal: return true
+publisher.lsrk	243	1	true	false	refused	3	let id=ce_publish_id(key:,node:true)
+publisher.lsrk	258	1	>	>=	refused	2	if at>children.len or count>children.len-at or count>dst.len: return false
+publisher.lsrk	266	1	!=	==	refused	2	if base_validate(s:bytes.tail(at).take(count))!=as_u64(count): return false

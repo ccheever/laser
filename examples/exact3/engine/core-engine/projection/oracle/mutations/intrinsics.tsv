@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+intrinsics.lsrk	12	1	<	<=	refused	3	while lo<hi:
+intrinsics.lsrk	14	1	<	<=	refused	11	if rows.at(mid).node<node: lo=mid+1
+intrinsics.lsrk	14	1	rows.at(mid).node<node	true	refused	9	if rows.at(mid).node<node: lo=mid+1
+intrinsics.lsrk	14	1	rows.at(mid).node<node	false	refused	6	if rows.at(mid).node<node: lo=mid+1
+intrinsics.lsrk	21	1	<	<=	refused	4	while i<rows.len:
+intrinsics.lsrk	30	1	result.len<2	true	refused	16	if result.len<2: return 1
+intrinsics.lsrk	37	1	or	and	refused	5	let found=pos<rows.len and (op==3 or rows.at(pos).node==node)
+intrinsics.lsrk	38	1	op==1	false	refused	4	if op==1:
+intrinsics.lsrk	40	1	not	(removed)	refused	14	if not found:
+intrinsics.lsrk	60	1	not rows.push(CeProjectionDimension(node: 0, generation: 0, bits: 0))	false	refused	33	if not rows.push(CeProjectionDimension(node: 0, generation: 0, bits: 0)):
+intrinsics.lsrk	61	1	>	>=	refused	13	while rows.len>original:
+intrinsics.lsrk	64	1	rows.len>original	false	refused	11	while rows.len>original:
+intrinsics.lsrk	82	1	!=	==	refused	1	if shown.len!=rows.len: return false
+intrinsics.lsrk	82	1	shown.len!=rows.len	false	refused	51	if shown.len!=rows.len: return false
+intrinsics.lsrk	84	1	<	<=	refused	1	for i in 0..<shown.len:
+intrinsics.lsrk	89	1	>	>=	refused	7	while rows.len>used:
+intrinsics.lsrk	91	1	true	false	refused	33	return true
+intrinsics.lsrk	96	1	removed.len%2!=0	false	refused	6	if removed.len%2!=0: return false
+intrinsics.lsrk	99	1	removed[2*i]!=as_u64(table)	true	refused	4	if removed[2*i]!=as_u64(table): continue
+intrinsics.lsrk	99	1	removed[2*i]!=as_u64(table)	false	refused	9	if removed[2*i]!=as_u64(table): continue
+intrinsics.lsrk	106	1	p>=rows.len	false	refused	4	if p>=rows.len: continue
+intrinsics.lsrk	106	1	>=	>	refused	8	if p>=rows.len: continue
+intrinsics.lsrk	108	1	held.node==node and held.generation!=as_u32(changed[i]>>32)	true	refused	7	if held.node==node and held.generation!=as_u32(changed[i]>>32): ce_projection_erase(edit rows:,pos: p)
+intrinsics.lsrk	115	1	words.len<7 or (words.len-7)%16!=0 or updates.len<8	true	refused	14	if words.len<7 or (words.len-7)%16!=0 or updates.len<8: return false
+intrinsics.lsrk	115	1	!=	==	refused	6	if words.len<7 or (words.len-7)%16!=0 or updates.len<8: return false
+intrinsics.lsrk	115	1	false	true	refused	8	if words.len<7 or (words.len-7)%16!=0 or updates.len<8: return false
+intrinsics.lsrk	117	1	updates[0]>as_u64((updates.len-8)/2) or updates[0]>as_u64(available)	true	refused	4	if updates[0]>as_u64((updates.len-8)/2) or updates[0]>as_u64(available): return false
+intrinsics.lsrk	117	1	false	true	refused	17	if updates[0]>as_u64((updates.len-8)/2) or updates[0]>as_u64(available): return false
+intrinsics.lsrk	120	1	updates[8+i*2]>=as_u64(available) or updates[9+i*2]>1	true	refused	9	if updates[8+i*2]>=as_u64(available) or updates[9+i*2]>1: return false
+intrinsics.lsrk	120	1	>=	>	refused	5	if updates[8+i*2]>=as_u64(available) or updates[9+i*2]>1: return false
+intrinsics.lsrk	122	1	not ce_projection_reserve(edit rows:, count:)	true	refused	5	if not ce_projection_reserve(edit rows:, count:): return false
+intrinsics.lsrk	128	1	status!=0 and status!=5	true	refused	42	if status!=0 and status!=5: return false
+intrinsics.lsrk	129	1	true	false	refused	7	return true
+intrinsics.lsrk	136	1	==	!=	refused	6	if map.len==0 or result.len<2: return 1
+intrinsics.lsrk	138	1	map[0]>as_u64(capacity) or op>4	false	refused	3	if map[0]>as_u64(capacity) or op>4: return 2
+intrinsics.lsrk	138	1	>	>=	refused	5	if map[0]>as_u64(capacity) or op>4: return 2
+intrinsics.lsrk	138	1	>	>=	refused	1	if map[0]>as_u64(capacity) or op>4: return 2
+intrinsics.lsrk	143	1	not rows.push(CeProjectionDimension(node: as_u32(id),generation: as_u32(id>>32),bits: map[2+i*2]))	false	refused	10	if not rows.push(CeProjectionDimension(node: as_u32(id),generation: as_u32(id>>32),bits: map[2+i*2])): return 1
+intrinsics.lsrk	145	1	!=	==	refused	11	if answer!=0: return answer
+intrinsics.lsrk	146	1	rows.len>capacity	true	refused	5	if rows.len>capacity: return 1

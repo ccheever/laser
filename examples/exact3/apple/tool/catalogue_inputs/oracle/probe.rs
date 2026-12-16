@@ -47,3 +47,86 @@ fn at_ci_probe_output() {
     let result = run_recipe_command(&root(), Command::new("/bin/echo"), "/bin/echo", &args);
     assert_eq!(result.unwrap(), "visible");
 }
+
+#[test]
+fn at_ci_probe_batch(){
+    // Compare with the unchanged flag helpers from catalogue.rs.
+    // Like load_recipes, finish every package lookup before targets.
+    let mut seed=0x421ae337u32;
+    for n in 0..2048 {
+        let mut recipes=Vec::new();
+        for i in 0..n%8 {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let mut row=strings(&["cargo","--"]);
+            if seed%13!=0 {row.extend(strings(&["-p",["z","a","", "a b", "é","--target"][(seed as usize>>5)%6]]));}
+            if seed%7!=0 {row.extend(strings(&["--target",["dev","release","δοκιμή"][(seed as usize>>10)%3]]));}
+            if i%3==0 {row.extend(strings(&["--target-dir","empty path","-p","duplicate"]));}
+            if i%2==0 {row.push("--target".into());}
+            recipes.push(row);
+        }
+        let expected=recipes.iter().map(|r|package(r)).collect::<Result<BTreeSet<_>>>()
+            .and_then(|p|recipes.iter().map(|r|recipe_target(r)).collect::<Result<BTreeSet<_>>>().map(|t|(p,t)));
+        let actual=Batch::encode(&recipes,true);
+        match (expected,actual) {
+            (Err(want),Err(got))=>assert_eq!(want.to_string(),got.to_string()),
+            (Ok((p,t)),Ok(batch))=>{
+                assert_eq!(batch.members(),(p.into_iter().collect(),t.into_iter().collect()));
+                for (i,row) in recipes.iter().enumerate(){
+                    assert_eq!(&batch.command(i),row);
+                    let from_batch=archive_from_parts(&root(),batch.field(i,0).unwrap(),
+                        batch.field(i,1).unwrap(),batch.field(i,2));
+                    assert_eq!(from_batch.map_err(|e|e.to_string()),archive_path(&root(),row).map_err(|e|e.to_string()));
+                    for (k,name) in ["-p","--target","--target-dir"].iter().enumerate(){
+                        assert_eq!(batch.field(i,k),flag(row,name));
+                    }
+                }
+            }
+            _=>panic!("recipe batch disagrees at {n}"),
+        }
+    }
+    let direct=Batch::encode(&[strings(&["--manifest-path","x"])],false).unwrap();
+    assert_eq!(direct.command(0),["--manifest-path","x"]);
+    assert_eq!(direct.members(),(vec![],vec![]));
+}
+
+#[test]
+fn at_ci_probe_discovery(){
+    let mut job=Discovery::open(None);
+    assert!(!job.bypassed());
+    job.refuse("first");
+    job.refuse("second");
+    assert!(job.bypassed());
+    let (row,reason)=job.seal(true).unwrap();
+    assert_eq!(reason,Some("first"));
+    assert_eq!((row[0].common,row[0].host_library_directory),(1,0));
+    let mut early=Discovery::open(Some("settings"));
+    early.refuse("later");
+    let (row,reason)=early.seal(false).unwrap();
+    assert_eq!(reason,Some("settings"));
+    assert_eq!((row[0].common,row[0].host_library_directory),(0,u32::MAX));
+    assert!(Discovery::open(None).seal(false).is_err());
+
+    let snapshot=RefCell::new(Snapshot::default());
+    let manifest=root().join("Cargo.toml");
+    let count=std::cell::Cell::new(0);
+    let provider=|p:&Path|{
+        assert_eq!(p,manifest);
+        assert_eq!(snapshot.borrow().watched(),1);
+        count.set(count.get()+1);
+        Ok(vec![1u8,2])
+    };
+    for _ in 0..2 {
+        assert_eq!(read_input(&snapshot,&manifest,false,&provider).unwrap(),Some(vec![1,2]));
+    }
+    assert_eq!(count.get(),2);
+    let missing=root().join(".at_ci_absent_probe");
+    let absent=|_:&Path|Err(io::Error::from(io::ErrorKind::NotFound));
+    assert_eq!(read_input(&snapshot,&missing,true,&absent).unwrap(),None);
+    assert_eq!(read_input(&snapshot,&missing,false,&absent).unwrap_err().kind(),io::ErrorKind::NotFound);
+    let denied=|_:&Path|Err(io::Error::from(io::ErrorKind::PermissionDenied));
+    assert_eq!(read_input(&snapshot,&missing,true,&denied).unwrap_err().kind(),io::ErrorKind::PermissionDenied);
+    let mut snapshot=snapshot.into_inner();
+    assert_eq!(snapshot.watched(),2);
+    snapshot.set_listing((vec!["one".into()],"files".into()));
+    assert_eq!(snapshot.listings[snapshot.row[0].listing as usize].1,"files");
+}

@@ -1,0 +1,156 @@
+// @ref LLP 0043.025.003#across-a-call — numeric rows borrow the caller's backing.
+// A live frame owns one handle. Keep the packed names returned by fs_api
+// in the byte loan so a child cannot overwrite its parent's batch.
+pub record Directory:
+	fd: u32
+	base: u32
+	table: u32
+	count: u32
+	truncated: u32
+	end: u32
+
+pub record FsDirectoryWalk:
+	depth: u32
+	slot: u32
+	pending: u32
+	ticket: u64
+	fd: u32
+	base: u32
+	limit: u64
+	arg: u32
+	error: u32
+	status: u32
+	at: u32
+	size: u32
+
+pub fn fs_directory_walk() -> FsDirectoryWalk:
+	return FsDirectoryWalk(depth: 0, slot: 0, pending: 0, ticket: 0, fd: 0, base: 0, limit: 0, arg: 0, error: 0, status: 0, at: 0, size: 0)
+
+// The public limit is a byte or entry count. Only the name table uses
+// u32 indices. Never wrap a caller's 64-bit bound to a smaller count.
+pub fn fs_directory_bound(limit: u64) -> u32:
+	if limit>4294967295: return 4294967295
+	return as_u32(limit)
+
+// 1 root, 2 child, 5 read, 6 names, 7 kind. 3 requests close(2)
+// directly, never fs_api(3). Reserve the row before acquiring its fd.
+fn fs_directory_request(edit w: FsDirectoryWalk, row: Directory, capacity: u32, op: u32, limit: u64) -> bool:
+	if w.pending!=0 or w.depth>capacity or w.ticket==18446744073709551615: return false
+	if (op==1)!=(w.depth==0): return false
+	if op==1 or op==2:
+		if w.depth==capacity: return false
+	else:
+		if op!=3 and op!=5 and op!=6 and op!=7: return false
+	// Even the last admitted open must leave a ticket for each close.
+	if op!=3:
+		let after=as_u64(w.depth)+as_u64(as_u32(op==1 or op==2))
+		if w.ticket>=18446744073709551615-after: return false
+	var fd: u32=0
+	var base: u32=0
+	if w.depth!=0:
+		w.slot=w.depth-1
+		fd=row.fd
+		base=row.end
+		if op==6: base=row.base
+	if op==1 or op==2: w.slot=w.depth
+	w.fd=fd
+	w.base=base
+	w.limit=limit
+	w.arg=0
+	if op==6: w.arg=fs_directory_bound(limit)
+	w.ticket+=1
+	w.pending=op
+	return true
+
+// Finish only a terminal result. Offsets in fs_api are relative to the
+// suffix starting at w.base. The stack stores absolute table positions.
+// A close consumes ownership even on error. Retrying can close a reused fd.
+fn fs_directory_finish(edit w: FsDirectoryWalk, edit row: Directory, bytes: Slice[u8], ticket: u64, error, fd, a, b, c, detail: u32) -> bool:
+	let op=w.pending
+	let n=w.depth
+	if ticket!=w.ticket or op==0 or error==10000: return false
+	if (op==5 or op==6) and w.base>bytes.len: return false
+	var status=as_u32(error!=0)
+	var at: u32=0
+	var size: u32=0
+	if op==3:
+		w.depth=n-1
+		row=Directory(fd: 0, base: 0, table: 0, count: 0, truncated: 0, end: 0)
+	if error==0:
+		if op==1 or op==2:
+			if fd>2147483647: return false
+			row=Directory(fd:, base: w.base, table: 0, count: 0, truncated: 0, end: w.base)
+			w.depth=n+1
+		if op==7:
+			status=1
+			if detail==1: status=3
+			if detail==2: status=2
+		if op==5:
+			if as_u64(a)+4>as_u64(bytes.len-w.base): return false
+			at=w.base+a+4
+			size=bytes.read_u32_le(at-4)
+			if size>bytes.len-at or as_u64(size)>w.limit: return false
+	if op==6:
+		var frame=row
+		frame.count=0
+		frame.truncated=0
+		frame.table=0
+		frame.end=frame.base
+		if error==0:
+			if b>w.arg or c>1 or as_u64(a)+4*as_u64(b)>as_u64(bytes.len-w.base): return false
+			frame.table=w.base+a
+			frame.count=b
+			frame.truncated=c
+			frame.end=frame.table+4*b
+			status=2*c
+		row=frame
+	w.error=error
+	w.status=status
+	w.at=at
+	w.size=size
+	w.pending=0
+	return true
+
+// A missing index is normal exhaustion. A malformed span is a caller
+// error and leaves the previous completion intact.
+fn fs_directory_pick(edit w: FsDirectoryWalk, frame: Directory, bytes: Slice[u8], index: u64) -> bool:
+	if w.pending!=0 or w.depth==0: return false
+	if index>=as_u64(frame.count):
+		w.status=1
+		w.error=0
+		w.at=0
+		w.size=0
+		return true
+	let pos=as_u64(frame.table)+index*4
+	if pos+4>as_u64(bytes.len): return false
+	let p=as_u64(frame.base)+as_u64(bytes.read_u32_le(as_u32(pos)))
+	if p+4>as_u64(frame.table): return false
+	let size=bytes.read_u32_le(as_u32(p))
+	let at=as_u32(p)+4
+	if size==0 or size>frame.table-at: return false
+	w.status=0
+	w.error=0
+	w.at=at
+	w.size=size
+	return true
+
+// These three functions own slot selection. Every row borrow is
+// exclusive so a caller can drive a whole walk with one editable loan.
+pub fn fs_directory_begin(edit w: FsDirectoryWalk, edit rows: Slice[Directory], op: u32, limit: u64) -> bool:
+	if rows.len==0 or w.depth>rows.len: return false
+	var i: u32=0
+	if w.depth!=0: i=w.depth-1
+	return fs_directory_request(edit w:, row: rows[i], capacity: rows.len, op:, limit:)
+
+pub fn fs_directory_complete(edit w: FsDirectoryWalk, edit rows: Slice[Directory], bytes: Slice[u8], ticket: u64, error, fd, a, b, c, detail: u32) -> bool:
+	let i=w.slot
+	if i>=rows.len: return false
+	var row=rows[i]
+	if not fs_directory_finish(edit w:, edit row:, bytes:, ticket:, error:, fd:, a:, b:, c:, detail:): return false
+	rows[i]=row
+	return true
+
+pub fn fs_directory_name(edit w: FsDirectoryWalk, edit rows: Slice[Directory], bytes: Slice[u8], index: u64) -> bool:
+	if w.depth==0 or w.depth>rows.len: return false
+	let frame=rows[w.depth-1]
+	return fs_directory_pick(edit w:, frame:, bytes:, index:)

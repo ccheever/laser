@@ -2,7 +2,7 @@
 import json, os, re, subprocess, platform, shutil, sys, statistics, shlex
 from pathlib import Path
 from join import join
-import decl
+import decl, linker
 import bypass as native
 from link import prepare
 from replay import cases,literal
@@ -34,7 +34,10 @@ def run(rung,name,*args,cwd=work,required=True):
     args=list(map(str,args))
     cmd=clean(shlex.join(args))
     print(name,cmd[:140])
-    r=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    env=None
+    if args[:2]==[laser,'test']:
+        env=linker.test_env(work,evidence['native_link'])
+    r=subprocess.run(args,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(name+'.log')).write_text(r.stdout)
     rec=dict(command=cmd,cwd=clean(str(cwd)),exit=r.returncode)
     evidence['rungs'].setdefault(str(rung),{})[name]=rec
@@ -93,6 +96,7 @@ def main():
     for f in Path('vendor/base').glob('*.lsrk'):
         assert f.read_bytes()==(newest/f.name).read_bytes()
         print(f,newest.name)
+    assert Path('vendor/base/SNAPSHOT').read_text().strip()==newest.name
     evidence['base']=newest.name
     run(2,'unicode_compile','rustc','--edition=2024','-O',here/'oracle/unicode.rs')
     assert run(2,'unicode_table','./unicode')==Path('vendor/loader/unicode.lsrk').read_text()
@@ -109,12 +113,15 @@ def main():
     names,bindings,harness=prepare(work,cli,artifacts)
     run(2,'bindings',*bindings)
     run(2,'link',*harness)
-    run(2,'harvest','./harvest')
+    harvest=run(2,'harvest','./harvest')
+    plain,authored=map(int,re.search(r'direct tests_json (\d+) authored_json (\d+)',harvest).groups())
     evidence['test_cases']=len(names)
-    for f in ('inputs','json','plans','aliases'):
+    for f in ('inputs','json','plans','aliases','limits'):
         path=f+'.tsv'
         evidence[f+'_vectors']=compare(path,(work/path).read_text())
     evidence['accepted']=sum(x.endswith('\tok') for x in (work/'inputs.tsv').read_text().splitlines())
+    evidence['native_link']=linker.probe(work)
+    print('native test linker',evidence['native_link'])
     evidence['declarations_replay']=decl.check(work,run,artifacts,(work/'inputs.tsv').read_text())
     assert evidence['declarations_replay']['refused']==evidence['inputs_vectors']-evidence['accepted']
     tests=quote()+''.join(cases(work))
@@ -123,11 +130,13 @@ def main():
     print(out[:800])
     report=json.loads(out)
     assert report['ok'] and report['passed']>=tests.count('pub fn test_') and len(report['arms'])==3
+    linker.tested(report,'replay.lsrk')
     evidence['replay']=report
     shutil.copy('oracle/wasm.js',work)
     shutil.copy('oracle/quote.tsv',work)
     evidence['wasm_build']=json.loads(run(1,'wasm_build',*flags(src)))
     evidence['wasm']=json.loads(run(2,'wasm','node','wasm.js'))
+    assert evidence['wasm']['limits']==evidence['limits_vectors']
     bypass=[]
     for export in re.findall(r'@export_abi\s+pub fn cli_(\w+)\(',src):
         r=subprocess.run(['node','wasm.js',export],cwd=work,capture_output=True,text=True)
@@ -142,6 +151,10 @@ def main():
     seed,total,hits=out.split()[1::2]
     assert int(total)>=1_000_000 and 0<int(hits)<int(total)
     evidence['mounts']=dict(seed=seed,cases=int(total),aliases=int(hits))
+    assert min(plain,authored)>=evidence['json_vectors']
+    evidence['direct_writers']={'fixed_tests_json':plain,'fixed_authored_json':authored,
+                                'generated_per_writer':evidence['generated']['cases'],
+                                'publication':'successful native destination and byte count'}
     bench()
     if not timing_only:
         controls=native.verify(work,run,bindings,harness)
