@@ -540,7 +540,7 @@ pub fn test_web_modules_bundle_files() -> bool:
 		var length: u32=1
 		var room: u32=94
 		offsets[0]=1
-		if i==1: count=2
+		if i==1 or i==6: count=2
 		if i==2: room=89
 		if i==3: offsets[0]=2
 		if i==4 or i==5 or i==7 or i==8:
