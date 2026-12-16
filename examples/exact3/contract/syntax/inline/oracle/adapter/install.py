@@ -1,7 +1,7 @@
 """Replace functions only in a fresh, disposable copy. No changes to tests."""
-from codec import generate,here
+from codec import generate,here,publication
 from pathlib import Path
-import os,re,shutil
+import os,re,shutil,runpy
 root=Path(os.environ['RUST_TREE'])
 work=Path('work')
 if not work.exists():
@@ -9,11 +9,13 @@ if not work.exists():
 src=work/'contract/syntax/src'
 orig=root/'contract/syntax/src'
 code='#![allow(dead_code,unused)]\n'+generate(True)+'\n'+(here/'invoke.rs').read_text()
+code+='\nmod document {\n'+publication()+'\n}\nimpl Doc {\n    fn publish(&self,id:u64)->Expanded{document::publish(&self.0,id)}\n}\n'
 code=code.replace('struct Doc(', 'pub(crate) struct Doc(').replace('trait Wire:', 'pub(crate) trait Wire:')
 # Limit visibility changes to the two inherent impls, never trait methods.
 code=re.sub(r'impl Doc \{.*?\n\}',lambda m:m[0].replace('    fn ','    pub(crate) fn '),code,flags=re.S)
 (src/'inline_loan.rs').write_text(code)
-(src/'lib.rs').write_text((orig/'lib.rs').read_text()+'\nmod inline_loan;\n')
+runpy.run_path(str(here.parents[2]/'substitute/oracle/adapter/install.py'))
+(src/'lib.rs').write_text((src/'lib.rs').read_text()+'\nmod inline_loan;\n')
 for path in ['inline.rs','inline/owned.rs','inline/vnext.rs','inline/routes.rs','inline/use_node.rs']:
     (src/path).write_bytes((orig/path).read_bytes())
 
@@ -130,8 +132,8 @@ for (k,v) in subst {
     pairs.push(d.row(0,0,&args));
 }
 let values=d.row(1,0,&pairs);
-let states=ctx.extra_states.iter().map(|(b,_,_)|b.clone()).collect::<Vec<_>>();
-let owners=ctx.extra_states.iter().map(|(_,o,_)|*o).collect::<Vec<_>>();
+let states=ctx.output.prior::<Binding>(ctx.stage,1);
+let owners=ctx.output.prior::<Owner>(ctx.stage,2);
 let args=[n.into(),names,values,d.put(&span),routed.into(),d.list(&ctx.gates),
     d.list(&states),d.list(&owners),d.list(&ctx.binders),d.list(&ctx.errors)];
 let y=d.row(1,0,&args);
@@ -147,9 +149,7 @@ for task in d.get::<Vec<usize>>(d.at(plan,2)){
     d.reply(task,2,reply);
 }
 let p=d.run(25,x,y,plan);
-ctx.extra_resources.extend(d.get::<Vec<ResourceDecl>>(d.at(p,3)));
-ctx.extra_mutations.extend(d.get::<Vec<MutationDecl>>(d.at(p,4)));
-ctx.owned.extend(d.get::<Vec<OwnedRow>>(d.at(p,5)));
+ctx.output.record(ctx.stage,7,&d.get::<Vec<ResourceDecl>>(d.at(p,3)),&d.get::<Vec<MutationDecl>>(d.at(p,4)),&d.get::<Vec<OwnedRow>>(d.at(p,5)));
 ctx.errors=d.get(d.at(p,7));
 d.get(d.at(p,6))''')
 p=src/'inline/owned.rs'
@@ -246,41 +246,49 @@ s=s[:i]+'''    let mut d=crate::inline_loan::Doc::new();
     let root_id=d.at(plan,0);
     if root_id==0{return (Expanded::default(),d.get(d.at(plan,1)));}
     let source=&file.components[0];
-    let mut root=source.clone();
-    root.view.clear();
-    root.members=Default::default();
-    root.states=d.get(d.at(root_id,5));
-    root.resources=d.get(d.at(root_id,8));
     let mut counter=0u32;
     let records=d.get::<Vec<String>>(d.at(plan,2)).into_iter().collect();
     let discarded_slots=d.get::<Vec<String>>(d.at(plan,3)).into_iter().collect();
-    let mut component_index=HashMap::new();
-    for &item in d.fields(d.at(plan,4)){
-        let idx=d.at(item,1) as usize;
-        component_index.insert(file.components[idx].name.as_str(),idx);
-    }
+    let bodies=d.put(body_instances);
+    let exclusions=d.put(&excluded.map(|set|set.iter().cloned().collect::<Vec<_>>()));
+    let stage=d.run(82,plan,bodies,exclusions);
 '''+s[j:]
-s=s.replace('component: file.components[0].name.clone(),','component: d.get(d.at(d.at(plan,5),0)),')
+s=s.replace('        component_index,','        stage, output:&mut d,')
+i=s.index('        instances: vec![Instance {')
+j=s.index('        }],',i)+len('        }],')
+s=s[:i]+s[j:]
+i=s.index('        region_instances: BTreeMap::new(),')
+j=s.index('        route_entry:',i)
+s=s[:i]+s[j:]
+i=s.index('    region_instances: BTreeMap<u32, u32>,')
+j=s.index('    route_entry:',i)
+s=s[:i]+s[j:]
+s=s.replace("    component_index: HashMap<&'a str, usize>,","    output: &'a mut crate::inline_loan::Doc, stage:u64,")
+s=s.replace('    instances: Vec<Instance>,','')
 i=s.index('    root.view = view;')
 j=s.index('    calls::resolve(',i)
-s=s[:i]+'''    let fields=[d.list(&view),
-        d.list(&ctx.extra_states.iter().map(|s|s.0.clone()).collect::<Vec<_>>()),
-        d.list(&ctx.extra_states.iter().map(|s|s.1).collect::<Vec<_>>()),
-        d.list(&ctx.extra_states.iter().map(|s|s.2).collect::<Vec<_>>()),
-        d.list(&ctx.extra_actions.iter().map(|s|s.0.clone()).collect::<Vec<_>>()),
-        d.list(&ctx.extra_actions.iter().map(|s|s.1).collect::<Vec<_>>()),
-        d.list(&ctx.extra_resources),d.list(&ctx.extra_mutations)];
-    let y=d.row(0,0,&fields);
-    let reply=d.run(44,root_id,y,0);
-    root.view=d.get(d.at(root_id,16));
-    root.states=d.get(d.at(root_id,5));
-    root.actions=d.get(d.at(root_id,10));
-    root.resources=d.get(d.at(root_id,8));
-    root.mutations=d.get(d.at(root_id,9));
-    let owners=d.get::<Vec<Owner>>(d.at(reply,1));
-    let state_instances=d.get(d.at(reply,2));
-    let action_instances=d.get(d.at(reply,3));
-'''+s[j:]
+s=s[:i]+'''    let d=ctx.output;
+    let decls=d.at(stage,0);
+    let traversal=d.at(stage,1);
+    let nodes=d.list(&view);
+    d.reply(decls,0,nodes);
+    let reply=d.run(44,root_id,decls,0);
+    let mut actions=d.get::<Vec<Action>>(d.at(root_id,10));
+    let mut curried=d.get(d.at(traversal,2));
+    calls::resolve(&mut actions,&records,file,&mut curried,&mut ctx.errors);
+    let resolved=d.list(&actions);
+    let retained=d.put(&curried);
+    d.reply(root_id,10,resolved);
+    d.reply(traversal,2,retained);
+    let errors=d.list(&ctx.errors);
+    if std::env::var_os("CS_INLINE_SKIP_EXPANSION").is_some(){return (Expanded::default(),d.get(errors));}
+    let expanded=d.run(80,reply,traversal,errors);
+    (d.publish(expanded),d.get(errors))
+'''+s[s.index('\n}',j):]
+s=s.replace('    compiled_sites: Option<&BTreeSet<(String, crate::Span)>>,\n) -> (Expanded,', '    compiled_sites: Option<&BTreeSet<(String, crate::Span)>>,\n    body_instances:&BTreeMap<String,Vec<Instance>>, excluded:Option<&BTreeSet<String>>,\n) -> (Expanded,')
+s=s.replace('Some(compiled), sites);\n    expanded.body_instances = body_instances;', 'Some(compiled), sites,&body_instances,None);')
+s=s.replace('    expanded.unexpanded = unexpanded.clone();','')
+s=s.replace('typed_props, compiled, None);','typed_props, compiled, None,&BTreeMap::new(),compiled);')
 p.write_text(s)
 p=src/'inline/use_node.rs'
 s=p.read_text()
@@ -335,3 +343,17 @@ p.write_text(s[:i]+'''        let mut d=crate::inline_loan::Doc::new();
         let p=d.run(75,x,y,z);
         ctx.errors=d.get(p);
 '''+s[j:])
+replace('','component_actions','''let x=d.put(self);
+let pairs=d.run(81,x,0,0);
+let indices=d.fields(pairs).iter().map(|&p|(d.at(p,0) as usize,d.at(p,1) as usize)).collect::<Vec<_>>();
+indices.into_iter().map(move |(i,j)|(&self.instances[i],self.root.actions[j].name.as_str()))''')
+
+# Attribute successful substitute calls to the current unmodified test.
+p=src/'su_codec.rs'
+s=p.read_text()
+assert s.count('return d;')>=2
+spot=s.index('return d;',s.index('su::cs_su_run('))
+p.write_text(s[:spot]+'crate::inline_loan::trace(100+self.p[5]);'+s[spot:])
+p=src/'inline.rs'
+s=p.read_text()
+p.write_text(s[:s.index('    /// A fresh region tag.')]+s[s.index('    fn refuse(&mut self,'):])

@@ -1,7 +1,7 @@
 # Contract syntax expansion
 
-K owns the route, owned-request and vNext helpers. Expansion still
-needs the substitute group and a way to publish the complete result.
+K owns the route, owned-request and vNext helpers. The joined graph
+uses substitute and publishes the shared expansion document.
 The table includes the intended public names for that work. The
 `cs_inline`, `cs_expand*` and `cs_hygiene` entries are **pending**.
 Use [coverage.csv](coverage.csv) for file-level claims.
@@ -70,11 +70,18 @@ published on either failure path.
 | 56–60 | Schedule compiled bodies and select prop-sharing jobs in node order. |
 | 63–65 | Establish a visit scope, request substitutions and finish visit-keyed resource rows. |
 | 69–76 | Install derives, action scopes, state names, slot and navigation decisions. |
+| 80–83 | Assemble CsExpanded, pair actions with instances, initialize expansion tables and accumulate traversal events. |
 
-The adapter holds the Rust expansion context between calls. In particular
-it still switches the provider, path, caller and fill frames, resolves
-the implicit not-found screen through the Rust parser, and drives
-call expansion, substitution, derive resolution, sharing and hygiene.
+The K stage owns child declarations and the maps and lists that feed
+the expansion result. The caller retains the loan during nested visits.
+cs_in_publish emits the full component, including members, parameters
+and anatomy, with the expansion through cs_norm_emit and cs_tree_put.
+It commits row, cell, range, edge and byte counts only on success.
+A shared document lease reads the result in the integrated adapter.
+
+The adapter switches the provider, path, caller and fill frames, resolves
+the implicit not-found screen through the Rust parser, and invokes K
+for call expansion, substitution, derive resolution, sharing and hygiene.
 The K view walker requests substitutions and nested expansions at
 suspension points. The driver and the scoped child substitution remain
 partial. See [NOTES.md](NOTES.md) for the outstanding interfaces.
@@ -95,8 +102,3 @@ with the printed run directory and one or more source files. The
 sweep needs kmutate on PATH. Its additional samples and limits are in
 [oracle/sweep.tsv](oracle/sweep.tsv) and [research.md](research.md).
 The ordinary check always runs its own targeted source faults.
-
-The 19 production files contain 2,308 lines. The adapter accounts for
-854 handwritten lines under oracle/adapter. The harness, test-only K,
-generators and check script add 1,322 lines. Generated bindings, copied
-Rust input, data and logs are excluded from these counts.

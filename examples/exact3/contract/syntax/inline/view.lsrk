@@ -18,7 +18,7 @@ fn cs_in_view_start(edit a: Slice[u64], nodes,config,scope: u32) -> u32:
   let todo=cs_norm_ls0(edit a:)
   let view=cs_norm_ls0(edit a:)
   cs_in_queue(edit a:, todo:, nodes:, dst: view, scope:)
-  return cs_norm_row7(edit a:, k: 0, t: 0, f0: config, f1: todo, f2: view, f3: cs_norm_ls0(edit a:), f4: cs_norm_ls0(edit a:), f5: cs_norm_ls0(edit a:), f6: 0)
+  return cs_in_row7(edit a:, k: 0, t: 0, f0: config, f1: todo, f2: view, f3: cs_norm_ls0(edit a:), f4: cs_norm_ls0(edit a:), f5: cs_norm_ls0(edit a:), f6: 0)
 
 fn cs_in_arm(edit a: Slice[u64], scope,tag,index,gate: u32) -> u32:
   let inner=cs_norm_copy(edit a:, x: scope)
@@ -118,7 +118,7 @@ fn cs_in_emit_use(edit a: Slice[u64], state,node: u32) -> unit:
   let config=cs_in_first(a:, x: state)
   var sp: u32=0
   if cs_norm_get(a:, x: config, i: 2)!=0: sp=cs_norm_last(a:, x: node)
-  let parent=cs_norm_row1(edit a:, k: 180, t: 0, f0: cs_in_first(a:, x: config))
+  let parent=cs_norm_row1(edit a:, k: 199, t: 0, f0: cs_in_first(a:, x: config))
   cs_norm_push(edit a:, x: cs_norm_get(a:, x: state, i: 4), value: cs_norm_row3(edit a:, k: 119, t: 0, f0: cs_in_first(a:, x: node), f1: parent, f2: sp))
   return
 

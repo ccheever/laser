@@ -235,9 +235,9 @@ fn cs_in_prepared(edit a: Slice[u64], c,node,frame: u32) -> u32:
   if owner==0: owner=cs_norm_new(edit a:, kind: 118, tag: 1, n: 0)
   var span: u32=0
   if cs_norm_get(a:, x: frame, i: 8)!=0: span=cs_norm_last(a:, x: node)
-  let instance=cs_norm_row3(edit a:, k: 119, t: 0, f0: cs_in_first(a:, x: node), f1: cs_norm_row1(edit a:, k: 180, t: 0, f0: cs_norm_get(a:, x: frame, i: 7)), f2: span)
+  let instance=cs_norm_row3(edit a:, k: 119, t: 0, f0: cs_in_first(a:, x: node), f1: cs_norm_row1(edit a:, k: 199, t: 0, f0: cs_norm_get(a:, x: frame, i: 7)), f2: span)
   let info=cs_norm_row4(edit a:, k: 0, t: 0, f0: cs_norm_get(a:, x: frame, i: 4)+1, f1: owner, f2: cs_norm_get(a:, x: frame, i: 6), f3: instance)
-  let result=cs_norm_row7(edit a:, k: 0, t: 0, f0: values, f1: cs_norm_ls0(edit a:), f2: cs_norm_ls0(edit a:), f3: cs_norm_ls0(edit a:), f4: cs_norm_ls0(edit a:), f5: cs_norm_ls0(edit a:), f6: info)
+  let result=cs_in_row7(edit a:, k: 0, t: 0, f0: values, f1: cs_norm_ls0(edit a:), f2: cs_norm_ls0(edit a:), f3: cs_norm_ls0(edit a:), f4: cs_norm_ls0(edit a:), f5: cs_norm_ls0(edit a:), f6: info)
   cs_in_fill_thunks(edit a:, c:, node:, frame:, result:)
   cs_in_bind_decls(edit a:, c:, node:, frame:, result:)
   cs_in_capture_values(edit a:, c:, node:, frame:, result:)

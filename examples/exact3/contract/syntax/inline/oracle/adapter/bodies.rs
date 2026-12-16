@@ -7,7 +7,7 @@ for task in d.get::<Vec<usize>>(d.at(plan,2)){
     let mut child=called.clone();
     child.components[0]=called.components[index as usize].clone();
     child.routes=d.get(d.at(task as u64,1));
-    let (ex,errors)=expand_prepared(&child,capture_callers,false,Some(compiled),sites);
+    let (ex,errors)=expand_prepared(&child,capture_callers,false,Some(compiled),sites,&BTreeMap::new(),None);
     let fields=[d.put(&ex.root),d.list(&errors),instances.len() as u64];
     let reply=d.row(0,0,&fields);
     instances.push(ex.instances);

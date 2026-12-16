@@ -7,7 +7,7 @@
     "27.3.0",
     "arm64"
   ],
-  "source_sha256": "34108e4ededc5a4d94cf8ec28b7c5b2dbe1ccb521d3efdbd11cb9da4c7d6ac3c",
+  "source_sha256": "abd490795c5028d2272396b2879e9c4c5255b501846dd0e39a039f13cb423754",
   "rung1": {
     "commands": [
       "laser verify graph.lsrk --lean",
@@ -15,13 +15,13 @@
       "laser build lib.lsrk --release --lean --target=native64",
       "laser build lib.lsrk --release --lean --target=wasm32"
     ],
-    "approved": 2946,
-    "total": 3219,
-    "residual": 273,
+    "approved": 3156,
+    "total": 3553,
+    "residual": 397,
     "production_join": {
-      "approved": 5685,
-      "total": 7043,
-      "sha256": "298b5beae716a2b78d0235b01606e76426da126dc45a06d64f4f5a338407afcb"
+      "approved": 6482,
+      "total": 9113,
+      "sha256": "5e9cb5c85a15d52f34a1b70b287327ea30f801c286cb35df54f122ff3db49aac"
     }
   },
   "rung2": {
@@ -32,10 +32,18 @@
       "laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js"
     ],
     "names": 44,
-    "passed": 364,
-    "queries": 320,
-    "wasm": 364,
+    "passed": 385,
+    "queries": 341,
+    "wasm": 385,
     "seeds": [
+      [
+        "if op==0: cs_norm_push(edit a:, x: instances, value: x)",
+        "if op==99: cs_norm_push(edit a:, x: instances, value: x)"
+      ],
+      [
+        "i: 3, v: ex.instances",
+        "i: 3, v: ex.thunks"
+      ],
       [
         "dst[name.len]=35",
         "dst[name.len]=36"
@@ -146,7 +154,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "seed_count": 26
+    "seed_count": 28
   },
   "rung3": {
     "command": "cargo test --offline --locked -p contract-syntax -p contract-validate",
@@ -154,8 +162,10 @@
     "inline": 17,
     "observed_inline": [
       "inline::tests::a_forwarded_argument_shares_its_repeated_prop_reads",
+      "inline::tests::a_renamed_expression_let_preserves_call_heads_and_renames_value_references",
       "inline::tests::a_repeated_computed_prop_is_evaluated_once_per_binding",
       "inline::tests::a_shared_derive_is_evaluated_exactly_where_its_readers_evaluated_it",
+      "inline::tests::a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block",
       "inline::tests::a_tab_panel_is_one_arm_in_both_expansions",
       "inline::tests::an_inject_read_twice_in_one_binding_is_evaluated_once",
       "inline::tests::calls_without_locals_keep_later_parameters_and_bindings_numbered",
@@ -165,7 +175,9 @@
       "inline::tests::prop_sharing_keeps_handlers_and_clock_readers_inline",
       "inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages",
       "inline::tests::seeded_a_match_builds_gates_only_for_arms_that_can_mount_an_instance",
-      "inline::tests::sharing_past_the_placement_budget_is_refused_not_dropped"
+      "inline::tests::shared_prop_reads_preserve_substitution_under_branches_and_binders",
+      "inline::tests::sharing_past_the_placement_budget_is_refused_not_dropped",
+      "inline::tests::substitution_never_captures_a_replacements_free_name"
     ],
     "bypass_outlet": "rejected",
     "dependent": 1,
@@ -182,17 +194,16 @@
       0,
       0
     ],
-    "inline_without_observed_call": [
-      "inline::tests::a_renamed_expression_let_preserves_call_heads_and_renames_value_references",
-      "inline::tests::a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block",
-      "inline::tests::shared_prop_reads_preserve_substitution_under_branches_and_binders",
-      "inline::tests::substitution_never_captures_a_replacements_free_name"
-    ],
+    "bypass_expansion": "rejected",
+    "bypass_subst_expr": "rejected",
+    "bypass_subst_stmt": "rejected",
+    "adapter_sha256": "2e9d806e871be84512a511bfcea0816a2995af720f52e42807890f208d398bc3",
+    "adapter_lean": "6643/9454 CheckIr sites approved by Lean, 2811 residual",
+    "inline_without_observed_call": [],
     "observed_ops": [
       3,
       16,
       17,
-      23,
       24,
       25,
       29,
@@ -203,7 +214,6 @@
       35,
       36,
       37,
-      39,
       40,
       43,
       44,
@@ -224,7 +234,19 @@
       72,
       73,
       74,
-      76
+      76,
+      80,
+      82,
+      83,
+      101,
+      102,
+      103,
+      106,
+      107,
+      108,
+      110,
+      113,
+      114
     ]
   }
 }

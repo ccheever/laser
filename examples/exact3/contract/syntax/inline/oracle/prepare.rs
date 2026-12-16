@@ -37,6 +37,7 @@ fn preparation(file:&File){
         let n=node("Child",arg.clone().map(|e|attr("active",e)).into_iter().collect());
         f.components[0].view=vec![n.clone()];
         let (ex,errors)=inline::expand_checked(&f,true);
+        expansion_case(ex.clone());
         for op in [54,55]{
             let mut d=Doc::new();
             let file=d.put(&f);
@@ -71,15 +72,11 @@ fn preparation(file:&File){
     let (expanded,errors)=inline::expand_checked(&f,true);
     assert!(errors.is_empty(),"{errors:?}");
     let mut d=Doc::new();
-    let root=d.put(&expanded.root);
-    let mut rows=vec![];
-    for inst in &expanded.instances{
-        let p=[d.text(&inst.component),0,0];
-        rows.push(d.row(119,0,&p));
-    }
-    let instances=d.row(1,0,&rows);
-    let indexes=d.put(&expanded.action_instances);
-    let x=d.row(115,0,&[root,0,0,instances,0,0,indexes]);
+    let mut ex=expanded.clone();
+    ex.body_instances.insert("Child".into(),ex.instances.clone());
+    staged_case(ex.clone());
+    expansion_case(ex);
+    let x=d.put(&expanded);
     let expected:Vec<(String,String)>=expanded.component_actions().map(|(i,n)|(i.component.clone(),n.to_owned())).collect();
     check(52,d,x,0,0,expected);
     let mut d=Doc::new();
@@ -131,6 +128,7 @@ fn sharing(file:&File){
         let mut tmp=f.clone();
         tmp.components[0]=tmp.components[1].clone();
         let (body,errors)=inline::expand_checked_selective(&tmp,true,&set);
+        staged_case(body.clone());
         let mut d=Doc::new();
         let x=d.put(&f);
         let y=d.list(&["Child".to_owned()]);

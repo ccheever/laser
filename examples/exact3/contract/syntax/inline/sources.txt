@@ -16,4 +16,6 @@ prepare.lsrk
 sharing.lsrk
 route_use.lsrk
 finish.lsrk
+staging.lsrk
+expansion.lsrk
 entry.lsrk

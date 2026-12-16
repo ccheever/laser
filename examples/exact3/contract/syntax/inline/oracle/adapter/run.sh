@@ -1,7 +1,7 @@
 python3 -B "$group/oracle/adapter/install.py"
 (
   cd work
-  export CARGO_ENCODED_RUSTFLAGS=$'-L\x1f'"dependency=$here"$'\x1f--extern\x1f'"inline_ffi=$here/libinline_ffi.rlib"
+  export CARGO_ENCODED_RUSTFLAGS=$'-L\x1f'"dependency=$here"$'\x1f--extern\x1f'"inline_ffi=$here/libinline_ffi.rlib"$'\x1f--extern\x1f'"su=$here/libinline_ffi.rlib"
   export CARGO_ENCODED_RUSTDOCFLAGS="$CARGO_ENCODED_RUSTFLAGS" RUST_TEST_THREADS=2
   CS_INLINE_CALLS="$here/invocations" cargo test --offline --locked -p contract-syntax -p contract-validate || exit 1
   test_name=inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages
@@ -10,5 +10,15 @@ python3 -B "$group/oracle/adapter/install.py"
     exit 1
   fi
   grep -F "test $test_name ... FAILED" "$here/bypass.log" >/dev/null || exit 1
+  reject_skip(){
+    if env "$1" cargo test --offline --locked -p contract-syntax --lib "inline::tests::$2" -- --exact >"$here/$3.log" 2>&1; then
+      echo "Accepted bypass of $3"
+      exit 1
+    fi
+    grep -F "test inline::tests::$2 ... FAILED" "$here/$3.log" >/dev/null || exit 1
+  }
+  reject_skip CS_INLINE_SKIP_EXPANSION=1 a_repeated_computed_prop_is_evaluated_once_per_binding expansion
+  reject_skip SU_SKIP=1 substitution_never_captures_a_replacements_free_name subst_expr
+  reject_skip SU_SKIP=2 a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block subst_stmt
 ) >integrated.log 2>&1 || { tail -70 integrated.log; exit 1; }
 grep -E 'Running |test result:' integrated.log

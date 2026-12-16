@@ -68,9 +68,11 @@ fn cs_in_prepare_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
   if op==52:
     let pairs=cs_component_actions(edit a:, expanded: x)
     let items=cs_norm_ls0(edit a:)
+    let instances=cs_norm_get(a:, x:, i: 3)
+    let actions=cs_norm_get(a:, x: cs_in_first(a:, x:), i: 10)
     for i in 0..<cs_norm_len(a:, x: pairs):
       let pair=cs_norm_get(a:, x: pairs, i:)
-      cs_norm_push(edit a:, x: items, value: cs_norm_row2(edit a:, k: 197, t: 0, f0: cs_in_first(a:, x: cs_in_first(a:, x: pair)), f1: cs_in_second(a:, x: pair)))
+      cs_norm_push(edit a:, x: items, value: cs_norm_row2(edit a:, k: 197, t: 0, f0: cs_in_first(a:, x: cs_norm_get(a:, x: instances, i: cs_in_first(a:, x: pair))), f1: cs_in_first(a:, x: cs_norm_get(a:, x: actions, i: cs_in_second(a:, x: pair)))))
     if a[0]==0: return CS_NONE
     return items
   if op==53:
@@ -86,10 +88,49 @@ fn cs_in_prepare_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
     return cs_norm_get(a:, x: result, i: 2)
   return CS_NONE
 
+// Validate both refusal and successful child-first publication. Typed
+// field values are checked by the ordinary Rust differential trace.
+fn cs_in_publish_probe(edit a: Slice[u64], root: u32) -> bool:
+  var counts: FixedArray[u32, 5]=fixed_new()
+  var rows: FixedArray[u32, 2048]=fixed_new()
+  var cells: FixedArray[u64, 2048]=fixed_new()
+  var ranges: FixedArray[u32, 2048]=fixed_new()
+  var kinds: FixedArray[u8, 1024]=fixed_new()
+  var edges: FixedArray[u32, 2048]=fixed_new()
+  var buf: FixedArray[u8, 2048]=fixed_new()
+  let saved=a[0]
+  if cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice().take_mut(4), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=saved: return false
+  if cs_in_publish(root: cs_in_first(a:, x: root), edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=saved: return false
+  if cs_in_publish(root: CS_NONE, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=saved: return false
+  a[0]=1
+  if cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=1: return false
+  a[0]=as_u64(a.len)+1
+  if cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=as_u64(a.len)+1: return false
+  a[0]=saved
+  let refused=cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(0), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
+  if refused!=CS_NONE or counts[0]!=0 or a[0]==0: return false
+  a[0]=saved
+  let id=cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
+  if id==CS_NONE or id>=512: return false
+  return counts[0]==id+1 and rows[id*4]==115 and rows[id*4+3]==counts[1]
+
 @export_abi
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
   if op==61 or op==62 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
   if op>=50 and op<=55: return cs_in_prepare_query(op:, x:, y:, z:, edit a:)
+  if op==84:
+    let stage=cs_in_stage(edit a:, plan: x, bodies: cs_in_second(a:, x:), excluded: cs_norm_get(a:, x:, i: 2))
+    for i in 0..<cs_norm_len(a:, x: y):
+      let _=cs_in_record(edit a:, stage:, event: cs_norm_get(a:, x: y, i:))
+    let decls=cs_in_first(a:, x: stage)
+    cs_norm_set(edit a:, x: decls, i: 0, v: z)
+    let pass=cs_in_finish_root(edit a:, root: cs_in_first(a:, x:), staged: decls)
+    let ex=cs_in_expansion(edit a:, pass:, traversal: cs_in_second(a:, x: stage), errors: cs_norm_ls0(edit a:))
+    if a[0]==0: return CS_NONE
+    let success=cs_in_publish_probe(edit a:, root: ex)
+    if a[0]==0: return CS_NONE
+    if not success: return 0
+    return ex
   if op==77:
     let _=cs_in_slot_policy(edit a:, c: x, node: y, input: z)
     if a[0]==0: return CS_NONE

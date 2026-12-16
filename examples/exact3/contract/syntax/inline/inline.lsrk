@@ -40,3 +40,15 @@ fn cs_commands(edit a: Slice[u64], body, name: u32) -> bool:
       let arms=cs_norm_get(a:, x: s, i: 2)
       for i in 0..<cs_norm_len(a:, x: arms): cs_norm_extend(edit a:, x: todo, y: cs_in_second(a:, x: cs_norm_get(a:, x: arms, i:)))
   return false
+
+// The normalizer now supplies fixed constructors only through arity six.
+fn cs_in_row7(edit a: Slice[u64], k, t, f0,f1,f2,f3,f4,f5,f6: u32) -> u32:
+  let row=cs_norm_new(edit a:, kind: k, tag: t, n: 7)
+  cs_norm_set(edit a:, x: row, i: 0, v: f0)
+  cs_norm_set(edit a:, x: row, i: 1, v: f1)
+  cs_norm_set(edit a:, x: row, i: 2, v: f2)
+  cs_norm_set(edit a:, x: row, i: 3, v: f3)
+  cs_norm_set(edit a:, x: row, i: 4, v: f4)
+  cs_norm_set(edit a:, x: row, i: 5, v: f5)
+  cs_norm_set(edit a:, x: row, i: 6, v: f6)
+  return row

@@ -3,8 +3,8 @@
         d.row(0,0,&fields)
     });
     let fields=[component,x,frame,visit,ctx.gates.len() as u64,
-        d.list(&ctx.extra_states.iter().map(|(b,_,_)|b.clone()).collect::<Vec<_>>()),
-        d.list(&ctx.extra_states.iter().map(|(_,o,_)|*o).collect::<Vec<_>>())];
+        d.list(&ctx.output.prior::<Binding>(ctx.stage,1)),
+        d.list(&ctx.output.prior::<Owner>(ctx.stage,2))];
     let input=d.row(0,0,&fields);
     let visit_plan=d.run(63,result,input,0);
     let tasks=d.at(visit_plan,4);
@@ -40,7 +40,7 @@
         }
     }
     let resources=d.run(65,result,input,visit_plan);
-    ctx.extra_resources.extend(d.get::<Vec<ResourceDecl>>(resources));
+    ctx.output.record(ctx.stage,7,&d.get::<Vec<ResourceDecl>>(resources),&0u32,&0u32);
     ctx.errors=d.get(errors);
     let owned:BTreeMap<String,String>=d.get::<Vec<(String,String)>>(d.at(visit_plan,0)).into_iter().collect();
     let lifted_resources:BTreeMap<String,String>=d.get::<Vec<(String,String)>>(d.at(visit_plan,1)).into_iter().collect();

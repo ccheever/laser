@@ -75,5 +75,9 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==74: result=cs_in_slot_policy(edit a:, c: x, node: y, input: z)
   else if op==75: result=cs_in_fill_error(edit a:, name: x, sp: y, errors: z)
   else if op==76: result=cs_in_nav_key(edit a:, file: x, body: y, context: z)
+  if op==80: result=cs_in_expansion(edit a:, pass: x, traversal: y, errors: z)
+  else if op==81: result=cs_component_actions(edit a:, expanded: x)
+  else if op==82: result=cs_in_stage(edit a:, plan: x, bodies: y, excluded: z)
+  else if op==83: result=cs_in_record(edit a:, stage: x, event: y)
   if a[0]==0: return CS_NONE
   return result

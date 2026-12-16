@@ -10,17 +10,17 @@
     let resolved=d.list(&resolve(&child_subst));
     let values=d.run(69,result,resolved,0);
     child_subst=expr_map(&d,values);
-    ctx.thunks.extend(d.get::<Vec<Thunk>>(d.at(result,2)));
+    ctx.output.record(ctx.stage,4,&d.get::<Vec<Thunk>>(d.at(result,2)),&0u32,&0u32);
     if !owned.is_empty(){
-        ctx.requests.extend(owned.values().map(|r|(r.clone(),(owner,instance))));
+        ctx.output.record(ctx.stage,3,&d.get::<Vec<(String,String)>>(d.at(visit_plan,0)),&owner,&instance);
         let thens=super::owned::lift(c,n,&owned,&child_subst,&value_names,*span,routed,ctx);
-        ctx.extra_actions.extend(thens.into_iter().map(|a|(a,instance)));
+        ctx.output.record(ctx.stage,6,&thens,&0u32,&instance);
     }
     let mut child=Subst::new(&child_subst,records).with_value_only(&value_names).with_resources(&lifted_resources);
     let states=d.run(70,result,component,0);
     for mut b in d.get::<Vec<Binding>>(states){
         b.expr=subst_expr(&b.expr,&mut child);
-        ctx.extra_states.push((b,owner,instance));
+        ctx.output.record(ctx.stage,5,&b,&owner,&instance);
     }
     let bindings=d.run(71,result,input,visit_plan);
     if bindings!=0{
@@ -50,7 +50,7 @@
             d.reply(action,3,row);
         }
         let actions=d.run(73,result,jobs,0);
-        ctx.extra_actions.extend(d.get::<Vec<Action>>(actions).into_iter().map(|a|(a,instance)));
+        ctx.output.record(ctx.stage,6,&d.get::<Vec<Action>>(actions),&0u32,&instance);
     }
     let slots=[d.at(y,3),d.list(&ctx.errors)];
     let args=d.row(0,0,&slots);

@@ -37,3 +37,54 @@ fn typed_args(expr:&Expr,file:&File){
         check(40,d,x,y,0,nodes);
     }
 }
+
+// Give the reducer the completed child traversal and action resolution
+// replies. The oracle computes the early set independently in Rust.
+fn expansion_case(ex:Expanded){
+    let mut d=Doc::new();
+    let a=d.put(&ex);
+    let pass=d.row(0,0,&[d.at(a,0),d.at(a,2),d.at(a,5),d.at(a,6)]);
+    let context=d.row(0,0,&[d.at(a,1),d.at(a,3),d.at(a,7),d.at(a,8),d.at(a,9),d.at(a,10),d.at(a,4),d.at(a,12)]);
+    let errors=d.row(1,0,&[]);
+    check(80,d,pass,context,errors,ex);
+}
+
+// Rebuild a Rust result one event at a time, using the order in which
+// expansion visits children. Feed maps in reverse to check K ordering.
+fn staged_case(ex:Expanded){
+    let mut d=Doc::new();
+    let mut c=ex.root.clone();
+    let view=d.put(&std::mem::take(&mut c.view));
+    let mut events=vec![];
+    for inst in &ex.instances[1..] {
+        let id=d.put(inst);
+        events.push(d.row(0,0,&[id]));
+    }
+    for (&k,&v) in ex.region_instances.iter().rev(){
+        events.push(d.row(0,1,&[k.into(),v.into()]));
+    }
+    for (k,(expr,owner)) in ex.curried_args.iter().rev(){
+        let row=[d.put(k),d.put(expr),d.put(owner)];
+        events.push(d.row(0,2,&row));
+    }
+    for (k,(owner,id)) in ex.requests.iter().rev(){
+        let row=[d.list(&[(k.clone(),k.clone())]),d.put(owner),u64::from(*id)];
+        events.push(d.row(0,3,&row));
+    }
+    let thunks=d.put(&ex.thunks);
+    events.push(d.row(0,4,&[thunks]));
+    for (i,b) in c.states.drain(..).enumerate(){
+        let row=[d.put(&b),d.put(&ex.owners[i]),ex.state_instances[i].into()];
+        events.push(d.row(0,5,&row));
+    }
+    for (i,act) in c.actions.drain(..).enumerate(){
+        let row=[d.list(&[act]),0,ex.action_instances[i].into()];
+        events.push(d.row(0,6,&row));
+    }
+    let fields=[d.put(&std::mem::take(&mut c.resources)),d.put(&std::mem::take(&mut c.mutations)),d.put(&ex.owned)];
+    events.push(d.row(0,7,&fields));
+    let fields=[d.put(&c),d.put(&ex.body_instances),d.list(&ex.unexpanded.iter().cloned().collect::<Vec<_>>()),0,0,d.put(&ex.instances[0])];
+    let x=d.row(0,0,&fields);
+    let y=d.row(1,0,&events);
+    check(84,d,x,y,view,ex);
+}

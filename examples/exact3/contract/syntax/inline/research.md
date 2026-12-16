@@ -51,9 +51,8 @@ zero. See mutation-survivors.tsv.
 
 The expansion decides placement before issuing any substitution.
 The next call consumes the replies and emits owned rows, actions,
-resources, mutations and errors. The only request transform the
-adapter still asks Rust for is the substitute group's subst_request
-and subst_expr. The K map and stack operations are local to the
+resources, mutations and errors. The adapter sends expression and request transforms to the
+substitute group's K entries. The K map and stack operations are local to the
 normalizer workspace. With the new request code the 167 syntax
 tests and the dependent test passed. The preliminary query driver
 matched 211 cases, including early allocation cycles and message text.
@@ -77,8 +76,7 @@ The caller answers expression jobs and resumes K with the new next-tag
 value after a nested expansion. K selects props, closes action values
 over hidden parameters, checks shadowing and schedules sharing. The
 adapter still maintains the Rust substitution environment, provider
-and fill stack, call expansion, derive cache, implicit not-found parser
-and top-level result. Checked and mapped expansion are consequently
+and fill stack, derive cache and implicit not-found parser. Checked and mapped expansion are consequently
 not standalone K entries.
 
 The temporary normalizer object format let the group build against
@@ -86,8 +84,8 @@ real shared type ordinals before the result schema and substitute
 environment existed. The price is repeated copying. The Rust harness
 clones a projected document and backs off to larger buffers on each
 retry. The process can hold several copies of a nested AST at once.
-The internal entry assumes trusted object offsets. A full document
-boundary needs the public codec and validation.
+The internal entry assumes trusted object offsets. The new output
+boundary uses the shared tree writer and document lease.
 There is no direct exact-motion dependency. Sorted work lists replace
 Rust maps and sets. The work stack, byte comparison, UTF-8 name
 construction and small decimal formatting use K, including the
@@ -102,9 +100,8 @@ implemented portions of inline.rs and use_node.rs. The Rust crate
 still owns the rest. Bypassing the K outlet operation alone made
 route_screens_and_their_subsections_refuse_visit_owned_pages fail.
 The source assertion then passed in the ordinary integrated run.
-Instrumentation recorded at least one graph call from 13 inline tests.
-Four tests exercise only substitution or derive placement. The test
-file stays at rung zero. A passing dependent test is evidence about
+Tracing the joined substitute entry in addition to inline recorded a
+successful K call from all 17 inline tests. A passing dependent test is evidence about
 linkage and compatibility. It does not establish that the dependent
 calls every helper.
 
@@ -130,7 +127,7 @@ also cleared a second Lean cutpoint failure. See the lane friction log.
 
 ## Faults
 
-The normal check builds each of 26 deliberately changed Wasm modules
+The normal check builds each of the deliberately changed Wasm modules
 and requires an assertion failure on its own replay. The additional
 [bounded kmutate sweep](oracle/sweep.tsv) records the final sample
 per implementation file. It spans several iterations as the suite
@@ -139,7 +136,7 @@ pass used 40. Other samples use two to six. Rerun a file using the
 recipe in README.md with the indicated limit. Unchanged baselines
 passed before seeding. Every file had at least one rejected mutation.
 
-Of 103 sampled changes, 97 were refused, five preserved the logical
+Of 108 sampled changes, 102 were refused, five preserved the logical
 results for the reasons in mutation-survivors.tsv, and one hung.
 Changing the nonempty work-list check in cs_mounts to allow zero
 causes repeated pops from an empty list. It reached the 300-second
@@ -175,3 +172,15 @@ the generated K binding. The largest name required 14 output bytes
 and the driver lent 19 bytes. This measures one name operation on
 a shared machine. It cannot predict full-view performance or peak
 resident memory.
+
+## Shared expansion handoff
+
+The integrated adapter now builds the combined graph with substitute.
+The shared reader opens every emitted expansion. The standalone replay
+also reconstructs the expansion from ordered events, verifies every
+field against Rust and refuses short output loans. Initial faults in
+the cursor and root guards survived. Adding invalid cursor, short counts,
+out-of-range root and wrong-kind cases rejected both. The Wasm probe
+first failed with "stack frame size (88352) exceeds limit (65536)".
+Halving its fixed test loans retained all cases. The production writer
+borrows caller-sized slices.

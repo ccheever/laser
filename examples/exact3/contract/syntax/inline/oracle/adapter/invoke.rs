@@ -1,15 +1,7 @@
 impl Doc {
     fn run(&mut self, op:u32, x:u64, y:u64, z:u64) -> u64 {
         if op==17 && std::env::var_os("CS_INLINE_BYPASS_OUTLET").is_some(){return 0;}
-        if let Some(path)=std::env::var_os("CS_INLINE_CALLS"){
-            use std::io::Write;
-            thread_local! {static SEEN:std::cell::RefCell<std::collections::BTreeSet<u32>>=Default::default();}
-            if SEEN.with(|set|set.borrow_mut().insert(op)){
-                let mut file=std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
-                let line=format!("{} {}\n",std::thread::current().name().unwrap_or("?"),op);
-                file.write_all(line.as_bytes()).unwrap();
-            }
-        }
+        trace(op);
         let mut size=self.0.len().checked_mul(2).unwrap()+256;
         loop {
             let mut words=self.0.clone();
@@ -33,4 +25,25 @@ impl Doc {
         let p=header[4] as usize+field;
         self.0[p]=v;
     }
+}
+
+pub(crate) fn trace(op:u32){
+        if let Some(path)=std::env::var_os("CS_INLINE_CALLS"){
+            use std::io::Write;
+            thread_local! {static SEEN:std::cell::RefCell<std::collections::BTreeSet<u32>>=Default::default();}
+            if SEEN.with(|set|set.borrow_mut().insert(op)){
+                let mut file=std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
+                let line=format!("{} {}\n",std::thread::current().name().unwrap_or("?"),op);
+                file.write_all(line.as_bytes()).unwrap();
+            }
+        }
+}
+impl Doc {
+    fn record<X:Wire,Y:Wire,Z:Wire>(&mut self,stage:u64,tag:u64,x:&X,y:&Y,z:&Z) {
+        let fields=[self.put(x),self.put(y),self.put(z)];
+        let event=self.row(0,tag,&fields);
+        self.run(83,stage,event,0);
+    }
+    fn size(&self,stage:u64)->u64{self.fields(self.at(self.at(stage,1),1)).len() as u64}
+    fn prior<T:Wire>(&self,stage:u64,i:usize)->Vec<T>{self.get(self.at(self.at(stage,0),i))}
 }

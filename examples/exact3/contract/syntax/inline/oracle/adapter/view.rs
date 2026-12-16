@@ -49,13 +49,11 @@ loop{
     ctx.next_tag=d.get(d.at(config,1));
     ctx.errors=d.get(d.at(state,5));
     for &pair in &d.fields(d.at(state,3))[regions..]{
-        ctx.region_instances.insert(d.get(d.at(pair,0)),d.get(d.at(pair,1)));
+        ctx.output.record(ctx.stage,1,&d.get::<u32>(d.at(pair,0)),&d.get::<u32>(d.at(pair,1)),&0u32);
         regions+=1;
     }
     for &item in &d.fields(d.at(state,4))[instances..]{
-        ctx.instances.push(Instance{
-            component:d.get(d.at(item,0)),parent:Some(d.get(d.at(d.at(item,1),0))),span:d.get(d.at(item,2))
-        });
+        ctx.output.record(ctx.stage,0,&d.get::<Instance>(item),&0u32,&0u32);
         instances+=1;
     }
     if request==0{

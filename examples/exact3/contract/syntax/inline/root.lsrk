@@ -8,7 +8,8 @@ fn cs_in_root(edit a: Slice[u64], file,errors: u32) -> u32:
     return 0
   let root=cs_norm_copy(edit a:, x: cs_in_first(a:, x: components))
   cs_norm_set(edit a:, x: root, i: 16, v: cs_norm_ls0(edit a:))
-  cs_norm_set(edit a:, x: root, i: 19, v: 0)
+  let members=cs_norm_row3(edit a:, k: 134, t: 0, f0: cs_norm_ls0(edit a:), f1: cs_norm_ls0(edit a:), f2: cs_norm_ls0(edit a:))
+  cs_norm_set(edit a:, x: root, i: 19, v: members)
   let resources=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: root, i: 8))
   cs_norm_set(edit a:, x: root, i: 8, v: resources)
   for i in 1..<cs_norm_len(a:, x: components):
@@ -75,9 +76,9 @@ fn cs_in_finish_root(edit a: Slice[u64], root,staged: u32) -> u32:
 fn cs_component_actions(edit a: Slice[u64], expanded: u32) -> u32:
   let actions=cs_norm_get(a:, x: cs_in_first(a:, x: expanded), i: 10)
   let ids=cs_norm_get(a:, x: expanded, i: 6)
-  let instances=cs_norm_get(a:, x: expanded, i: 3)
   let result=cs_norm_ls0(edit a:)
   for i in 0..<cs_norm_len(a:, x: actions):
     if i>=cs_norm_len(a:, x: ids): break
-    cs_norm_push(edit a:, x: result, value: cs_norm_ls2(edit a:, f0: cs_norm_get(a:, x: instances, i: cs_norm_get(a:, x: ids, i:)), f1: cs_in_first(a:, x: cs_norm_get(a:, x: actions, i:))))
+    let index=cs_norm_get(a:, x: ids, i:)
+    cs_norm_push(edit a:, x: result, value: cs_norm_row2(edit a:, k: 176, t: 0, f0: index, f1: i))
   return result

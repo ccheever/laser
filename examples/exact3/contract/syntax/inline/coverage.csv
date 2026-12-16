@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/inline.rs,1466,src,partial,2,inline/names.lsrk inline/inline.lsrk inline/entry.lsrk inline/rename.lsrk inline/view.lsrk inline/actions.lsrk inline/root.lsrk inline/selective.lsrk,K root assembly and view traversal and action edits. Rust still drives calls and hygiene and switches fill frames
+contract/syntax/src/inline.rs,1466,src,partial,2,inline/names.lsrk inline/inline.lsrk inline/entry.lsrk inline/rename.lsrk inline/view.lsrk inline/actions.lsrk inline/root.lsrk inline/selective.lsrk inline/staging.lsrk inline/expansion.lsrk,K publishes CsExpanded via cs_tree_put and owns declaration and instance tables. Rust drives peer calls and nested frames
 contract/syntax/src/inline/owned.rs,297,src,complete,3,inline/owned.lsrk inline/requests.lsrk,K owns names and placement and lifting and early states. External subst_request and subst_expr supply transformed expressions
 contract/syntax/src/inline/routes.rs,1180,src,complete,3,inline/routes.lsrk inline/outlets.lsrk inline/visits.lsrk normalize/splits.lsrk,Outlet and visit construction plus scoped reads and defaults. Stack splits use the normalize implementation
 contract/syntax/src/inline/tests.rs,859,test,untouched,0,,17 unchanged tests passed. 13 entered the K graph and four use only the missing substitute module
