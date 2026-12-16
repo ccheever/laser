@@ -437,3 +437,45 @@ column for both island construction and row ordering. Use
 least that size. A u64 maximum means refusal with no published words.
 The returned count measures this snapshot. The step still owns the
 work charged across attempts.
+
+## Derived.slots on compiler update 7
+
+Import `P3DerivedSlot` and the slot operations from `shared/slots.lsrk`,
+and `P3ProxyRow` from `shared/proxy.lsrk`. An occupied slot and a
+collider have separate presence indicators. The derived cache owns the
+slot arena until the next successful publication.
+
+### broad
+
+In `src/broadphase.rs` (1,092), use `p3_slot_live` for index-only reads,
+`p3_slot_find` for body lookups and `p3_slot_next` to iterate live ids.
+Remove by index during refresh before storing the new generation with
+`p3_slot_store`. After a limit reduction call `p3_slot_trim`. Report
+the returned required capacity if it exceeds the limit.
+
+### search
+
+For `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336),
+validate the full pair keys before borrowing the frames for a trial.
+
+### drift
+
+In `src/ccd.rs` (740), resolve a candidate from the tree by index.
+Read its current generation before forming the key for rediscovery.
+
+### terrain
+
+In `src/mesh_windows.rs` (229), use `p3_slot_find` for both endpoints
+before selecting the field side. A stale generation cannot stand in
+for the newly installed geometry.
+
+### commit
+
+In `src/commit.rs` (353), walk occupied slots in ascending index order.
+Keep the previous publication when staged growth or a limit check fails.
+
+### step
+
+In `src/step.rs` (1,063), retain the arena for the attempt. Enumerate
+root bodies even when they have no collider. A successful refresh
+can reuse a removed index with a different generation.

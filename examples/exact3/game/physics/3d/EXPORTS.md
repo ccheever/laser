@@ -132,3 +132,20 @@ slots, which can hold repeated body keys.
 | `p3_solver_dynamic(rows, slot)` | Test motion kind 2 at a live slot. |
 | `p3_solver_clear(edit rows)` | Return the previous length and clear the rows. |
 | `p3_gather_take(edit work)` | Read and reset the count independently of the arena. |
+
+## Derived slots
+
+Import `P3ProxyRow` from `shared/proxy.lsrk` and `P3DerivedSlot`
+and its operations from `shared/slots.lsrk`. The low 32 bits of a key
+address the slot. A slot with no collider can still hold a body.
+Only occupied slots have readable proxy fields.
+
+| Name | Contract |
+|---|---|
+| `p3_slot_create(loan)` | Build an occupied slot with normalized masks. Requires presence 0 or 1. |
+| `p3_slot_live(slots, index)` | Check occupancy. Missing and out-of-range indices are false. |
+| `p3_slot_find(slots, key)` | Check the whole key including generation or return the length. |
+| `p3_slot_store(edit slots, loan, limit)` | Enforce the exclusive child and root index limits, grow with holes and replace the addressed slot. Return false and roll back any appended holes on refusal. |
+| `p3_slot_remove(edit slots, index)` | Clear one occupied slot by index. A second removal returns false. |
+| `p3_slot_next(slots, start)` | Find the first occupied index at or after start, or the length. Start may equal the length. |
+| `p3_slot_trim(edit slots, limit)` | Keep the extent if it fits. Otherwise compute the last live index plus one, or zero. Shrink only when this fits. A result above the limit is the required capacity. |

@@ -570,3 +570,13 @@ target. The joined release approved 4,284 and retained
 1,723 per target. The arena lasts through the projection.
 Rust still keeps the mutable buffer between solver passes, so this
 adoption does not promote the 1,198-line solver source.
+
+## Derived slots
+
+Published the sparse proxy table for seven waiting source files with
+4,551 lines. Direct tests cover generation replacement, absent
+colliders, holes, exact capacity, refusal, iteration and trimming.
+Three cases passed on all three arms and Wasm. Three invalid calls
+were rejected. Verification approved 10 sites and retained two per
+target. The initial Rust observer could not infer a type in
+`data.extend` for the added sparse cases. The counts now specify u32.
