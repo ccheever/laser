@@ -61,3 +61,19 @@ The Rust archive lacks Git metadata. In scratch only, the check
 initializes a local index and stages apple/images. The image fixture
 can then list tracked and untracked inputs. It never edits the pinned
 Rust tree.
+
+## Provider probes after Update 7
+
+Line counts are the sizes of the affected rows. A missing capability
+prevents promotion of the whole row, including already linked paths.
+
+* prebuilt.rs (1,005) needs a live catalogue resident compilation
+  handoff. See repro/compile.lsrk. A release driver already exists.
+  A release alone cannot produce the locked completion. K now owns
+  the Cargo token walk and environment order. Rust still assembles the
+  selection map, probes ancestor config files and drives product builds.
+* prebuilt_local_tests.rs (775) needs a call from the unmodified seed
+  into the port. See repro/workspace.lsrk. The missing-parent closure
+  runs fs::create_dir directly and bypasses workspace. The agreement
+  forbids replacing this Rust test body. Its direct OS result cannot
+  be counted as a K replay.
