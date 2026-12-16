@@ -106,10 +106,11 @@ scratch checkout and cannot establish checkout independence.
 
 ## Repository checks
 
-npm run check exceeded the unchanged 60-second gate. The first and
-last runs printed "LLP references and metadata: spawnSync python3
-ETIMEDOUT". One intervening run exhausted the budget during the
-initial caps scan. The final run passed all seven budget categories,
-22/22 checker tests and issue formatting. The separate python3 -B
-ref-check run reported 337 LLP documents, 2,479 references, zero
-errors and zero unchecked references. The combined gate remains red.
+The unchanged npm run check passed in 52.65 seconds. Seven budget
+categories, 22/22 checker tests, issue format and reference checks
+passed. The final reference scan counted 337 LLP documents and
+2,479 references across 74,474 files, with zero errors and zero
+unchecked references. Earlier runs exceeded 60 seconds with "LLP
+references and metadata: spawnSync python3 ETIMEDOUT" or timed out
+during the caps scan. A standalone reference check passed, followed
+by the successful full gate.
