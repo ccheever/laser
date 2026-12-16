@@ -1,0 +1,11 @@
+---- static_route_reasons_cover_every_proof_stop stdout ----
+seeded bypass web_pages_resolve
+
+thread 'static_route_reasons_cover_every_proof_stop' (thread) panicked at web/tests/root-static.rs:446:47:
+called `Result::unwrap()` on an `Err` value: "resource: missing static_route_reasons entry (expected kind=resource resource=item)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+error: test failed, to rerun pass `-p exact-static-web --test root-static`
+error: 1 target failed:

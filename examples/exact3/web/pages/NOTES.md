@@ -3,7 +3,7 @@
 ## For the lead
 
 Use the pages order file and one copy of
-WebSpan from types.lsrk. Stage base snapshot 007 text, radix, number,
+WebSpan and WebRouteRecord from types.lsrk. Stage base snapshot 007 text, radix, number,
 json, checksum, fields and pull unchanged. Stage shared/file_map.lsrk alongside types.lsrk. The extra exact-route, routespec and records
 graphs are separate scratch libraries for the Rust experiment.
 The records join must use its stage function to supply plan_view.lsrk
@@ -50,6 +50,14 @@ the scratch build. The group has no new shared record requests.
   values, derive execution, route context, trap and send/command flags.
   web_pages_probe selects the stop. K chooses shell destinations and
   the last reason for each key.
+* web_pages_resolve consumes shell sources, record files, shell destinations,
+  sorted stripped files and sorted tab keys in that order. Each fact triple
+  contains the script flags, proof tag and candidacy. A count above u32::MAX
+  asks for the low word’s number of fresh proofs through owners. Repeat with
+  the completed tags increased by four. The final prefix holds file handles,
+  source indexes and reason codes in key order. web_pages_reason_json
+  emits the typed payload. Tag 15 carries a settlement code and tag 16
+  quotes one UTF-8 fragment for oversized fields.
 * Shapes still needs to provide the content or deferred refusal for a
   site on a settled view. The census owner must retain that refusal.
 

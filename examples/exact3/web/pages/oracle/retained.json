@@ -1,4 +1,475 @@
 {
+  "causes.lsrk": {
+    "command": "kmutate --fast --jobs 2 --max 40",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "causes.lsrk": "fef7d9683b4cb4f65a7eaa0531aa94f0a4cb3661ea55597551bf74309fb4d65a"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/guards/causes.lsrk": "6075a100b7df26285101aad27b9674b7dbcf9d931937f221b1449959d9b3443c",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "b408ab569eda5f52df251df264f6f55dc44e4642d82332ad4e66b37d80a69cad",
+    "results_sha256": "3c2baef121066e71d151eabd2c0e1841787162122d9c6b38584cfd51931e92ba",
+    "run_inputs": {
+      "guards": {
+        "oracle/guards/causes.lsrk": "6075a100b7df26285101aad27b9674b7dbcf9d931937f221b1449959d9b3443c",
+        "oracle/guards/native_route.lsrk": "1e89b5593ba8e7f34ae91434cb4c611b08ac80dfcdf5f9d2781035da58aac14d",
+        "oracle/guards/rows.lsrk": "bc92b447021a18e9d62dd1b7b5eb092d658d895c5ae9ee1d8333d36bd355955c",
+        "oracle/guards/settlement.lsrk": "5a4ce08ebd932e6a176fe34bb7c2ab7341d174af33c33c04516f3b4d689eea05"
+      },
+      "linked": {
+        "causes.lsrk": "fef7d9683b4cb4f65a7eaa0531aa94f0a4cb3661ea55597551bf74309fb4d65a",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "settlement.lsrk": "7b684d971f82152623d566b36627283fdee57523047197637fe89a22728a5a9c",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      }
+    },
+    "seeds": [
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "5",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if tag==0: return web_pages_write(edit dst:, edit n:, s: b\"resource\")",
+        "was": "tag==0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "13",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==8: return web_pages_write(edit dst:, edit n:, s: b\"link_effect\")",
+        "was": "tag==8"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "17",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==12: return web_pages_write(edit dst:, edit n:, s: b\"unmapped_node\")",
+        "was": "=="
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "18",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==13: return web_pages_write(edit dst:, edit n:, s: b\"missing_owner\")",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if code==2: return web_pages_quoted(s: b\"tab keys helper script\", edit dst:, edit n:)",
+        "was": "code==2"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if code==2: return web_pages_quoted(s: b\"tab keys helper script\", edit dst:, edit n:)",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "26",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if code==3: return web_pages_quoted(s: b\"document helper script\", edit dst:, edit n:)",
+        "was": "code==3"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "27",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if code==4: return web_pages_quoted(s: b\"route draws\", edit dst:, edit n:)",
+        "was": "code==4"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "33",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==16:",
+        "was": "tag==16"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "38",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag>15 or flags>15: return -3",
+        "was": "tag>15 or flags>15"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "38",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag>15 or flags>15: return -3",
+        "was": "or"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "39",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==15 and (node<2 or node>7 or node==6): return -3",
+        "was": "<"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "39",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==15 and (node<2 or node>7 or node==6): return -3",
+        "was": "=="
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "39",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if tag==15 and (node<2 or node>7 or node==6): return -3",
+        "was": "=="
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "40",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_utf8(first) or not web_pages_utf8(second) or not web_pages_utf8(file): return -2",
+        "was": "or"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "44",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\"\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "44",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\"\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"\\\"\")"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "45",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let choice=(flags&1)!=0",
+        "was": "!="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "47",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if located or tag==13:",
+        "was": "located or tag==13"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "47",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if located or tag==13:",
+        "was": "located or tag==13"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "48",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"node\\\":\") or not web_pages_decimal(value: as_u64(node), edit dst:, edit n:): return -1",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "48",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"node\\\":\") or not web_pages_decimal(value: as_u64(node), edit dst:, edit n:): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"node\\\":\") or not web_pages_decimal(value: as_u64(node), edit dst:, edit n:)"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "50",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (flags&2)!=0 and not web_pages_reason_field(key: b\",\\\"file\\\":\", value: file, edit dst:, edit n:): return -1",
+        "was": "!="
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "51",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (flags&4)!=0:",
+        "was": "!="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "52",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"line\\\":\") or not web_pages_decimal(value: as_u64(line), edit dst:, edit n:): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"line\\\":\") or not web_pages_decimal(value: as_u64(line), edit dst:, edit n:)"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "52",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"line\\\":\") or not web_pages_decimal(value: as_u64(line), edit dst:, edit n:): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"line\\\":\") or not web_pages_decimal(value: as_u64(line), edit dst:, edit n:)"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "52",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"line\\\":\") or not web_pages_decimal(value: as_u64(line), edit dst:, edit n:): return -1",
+        "was": "or"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "52",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"line\\\":\") or not web_pages_decimal(value: as_u64(line), edit dst:, edit n:): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "53",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (flags&8)!=0:",
+        "was": "(flags&8)!=0"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "53",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if (flags&8)!=0:",
+        "was": "!="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "58",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==2 or tag==5:",
+        "was": "tag==2 or tag==5"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "58",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==2 or tag==5:",
+        "was": "tag==2 or tag==5"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "59",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_reason_field(key: b\",\\\"slot\\\":\", value: first, edit dst:, edit n:): return -1",
+        "was": "not web_pages_reason_field(key: b\",\\\"slot\\\":\", value: first, edit dst:, edit n:)"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "59",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_reason_field(key: b\",\\\"slot\\\":\", value: first, edit dst:, edit n:): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "60",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==2:",
+        "was": "tag==2"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "65",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==3 and choice and not web_pages_reason_field(key: b\",\\\"task\\\":\", value: first, edit dst:, edit n:): return -1",
+        "was": "tag==3 and choice and not web_pages_reason_field(key: b\",\\\"task\\\":\", value: first, edit dst:, edit n:)"
+      },
+      {
+        "became": "<",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "68",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag>=8 and tag<=10:",
+        "was": "<="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "70",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==8:",
+        "was": "tag==8"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "70",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if tag==8:",
+        "was": "=="
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "causes.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"why\\\":\") or not web_pages_why(code: node, edit dst:, edit n:): return -1",
+        "was": "not"
+      }
+    ],
+    "sha256": "fef7d9683b4cb4f65a7eaa0531aa94f0a4cb3661ea55597551bf74309fb4d65a"
+  },
   "common.lsrk": {
     "command": "kmutate --fast --jobs 2 --max 40 with mutant.py",
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -3329,6 +3800,478 @@
       }
     ],
     "sha256": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b"
+  },
+  "settlement.lsrk": {
+    "command": "kmutate --fast --jobs 2 --max 40",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "settlement.lsrk": "8a817bfed4bbbb44c67a9fb481c90610eff2b6ec0adab196dc098157f054573d"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/guards/settlement.lsrk": "a52efe6faee5fd877402f75bbef64897e466e0dad9b21cf3ce9586ebb2c0fb3a",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "81795c3042de20ea94f7ecaa05d64d92308a3570bec2abe04fa487f2d5dcf2a6",
+    "results_sha256": "148de3728ee04c048c92415f164884a4c1ac4b7c592b7d20ea02cac09b2cc2a0",
+    "run_inputs": {
+      "guards": {
+        "oracle/guards/causes.lsrk": "6075a100b7df26285101aad27b9674b7dbcf9d931937f221b1449959d9b3443c",
+        "oracle/guards/native_route.lsrk": "1e89b5593ba8e7f34ae91434cb4c611b08ac80dfcdf5f9d2781035da58aac14d",
+        "oracle/guards/rows.lsrk": "bc92b447021a18e9d62dd1b7b5eb092d658d895c5ae9ee1d8333d36bd355955c",
+        "oracle/guards/settlement.lsrk": "a52efe6faee5fd877402f75bbef64897e466e0dad9b21cf3ce9586ebb2c0fb3a"
+      },
+      "linked": {
+        "causes.lsrk": "fef7d9683b4cb4f65a7eaa0531aa94f0a4cb3661ea55597551bf74309fb4d65a",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "settlement.lsrk": "8a817bfed4bbbb44c67a9fb481c90610eff2b6ec0adab196dc098157f054573d",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      }
+    },
+    "seeds": [
+      {
+        "became": "==",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return web_pages_lookup(keys: s, ends: ends.tail(start).take(count+1), key: s.tail(key.start).take(key.count))!=0",
+        "was": "!="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "18",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_sort(s:, offsets: ends.take(table.len+1), edit ids:): return -1",
+        "was": "not web_pages_sort(s:, offsets: ends.take(table.len+1), edit ids:)"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "21",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while at<table.len:",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "31",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if best.reason==0: continue",
+        "was": "best.reason==0"
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "32",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if written>=files.len or written>=owners.len or written>=reasons.len: return -1",
+        "was": ">="
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "32",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if written>=files.len or written>=owners.len or written>=reasons.len: return -1",
+        "was": "or"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "32",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if written>=files.len or written>=owners.len or written>=reasons.len: return -1",
+        "was": "written>=files.len or written>=owners.len or written>=reasons.len"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "32",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if written>=files.len or written>=owners.len or written>=reasons.len: return -1",
+        "was": "written>=files.len or written>=owners.len or written>=reasons.len"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "48",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if facts.len%3!=0 or n>keys or shells>(keys-n)/2: return -3",
+        "was": ">"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "48",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if facts.len%3!=0 or n>keys or shells>(keys-n)/2: return -3",
+        "was": ">"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "51",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if stripped>keys-start: return -3",
+        "was": ">"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "59",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_sort(s:, offsets: ends.take(total+1), edit ids:): return -1",
+        "was": "not web_pages_sort(s:, offsets: ends.take(total+1), edit ids:)"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "59",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_sort(s:, offsets: ends.take(total+1), edit ids:): return -1",
+        "was": "not web_pages_sort(s:, offsets: ends.take(total+1), edit ids:)"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "64",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while at<total:",
+        "was": "at<total"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "67",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while at<total and ids[at]<shells and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0:",
+        "was": "at<total and ids[at]<shells and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "67",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while at<total and ids[at]<shells and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0:",
+        "was": "<"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "67",
+        "result": "refused",
+        "seconds": "0",
+        "source": "while at<total and ids[at]<shells and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0:",
+        "was": "and"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "67",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while at<total and ids[at]<shells and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0:",
+        "was": "<"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "71",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while at<total and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0:",
+        "was": "at<total and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3",
+        "was": ">"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3",
+        "was": "or"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3",
+        "was": "bits>=32 or (bits&3)==3 or raw>6 or candidate>1"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3",
+        "was": "or"
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3",
+        "was": ">="
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3",
+        "was": "or"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "78",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3",
+        "was": "bits>=32 or (bits&3)==3 or raw>6 or candidate>1"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "79",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if candidate==0: continue",
+        "was": "candidate==0"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "79",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if candidate==0: continue",
+        "was": "=="
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "82",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let fixed=web_pages_split(fixed: (bits&16)!=0, tab:, activation: (bits&4)!=0, shape: (bits&8)!=0, stripped: removed, literal:)",
+        "was": "!="
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "84",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let action=web_pages_settle(proof:, skip: bits&3, candidate: true, targets: fixed or lo!=mid, tab:, fresh: raw>=4)",
+        "was": ">="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "84",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let action=web_pages_settle(proof:, skip: bits&3, candidate: true, targets: fixed or lo!=mid, tab:, fresh: raw>=4)",
+        "was": "true"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "86",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if action==6:",
+        "was": "action==6"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "90",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if fixed: table[i]=last",
+        "was": "fixed"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "equivalence": "At entry at equals lo and is less than total. The first sorted key equals itself. A shell advances the first loop and a document advances the second, before any continue. Thus the progress check can fire only if the traversal itself has also changed.",
+        "file": "settlement.lsrk",
+        "line": "92",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "if at==lo: return -3",
+        "was": "at==lo"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "93",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in lo..<mid:",
+        "was": "<"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "98",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pending[i]==0: continue",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "98",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pending[i]==0: continue",
+        "was": "pending[i]==0"
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "99",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if needed>=owners.len: return -1",
+        "was": ">="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "settlement.lsrk",
+        "line": "102",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if needed!=0: return 4294967296+as_i64(needed)",
+        "was": "needed!=0"
+      }
+    ],
+    "sha256": "8a817bfed4bbbb44c67a9fb481c90610eff2b6ec0adab196dc098157f054573d"
   },
   "static_pages.lsrk": {
     "command": "kmutate --max 40 --timeout 600 with check.py mutant",

@@ -37,12 +37,12 @@ omit the common `web_pages_` prefix unless they start with `web_` or
 | Rust item in native_route | K operation | State and outstanding work |
 |---|---|---|
 | Proof (Static, NotCandidate, Refused), is_static | candidate, is_static, settle | Rust holds the enum. K consumes declaration-order tags, with 3 for absent. |
-| NodeLocation (node, file, line, column) | name and the location-presence input of web_native_route_prove | Source-map lookup, location construction and serialization remain Rust. |
+| NodeLocation (node, file, line, column) | name and the location-presence input of web_native_route_prove | Rust projects the source map. K emits the node and any present fields. |
 | SlotReason (Owner, Persist), LinkEffect (Request, Command) | web_native_route_prove, probe | K distinguishes the causes. Rust attaches typed payloads. |
-| Reason (Resource, Mutation, Slot, Timer, PendingRequest, StateBinding, UrlInputBinding, Handler, LinkEffect, LinkSlotWrite, LinkFailed, BootFailed, UnmappedNode, MissingOwner, Unproved) | web_native_route_prove, timer, pending, affected, handler, probe, settle | K selects expression and effect stops. Rust sequences phases, handles boot, unmapped views and missing owners, and serializes Reason, SlotReason, LinkEffect and NodeLocation. |
+| Reason (Resource, Mutation, Slot, Timer, PendingRequest, StateBinding, UrlInputBinding, Handler, LinkEffect, LinkSlotWrite, LinkFailed, BootFailed, UnmappedNode, MissingOwner, Unproved) | web_native_route_prove, timer, pending, affected, handler, probe, resolve, reason_json | K selects proof stops and emits all 15 tagged objects, including flattened locations. Rust supplies engine outcomes and converts the K packet to the caller’s Value. |
 | SplitOutcome (shells, stripped, scripted, verified_template_modules) | split | K determines script retention. Regions owns the collections and template verification. |
 | RouteRecord, new | record | K calculates skip and script bits. Rust holds the URL, file, proof and flags. |
-| prove, settle_reasons | closure, written, visible, web_native_route_prove, navigate, probe, destinations, settle, winners | K owns the proof stack and cycle flags, orders navigation probes, propagates effects, walks initializers and selects the last assignment per filename. Rust walks views, evaluates actions in Scope and stores the reason map. |
+| prove, settle_reasons | closure, written, visible, web_native_route_prove, navigate, probe, resolve | K owns the proof stack and cycle flags, orders navigation probes, propagates effects, walks initializers and selects the last assignment per filename. Rust walks views, evaluates actions in Scope and converts the final K rows to the required BTreeMap. |
 
 [Integration notes](NOTES.md) specify the packed inputs. Each call borrows
 UTF-8 and fixed-width slices for its duration. Writers return the written
@@ -70,7 +70,7 @@ unset. Full Cargo runs disable networking, including loopback.
   It writes [evidence.json](evidence.json) even on failure. The integration
   comparison rejects new failures, missing tests, missing traces or changed
   ignore counts. Rung 3 also requires clean suite exits. Failure excerpts
-  are in [oracle/failures](oracle/failures). All eight modules
+  are in [oracle/failures](oracle/failures). All implementation modules
   retain compiler, input and result hashes and 40 outcomes each in
   [retained.json](oracle/retained.json).
 * `./check.sh k` uses committed vectors without the Exact3 tree.

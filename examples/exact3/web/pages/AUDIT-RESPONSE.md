@@ -155,3 +155,16 @@ duplicate and exhausted admissions, redirects, reverse order, row bytes,
 404 handling and invalid JSON against ordinary calls or source Rust.
 No multi-gigabyte allocation was used. The stored row ids and final
 compact tables still need to fit the ABI. See [blockers](BLOCKERS.md).
+
+## Ownership follow-up
+
+The binding check derives its inventory from the compiler’s Rust exports.
+Each entry must have one scalar witness. It runs the ordinary binding,
+flips the return word immediately after native success and checks that
+the changed word reaches the caller. Two separately compiled variants
+skip the call or discard the changed word and return the Rust witness.
+Both must fail that same forwarding comparison. These controls cover the
+generated boundary. They cannot establish that all downstream Rust users
+consume every edited buffer. Separate Cargo controls now also skip
+settlement and reason encoding in static_route_reasons_cover_every_proof_stop.
+The production rows remain partial. See REPORT.md for current counts.

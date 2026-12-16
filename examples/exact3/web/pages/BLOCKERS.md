@@ -35,9 +35,11 @@ Rust transport and ownership work remains outside those intervals.
   Reading a handler body cannot determine which effects occurred.
   Rust supplies the snapshot, opcode facts, source locations and Scope
   execution. K owns the frame stack, cycle marks, target order, effect checks,
-  shell association and last-write selection. Rust retains proof phase sequencing, typed
-  payloads, map storage and Serialize for NodeLocation, SlotReason,
-  LinkEffect and Reason.
+  shell association and last-write selection. A K arena of WebRouteRecord
+  holds the settlement map. K writes all reason objects. Rust retains
+  the engine’s proof payloads and phase scheduling, materializes the
+  final BTreeMap required by build_entry and converts the K packet
+  into a serde_json::Value. No reason type derives Serialize in the adapter.
 * [Content](repro/static_pages.lsrk) separates content failure from a
   deferred row refusal. The shapes group supplies K presentation and
   row decisions, while its URL lowering, syntax cache and Value projection
@@ -67,11 +69,17 @@ stock mechanism matrix failure passed on an isolated rerun. On Update 7
 the linked matrix failed in both full runs with two BadColor diagnostics
 per run. The binaries agreed on all 2,701 matrix records in one isolated
 pair. A second pair with normal capture failed on stock alone. The
-variation remains unexplained. The unmodified gate rejects the extra
-linked failure in the full run. See the [historical stock log](oracle/stock-matrix-repeat.txt)
+variation remains unexplained. Both stock and linked failed the matrix
+on the unchanged ownership baseline. The gate still rejects new linked failures. See the [historical stock log](oracle/stock-matrix-repeat.txt)
 and [paired retries](research.md#update-7-matrix-variation).
 
 ## Friction
+
+* Calling `table.as_slice()` on Arena[WebRouteRecord] reported LSR0107.
+  Passing the arena to a Slice[WebRouteRecord] parameter reported LSR0105.
+  The sorted walk borrows `table: Arena[WebRouteRecord]` directly. A
+  read-only record prefix loan would let it accept contiguous rows from
+  either storage owner.
 
 * Rust KnownUrls::insert couples set membership and credit. The shared
   ABI provides synchronous scalar and slice calls. The implementation

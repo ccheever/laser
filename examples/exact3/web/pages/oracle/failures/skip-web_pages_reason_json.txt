@@ -1,0 +1,11 @@
+---- static_route_reasons_cover_every_proof_stop stdout ----
+seeded bypass web_pages_reason_json
+
+thread 'static_route_reasons_cover_every_proof_stop' (thread) panicked at web/src/build_entry.rs:236:29:
+called `Result::unwrap()` on an `Err` value: Error("EOF while parsing a value", line: 1, column: 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+error: test failed, to rerun pass `-p exact-static-web --test root-static`
+error: 1 target failed:

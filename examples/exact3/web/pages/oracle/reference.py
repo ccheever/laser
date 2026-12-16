@@ -49,6 +49,10 @@ def leaves(work):
         'fn affected(plan:&Plan,code:&[u32],persisted:&BTreeSet<u32>)->Option<u32> {',
         affected,'{ return Some(slot); } None }',
         'fn navigate(plan:&Plan,owners:BTreeSet<u32>,targets:BTreeSet<String>,initial_slots:Vec<Value>)->Proof {',navigate,'}'])
+    reasons=between(native,'#[derive(Clone, Debug, PartialEq, Eq, Serialize)]','/// What region splitting')
+    from adapter.install import reason_types
+    hashes['reasons']=group('reason_source',[reasons])
+    group('reason_installed',[reason_types(reasons)])
     hashes['settle']=group('settle_source',[
         between(native,'#[derive(Clone, Debug, PartialEq, Eq)]\npub(crate) enum Proof','#[derive(Clone, Debug, PartialEq, Eq, Serialize)]'),
         between(native,'#[derive(Default)]\npub(crate) struct SplitOutcome','fn candidate_route('),
