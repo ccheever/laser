@@ -1,0 +1,60 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_source_views.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_source_views.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_source_views.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_source_views.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "source_views": {
+      "files": {
+        "shared/check_source_views.lsrk": "026dd576506f4ef2f9cca273c71b42e8083734eafcd24d601590ee603b88ad48",
+        "shared/mesh_view.lsrk": "cefaa29fcbf665d01f8619bc96298fc584b974be034a71da9f58badee63319a3",
+        "shared/shape_spans.lsrk": "e2d69c9e98bf11891c594daaec621f0d6a94c1d890dcc1cff8f400d0f55af644",
+        "shared/source_views.lsrk": "f17b2bd4d16532e024aa8bfa3e63c2912b6c0f687f65b238b224c07e65690367"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 30,
+        "residual": 13
+      },
+      "wasm32": {
+        "approved": 30,
+        "residual": 13
+      }
+    }
+  }
+}

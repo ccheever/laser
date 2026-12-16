@@ -1,0 +1,93 @@
+from "source_views.lsrk" import P3SealOffsets, P3SealWindow, p3_seal_offsets, p3_seal_window, p3_source_open, p3_mesh_batch
+from "shape_spans.lsrk" import P3ShapeSpan
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_open, p3_mesh_incident_at, p3_mesh_cluster_root
+
+pub fn test_source_ghost() -> bool:
+	var words: FixedArray[u32, 96]=fixed_new()
+	words[2]=4
+	words[3]=2
+	words[4]=1
+	words[5]=1
+	words[44]=1
+	words[48]=1
+	let view=p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 94, visible: 1)
+	if view.ordinal!=8 or view.length!=94 or view.start!=2: return false
+	if view.vertices!=4 or view.triangles!=2 or view.nodes!=1 or view.clusters!=1: return false
+	if view.incident_at!=43 or view.cluster_at!=54 or view.node_at!=64: return false
+	if p3_mesh_incident_at(view:, words: words.as_slice(), vertex: 0, position: 0)!=1: return false
+	if p3_mesh_cluster_root(view:, words: words.as_slice(), cluster: 0)!=64: return false
+	if p3_mesh_open(words: words.as_slice(), ordinal: 8, start: 2, length: 94).length!=0: return false
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 94, visible: 0).length!=0: return false
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 94, visible: 2).length!=0: return false
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 95, visible: 1).length!=0: return false
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 97, length: 4, visible: 1).length!=0: return false
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 93, length: 3, visible: 1).length!=0: return false
+	words[5]=3
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 94, visible: 1).length!=0: return false
+	words[5]=1
+	words[4]=2
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 94, visible: 1).length!=0: return false
+	words[4]=1
+	words[2]=3
+	words[3]=1
+	return p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 57, visible: 1).length==57
+
+pub fn test_source_positions() -> bool:
+	let a=p3_seal_offsets(vertices: 0xffffffff, faces: 0xffffffff)
+	if a.triangles!=12884901896 or a.incident!=51539607551: return false
+	if a.clusters!=68719476732 or a.nodes!=90194313207 or a.extent!=158913789927: return false
+	let b=p3_seal_offsets(vertices: 4, faces: 2)
+	if b.triangles!=23 or b.incident!=41 or b.clusters!=52 or b.nodes!=62 or b.extent!=94: return false
+	let first=p3_seal_window(extent: a.extent, index: 4294967294, need: 4)
+	if first.segment!=4095 or first.offset!=1048574 or first.count!=2: return false
+	let second=p3_seal_window(extent: a.extent, index: 4294967296, need: 2)
+	if second.segment!=4096 or second.offset!=0 or second.count!=2: return false
+	if p3_seal_window(extent: 9, index: 10, need: 0).count!=0: return false
+	if p3_seal_window(extent: 9, index: 8, need: 2).count!=0: return false
+	if p3_seal_window(extent: 9, index: 8, need: 1).count!=1: return false
+	if p3_seal_window(extent: 0xffffffffffffffff, index: 0xfffffffffffffffe, need: 2).count!=0: return false
+	return p3_seal_window(extent: a.extent, index: 1, need: 0).offset==0
+
+pub fn test_source_batch() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 117]=fixed_new()
+	var spans: FixedArray[P3ShapeSpan, 3]=fixed_new()
+	var dst: FixedArray[P3MeshView, 2]=fixed_new()
+	for i in 0..<2:
+		let start=3+57*i
+		words[start]=3
+		words[start+1]=1
+		words[start+2]=1
+		words[start+3]=1
+		words[start+47]=1
+		spans[i+1]=P3ShapeSpan(kind: 2, ordinal: i, start:, length: 57)
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0].node_at!=44 or dst[1].node_at!=101 or dst[1].ordinal!=1: return false
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 4, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 3, edit dst: dst.as_mut_slice())!=0: return false
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 0, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	dst[0]=dst[1]
+	words[107]=2
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if dst[0].ordinal!=1: return false
+	words[107]=0
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	words[107]=1
+	words[96]=1
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	words[96]=0
+	words[63]=2
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	words[63]=1
+	spans[2]=P3ShapeSpan(kind: 2, ordinal: 0, start: 60, length: 57)
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	spans[2]=P3ShapeSpan(kind: 1, ordinal: 1, start: 60, length: 57)
+	return p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: dst.as_mut_slice())==0xffffffff
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_source_ghost(): return 1
+	if not test_source_positions(): return 2
+	if not test_source_batch(): return 3
+	return 0

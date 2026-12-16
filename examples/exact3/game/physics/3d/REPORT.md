@@ -1536,3 +1536,10 @@ passed Lean for native64 and wasm32, with 4,791 approved and 1,950
 residual on each. Native C and release Wasm built. The first
 rotation recheck failed at the scratch partition assertion
 `rotation/friction.lsrk` because that group was a symlink.
+
+The new source patch, segment and batch checks passed three direct
+tests on the three arms and Wasm. Lean approved 30 sites and left 13
+residual on both targets. The shared rerun started before the new math
+constant had been imported. Its pack_store test entry was rejected
+with LSR0102 `unknown identifier GM_RIGHT_TIE`. That run stopped at
+the pack client. The isolated group recheck has since passed Packs.

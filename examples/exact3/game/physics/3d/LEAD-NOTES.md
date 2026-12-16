@@ -1219,3 +1219,16 @@ Keep the previous and incoming joint values alive until consuming
 the action log and slot order. Apply the known read before checking
 capacity for the live directory. The next retry needs that observation
 even if the live update fails.
+
+## Mesh and Geometry handoff from 9103dc16d5
+
+The full production join now includes mesh/exchange after terrain.
+The individual Mesh and Geometry test joins remain independent.
+Geometry can use the six shared providers listed in geometry/NOTES.md
+and physics-core's query/geometry functions. Use the source reader,
+mesh batch and wide offsets in shared/source_views.lsrk as documented
+in EXPORTS.md. The source validator reads the vertex and ghost counts
+from the layout produced by terrain/source_patch.lsrk. Direct checks
+are in shared/check_source_views.lsrk. A borrowed window must end
+before the next segment is loaded. The typed triangle callback remains
+with the external Rust caller.

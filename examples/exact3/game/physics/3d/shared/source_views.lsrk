@@ -1,0 +1,72 @@
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_open, p3_mesh_cluster_root
+from "shape_spans.lsrk" import P3ShapeSpan
+
+// Relative word positions stay wide until a caller has selected the
+// segment containing the requested word. Face storage includes ghosts.
+pub record P3SealOffsets:
+	triangles: u64
+	incident: u64
+	clusters: u64
+	nodes: u64
+	extent: u64
+
+pub fn p3_seal_offsets(vertices, faces: u32) -> P3SealOffsets:
+	let n=as_u64(vertices)
+	let t=as_u64(faces)
+	let triangles=11+3*n
+	let incident=triangles+9*t
+	let clusters=incident+n+1+3*t
+	let nodes=clusters+5*t
+	return P3SealOffsets(triangles:, incident:, clusters:, nodes:, extent: nodes+16*t)
+
+// A segment holds up to 2^20 elements (words or bytes). A request
+// that crosses a segment is resumed with the next segment and offset 0.
+pub record P3SealWindow:
+	segment: u64
+	offset: u32
+	count: u32
+
+pub fn p3_seal_window(extent, index, need: u64) -> P3SealWindow:
+	let none=P3SealWindow(segment: 0, offset: 0, count: 0)
+	if index>extent or need>extent-index or need==0: return none
+	let offset=as_u32(index&0xfffff)
+	var count=1048576-offset
+	if need<as_u64(count): count=as_u32(need)
+	return P3SealWindow(segment: index>>20, offset:, count:)
+
+// Source patches store one cluster of visible faces. A ghost is
+// eligible for incident-normal lookup but never for tree descent.
+pub fn p3_source_open(words: Slice[u32], ordinal, start, length, visible: u32) -> P3MeshView:
+	let none=p3_mesh_open(words:, ordinal:, start:, length: 0)
+	if start>words.len or length>words.len-start or length<4: return none
+	let n=words[start]
+	let t=words[start+1]
+	if visible==0 or visible>t or words[start+2]!=1: return none
+	let layout=p3_seal_offsets(vertices: n, faces: t)
+	if layout.extent!=as_u64(length): return none
+	if as_u64(n)!=2*as_u64(visible)+as_u64(t): return none
+	let nodes=words[start+3]
+	if nodes!=2*visible-1: return none
+	return P3MeshView(ordinal:, start:, length:, vertices: n, triangles: t, clusters: 1, nodes:, incident_at: start+as_u32(layout.incident), cluster_at: start+as_u32(layout.clusters), node_at: start+as_u32(layout.nodes))
+
+// Use the validated directory's mesh suffix. Each span is decoded
+// once, in ordinal order. Publish nothing on a malformed later entry.
+pub fn p3_mesh_batch(words: Slice[u32], spans: Slice[P3ShapeSpan], hulls: u32, edit dst: Slice[P3MeshView]) -> u32:
+	facets fuel
+	if hulls>spans.len: return 0xffffffff
+	let count=spans.len-hulls
+	if count>dst.len: return 0xffffffff
+	var pending: Arena[P3MeshView]=arena_new(0)
+	for i in 0..<count:
+		let row=spans[hulls+i]
+		if row.kind!=2 or row.ordinal!=i: return 0xffffffff
+		let view=p3_mesh_open(words:, ordinal: i, start: row.start, length: row.length)
+		if view.length==0: return 0xffffffff
+		for cluster in 0..<view.clusters:
+			let root=p3_mesh_cluster_root(view:, words:, cluster:)
+			if root>=words.len: return 0xffffffff
+			let end=words[root+6]
+			if end<=words[view.cluster_at+cluster] or end>view.nodes: return 0xffffffff
+		if not pending.push(view): return 0xffffffff
+	for j in 0..<count: dst[j]=pending.at(j)
+	return count
