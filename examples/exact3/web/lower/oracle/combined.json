@@ -127,20 +127,21 @@
     "expressions/walk.lsrk",
     "expressions/frames.lsrk",
     "expressions/paint.lsrk",
+    "expressions/plan_inputs.lsrk",
     "shared/plan_view.lsrk"
   ],
   "sha256": {
     "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "0604548036c6d1f1f9555879b172c896977caf216fd48eca85e03a876007c598"
+    "webjoined.lsrk": "574ae1ba38216e12aad4de57038e88b44b39928b72b803ae454e9c20cb12b56a"
   },
   "native64": {
-    "approved": 7119,
-    "residual": 3684
+    "approved": 7185,
+    "residual": 3756
   },
   "wasm32": {
-    "approved": 7119,
-    "residual": 3684
+    "approved": 7185,
+    "residual": 3756
   },
   "public_functions": {
     "embed": 10,
@@ -148,11 +149,11 @@
     "facts": 39,
     "edits": 46,
     "lower": 71,
-    "expressions": 41
+    "expressions": 43
   },
   "embed": {
     "calls": 189,
-    "bytes": 745487
+    "bytes": 750491
   },
   "lower_roster": 63
 }
