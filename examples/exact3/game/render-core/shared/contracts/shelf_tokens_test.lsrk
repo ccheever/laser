@@ -1,0 +1,33 @@
+from "types.lsrk" import RcWaiting
+from "shelf_tokens.lsrk" import RcWaitTicket, RcWaits, rc_wait_publish, rc_wait_cancel_one
+
+pub fn test_rc_wait_claims() -> bool:
+	var slots: FixedArray[RcWaitTicket,3]=fixed_new()
+	var queue=RcWaits(scope: 2,used: 0)
+	var ticket=RcWaitTicket(row: RcWaiting(owner: 7,scope: 2,shelf: 9,ready: 0),callback: 0)
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=0: return false
+	ticket.callback=8
+	ticket.row.scope=3
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=0: return false
+	ticket.row.scope=2
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=2: return false
+	ticket.callback=9
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=1: return false
+	if queue.used!=1 or slots[0].callback!=8: return false
+	ticket.row.shelf=8
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=2: return false
+	ticket.row.owner=1
+	ticket.callback=11
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=2: return false
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=1: return false
+	ticket.row.owner=3
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=3 or queue.used!=3: return false
+	if rc_wait_cancel_one(edit queue:,edit slots: slots.as_mut_slice(),owner: 1,shelf: 9,all_owners: false,all_shelves: false)!=0: return false
+	if rc_wait_cancel_one(edit queue:,edit slots: slots.as_mut_slice(),owner: 7,shelf: 8,all_owners: false,all_shelves: false)!=9: return false
+	if queue.used!=2 or slots[0].callback!=8 or slots[1].callback!=11 or slots[2].callback!=0: return false
+	if rc_wait_cancel_one(edit queue:,edit slots: slots.as_mut_slice(),owner: 0,shelf: 8,all_owners: true,all_shelves: false)!=11: return false
+	if rc_wait_cancel_one(edit queue:,edit slots: slots.as_mut_slice(),owner: 7,shelf: 3,all_owners: false,all_shelves: true)!=8: return false
+	if queue.used!=0 or slots[0].callback!=0: return false
+	queue.used=4
+	if rc_wait_publish(edit queue:,edit slots: slots.as_mut_slice(),ticket:)!=0: return false
+	return rc_wait_cancel_one(edit queue:,edit slots: slots.as_mut_slice(),owner: 0,shelf: 0,all_owners: true,all_shelves: true)==0 and queue.used==4

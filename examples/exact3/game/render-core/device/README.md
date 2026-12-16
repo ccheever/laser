@@ -51,3 +51,13 @@ different tokens. The Rust bridge keeps access to the typed producer
 and device. It lends backing storage to the K cursor and issues each
 requested creation, binding or retirement. See the shared interface
 notes in ../EXPORTS.md and the paired trials in ../research.md.
+
+## Named targets
+
+The name lookup uses a view index and a sorted range of borrowed
+UTF-8 names for each view. K chooses each comparison, hit and
+insertion point. A sampling group keeps the ordered identities of
+its input views. Replacing one view invalidates the group even
+when its size stays fixed. The 128 ordered-map traces check the
+first and last entries, absent names, prefixes and replacements.
+See [the measurements](../research.md#named-targets-on-3214567e).

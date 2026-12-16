@@ -41,7 +41,7 @@ for the boundaries exercised in unmodified tests.
 | [assets](assets/coverage.csv) | 1 | 2 | 3 |
 | [records](records/coverage.csv) | 0 | 4 | 6 |
 | [producer](producer/coverage.csv) | 1 | 5 | 6 |
-| [device](device/coverage.csv) | 4 | 3 | 6 |
+| [device](device/coverage.csv) | 5 | 2 | 6 |
 | [arrival](arrival/coverage.csv) | 0 | 1 | 6 |
 | [sync](sync/coverage.csv) | 0 | 4 | 8 |
 | [passes](passes/coverage.csv) | 1 | 4 | 4 |
@@ -178,7 +178,7 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 1,784 | 1,254 | 2,315 | 2,168 |
+| root | 1,886 | 1,261 | 2,404 | 2,209 |
 | values | 234 | 189 | 213 | 10 |
 | keys | 340 | 158 | 197 | 57 |
 | storage | 470 | 1,293 | 1,065 | 469 |
@@ -186,12 +186,12 @@ copies and generated build outputs earn no ownership credit.
 | assets | 511 | 103 | 143 | 96 |
 | records | 409 | 114 | 182 | 50 |
 | producer | 313 | 277 | 132 | 94 |
-| device | 547 | 759 | 738 | 119 |
+| device | 568 | 886 | 850 | 119 |
 | arrival | 138 | 55 | 51 | 46 |
 | sync | 159 | 148 | 88 | 57 |
 | passes | 277 | 109 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 6,017 | 4,646 | 5,405 | 3,286 |
+| Total | 6,140 | 4,780 | 5,606 | 3,327 |
 
 ## Public interface contract
 

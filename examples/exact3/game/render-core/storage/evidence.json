@@ -62,7 +62,7 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.T6V1sFoL/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $CARGO_TARGET_DIR/render.gjCqdtif/examples/exact3/game/render-core/storage/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },
@@ -1922,7 +1922,7 @@
       "arms": 3
     },
     "3": {
-      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
+      "archive_sha256": "ba0acf46230680f82d3dd2b6dd80e17d13f1f3e26c8eb9731a707f1a90b9827f",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -1948,8 +1948,8 @@
         ],
         "consumer_laws": [
           "free_run_predecessor_descends_once_at_both_sizes",
-          "seeded_scanning_free_runs_is_refused",
           "seeded_dense_pose_sets_are_refused",
+          "seeded_scanning_free_runs_is_refused",
           "sparse_high_index_pose_move_ignores_the_world_size"
         ],
         "pose_partial": [

@@ -1270,3 +1270,78 @@ stored prefix keys fit in a u32. Sync replay tests include a
 removed look that is added again. The producer sees the removed
 key before replay. Erasing every removed key unconditionally at
 the end would lose the later addition.
+
+## Named targets on 3214567e
+
+Each view owns an ordered row of static names and a separate resource
+index for sampling inputs. K orders names by UTF-8 bytes. The Rust bridge
+lends the bytes of the selected entry and returns the typed payload or
+the insertion point. A group survives only while all its sampled view
+handles match in order. At retirement K selects whether to release
+shared depth, private depth and each group. Replacing an image of the
+same extent must still invalidate bindings to its old view.
+
+The [isolated comparison](oracle/integrated/seam17/name_section.csv)
+uses 64 views with eight names per view, plus an absent view and name.
+Each arm performs 131,072 lookups after populating its tables. The
+shipping control uses KeyMap and OrderedMap. The second Rust control
+walks the same AVL links and binary search range as K. Over 21 paired
+rounds K took 24.22% less time than shipping Rust (bootstrap 95%
+interval −29.42% to −14.43%) and 8.48% more than the equivalent
+control (+1.19% to +15.13%). The view header grew from 112 to 120
+bytes. Each name table header fell from 112 to 24 bytes. The probe
+takes eight bytes. These counts exclude backing allocations.
+
+The integrated scene uses the original Invert producer. It checks
+128 encoded frames across 64 views and refuses any new bind group on
+the second visit. It then times 1,000 frames. These are paired changes
+relative to shipping Rust. RSS is the median number of bytes for each
+process on the first run. The repeat reuses the two executables.
+
+| Scene | Integrated change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +55.39% [+25.84, +71.17] | +34.42% [+19.72, +67.87] | 3,538,944 | 3,653,632 |
+| timed | +53.65% [+37.23, +70.41] | +65.79% [+29.79, +95.56] | 3,588,096 | 3,686,400 |
+| deadline | +83.44% [+63.16, +100.79] | +53.69% [+44.04, +70.95] | 3,538,944 | 3,653,632 |
+| payload | -29.03% [-38.27, -12.89] | -35.86% [-45.77, -3.32] | 4,915,200 | 4,866,048 |
+| device | +34.71% [+22.16, +47.94] | +43.92% [+23.63, +53.07] | 2,686,976 | 2,719,744 |
+| zero | +25.61% [+20.90, +32.88] | +30.24% [+22.69, +47.21] | 3,670,016 | 3,735,552 |
+| buffers | +33.88% [+18.61, +39.92] | +31.74% [+29.28, +36.11] | 3,342,336 | 3,375,104 |
+| msaa | +26.26% [+22.55, +46.89] | +30.25% [+11.59, +49.49] | 3,670,016 | 3,751,936 |
+| named | +19.53% [-6.39, +22.70] | +40.21% [+1.41, +55.34] | 4,014,080 | 4,096,000 |
+
+The integrated comparison against shipping Rust includes every earlier
+change. Neither the lookup result nor the interval crossing zero on the
+first integrated run supports adoption. The separate [profile](oracle/integrated/seam17/profile.csv)
+counts 234,728 entries across 77 of 363 functions on the ordinary frame
+scene with setup. Finding a view took 8,090 entries. Probing a name
+and advancing the search together took 30,339 more. The scene never
+reaches the sampling equality check. Future work should measure the
+named workload separately before attributing its regression to lookup.
+
+### RFC candidate for borrowed name lookup
+
+A borrowed table of byte spans could let one call search every candidate
+without a host round trip per comparison. Validate lengths against one
+immutable byte owner and bind the row result to the lifetime of that
+owner. Compare against Rust on identical contiguous storage. Account
+for packing time and retained name bytes, particularly for one-entry
+views, before proposing a compiler change. Keep the existing lifetime
+and refusal checks. The lane excludes external review. Astra 6.3,
+Fable and Neon remain open.
+
+## Partial writes and callback ownership
+
+The row budget is saturating because an oversized first block
+may consume more than the frame's allowance. Account for all
+accepted bytes and retain the partial row cursor. Exhausting a
+counter must leave both the cursor and the accounting unchanged.
+The last clip's generation occupies word 379. Word 384 remains
+the aggregate reference count, outside all 64 rectangle records.
+
+A shelf can be shared by two producers and one producer can wait
+on two shelves. Coalescing uses both ids within one scope. Moving
+a callback on a duplicate would leak or release a live claim.
+Cancellation preserves order and clears the old tail. The tests
+check both wildcard directions, capacity retry and suppression of
+a duplicate even at capacity.

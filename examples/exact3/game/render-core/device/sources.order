@@ -11,3 +11,5 @@ view_buffers.lsrk
 resource_map.lsrk
 multisample.lsrk
 sample_mode.lsrk
+name_index.lsrk
+sampling.lsrk

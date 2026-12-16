@@ -460,3 +460,11 @@ physical chunk ids. Consumers use a list's physical spans, even
 when the logical chunk order differs. Sync preserves removed keys
 through the callback, then replays changes in original order.
 See [the handoff](EXPORTS.md#geometry-users-order-and-change-delivery).
+
+## Frame queues and shelf callbacks
+
+One partially written layer can span frames. Preserve its row.
+Always validate a borrowed clip id against its current generation.
+During shelf sync, register fresh callbacks in a separate queue
+and discard duplicates from the old queue during the merge.
+See [the handoff](EXPORTS.md#layer-writes-clip-slots-subscription-changes-and-waiting-shelves).

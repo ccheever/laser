@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "8e63241e5ac4cb9c29ec196624b3d7a9025aae009d2289c099bc4819d68b92a5",
+  "source_sha256": "5bccc328a99ed353c29ea9cd82699dbd146f173cef1ede704988ce86668a4c80",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -678,6 +678,102 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -685,20 +781,21 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 46,
-        "lean_total_sites": 388,
-        "lean_approved_sites": 201,
-        "residual_sites": 187
+        "verified_fns": 52,
+        "lean_total_sites": 416,
+        "lean_approved_sites": 219,
+        "residual_sites": 197
       },
       "wasm32": {
-        "verified_fns": 46,
-        "lean_total_sites": 388,
-        "lean_approved_sites": 201,
-        "residual_sites": 187
+        "verified_fns": 52,
+        "lean_total_sites": 416,
+        "lean_approved_sites": 219,
+        "residual_sites": 197
       }
     },
     "2": {
       "cases": {
+        "targets": 128,
         "retire": 128,
         "cache": 40,
         "emission": 256,
@@ -716,8 +813,8 @@
         "mixed": 96
       },
       "native_arms": 3,
-      "tests": 42,
-      "wasm": 42,
+      "tests": 47,
+      "wasm": 47,
       "refused": [
         "handle",
         "fits",
@@ -798,11 +895,23 @@
         "msaa_shift",
         "msaa_reset",
         "msaa_visits",
-        "msaa_revisit"
+        "msaa_revisit",
+        "name_cost",
+        "name_seek",
+        "name_first",
+        "name_guard",
+        "name_high",
+        "name_prefix",
+        "sampler_skip",
+        "sampler_compare",
+        "sampler_pin",
+        "sampler_filter",
+        "named_depth",
+        "named_private"
       ]
     },
     "3": {
-      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
+      "archive_sha256": "ba0acf46230680f82d3dd2b6dd80e17d13f1f3e26c8eb9731a707f1a90b9827f",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -819,8 +928,8 @@
         "gpu": [
           "a_keyed_sprite_is_drawn_over_a_look_of_its_layer_that_sorts_before_it",
           "a_look_instance_is_in_the_picture_and_gone_the_tick_it_is_not_declared",
-          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
           "a_sprite_on_an_entity_with_no_transform_is_drawn_at_the_origin",
+          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
           "a_turning_sprite_is_drawn_where_the_report_says_at_the_frames_phase",
           "after_a_lost_device_a_rebuild_draws_the_same_picture",
           "seeded_a_rebuild_that_keeps_its_handles_is_refused",
@@ -828,8 +937,8 @@
           "seeded_an_overlay_in_the_other_views_picture_is_refused",
           "seeded_records_drawn_in_the_order_they_were_made_are_refused",
           "the_fixture_is_drawn_headless_and_its_pixels_are_the_reports",
-          "two_views_are_drawn_each_with_its_own_overlay",
-          "two_producers_draw_in_one_pass"
+          "two_producers_draw_in_one_pass",
+          "two_views_are_drawn_each_with_its_own_overlay"
         ],
         "frame_buffers": [
           "declarations_refuse_stage_overflow_and_aliases",
@@ -871,8 +980,8 @@
           "seeded_shared_depth_is_refused_by_both_schedules",
           "seeded_third_camera_matrix_omission_is_refused",
           "three_cameras_supply_three_depth_footprints",
-          "three_passes_keep_each_named_targets_depth",
-          "final_retirement_releases_each_fresh_views_named_targets"
+          "final_retirement_releases_each_fresh_views_named_targets",
+          "three_passes_keep_each_named_targets_depth"
         ],
         "zero_base": [
           "zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment"
@@ -891,6 +1000,9 @@
         "rc_view_begin": "view buffers",
         "rc_view_pair": "pose pair",
         "rc_view_motion": "motion",
+        "rc_sampling_release": "must be destroyed once",
+        "rc_name_find": "within(normal)",
+        "rc_sampling_equal": "left: (32, 4, 4)",
         "rc_msaa_action": "fresh views left",
         "rc_msaa_seen": "visits in 8 frames",
         "rc_msaa_target": "visits in 8 frames",
@@ -908,6 +1020,9 @@
         "rc_view_begin": "frame_buffers::first_capture_uses_current_view",
         "rc_view_pair": "frame_buffers::seeded_frame_contract_is_refused",
         "rc_view_motion": "frame_buffers::first_capture_uses_current_view",
+        "rc_sampling_release": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_name_find": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sampling_equal": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_msaa_action": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
         "rc_msaa_seen": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
         "rc_msaa_target": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",

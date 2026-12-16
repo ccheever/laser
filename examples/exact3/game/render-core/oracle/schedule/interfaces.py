@@ -10,7 +10,7 @@ def compile_pair(work, stock, overlay, target, compile_frame, compare_frames, na
     def build(workspace, binary):
         before=os.environ.get('CARGO_PKG_NAME')
         try:
-            if name in ('payload','zero','buffers','msaa'):
+            if name in ('payload','zero','buffers','msaa','named'):
                 os.environ['CARGO_PKG_NAME']='exact-game-render-core'
             compile_frame(workspace,binary,source)
         finally:
@@ -232,3 +232,38 @@ def msaa(stock):
     old='renderer.set_zero_base_instance(true);'
     assert s.count(old)==1
     return s.replace(old,old+'\n    renderer.msaa(exact_gpu_device::SampleCount::Four);')
+
+def named(stock):
+    # Use the original Invert pass. Keep identical payloads in the
+    # stock and overlay programs, including the warmed shader module.
+    fixture=(stock/'game/render-core/tests/schedule2.rs').read_text()
+    inv=fixture[fixture.index('#[derive(Default)]\nstruct Invert'):fixture.index('fn named_read(')]
+    flat=next(line for line in fixture.splitlines() if line.startswith('const FLAT:'))
+    s=zero(stock)
+    s=s[:s.index('struct TwoBand')]+flat+'\n'+inv.replace('::<Ring>', '::<Mark>')+s[s.index('fn main(){'):]
+    a=s.index('    let mut view=View::new')
+    b=s.index('    let mut hash=',a)
+    s=s[:a]+'''    let mut renderer=Renderer::new(Capabilities::default(),1,1);
+    renderer.add(Invert::default());
+    let mut views:Vec<_>=(0..64).map(|id|View::new(ViewId(id),Size{width:64.0,height:64.0},1.0)).collect();
+    renderer.advance(&mut sim,&mut views.iter_mut().collect::<Vec<_>>(),0,&Settings::default());
+    let passes=[
+        ScheduledPass::color().target(PassTarget::Color("scene",[64,64])),
+        ScheduledPass::color().named("view").reads(&["scene"]),
+    ];
+    let mut render=|id:usize|renderer.frame_scheduled(&sim,&views[id],1.0,PresentTarget::Surface{
+        surface:SurfaceId(id as u32+1),texture:Handle::new(id as u32+1,1),
+    },&passes);
+''' +s[b:]
+    a=s.index('    for _ in 0..11')
+    b=s.index('        let packet=',a)
+    s=s[:a]+'''    for i in 0..128 {
+        let frame=render(i%64);
+        assert!(frame.commands.iter().any(|c|matches!(c,Command::SetBindGroup(2,_))));
+        assert!(frame.commands.iter().any(|c|matches!(c,Command::Draw(..))));
+        if i>=64 {
+            assert!(!frame.commands.iter().any(|c|matches!(c,Command::CreateBindGroup(..))));
+        }
+''' +s[b:]
+    return s.replace('for _ in 0..1000 {\n        let f=black_box(render());',
+                     'for i in 0..1000 {\n        let f=black_box(render(i%64));')

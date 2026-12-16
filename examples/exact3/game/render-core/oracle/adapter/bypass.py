@@ -7,6 +7,9 @@ import subprocess
 # Leave the status successful and substitute a valid but wrong result.
 # The original positive test must notice the effect, including stale state.
 replacements = {
+    'rc_name_find': 'out_ret+=1u64<<40;',
+    'rc_sampling_equal': 'out_ret=false;',
+    'rc_sampling_release': 'out_ret=0;',
     'rc_msaa_action': 'out_ret=0;',
     'rc_msaa_seen': 'out_ret+=512;',
     'rc_msaa_target': 'out_ret+=1u64<<40;',
@@ -100,6 +103,10 @@ def check(work,overlay,log,cache_exe,cache_case):
                     case='zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment'
                 elif name in ('rc_view_begin','rc_view_pair','rc_view_motion'):
                     case='frame_buffers::synthetic_frame_contract'
+                elif name=='rc_sampling_release':
+                    case='schedule2::retiring_a_view_destroys_its_named_sampler_inputs_and_msaa_attachments'
+                elif name in ('rc_name_find','rc_sampling_equal'):
+                    case='schedule2::redrawing_one_named_target_does_not_visit_its_peers'
                 elif name=='rc_msaa_action':
                     case='schedule2::final_retirement_releases_a_multisampled_format_only_the_view_used'
                 elif name in ('rc_msaa_seen','rc_msaa_target'):

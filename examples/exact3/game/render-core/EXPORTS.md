@@ -466,3 +466,45 @@ rc_known_edit with kinds 1 added, 2 removed and 3 changed.
 Outputs 1 and 2 request insertion and removal. Deliver the rows
 before replaying the ordered edits when a removal occurred.
 On unwind discard the attempt and run the restart protocol.
+
+### Per-view targets and sample groups
+
+Use device/name_index.lsrk with device/resource_map.lsrk. The renderer
+owns one AVL root per map. rc_name_find returns the payload slot in
+the low word and the comparison count above it. RcNameProbe borrows
+the half-open range of a view's static names. rc_name_probe selects a
+candidate and rc_name_step compares the two UTF-8 loans. Equal strings
+keep the same row. Prefixes sort before longer strings and a miss gives
+the insertion index. rc_name_after enumerates view ids for retirement.
+
+device/sampling.lsrk supplies rc_sampling_reuse and rc_sampling_equal
+for ordered view tokens. rc_sampling_group selects sampler insertion
+and replacement of old groups. rc_sampling_release decides which
+groups reference a retiring view or depth attachment. Destroy the
+groups before their underlying resources. rc_named_depth and
+rc_named_drop cover depth ownership and final release.
+
+### Layer writes, clip slots, subscription changes and waiting shelves
+
+In shared/contracts/frame_queues.lsrk, give rc_layer_commit the
+head RcLayerWrite and its RcLayerBatch after the writer accepts
+the bytes. Keep partly written requests in place. Drain exactly
+done entries after the batch and advance the epoch if advance is
+set. A false return leaves both inputs unchanged.
+
+RcClipTable describes one producer's 385 words. rc_clip_loan
+returns the generation word offset or zero for an invalid address.
+Check the live bit and generation with records/clip.lsrk
+rc_clip_valid before using any rectangle. RcPoseSubscription
+carries a scoped binding to a bound index or a break notification.
+Read rc_subscription_requests from the low nibble first. One
+removes a bound, two drops a break subscription and three adds one.
+
+In shelf_tokens.lsrk, keep one RcWaits per scope. Each RcWaitTicket
+pairs a frozen RcWaiting with a nonzero callback id. Intern shelf
+identity for as long as any ticket refers to it. rc_wait_publish
+returns zero for a bad loan, one for a duplicate, two for insertion
+and three for a capacity retry. Only insertion transfers ownership.
+Call rc_wait_cancel_one until zero to forget matching claims.
+Release each returned callback once. At sync, merge retained
+tickets into the new queue after the producers run.

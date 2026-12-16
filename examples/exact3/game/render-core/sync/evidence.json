@@ -295,7 +295,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
+      "archive_sha256": "ba0acf46230680f82d3dd2b6dd80e17d13f1f3e26c8eb9731a707f1a90b9827f",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -360,9 +360,9 @@
           "seeded_equal_break_notifies_every_subscriber_is_refused",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",
           "seeded_missing_break_is_refused",
+          "seeded_producer_wide_notification_is_refused",
           "seeded_uninitialized_pose_cache_is_refused",
-          "unchanged_teleport_reaches_only_the_subscribed_owner",
-          "seeded_producer_wide_notification_is_refused"
+          "unchanged_teleport_reaches_only_the_subscribed_owner"
         ]
       },
       "command": "./check.sh at render-core root",

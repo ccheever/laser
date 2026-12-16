@@ -13,7 +13,7 @@ if __name__=='__main__':
         ('frame','ship','integrated'),('timed','ship_timed','integrated_timed'),
         ('deadline','ship_deadline','joined_deadline'),('payload','ship_payload','joined_payload'),
         ('device','ship_device','joined_device'),('zero','ship_zero','joined_zero'),('buffers','ship_buffers','joined_buffers'),
-        ('msaa','ship_msaa','joined_msaa')
+        ('msaa','ship_msaa','joined_msaa'),('named','ship_named','joined_named')
     ]:
         log=trial/(name+'.log')
         with log.open('w') as stream, contextlib.redirect_stdout(stream):

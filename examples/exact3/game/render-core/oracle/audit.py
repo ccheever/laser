@@ -97,7 +97,8 @@ def audit_seams(rows, combined, joined):
     assert len(calls)==11 and calls<=exercised
     assert {'rc_view_begin','rc_view_pair','rc_view_motion','rc_view_cached'} <= combined['diagnostics'].keys()
     assert 'buffers.rs' in combined['files']
-    for unit in ['resource_map','multisample']:
+    assert {'rc_sampling_release','rc_name_find','rc_sampling_equal'} <= combined['diagnostics'].keys()
+    for unit in ['resource_map','multisample','sampling','name_index','named']:
         calls=set(re.findall(r'@export_abi\npub fn (rc_\w+)',Path('device',unit+'.lsrk').read_text()))
         assert calls and calls<=combined['refused_bypasses'].keys()
     assert {'rc_msaa_action','rc_msaa_seen','rc_msaa_target'} <= combined['diagnostics'].keys()

@@ -1,0 +1,66 @@
+// The outer map is ordered by view, the input map by pipeline.
+// High word is comparisons, low word the resource slot or the miss value.
+@export_abi
+pub fn rc_name_find(t: GDTree, nodes: Slice[u64], key: u32, linear: bool) -> u64:
+	facets no_gc, fuel
+	if t.len==0 or t.used>nodes.len: return 0xffffffff
+	var tree=t
+	var p=GD_NONE
+	var cost: u64=0
+	if linear:
+		p=gd_first(nodes:,root: tree.root)
+		for i in 0..<tree.len:
+			if p==GD_NONE: break
+			let k=nodes[p]
+			cost+=1
+			if k==as_u64(key): break
+			p=gd_lookup(edit t: tree,nodes:,key: k,mode: 3)
+	else:
+		tree.comparisons=0
+		p=gd_lookup(edit t: tree,nodes:,key: as_u64(key),mode: 0)
+		cost=tree.comparisons
+	if p==GD_NONE: return (cost<<32)|0xffffffff
+	return (cost<<32)|nodes[p+1]
+
+// Resume with a key, never an address into a previous tree generation.
+@export_abi
+pub fn rc_name_after(t: GDTree, nodes: Slice[u64], first: bool, key: u32) -> u64:
+	facets no_gc, fuel
+	if t.len==0 or t.used>nodes.len: return 0xffffffffffffffff
+	var tree=t
+	var p=GD_NONE
+	if first: p=gd_first(nodes:,root: tree.root)
+	else: p=gd_lookup(edit t: tree,nodes:,key: as_u64(key),mode: 3)
+	if p==GD_NONE: return 0xffffffffffffffff
+	return (nodes[p]<<32)|nodes[p+1]
+
+// Each static name remains with the command issuer. Locate a row in
+// the sorted per-view table by lending one spelling per comparison.
+pub record RcNameProbe:
+	lo: u32
+	end: u32
+
+@export_abi
+pub fn rc_name_probe(probe: RcNameProbe) -> u64:
+	if probe.lo>=probe.end: return 4294967296+as_u64(probe.lo)
+	return as_u64(probe.lo+((probe.end-probe.lo)/2))
+
+// 0 left, 1 equal, 2 right, 3 invalid position.
+@export_abi
+pub fn rc_name_step(edit probe: RcNameProbe, at: u32, have,want: Slice[u8]) -> u32:
+	if as_u64(at)!=rc_name_probe(probe:): return 3
+	var len=have.len
+	if want.len<len: len=want.len
+	for i in 0..<len:
+		if want[i]<have[i]:
+			probe.end=at
+			return 0
+		if want[i]>have[i]:
+			probe.lo=at+1
+			return 2
+	if want.len==have.len: return 1
+	if want.len<have.len:
+		probe.end=at
+		return 0
+	probe.lo=at+1
+	return 2

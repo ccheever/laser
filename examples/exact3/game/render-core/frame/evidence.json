@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
+      "archive_sha256": "ba0acf46230680f82d3dd2b6dd80e17d13f1f3e26c8eb9731a707f1a90b9827f",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -356,8 +356,8 @@
         "mesh": [
           "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
           "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
-          "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
           "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
+          "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
           "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
           "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
         ],
@@ -392,12 +392,12 @@
           "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
-          "all_moving_steady_sync_allocates_nothing_after_warmup",
-          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync"
+          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync",
+          "all_moving_steady_sync_allocates_nothing_after_warmup"
         ],
         "docs": [
-          "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 19) - compile fail",
+          "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
           "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 21)",
@@ -407,8 +407,8 @@
           "render-core/src/lib.rs - (line 69) - compile",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 223) - compile",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail"
+          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail",
+          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile"
         ],
         "measure": [
           "the_time_of_a_sync_and_of_a_frame_with_every_entity_moving",

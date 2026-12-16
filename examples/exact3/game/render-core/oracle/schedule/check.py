@@ -150,6 +150,7 @@ def frame_bench():
     interfaces.compile_pair(*args,'zero',interfaces.zero(rust))
     interfaces.compile_pair(*args,'buffers',interfaces.buffers(rust))
     interfaces.compile_pair(*args,'msaa',interfaces.msaa(rust))
+    interfaces.compile_pair(*args,'named',interfaces.named(rust))
     from delivery import compare
     compare(run, compile_frame, oracle, work, overlay)
 

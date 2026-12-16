@@ -4,8 +4,13 @@ def splice(s,start,end,body):
     return s[:i]+body+s[s.index(end,i):]
 
 def gpu(s):
+    s=s.replace('KeyMap, OrderedMap, PackKey','KeyMap, PackKey')
     from pathlib import Path
     s+='\n'+Path(__file__).with_name('resource_map.rs').read_text()
+    s+='\n'+Path(__file__).with_name('name_rows.rs').read_text()
+    s=s.replace("KeyMap<u32, OrderedMap<&'static str, Named>>",'ViewMap<NameRows>')
+    s=s.replace('KeyMap<u32, KeyMap<u32, Inputs>>','ViewMap<ResourceIndex<Inputs>>')
+    s=s.replace('type Inputs = (Handle<BindGroup>, Vec<Handle<TextureView>>);','type Inputs = (Handle<BindGroup>, Vec<u64>);')
     set_mode='gpu.zero_base.prepare = self.zero_base.prepare;'
     assert s.count(set_mode)==1
     s=s.replace(set_mode,'gpu.zero_base.set_enabled(self.zero_base.state.enabled != 0);')
@@ -64,8 +69,45 @@ def named(s):
     s=s.replace('if colour {\n                self.add_size','if plan&4!=0 {\n                self.add_size')
     s=s.replace('if needs_attachment && attachment.is_none()', 'if plan&2!=0')
     s=s.replace('(named.format == Format::Depth32Float) == (kind == Sampled::Depth)','k::rc_named_sample(named.format==Format::Depth32Float,kind==Sampled::Depth).unwrap()')
-    return splice(s,'                    let held = views.contains','                    if held {','''                    let held=k::rc_named_retire(views.contains(&old.view),old.attachment.is_some(),
-                        old.attachment.is_some_and(|(_,depth)|views.contains(&depth))).unwrap();
+    s=s.replace('OrderedMap::new()', 'NameRows::default()')
+    s=s.replace('groups.get(pipeline)', 'groups.get(u64::from(pipeline))')
+    s=splice(s,'        let depth = if colour {','        (view, depth)', '''        let depth=match k::rc_named_depth(colour,needs_depth,attachment.is_some()).unwrap(){
+            2=>Some(view),1=>Some(attachment.unwrap().1),_=>None,
+        };
+''')
+    s=splice(s,'        if old.is_some_and','        let mut views =','''        if k::rc_sampling_reuse(samples.len() as u64,old.map_or(0,|v|v.1.len() as u64),old.is_some()).unwrap(){
+            let held=&old.unwrap().1;
+            if samples.iter().enumerate().all(|(at,&(_,texture,kind))|{
+                let token=sample_token(resolve(texture,kind));
+                k::rc_sampling_equal(held,at.try_into().unwrap(),token).unwrap()
+            }){return}
+        }
+''')
+    s=s.replace('views.push(view);','views.push(sample_token(view));')
+    s=splice(s,'        if let Some((old, _))','        w.push(Command::CreateBindGroup','''        let filter=if MULTI{crate::StepPipelines::get(slot.producer.step_pipelines(),p).filter_binding}else{None};
+        let action=k::rc_sampling_group(MULTI,filter.is_some(),old.is_some()).unwrap();
+        if action&2!=0{w.destroy(Kind::BindGroup,old.unwrap().0);}
+        let group=self.handle();
+        let layout=self.made[i].pipelines[p as usize].inputs.expect("a sampling pipeline");
+        if action&1!=0{
+            entries.push(Binding{binding:filter.unwrap(),resource:BindingResource::Sampler(
+                self.made[i].input_sampler.expect("registered input sampler"))});
+        }
+''')
+    s=s.replace('rows.set(view, KeyMap::new());','rows.set(view,ResourceIndex::default());')
+    s=s.replace('.insert(p, (group, views));','.put(u64::from(p),(group,views));')
+    s=splice(s,'                groups.retain(', '        w.destroy(Kind::TextureView, old.view);','''                groups.retire_groups(w,&old);
+                if groups.tree.len==0{rows.remove(owner);}
+            }
+        }
+''')
+    return splice(s,'        if let Some((texture, depth)) = old','            self.release_size(w, old.size, Some(owner));','''        let action=k::rc_named_drop(old.attachment.is_some(),self.fault(RenderFault::SharedDepth),old.format!=Format::Depth32Float).unwrap();
+        if action&1!=0{
+            let (texture,depth)=old.attachment.unwrap();
+            w.destroy(Kind::TextureView,depth);
+            w.destroy(Kind::Texture,texture);
+        }
+        if action&2!=0{
 ''')
 
 def msaa(s):

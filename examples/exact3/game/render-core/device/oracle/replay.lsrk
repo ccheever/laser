@@ -367,3 +367,40 @@ fn rc_case_retire(v: Slice[u8]) -> bool:
 	for i in 0..<used:
 		if as_u32(held[i].texture)!=v.read_u32_le(12+((released+i)*4)): return false
 	return true
+
+fn rc_case_targets(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mask=v.read_u32_le(0)
+	let bytes=b"aababcbz\xc3\xa9"
+	var ends: FixedArray[u32,8]=fixed_new()
+	ends[2]=1
+	ends[3]=3
+	ends[4]=6
+	ends[5]=7
+	ends[6]=8
+	ends[7]=10
+	var keys: FixedArray[u32,7]=fixed_new()
+	var len: u32=0
+	for i in 0..<7:
+		if (mask&(1<<i))!=0:
+			keys[len]=i
+			len+=1
+	for i in 0..<7:
+		let want=bytes.tail(ends[i]).take(ends[i+1]-ends[i])
+		var probe=RcNameProbe(lo: 0,end: len)
+		var found: u32=0xffffffff
+		for j in 0..<4:
+			let q=rc_name_probe(probe:)
+			if q>0xffffffff: break
+			let at=as_u32(q)
+			let k=keys[at]
+			let have=bytes.tail(ends[k]).take(ends[k+1]-ends[k])
+			let step=rc_name_step(edit probe:,at:,have:,want:)
+			if step==1:
+				found=11+k
+				break
+		if found!=v.read_u32_le(4+4*i): return false
+	for i in 0..<len:
+		let k=keys[i]
+		if v.read_u32_le(32+8*i)!=ends[k+1]-ends[k] or v.read_u32_le(36+8*i)!=11+k: return false
+	return v.len==32+8*len

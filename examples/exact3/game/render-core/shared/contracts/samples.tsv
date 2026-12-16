@@ -758,3 +758,83 @@ sync_rows.lsrk	29	replay	true	refused
 sync_rows.lsrk	29	replay	false	refused
 sync_rows.lsrk	29	2	3	refused
 sync_rows.lsrk	30	true	false	refused
+frame_queues.lsrk	13	or	and	refused
+frame_queues.lsrk	13	false	true	refused
+frame_queues.lsrk	13	>	>=	refused
+frame_queues.lsrk	13	rows==0 or end>as_u64(total)	false	refused
+frame_queues.lsrk	13	==	!=	refused
+frame_queues.lsrk	13	rows==0 or end>as_u64(total)	true	refused
+frame_queues.lsrk	14	batch.written>0xffffffffffffffff-as_u64(bytes)	true	refused
+frame_queues.lsrk	14	>	>=	refused
+frame_queues.lsrk	14	false	true	refused
+frame_queues.lsrk	14	batch.written>0xffffffffffffffff-as_u64(bytes)	false	refused
+frame_queues.lsrk	15	==	!=	refused
+frame_queues.lsrk	15	end==as_u64(total) and batch.done==0xffffffff	false	refused
+frame_queues.lsrk	15	false	true	refused
+frame_queues.lsrk	15	==	!=	refused
+frame_queues.lsrk	15	and	or	refused
+frame_queues.lsrk	20	request.row==total	false	refused
+frame_queues.lsrk	20	request.row==total	true	refused
+frame_queues.lsrk	20	==	!=	refused
+frame_queues.lsrk	21	not	(removed)	refused
+frame_queues.lsrk	22	true	false	refused
+frame_queues.lsrk	32	or	and	refused
+frame_queues.lsrk	32	<	<=	refused
+frame_queues.lsrk	32	table.words<385 or clip.renderer!=table.renderer or clip.owner!=table.producer	false	refused
+frame_queues.lsrk	32	table.words<385 or clip.renderer!=table.renderer or clip.owner!=table.producer	true	refused
+frame_queues.lsrk	32	!=	==	refused
+frame_queues.lsrk	33	clip.slot==0 or clip.slot>64	false	refused
+frame_queues.lsrk	33	>	>=	refused
+frame_queues.lsrk	33	or	and	refused
+frame_queues.lsrk	49	not	(removed)	refused
+frame_queues.lsrk	49	not removing	true	refused
+frame_queues.lsrk	49	not removing	false	refused
+frame_queues.lsrk	50	==	!=	refused
+frame_queues.lsrk	50	was==told	true	refused
+frame_queues.lsrk	50	was==told	false	refused
+frame_queues.lsrk	51	told	false	refused
+frame_queues.lsrk	51	told	true	refused
+frame_queues.lsrk	54	was	true	refused
+frame_queues.lsrk	54	was	false	refused
+frame_queues.lsrk	55	tracked	true	refused
+frame_queues.lsrk	55	tracked	false	refused
+shelf_tokens.lsrk	16	or	and	refused
+shelf_tokens.lsrk	16	>	>=	refused
+shelf_tokens.lsrk	16	ticket.row.scope!=queue.scope or ticket.callback==0 or queue.used>slots.len	false	refused
+shelf_tokens.lsrk	16	==	!=	refused
+shelf_tokens.lsrk	16	ticket.row.scope!=queue.scope or ticket.callback==0 or queue.used>slots.len	true	refused
+shelf_tokens.lsrk	16	or	and	refused
+shelf_tokens.lsrk	16	!=	==	refused
+shelf_tokens.lsrk	16	0	1	refused
+shelf_tokens.lsrk	17	<	<=	refused
+shelf_tokens.lsrk	18	slots[i].row.owner==ticket.row.owner and slots[i].row.shelf==ticket.row.shelf	true	refused
+shelf_tokens.lsrk	18	==	!=	refused
+shelf_tokens.lsrk	18	slots[i].row.owner==ticket.row.owner and slots[i].row.shelf==ticket.row.shelf	false	refused
+shelf_tokens.lsrk	18	==	!=	refused
+shelf_tokens.lsrk	18	and	or	refused
+shelf_tokens.lsrk	18	1	2	refused
+shelf_tokens.lsrk	19	==	!=	refused
+shelf_tokens.lsrk	19	queue.used==slots.len	false	refused
+shelf_tokens.lsrk	19	queue.used==slots.len	true	refused
+shelf_tokens.lsrk	27	queue.used>slots.len	false	refused
+shelf_tokens.lsrk	27	queue.used>slots.len	true	refused
+shelf_tokens.lsrk	27	>	>=	refused
+shelf_tokens.lsrk	29	<	<=	refused
+shelf_tokens.lsrk	30	!=	==	refused
+shelf_tokens.lsrk	30	result!=0	false	refused
+shelf_tokens.lsrk	30	result!=0	true	refused
+shelf_tokens.lsrk	30	0	1	refused
+shelf_tokens.lsrk	31	-	+	refused
+shelf_tokens.lsrk	33	not all_owners and slots[i].row.owner!=owner	true	refused
+shelf_tokens.lsrk	33	not	(removed)	refused
+shelf_tokens.lsrk	33	!=	==	refused
+shelf_tokens.lsrk	33	and	or	refused
+shelf_tokens.lsrk	33	not all_owners and slots[i].row.owner!=owner	false	refused
+shelf_tokens.lsrk	34	not	(removed)	refused
+shelf_tokens.lsrk	34	not all_shelves and slots[i].row.shelf!=shelf	false	refused
+shelf_tokens.lsrk	34	not all_shelves and slots[i].row.shelf!=shelf	true	refused
+shelf_tokens.lsrk	34	and	or	refused
+shelf_tokens.lsrk	34	!=	==	refused
+shelf_tokens.lsrk	36	result!=0	true	refused
+shelf_tokens.lsrk	36	result!=0	false	refused
+shelf_tokens.lsrk	36	!=	==	refused

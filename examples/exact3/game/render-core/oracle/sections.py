@@ -31,7 +31,7 @@ def section(name,work):
         src=(game/'render-core/src/zero_base.rs').read_text()
         find=src[src.index('    pub(crate) fn find('):src.index('    pub(crate) fn release_groups(')]
         (work/'stock_lookup.rs').write_text('impl Stock {\n'+find+'}\n')
-    if name in ('slot_section','zero_section','msaa_section'):
+    if name in ('slot_section','zero_section','msaa_section','name_section'):
         build=subprocess.check_output(['cargo','build','--offline','--locked','--release',
             '--message-format=json','-p','exact-game-render-core'],cwd=game,text=True)
         files=[f for row in build.splitlines() if row.startswith('{')

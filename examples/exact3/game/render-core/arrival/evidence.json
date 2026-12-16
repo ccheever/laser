@@ -197,7 +197,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
+      "archive_sha256": "ba0acf46230680f82d3dd2b6dd80e17d13f1f3e26c8eb9731a707f1a90b9827f",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -212,8 +212,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arrival::tests": [
-          "cancellation_keeps_the_other_shelf",
           "registration_and_cancellation_visit_only_the_named_scope",
+          "cancellation_keeps_the_other_shelf",
           "seeded_scope_scan_is_refused"
         ],
         "shelf_waits": [

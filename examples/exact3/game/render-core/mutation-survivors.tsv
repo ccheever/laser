@@ -97,3 +97,5 @@ shared/payload.lsrk	17	>=	>	SURVIVED	If held equals finish both branches return 
 shared/slots.lsrk	54	<=	<	SURVIVED	This edits a proof annotation only. At entry the cursor equals used, so strict inequality is not provable. The executed loop condition and all writes are unchanged.
 shared/slots.lsrk	61	<=	<	SURVIVED	This edits a proof annotation only. At entry the cursor equals used, so strict inequality is not provable. The executed loop condition and all writes are unchanged.
 shared/epoch.lsrk	16	>	>=	SURVIVED	Only equality changes paths. Assigning newest to its existing value has no visible effect and both branches return that same value.
+device/name_index.lsrk	53	<	<=	SURVIVED	At equal lengths replacing the limit by the same value leaves the compared prefix unchanged.
+device/name_index.lsrk	62	<	<=	SURVIVED	Equal lengths already returned after the byte comparison. The second comparison sees only unequal lengths.

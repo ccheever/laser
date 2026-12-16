@@ -1,8 +1,8 @@
 # Render core lead integration
 
 The 13 groups cover the 128 paths at the pin. **Keep shipping
-Rust.** Of 53 source files, 15 are fully implemented in K and
-38 still depend on Rust for some of their behavior. See the
+Rust.** Of 53 source files, 16 are fully implemented in K and
+37 still depend on Rust for some of their behavior. See the
 [group boundaries](README.md#ownership-by-group) and the
 [reproducers](BLOCKERS.md). A rung measures the checks on the
 claimed behavior. It does not measure how much of a file moved.
@@ -13,34 +13,35 @@ including failures that changed the test strategy.
 
 ## Current result on compiler 3214567e
 
-The 15 complete sources cover 3,205 lines and the 38 partial
-sources cover 15,045. Rung 3 includes all 53 sources and 74
+The 16 complete sources cover 3,535 lines and the 37 partial
+sources cover 14,715. Rung 3 includes all 53 sources and 74
 test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
 test remains at rung zero. No files are at rungs 1, 2 or 4.
-[SEAMS.tsv](SEAMS.tsv) has 56 published interfaces, 10 in use
-throughout their consumers and 42 still open. Those counts include
+[SEAMS.tsv](SEAMS.tsv) has 60 published interfaces, 12 in use
+throughout their consumers and 36 still open. Those counts include
 external dependencies and overlap in source lines.
 
-The [joined run](evidence.json) verified 392 functions on each target.
-Lean approved 1,900 of 2,476 sites with 576 runtime checks.
-The 98 import probes covered 484 fields. All 262 differential tests
-(14,518 rows) and 11 shared tests passed on native O3, native ASan
-and UBSan, Pilot and Wasm. Standalone handoffs passed 41 tests per
-target and rejected 759 sampled edits. All 522 directed faults were
-refused. The cumulative sample rejected 2,934 of 3,032 changes.
-See the [survivors](mutation-survivors.tsv) for the 98 exceptions.
+The [joined run](evidence.json) verified 398 functions on each target.
+Lean approved 1,918 of 2,504 sites with 586 runtime checks.
+The 98 import probes covered 484 fields. All 267 differential tests
+(14,646 rows) and 11 shared tests passed on native O3, native ASan
+and UBSan, Pilot and Wasm. Standalone handoffs passed 45 tests per
+target and rejected 839 sampled edits. All 534 directed faults were
+refused. The cumulative sample rejected 3,012 of 3,112 changes.
+See the [survivors](mutation-survivors.tsv) for the 100 exceptions.
 
 Unmodified suites passed 508 render-core and 238 exact-game-2d cases
 including eight and two normally ignored tests, plus the selected post
 test. The [six packets](oracle/adapter/readbacks.json) matched all
 64,236 bytes. The [model mutation](oracle/adapter/model-mutation.json)
 was rejected while the positive draw test passed. Original tests
-rejected 322 skipped calls and 28 wrong answers. A direct probe
+rejected 332 skipped calls and 31 wrong answers. A direct probe
 rejected 25 skipped calls, some also covered by original cases.
 
-The [buffer and multisampling comparisons](research.md#view-buffers-and-multisampling-on-3214567e)
-show repeat regressions of 33.58% and 35.38%. In isolation the K
-retirement loop beat shipping Rust but lost to equivalent Rust.
+The [named target study](research.md#named-targets-on-3214567e)
+measured a 24.22% lookup win over shipping Rust and an 8.48% loss
+against the equivalent control. The integrated repeat regressed
+40.21% with a 95% interval from 1.41% to 55.34%.
 
 Keep shipping Rust. The lane excludes reviewers and remote commands.
 The Astra 6.3, Fable and Neon seats are open.
@@ -859,3 +860,38 @@ Seven more interfaces cover target loans, multisampling callbacks,
 payload identity, selection order and the two pose banks. The
 generation-one reallocation case caught the sole initial survivor.
 The final three samples rejected 120 of 120 changes.
+
+## Named target tests
+
+The first adapter compile reported a missing borrow on a pipeline
+index. Correcting it allowed the 49 focused tests to pass. The
+original retirement call had moved behind another K export. To keep
+its direct runtime check, the new scan reports which view matched
+and rc_named_retire consumes that result. The two trials approved
+1,919 of 2,505 sites and 1,918 of 2,504 respectively, each with
+586 residuals. Removing the unused OrderedMap import also keeps
+the strict shader build clean.
+
+All 47 device tests passed per arm, including 128 original ordered
+map traces. All 92 directed faults failed. Of 80 new sampled
+mutations 78 failed. Two changes to the prefix length comparison
+are equivalent after the preceding equality checks. Both are
+listed in the survivor ledger.
+
+## Frame queues and waits
+
+The first layer sample rejected 39 changes. Changing the strict
+row limit to an inclusive one made no difference because the
+next check rejected every positive advance at the boundary.
+The revised check uses one widened end position. The first
+callback test failed with `invalid assignment target` on a
+field inside a mutable slice. Clearing the callback in a local
+row and storing it back passed the native tests.
+Both revised modules passed on all four configurations and
+rejected all 80 sampled edits.
+
+The combined named-target run rejected all ten new bypasses
+and all three new wrong answers. The joined archive ba0acf462306
+matched the profile and paired runs. All six GPU packets matched.
+Removing the seeded model-limit branch still failed the negative
+case while the positive case passed.

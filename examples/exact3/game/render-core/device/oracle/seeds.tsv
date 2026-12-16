@@ -78,3 +78,15 @@ msaa_shift	held[used]=held[pos]	held[pos]=held[used]
 msaa_reset	count==2 or count==4	count==2 and count==4
 msaa_visits	mode.visits+=touched	mode.visits+=0
 msaa_revisit	if not used: action+=2	if used: action+=2
+name_cost	cost=tree.comparisons	cost=tree.comparisons+1
+name_seek	if k==as_u64(key): break	if k!=as_u64(key): break
+name_first	if first: p=gd_first(nodes:,root: tree.root)	if not first: p=gd_first(nodes:,root: tree.root)
+name_guard	if as_u64(at)!=rc_name_probe(probe:): return 3	if as_u64(at)==rc_name_probe(probe:): return 3
+name_high	if want[i]>have[i]:	if want[i]<have[i]:
+name_prefix	if want.len==have.len: return 1	if want.len!=have.len: return 1
+sampler_skip	return exists and count==held	return exists or count==held
+sampler_compare	return held[pos]==token	return held[pos]!=token
+sampler_pin	if held[i]==view: return 1	if held[i]!=view: return 1
+sampler_filter	if multi and filter: action=1	if multi or filter: action=1
+named_depth	if wanted and attached: return 1	if wanted or attached: return 1
+named_private	if attached and not shared: action=1	if attached or not shared: action=1
