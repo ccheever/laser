@@ -142,6 +142,10 @@ def main():
     evidence['integration']['provenance']['all_cases_reached_k']=traced
     record()
     negative_controls(evidence,output)
+    for name,item in result.items():
+        unexpected=item.get('comparison',{}).get('unexpected')
+        if unexpected:
+            raise SystemExit(f'{name} has failures outside stock: {unexpected}')
     if not (traced and all(item['exit']==0 for item in result.values())):
         raise SystemExit('Integration incomplete. See evidence.json and oracle/failures.')
 
