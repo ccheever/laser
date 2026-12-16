@@ -796,3 +796,23 @@ pub fn test_gv_windows_x_owner_lifetime() -> bool:
 	q[23]=0
 	q[15]=5
 	return gv_windows_x_owner(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_front_bounds() -> bool:
+	facets fuel
+	var short: FixedArray[u64,14]=fixed_new()
+	if gv_windows_front(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,15]=fixed_new()
+	for i in 0..<5:
+		if i==3: continue
+		q[i]=4294967296
+		if i==1: q[i]=2
+		if gv_windows_front(edit q: q.as_mut_slice())!=4: return false
+		q[i]=0
+	q[4]=4294967295
+	return gv_windows_front(edit q: q.as_mut_slice())==4 and q[1]==0
+pub fn test_gv_windows_front_maximum() -> bool:
+	var q: FixedArray[u64,15]=fixed_new()
+	q[0]=4294967295
+	q[1]=1
+	q[2]=4294967295
+	q[4]=4294967295
+	return gv_windows_front(edit q: q.as_mut_slice())==0 and q[11]==4294967295 and q[4]==4294967296

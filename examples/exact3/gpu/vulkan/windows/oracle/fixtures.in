@@ -117,6 +117,36 @@ mod fixtures {
         }
         // FRONT
         #[test]
+        fn front_pairs(){
+            for displayed in [None,Some(3),Some(4)]{
+                for saved in [None,Some((3,true)),Some((4,false))]{
+                    for wait in [vk::Result::SUCCESS,vk::Result::TIMEOUT,vk::Result::ERROR_DEVICE_LOST]{
+                        let cx=Rc::new(Context{b:Default::default(),wait:Cell::new(wait)});
+                        let chain=Chain{raw:vk::SwapchainKHR::from_raw(1),cx:cx.clone(),front:Default::default(),index:Cell::new(3)};
+                        let mut front=FrontImage::new(&cx).unwrap();
+                        let mut s=Owned{raw:vk::Semaphore::from_raw(2)};
+                        let mut f=Owned{raw:vk::Fence::from_raw(4)};
+                        front.displayed=displayed;front.saved=saved;
+                        let row=|front:&FrontImage,s:&Owned<vk::Semaphore>,f:&Owned<vk::Fence>|{
+                            let (idx,status)=front.saved.unwrap_or_default();
+                            [front.displayed.unwrap_or(u32::MAX) as u64,front.saved.is_some() as u64,idx as u64,status as u64,
+                            chain.index.get() as u64,0,raw(wait),front.semaphore.raw.as_raw(),front.fence.raw.as_raw(),s.raw.as_raw(),
+                            f.raw.as_raw(),0,0,0,chain.raw.as_raw()]
+                        };
+                        let q=row(&front,&s,&f);
+                        let answer=front.acquire(&chain,crate::present::BOUND.as_nanos() as u64,&mut s,&mut f);
+                        let mut e=row(&front,&s,&f);
+                        let status=match answer{
+                            Ok((idx,sub))=>{e[11]=idx as u64;e[12]=sub as u64;0},
+                            Err(err)=>{e[13]=raw(err);2}
+                        };
+                        compare!(gv_windows_front,q,e,status);
+                    }
+                }
+            }
+        }
+
+        #[test]
         fn saved_acquisition(){
             let cx=Rc::new(Context{b:Default::default(),wait:Cell::new(vk::Result::TIMEOUT)});
             let chain=Chain{raw:vk::SwapchainKHR::from_raw(1),cx:cx.clone(),front:Default::default(),index:Cell::new(3)};
