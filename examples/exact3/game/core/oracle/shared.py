@@ -79,5 +79,6 @@ def joined(*, meter=False, wire=False, looks=False, content=False, saves=False):
         excluded.add('meter.lsrk')
     if not wire:
         excluded.add('argwire.lsrk')
+        excluded.add('resourcewire.lsrk')
     return ''.join(internal(directory / name) for name in (directory / 'join').read_text().splitlines()
                    if name not in excluded)

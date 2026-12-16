@@ -189,6 +189,8 @@ def shared_checks():
     assert digest(g/'oracle/base/columnkind-input.txt') == digest('columnkind-input.txt')
     verify_trace('parsed', 2, 'words', 312, 'parsed section observations')
     assert digest(g/'oracle/base/parsed-input.txt') == digest('parsed-input.txt')
+    verify_trace('resourcewire', 3, 'words', 441, 'resourcewire observations')
+    assert digest(g/'oracle/base/resourcewire-input.txt') == digest('resourcewire-input.txt')
     verify_trace('seal', 3, 'words', 252, 'seal observations')
     assert digest(g/'oracle/base/seal-input.txt') == digest('seal-input.txt')
     from seal_provider import source as seal_source

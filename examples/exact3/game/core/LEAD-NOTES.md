@@ -2833,3 +2833,30 @@ For save.rs the digest travels with each captured GcSealedSlot.
 Write that digest and an empty body for a content entry. Resolve
 the source and check its canonical digest before installing a loaded
 root in a detached World. Hold older claims through the final commit.
+
+## ResourceEntry.decode and AnyResource
+
+### Schema
+
+For registry.rs and tests/data.rs select Table, Blob or Seen once
+from the game registration, retaining the registered ID. Refer to
+shared/resourcewire.lsrk for the three body codes. Import the original
+payload and generated Data codec siblings. Keep shape comparison and
+the evolution plan ahead of construction.
+
+### Saves
+
+Use gc_resource_decode at the current position after the presence
+byte in save.rs. A count error points at its prefix and a partial
+float leaves the position at the start of that float. Require an
+exact end separately. gc_resource_encode writes the body without
+the presence byte and never modifies the stored float bits.
+
+### World and History
+
+For resources.rs, checkpoints.rs and tests/edges.rs use gc_resource_clone_rc
+for the first independent clone of a shared value. A capture still
+shares a claim. Retire displaced values with gc_resource_dispose
+after all swaps have completed. The three body codes cover the listed
+games. A registration with a custom decoder or drop still needs its
+own implementation.

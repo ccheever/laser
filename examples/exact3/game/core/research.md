@@ -2737,5 +2737,28 @@ tests include an exactly full pool and a malformed three-byte root.
 All 90 edits were refused with no timeouts. This specialization does
 not supply open game makers, custom drop behavior or a Rust borrow.
 
-All three tests passed on three native arms and Wasm. Both clients
+All three tests passed on three native arms and Wasm. The native client
 refused skip and replacement. Lean approved 134/205 on each target.
+
+### ResourceEntry.decode and AnyResource on 3214567e
+
+K holds the raw value bits in an owned payload and creates a new
+claim with independent storage on clone_rc. The observer calls the
+actual ResourceEntry.decode, as_any, clone_rc and encode from the
+lists in tests/data.rs and tests/content_initialisers.rs. Table, Blob
+and Seen exercise every truncation, a trailing suffix, an empty body
+and a malformed count. The Table input includes two distinct NaN
+patterns, signed zeros and infinity. Rust reads the raw bits and
+canonicalizes only on write. The 49 cases compare 441 words including
+positions, error offsets, raw and encoded hashes and distinct clone
+identity. Both skip and replacement were refused.
+
+Eight of the first 131 mutations survived. The second version computes
+the position of an incomplete float from its fixed width after the
+count check. It also checks malformed payload extents on encoding.
+
+The next sweep left one change to the reason on a short float.
+A check of that reason brought the final result to 136 refusals in
+136 edits with no timeouts. All three tests passed on three native
+arms and Wasm, both clients matched Rust, and Lean approved 209/309
+on both targets.
