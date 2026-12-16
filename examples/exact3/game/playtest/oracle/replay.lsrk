@@ -574,17 +574,22 @@ fn pt_check_search(v: Slice[u8]) -> bool:
 	return false
 
 fn pt_check_names(v: Slice[u8]) -> bool:
-	var buf: FixedArray[u8,64]=fixed_new()
-	let n=pt_name(domain: 0,tag: as_u32(v[0]),edit dst: buf.as_mut_slice())
+	let code=pt_name(domain: 0,tag: as_u32(v[0]))
+	let n=as_u32(code>>32)
 	let s=v.tail(6)
 	if n!=v.read_u32_le(2): return false
 	for i in 0..<n:
-		if buf[i]!=s[i]: return false
-	let m=pt_name(domain: 1,tag: as_u32(v[1]),edit dst: buf.as_mut_slice())
+		if PT_CODES[as_u32(code)+i]!=s[i]: return false
+	let phase=pt_name(domain: 1,tag: as_u32(v[1]))
+	let m=as_u32(phase>>32)
 	if n+m!=s.len: return false
 	for i in 0..<m:
-		if buf[i]!=s[n+i]: return false
+		if PT_ERROR_PHASES[as_u32(phase)-PT_CODES.len+i]!=s[n+i]: return false
 	return true
+
+@export_abi
+pub fn test_pt_names_absent() -> bool:
+	return pt_name(domain: 0,tag: 18)==0 and pt_name(domain: 1,tag: 3)==0 and pt_name(domain: 2,tag: 25)==0
 
 fn pt_check_reply(v: Slice[u8]) -> bool:
 	return pt_check_render(v)
@@ -603,10 +608,9 @@ fn pt_check_invalid(v: Slice[u8]) -> bool:
 	if as_u8(dst[0])!=v[0]: return false
 	let slot=as_u32(dst[0]>>8)
 	if slot==0: return s.len==n
-	var buf: FixedArray[u8,64]=fixed_new()
-	let size=pt_name(domain: 2,tag: slot-1,edit dst: buf.as_mut_slice())
-	let key=buf.as_slice()
-	return pt_equal(a: key.take(size),b: s.tail(n))
+	let span=pt_name(domain: 2,tag: slot-1)
+	let key=PT_KEYS.tail(as_u32(span)-PT_CODES.len-PT_ERROR_PHASES.len)
+	return pt_equal(a: key.take(as_u32(span>>32)),b: s.tail(n))
 
 fn pt_check_request(v: Slice[u8]) -> bool:
 	let n=v.read_u32_le(1)
@@ -1348,3 +1352,42 @@ pub fn test_pt_reports_0() -> bool:
 	if pt_report(tag: 0,s: b"\x03\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=11 or not d.as_slice().eq_at(0,b"$#. Saved B"): return false
 	if pt_report(tag: 2,s: b"12345678",edit dst: d.as_mut_slice().tail_mut(251))!=-1: return false
 	return pt_report(tag: 21,s: b"12345678",edit dst: d.as_mut_slice())== -2
+
+@export_abi
+pub fn test_pt_decisions_0() -> bool:
+	var d: FixedArray[u8,96]=fixed_new()
+	let d0=pt_check_nodes(nodes: b"",limit: 99,edit dst: d.as_mut_slice())
+	if d0.status!=0 or d0.length!=0 or d0.requested!=0: return false
+	let d1=pt_check_nodes(nodes: b"\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d1.status!=256 or d1.length!=0 or d1.requested!=0: return false
+	let d2=pt_check_nodes(nodes: b"\x01\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d2.status!=1 or d2.length!=41 or d2.requested!=0: return false
+	if not d.as_slice().eq_at(0,b"StopOn nesting exceeds MAX_STOP_DEPTH (8)"): return false
+	let d3=pt_check_nodes(nodes: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d3.status!=2 or d3.length!=49 or d3.requested!=0: return false
+	if not d.as_slice().eq_at(0,b"StopOn::Ticks(0) is refused; fix: pass ticks >= 1"): return false
+	let d4=pt_check_nodes(nodes: b"\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x64\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d4.status!=3 or d4.length!=0 or d4.requested!=100: return false
+	let d5=pt_check_nodes(nodes: b"\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d5.status!=4 or d5.length!=57 or d5.requested!=0: return false
+	if not d.as_slice().eq_at(0,b"FactThreshold requires FactValue::Int or FactValue::Milli"): return false
+	let d6=pt_check_nodes(nodes: b"\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d6.status!=5 or d6.length!=60 or d6.requested!=0: return false
+	if not d.as_slice().eq_at(0,b"StopOn::Any([]) is empty; fix: supply at least one predicate"): return false
+	let d7=pt_check_nodes(nodes: b"\x78",limit: 99,edit dst: d.as_mut_slice())
+	if d7.status!=6 or d7.length!=0 or d7.requested!=0: return false
+	for mask in 0..<128:
+		let r=pt_plan_channels(mask:,looks: true,audio: true,capture: true)
+		if (r.read==1)!=((mask&6)!=0): return false
+		if r.facts!=((mask>>1)&1) or r.delta!=((mask>>2)&1) or r.events!=((mask>>3)&1): return false
+		if r.looks!=((mask>>4)&1) or r.audio!=((mask>>5)&1) or r.capture!=((mask>>6)&1): return false
+	let none=pt_plan_channels(mask: 127,looks: false,audio: false,capture: false)
+	return none.looks==0 and none.audio==0 and none.capture==0
+
+@export_abi
+pub fn test_pt_request_optional_fields() -> bool:
+	var args: FixedArray[u64,64]=fixed_new()
+	if pt_request_line(v: b"{\"kind\":\"press\",\"action\":\"a\",\"hold_ticks\":false,\"view\":false}",edit dst: args.as_mut_slice())!=1: return false
+	if pt_request_line(v: b"{\"kind\":\"pointer\",\"phase\":\"down\",\"x\":1}",edit dst: args.as_mut_slice())!=0 or args[0]!=2570: return false
+	if pt_request_line(v: b"{\"kind\":\"longpress\",\"entity\":[1,2]}",edit dst: args.as_mut_slice())!=14: return false
+	return pt_request_line(v: b"{\"kind\":\"longpress\"}",edit dst: args.as_mut_slice())==0 and args[0]==5898

@@ -79,6 +79,46 @@ contacts.lsrk	65	1	code==3	false	refused	"if code==3: return pt_append(edit dst:
 contacts.lsrk	65	1	==	!=	refused	"if code==3: return pt_append(edit dst:,at: n,data: b"" must be finite and > 0"")"
 contacts.lsrk	67	1	false	true	refused	n+=as_u32(base_display(bits: as_u64(y),single: true,json: false,edit dst: dst.tail_mut(n)))
 contacts.lsrk	67	1	true	false	refused	n+=as_u32(base_display(bits: as_u64(y),single: true,json: false,edit dst: dst.tail_mut(n)))
+decisions.lsrk	10	1	>=	>	refused	requires dst.len>=96
+decisions.lsrk	13	3	0	1	refused	var n: i64=0
+decisions.lsrk	14	3	0	1	refused	var requested: u64=0
+decisions.lsrk	15	1	==	!=	refused	"if code==1: n=pt_template(pattern: b""StopOn nesting exceeds MAX_STOP_DEPTH ($)"",msg: b"""",a: as_u64(PT_MAX_STOP_DEPTH),b: 0,edit dst:)"
+decisions.lsrk	15	1	code==1	true	refused	"if code==1: n=pt_template(pattern: b""StopOn nesting exceeds MAX_STOP_DEPTH ($)"",msg: b"""",a: as_u64(PT_MAX_STOP_DEPTH),b: 0,edit dst:)"
+decisions.lsrk	15	1	code==1	false	refused	"if code==1: n=pt_template(pattern: b""StopOn nesting exceeds MAX_STOP_DEPTH ($)"",msg: b"""",a: as_u64(PT_MAX_STOP_DEPTH),b: 0,edit dst:)"
+decisions.lsrk	15	3	1	0	refused	"if code==1: n=pt_template(pattern: b""StopOn nesting exceeds MAX_STOP_DEPTH ($)"",msg: b"""",a: as_u64(PT_MAX_STOP_DEPTH),b: 0,edit dst:)"
+decisions.lsrk	15	3	1	2	refused	"if code==1: n=pt_template(pattern: b""StopOn nesting exceeds MAX_STOP_DEPTH ($)"",msg: b"""",a: as_u64(PT_MAX_STOP_DEPTH),b: 0,edit dst:)"
+decisions.lsrk	16	1	code==2	false	refused	"if code==2: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Ticks(0) is refused; fix: pass ticks >= 1""))"
+decisions.lsrk	16	1	==	!=	refused	"if code==2: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Ticks(0) is refused; fix: pass ticks >= 1""))"
+decisions.lsrk	16	1	code==2	true	refused	"if code==2: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Ticks(0) is refused; fix: pass ticks >= 1""))"
+decisions.lsrk	16	3	2	1	refused	"if code==2: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Ticks(0) is refused; fix: pass ticks >= 1""))"
+decisions.lsrk	16	3	0	1	refused	"if code==2: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Ticks(0) is refused; fix: pass ticks >= 1""))"
+decisions.lsrk	17	1	code==3	true	refused	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+decisions.lsrk	17	1	code==3	false	refused	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+decisions.lsrk	17	1	==	!=	refused	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+decisions.lsrk	17	2	+	-	refused	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+decisions.lsrk	17	2	>>	<<	refused	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+decisions.lsrk	17	3	3	4	refused	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+decisions.lsrk	17	3	3	2	refused	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+decisions.lsrk	17	3	4	3	refused	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+decisions.lsrk	18	1	==	!=	refused	"if code==4: n=as_i64(pt_append(edit dst:,at: 0,data: b""FactThreshold requires FactValue::Int or FactValue::Milli""))"
+decisions.lsrk	18	1	code==4	false	refused	"if code==4: n=as_i64(pt_append(edit dst:,at: 0,data: b""FactThreshold requires FactValue::Int or FactValue::Milli""))"
+decisions.lsrk	18	1	code==4	true	refused	"if code==4: n=as_i64(pt_append(edit dst:,at: 0,data: b""FactThreshold requires FactValue::Int or FactValue::Milli""))"
+decisions.lsrk	18	3	0	1	refused	"if code==4: n=as_i64(pt_append(edit dst:,at: 0,data: b""FactThreshold requires FactValue::Int or FactValue::Milli""))"
+decisions.lsrk	19	1	code==5	false	refused	"if code==5: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Any([]) is empty; fix: supply at least one predicate""))"
+decisions.lsrk	19	1	code==5	true	refused	"if code==5: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Any([]) is empty; fix: supply at least one predicate""))"
+decisions.lsrk	19	1	==	!=	refused	"if code==5: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Any([]) is empty; fix: supply at least one predicate""))"
+decisions.lsrk	19	3	5	6	refused	"if code==5: n=as_i64(pt_append(edit dst:,at: 0,data: b""StopOn::Any([]) is empty; fix: supply at least one predicate""))"
+decisions.lsrk	32	1	pt_contains(mask:,part:)	true	refused	if pt_contains(mask:,part:): return 1
+decisions.lsrk	32	1	pt_contains(mask:,part:)	false	refused	if pt_contains(mask:,part:): return 1
+decisions.lsrk	32	3	1	2	refused	if pt_contains(mask:,part:): return 1
+decisions.lsrk	33	3	0	1	refused	return 0
+decisions.lsrk	38	3	128	129	refused	return PtChannels(read: pt_enabled(mask: m,part: 128),facts: pt_enabled(mask: m,part: 2),delta: pt_enabled(mask: m,part: 4),events: pt_enabled(mask: m,part: 8),looks: pt_enabled(mask: m,part: 16),audio: pt_enabled(mask: m,part: 32),capture: pt_enabled(mask: m,part: 64))
+decisions.lsrk	38	3	32	33	refused	return PtChannels(read: pt_enabled(mask: m,part: 128),facts: pt_enabled(mask: m,part: 2),delta: pt_enabled(mask: m,part: 4),events: pt_enabled(mask: m,part: 8),looks: pt_enabled(mask: m,part: 16),audio: pt_enabled(mask: m,part: 32),capture: pt_enabled(mask: m,part: 64))
+decisions.lsrk	38	3	8	7	refused	return PtChannels(read: pt_enabled(mask: m,part: 128),facts: pt_enabled(mask: m,part: 2),delta: pt_enabled(mask: m,part: 4),events: pt_enabled(mask: m,part: 8),looks: pt_enabled(mask: m,part: 16),audio: pt_enabled(mask: m,part: 32),capture: pt_enabled(mask: m,part: 64))
+decisions.lsrk	38	3	128	127	refused	return PtChannels(read: pt_enabled(mask: m,part: 128),facts: pt_enabled(mask: m,part: 2),delta: pt_enabled(mask: m,part: 4),events: pt_enabled(mask: m,part: 8),looks: pt_enabled(mask: m,part: 16),audio: pt_enabled(mask: m,part: 32),capture: pt_enabled(mask: m,part: 64))
+decisions.lsrk	38	3	4	5	refused	return PtChannels(read: pt_enabled(mask: m,part: 128),facts: pt_enabled(mask: m,part: 2),delta: pt_enabled(mask: m,part: 4),events: pt_enabled(mask: m,part: 8),looks: pt_enabled(mask: m,part: 16),audio: pt_enabled(mask: m,part: 32),capture: pt_enabled(mask: m,part: 64))
+decisions.lsrk	38	3	2	3	refused	return PtChannels(read: pt_enabled(mask: m,part: 128),facts: pt_enabled(mask: m,part: 2),delta: pt_enabled(mask: m,part: 4),events: pt_enabled(mask: m,part: 8),looks: pt_enabled(mask: m,part: 16),audio: pt_enabled(mask: m,part: 32),capture: pt_enabled(mask: m,part: 64))
+decisions.lsrk	38	3	64	63	refused	return PtChannels(read: pt_enabled(mask: m,part: 128),facts: pt_enabled(mask: m,part: 2),delta: pt_enabled(mask: m,part: 4),events: pt_enabled(mask: m,part: 8),looks: pt_enabled(mask: m,part: 16),audio: pt_enabled(mask: m,part: 32),capture: pt_enabled(mask: m,part: 64))
 diagnostic.lsrk	5	1	code==1	true	refused	"if code==1: return pt_template(pattern: b""trailing characters after JSON"",msg:,a: pos,b: 0,edit dst:)"
 diagnostic.lsrk	6	1	code==2	false	refused	"if code==2: return pt_template(pattern: b""JSON nesting exceeds MAX_JSON_DEPTH (32)"",msg:,a: pos,b: 0,edit dst:)"
 diagnostic.lsrk	6	1	code==2	true	refused	"if code==2: return pt_template(pattern: b""JSON nesting exceeds MAX_JSON_DEPTH (32)"",msg:,a: pos,b: 0,edit dst:)"
@@ -639,46 +679,46 @@ reports.lsrk	53	1	==	!=	refused	"if tag==39: return pt_report_text(s:,pattern: b
 reports.lsrk	55	1	tag==41	false	refused	"if tag==41: return pt_report_text(s:,pattern: b""pick failed: TranslucentAttributed { id: $ }"",edit dst:)"
 reports.lsrk	55	1	==	!=	refused	"if tag==41: return pt_report_text(s:,pattern: b""pick failed: TranslucentAttributed { id: $ }"",edit dst:)"
 reports.lsrk	55	1	tag==41	true	refused	"if tag==41: return pt_report_text(s:,pattern: b""pick failed: TranslucentAttributed { id: $ }"",edit dst:)"
-request.lsrk	12	1	n==slot	false	refused	if n==slot: return (as_u64(i-at)<<32)|as_u64(at)
+request.lsrk	12	1	n==slot	true	refused	if n==slot: return (as_u64(i-at)<<32)|as_u64(at)
+request.lsrk	21	1	domain==0	false	refused	if domain==0: return pt_span(table: PT_CODES,slot: tag)
+request.lsrk	22	1	domain==1	false	refused	if domain==1:
+request.lsrk	27	1	key==0	true	refused	if key==0: return 0
 request.lsrk	31	1	dst[0]!=0	true	refused	if dst[0]!=0: return false
-request.lsrk	37	1	p==0	true	refused	if p==0:
+request.lsrk	38	1	required	true	refused	if required: dst[0]=base|10
 request.lsrk	53	1	true	false	refused	return true
-request.lsrk	56	1	false	true	refused	let _=pt_arg(t:,text:,obj:,i: 12,want: 7,required: false,fallback: 1280,edit dst:)
+request.lsrk	57	1	false	true	refused	let _=pt_arg(t:,text:,obj:,i: 13,want: 7,required: false,fallback: 720,edit dst:)
+request.lsrk	63	1	false	true	refused	if pt_arg(t:,text:,obj:,i: 16,want: 8,required: false,fallback: 0,edit dst:): flags=1
 request.lsrk	64	1	false	true	refused	if pt_arg(t:,text:,obj:,i: 18,want: 8,required: false,fallback: 0,edit dst:): flags=flags|2
-request.lsrk	66	1	pt_arg(t:,text:,obj:,i: 19,want: 3,required: false,fallback: 0,edit dst:)	true	refused	if pt_arg(t:,text:,obj:,i: 19,want: 3,required: false,fallback: 0,edit dst:): flags=flags|8
-request.lsrk	69	1	dst[0]!=0	false	refused	if dst[0]!=0: return false
+request.lsrk	66	1	pt_arg(t:,text:,obj:,i: 19,want: 3,required: false,fallback: 0,edit dst:)	false	refused	if pt_arg(t:,text:,obj:,i: 19,want: 3,required: false,fallback: 0,edit dst:): flags=flags|8
 request.lsrk	69	1	false	true	refused	if dst[0]!=0: return false
-request.lsrk	71	1	(flags&1)==0	true	refused	if (flags&1)==0: target=18
-request.lsrk	76	1	code!=0	false	refused	if code!=0:
+request.lsrk	69	1	dst[0]!=0	true	refused	if dst[0]!=0: return false
+request.lsrk	71	1	==	!=	refused	if (flags&1)==0: target=18
+request.lsrk	76	1	!=	==	refused	if code!=0:
 request.lsrk	78	1	false	true	refused	return false
-request.lsrk	82	1	true	false	refused	return true
+request.lsrk	87	1	<	<=	refused	for i in 0..<64:
+request.lsrk	89	1	not	(removed)	refused	if not pt_arg(t:,text:,obj:,i: 1,want: 4,required: true,fallback: 0,edit dst:): return 0
 request.lsrk	91	1	false	true	refused	let _=pt_arg(t:,text:,obj:,i: 2,want: 7,required: false,fallback: 0,edit dst:)
-request.lsrk	92	1	dst[2]>255	false	refused	if dst[2]>255: dst[0]=15
 request.lsrk	92	1	>	>=	refused	if dst[2]>255: dst[0]=15
-request.lsrk	94	1	dst[0]!=0	false	refused	if dst[0]!=0: return 0
-request.lsrk	95	1	kind==0	true	refused	if kind==0: dst[0]=16
+request.lsrk	92	1	dst[2]>255	false	refused	if dst[2]>255: dst[0]=15
+request.lsrk	95	1	==	!=	refused	if kind==0: dst[0]=16
 request.lsrk	96	1	==	!=	refused	if kind==1 or kind==2 or kind==5:
-request.lsrk	96	1	==	!=	refused	if kind==1 or kind==2 or kind==5:
-request.lsrk	96	1	kind==1 or kind==2 or kind==5	false	refused	if kind==1 or kind==2 or kind==5:
+request.lsrk	98	1	kind==5	true	refused	if kind==5:
 request.lsrk	98	1	==	!=	refused	if kind==5:
+request.lsrk	100	1	kind==6	false	refused	if kind==6:
 request.lsrk	100	1	kind==6	true	refused	if kind==6:
-request.lsrk	103	1	==	!=	refused	if kind==7:
-request.lsrk	103	1	kind==7	true	refused	if kind==7:
-request.lsrk	103	1	kind==7	false	refused	if kind==7:
 request.lsrk	104	1	pt_arg(t:,text:,obj:,i: 8,want: 4,required: true,fallback: 0,edit dst:)	true	refused	if pt_arg(t:,text:,obj:,i: 8,want: 4,required: true,fallback: 0,edit dst:):
-request.lsrk	106	1	phase==0	true	refused	if phase==0: dst[0]=17
-request.lsrk	110	1	and	or	refused	if kind>=8 and kind<=10:
-request.lsrk	111	1	true	false	refused	let _=pt_arg(t:,text:,obj:,i: 15,want: 8,required: true,fallback: 0,edit dst:)
-request.lsrk	112	1	kind==9	true	refused	if kind==9:
-request.lsrk	116	1	kind==8	true	refused	if kind==8:
-request.lsrk	122	1	==	!=	refused	if kind==11:
-request.lsrk	125	1	==	!=	refused	if kind==12:
-request.lsrk	125	1	kind==12	true	refused	if kind==12:
-request.lsrk	128	1	false	true	refused	let _=pt_arg(t:,text:,obj:,i: 11,want: 7,required: false,fallback: 0,edit dst:)
+request.lsrk	106	1	phase==0	false	refused	if phase==0: dst[0]=17
+request.lsrk	109	1	true	false	refused	let _=pt_arg(t:,text:,obj:,i: 10,want: 3,required: true,fallback: 0,edit dst:)
+request.lsrk	110	1	kind>=8 and kind<=10	false	refused	if kind>=8 and kind<=10:
+request.lsrk	112	1	==	!=	refused	if kind==9:
+request.lsrk	112	1	kind==9	false	refused	if kind==9:
+request.lsrk	116	1	==	!=	refused	if kind==8:
+request.lsrk	127	1	and	or	refused	if kind>=7 and kind<=12:
+request.lsrk	132	1	kind==11	false	refused	if kind==11:
+request.lsrk	133	1	false	true	refused	if pt_arg(t:,text:,obj:,i: 22,want: 9,required: false,fallback: 0,edit dst:): return 14
 request.lsrk	136	1	kind==13	false	refused	if kind==13:
 request.lsrk	139	1	dst[0]!=0	false	refused	if dst[0]!=0: return 0
-request.lsrk	139	1	!=	==	refused	if dst[0]!=0: return 0
-request.lsrk	144	1	and	or	refused	return op>=2 and op<=6
+request.lsrk	139	1	dst[0]!=0	true	refused	if dst[0]!=0: return 0
 session.lsrk	3	1	<=	<	refused	return request>0 and request<=limit
 session.lsrk	11	1	<	<=	refused	return exists or count<limit
 session.lsrk	19	1	not captured	false	refused	if not captured: return 1

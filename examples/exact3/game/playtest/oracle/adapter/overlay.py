@@ -1,5 +1,6 @@
 from pathlib import Path
 import shutil
+import re
 
 def overlay(src):
     here = Path(__file__).parent
@@ -88,8 +89,8 @@ def overlay(src):
     code=code.replace('    Cmp, FactValue','    FactValue').replace('PlaytestError, StopOn, StopReason,','PlaytestError,')
     code=code.replace('if self.looks_need_reset {','let req=pt::pt_look_request(self.looks_need_reset,self.looks_dirty).unwrap();\n        if req==1 {')
     code=code.replace('else if self.looks_dirty {','else if req==2 {')
-    code=splice(code,'        let need_facts =','        let mut facts_map','''        let mask=ObserveMask(pt::pt_probes(mask.0,self.look_provider.is_some(),self.audio_probe.is_some(),self.frame_capture.is_some()).unwrap());
-        let need_facts=mask.0&128!=0;''')
+    code=splice(code,'        let need_facts =','        let mut facts_map','''        let plan=pt::pt_plan_channels(mask.0,self.look_provider.is_some(),self.audio_probe.is_some(),self.frame_capture.is_some()).unwrap();
+        let need_facts=plan.read!=0;''')
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
     code=splice(code,'        let (events, dropped_events)', '        let looks =', '''        let dropped_events=self.clock[3];
         let events=if mask.contains(ObserveMask::EVENTS){
@@ -109,7 +110,12 @@ def overlay(src):
     f.write_text(code)
     shutil.copy(here/'json.rs',src/'json.rs')
     f=src/'types.rs'
-    code=splice(f.read_text(),'impl ErrorPhase {','/// Structured refusal',(here/'names.rs').read_text())
+    # Give Rust's static references a backing string from the K literals.
+    source=(here.parent.parent/'request.lsrk').read_text()
+    table=''.join(re.search('const '+key+r': Slice\[u8\]=b"([a-z0-9_ ]+)"',source)[1]
+                  for key in ('PT_CODES','PT_ERROR_PHASES','PT_KEYS'))
+    names='const NAMES:&str="'+table+'";\n'+(here/'names.rs').read_text()
+    code=splice(f.read_text(),'impl ErrorPhase {','/// Structured refusal',names)
     code=splice(code,'    pub fn code(', '    pub(crate) fn parts', """    pub fn code(&self)->&'static str{name(0,self.parts().0)}""")
     f.write_text(code)
     f=src/'stdio.rs'
@@ -213,7 +219,7 @@ def overlay(src):
         let slot=&self.checkpoints[info[0] as usize];''')
     session.write_text(code)
     f=src/'session/observe.rs'
-    code=splice(f.read_text(),'        let checkpoints: Vec<String>', '        let mask=ObserveMask', '''        let mut spans=vec![0;self.checkpoints.len()];
+    code=splice(f.read_text(),'        let checkpoints: Vec<String>', '        let plan=pt::pt_plan_channels', '''        let mut spans=vec![0;self.checkpoints.len()];
         let n=pt::pt_names(&self.directory,&mut spans).unwrap();
         let checkpoints=spans[..n as usize].iter().map(|&x|{
             String::from_utf8(self.directory[x as u32 as usize..(x>>32) as usize].to_vec()).unwrap()
@@ -282,8 +288,9 @@ def overlay(src):
     code=splice(f.read_text(),'            let delta = compute_facts_delta', '            Some(delta)', '            let delta=compute_facts_delta(&mut self.last_observed_facts,tick,&facts_map);')
     code=code.replace('result.push(self.events_ring[i as usize].take().unwrap());','''let bytes=std::mem::take(&mut self.events_ring[i as usize]);
                 result.push((Tick(u64::from_le_bytes(bytes[..8].try_into().unwrap())),String::from_utf8(bytes[8..].to_vec()).unwrap()));''')
-    for ch in ['EVENTS','LOOKS','AUDIO','SCREENSHOT','FACTS','FACTS_DELTA']:
-        code=code.replace('mask.contains(ObserveMask::'+ch+')','pt::pt_contains(mask.0,ObserveMask::'+ch+'.0).unwrap()')
+    for ch,field in [('EVENTS','events'),('LOOKS','looks'),('AUDIO','audio'),
+                     ('SCREENSHOT','capture'),('FACTS','facts'),('FACTS_DELTA','delta')]:
+        code=code.replace('mask.contains(ObserveMask::'+ch+')','plan.'+field+'!=0')
     f.write_text(code)
     session.write_text(session.read_text().replace('AudioProbe, FactValue, FrameCapture','AudioProbe, FrameCapture'))
     # Store only the K provider state across callbacks.

@@ -6,7 +6,8 @@ def instrument(code):
     # a lent slice. In particular leave quote's length and status untouched.
     changes = {
         "pt_quote": "dst[0] = b'!';",
-        "pt_probes": "out_ret ^= 8;",
+        "pt_plan_channels": "out_ret.events ^= 1;",
+        "pt_check_nodes": "out_ret.status = 2;",
         "pt_unhex": "out_ret = -2;",
         "pt_sync": "out_ret = 0;",
         "pt_wire": "dst[0] ^= 1;",

@@ -198,3 +198,5 @@ contacts	p: 16,x: row.height	p: 16,x: row.width
 contacts	op==8 or op==9	op==8 and op==9
 reports	choice==3: return pt_report_text	choice==4: return pt_report_text
 reports	tag==18: return pt_report_text	tag==19: return pt_report_text
+decisions	code==3: requested=nodes	code==2: requested=nodes
+decisions	part: 128),facts:	part: 32),facts:

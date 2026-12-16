@@ -1,5 +1,5 @@
 actionability.rs	pt_owners
-clock.rs	pt_validate
+clock.rs	pt_check_nodes
 gestures.rs	pt_budget
 gestures.rs	pt_flick_detail
 gestures.rs	pt_gesture
@@ -59,16 +59,10 @@ session/input.rs	pt_lease
 session/input.rs	pt_pointer_commit
 session/input.rs	pt_schedule
 session/input.rs	pt_submit
-session/observe.rs	pt_contains
-session/observe.rs	pt_contains
-session/observe.rs	pt_contains
-session/observe.rs	pt_contains
-session/observe.rs	pt_contains
-session/observe.rs	pt_contains
 session/observe.rs	pt_filter
 session/observe.rs	pt_names
 session/observe.rs	pt_observe
-session/observe.rs	pt_probes
+session/observe.rs	pt_plan_channels
 session/observe.rs	pt_session
 session/observe.rs	pt_sync
 session/observe.rs	pt_sync
