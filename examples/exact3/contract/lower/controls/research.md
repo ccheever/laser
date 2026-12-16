@@ -400,3 +400,33 @@ redundant imports from the scratch source. The next check returned
 “OK (264062.19 ms, 0 diags, 12494/37804 checks deleted)” on three
 modules. These are compiler checks, separate from the controls Lean
 counts. No parent file was changed.
+
+### Completed Linux checks
+
+Both `bash check.sh k-only` without RUST_TREE and `bash check.sh`
+passed from git archive 53540a3c30, each with its own target and
+cache. All 76,865 tracked files matched their Git blobs afterward.
+The complete adapter join received 4,623 Lean approvals out of 7,425
+sites. The remaining 2,802 have runtime checks. The 50,417 private and
+209 picker captures matched, and 6,350 tests passed on native optimized,
+sanitizers and Pilot, then in 100 Wasm batches. The 14 fault pairs,
+38 bad selectors, wildcard and 96 diagnostic sites were all detected.
+Changing the diagnostic positions affected 1,574 answers. An empty
+scratch target validated the 18 production and one adapter sweep records
+byte for byte without invoking the seeder.
+
+The generated comparison matched on 11,041,034 direct calls including
+40,000 short-window private fields. Another two million picker window
+comparisons and the 1,112,064 Unicode classifications passed. The level
+reader consumed 4,294,967,299 bytes across 4,097 calls. All 98,424
+motion math comparisons matched libm 0.2.16. The media benchmark
+observed medians of 9.609 ms in Rust and 5.099 ms in K including FFI,
+with a combined peak RSS of 50,784 KiB. These numbers characterize
+one predicate on this shared Linux host.
+
+The 205 stock and 25 dependent tests passed. Twelve probes made
+6,759 calls. All 82 negative runs failed as required. The three
+operand-limit cases passed on both binaries with 100 distinct captured
+packets and 102 adapter calls. All were already covered. The joined
+anatomy test passed all three arms. See evidence.json for the
+commands, hashes and per-operation counts.
