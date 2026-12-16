@@ -284,3 +284,12 @@ reference for paths, spans and exact message bytes. The integrated
 adapter now retries on a short message buffer and translates handles
 back to Node and Span. The kernel check of the resulting chain remains
 external to this change.
+
+## Platform use edges
+
+The raw view adapter serializes both a use and its authored fill.
+K searches the sealed view for a use with the requested component
+name. A tag spelling the same name does not create an edge. The 256
+queries use the unmodified Rust uses function. This changes the
+incoming edges of the provider walk, while discovery of resources
+and action bindings still needs the complete component environment.

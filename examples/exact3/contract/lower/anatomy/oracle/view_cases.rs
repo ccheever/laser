@@ -36,6 +36,10 @@ fn view_cases() {
             }).collect();
             println!("elements\t{:?}\t{:?}\t{key}\t{want:?}",v.data,v.payload);
         }
+        for name in ["Box","box","text","Missing"] {
+            let key=v.name(name);
+            println!("uses\t{:?}\t{:?}\t{key}\t{}",v.data,v.payload,u32::from(uses(&nodes,name)));
+        }
         let mut labels=Labels::new();
         texts_by_id(&nodes,&mut Vec::new(),&mut labels);
         for name in ["home","away","absent"] {

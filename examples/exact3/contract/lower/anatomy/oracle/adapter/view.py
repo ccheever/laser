@@ -34,3 +34,16 @@ def install(a):
     start=text.index("fn placement<'c>")
     end=text.index('\n}',start)+2
     slot.write_text(text[:start]+(here/'placement.rs').read_text()+text[end:])
+    platform=a.parent/'anatomy/platform.rs'
+    text=platform.read_text()
+    start=text.index('fn uses(')
+    end=text.index('\n}',start)+2
+    platform.write_text(text[:start]+"""fn uses(nodes: &[Node], name: &str) -> bool {
+        let mut view=super::AnatomyView::new(nodes);
+        let key=view.name(name);
+        match cl_ffi::cl_anatomy_uses(&view.data,&view.payload,key).unwrap() {
+            0=>false,
+            1=>true,
+            _=>panic!("invalid component view"),
+        }
+    }"""+text[end:])

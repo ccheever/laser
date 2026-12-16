@@ -134,3 +134,17 @@ pub fn cl_anatomy_placement(data, payload, lines: Slice[u32], comp: Slice[u8], e
     if pos==CL_NONE: return 2
     errors[2*i]=pos
   return result
+
+// A provider edge belongs to the writer of a fill. Do not descend into
+// an instantiated component body or treat an element tag as a use.
+@export_abi
+pub fn cl_anatomy_uses(data, payload: Slice[u32], name: u32) -> u32:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if name==CL_NONE or not cl_anatomy_forest(data:,payload:,edit rows:): return 5
+  var cursor=CL_NONE
+  while true:
+    cursor=cl_view_next(rows:,generation: 1,root: 0,cursor:,descend: true,lists: true)
+    if cursor==CL_NONE: break
+    if rows.at(cursor).kind==1 and data[7*cursor+2]==name: return 1
+  return 0

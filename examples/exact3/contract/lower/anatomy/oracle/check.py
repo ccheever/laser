@@ -94,6 +94,10 @@ def replay(raw):
             body=(f'cl_anatomy_test_placement(data: {literal(data)},payload: {literal(payload)},'
                   f'lines: {literal(lines)},comp: {literal(bytes(comp))},want: {literal(want)},'
                   f'messages: {literal(bytes(messages))},status: {status})')
+        elif kind=='uses':
+            data,payload,key,want=map(json.loads,xs)
+            body=(f'cl_anatomy_test_uses(data: {literal(data)},payload: {literal(payload)},'
+                  f'key: {key},want: {want})')
         elif kind=='viewport':
             data,scope,held,returns,want=map(json.loads,xs)
             body=(f'cl_anatomy_test_viewport(data: {literal(data)},scope: {literal(scope)},'
@@ -229,7 +233,7 @@ def main():
         compiler_sha256=digest(Path(laser).read_bytes()),vectors_sha256=digest(raw.encode()),
         rung1=dict(approved=approved,residual=total-approved),rung2=dict(vectors=len(raw.splitlines()),
         passed=len(names),arms=result['arms'],wasm=len(names),included_schema_tests=schema_tests,refused=refused),commands=commands)
-    if sys.argv[1:]==['integrate']:
+    if sys.argv[1:] in ([],['integrate']):
         import adapter
         evidence['adapter']=adapter.integrate(work,run,'abi/anatomy.rs','anatomy')
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
