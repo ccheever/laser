@@ -1,0 +1,35 @@
+from "shared.lsrk" import CliManifest
+
+// The caller interns UTF-8 by exact byte equality, including the empty
+// string. The JSON handle leases the manifest owner's parsed document.
+pub fn cli_manifest_keep(edit rows: Arena[CliManifest], json,id,name: u32, declared: bool) -> u32:
+	facets no_gc
+	let none: u32=4294967295
+	if json==none or id==none or name==none: return none
+	var flag: u8=0
+	if declared: flag=1
+	let index=rows.len
+	if not rows.push(CliManifest(json: json,id: id,name: name,declared: flag)): return none
+	return index
+
+pub fn cli_manifest_by_id(rows: Arena[CliManifest], id: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.declared!=0 and row.id==id: return i
+	return 4294967295
+
+// The auth callback also runs when the manifest is absent. Its
+// optional argument is None for an implicit manifest.
+pub fn cli_manifest_declared(rows: Arena[CliManifest], index: u32) -> u32:
+	if index>=rows.len or rows.at(index).declared==0: return 4294967295
+	return index
+
+pub fn cli_manifest_document(edit rows: Arena[CliManifest], index,expected,replacement: u32) -> bool:
+	facets no_gc
+	if index>=rows.len or replacement==4294967295: return false
+	var row=rows.at(index)
+	if row.json!=expected: return false
+	row.json=replacement
+	rows[index]=row
+	return true

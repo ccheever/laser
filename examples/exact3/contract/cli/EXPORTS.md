@@ -833,3 +833,12 @@ index for one immutable source, retaining a terminal empty line.
 `cli_lines_find` selects its record. `cli_line_byte` returns the byte
 offset from one-based line and column, or -1, -2 and -3 for invalid
 line, column and offset respectively.
+
+## Manifest rows
+
+[manifest_rows.lsrk](shared/manifest_rows.lsrk) uses the frozen
+`CliManifest`. `cli_manifest_keep` pins the JSON, id, name and
+declaration flag. `cli_manifest_by_id` finds a declared row.
+`cli_manifest_declared` supplies the optional auth argument.
+`cli_manifest_document` replaces the expected JSON lease and rejects
+a stale writer. JSON ownership stays with the document producer.

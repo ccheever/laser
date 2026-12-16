@@ -1,0 +1,21 @@
+from "shared.lsrk" import CliManifest
+from "manifest_rows.lsrk" import cli_manifest_keep, cli_manifest_by_id, cli_manifest_declared, cli_manifest_document
+
+pub fn test_cli_manifest_leases() -> bool:
+	facets no_gc, fuel
+	let nil: u32=4294967295
+	var rows: Arena[CliManifest]=arena_new(0)
+	var empty: Arena[CliManifest]=arena_new(1)
+	if cli_manifest_keep(edit rows: empty,json: 0,id: 1,name: 2,declared: true)!=nil: return false
+	if cli_manifest_keep(edit rows:,json: nil,id: 1,name: 2,declared: true)!=nil: return false
+	if cli_manifest_keep(edit rows:,json: 0,id: nil,name: 2,declared: true)!=nil: return false
+	if cli_manifest_keep(edit rows:,json: 0,id: 1,name: nil,declared: true)!=nil: return false
+	if cli_manifest_keep(edit rows:,json: 0,id: 2,name: 1,declared: false)!=0: return false
+	if cli_manifest_keep(edit rows:,json: 4,id: 2,name: 3,declared: true)!=1: return false
+	if cli_manifest_by_id(rows:,id: 2)!=1 or cli_manifest_by_id(rows:,id: 3)!=nil: return false
+	if cli_manifest_declared(rows:,index: 0)!=nil or cli_manifest_declared(rows:,index: 1)!=1 or cli_manifest_declared(rows:,index: 2)!=nil: return false
+	if cli_manifest_document(edit rows:,index: 2,expected: 4,replacement: 5): return false
+	if cli_manifest_document(edit rows:,index: 1,expected: 4,replacement: nil): return false
+	if not cli_manifest_document(edit rows:,index: 1,expected: 4,replacement: 5): return false
+	if cli_manifest_document(edit rows:,index: 1,expected: 4,replacement: 6): return false
+	return rows.at(1).json==5 and rows.at(1).name==3 and rows.at(1).declared==1 and rows.at(0).declared==0

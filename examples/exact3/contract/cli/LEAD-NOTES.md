@@ -171,6 +171,14 @@ and query data are still required.
 
 ## publish
 
+For src/reach.rs import `shared/manifest_rows.lsrk`. Put
+`cli_manifest_keep` between the app.json reader and cli_reach_next.
+Keep the row even for undeclared input. Use `cli_manifest_declared`
+to obtain the optional argument of the auth operation and
+`cli_manifest_document` when committing a rewritten document.
+Use the same identity and name leases for the Plan update. This
+replaces the Rust Manifest projection in the callback loop.
+
 For src/reach.rs the Plan owner now supplies
 `vendor/plan/shared/records.lsrk`, `tables.lsrk` and `plan.lsrk`.
 Use `plan_open` on the leased plan, apply `plan_edit_add_hatch` and
@@ -1108,4 +1116,7 @@ The `builder_index.lsrk` join on 3214567e passed 117 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `line_starts.lsrk` join on 3214567e passed 119 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `manifest_rows.lsrk` join on 3214567e passed 120 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
