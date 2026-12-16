@@ -547,6 +547,10 @@
         "shared/bookmarks_tests.lsrk": "52f8f6a10d41b1ee18b013f0711e18982c2878af9e1030a0fd7f68b178f1149d",
         "shared/cache.lsrk": "de9402907a75d863ea3c90c9585ec0f849222dac8db32635540f6894a0fe3da2",
         "shared/cache_tests.lsrk": "d1902df6f130d4823ad4544f67b91d8b2089d64fa9d465f27dbed534c73e9dc5",
+        "shared/calc_values.lsrk": "d4345cddaf3738a539c149d96d3868bac584486a38236049510f465c166a7fbd",
+        "shared/calc_values_tests.lsrk": "3a90e31914cb81b692f087f79872e3132ec9e79b0acdf074bb8f588b72a761ae",
+        "shared/calculations.lsrk": "0e3557a669cebd0c2238ce1b5d50b211ac259a71a8bcc1d765f5db34a95de22a",
+        "shared/calculations_tests.lsrk": "5f9440646356a414840b9f66baae65aba32fc8eb2922d65e519947222a078d51",
         "shared/constructors.lsrk": "6c2cb111a210a9a53509df1ea5279df16e8dbd8fb86f75bf33386b554cd9e85d",
         "shared/constructors_tests.lsrk": "84aa3dce1f9cd7157a6fa92ebd0d0b438ece3ff397c4d102fc1e83f2640c909b",
         "shared/entries.lsrk": "8ee14b0840ec03823f6230db1087ae34c84564637090aec96713cea6e3b602fd",
@@ -585,6 +589,10 @@
         "test_la_saved_ordered_view",
         "test_la_cache_transfer",
         "test_la_cache_foreign_job",
+        "test_la_calc_compare",
+        "test_la_calc_dimension_and_fold",
+        "test_la_calcs_linear",
+        "test_la_calcs_instructions",
         "test_la_make_once",
         "test_la_make_bounds",
         "test_la_entry_link",
@@ -646,6 +654,7 @@
         "test_la_entry_mask_0",
         "test_la_entry_mask_3",
         "test_la_entry_mask_255",
+        "test_la_shared_calculations",
         "test_la_cli_layout"
       ],
       "arms": [
@@ -654,16 +663,17 @@
         "pilot"
       ],
       "native64": {
-        "approved": 2606,
-        "total": 3994,
-        "residual": 1388
+        "approved": 3088,
+        "total": 4581,
+        "residual": 1493
       },
       "wasm32": {
-        "approved": 2606,
-        "total": 3994,
-        "residual": 1388
+        "approved": 3088,
+        "total": 4581,
+        "residual": 1493
       },
       "stock_pages": 822,
+      "stock_calculations": 39,
       "stock_entries": 532,
       "stock_cli_frames": 9,
       "stock_tree": 23,
@@ -671,6 +681,7 @@
         "skip_exchange",
         "replace_read",
         "replace_equality",
+        "replace_basis",
         "skip_make",
         "skip_orphan",
         "replace_generation",
@@ -713,7 +724,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "e95c480ded713d08459bfd23d33485ee088a939f",
+  "source_revision": "eb1c39fea9082e9c6e7170692e04b8e6ee14e51f",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
