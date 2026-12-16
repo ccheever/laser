@@ -42,7 +42,8 @@ def builder_sources(src, source):
         for line in (src/'shared'/(module+'.lsrk')).read_text().splitlines():
             if line.startswith('from "builder.lsrk" import '):
                 roots.extend(line.split(' import ')[1].split(', '))
-    assert roots
+    roots.extend('plan_builder_component_'+kind
+                 for kind in ('def','def_frame','use','use_frame','slot'))
     _,active=declarations(source)
     _,selected=declarations(reachable(text,roots))
     for name in selected.keys() & active.keys():

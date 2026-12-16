@@ -1,7 +1,7 @@
 """Discover group checks and join production files in the published order."""
 from pathlib import Path
 from contextlib import contextmanager
-import csv,fcntl,hashlib,json,os,re,shutil
+import csv,fcntl,hashlib,json,os,re,runpy,shutil
 from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
@@ -96,6 +96,9 @@ def assemble():
             group_paths[folder.name]=files
     # Resolve relative Plan entries in base.txt before matching the
     # manifest copies supplied by the group lanes.
+    # A group's base.txt may name a kernel schema helper that styles
+    # already supplies. Preserve the schema's ROM-before-common order.
+    base=[name for name in base if not (name.startswith('../kernel/') and name[3:-5] in deps)]
     paths=[(src/'vendor/base'/name).resolve() for name in base]
     paths.extend(src/'vendor'/(name+'.lsrk') for name in deps)
     paths=list(dict.fromkeys(paths))
@@ -127,6 +130,10 @@ def assemble():
     bodies=[]
     for path in paths:
         body=joined(path).expandtabs(2)
+        if path==src/'vendor/forma/shared/materialize.lsrk':
+            # These arena operations belong inside the params slice ABI.
+            for fn in ('forma_materialize','forma_probe_fold'):
+                body=body.replace('pub fn '+fn+'(', 'fn '+fn+'(')
         for symbol in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',body,re.M):
             if symbol in names:
                 raise ValueError(f'{path}: duplicate {symbol} from {names[symbol]}')
@@ -140,7 +147,46 @@ def assemble():
     bodies.append(typed.replace('pub fn ct_routes_expand_path(', 'fn ct_routes_expand_path('))
     source='\n'.join(bodies)
     modules,suffix=builder_sources(src,source)
-    return source+'\n'+suffix,[str(p.relative_to(src)) for p in paths+modules]
+    source+='\n'+suffix
+    paths.extend(modules)
+    assets=src/'assets'
+    additions=entries(assets,'builder.txt')
+    if additions:
+        project=runpy.run_path(str(assets/'oracle/plan.py'))['plan_sources']
+        source+='\n'+project(assets,source,additions)
+        for rel in additions:
+            path=assets/rel
+            paths.append(path)
+            source+='\n'+joined(path).expandtabs(2)
+        paths.extend(src/'vendor/plan/shared'/file for file in ('rows.lsrk','tables.lsrk'))
+    assert len(set(map(Path.resolve,paths)))==len(paths)
+    return source,[str(p.relative_to(src)) for p in paths]
+
+
+def production_source(work, source, paths):
+    """Use the collection writer's Plan closure and linked kernel API."""
+    group=src/'collections'
+    parent=runpy.run_path(str(group/'oracle/linked.py'))['parent']
+    source=parent(source,work)
+    qualified=runpy.run_path(str(src/'params/oracle/style.py'))['qualified']
+    if (src/'params/vendor/kernel_flat.lsrk').read_text()!=qualified():
+        raise ValueError('params kernel projection changed')
+    # Params already includes private, qualified copies of these two roots.
+    # Check all transitive declarations before sharing that implementation.
+    from cli import declarations, normalized, reachable
+    roots=('ks_scale_column','ks_scale_evaluate')
+    def closure(path):
+        body=reachable(joined(path).expandtabs(2),roots)
+        return {key:normalized(text) for key,text in declarations(body)[1].items()}
+    api=group/'vendor/kernel/style/api.lsrk'
+    if closure(src/'params/vendor/kernel_api.lsrk')!=closure(api):
+        raise ValueError('params and collections use different kernel scale implementations')
+    header,body=source.split('\n',1)
+    assert header.startswith('from "api.lsrk" import ')
+    imports=header.partition(' import ')[2].split(', ')
+    assert set(roots)<=set(imports) and all('fn '+name+'(' in body for name in roots)
+    header='from "api.lsrk" import '+', '.join(k for k in imports if k not in roots)
+    return import_records(header+'\n'+body),[*paths,str(api.relative_to(src))]
 
 def stamp(path):
     if not path.is_file():
@@ -306,7 +352,7 @@ def build_join(run,work,laser,source,paths):
     print(portable(run,work,laser,records).strip(),flush=True)
     if assemble()!=(source,paths):
         raise SystemExit('joined sources changed during checks')
-    source=import_records(source)
+    source,paths=production_source(work,source,paths)
     (work/'combined.lsrk').write_text(source)
     verify=run(laser,'verify','combined.lsrk','--lean',log='combined_verify')
     approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
