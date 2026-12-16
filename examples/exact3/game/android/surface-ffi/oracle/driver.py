@@ -13,10 +13,28 @@ def integrated():
     host=work/'host.rs'
     host.write_text(host.read_text().replace('reference/lib.rs','candidate/lib.rs'))
     run('rustc','--edition=2021','-O','-Aexplicit_builtin_cfgs_in_flags','--cfg','target_os="android"','host.rs','-L','.','-lstatic=port','-o','adapter')
+    original=(work/'streams').read_text().splitlines()
+    observe()
     run('./adapter')
+    require_calls('as_config as_drive as_control as_notify as_error as_pull as_wake')
+    got=(work/'streams').read_text().splitlines()
+    assert len(original)==len(got)
+    for a,b in zip(original,got): assert a==b,(a,b)
+    e['generated_streams']=len(got)
     assert (work/'vectors.lsrk').read_bytes()==saved.read_bytes()
     e['android']='Mock NDK only'
     e['adapter_traces']=saved.read_text().count('pub fn test_open_')
+    # Return the correct Rust answer while bypassing a K call. Exact
+    # traces alone cannot detect this. Require the missing ABI witness.
+    audio=work/'candidate/aaudio.rs'
+    audio.write_text(audio.read_text().replace("crate::k::as_control(rc).unwrap()","rc == AAUDIO_OK"))
+    run('rustc','--edition=2021','-O','-Aexplicit_builtin_cfgs_in_flags','--cfg','target_os="android"','host.rs','-L','.','-lstatic=port','-o','skip')
+    observe()
+    run('./skip')
+    assert (work/'streams').read_text().splitlines()==original
+    seen=set(Path(env.pop('PORT_WITNESS')).read_text().splitlines())
+    assert 'as_control' not in seen and 'as_drive' in seen
+    e['bypass_detected']='as_control'
 def bench():
     src=(oracle/'bench.rs').read_text()
     for file,start,end in re.findall(r'// extract (\S+) \|(.*)\|(.*)',src):

@@ -74,7 +74,9 @@ fn main() {
         b"000041",
         &[48; 92],
     ];
+    let mut count=0usize;
     for i in 0..1_000_000 {
+        count+=1;
         state = state.wrapping_mul(1664525).wrapping_add(1013904223);
         let mut b = [0u8; 92];
         let s = state.to_string();
@@ -97,5 +99,33 @@ fn main() {
     }
     traces(&mut vectors);
     std::fs::write(env!("VECTORS"), vectors).unwrap();
-    println!("1000000");
+    generated_streams();
+    println!("{count}");
+}
+
+fn generated_streams(){
+    use std::fmt::Write;
+    let mut seed=8435u32;
+    let mut output=String::new();
+    for i in 0..4096{
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let stage=[1,2,3,4,6,9,10,11][i%8];
+        let code=if i%17==0{0}else{seed as i32};
+        STATE.set(Ndk{stage,code,null:seed&0x800!=0,..Ndk::default()});
+        let pull=Arc::new(Pull(AtomicU32::new(0)));
+        let opened=original::open_aaudio_stream(pull.clone(),Arc::new(||{}));
+        write!(output,"{i} {stage} {code} ").unwrap();
+        match opened{
+            Err(e)=>write!(output,"{}",e.0).unwrap(),
+            Ok(mut s)=>{
+                write!(output,"{}",s.sample_rate_hz()).unwrap();
+                for r in [s.request_start(),s.request_pause(),s.request_stop()]{
+                    if let Err(e)=r{write!(output," {}",e.0).unwrap();}
+                }
+            }
+        }
+        assert_eq!(Arc::strong_count(&pull),1);
+        STATE.with_borrow(|n|writeln!(output," {:?} {:?}",n.log,n.config).unwrap());
+    }
+    std::fs::write(concat!(env!("PORT"),"/streams"),output).unwrap();
 }

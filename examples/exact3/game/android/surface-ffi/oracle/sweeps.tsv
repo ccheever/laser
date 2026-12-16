@@ -117,3 +117,35 @@ errors.lsrk	9	3	6	5	refused	1	"if tag==6: at=gd_copy(edit dst:,at:0,src:b""AAudi
 errors.lsrk	9	3	6	7	refused	1	"if tag==6: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStop failed ("")"
 errors.lsrk	10	3	11	12	SURVIVED	1	var buf:FixedArray[u8,11]=fixed_new()
 errors.lsrk	10	3	11	10	refused	1	var buf:FixedArray[u8,11]=fixed_new()
+stream.lsrk	6	1	<=	<	refused	1	requires job.pending<=8
+stream.lsrk	6	3	8	7	refused	1	requires job.pending<=8
+stream.lsrk	6	3	8	9	refused	1	requires job.pending<=8
+stream.lsrk	7	3	3	4	SURVIVED	2	var a:FixedArray[u32,3]=fixed_new()
+stream.lsrk	7	3	3	2	refused	1	var a:FixedArray[u32,3]=fixed_new()
+stream.lsrk	8	3	0	1	refused	1	a[0]=job.pending
+stream.lsrk	9	3	1	2	refused	1	a[1]=job.failure
+stream.lsrk	9	3	1	0	refused	1	a[1]=job.failure
+stream.lsrk	10	3	2	1	refused	2	a[2]=job.rate
+stream.lsrk	10	3	2	3	refused	1	a[2]=job.rate
+stream.lsrk	12	1	job.failure==0 and a[1]!=0	false	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	1	and	or	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	1	!=	==	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	1	==	!=	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	1	job.failure==0 and a[1]!=0	true	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	3	1	2	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	3	1	0	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	3	0	1	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	3	0	1	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	13	3	1	0	refused	1	job.failure=a[1]
+stream.lsrk	13	3	1	2	refused	1	job.failure=a[1]
+stream.lsrk	14	3	2	1	refused	1	job.rate=a[2]
+stream.lsrk	14	3	2	3	refused	1	job.rate=a[2]
+stream.lsrk	21	1	and	or	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	1	not	(removed)	refused	2	return action==2 or (action==1 and not previous)
+stream.lsrk	21	1	or	and	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	1	==	!=	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	1	==	!=	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	3	1	0	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	3	1	2	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	3	2	3	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	3	2	1	refused	1	return action==2 or (action==1 and not previous)

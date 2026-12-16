@@ -40,7 +40,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 48,
+      "passed": 50,
       "failed": 0
     },
     {
@@ -54,37 +54,43 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 47,
+      "passed": 49,
       "failed": 1
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 42,
+      "passed": 44,
       "failed": 6
     },
     {
       "command": "$LASER test fault2.lsrk --json",
       "exit": 1,
-      "passed": 47,
+      "passed": 49,
       "failed": 1
     },
     {
       "command": "$LASER test fault3.lsrk --json",
       "exit": 1,
-      "passed": 47,
+      "passed": 49,
       "failed": 1
     },
     {
       "command": "$LASER test fault4.lsrk --json",
       "exit": 1,
-      "passed": 40,
+      "passed": 42,
       "failed": 8
     },
     {
       "command": "$LASER test fault5.lsrk --json",
       "exit": 1,
-      "passed": 47,
+      "passed": 49,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault6.lsrk --json",
+      "exit": 1,
+      "passed": 49,
       "failed": 1
     },
     {
@@ -94,21 +100,43 @@
     {
       "command": "./adapter",
       "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg target_os=\"android\" host.rs -L . -lstatic=port -o skip",
+      "exit": 0
+    },
+    {
+      "command": "./skip",
+      "exit": 0
     }
   ],
+  "fields": "57598e2370372ca9c13278890fa4957d3546a9fe72721952168f3ae6f314cddb",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "1399cd8e92596a76803a202ef622acb98e4d65d6b3301838f1075ded83cbf815",
+  "source": "ea85f63b7b3f6e87b046a1c5e99eac30fe762cbca2bd2a21d61df109aee31106",
   "lean": {
-    "approved": 68,
-    "residual": 17
+    "approved": 86,
+    "residual": 28
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "property_inputs": 1000000,
   "vectors": "4fc6dd07ed1fa728b6790d81faf125b451cf20a389632b449de67a3d3bab988f",
-  "three_arm": 48,
-  "wasm": 48,
-  "mutations": 6,
+  "three_arm": 50,
+  "wasm": 50,
+  "mutations": 7,
+  "adapter_calls": [
+    "as_config",
+    "as_control",
+    "as_drive",
+    "as_error",
+    "as_notify",
+    "as_pull",
+    "as_sdk",
+    "as_step",
+    "as_wake"
+  ],
+  "generated_streams": 4096,
   "android": "Mock NDK only",
-  "adapter_traces": 14
+  "adapter_traces": 14,
+  "bypass_detected": "as_control"
 }

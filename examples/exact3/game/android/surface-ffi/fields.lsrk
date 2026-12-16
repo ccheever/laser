@@ -1,0 +1,5 @@
+pub record AsStream:
+	pending: u32
+	failure: u32
+	rate: u32
+	code: i32

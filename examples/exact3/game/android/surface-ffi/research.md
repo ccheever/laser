@@ -24,4 +24,6 @@ The full check runs the fixed edits in oracle/mutations.json. The separate kmuta
 | sdk.lsrk | 40 | 40 | 0 |
 | aaudio.lsrk | 40 | 39 | 1 |
 | errors.lsrk | 38 | 37 | 1 |
-The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+stream.lsrk had 31 refusals in 32 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+
+K now retains the original error through cleanup in AsStream and decides when the atomic exchange warrants a wake. The mock NDK produced 4,096 additional generated traces and 14 fixed open traces. The positive adapter matched the original. Returning the correct Rust control answer preserved all generated traces but removed the as_control witness. A separate invalid pending value checks the entry contract during mutation testing.
