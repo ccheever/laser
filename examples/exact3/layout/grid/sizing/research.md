@@ -424,3 +424,49 @@ the coverage seam and this round, gave +25.92%. [inferred] The workload
 never overflows, so the stops do not explain the change. The checked
 arithmetic every session now runs, and the placement loan, are the
 likely costs. Neither was measured separately. Rust stays in place.
+
+## Moving what Rust still held
+
+[observed] After the fourth audit, two behaviours of `sizing.rs` were
+still answered outside K. K refused a reversed contribution span. Panics
+other than overflow carried the adapter's text. Both now come from K.
+The previous section's weak points about them no longer hold.
+
+**Reversed spans.** [observed] Rust's `Range::len` is 0 for `3..1`. A
+nonflexible reversed span lands in the length-0 group and is applied to
+its start track. A flexible one lands in the flexible group, whose spread
+computes `end - first` in usize. With overflow checks that panics; without
+them it wraps, and the scan runs until the space is used up or it indexes
+past the tracks. K now reproduces each step: a `gd_sz_len` helper, a
+subtraction stop before the spread's first entry, and index reports from
+the spread and the fraction search. Three K tests, three mutation rows
+and twelve edge vectors cover these paths. With reversed spans sent to
+`contribution`, about 22,000 of the sweep's 1,000,000 axes moved from
+completed to panicked, the same in Rust and K.
+
+**Index panics.** [observed] The owner reports a row length and an index
+through a new `fault` method. The adapter indexes a vector of that length,
+so the panic text is Rust's own. The edge driver compares the full text of
+every panic, and the sweep folds a hash of the text into the panic kind.
+[inferred] Comparing the text, not only that a panic happened, is what
+made the reversed-span differences visible. Before, both sides panicked,
+but at different calls with different text.
+
+**Language friction.** [observed] A K arena refuses a push once its length
+reaches INT32_MAX (`repro/arena_len.lsrk` in the lane prints 2147483647).
+Rust's `Vec` has no such bound, so this is the one behaviour of the row K
+cannot match. [inferred] A 64-bit arena length, or a declared bound the
+caller can check, would remove it. Reporting an index to the host so that
+the host can panic is a second workaround in the same style as the
+overflow stop. [inferred] A K panic that carries a Rust-formatted message
+across the boundary would remove both.
+
+**Mutation.** [observed] Fast samples of 40 faults in each of the six
+files (seed 13) refused 237 of 240. The three survivors are the same
+program. The native K replay alone refused 195 of the faults. It refused
+none in owner.lsrk, which the replay does not join, so the owner tests
+refused those 40.
+
+**Weak points.** The timing rounds predate this change. The sample does
+not try every fault, so the exhaustive runs of the last section are the
+fuller record for code that did not change.

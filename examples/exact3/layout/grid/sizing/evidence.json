@@ -103,7 +103,7 @@
     "$LASER test $WORK/mut_100_distribute_room.lsrk",
     "$LASER test $WORK/mut_101_distribute_room.lsrk",
     "$LASER test $WORK/mut_102_last_target.lsrk",
-    "$LASER test $WORK/mut_103_empty_span.lsrk",
+    "$LASER test $WORK/mut_103_reversed_group.lsrk",
     "$LASER test $WORK/mut_104_scan_refusal.lsrk",
     "$LASER test $WORK/mut_105_resume_coverage.lsrk",
     "$LASER test $WORK/mut_106_exact_boundary.lsrk",
@@ -113,6 +113,9 @@
     "$LASER test $WORK/mut_10_axis_12.lsrk",
     "$LASER test $WORK/mut_110_first_kind.lsrk",
     "$LASER test $WORK/mut_111_group_order.lsrk",
+    "$LASER test $WORK/mut_112_reversed_spread.lsrk",
+    "$LASER test $WORK/mut_113_reversed_search.lsrk",
+    "$LASER test $WORK/mut_114_reversed_search.lsrk",
     "$LASER test $WORK/mut_11_axis_30.lsrk",
     "$LASER test $WORK/mut_12_axis_13.lsrk",
     "$LASER test $WORK/mut_13_recent.lsrk",
@@ -216,14 +219,14 @@
     "cd $WORK/overlay && cargo test --target-dir $WORK/overlay_target --offline --locked -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored"
   ],
   "rung1": {
-    "approved": 408,
-    "residual": 159,
-    "source_sha256": "d203ec30b923ae41b9308a46adcbb3cc4f5ffee3b4b1cb70c67095729b0a2a86",
+    "approved": 423,
+    "residual": 151,
+    "source_sha256": "87c9a2d4cc54f4ca4e788f2555ee82d8c6d43f9a443cff9cca091c1cfdf4a533",
     "owner": "GdSizing",
     "layout_join": {
-      "approved": 647,
-      "residual": 195,
-      "source_sha256": "4c9f9923f2f4b6f7319591247a02d2a2e83bc640f3163fa8d7be9519d9892812"
+      "approved": 654,
+      "residual": 190,
+      "source_sha256": "68db52219ed2c55f2def8705383c87d597061e6801c7a581e59db3de26de964b"
     }
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -237,20 +240,20 @@
   "edge_probes": {
     "modes": {
       "release": {
-        "rows": 108,
-        "sha256": "a28f40eb2bd0a5c84611bce81f77c2ea16d3b04f19527a68b7c0978e9d4c5556"
+        "rows": 120,
+        "sha256": "44515c2d2bf5a7132b62563e540e79c22a3ff405f3c911a06c6e92afe8737995"
       },
       "debug": {
-        "rows": 108,
-        "sha256": "d9910f3a65b3d378fa8e353666fe1e0e1b0c521cd53307c367ddf9ca97285c12"
+        "rows": 120,
+        "sha256": "aa2ae9c507b4974df105b565a869d951ec1393e1272cf6053eeee6aa38abaa6a"
       },
       "debug_wrapping": {
-        "rows": 108,
-        "sha256": "a28f40eb2bd0a5c84611bce81f77c2ea16d3b04f19527a68b7c0978e9d4c5556"
+        "rows": 120,
+        "sha256": "44515c2d2bf5a7132b62563e540e79c22a3ff405f3c911a06c6e92afe8737995"
       },
       "release_checked": {
-        "rows": 108,
-        "sha256": "d9910f3a65b3d378fa8e353666fe1e0e1b0c521cd53307c367ddf9ca97285c12"
+        "rows": 120,
+        "sha256": "aa2ae9c507b4974df105b565a869d951ec1393e1272cf6053eeee6aa38abaa6a"
       }
     },
     "checked_methods": [
@@ -297,10 +300,10 @@
       "panics": 0,
       "overflow_panics": 0,
       "axes": 1000000,
-      "axis_collects": 9801095,
-      "axes_done": 881426,
+      "axis_collects": 9784504,
+      "axes_done": 859793,
       "axes_with_saturated_factors": 226291,
-      "axis_panics": 59748,
+      "axis_panics": 81381,
       "axis_refusals": 58766,
       "exported_cases": 25
     },
@@ -314,10 +317,10 @@
       "panics": 563327,
       "overflow_panics": 563327,
       "axes": 1000000,
-      "axis_collects": 9579905,
-      "axes_done": 859931,
+      "axis_collects": 9563591,
+      "axes_done": 837501,
       "axes_with_saturated_factors": 226291,
-      "axis_panics": 82296,
+      "axis_panics": 104726,
       "axis_refusals": 57714
     },
     "debug_wrapping": {
@@ -330,10 +333,10 @@
       "panics": 0,
       "overflow_panics": 0,
       "axes": 1000000,
-      "axis_collects": 9801095,
-      "axes_done": 881426,
+      "axis_collects": 9784504,
+      "axes_done": 859793,
       "axes_with_saturated_factors": 226291,
-      "axis_panics": 59748,
+      "axis_panics": 81381,
       "axis_refusals": 58766
     },
     "release_checked": {
@@ -346,13 +349,13 @@
       "panics": 563327,
       "overflow_panics": 563327,
       "axes": 1000000,
-      "axis_collects": 9579905,
-      "axes_done": 859931,
+      "axis_collects": 9563591,
+      "axes_done": 837501,
       "axes_with_saturated_factors": 226291,
-      "axis_panics": 82296,
+      "axis_panics": 104726,
       "axis_refusals": 57714
     },
-    "generator_sha256": "c6cb8d1b7c10c03dbe5d3645352d43e4c7411c66b3a40deb434918d4bb4fac21"
+    "generator_sha256": "c945f07e7a99786d01f319daf2cdd3df8bb4680ea285188633e236fa9557c0b6"
   },
   "targets": {
     "arena_axes": 64,
@@ -360,7 +363,7 @@
     "rows_per_array": 32
   },
   "rung2": {
-    "tests": 115,
+    "tests": 118,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -787,8 +790,8 @@
         "refused_by": "last_target"
       },
       {
-        "mutation": "refuse reversed span",
-        "refused_by": "empty_span"
+        "mutation": "reversed flexible group",
+        "refused_by": "reversed_group"
       },
       {
         "mutation": "limit scan refusal",
@@ -821,6 +824,18 @@
       {
         "mutation": "empty group without singles",
         "refused_by": "group_order"
+      },
+      {
+        "mutation": "spread usize subtraction",
+        "refused_by": "reversed_spread"
+      },
+      {
+        "mutation": "search walks past its end",
+        "refused_by": "reversed_search"
+      },
+      {
+        "mutation": "search index past the tracks",
+        "refused_by": "reversed_search"
       }
     ]
   },
@@ -841,7 +856,7 @@
     "placement_libraries_sha256": {
       "cells.rs": "6e4eeba243e17f1e4611acadb109a7df05e455aa8b3f8ec882bd827076d0d66d",
       "libcells.a": "c4f5235f5d24754c687cc1627f9ad18d616b27e12c35f54c952f5db6d748781b",
-      "place.rs": "d66576e6601f2a1da15cd673b8a3e1d72cb43d3accfe9103286d5984dc4773eb",
+      "place.rs": "e2c9f26c38d6eb089ec46686782d49a1386432455caea90cca6a1af2ee5b81aa",
       "libplace.a": "4bc9b546500aab59aa36a7e7415c50ff8509b2018c9aa42130c3e760ffae4393"
     },
     "coverage_loan": {

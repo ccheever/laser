@@ -1,12 +1,148 @@
 # Grid sizing audit response
 
+## Moving what Rust still held (compiler 3214567e)
+
+After the fourth audit, two behaviours of `sizing.rs` still lived outside K.
+K refused a reversed contribution span that Rust files. Panics other than
+integer overflow carried the adapter's message, not Rust's. Both are now
+K's. No Rust step remains between two K calls, and the adapter keeps no
+table, sort, cache or formatter.
+
+### Reversed spans are filed as Rust files them
+
+Rust's `Range::len` is 0 for `3..1`. Rust files a nonflexible reversed
+span in the length-0 group and applies it to `tracks[start]`. It files a
+flexible one in the flexible group, where the spread computes
+`end - first` in usize. That panics with overflow checks. Without them it
+wraps to "spanning", and the scan runs until the space is used up or it
+indexes past the tracks. The fraction search walks past the tracks the
+same way. K now does each of these steps itself:
+
+* `gd_sz_len` in [flex.lsrk](flex.lsrk) is Rust's `Range::len`. Groups,
+  gaps, the spread's space and the single step use it.
+* [groups.lsrk](groups.lsrk) files a span in the length-0 group only when
+  it is empty and not flexible.
+* The spread stops with the subtraction kind (`GD_SZ_SUB`) before its
+  first entry, and the adapter performs Rust's own `-`. A wrapping build
+  resumes the scan.
+* The spread and the fraction search report the index where Rust's
+  index panics.
+
+The owner accepts every span that Rust accepts. It refuses only `3..1`
+or `1..3` beyond the slots, where Rust's `contribution` indexes out of
+bounds. New K tests `reversed_spread`, `reversed_search` and
+`reversed_group` cover the three paths. Each has a mutation row and an
+edge vector. The sweep now sends reversed spans to `contribution` as
+well as to the two queries.
+
+### Index panics carry Rust's message
+
+The owner has a new method, `fault(edit dst: Slice[u64])`. After a call
+that fails where Rust indexes past a row (`need`, `intrinsic`,
+`contribute`, `area` or `step` result 5), it gives that row's length and
+the index. The adapter then indexes a vector of that length at that
+index, so the panic is Rust's own, for example `index out of bounds: the
+len is 3 but the index is 5`. The adapter computes nothing else. The edge
+driver now compares the full panic message for every panic, not only
+for overflow. The sweep hashes the message (FNV-1a) into its panic kind,
+so two panics with different messages no longer count as a match.
+
+### What still stops the row
+
+`sizing.rs` stays `partial` ([coverage.csv](coverage.csv)):
+
+* A K arena refuses a push when its length reaches INT32_MAX. So an axis
+  holds at most 2,147,483,646 tracks, where Rust's `Vec` takes as many
+  as memory allows. The lane's BLOCKERS.md names this capability, and
+  `repro/arena_len.lsrk` reproduces it (it prints 2147483647). It holds
+  back no line of K. It bounds every row the six files keep.
+* The adapter's `AxisSizing` has no pub `tracks` or `gap` field. No code
+  in the crate reads them, and K's queries answer for them.
+* The place group's `covered_line` returns `Option<i64>`, so the adapter
+  re-encodes the cells owner's reply code. NOTES.md asks for the raw
+  reply.
+* macOS arm64 was not run.
+
+### Counts from the clean run
+
+`./check.sh` ran unmodified from a fresh `git clone` of the branch at
+`de18dd769c`, with `CARGO_TARGET_DIR` outside the clone, under compiler
+3214567e (binary sha256 `186e554d…`), Rust `fa6a2bcc` and rustc 1.100.1,
+on Linux x86-64. It exited 0 in 13 min 22 s and left the clone
+unchanged. [evidence.json](evidence.json) is that run's file.
+
+* Lean: the optimized owner had 423 approvals and 151 residual checks.
+  The layout join had 654 and 190.
+* K tests: native-o3, ASan/UBSan and Pilot each passed 118 tests. They
+  are 8 width vectors, 64 axes with 3,885 progress calls, and 46 private
+  tests. Both Wasm modules passed the 64 axes in Node.
+* Seeded mutations: all 115 rows failed their named test on all three
+  arms.
+* Owner: 96 lifecycle rounds, 64 reference traces and 25 exported cases
+  passed, as did the readable-state, fault and allocation refusal tests.
+* Edge vectors: 120 rows in each of the four settings matched Rust,
+  including every panic message. The R9 controls failed for all ten
+  adapter entries.
+* Sweep: 1,000,000 finalizer inputs and 1,000,000 axes agreed in all
+  four settings:
+
+  | Setting (debug assertions, overflow checks) | Finalizer panics | Axes done | Axis panics | Axis refusals |
+  |---|---:|---:|---:|---:|
+  | release (no, no) | 0 | 859,793 | 81,381 | 58,766 |
+  | debug (yes, yes) | 563,327 | 837,501 | 104,726 | 57,714 |
+  | debug assertions only (yes, no) | 0 | 859,793 | 81,381 | 58,766 |
+  | overflow checks only (no, yes) | 563,327 | 837,501 | 104,726 | 57,714 |
+
+  Compared with the fourth audit's table, 21,633 axes (22,430 with
+  overflow checks) moved from done to panic. Those axes now send a
+  reversed span to `contribution`, and Rust and K both panic later on
+  it. The refusals are unchanged.
+* Integration: grid passed 65 tests, including the ignored ones. Block
+  passed 181 with 4 ignored. The seam controls failed as before.
+
+### Mutation sample
+
+The fleet limits mutation sweeps to `kmutate --fast` with 40 faults and
+two jobs, for files whose K or vectors changed. All six files changed.
+Each sample (seed 13, tree `de18dd769c`) used the native K replay as the
+fast stage and the owner tests as the full stage:
+
+| File | Faults | Refused | Survived |
+|---|---:|---:|---:|
+| groups.lsrk | 40 | 40 | 0 |
+| axis.lsrk | 40 | 39 | 1 |
+| spread.lsrk | 40 | 38 | 2 |
+| flex.lsrk | 40 | 40 | 0 |
+| step.lsrk | 40 | 40 | 0 |
+| owner.lsrk | 40 | 40 | 0 |
+
+The fast stage refused 195 of the 240 faults: all 40 in each of groups,
+flex and step, 38 in axis and 37 in spread. It refused none in owner.lsrk,
+which the native replay does not join, so the owner tests refused those
+40.
+
+The three survivors are the same program, and each has a row in
+[mutation-survivors.tsv](mutation-survivors.tsv):
+
+* `axis.lsrk:76` changes `flexible` in the idle spread. The idle spread
+  is replaced before spreading starts, and nothing reads it before then.
+* `spread.lsrk:81` changes `replace: false` to `true`. At stages 4 and 5
+  a track without a limit has its base as its size, and every earlier
+  proposal for that row is the base plus a nonnegative increase. So the
+  maximum with the base is the stored proposal.
+* `spread.lsrk:154` changes `span.end<span.start` to `<=`. A spread never
+  holds an empty span.
+
+[kmutate-runs.tsv](oracle/kmutate-runs.tsv) records the samples beside
+the earlier exhaustive runs, each with its tree and hashes.
+
 ## Fourth audit (laser 03cc7428, compiler 3214567e): F1 to F6
 
 The verdict was REFUTED, and `sizing.rs` is recorded `partial`. The
 coordinator asked for one change of method and five fixes. Each finding
 below names the vector or test that now refuses the old behaviour.
-`./check.sh` runs every check, and [evidence.json](evidence.json) records
-the clean run described in [the last section](#rerun-under-compiler-3214567e-update-7).
+`./check.sh` runs every check, and [evidence.json](evidence.json) now records
+the clean run in [the first section](#counts-from-the-clean-run).
 
 ### The method: four compiler settings and the state after a panic
 
@@ -483,6 +619,9 @@ the coverage row instead of reproducing Rust's handling of malformed
 ranges. The sweep sends both shapes to `contribution_need` and
 `intrinsic_or_flexible`, which agree with Rust. It does not send them to
 `contribution`. The owner tests check the refusal.
+
+This limit is gone: K now files reversed spans as Rust does
+([Moving what Rust still held](#moving-what-rust-still-held-compiler-3214567e)).
 
 ### Portability
 
