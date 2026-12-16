@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ios.lsrk	8	1	<	<=	refused	4	if begin<0: return false
+ios.lsrk	8	1	begin<0	false	refused	3	if begin<0: return false
+ios.lsrk	8	1	begin<0	true	refused	3	if begin<0: return false
+ios.lsrk	12	1	>=	>	refused	4	if split>=0: end=as_u32(split)
+ios.lsrk	12	1	split>=0	true	refused	3	if split>=0: end=as_u32(split)
+ios.lsrk	12	1	split>=0	false	refused	3	if split>=0: end=as_u32(split)
+ios.lsrk	18	1	false	true	refused	3	if prep<0 or prep>=cancel or prep>=nav or nav>=retire: return false
+ios.lsrk	18	1	>=	>	SURVIVED	12	if prep<0 or prep>=cancel or prep>=nav or nav>=retire: return false
+ios.lsrk	18	1	or	and	refused	3	if prep<0 or prep>=cancel or prep>=nav or nav>=retire: return false
+ios.lsrk	18	1	<	<=	refused	3	if prep<0 or prep>=cancel or prep>=nav or nav>=retire: return false
+ios.lsrk	18	1	>=	>	SURVIVED	12	if prep<0 or prep>=cancel or prep>=nav or nav>=retire: return false
+ios.lsrk	18	1	prep<0 or prep>=cancel or prep>=nav or nav>=retire	false	refused	3	if prep<0 or prep>=cancel or prep>=nav or nav>=retire: return false
+ios.lsrk	18	1	or	and	refused	3	if prep<0 or prep>=cancel or prep>=nav or nav>=retire: return false
+ios.lsrk	19	1	base_find(s: recycle, needle: b"layer.removeAllAnimations()", start: 0)>=0	true	refused	3	if base_find(s: recycle, needle: b"layer.removeAllAnimations()", start: 0)>=0: return false
+ios.lsrk	19	1	base_find(s: recycle, needle: b"layer.removeAllAnimations()", start: 0)>=0	false	refused	4	if base_find(s: recycle, needle: b"layer.removeAllAnimations()", start: 0)>=0: return false
+ios.lsrk	19	1	false	true	refused	4	if base_find(s: recycle, needle: b"layer.removeAllAnimations()", start: 0)>=0: return false
+ios.lsrk	34	1	enabled	true	refused	3	if enabled:
+ios.lsrk	35	1	and	or	refused	3	if kind==1: return animation and reduce
+ios.lsrk	35	1	kind==1	false	refused	3	if kind==1: return animation and reduce
+ios.lsrk	35	1	kind==1	true	refused	3	if kind==1: return animation and reduce
+ios.lsrk	35	1	==	!=	refused	2	if kind==1: return animation and reduce
+ios.lsrk	36	1	and	or	refused	3	return host and wire
+ios.lsrk	37	1	host or wire	false	refused	3	if host or wire: return false
+ios.lsrk	37	1	or	and	refused	3	if host or wire: return false
+ios.lsrk	37	1	false	true	refused	3	if host or wire: return false
+ios.lsrk	37	1	host or wire	true	refused	3	if host or wire: return false
+ios.lsrk	38	1	not	(removed)	refused	4	if kind!=0: return not animation and not reduce and not at_ios_contains(s:, key: b"MotionAnimSpec")
+ios.lsrk	38	1	not	(removed)	refused	3	if kind!=0: return not animation and not reduce and not at_ios_contains(s:, key: b"MotionAnimSpec")
+ios.lsrk	38	1	kind!=0	true	refused	3	if kind!=0: return not animation and not reduce and not at_ios_contains(s:, key: b"MotionAnimSpec")
+ios.lsrk	38	1	not	(removed)	refused	3	if kind!=0: return not animation and not reduce and not at_ios_contains(s:, key: b"MotionAnimSpec")
+ios.lsrk	38	1	and	or	refused	3	if kind!=0: return not animation and not reduce and not at_ios_contains(s:, key: b"MotionAnimSpec")
+ios.lsrk	38	1	kind!=0	false	refused	2	if kind!=0: return not animation and not reduce and not at_ios_contains(s:, key: b"MotionAnimSpec")
+ios.lsrk	39	1	at_ios_contains(s:, key: b"syncMotionApplyHook")	false	refused	3	if at_ios_contains(s:, key: b"syncMotionApplyHook"): return false
+ios.lsrk	40	1	at_ios_contains(s:, key: b"reapplyMotionTransformsHook")	true	refused	4	if at_ios_contains(s:, key: b"reapplyMotionTransformsHook"): return false
+ios.lsrk	40	1	false	true	refused	3	if at_ios_contains(s:, key: b"reapplyMotionTransformsHook"): return false
+ios.lsrk	41	1	at_ios_contains(s:, key: b"prepareExitMotionHook")	false	refused	3	if at_ios_contains(s:, key: b"prepareExitMotionHook"): return false
+ios.lsrk	42	1	at_ios_contains(s:, key: b"retireMotionHook")	false	refused	3	if at_ios_contains(s:, key: b"retireMotionHook"): return false
+ios.lsrk	42	1	at_ios_contains(s:, key: b"retireMotionHook")	true	refused	3	if at_ios_contains(s:, key: b"retireMotionHook"): return false
+ios.lsrk	43	1	not	(removed)	refused	4	return not at_ios_contains(s:, key: b"resetPooledLayerMotion")
+ios.lsrk	48	1	and	or	refused	3	return ok and at_ios_contains(s: stdout, key: b"MOTION_PROBE_OK")

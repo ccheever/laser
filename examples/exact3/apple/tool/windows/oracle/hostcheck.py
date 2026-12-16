@@ -73,6 +73,12 @@ def products(build_tree):
         path=tmp/(label+'.nm')
         path.write_bytes(subprocess.check_output(['xcrun','nm',str(binary)],env=env))
         return path
+    obj=[symbols(root/'compile-only'/('simulator-'+label+'-release')/'ExactHello.o',label)
+         for label in ('hello-no-motion','motion-press-keyframes')]
+    hello,motion=[product(label) for label in ('hello-p9-motion','motion-p9-linked')]
+    args=obj+[symbols(exe,d.name) for d,exe in (hello,motion)]+[d/'link.map' for d,_ in (hello,motion)]
+    assert all(p.stat().st_size for p in args)
+    subprocess.run([tmp/'ios/compare','products',*args],check=True,env=env)
     paths=[]
     for label in ('hello','scroll-edge-p9-*'):
         matches=list(root.glob('simulator-'+label+'-core-release'))
@@ -82,4 +88,4 @@ def products(build_tree):
         paths.extend([directory/'symbols.txt',symbols(exe,directory.name)])
     assert all(p.stat().st_size for p in paths)
     subprocess.run([tmp/'edge/compare','products',*paths],check=True,env=env)
-    return dict(scroll=len(paths))
+    return dict(motion=len(args),scroll=len(paths))

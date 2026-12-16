@@ -156,7 +156,7 @@ def main():
     from probecheck import check as motion_fixtures
     report['motion_fixtures']=motion_fixtures(run,1000000)
     from hostcheck import check as host_fixtures
-    report['host_fixtures']={'edge':host_fixtures(run,'edge',1000000)}
+    report['host_fixtures']={name:host_fixtures(run,name,1000000) for name in ('edge','ios')}
     report['rung2']=True
     if 'verify' in sys.argv:
         (work/'verified.json').write_text(json.dumps(report,indent=2)+'\n')

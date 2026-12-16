@@ -1,0 +1,48 @@
+// Ordering is scoped to the first remove body. No match may leak across
+// the next method boundary, even when all four tokens exist in the file.
+@export_abi
+pub fn at_windows_remove_order(apply, recycle: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let key=b"func remove(_ id: UInt32)"
+	let begin=base_find(s: apply, needle: key, start: 0)
+	if begin<0: return false
+	let rest=apply.tail(as_u32(begin)+key.len)
+	let split=base_find(s: rest, needle: b"func platformFont(", start: 0)
+	var end=rest.len
+	if split>=0: end=as_u32(split)
+	let body=rest.take(end)
+	let prep=base_find(s: body, needle: b"prepareExitMotionHook(", start: 0)
+	let cancel=base_find(s: body, needle: b"cancelImage()", start: 0)
+	let nav=base_find(s: body, needle: b"retireNavigationView(", start: 0)
+	let retire=base_find(s: body, needle: b"retireMotionHook(", start: 0)
+	if prep<0 or prep>=cancel or prep>=nav or nav>=retire: return false
+	if base_find(s: recycle, needle: b"layer.removeAllAnimations()", start: 0)>=0: return false
+	return base_find(s: recycle, needle: b"resetPooledLayerMotion(", start: 0)>=0
+
+fn at_ios_contains(s, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_find(s:, needle: key, start: 0)>=0
+
+// Object, executable and link map have distinct positive and negative lists.
+@export_abi
+pub fn at_windows_motion_symbols(kind: u32, enabled: bool, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let host=at_ios_contains(s:, key: b"MotionHost")
+	let wire=at_ios_contains(s:, key: b"MotionWire")
+	let animation=at_ios_contains(s:, key: b"CAKeyframeAnimation")
+	let reduce=at_ios_contains(s:, key: b"UIAccessibilityIsReduceMotionEnabled")
+	if enabled:
+		if kind==1: return animation and reduce
+		return host and wire
+	if host or wire: return false
+	if kind!=0: return not animation and not reduce and not at_ios_contains(s:, key: b"MotionAnimSpec")
+	if at_ios_contains(s:, key: b"syncMotionApplyHook"): return false
+	if at_ios_contains(s:, key: b"reapplyMotionTransformsHook"): return false
+	if at_ios_contains(s:, key: b"prepareExitMotionHook"): return false
+	if at_ios_contains(s:, key: b"retireMotionHook"): return false
+	return not at_ios_contains(s:, key: b"resetPooledLayerMotion")
+
+@export_abi
+pub fn at_windows_motion_verdict(ok: bool, stdout: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return ok and at_ios_contains(s: stdout, key: b"MOTION_PROBE_OK")
