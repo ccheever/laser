@@ -55,3 +55,7 @@ Run android_staging_tests.lsrk for the shared state. From the
 CLI root use python3 -B release/oracle/android_sample.py for
 the focused client sweep. It borrows the unchanged hash, copy,
 quote and packet functions and executes the optimized Wasm ABI.
+
+The builder_stderr_tests.lsrk importer exercises byte boundaries,
+empty lines, CRLF, truncation and short destinations. Run the client
+sweep against ./release/check.sh sample at the CLI root.

@@ -588,3 +588,32 @@ times were 9.112 and 9.427 ms with maximum RSS of 7,634,944 and
 interval −19.16% to +61.90%). The second Rust run moved −21.02%
 (−45.17% to +18.72%). Real process and filesystem costs are outside
 this comparison. Parity remains unresolved. Retain shipping Rust.
+
+## Builder diagnostics
+
+[observed] All [130 recorded examples](stderr-comparison.json) and
+one million seeded comparisons agreed on 3214567e. Of the generated
+streams 977,368 contained invalid UTF-8. The recorded set includes
+empty messages, CR without LF, doubled CR, mixed separators, a NUL,
+incomplete scalars, long suffixes and 1,800 consecutive invalid
+bytes. Skipping K changed 127 answers. Three expected empty strings.
+Replacing the completed result changed all 130. All 192 Android
+comparisons still agreed, including the eight child failures.
+
+[correctness] A line feed cannot be part of a multibyte scalar or a
+continuation in a malformed sequence. Splitting there before decoding
+therefore preserves replacement behavior even for a short last line.
+A trailing bare CR remains data. K can borrow one contiguous suffix
+instead of retaining a collection of per-line strings.
+
+[performance] The [18 rotating triples](oracle/stderr-timing.json)
+used batches of 2,080 tails. Median Rust and adapter times were 1.437
+and 1.589 ms. Peak RSS reached 3,129,344 and 3,260,416 bytes. The
+median paired change was +14.64% (95% bootstrap interval −48.80%
+to +69.26%). Rust against itself moved −25.45% (−57.38% to +0.01%).
+The adapter grows two buffers on long messages. Revisit their reuse
+in the integrated pass. Parity is unresolved. Keep shipping Rust.
+
+The shared sweep rejected all 40 sampled changes. The client
+sweep rejected all seven possible changes with the release Wasm
+driver, including calls with no scratch space.

@@ -129,3 +129,12 @@ host completion. Supply 0 for failure or absence, 1 for success or
 without changing state. Only step 7 inspects the borrowed bytes via
 xcli_android_package. Keep the staged directory and package alive
 until a terminal step. Step 9 means published, 10 through 20 refuse.
+
+## shared/builder_stderr.lsrk
+
+XcliBuilderStderr holds first, end and lines as u32. xcli_stderr_tail
+borrows a byte stream and returns a half-open interval ending before
+its final newline. It covers the last 18 lines or the entire stream
+when shorter. Decode that interval with loss replacement and pass it
+to xcli_stderr_join(text:,edit dst:). This removes internal CRs
+paired with LF and returns the byte length, or −1 on a short loan.

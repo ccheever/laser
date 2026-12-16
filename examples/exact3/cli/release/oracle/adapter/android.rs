@@ -101,13 +101,29 @@ fn build_android(
                 return Ok(result);
             }
             17 => {
-                let diagnostic=String::from_utf8_lossy(&stderr);
-                let lines=diagnostic.lines().rev().take(18).collect::<Vec<_>>();
-                return Err(std::str::from_utf8(r.0).unwrap().to_owned()+&lines.into_iter().rev().collect::<Vec<_>>().join("\n"));
+                return Err(std::str::from_utf8(r.0).unwrap().to_owned()+&android_tail(&stderr));
             }
             10..=20 => return Err(std::str::from_utf8(r.0).unwrap().to_string()),
             _ => unreachable!(),
         }
         assert!(k::xcli_android_reply(&mut state,reply,&bytes).unwrap());
+    }
+}
+
+fn android_tail(raw: &[u8]) -> String {
+    let mut tmp = vec![0; raw.len().min(1024)];
+    let mut data = vec![0; tmp.len()];
+    loop {
+        match k::xcli_android_stderr(raw, &mut tmp, &mut data).unwrap() {
+            -1 => {
+                let capacity = (tmp.len()*2).max(8);
+                tmp.resize(capacity,0);
+                data.resize(capacity,0);
+            }
+            n => {
+                data.truncate(usize::try_from(n).unwrap());
+                return String::from_utf8(data).unwrap();
+            }
+        }
     }
 }

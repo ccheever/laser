@@ -201,3 +201,11 @@ shipping handler. This is a signature check on the file format.
 Only a completed rename allows a digest and result. Android tests
 record the effects, including temporary directory release, without
 requiring an installed SDK. The normal adapter invokes the host.
+
+## Builder stderr
+
+The Android completion uses the last eighteen lines. K borrows the
+original bytes, locates the selected suffix, applies the same UTF-8
+repair used by catalog and removes CR only when followed by LF.
+stderr_cases.py extracts the shipping Rust expression verbatim apart
+from its byte argument. The generated run includes malformed UTF-8.

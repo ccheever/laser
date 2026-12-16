@@ -110,5 +110,21 @@
       "approved": 7,
       "residual": 1
     }
+  },
+  "builder_stderr_tests": {
+    "tests": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 36,
+      "residual": 3
+    },
+    "wasm32": {
+      "approved": 36,
+      "residual": 3
+    }
   }
 }

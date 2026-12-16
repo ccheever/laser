@@ -687,3 +687,15 @@ effect comparisons, request controls, survivor analysis and paired
 timing. The release row stays partial while other providers still
 retain typed data. No Android installation was required to exercise
 the request protocol. The diagnostic tail is a separate seam.
+
+## Builder diagnostics
+
+[Release results](release/research.md) compare the exact Rust suffix
+expression, two controls and the staged packet integration. The
+switch to a borrowed byte interval avoids building a vector of lines.
+
+The next payload in SEAMS.tsv is owned by exact-delivery. The checked
+faults.lsrk and oracle/adapter/fault_packet.rs copies still match
+their owner byte for byte. Its README retains payloads in Rust slots.
+Keep that seam open in NEEDS.md and use the unchanged provider for
+table selection and resolution until the decoded rows are available.

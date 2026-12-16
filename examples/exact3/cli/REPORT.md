@@ -190,6 +190,14 @@ On 3214567e the combined check passed 7,018 tests per arm,
 52,745 Wasm calls, 13 layout cases and 25 shared tests.
 Native approved 6,902 checks and retained 3,896.
 Wasm approved 6,902 and retained 3,896.
+K now selects and repairs the Android diagnostic tail. It agreed
+with 130 examples and one million generated inputs. Skipping K changed
+127 answers. Replacing it changed 130. The delivery payload is still
+open for the owner. The timing comparison is unresolved.
+On 3214567e the combined check passed 7,148 tests per arm,
+53,398 Wasm calls, 13 layout cases and 28 shared tests.
+Native approved 6,918 checks and retained 3,902.
+Wasm approved 6,918 and retained 3,902.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

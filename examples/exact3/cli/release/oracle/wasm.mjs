@@ -347,4 +347,9 @@ for (const [op,flags,raw,dest,mode,path,detail,apk,permit,answers,want] of JSON.
     break
 }
 // End Android requests
+for(const [raw,text] of JSON.parse(fs.readFileSync('stderr.json'))) {
+    const expected=Buffer.from(text)
+    verify(d=>k.laser_xcli_android_stderr(loan(0,raw),slice(1,8192),d,base+128),expected)
+    if(expected.length)assert.equal(call(k.laser_xcli_android_stderr(loan(0,raw),slice(1,0),slice(9,8192),base+128)),-1)
+}
 console.log(calls)

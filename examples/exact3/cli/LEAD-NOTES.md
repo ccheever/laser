@@ -168,3 +168,9 @@ and xcli_android_reply in place of build_android. Keep the OS paths,
 child completion and temporary directory in the host until K asks to
 publish or terminates. No other group needs to select an APK, choose
 builder flags, inspect the package or compute the result digest.
+
+For release.rs (1,156), import shared/builder_stderr.lsrk.
+release/stderr.lsrk maps the builder's byte loan to the diagnostic
+tail for the terminal step 17. Use xcli_android_stderr in place
+of the String::from_utf8_lossy, reverse, take, collect and join
+sequence in build_android. Preserve the actual child status.
