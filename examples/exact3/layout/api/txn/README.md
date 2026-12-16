@@ -60,8 +60,9 @@ For incremental/revalidate.rs the file claim is rung 2. The adapter
 calls K for first-match root lookup, counters, escalation, checkpoint
 and retirement policy, refusals and ordered publication. K reads the
 borrowed root, observation and patch, validates the suspended job and
-transfers the isolated result with its proof or intrinsic limits. Rust drives
-the async loop, owns typed marks, projects root keys, lends provider values
+transfers the isolated result with its proof or intrinsic limits. K parks the answer IDs and epochs and transfers the root hold. K also
+controls both mark sets and the one-unit or exhaustive checkpoint window.
+Rust drives the async loop, projects root keys, lends provider values
 and performs tree, solver and scene effects. The separate standalone
 validation cursor runs in K replay. See AUDIT-RESPONSE.md for the tests
 that distinguish these paths.

@@ -96,14 +96,29 @@ generation and job before delivering the answer. Layout proof and
 intrinsic limits travel through LaChildResult. Replay also covers
 the cold retry and 25-word scene cursor with both graph holds.
 
-To keep those objects across the actual Rust await, provide the job’s
-persistent LaFrameOwner and provider continuation arena in the same
-K session as the cache and the live patch handles. The Rust future
-still holds HeldAnswers, HeldFragment, HeldMarks and the validation
-heap. The scene bridge must lend the consumed keys, operation chunks,
-pending pages, heap and stack for each diff, with its two graph holds
-and the same cursor on resume. An isolated 25-word image carries
-indices into those objects. LayoutCheckpoints still polls in Rust.
+The live adapter now parks up to six LaHeldAnswer records in K,
+resumes their fragment and space IDs or intrinsic epochs before
+publication and abandonment, and takes the isolated root through
+la_held_root_take. The generated rows survive the Rust await.
+The producer still requires an Rc intrinsic payload and a Solver
+per row. la_held_root_drop and la_held_abandon require writable
+graph slots, spaces and the FIFO from the same session. FragmentArena
+currently exposes retain and release methods and no such loans. Rust
+therefore still performs the actual graph release.
+
+Queued and solved roots now use the K Patricia buffers. K owns
+membership, heap ordering, checkpoint windows and both retirement
+counts through la_validation_close. The close call projects only the
+two headers. It does not advance the transaction. Full validation_poll
+and resume need one persistent tree directory with current parent and
+epoch columns, contiguous 16-word undo and two-word dirty prefixes,
+a frozen four-word root table, sorted observation keys and graph and
+diff loans. The live job supplies chunked undo with typed payloads and
+lazy root and observation lookups. Converting the whole job per poll
+would exceed its charge. Please provide a windowed validation cursor
+with producer access to these same stores and the frame continuation.
+The Rust future drives polling and awaits typed solver and scene
+effects. The complete shared cursor remains a replay claim.
 
 Please disambiguate lists/child_list.lsrk's private la_child_empty
 from shared/frames.lsrk’s public la_child_empty. The three-arm test

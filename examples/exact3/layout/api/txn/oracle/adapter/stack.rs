@@ -29,7 +29,7 @@ impl TxnSlot for TxnUndo {
     const UNDO:bool=true;
     fn encode(self)->(Wire,TxnPayload) {
         use TxnUndo::*;
-        let mut r=Wire::default();
+        let mut r=Wire{parent:u64::MAX,..Default::default()};
         let mut parent=None;
         let (tag,key,payload)=match self {
             Insert{key,grew_slots,parent_epoch}=>{
@@ -40,23 +40,23 @@ impl TxnSlot for TxnUndo {
             Reparent{key,old_parent,old_index,old_parent_epoch,new_parent,new_parent_epoch}=>{
                 r.parent=old_parent.map_or(u64::MAX,txn_pack);
                 r.member=old_parent.is_some().into();
-                r.count=old_index.unwrap_or(0) as u64;
+                r.saved=old_index.map_or(u64::from(u32::MAX),|i|i as u64);
                 r.class=old_index.is_some().into();
                 r.epoch=old_parent_epoch.map_or(0,|e|e.0);
                 r.source=old_parent_epoch.is_some().into();
-                r.saved=txn_pack(new_parent);r.detail=new_parent_epoch.0;
+                r.detail=txn_pack(new_parent);r.progress=new_parent_epoch.0;
                 (4,key,TxnPayload::None)
             }
             Remove{removed,observed,accepted_root}=>(5,removed.key(),TxnPayload::Removed(removed,observed,accepted_root)),
             Observed{key,old}=>(6,key,TxnPayload::Observed(old)),
             ObservedHeader{key,parent_epoch,parent_run}=>{
-                r.epoch=parent_epoch.0;r.version=parent_run;(7,key,TxnPayload::None)
+                r.epoch=parent_epoch.0;r.saved=parent_run;(7,key,TxnPayload::None)
             }
             AcceptedRoot{key,old}=>(8,key,TxnPayload::Root(old)),
             PatchedLive{key,old}=>(9,key,TxnPayload::Patch(old)),
             PatchedChain{key,chain}=>(10,key,TxnPayload::Chain(chain)),
             AcceptedLegacy(old)=>{
-                r.member=old.is_some().into();r.saved=old.map_or(0,|id|id.0.into());
+                r.saved=old.map_or(0,|id|(1u64<<32)|u64::from(id.0));
                 (11,txn_key(0),TxnPayload::None)
             }
         };
@@ -72,15 +72,15 @@ impl TxnSlot for TxnUndo {
             (2,TxnPayload::Fields(snapshot))=>Self::Fields{key,snapshot,parent_epoch},
             (3,TxnPayload::None)=>Self::Epoch{key,old_epoch:Epoch(r.epoch)},
             (4,TxnPayload::None)=>Self::Reparent{key,old_parent:(r.member!=0).then(||txn_key(r.parent)),
-                old_index:(r.class!=0).then_some(r.count as usize),old_parent_epoch:(r.source!=0).then_some(Epoch(r.epoch)),
-                new_parent:txn_key(r.saved),new_parent_epoch:Epoch(r.detail)},
+                old_index:(r.class!=0).then_some(r.saved as usize),old_parent_epoch:(r.source!=0).then_some(Epoch(r.epoch)),
+                new_parent:txn_key(r.detail),new_parent_epoch:Epoch(r.progress)},
             (5,TxnPayload::Removed(removed,observed,accepted_root))=>Self::Remove{removed,observed,accepted_root},
             (6,TxnPayload::Observed(old))=>Self::Observed{key,old},
-            (7,TxnPayload::None)=>Self::ObservedHeader{key,parent_epoch:Epoch(r.epoch),parent_run:r.version},
+            (7,TxnPayload::None)=>Self::ObservedHeader{key,parent_epoch:Epoch(r.epoch),parent_run:r.saved},
             (8,TxnPayload::Root(old))=>Self::AcceptedRoot{key,old},
             (9,TxnPayload::Patch(old))=>Self::PatchedLive{key,old},
             (10,TxnPayload::Chain(chain))=>Self::PatchedChain{key,chain},
-            (11,TxnPayload::None)=>Self::AcceptedLegacy((r.member!=0).then_some(FragmentId(r.saved as u32))),
+            (11,TxnPayload::None)=>Self::AcceptedLegacy((r.saved>>32!=0).then_some(FragmentId(r.saved as u32))),
             _=>unreachable!()
         }
     }

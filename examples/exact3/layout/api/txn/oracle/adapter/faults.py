@@ -7,6 +7,8 @@ import subprocess
 
 # These have a dedicated differential against an independent stock job.
 private={
+    "la_txn_mark":"3","la_txn_window":"u64::MAX","la_txn_close_marks":"false",
+    "la_txn_held":"false","la_txn_hold_root":"0",
     "la_txn_ancestors":"0",
     "la_txn_journal_take":"false",
     "la_txn_stack":"u32::MAX","la_txn_install_calc":"3","la_txn_pop_calc":"u32::MAX",
@@ -106,6 +108,7 @@ changes={**private,**other}
 # in place of PRINT completes successfully with the wrong stdout, and
 # the no-leaf program bypasses the seeded example's extra output.
 alternatives={
+    "la_txn_window":("op==2 && withheld!=0","u64::from(remaining)"),
     "la_txn_review_view":("out_ret&8!=0","out_ret ^ 8"),
     "la_txn_deliver":("kind==1","2"),
     "la_txn_unmark":("overlay","1"),

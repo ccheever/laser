@@ -58,3 +58,6 @@ TXN ancestors None 0 true
 TXN ancestors None 0 true
 TXN ancestors None 0 true
 TXN ancestors Some(1) 0 false
+TXN abandon 0 16 1 32 0
+TXN abandon 1 15 2 0 0
+TXN abandon 2 14 3 0 0

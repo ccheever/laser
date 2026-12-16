@@ -64,3 +64,8 @@ layout/api/src/incremental.rs	assert_ne!(size,u32::MAX);	la_txn_stack
 layout/api/src/style/undo.rs	assert!(txn_k::la_txn_journal_take(	la_txn_journal_take
 layout/api/src/style/undo.rs	assert_ne!(result,0);	la_txn_ancestors
 layout/api/src/incremental/rollback.rs	assert_eq!(prior,*job.tree.deps(root));	valid_la_txn_suspend
+layout/api/src/incremental/revalidate.rs	panic!("mark table exhausted")	la_txn_mark
+layout/api/src/incremental/revalidate.rs	assert!(txn_k::la_txn_close_marks(	la_txn_close_marks
+layout/api/src/incremental/revalidate.rs	assert!(txn_k::la_txn_held(	la_txn_held
+layout/api/src/incremental/revalidate.rs	assert_ne!(ticket,0);	la_txn_hold_root
+layout/api/src/job/cold.rs	assert_ne!(offer,u64::MAX);	la_txn_window

@@ -403,4 +403,21 @@ fn txn_runtime_observations() {
         }
         assert_eq!(prior,*job.tree.deps(root));
     }
+    // Leave a future suspended with a live heap and partially filled
+    // mark storage, then exercise the normal rollback after cancellation.
+    for stop in [0,1,2] {
+        let mut tree=SimpleTree::default();
+        let keys:Vec<_>=(0..65).map(|_|tree.insert(None,BoxStyle::default())).collect();
+        let mut job=LayoutReleases::default().into_job(1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        job.begin_txn();
+        for key in keys {job.state.txn.mark_dirty(key);}
+        let slices=LayoutCheckpoints::default();
+        let mut task=job.txn_revalidate_roots(&[],&slices);
+        let mut budget=Budget::new(17);
+        for _ in 0..=stop {assert!(slices.poll(task.as_mut(),&mut budget).is_pending());}
+        drop(task);
+        println!("TXN abandon {stop} {} {} {} {}",budget.remaining,budget.spent,
+            job.state.txn.dirty.len(),job.state.txn.scratch_queued.len());
+        while job.rollback_txn(&mut Budget::new(8)).is_none() {}
+    }
 }

@@ -60,7 +60,9 @@ impl LayoutJob {
                     heap=core::mem::take(&mut t.scratch_heap);
                     heap.clear();
                     heap.reserve(t.dirty.len());
-                    held=Some(HeldMarks{arena:self.state.arena.clone(),queued:core::mem::take(&mut t.scratch_queued),
+                    let token=t.txn_token.as_deref().map_or(0,|v|core::ptr::from_ref(v).addr() as u64);
+                    let key=txn_k::LaValidationKey{job:self.state.generation,session:self.state.session,transaction:token,iteration:self.tree.turn().0};
+                    held=Some(HeldMarks{keys:[key],closed:false,arena:self.state.arena.clone(),queued:core::mem::take(&mut t.scratch_queued),
                         solved_roots:core::mem::take(&mut t.scratch_solved)});
                 }
                 5 => {
@@ -127,6 +129,10 @@ impl LayoutJob {
                 Err(e)=>return Self::txn_refusal(&mut row,true,0,e),
             };
             let FrameAnswer::Layout(id)=answer else {unreachable!()};
+            let ticket=txn_k::la_txn_hold_root(&marks.keys,id.0).unwrap();
+            assert_ne!(ticket,0);
+            let id=FragmentId(ticket as u32);
+            let answer=FrameAnswer::Layout(id);
             let _guard=HeldFragment(self.state.arena.clone(),id);
             assert_eq!(txn_k::la_txn_review_answer(&mut row,true,0,true,old.map_or(0,|f|f.0),id.0,
                 self.state.last_root_run_serial,false,false,false,0).unwrap(),2);
@@ -168,7 +174,9 @@ impl LayoutJob {
         if isolated {
             let questions=self.state.caches.observation(&node).unwrap().questions.clone();
             let mut action=txn_k::la_txn_review_begin(&mut row,questions.len().try_into().unwrap(),false).unwrap();
-            let mut updated=HeldAnswers{arena:self.state.arena.clone(),answers:Vec::with_capacity(questions.len())};
+            let mut updated=HeldAnswers{arena:self.state.arena.clone(),
+                keys:[txn_k::LaValidationKey{iteration:txn_pack(node),..marks.keys[0]}],
+                rows:[txn_k::LaHeldAnswer::default();6],questions:questions.len(),views:Vec::with_capacity(questions.len())};
             let style=self.tree.style(node).clone();
             let epoch=self.tree.epoch(node);
             while action==1 {
@@ -210,7 +218,7 @@ impl LayoutJob {
                     }
                     _=>unreachable!()
                 };
-                updated.answers.push((*solver,entry));
+                updated.push(*solver,entry);
             }
             if action==2 || action==3 {
                 let id=FragmentId(row[5] as u32);
@@ -231,7 +239,7 @@ impl LayoutJob {
                             let obs=self.state.caches.observation_mut(&node).unwrap();
                             let standing=obs.standing;
                             obs.clear_questions(&self.state.arena);
-                            obs.questions=core::mem::take(&mut updated.answers);
+                            obs.questions=updated.take();
                             obs.standing=standing;
                             if row[6]!=0 {obs.run_serial=row[6];}
                             if row[3]!=0 {
