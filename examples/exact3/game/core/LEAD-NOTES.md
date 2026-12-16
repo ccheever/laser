@@ -3365,3 +3365,14 @@ gc_events_held_text after all writes. Check these equivalences against
 your current revision and document each in mutation-survivors.tsv if
 still applicable. Preserve comparison of both compact and pretty bytes.
 Use the cached fixed-vector sweep rules in WORKAROUNDS.md.
+
+### Saves
+
+The 01:41 UTC snapshot at 390cfb8a83 passed the 231 replay tests
+on all three native configurations and reached the last comparison.
+saves/oracle/receipt.py line 38 raised ValueError for mismatches in
+abi/saves.rs, bypass_cases, bypasses_refused, closed_rows, closed_sha256,
+compiler, result_faults, rung1, rung2, saves.lsrk and vectors.lsrk.
+Keep the full receipt comparison. eb74a39aed has already replaced
+the stale evidence on 3214567e. The 02:47 UTC run will check that
+revision separately. No action on the old snapshot is needed.
