@@ -15,3 +15,13 @@ fn rendered(h:Half)->Wide{
     assert_eq!(laser_forma::forma_export_rendered(&raw,&mut out).unwrap(),40);
     ColorReader(&out).wide()
 }
+pub(crate) fn colour(value:&Value)->Option<String>{
+    let s=refs::tape(value);
+    for fallback in [false,true]{
+        let raw=refs::receive(|dst|laser_forma::forma_export_literal(&s,fallback,dst).unwrap());
+        if !raw.is_empty(){
+            if let Some(c)=crate::import::colour_literal(std::str::from_utf8(&raw).unwrap()){return Some(c)}
+        }
+    }
+    None
+}

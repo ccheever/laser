@@ -70,10 +70,13 @@ def bypass(c,src,group):
     c.write(src/"export/refs.rs",code)
     p=src/"export.rs"
     s=p.read_text()
+    s=s.replace("counted, dtcg::colour, Import", "counted, Import")
     s=s[:s.index("pub fn is_own(")]+(a/"metadata.rs").read_text()+s[s.index("/// A colour object as Forma writes it"):]
     s=s[:s.index("pub(crate) fn contexts(")]+projection()+s[s.index("fn side("):s.index("/// The line of token")]
     half=Path("color/oracle/colorpack.rs").read_text().split("fn cfold")[0]
-    half+=Path("color/oracle/adapter/fold.rs").read_text().split("    fn half(")[0]+"}\n"
+    half+=Path("color/oracle/adapter/fold.rs").read_text().split("    fn folded(")[0].replace("Rgba8{","exact_color::Rgba8{")+"}\n"
+    s=s[:s.index("    let pick = |pair:")]+(a/"host.rs").read_text()+s[s.index("    match value {",s.index("fn side(")):]
+    s=s.replace("    a == b\n        || matches!", "    crate::export_kinds::alike(a,b)\n        || matches!").replace("        || crate::export_kinds::alike(a, b)","")
     s=s[:s.index("/// Within a space")]+(a/"colour.rs").read_text().replace("// half codec",half)+s[s.index("/// Put `token`"):]
     s=s[:s.index("/// Put `token`")]+(a/"tree.rs").read_text()+s[s.index("/// The export of a checked design"):]
     s=s[:s.index("    // A name another one")]+s[s.index("    let mut errors = Vec::new();"):]
@@ -118,13 +121,15 @@ fn written_colour(value:&Value)->Option<String>{
     p=src/"export_kinds.rs"
     s=p.read_text()
     s=s[:s.index("fn dimension(")]+(a/"written.rs").read_text()+(a/"kinds.rs").read_text()+s[s.index("fn num(n:"):]
-    s=s[:s.index("fn read_dimension(")]+(a/"read.rs").read_text()+s[s.index("type Modes ="):]
+    s=s[:s.index("fn num(n:")]+(a/"read.rs").read_text()+s[s.index("type Modes ="):]
     c.write(p,s[:s.index("    let kind = |s: &str|")]+(a/"edits.rs").read_text())
+    c.write(p,p.read_text().replace("crate::import::dtcg::colour(","crate::export::colour("))
     p=src/"export/reimport.rs"
     s=p.read_text().replace('header(incoming).and_then','header(incoming).as_ref().and_then').replace('let axes = header(&base)','let axes = header(&base).as_ref()')
     s=s[:s.index("fn baseline_for(")]+(a/"baseline.rs").read_text()+s[s.index("/// Re-import a Forma export"):]
     c.write(p,s)
     s=s[:s.index("            let axes = |d:")]+(a/"explicit.rs").read_text()+s[s.index("            b.to_string()"):]
+    s=s.replace("serde_json::from_str(&fresh)","decoded(&fresh)").replace("serde_json::from_str(&baseline)","decoded(&baseline)")
     s=s[:s.index("    let mut tuples:")]+(a/"tuples.rs").read_text()+s[s.index("    let base_of ="):]
     s=s[:s.index("    let mut names: Vec<String>")]+"""
     let all=theirs.values().chain(ours.values()).flatten().map(|(n,_)|n.as_str()).collect::<Vec<_>>();
@@ -134,7 +139,11 @@ fn written_colour(value:&Value)->Option<String>{
     s=s[:s.index("    let mut first_of:")]+"""
     let first_of=crate::export_dials::winners(ours.get(&first).map_or(&[],Vec::as_slice),false);
 """+s[s.index("    let (mut declared_as,"):]
-    s=s[:s.index("        if !in_base(name)")]+s[s.index("        let overrides ="):]
+    s=s[:s.index("    let (mut declared_as,")]+(a/"declarations.rs").read_text()+s[s.index("    let report ="):]
+    s=s[:s.index("    let extra: Vec")]+(a/"extra.rs").read_text()+s[s.index("    let mut accepted:"):]
+    s=s.replace("names.len() + extra.len()","names.len() + extra_count")
+    s=s[:s.index("        if !in_base(name)")]+"""        let declared=indices[name.as_str()];
+"""+s[s.index("        let Some(index) = declared"):]
     s=s[:s.index("        let Some(index) = declared")]+(a/"plan.rs").read_text()+s[s.index("        let (now, decl)"):]
     c.write(p,s)
     s=s[:s.index("            let light_moved =")]+(a/"narrow.rs").read_text()+s[s.index("            match line(modes, sides, false)"):]
@@ -160,4 +169,4 @@ fn written_colour(value:&Value)->Option<String>{
     body+=s[s.index("pub(crate) enum Planned"):s.index("/// The proposal judged whole")]
     body+=(a/"rounds.rs").read_text()
     c.write(p,body+(a/"own.rs").read_text()+s[s.index("#[cfg(test)]"):])
-    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement, impact join, fallback, pins and resolver winners)", "export_kinds.rs (kind reads and writes, curves, members, edit grouping, verification and JSON comparison)", "export/reimport.rs (baseline selection, explicit compatibility, tuple assembly, proposal classification and colour branch edits and selector search and corrective pins and final settlement)"]
+    return ["export_batch.rs (judgement, blame routing, iteration, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON, fallback halves and DTCG colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement, impact join, fallback, pins and resolver winners)", "export_kinds.rs (kind reads and writes, curves, members, edit grouping, verification and JSON comparison)", "export/reimport.rs (baseline selection, explicit compatibility, tuple assembly, declaration lookup, proposal classification and colour branch edits and selector search and corrective pins and final settlement)"]

@@ -23,14 +23,16 @@ pub(crate) fn rounds(names:&[String],planned:&mut [Planned],cur:&Folding,current
     select(&plans,true)
 }
 pub(crate) fn settle_alone(i:usize,names:&[String],planned:&mut [Planned],cur:&Folding,current:&str,vocab:&Vocab,mut again:impl FnMut(&String,Taken)->Planned){
-    if crate::budget::spend(current.len() as u64).is_ok(){
+    if crate::budget::import_loan(|state|laser_forma::forma_spend(state,current.len() as u64).unwrap())==0{
         settle(&[i],names,planned,cur,current,vocab,&mut again);
     }
 }
 fn settle(set:&[usize],names:&[String],planned:&mut [Planned],cur:&Folding,current:&str,vocab:&Vocab,again:&mut impl FnMut(&String,Taken)->Planned){
     let mut states=vec![[0;3];set.len()];
     let lines=split(current);
-    while crate::budget::spent().is_none(){
+    let mut first=true;
+    while laser_forma::forma_export_iteration(first,crate::budget::spent().is_some(),states.as_flattened_mut()).unwrap(){
+        first=false;
         let plans:Vec<_>=set.iter().enumerate().map(|(k,&i)|pending(&planned[i],false,states[k][1])).collect();
         let members=select(&plans,false);
         if members.is_empty(){return}
@@ -41,7 +43,6 @@ fn settle(set:&[usize],names:&[String],planned:&mut [Planned],cur:&Folding,curre
         if crate::budget::spent().is_some(){return}
         let made=split(&at.text);
         let mut refused=at.refused.into_iter().peekable();
-        let mut moved=0;
         for (slot,&k) in members.iter().enumerate(){
             let i=set[k];
             let p=&mut planned[i];
@@ -57,9 +58,7 @@ fn settle(set:&[usize],names:&[String],planned:&mut [Planned],cur:&Folding,curre
                 again(&names[i],Taken{folding:&at.folding,unchanged,rounds:states[k][0]})
             };
             let equal=matches!((&*p,&answer),(Planned::Kind(_,a),Planned::Kind(_,b)) if a==b);
-            states[k][2]=0;
             let action=laser_forma::forma_export_settle(tag(p),tag(&answer),equal,&mut states[k]).unwrap();
-            moved|=states[k][2];
             match (action,p,answer){
                 (0,_,_)=>{},
                 (1,p,v)=>*p=v,
@@ -69,7 +68,6 @@ fn settle(set:&[usize],names:&[String],planned:&mut [Planned],cur:&Folding,curre
                 _=>unreachable!()
             }
         }
-        if moved==0{return}
     }
 }
 fn split(src:&str)->Vec<u32>{

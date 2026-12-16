@@ -57,7 +57,9 @@
 }
 fn canonical(want:&str,like:&Value,vocab:&Vocab)->String{
     let src=crate::export::refs::receive(|dst|laser_forma::forma_export_canonical(like.kind().name().as_bytes(),want.as_bytes(),dst).unwrap());
-    crate::check(std::str::from_utf8(&src).unwrap(),vocab).ok().and_then(|f|f.tokens.first().and_then(|t|t.values.first()).map(Value::css)).unwrap_or_else(||want.to_owned())
+    let checked=crate::check(std::str::from_utf8(&src).unwrap(),vocab).ok().and_then(|f|f.tokens.first().and_then(|t|t.values.first()).map(Value::css));
+    let data=crate::export::refs::receive(|dst|laser_forma::forma_export_checked_text(want.as_bytes(),checked.as_deref().unwrap_or_default().as_bytes(),checked.is_some(),dst).unwrap());
+    String::from_utf8(data).unwrap()
 }
 fn shadow_sides(light:&Json,dark:&Json,exact:&Json)->Option<String>{
     let l=read_packet("shadow",light,&Json::Null,exact);

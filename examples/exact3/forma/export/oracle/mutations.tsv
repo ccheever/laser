@@ -85,3 +85,11 @@ verify	join_line	b" / "	b" - "
 settlement	reports	ids[p]=earlier+j	ids[p]=j
 settlement	failed	if not applied:	if applied:
 settlement	disposition	if literal and dial:	if literal and not dial:
+resolution	host_night	if night:	if not night:
+resolution	role_order	if fold: n=3	if fold: n=2
+resolution	extra	a context the export did not have	a context the export already had
+literal	literal_space	b"xyz-d50"	b"xyz-wrong"
+literal	literal_alpha	alpha*255.0	alpha*200.0
+dispatch	active_member	active[0]+1	active[0]+2
+dispatch	joint_reply	status==3	status==1
+dispatch	css_reply	if checked:	if not checked:

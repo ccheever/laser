@@ -274,3 +274,22 @@ fn byte_colours(){
         record(34,&s,&[],crate::export::short_colour(&v).unwrap_or_default().as_bytes())
     }
 }
+
+fn dtcg_colours(){
+    use serde_json::json;
+    let mut values=vec![json!(null),json!("red"),json!("currentcolor"),json!("  rgb(0  0  0)  "),json!("?"),json!({"hex":"#fff"}),json!({"colorSpace":1}),json!({"components":false,"colorSpace":"srgb"})];
+    for space in ["oklch","oklab","lch","lab","hsl","hwb","srgb","srgb-linear","display-p3","a98-rgb","prophoto-rgb","rec2020","xyz-d50","xyz-d65","xyz","wrong"]{
+        for parts in [json!([0.25,0.1,0.5]),json!([1,0,0]),json!([0.00000001,0.5,1]),json!([1,null,0]),json!([1,2])]{
+            values.push(json!({"components":parts,"colorSpace":space,"alpha":0.2,"hex":"#ff0000"}));
+        }
+    }
+    for alpha in [json!(1.0),json!(0),json!(0.125),json!(0.5),json!(-0.01),json!("x")]{
+        for hex in ["#010aFF","#abc","skyblue","bad"]{
+            values.push(json!({"hex":hex,"alpha":alpha}))
+        }
+    }
+    for v in values{
+        let mut s=vec![0;4];json_wire(&v,&mut s);
+        record(36,&s,&[],crate::import::dtcg::colour(&v).unwrap_or_default().as_bytes())
+    }
+}

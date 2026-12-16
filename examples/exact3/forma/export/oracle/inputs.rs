@@ -29,6 +29,7 @@ pub fn harvest(){
     documents();
     colours();
     byte_colours();
+    dtcg_colours();
     resolver();
     emitted();
     read_kinds();

@@ -1,0 +1,34 @@
+file	line	was	became	reason
+export/baseline.lsrk	20	and	or	With only one list exhausted, forma_ex_matches rejects the zero offset immediately. The original loop exits to the same unequal-offset result.
+export/blocks.lsrk	27	or	and	Both missing ranges carry the same sentinel. A single missing range also fails the next length comparison before offsets are used.
+export/branches.lsrk	72	p==FORMA_SHORT	false	A failed name write leaves p short. Patching a length cannot replace p and each axis append propagates the failure.
+export/branches.lsrk	94	>=	>	The only newly excluded complete wrapper has empty parentheses. There is no top-level comma, so both versions use the same unsplit fallback.
+export/colour.lsrk	25	>	>=	At the end of the loan there are zero bytes for a sixteen-byte float node. The second guard refuses it.
+export/colour.lsrk	43	w.space==10 or w.space==12	false	The CSS round trip normalizes the two polar hue angles in color syntax before this second wrap. Converted out-of-range values use Cartesian Oklab.
+export/colour.lsrk	61	p==FORMA_SHORT	false	Component failure propagates through the hex key and string append. The attempted length patch is unpublished on short output.
+export/dials.lsrk	19	at==s.len	false	At the final boundary only the empty needle can be tried. Advancing once after a failed match makes the loop guard false.
+export/directory.lsrk	50	p==FORMA_SHORT	false	Subsequent impact writes propagate the short offset. No partial list or state is published.
+export/document.lsrk	33	<	<=	The constant conversion list has no trailing separator. The last notice advances to length plus one.
+export/document.lsrk	64	p==FORMA_SHORT	false	An exhausted axis writer returns the same short sentinel through the enclosing container close. Discarded bytes are private.
+export/document.lsrk	91	p==FORMA_SHORT	false	A failed context write propagates through all remaining appends and the map close without publishing a prefix.
+export/edits.lsrk	33	p==FORMA_SHORT	false	A failed pair block has no matching completed length. The backpatch cannot change the short cursor and the value write returns short.
+export/kinds.lsrk	70	a.len!=b.len	false	The first node in each complete exchange tape ends at its tape length. Its mandatory end comparison rejects different lengths.
+export/literal.lsrk	5	>	>=	Even a zero value needs one display byte. base_display returns a short result on an empty tail.
+export/literal.lsrk	40	or	and	On an absent field both tests reject the zero status. A non-string node has an empty payload, eight number bytes or tagged children. None can match one of the admitted space names, which all have lengths other than eight.
+export/marks.lsrk	108	n!=0	true	With no lost name the count patch is beyond the returned prefix. The cursor does not advance. A later pin overwrites the word before publishing it.
+export/named.lsrk	12	>=	>	Only a trailing comma and space can change the split. An empty final scheme and a scheme with that suffix both fail recognition.
+export/named.lsrk	12	2	3	Only a trailing comma and space can change the split. An empty final scheme and a scheme with that suffix both fail recognition.
+export/pretty.lsrk	10	>	>=	Every JSON atom needs at least one byte. At the end, the atom encoder returns short.
+export/pretty.lsrk	22	<	<=	A successful quote includes two delimiters and every number has a digit. No successful base encoder returns zero.
+export/pretty.lsrk	33	p==FORMA_SHORT	false	All subsequent atom and punctuation writes keep a short cursor. The valid traversal stack is independent of the output loan.
+export/proposals.lsrk	152	p==FORMA_SHORT	false	A short command cannot recover. Both remaining command loops use sticky short writes without changing the result.
+export/refs.lsrk	34	p==FORMA_SHORT	false	All later token and subtree writes propagate short. The caller restores credit on the same failed attempt.
+export/token.lsrk	68	p==FORMA_SHORT	false	The diagnostic length patch cannot repair p. A missing token returns that cursor and a readback failure propagates it through the token writer.
+export/token.lsrk	84	false	true	The count is zero-extended from u32. Its signed and unsigned 64-bit interpretations coincide.
+export/token.lsrk	85	<	<=	The digit count is positive even for zero. Negative values alone signal insufficient space.
+export/tree.lsrk	8	<	<=	This comparison is inside the unequal-byte branch. The additional equality case is unreachable.
+export/tree.lsrk	22	>	>=	Assigning n when end already equals n leaves the same merge boundary.
+export/tree.lsrk	24	>	>=	Assigning end when middle already equals end leaves the same merge boundary.
+export/tree.lsrk	46	>	>=	At the loan end the adjacent four-byte header test rejects the same attempt.
+export/verify.lsrk	63	<	<=	The next sibling after the axes is the modes array. Object lookup on that array returns no name and the extra iteration advances past the boundary.
+export/written.lsrk	179	p==FORMA_SHORT	false	The next layer or metadata writer inherits the failed cursor. Container finalization returns the same short result.
