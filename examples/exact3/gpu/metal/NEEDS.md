@@ -17,13 +17,15 @@ the coverage tables and measures whole Rust files.
 ## Available providers
 
 The [device records](vendor/device/shared/) now include GdHandle,
-GdHandles, GdShaderKey, GdStream, GdByteRange, typed descriptors and
+GdHandles, GdShaderKey, GdStream, GdByteRange, GdRect, typed descriptors and
 binding rows. These files are copied unchanged from gpu/device/shared.
 Their stream API writes all 41 command variants. The shared consumer
 in [device_tests.lsrk](shared/device_tests.lsrk) passes a shader key
-from this writer into the Metal library lookup. Existing commands
-still require a read-side visitor and the original transaction.
-
+from this writer into the Metal library lookup. The joined graph also
+imports GdRect directly. The [copy operation](shared/gm_copy.lsrk)
+borrows the validated rectangle for a single blit. The host still
+projects that rectangle from a Rust command. Existing commands require
+a read-side visitor and the original transaction.
 
 The unchanged [device table](vendor/device/table.lsrk) and
 [view](vendor/device/view.lsrk) provide word-based operations including

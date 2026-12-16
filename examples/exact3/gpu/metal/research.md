@@ -1272,3 +1272,85 @@ Coverage remains at 34 rung-3 rows and 28 rung-0 rows. The former
 include 19 partial files. The channel and SDK lifetime work above,
 the [external interfaces](NEEDS.md) and the remaining
 [group dependencies](BLOCKERS.md) still prevent a complete port.
+
+## Texture transfer requests at 9e63bf1cec
+
+I merged origin/port/exact3 at aa4e82d684f. All 48 vendor files
+still matched the checkout. There were no Metal group requests or
+other Metal lanes. The shared [copy operation](shared/gm_copy.lsrk)
+now consumes the frozen GmTextureCopy layout and the device provider's
+GdRect slice. It chooses the selector and emits all 13 arguments in
+SDK order. A missing token, invalid rectangle index or short output
+returns zero and preserves the caller's output. The shim holds the
+buffer and texture, lends one rectangle and dispatches the request.
+The device visitor and transfer staging owners still validate the
+subresource and allocate its backing storage. The encode row stays
+partial. Of the 78 interfaces, 16 now have native consumers and 62
+have published operations. The same 210 group handoffs apply.
+
+### Reference and negative controls
+
+The [recording encoder](shared/copy.rs) runs the pinned method extracted
+from ffi/encode.rs. [The 64 saved rows](shared/copy.tsv) include uploads
+and readbacks with zero and nonzero origins, different layer and mip
+indices, padded staging and high offset bits. Deliberately extreme
+values test transport with a recording SDK. They are never submitted
+to Metal. The [native overlay check](native/oracle/texture_copy.py)
+compares the emitted messages and repeats them with K using the mip
+level as the layer. Both directions reject a separate control that
+calls the alternate K and then restores the stock message. The
+[native measurements](native/research.md#texture-uploads-and-readback)
+include packet construction, the checked call and reading back the
+recorded message. Median time rose from 3.260 to 7.119 ms over
+262,144 calls. Both reached 1,982,464 bytes median peak RSS.
+Shipping Rust remains in place.
+
+The only new production K source was gm_copy.lsrk. The focused replay
+passed nine tests on each of three builds and on wasm32. The host
+replay refused all 40 sampled faults out of 80 possible locations and
+edits. No timeout or survivor required the wasm32 fallback. The parent
+driver verifies the [saved input hashes](shared/copy-proof.json)
+and [individual results](shared/copy-sweep.tsv). I changed each of
+the 14 hashed files, the compiler pin and the Exact3 pin separately
+in scratch. All 16 changes invalidated the record. Restoring each
+input allowed verification again.
+
+To repeat after an input change, use an exported LANE_ROOT and a
+scratch TMPDIR. The fast stage runs only that file's fixed replay.
+The fallback also compiles and runs the portable version. Inspect any
+survivors before replacing the committed sweep output and regenerating
+the proof with shared/blits.py.
+
+```sh
+stage='source "$LANE_ROOT/lane-env.sh" && export CARGO_TARGET_DIR="$KMUTATE_ROOT/.out" FOCUS=copy && ./shared/check.sh'
+kmutate shared/gm_copy.lsrk --root . --max 40 --jobs 2 \
+  --fast "$stage fast" --run "$stage replay" --out "$TMPDIR/copy-sweep.tsv"
+```
+
+### Cost of a direct device import
+
+A fresh clone of aa4e82d684f built in 9.119 seconds. The
+[lead clone](oracle/clean-builds.csv) took 11.273 seconds. Each
+command began with an empty cache and the Rust source variables
+unset. Both ran nine Laser release builds with Lean, a Laser check
+and one archive symbol listing, without executing a test or invoking
+Cargo or rustc. The native and wasm32 export tables had one definition
+for every declared entry, 175 on integration and 268 on the lane.
+
+Importing the typed rectangle brought three unchanged device modules
+into the joined graph. The graph now contains 61 modules including 40
+listed Metal implementations. The 78 new ABI entries consist of one
+Metal operation and 77 device entries. The wasm32 module grew from
+52,366 to 101,264 bytes. Lean approved 1,190 of 1,836 sites on each
+target. The new operation accounts for 27 of 27 sites and its link
+probe adds five more approvals. The handle, shader key and command
+providers add 509 approved sites and 130 residual checks. No existing
+module lost approvals. Importing a type alone can therefore bring a
+substantial part of its provider into the artifact.
+
+I ran the separate [artifact diagnostic](oracle/texture_requests.mjs)
+on both the fresh clone and the full run's joined module. It places
+the borrowed rectangle at five different positions among unrelated
+records. It verified all 64 messages, including 64-bit offsets, and
+1,024 invalid loans per build. Each refused loan left the packet
+and the input bytes intact.

@@ -139,7 +139,11 @@ duplicate names or paths, undeclared owners and out-of-order ranks.
   native ABI definitions and wasm32 header before publishing the pair
   in `$CARGO_TARGET_DIR/metal_reports`. It prints both Lean counts.
   K imports the frozen integer records and the unchanged base 007
-  integral and digest providers.
+  integral and digest providers. To inspect the resulting wasm32
+  texture copy ABI separately, run
+  `node oracle/texture_requests.mjs "$CARGO_TARGET_DIR/metal_reports/metal_joined.wasm"`.
+  This optional diagnostic checks the actual joined artifact against all
+  saved messages and 16 invalid loans per message.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check verifies saved refusals by hash and still
@@ -212,7 +216,7 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1393 | 515 | 1442 | 294 | 22 | 71 |
+| reports | 1393 | 515 | 1442 | 294 | 22 | 137 |
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
 | native | 1832 | 667 | 1072 | 157 | 18 | 34 |
