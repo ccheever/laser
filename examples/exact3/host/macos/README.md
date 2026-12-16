@@ -171,7 +171,7 @@ The examples are separate from the port result.
 
 There are 4,401 local implementation lines in 30 K files. Scaffolding
 has 1,363 Rust adapter lines, 216 lines in the shared table projector,
-1,464 Rust harness lines, 1,854 Python lines including repro/check.py,
+1,465 Rust harness lines, 1,857 Python lines including repro/check.py,
 88 shell lines, 17 JavaScript lines, 1,094 K protocol test lines, 74 K
 client lines, 84 K
 mutation regression lines and 87 K reproducer lines. These counts exclude

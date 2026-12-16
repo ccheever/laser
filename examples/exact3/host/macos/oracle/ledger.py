@@ -4,7 +4,7 @@ from collections import Counter
 import csv, json, sys, os
 from faults import missing_returns
 from vendor import verify_dependencies
-from samples import check_samples
+from samples import check_samples, implementations
 
 
 def table(file,sep=','):
@@ -34,6 +34,10 @@ def audit():
     evidence=Path('evidence.json')
     e=json.loads(evidence.read_text())
     assert e['compiler']==os.environ['LASER_PIN'] and e['rust']==os.environ['EXACT3_PIN']
+    import hashlib
+    assert e['shared']['sha256']==hashlib.sha256(Path('shared/release.lsrk').read_bytes()).hexdigest()
+    assert e['shared']['passed']==e['shared']['wasm32']['passed']>0
+    assert e['shared']['rust_preflight_cases']==960
     assert e['rung3']==json.loads(Path('integration.json').read_text())
     host=json.loads(Path('host-evidence.json').read_text())
     assert e['rung1']['ir_hash']==host['ir_hash']
@@ -64,13 +68,13 @@ def audit():
     counts={}
     survivors=[]
     totals=Counter()
-    for p in sorted(Path('.').glob('*.lsrk')):
+    for p in implementations():
         sample=table(Path('oracle')/(p.stem+'-mutations.tsv'),'\t')
         lines=p.read_text().splitlines()
         for record in sample:
-            assert record['file']==p.name
+            assert record['file']==str(p)
             assert record['source'].strip()==lines[int(record['line'])-1].strip(),record
-            if record['result']=='SURVIVED':survivors.append((p.name,record['line']))
+            if record['result']=='SURVIVED':survivors.append((str(p),record['line']))
         counts[p.stem]=dict(Counter(r['result'] for r in sample))
         totals.update(counts[p.stem])
     notes=table('mutation-survivors.tsv','\t')

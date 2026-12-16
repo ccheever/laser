@@ -4,13 +4,22 @@ import json
 from pathlib import Path
 
 
+def implementations():
+    return sorted([*Path('.').glob('*.lsrk'),*Path('shared').glob('*.lsrk')])
+
+
 def fingerprint(name, pin):
     h=hashlib.sha256()
     def add(label, data):
         h.update(label.encode()+b'\0'+len(data).to_bytes(8,'big')+data)
     add('compiler',pin.encode())
-    for path in [Path(name+'.lsrk'),Path('oracle',name+'-mutations.tsv')]:
+    source,=[p for p in implementations() if p.stem==name]
+    for path in [source,Path('oracle',name+'-mutations.tsv')]:
         add(str(path),path.read_bytes())
+    if name=='release':
+        for path in [Path('oracle',f) for f in ['release_client.lsrk','shared_check.py','test_report.py','portable.cjs']]:
+            add(str(path),path.read_bytes())
+        return h.hexdigest()
     for p in sorted(Path('vendor').rglob('*')):
         # Contract and JS are linked only in repro/check.py, never in a sweep.
         if p.is_file() and p.parts[1] not in ('contract','js'):
@@ -29,7 +38,7 @@ def fingerprint(name, pin):
 
 def check_samples():
     records=json.loads(Path('oracle/mutation-runs.json').read_text())
-    assert set(records)=={p.stem for p in Path('.').glob('*.lsrk')}
+    assert set(records)=={p.stem for p in implementations()}
     for name,row in records.items():
         assert row['checkout_context']==sweep_context(name),f'changed sweep context for {name}'
         assert row['sha256']==fingerprint(name,row['compiler']),f'stale mutation evidence for {name}'
@@ -39,7 +48,13 @@ def check_samples():
 def sweep_context(name, read=Path.read_bytes):
     """Hash the actual runner and local compilation dependencies, apart from the target."""
     path=Path('oracle')
-    if name in ('links','links_optional','links_desktop','captured','weights'):
+    if name=='release':
+        runner='shared_check.py'
+        inputs=[path/'release_client.lsrk',path/'test_report.py',path/'portable.cjs',Path('check.sh')]
+    elif name=='artifact':
+        runner='focused.py'
+        inputs=[Path('bytes.lsrk'),Path('shared/release.lsrk')]
+    elif name in ('links','links_optional','links_desktop','captured','weights'):
         runner='link_sweep.py'
         order=read(Path('order')).decode().split()
         inputs=[Path(p) for p in order[:order.index('links.lsrk')+1] if not p.startswith('vendor/')]

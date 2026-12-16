@@ -80,6 +80,7 @@ fn artifact_options() {
         }
     }
     assert_eq!(count,960);
+    println!("macOS preflight cases {count}");
 }
 
 #[test]

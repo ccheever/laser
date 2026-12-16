@@ -1054,7 +1054,7 @@ pub fn test_mac_artifact_word() -> bool:
 	if mac_artifact_word(prior:0,text:b"\xe2\x80\x83-\n")!=1: return false
 	if mac_artifact_word(prior:1,text:b"\n ")!=1 or mac_artifact_word(prior:1,text:b"-")!=2: return false
 	if mac_artifact_word(prior:2,text:b"-")!=2 or mac_artifact_word(prior:0,text:b"A")!=2: return false
-	if mac_artifact_word(prior:0,text:b"\xff")!=3 or mac_artifact_word(prior:3,text:b"")!=3: return false
+	if mac_artifact_word(prior:0,text:b"\xff")!=3 or mac_artifact_word(prior:3,text:b"")!=3 or mac_artifact_word(prior:4,text:b"")!=3: return false
 	return mac_artifact_word(prior:2,text:b"")==2 and mac_artifact_word(prior:0,text:b"- -")==2
 
 pub fn test_mac_artifact_preflight() -> bool:
