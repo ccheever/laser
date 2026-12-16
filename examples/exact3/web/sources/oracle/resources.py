@@ -10,13 +10,14 @@ def providers():
         return path.read_text()
     selected=[]
     for file, names in [
-        ('sanitize/sanitize',('web_sanitize_append','web_escape_inline_script')),
+        ('sanitize/sanitize',('WEB_SANITIZE_PART','web_sanitize_append','web_sanitize_cut',
+            'web_escape_inline_script_part','web_escape_inline_script')),
         ('resources/script',('web_resource_quote',)),
         ('resources/view',('web_resource_probe','web_resource_turn_query','web_resource_slot_source')),
     ]:
         src=(Path('..')/(file+'.lsrk')).read_text()
         for name in names:
-            m=re.search(r'^(?:@export_abi\n)?(?:pub )?fn '+name+r'\(.*(?:\n\t.*)*',src,re.M)
+            m=re.search(r'^(?:@export_abi\n)?(?:pub )?(?:fn '+name+r'\(|const '+name+r':).*(?:\n\t.*)*',src,re.M)
             assert m, name
             selected.append(m[0])
     return '\n'.join(selected)+'\n'
@@ -31,6 +32,10 @@ def bridge():
 use crate::{active,projection::props,resource::sources};
 use super::extended_events;
 use k::{web_resource_probe,web_resource_slot_source,web_resource_turn_query};
+
+// The peer's probe loop reports to its own test tracer. This harness
+// observes web_resource_probe at the ABI return site instead.
+fn observe_call() {}
 
 fn transactional(plan:&Plan)->bool {
     *plan.facts.transactional.get_or_init(|| transactional_fact(plan))
