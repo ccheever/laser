@@ -1,0 +1,22 @@
+// A checked overflow must leave the wrapped candidate complete. The
+// native caller decides whether to panic or to use that candidate.
+pub fn test_cp_clocks_fault_order() -> bool:
+	facets fuel
+	for i in 0..<3:
+		var rows: FixedArray[u64,27]=fixed_new()
+		var data: FixedArray[u8,640]=fixed_new()
+		var effects: FixedArray[u64,13]=fixed_new()
+		rows[0]=2
+		for j in 0..<2:
+			let p=1+13*j
+			rows[p]=as_u64(j)
+			rows[p+1]=1
+			rows[p+2]=1
+			rows[p+4]=7
+			if (i==1 and j==0) or (i==2 and j==1): rows[p+4]=1
+		let inf=f64_from_bits(0x7ff0000000000000)
+		let code=cp_clocks_stage(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), edit effects: effects.as_mut_slice(), at: inf, epoch: 0.0, offset: inf, changed: true, prefix: false, checked: true)
+		if code!=3 and i!=1: return false
+		if code!=4 and i==1: return false
+		if rows[9]==0 or rows[22]==0 or effects[0]!=4: return false
+	return true

@@ -103,6 +103,22 @@ fn cp_clock_generated_text() {
             expected,
             "diagnostic {i} {bytes:?}"
         );
+        let mut trap = [0; 146];
+        let expected = [b"timer boot: Trap(".as_slice(), bytes, b")"].concat();
+        assert_eq!(
+            k::cp_clocks_boot_message(3, bytes, &mut trap),
+            Ok(expected.len() as u64),
+        );
+        assert_eq!(&trap[..expected.len()], expected);
+        assert_eq!(
+            k::cp_clocks_equal(dt, dt, off, off, bytes, right),
+            Ok(bytes == right)
+        );
+        let size = seed % 65538;
+        assert_eq!(
+            k::cp_clocks_paged(size, bytes.len() as u64),
+            Ok(size + bytes.len() as u64 >= 65536)
+        );
         let mut ctx = [0; 132];
         let status = k::cp_time_context(
             false,

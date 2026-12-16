@@ -92,11 +92,20 @@ pub(super) fn init<const DATA: bool>(
     state.timers = slots;
     let pending = gate_step::<DATA>(p, state, &BTreeMap::new(), Some(questions), state.now_ms)
         .map_err(|e| {
-            let detail = format!("{e:?}");
-            let length = k::cp_clocks_boot_error(detail.as_bytes(), &mut []).unwrap();
+            let (kind, detail) = match e {
+                ActionError::MissingRouter => (0, String::new()),
+                ActionError::Trap(Trap::NonFiniteKey { pc: 0 }) => (1, String::new()),
+                ActionError::Trap(Trap::TypeMismatch {
+                    pc: 0,
+                    op: Opcode::Return,
+                }) => (2, String::new()),
+                ActionError::Trap(cause) => (3, format!("{cause:?}")),
+                _ => unreachable!("gate_step returns only MissingRouter or Trap"),
+            };
+            let length = k::cp_clocks_boot_message(kind, detail.as_bytes(), &mut []).unwrap();
             let mut msg = vec![0; length as usize];
             assert_eq!(
-                k::cp_clocks_boot_error(detail.as_bytes(), &mut msg),
+                k::cp_clocks_boot_message(kind, detail.as_bytes(), &mut msg),
                 Ok(length)
             );
             String::from_utf8(msg).unwrap()

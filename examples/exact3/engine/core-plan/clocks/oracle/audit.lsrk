@@ -256,3 +256,43 @@ pub fn test_cp_clocks_timer_boundaries() -> bool:
 		if cp_clocks_finish(flags:, ms: 10, live: i!=0, ok: i!=1, nominal: 0.0, done: 50.0, cutoff: 100.0, advanced: before.as_slice(), old: b"", current: b"", edit slot: after.as_mut_slice())!=0: return false
 		if after[3]!=f64_to_bits(14.0) or after[6]!=0: return false
 	return true
+
+pub fn test_cp_clocks_countdown_rewrite() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,14]=fixed_new()
+	var data: FixedArray[u8,320]=fixed_new()
+	var effects: FixedArray[u64,7]=fixed_new()
+	if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), id: 5, op: 0, present: true, bits: 0, text: b"time")!=0: return false
+	if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), id: 5, op: 1, present: true, bits: f64_to_bits(3600000.0), text: b"")!=0: return false
+	if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), id: 5, op: 2, present: true, bits: 0, text: b"countdown")!=0: return false
+	if cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), edit effects: effects.as_mut_slice(), at: 3599000.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
+	if rows[11]!=0 or not data.as_slice().eq_at(0,b"00:01"): return false
+	let width=rows[10]
+	if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), id: 5, op: 0, present: true, bits: 0, text: b"span")!=0: return false
+	if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), id: 5, op: 0, present: true, bits: 0, text: b"time")!=0: return false
+	if cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), edit effects: effects.as_mut_slice(), at: 0.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
+	return rows[11]==0 and rows[10]==width and effects[0]==1 and effects[2]==3 and data.as_slice().eq_at(0,b"1:00:00")
+
+pub fn test_cp_clocks_public_identity() -> bool:
+	let n=f64_from_bits(0x7ff8000000000000)
+	if cp_clocks_equal(x: n, y: n, a: 0.0, b: 0.0, left: b"", right: b""): return false
+	if cp_clocks_equal(x: 0.0, y: 0.0, a: n, b: n, left: b"", right: b""): return false
+	if cp_clocks_equal(x: 0.0, y: 0.0, a: 1.0, b: 0.0, left: b"a", right: b"a"): return false
+	if cp_clocks_equal(x: 1.0, y: 0.0, a: 0.0, b: 0.0, left: b"", right: b""): return false
+	if cp_clocks_equal(x: 0.0, y: 0.0, a: 0.0, b: 0.0, left: b"a", right: b"b"): return false
+	if cp_clocks_equal(x: 0.0, y: 0.0, a: 0.0, b: 0.0, left: b"aa", right: b"a"): return false
+	if not cp_clocks_equal(x: 0.0, y: -0.0, a: 0.0, b: 0.0, left: b"", right: b""): return false
+	if cp_clocks_paged(locale: 65535, zone: 0) or cp_clocks_paged(locale: 1, zone: 65534): return false
+	return cp_clocks_paged(locale: 65536, zone: 0) and cp_clocks_paged(locale: 0, zone: 65536) and cp_clocks_paged(locale: 0xffffffffffffffff, zone: 0)
+
+pub fn test_cp_clocks_boot_variants() -> bool:
+	var buf: FixedArray[u8, 96]=fixed_new()
+	if cp_clocks_boot_message(kind: 0, detail: b"", edit dst: buf.as_mut_slice())!=25 or not buf.as_slice().eq_at(0,b"timer boot: MissingRouter"): return false
+	let one=b"timer boot: Trap(NonFiniteKey { pc: 0 })"
+	if cp_clocks_boot_message(kind: 1, detail: b"", edit dst: buf.as_mut_slice())!=as_u64(one.len) or not buf.as_slice().eq_at(0,one): return false
+	let two=b"timer boot: Trap(TypeMismatch { pc: 0, op: Return })"
+	if cp_clocks_boot_message(kind: 2, detail: b"", edit dst: buf.as_mut_slice())!=as_u64(two.len) or not buf.as_slice().eq_at(0,two): return false
+	let raw=b"timer boot: Trap(Malformed { pc: 9 })"
+	if cp_clocks_boot_message(kind: 3, detail: b"Malformed { pc: 9 }", edit dst: buf.as_mut_slice().take_mut(raw.len-1))!=as_u64(raw.len) or not buf.as_slice().eq_at(0,two): return false
+	if cp_clocks_boot_message(kind: 3, detail: b"Malformed { pc: 9 }", edit dst: buf.as_mut_slice().take_mut(raw.len))!=as_u64(raw.len) or not buf.as_slice().eq_at(0,raw): return false
+	return cp_clocks_boot_message(kind: 4, detail: b"", edit dst: buf.as_mut_slice())==0

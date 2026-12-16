@@ -19,7 +19,7 @@ struct TimeRequest<'a> {
 
 #[cfg(test)]
 fn english(r: &TimeRequest<'_>) -> Option<String> {
-    if cfg!(debug_assertions) {
+    {
         dispatch(k::cp_clocks_format_status(
             r.datetime,
             r.now,
@@ -41,7 +41,7 @@ fn english(r: &TimeRequest<'_>) -> Option<String> {
     (n != 0).then(|| String::from_utf8(dst[..n as usize].to_vec()).unwrap())
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct TimeContext {
     pub epoch_at_zero: f64,
     pub utc_offset: f64,
@@ -52,7 +52,7 @@ pub struct TimeContext {
 // Keep the owner key small. The exceptional path lends the original
 // public context strings in bounded pieces with no combined allocation.
 fn streamed(locale: &str, zone: &str) -> bool {
-    locale.len().saturating_add(zone.len()) >= 65536
+    k::cp_clocks_paged(locale.len() as u64, zone.len() as u64).unwrap()
 }
 
 fn chunks(ctx: &TimeContext) -> impl Iterator<Item = u8> + '_ {
@@ -88,6 +88,38 @@ fn context(
     );
     bytes.truncate(meta[3] as usize);
     (meta, bytes)
+}
+
+impl PartialEq for TimeContext {
+    fn eq(&self, rhs: &Self) -> bool {
+        for (lhs, right) in [
+            (&self.locale, &rhs.locale),
+            (&self.time_zone, &rhs.time_zone),
+        ] {
+            let mut a = lhs.as_bytes().chunks(65536);
+            let mut b = right.as_bytes().chunks(65536);
+            loop {
+                let left = a.next().unwrap_or_default();
+                let right = b.next().unwrap_or_default();
+                if !k::cp_clocks_equal(
+                    self.epoch_at_zero,
+                    rhs.epoch_at_zero,
+                    self.utc_offset,
+                    rhs.utc_offset,
+                    left,
+                    right,
+                )
+                .unwrap()
+                {
+                    return false;
+                }
+                if left.is_empty() {
+                    break;
+                }
+            }
+        }
+        true
+    }
 }
 
 impl Default for TimeContext {
@@ -126,6 +158,20 @@ impl TimeContext {
     }
 }
 
+// An ordinary Rust arithmetic operation uses this crate's actual
+// overflow-checks setting. K has already computed the wrapped result.
+fn host_overflow(code: u32) {
+    match code {
+        3 => {
+            let _ = core::hint::black_box(i64::MAX) + 1;
+        }
+        4 => {
+            let _ = -core::hint::black_box(i64::MIN);
+        }
+        _ => (),
+    }
+}
+
 fn bits(id: SlotId) -> u64 {
     (u64::from(id.generation) << 32) | u64::from(id.slot)
 }
@@ -160,8 +206,10 @@ impl Default for LiveTimes {
 fn dispatch(status: Result<u32, k::LaserError>) -> Result<(), CoreFault> {
     match status {
         Ok(0) => Ok(()),
-        Ok(3) => panic!("attempt to add with overflow"),
-        Ok(4) => panic!("attempt to negate with overflow"),
+        Ok(code @ (3 | 4)) => {
+            host_overflow(code);
+            Ok(())
+        }
         Ok(1) => Err(CoreFault::AllocationRefused),
         _ => Err(CoreFault::InvalidPlan),
     }
@@ -266,7 +314,7 @@ impl LiveTimes {
                 &meta,
                 &state,
                 &tail,
-                cfg!(debug_assertions),
+                true,
             ))?;
         } else {
             dispatch(k::cp_live_times_stage_context(
@@ -278,7 +326,7 @@ impl LiveTimes {
                 &meta,
                 &self.key,
                 &key,
-                cfg!(debug_assertions),
+                true,
             ))?;
         }
         let mut cursor = [0; 5];

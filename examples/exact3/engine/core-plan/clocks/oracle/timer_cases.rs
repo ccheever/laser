@@ -29,6 +29,41 @@ fn cp_clock_timer_vectors() {
     )
     .unwrap();
     let initial = session.state.as_ref().unwrap().timers[0].clone();
+    // PlanBuilder normally writes interval 0 for change tasks. Author
+    // the wire rows independently and decode them before running init.
+    for ms in [0, 1, 2] {
+        let mut hand = compiled.clone();
+        let row = &mut hand.timers[0];
+        row.once = true;
+        row.change = true;
+        row.keyed = true;
+        row.interval_ms = ms;
+        let decoded = Plan::decode(&hand.encode());
+        if ms == 0 {
+            assert_eq!(decoded.unwrap().timers[0].interval_ms, 0);
+        } else {
+            assert!(matches!(
+                decoded,
+                Err(exact_plan::PlanError::TimerWait { timer: 0 })
+            ));
+        }
+        // init also accepts a Plan directly, before wire admission.
+        let row = &hand.timers[0];
+        assert!(row.once && row.change && !row.gated && row.keyed && !row.frame);
+        assert_eq!(row.interval_ms, ms);
+        let state = session.state.as_mut().unwrap();
+        init::<true>(&hand, exact_core_eval::lower, state, &BTreeMap::new()).unwrap();
+        let s = &state.timers[0];
+        assert!(s.armed);
+        assert_eq!(s.next_ms, state.now_ms + f64::from(ms));
+        println!(
+            "CLOCK init 22 {ms} {} {} {} {}",
+            row_interval(row).to_bits(),
+            u8::from(s.armed),
+            s.next_ms.to_bits(),
+            u8::from(s.current_key.is_some())
+        );
+    }
     for flags in 0..32u32 {
         let row = &mut plan.timers[0];
         row.frame = flags & 1 != 0;

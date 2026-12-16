@@ -34,10 +34,13 @@ fn cp_clock_stage_vectors() {
         .into_iter()
         .map(|r| (false, r, 0., "UTC"))
         .collect();
-    cases.splice(0..0, [
-        (true, (0., "-", Some(0.), "-", 0.), 0., "UTC"),
-        (true, (0., "span", Some(0.), "-", 0.), 0., "UTC"),
-    ]);
+    cases.splice(
+        0..0,
+        [
+            (true, (0., "-", Some(0.), "-", 0.), 0., "UTC"),
+            (true, (0., "span", Some(0.), "-", 0.), 0., "UTC"),
+        ],
+    );
     for (fmt, zone, next_zone, at, next, offset, off2, epoch, epoch2) in [
         ("timer", "UTC", "UTC", 5000., f64::NAN, 0., 0., 0., 0.),
         ("timer", "UTC", "UTC", f64::NAN, 5000., 0., 0., 0., 0.),
@@ -77,6 +80,49 @@ fn cp_clock_stage_vectors() {
             cases.push((false, (3600001., "-", None, "-", off2), epoch2, next_zone));
         }
     }
+    // Isolate datetime changes, transitions across NaN and the widest
+    // calendar label. A retag records both writes before staging once.
+    cases.extend([
+        (true, (0., "time", Some(0.), "date-long", 0.), 0., "UTC"),
+        (false, (0., "-", Some(0.), "-", 0.), 0., "UTC"),
+        (false, (0., "-", Some(86_400_000.), "-", 0.), 0., "UTC"),
+        (true, (0., "time", Some(0.), "time-short", n1), 0., "UTC"),
+        (false, (0., "-", None, "-", 120.), 0., "UTC"),
+        (false, (0., "-", None, "-", n2), 0., "UTC"),
+        (
+            true,
+            (0., "time", Some(1_695_600_000_000.), "date-full", 0.),
+            0.,
+            "UTC",
+        ),
+        (
+            true,
+            (0., "time", Some(1_695_686_400_000.), "date-full", 0.),
+            0.,
+            "UTC",
+        ),
+        (
+            true,
+            (0., "time", Some(1_695_772_800_000.), "date-full", 0.),
+            0.,
+            "UTC",
+        ),
+        (
+            true,
+            (0., "time", Some(1_695_859_200_000.), "date-full", 0.),
+            0.,
+            "UTC",
+        ),
+        (
+            true,
+            (3_599_000., "time", Some(3_600_000.), "countdown", 0.),
+            0.,
+            "UTC",
+        ),
+        (false, (0., "retag", None, "-", 0.), 0., "UTC"),
+        (true, (0., "time", Some(0.), "timer", 0.), 0., "UTC"),
+        (false, (3_600_000., "retag", None, "-", 0.), 0., "UTC"),
+    ]);
     for (fresh, (at, tag, dt, fmt, offset), epoch, zone) in cases {
         if fresh {
             live = LiveTimes::default();
@@ -86,7 +132,10 @@ fn cp_clock_stage_vectors() {
         ctx.utc_offset = offset;
         let (next, changed) = core
             .turn(|turn| {
-                if tag != "-" {
+                if tag == "retag" {
+                    turn.set_string_property(id, StringProperty::SemanticTag, "span")?;
+                    turn.set_string_property(id, StringProperty::SemanticTag, "time")?;
+                } else if tag != "-" {
                     turn.set_string_property(id, StringProperty::SemanticTag, tag)?;
                 }
                 if dt.is_some() {

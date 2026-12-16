@@ -249,3 +249,19 @@ pub fn cp_clocks_direct(id: u32, ids: Slice[u32]) -> u32:
 	for i in 0..<ids.len:
 		if ids[i]==id: return i
 	return ids.len
+
+// Gate failures originate in K or arrive as a Trap loan from RunLink.
+// Only the opaque provider's nested Debug representation is borrowed.
+@export_abi
+pub fn cp_clocks_boot_message(kind: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if kind==0: return cp_clocks_boot_error(detail: b"MissingRouter", edit dst:)
+	if kind==1: return cp_clocks_boot_error(detail: b"Trap(NonFiniteKey { pc: 0 })", edit dst:)
+	if kind==2: return cp_clocks_boot_error(detail: b"Trap(TypeMismatch { pc: 0, op: Return })", edit dst:)
+	if kind!=3: return 0
+	let title=b"timer boot: Trap("
+	let n=as_u64(title.len)+as_u64(detail.len)+1
+	if n>as_u64(dst.len): return n
+	for i in 0..<title.len: dst[i]=title[i]
+	for i in 0..<detail.len: dst[title.len+i]=detail[i]
+	dst[as_u32(n)-1]=41
+	return n
