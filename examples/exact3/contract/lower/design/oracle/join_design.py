@@ -2,7 +2,7 @@ from pathlib import Path
 import sys, shutil, runpy, hashlib
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root.parent / 'oracle'))
-import join
+import join, shared
 
 # Stage the lead's modules unchanged as siblings. The standalone root
 # is design.lsrk, so its imported job module has a distinct file name.
@@ -10,8 +10,11 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
     'table':'vendor/base/table','design_state':'shared/design',
     'theme_store':'shared/theme','forma_types':'vendor/forma/types'}
 
+modules.update({n:'shared/'+n for n in ('views','classes','filters')})
+staged=['inherit_ops']
+
 def siblings():
-    return [n+'.lsrk' for n in [*modules,'params','types']]
+    return [n+'.lsrk' for n in [*modules,*staged,'params','types']]
 
 def fingerprints(work):
     return {n:hashlib.sha256((work/n).read_bytes()).hexdigest() for n in siblings()}
@@ -19,8 +22,15 @@ def fingerprints(work):
 def build(work):
     for name,path in modules.items():
         shutil.copyfile(root.parent/(path+'.lsrk'),work/(name+'.lsrk'))
+    shared.stage_inherit(root.parent,work)
     params=runpy.run_path(str(root.parent/'params/oracle/join.py'))['library']()
-    (work/'params.lsrk').write_text(join.import_records(params))
+    # Params now also consumes the shared design job. Stage only its
+    # exported policy and the base helpers used in this root to avoid a cycle.
+    roots='cl_motion_tokens_and_var_tokens base_append base_compare base_padded base_scalar base_validate base_whitespace'.split()
+    (work/'params.lsrk').write_text(shared.reachable(join.import_records(params),roots))
+    for name in staged:
+        path=work/(name+'.lsrk')
+        path.write_text(path.read_text().replace('pub fn base_', 'fn base_').replace('@export_abi\n',''))
     shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
     body = '\n'.join(join.joined(root/p) for p in (root/'sources.txt').read_text().split())
     schema = root.parent/'vendor/kernel/style/vendor/kernel/schema'

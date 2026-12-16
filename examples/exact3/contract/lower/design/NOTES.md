@@ -8,6 +8,21 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### Scan visits on 03cc742837
+
+The three Node::walk consumers use cl_view_next with lists off.
+The adapter lends actual child lists breadth first, including empty
+arms. Each call builds a distinct forest. Source IDs are indices
+within that forest. The untyped walks have no frame changes. Named
+class reads use cl_filter_declare and cl_filter_class on the raw
+pre-bind declaration. Explicit names suppress every matching row.
+Supply the checked component and expansion handles with lexical
+frames, inferred type IDs and the shapes for each scoped visit.
+The view rows cannot infer Each and Match bindings or synthesize
+the compiled child. The checked file must outlive these visits.
+The class owner must supply ternary pairing, side defaults and
+refusals. The SVG and grouped-style checks still need typed values.
+
 On e8e8008207, design imports occurrences, expansion, design and
 theme through imports.txt. Stage shared/design.lsrk as design_state
 to leave the root module name available. The shared occurrence and

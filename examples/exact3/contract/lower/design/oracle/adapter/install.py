@@ -46,7 +46,13 @@ def install(lower,work):
     original=original.replace(old, '        let literals=design_unique(literals);')
     a=original.index('        let declared: Vec<&str> = design',original.index('pub(crate) fn bind(&self'))
     b=original.index('        said\n',a)
-    scan.write_text(original[:a]+(here/'select.inc').read_text()+original[b:])
+    original=original[:a]+(here/'select.inc').read_text()+original[b:]
+    assert original.count('Node::walk(')==3
+    original=original.replace('Node::walk(nodes)', 'design_walk(nodes,true)').replace(
+        'Node::walk(&root.view)','design_walk(&root.view,false)').replace(
+        'Node::walk(std::slice::from_ref(node))','design_walk(std::slice::from_ref(node),false)')
+    original=original.replace('crate::class::rows(', 'design_class(')
+    scan.write_text(original+'\n'+(here.parent/'forest.rs').read_text()+(here/'forest.inc').read_text())
     patch(src/'theme/retained.rs','retained.rs')
     patch(src/'theme.rs','theme.rs')
     theme=src/'theme.rs'

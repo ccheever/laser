@@ -5,10 +5,14 @@ def attach():
     packet=lower/'src/theme/design_packet.rs'
     if not packet.exists():
         shutil.copyfile(oracle/'reference.rs',packet)
+        with (lower/'src/theme/scan.rs').open('a') as f: f.write('\n'+(oracle/'forest.rs').read_text())
         with (lower/'src/theme.rs').open('a') as f: f.write('\nmod design_packet;\n')
-    for source,extra in [('theme.rs','lint.rs'),('theme.rs','conditions.rs'),('theme.rs','mentions.rs'),('theme.rs','span_cases.rs'),('theme/scan.rs','read_cases.rs'),('theme.rs','key_cases.rs'),('theme/bind.rs','admit_cases.rs'),('theme.rs','binder_cases.rs'),('theme.rs','package_cases.rs'),('theme/scan.rs','scan_cases.rs'),('theme.rs','fold_cases.rs'),('theme.rs','design_cases.rs'),('theme/retained.rs','retention.rs')]:
+    for source,extra in [('theme.rs','lint.rs'),('theme.rs','conditions.rs'),('theme.rs','mentions.rs'),('theme.rs','span_cases.rs'),('theme/scan.rs','read_cases.rs'),('theme.rs','key_cases.rs'),('theme/bind.rs','admit_cases.rs'),('theme.rs','binder_cases.rs'),('theme.rs','package_cases.rs'),('theme/scan.rs','scan_cases.rs'),('theme.rs','fold_cases.rs'),('theme.rs','design_cases.rs'),('theme/retained.rs','retention.rs'),('theme/scan.rs','forest_cases.rs')]:
         with (lower/'src'/source).open('a') as f:
-            f.write('\n'+(oracle/extra).read_text())
+            text=(oracle/extra).read_text()
+            if extra=='forest_cases.rs' and 'fn design_class(' in (lower/'src/theme/scan.rs').read_text():
+                text=text.replace('crate::class::rows(', 'design_class(')
+            f.write('\n'+text)
 
 def harvest(run,label):
     public=run(label+'_public',['cargo','run','--offline','--locked','-p','contract-lower','--example','design_harvest'],overlay)

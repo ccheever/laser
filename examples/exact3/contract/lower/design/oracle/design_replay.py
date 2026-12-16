@@ -57,6 +57,7 @@ def replay(rows):
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('visit_checks.lsrk').read_text()
     if any(r.startswith('["keys"') for r in rows): guards+='\n'+Path(__file__).with_name('index_checks.lsrk').read_text()
+    if any(r.startswith('["walk"') for r in rows): guards+="\n"+Path(__file__).with_name("forest_checks.lsrk").read_text()
     return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+guards+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
 
 def byte_string(data):
@@ -77,6 +78,19 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='walk':
+        cells,all_ids,elements=data
+        checks=array('cells',cells)+['var dst: FixedArray[u32,32]=fixed_new()']
+        for flag,out in [(False,all_ids),(True,elements)]:
+            checks+=[f'if cl_theme_view_walk(generation: 17,data: cells.as_slice(),elements: {boolean(flag)},edit dst: dst.as_mut_slice())!={len(out)}: return false']
+            checks+=[f'if dst[{i}]!={v}: return false' for i,v in enumerate(out)]
+        return checks+['return true']
+    if tag=='classrows':
+        names,own,want=data
+        return array('names',names)+array('own',own)+[
+            'var dst: FixedArray[u32,5]=fixed_new()','var raw: FixedArray[u32,5]=fixed_new()',
+            'var projection: FixedArray[u32,20]=fixed_new()','var kept: FixedArray[u32,5]=fixed_new()',
+            f'if cl_theme_class_rows(generation: 1,names: names.as_slice(),own: own.as_slice(),edit raw: raw.as_mut_slice(),edit projection: projection.as_mut_slice(),edit kept: kept.as_mut_slice(),edit dst: dst.as_mut_slice())!={len(want)}: return false']+[f'if dst[{i}]!={v}: return false' for i,v in enumerate(want)]+['return true']
     if tag=='lint':
         meta,css,selected,want=data
         body=array('meta',meta)+array('css',css)+['var rows: FixedArray[u32,16]=fixed_new()', 'var distinct: FixedArray[u32,32]=fixed_new()',
