@@ -1,0 +1,273 @@
+// v1. Join after oracle/order and shared/provider.lsrk. A successful
+// inspection lends three disjoint buffers, all owned by the caller.
+// On a negative status only compact can contain a request or diagnostic.
+pub record MsInspection:
+	status: i64
+	receipt: u32
+	display: u32
+
+// The final three fields match XcliManifestError in cli/shared.
+// The first four bytes of the loan are reserved for the null offset.
+pub record MsManifestError:
+	status: i64
+	message: u32
+	location: u32
+	operation: u32
+
+fn schema_cli_word(value: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if dst.len-n<4: return false
+	let done=ms_patch32(edit dst:, p: n, value:)
+	n+=4
+	return true
+
+fn schema_cli_text(v: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not schema_cli_word(value: v.len, edit dst:, edit n:): return false
+	return ms_put(edit dst:, edit n:, v:)
+
+// A syntax failure has the pull reader's terminal byte cursor. Other
+// provider errors can be reported without inventing a source location.
+pub fn schema_manifest_failure(detail: Slice[u8], operation: u32, edit dst: Slice[u8]) -> MsManifestError:
+	facets no_gc, fuel
+	var r=MsManifestError(status: -2, message: 0, location: 0, operation:)
+	if operation!=1 and operation!=2: return r
+	if base_validate(detail)!=as_u64(detail.len): return r
+	var n: u32=0
+	r.status=-1
+	if not schema_cli_word(value: 0, edit dst:, edit n:): return r
+	if not schema_cli_text(v: detail, edit dst:, edit n:): return r
+	r.message=4
+	r.status=as_i64(n)
+	return r
+
+pub fn schema_manifest_error(raw: Slice[u8], operation: u32, edit dst: Slice[u8]) -> MsManifestError:
+	facets no_gc, fuel
+	var r=MsManifestError(status: -2, message: 0, location: 0, operation:)
+	if operation!=1 and operation!=2: return r
+	var state: FixedArray[u32,135]=fixed_new()
+	var event=base_pull(s: raw, edit state: state.as_mut_slice())
+	while event>0 and event<16:
+		event=base_pull(s: raw, edit state: state.as_mut_slice())
+	if event==0:
+		r.status=0
+		return r
+	let at=state[0]
+	if event>35 or at>raw.len: return r
+	r.status=-1
+	var n: u32=0
+	if not schema_cli_word(value: 0, edit dst:, edit n:): return r
+	if not schema_cli_text(v: b"app.json", edit dst:, edit n:): return r
+	let message=n
+	if not schema_cli_word(value: 0, edit dst:, edit n:): return r
+	let code=ms_json_position(s: raw, prefix: b"", event:, limit: at, edit dst: dst.tail_mut(n))
+	if code>=-2: return r
+	let size=as_u32(-3-code)
+	let length=ms_patch32(edit dst:, p: message, value: size)
+	n+=size
+	let location=n
+	if not schema_cli_word(value: 4, edit dst:, edit n:): return r
+	if not schema_cli_word(value: message, edit dst:, edit n:): return r
+	if not schema_cli_word(value: at, edit dst:, edit n:): return r
+	if not schema_cli_word(value: at, edit dst:, edit n:): return r
+	return MsManifestError(status: as_i64(n), message:, location:, operation:)
+
+// The caller lends a validated plan extension tuple and the optional
+// manifest. The optional release can skip the read for an empty selection.
+pub fn schema_local_inspect(s: Slice[u8], optional: bool, edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if optional: return ms_release(s:, edit work:, edit dst:)
+	return ms_inspect(s:, edit work:, edit dst:)
+
+// The private publication reader accepts trusted producer output. Check
+// external receipt keys separately: Release denies unknown fields, and a
+// repeated known field is different from a repeated BTreeMap key.
+fn schema_release_keys(s: Slice[u8], obj, tag: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_tag(s:, p: obj, k: 8): return false
+	var variant: u32=0
+	if tag==52:
+		let k=ms_get(s:, obj:, key: b"kind")
+		if not ms_tag(s:, p: k, k: 1): return false
+		variant=ms_t_variant(text: s.tail(k+5).take(s.read_u32_le(k)-1), tag:)
+		if variant==MS_NONE: return false
+	var key: FixedArray[u8,64]=fixed_new()
+	var seen: u32=0
+	var p=obj+5
+	while p<ms_next(s:, p: obj):
+		var known=false
+		for i in 0..<7:
+			var n: u32=0
+			if not ms_key(tag:, variant:, index: i, edit dst: key.as_mut_slice(), edit n:): break
+			if ms_is(s:, p:, text: key.as_slice().take(n)):
+				let bit=as_u32(1)<<i
+				if (seen&bit)!=0: return false
+				seen=seen|bit
+				known=true
+				break
+		if not known and tag==32: return false
+		let value=ms_next(s:, p:)
+		if known and s[value+4]==0: return false
+		p=ms_next(s:, p: value)
+	return true
+
+fn schema_release_shape(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not schema_release_keys(s:, obj: 0, tag: 32): return false
+	let surface=ms_get(s:, obj: 0, key: b"surface")
+	if not schema_release_keys(s:, obj: surface, tag: 31): return false
+	for phase in 0..<2:
+		var list=ms_get(s:, obj: surface, key: b"entries")
+		var tag: u32=30
+		if phase==1:
+			list=ms_get(s:, obj: 0, key: b"grants")
+			tag=52
+		if not ms_tag(s:, p: list, k: 6): return false
+		var item=list+5
+		while item<ms_next(s:, p: list):
+			if not schema_release_keys(s:, obj: item, tag:): return false
+			if phase==0:
+				let commands=ms_get(s:, obj: item, key: b"view_commands")
+				if commands!=MS_NONE:
+					if s[commands+4]!=6: return false
+					var c=commands+5
+					while c<ms_next(s:, p: commands):
+						if s[c+4]!=1: return false
+						c=ms_next(s:, p: c)
+			item=ms_next(s:, p: item)
+	return true
+
+// Rust Ord compares the fields in declaration order, including each
+// command in the Vec, not their encoded length prefixes.
+fn schema_release_cmp(s: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	if s[a+4]==7: return ms_cmp(s:, a: a+5, b: b+5)
+	var x=a+5
+	var y=b+5
+	while x<ms_next(s:, p: a) and y<ms_next(s:, p: b):
+		if s[x+4]==6:
+			var u=x+5
+			var v=y+5
+			while u<ms_next(s:, p: x) and v<ms_next(s:, p: y):
+				let order=ms_cmp(s:, a: u, b: v)
+				if order!=0: return order
+				u=ms_next(s:, p: u)
+				v=ms_next(s:, p: v)
+			if u<ms_next(s:, p: x): return 1
+			if v<ms_next(s:, p: y): return -1
+		else:
+			let order=ms_cmp(s:, a: x, b: y)
+			if order!=0: return order
+		x=ms_next(s:, p: x)
+		y=ms_next(s:, p: y)
+	return 0
+
+fn schema_release_sorted(s: Slice[u8], list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	var prev=MS_NONE
+	while true:
+		var best=MS_NONE
+		var p=list+5
+		while p<ms_next(s:, p: list):
+			if prev==MS_NONE or schema_release_cmp(s:, a: p, b: prev)>0:
+				// The last occurrence of a map key supplies its value.
+				if best==MS_NONE or schema_release_cmp(s:, a: p, b: best)<=0: best=p
+			p=ms_next(s:, p:)
+		if best==MS_NONE: break
+		if not ms_copy_row(s:, p: best, edit dst:, edit n:): return false
+		prev=best
+	let done=ms_close(edit dst:, start:, n:)
+	return true
+
+pub fn schema_release_read(raw: Slice[u8], edit index: Slice[u8], edit stage: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var used: u32=0
+	let size=ms_parse_doc(s: raw, edit dst: index, edit n: used)
+	if size<0: return size
+	if not schema_release_shape(s: index.take(used)): return -2
+	let length=ms_out_rows(s: index.take(used), root: 32, edit dst: stage)
+	if length<0: return length
+	let s=stage.take(as_u32(length))
+	let surface=ms_next(s:, p: 5)
+	let entries=ms_at(s:, p: surface, i: 2)
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: s.take(entries)): return -1
+	if not schema_release_sorted(s:, list: entries, edit dst:, edit n:): return -1
+	if not ms_copy_row(s:, p: ms_next(s:, p: entries), edit dst:, edit n:): return -1
+	let sealed=ms_close(edit dst:, start: surface, n:)
+	var list=ms_next(s:, p: surface)
+	while list<s.len:
+		if not schema_release_sorted(s:, list:, edit dst:, edit n:): return -1
+		list=ms_next(s:, p: list)
+	let done=ms_close(edit dst:, start: 0, n:)
+	return as_i64(n)
+
+fn schema_cli_field(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	return schema_cli_text(v: s.tail(p+5).take(s.read_u32_le(p)-1), edit dst:, edit n:)
+
+fn schema_cli_grant(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not schema_cli_word(value: 0, edit dst:, edit n:): return false
+	let kind=ms_variant(s:, p:)
+	if kind==0:
+		if not ms_json(s:, root: p, edit dst:, edit n:): return false
+	else:
+		// The CLI displays a serde_json Value. Object keys sort by name.
+		let cap=ms_at(s:, p:, i: 1)
+		if not ms_jfmt(s:, fmt: b"{\x22arg\x22:@0,\x22capability\x22:@1,\x22kind\x22:", a: ms_next(s:, p: cap), b: cap, c: 0, d: 0, edit dst:, edit n:): return false
+		if not ms_case_string(tag: 52, index: kind, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"}"): return false
+	let sealed=ms_patch32(edit dst:, p: start, value: n-start-4)
+	return true
+
+// s must be a complete typed release produced by schema_release_read.
+// Never use untrusted JSON or an arbitrary product as a typed loan.
+pub fn schema_inspection_display(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let r=schema_receipt(s:)
+	if r.target==MS_NONE: return -2
+	var n: u32=0
+	let id=ms_at(s:, p: r.surface, i: 1)
+	if not schema_cli_field(s:, p: id, edit dst:, edit n:): return -1
+	let entries=ms_next(s:, p: id)
+	if not schema_cli_word(value: ms_row_count(s:, list: entries), edit dst:, edit n:): return -1
+	var p=entries+5
+	while p<ms_next(s:, p: entries):
+		let commands=ms_at(s:, p:, i: 4)
+		if not schema_cli_field(s:, p: p+5, edit dst:, edit n:): return -1
+		if not schema_cli_field(s:, p: ms_at(s:, p:, i: 3), edit dst:, edit n:): return -1
+		if not schema_cli_field(s:, p: ms_next(s:, p: commands), edit dst:, edit n:): return -1
+		if not schema_cli_word(value: ms_row_count(s:, list: commands), edit dst:, edit n:): return -1
+		var c=commands+5
+		while c<ms_next(s:, p: commands):
+			if not schema_cli_field(s:, p: c, edit dst:, edit n:): return -1
+			c=ms_next(s:, p: c)
+		p=ms_next(s:, p:)
+	if not schema_cli_word(value: ms_row_count(s:, list: r.protocol_routes), edit dst:, edit n:): return -1
+	p=r.protocol_routes+5
+	while p<ms_next(s:, p: r.protocol_routes):
+		if not schema_cli_field(s:, p: p+5, edit dst:, edit n:): return -1
+		if not schema_cli_field(s:, p: ms_next(s:, p: p+5), edit dst:, edit n:): return -1
+		p=ms_next(s:, p:)
+	if not schema_cli_word(value: ms_row_count(s:, list: r.grants), edit dst:, edit n:): return -1
+	p=r.grants+5
+	while p<ms_next(s:, p: r.grants):
+		if not schema_cli_grant(s:, p:, edit dst:, edit n:): return -1
+		p=ms_next(s:, p:)
+	return as_i64(n)
+
+// Drive unit/hash/access/pins requests with the same completion frame
+// as ms_release_for. The display buffer doubles as unpublished staging.
+pub fn schema_local_release(s: Slice[u8], edit work: Slice[u8], edit compact: Slice[u8], edit receipt: Slice[u8], edit display: Slice[u8]) -> MsInspection:
+	facets no_gc, fuel
+	let code=ms_release_for(s:, edit work:, edit dst: compact)
+	if code<0: return MsInspection(status: code, receipt: 0, display: 0)
+	let size=schema_release_read(raw: compact.take(as_u32(code)), edit index: work, edit stage: display, edit dst: receipt)
+	if size<0: return MsInspection(status: size, receipt: 0, display: 0)
+	let length=schema_inspection_display(s: receipt.take(as_u32(size)), edit dst: display)
+	if length<0: return MsInspection(status: length, receipt: 0, display: 0)
+	return MsInspection(status: code, receipt: as_u32(size), display: as_u32(length))

@@ -35,7 +35,7 @@
       "oracle/provider-fixtures.jsonl": "937a45a3a9e7b3d001ba65d93931fa2868b76140980d5e2532c921b0304c8164",
       "oracle/provider_tests.lsrk": "4a5f109312d39a76c0de817b4ba972643185b33da100736f1725c69021b649a5",
       "oracle/provider_pipeline.lsrk": "2c63be7e186c024f93d75bcd14f81dfa99070fb94924b7ceab76dc00cad35965",
-      "oracle/providers.py": "435a23fc015310a5efc3719c310ea7a4a55c622d3f84b7c2f6c388c4b950186b",
+      "oracle/providers.py": "d65769adf6a22ae07657998e0fc1075435658ec3d22b41885be6d60df3bfba01",
       "oracle/replay.py": "0e82aa07a1ecc38fb33d0b1e1593846867cb210076dcfa1005169a9d96a01f4c",
       "oracle/selection.py": "b7a1d96a3018938c37ed28c7205fcbdac692e2e1edb61902b1c1f83a39234f43",
       "oracle/faults.sh": "25bb3bd2429f4a0bb4a128844483e4c0985a2d8590b34e49919c927dc118fd0a"

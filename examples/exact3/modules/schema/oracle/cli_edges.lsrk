@@ -1,0 +1,46 @@
+@export_abi
+pub fn test_cli_limits() -> bool:
+  facets no_gc, fuel
+  var b: FixedArray[u8,128]=fixed_new()
+  let detail=b"missing app.id"
+  let failure=schema_manifest_failure(detail:, operation: 2, edit dst: b.as_mut_slice())
+  if failure.status!=22 or failure.location!=0 or failure.message!=4 or failure.operation!=2: return false
+  if b.as_slice().read_u32_le(4)!=14 or not b.as_slice().eq_at(8,b"missing app.id"): return false
+  for i in 0..<22:
+    let short=schema_manifest_failure(detail:, operation: 1, edit dst: b.as_mut_slice().take_mut(i))
+    if short.status!=-1 or short.message!=0: return false
+  let invalid=schema_manifest_failure(detail: b"\xff", operation: 1, edit dst: b.as_mut_slice())
+  if invalid.status!=-2: return false
+  let bad=schema_manifest_error(raw: b"[]", operation: 3, edit dst: b.as_mut_slice())
+  if bad.status!=-2: return false
+  let bad_op=schema_manifest_failure(detail:, operation: 0, edit dst: b.as_mut_slice())
+  if bad_op.status!=-2: return false
+  let syntax=schema_manifest_error(raw: b"{", operation: 2, edit dst: b.as_mut_slice())
+  if syntax.status<=0 or syntax.operation!=2: return false
+  for i in 0..<as_u32(syntax.status):
+    let short=schema_manifest_error(raw: b"{", operation: 2, edit dst: b.as_mut_slice().take_mut(i))
+    if short.status!=-1 or short.location!=0: return false
+  return schema_inspection_display(s: b"", edit dst: b.as_mut_slice())==-2
+
+@export_abi
+pub fn test_cli_release_keys() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u8,256]=fixed_new()
+  var n: u32=0
+  if ms_parse_doc(s: b"{\x22symbol_name\x22:null}", edit dst: index.as_mut_slice(), edit n:)<=0: return false
+  if schema_release_keys(s: index.as_slice().take(n), obj: 0, tag: 30): return false
+  n=0
+  if ms_parse_doc(s: b"{\x22extra\x22:null}", edit dst: index.as_mut_slice(), edit n:)<=0: return false
+  if not schema_release_keys(s: index.as_slice().take(n), obj: 0, tag: 30): return false
+  return not schema_release_keys(s: index.as_slice().take(n), obj: 0, tag: 32)
+
+@export_abi
+pub fn test_cli_command_order() -> bool:
+  facets no_gc, fuel
+  // Equal entry prefixes, then ["a"] vs ["a","z"]. Rust compares
+  // command elements before the length and the later symbol fields.
+  let s=b"\x30\x00\x00\x00\x1e\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x07\x00\x00\x00\x06\x02\x00\x00\x00\x01\x61\x02\x00\x00\x00\x01\x6e\x02\x00\x00\x00\x01\x68\x36\x00\x00\x00\x1e\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x0d\x00\x00\x00\x06\x02\x00\x00\x00\x01\x61\x02\x00\x00\x00\x01\x7a\x02\x00\x00\x00\x01\x6e\x02\x00\x00\x00\x01\x68"
+  let next=ms_next(s:, p: 0)
+  if schema_release_cmp(s:, a: 0, b: next)!=-1: return false
+  if schema_release_cmp(s:, a: next, b: 0)!=1: return false
+  return schema_release_cmp(s:, a: next, b: next)==0

@@ -122,7 +122,12 @@ def apple_consumer():
     apple=Path('../../apple/tool/packages')
     # The consumer already supplies the schema wire, row and type readers.
     # Join its production order unchanged. Neither lane redefines the other.
-    source=join([apple/p for p in (apple/'order').read_text().splitlines()])
+    # Use the package owner's projection of the plan reader and At* records.
+    # A flat concatenation of order also pulls in unrelated writer bodies.
+    projection='import sys; sys.path.insert(0,"oracle"); import graph; sys.stdout.write(graph.standalone())'
+    source=subprocess.check_output([sys.executable,'-B','-c',projection],cwd=apple,
+        env=dict(os.environ,AT_PACKAGE_ROOT=str(apple.parent.resolve())),text=True).expandtabs(2)
+    ledger['commands'].append('apple/tool/packages/oracle/graph.py standalone()')
     ledger['apple_sha256']=hashlib.sha256(source.encode()).hexdigest()
     cases=[]
     for c in records:
