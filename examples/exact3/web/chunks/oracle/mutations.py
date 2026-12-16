@@ -9,6 +9,7 @@ import subprocess as sp
 # Disjoint observable errors are injected together. Require a failing
 # comparison for each affected entry on the same committed inputs.
 SEEDS=[
+    ("rows[45]=open.start","rows[45]=open.start+1","standalone_block"),
     ("if url==0: return n","if url==1: return n","stream_hash_"),
     ("if mode!=2 or (flags&4)!=0:", "if mode==2 or (flags&4)!=0:", "stream_header_"),
     ("if q[5]==1: return -6","if q[5]==1: return -7","stream_html_"),

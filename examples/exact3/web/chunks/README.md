@@ -13,7 +13,7 @@ this design have executable evidence.
 | FunctionSpan | WebFunctionSpan | caller supplies parallel nested and byte columns |
 | ChunkRatchetError | WebChunkRatchetError | K writes first failure and payload |
 | check_chunk_ratchets | web_check_chunk_ratchets | K accumulates nested bytes and checks exact ratio |
-| chunk_closure::module | web_chunks_parser_error | Oxc supplies parser fields and semantic facts. K formats the first error |
+| chunk_closure::module | web_chunks_parser_error, web_chunks_block_error | Oxc supplies parser fields and semantic facts on the general path. K locates unclosed blocks in the standalone fragment and formats the first error |
 | chunk_closure::session_names | web_chunks_resolve(0), web_session_names | Partial. K collects bound and written name sets |
 | analyse, Free | web_chunks_free, web_chunks_analyse | Partial. K retains byte positions, writes and shorthand flags |
 | close_templates, close_with | web_chunks_resolve(1), web_close_templates | Partial. K builds the analysis batch, live names, modules and sorted context |
@@ -102,12 +102,16 @@ trees go under the scratch Cargo target. Run from this group directory.
   copy. Sweeps use two jobs and at most 40 faults per file. See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
 * `./check.sh repro` checks the escaped binding regression against Rust.
 * `./check.sh diagnostic` compares the standalone parser with Oxc for
-  an unclosed function. It still fails. The normal replay also checks
-  the same input through the integrated path with Oxc fields.
+  an unclosed function. K locates the unmatched brace and the end
+  of the source independently. The normal replay also checks the
+  same input through the integrated path with Oxc fields.
+* `./check.sh unsupported` reproduces the remaining failure for an
+  unterminated string. The standalone fragment returns -12. The
+  integrated path renders the complete Oxc diagnostic.
 * `./check.sh bench` prints raw pairs for ratchets256.
 
 Outside coverage the oracle, generated-input checks and benchmark have
-1,517 Rust lines, 791 Python lines, 520 K fixture lines and 14 JavaScript
+1,533 Rust lines, 794 Python lines, 554 K fixture lines and 14 JavaScript
 lines for Wasm. The adapter has 700 Rust lines and 10 Python lines. The
-two reproductions add 12 Rust and 12 K lines. Counts exclude generated
+three reproductions add 17 Rust and 19 K lines. Counts exclude generated
 bindings, vector data and the shell launcher.

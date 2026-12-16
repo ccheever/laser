@@ -70,3 +70,37 @@ pub fn test_web_chunks_resolve_severity() -> bool:
 	words[15]=1
 	words[12]=9
 	return web_chunks_resolve(op: 0, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())==-3
+
+pub fn test_web_chunks_standalone_block() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	if web_chunks_block_error(source: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_chunks_block_error(source: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_chunks_block_error(source: b"}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_chunks_block_error(source: b"{]", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_chunks_block_error(source: b"{let x=", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_chunks_block_error(source: b"function f(){ return 1; }", edit dst: dst.as_mut_slice())!=0: return false
+	if web_chunks_block_error(source: b"function f(){", edit dst: dst.as_mut_slice().take_mut(419))!=-1: return false
+	if web_chunks_block_error(source: b"function f(){", edit dst: dst.as_mut_slice().take_mut(420))!=420: return false
+	if not dst.as_slice().eq_at(0,b"A chunk does not parse as a module: OxcDiagnostic { inner: OxcDiagnosticInner { message: \x22Expected `}` but found `EOF`\x22, labels: [LabeledSpan { label: Some(\x22`}` expected\x22), span: Span { start: 13, end: 13 }, primary: true }, LabeledSpan { label: Some(\x22Opened here\x22), span: Span { start: 12, end: 13 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"): return false
+	if web_chunks_block_error(source: b"{{}  ", edit dst: dst.as_mut_slice())!=416: return false
+	if base_find(s: dst.as_slice(), needle: b"start: 0, end: 1 }, primary: false", start: 0)<0: return false
+	if base_find(s: dst.as_slice(), needle: b"start: 5, end: 5 }, primary: true", start: 0)<0: return false
+	if web_chunks_block_error(source: b"{{x;\n", edit dst: dst.as_mut_slice())!=416: return false
+	return base_find(s: dst.as_slice(), needle: b"start: 1, end: 2 }, primary: false", start: 0)>=0
+
+pub fn test_web_chunks_debug_escape_boundary() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	var pos: u32=0
+	if web_chunks_debug_string(text: b"\xff", edit dst: dst.as_mut_slice(), edit pos:): return false
+	pos=0
+	if web_chunks_debug_string(text: b"\n", edit dst: dst.as_mut_slice().take_mut(2), edit pos:): return false
+	if pos!=1: return false
+	pos=0
+	if web_chunks_debug_string(text: b"\n", edit dst: dst.as_mut_slice().take_mut(3), edit pos:): return false
+	if pos!=3: return false
+	pos=0
+	if not web_chunks_debug_string(text: b"\n", edit dst: dst.as_mut_slice(), edit pos:): return false
+	if pos!=4: return false
+	var rendered: FixedArray[u8,416]=fixed_new()
+	return web_chunks_block_error(source: b"{", edit dst: rendered.as_mut_slice())==416

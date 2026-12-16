@@ -102,3 +102,51 @@ fn web_chunks_parser_error(store: Slice[u8], rows: Slice[u32], edit dst: Slice[u
 	if not web_chunks_option(store:, row: rows.tail(30), present: rows[33]==1, edit dst:, edit pos:): return -1
 	if not web_chunks_put(edit dst:, edit pos:, text: b" } }"): return -1
 	return -4-as_i64(pos)
+
+// In the standalone fragment a block can end after its opening brace,
+// a terminated statement or a nested block. Recover the innermost open
+// brace from the lexer's own links. Leave other syntax errors at -12.
+@export_abi
+pub fn web_chunks_block_error(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var tokens: Arena[WebChunksToken]=arena_new(0)
+	let rc=web_chunks_lex(s: source, offset: 0, edit tokens:)
+	if rc!=-12: return rc
+	if tokens.len<2: return -12
+	let last=tokens.at(tokens.len-1)
+	var end=last.start+last.count
+	while end<source.len:
+		let space=web_chunks_space(s: source, i: end)
+		if space==0: return -12
+		end+=space
+	var open=last
+	if last.kind==59: open=tokens.at(last.parent)
+	else if last.kind==125: open=tokens.at(tokens.at(last.mate).parent)
+	if open.kind!=123 or open.mate!=0: return -12
+
+	let message=b"Expected `}` but found `EOF`"
+	let primary=b"`}` expected"
+	let secondary=b"Opened here"
+	var text: FixedArray[u8,64]=fixed_new()
+	var pos: u32=0
+	var rows: FixedArray[u32,48]=fixed_new()
+	for i in 0..<7: rows[6*i]=7+i
+	rows[2]=message.len
+	rows[3]=2
+	if not web_chunks_put(edit dst: text.as_mut_slice(), edit pos:, text: message): return -1
+	rows[37]=pos
+	rows[38]=primary.len
+	rows[39]=source.len
+	rows[40]=source.len
+	rows[41]=3
+	if not web_chunks_put(edit dst: text.as_mut_slice(), edit pos:, text: primary): return -1
+	rows[42]=13
+	rows[43]=pos
+	rows[44]=secondary.len
+	rows[45]=open.start
+	rows[46]=open.start+1
+	rows[47]=2
+	if not web_chunks_put(edit dst: text.as_mut_slice(), edit pos:, text: secondary): return -1
+	let result=web_chunks_parser_error(store: text.as_slice(), rows: rows.as_slice(), edit dst:)
+	if result>=-4: return result
+	return -4-result

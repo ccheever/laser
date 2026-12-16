@@ -34,6 +34,11 @@ demonstrated. The K closure functions never call it.
   identify the offending name. Pass it to web_chunks_closure_message.
   Other domain failures are -9 for no session function and -10 for a
   context declaration. -12 is an unsupported or malformed module.
+* After -12, web_chunks_block_error takes the original source and an
+  output buffer. For unclosed blocks in the fragment it returns the
+  diagnostic length. It returns -12 for unsupported syntax errors,
+  -2 for invalid UTF-8, -1 for short output and 0 for successful lexing.
+  The latter says nothing about grammatical validity.
 
 Map offsets are independent prefix-end and suffix-start positions. Their
 ranges can overlap. A row flag of 3 denotes an absent file and returns

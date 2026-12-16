@@ -21,7 +21,7 @@ shared = Path(env.get("WEB_TYPES", "../types.lsrk"))
 rust = Path(env.get("RUST_TREE", ".")).resolve()
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 
-if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutant-all","mutate","bench","large","repro","diagnostic"):
+if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutant-all","mutate","bench","large","repro","diagnostic","unsupported"):
     sys.exit(f"unknown chunks check: {mode}")
 if mode=="check":
     with Path("coverage.csv").open() as stream:
@@ -139,14 +139,14 @@ def save(evidence):
 
 def main(d):
     src = source(d,env.get("MUTATING_CHUNK") if mode in ("mutant","mutant-all") else None)
-    if mode in ("repro","diagnostic"):
+    if mode in ("repro","diagnostic","unsupported"):
         from replay import literal
         program=Path("repro/reference.rs").read_text()
         expected=run(link.compile_rs(d,rust,link.libraries(rust),"reference",program),mode)
         print(expected,flush=True)
-        name="escaped" if mode=="repro" else "diagnostic"
+        name="escaped" if mode=="repro" else mode
         fixture=Path(f"repro/{name}.lsrk").read_text()
-        if mode=="diagnostic":
+        if mode in ("diagnostic","unsupported"):
             fixture+="pub fn test_web_chunks_parser_diagnostic() -> bool:\n"
             fixture+=f"\treturn web_chunks_diagnostic_equal({literal(expected.encode())})\n"
         file=d/(name+".lsrk")
@@ -210,9 +210,11 @@ def main(d):
     result["generated_per_closure_entry"]=integrate.generate_js(d,rust,libs)
     assert result["generated_per_closure_entry"]>=1000000
     result["generated_per_oxc_adapter_entry"]=result["generated_per_closure_entry"]
+    result["generated_standalone_block_diagnostics"]=result["generated_per_closure_entry"]
     result["generated_comparisons"]=(
         result["generated_ratchets"] + 7*result["generated_per_policy_entry"]
         + 7*result["generated_per_paged_policy_entry"]
+        + result["generated_standalone_block_diagnostics"]
         + 3*result["generated_per_closure_entry"] + 3*result["generated_per_oxc_adapter_entry"])
     evidence["rung2"] = result
     save(evidence)
