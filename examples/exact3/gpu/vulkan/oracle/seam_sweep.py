@@ -4,7 +4,7 @@ import csv,hashlib,json,os,shutil,subprocess,sys
 root=Path(__file__).resolve().parents[1]
 base=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'vulkan_seam_faults'
 def campaign(name):
-    report=root/('adapter/'+name+'-sweep.json' if name in ('runtime','submit','rules','lifetime','probe') else 'shared/sweeps.json')
+    report=root/('adapter/'+name+'-sweep.json' if name in ('runtime','submit','rules','lifetime','probe','audit','model','note','device') else 'shared/sweeps.json')
     result=json.loads(report.read_text()) if report.exists() else {}
     folder=base/name
     work=folder/'unit'
@@ -12,13 +12,15 @@ def campaign(name):
     work.mkdir(parents=True)
     shutil.copyfile(root/'shared.lsrk',work/'shared.lsrk')
     command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    if name in ('submit','rules','lifetime','probe'):
+    if name in ('submit','rules','lifetime','probe','audit','model','note','device'):
+        if name in ('audit','note'):shutil.copyfile(base.parent/('vulkan_'+name)/'prefix',work/'prefix')
         if name=='probe':shutil.copyfile(root/'shared/adapter.lsrk',work/'adapter.lsrk')
         if name=='lifetime':shutil.copyfile(root/'shared/context.lsrk',work/'context.lsrk')
         shutil.copyfile(root/'adapter'/(name+'.lsrk'),work/(name+'.lsrk'))
         shutil.copyfile(base.parent/('vulkan_'+name)/'tests',work/'tests')
         shutil.copyfile(root/'oracle/wasm.cjs',work/'wasm.cjs')
-        command+=f'cat {name}.lsrk tests > replay.lsrk && "$LASER" build replay.lsrk --target=wasm32 --dev --lean && node wasm.cjs replay.wasm'
+        inputs='prefix ' if name in ('audit','note') else ''
+        command+=f'cat {inputs}{name}.lsrk tests > replay.lsrk && "$LASER" build replay.lsrk --target=wasm32 --dev --lean && node wasm.cjs replay.wasm'
     elif name=='runtime':
         for f in ('adapter/runtime.lsrk','shared/provider.lsrk','oracle/wasm.cjs'):
             shutil.copyfile(root/f,work/Path(f).name)

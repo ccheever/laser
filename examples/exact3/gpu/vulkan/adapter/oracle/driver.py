@@ -7,12 +7,20 @@ def configure(name):
     global s,unit,entry,targets
     unit=name
     entry='gv_'+name+'_next'
-    targets={'submit':[10,15,22,23,33],'rules':list(range(1,9)),'probe':[1,2,3],'lifetime':[11,12,13,14,15,16,18,20,22,27,29]}[name]
+    targets={'submit':[10,15,22,23,33],'rules':list(range(1,9)),'probe':[1,2,3],'audit':list(range(1,7)),'model':list(range(1,11)),'note':list(range(1,7)),'device':[1,2,3,31,32,33],'lifetime':[11,12,13,14,15,16,18,20,22,27,29]}[name]
     s=rt.s=Path(os.environ['CARGO_TARGET_DIR']).resolve()/('vulkan_'+name)
     s.mkdir(exist_ok=True)
     if unit=='probe':shutil.copyfile('shared/adapter.lsrk',s/'adapter.lsrk')
     if unit=='lifetime':shutil.copyfile('shared/context.lsrk',s/'context.lsrk')
     shutil.copyfile('adapter/'+unit+'.lsrk',s/'unit.lsrk')
+    if unit=='note':
+        prefix=Path('vendor/base/006/radix.lsrk').read_text()+Path('workers/messages.lsrk').read_text().split('// Debug spellings')[0]
+        (s/'prefix').write_text(prefix)
+        (s/'unit.lsrk').write_text(prefix+(s/'unit.lsrk').read_text())
+    if unit=='audit':
+        prefix=Path('adapter/rules.lsrk').read_text()+Path('adapter/adapter.lsrk').read_text()
+        (s/'prefix').write_text(prefix)
+        (s/'unit.lsrk').write_text(prefix+(s/'unit.lsrk').read_text())
     log=rt.run([rt.laser,'build','unit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libdriver.a'],'build')
     return list(map(int,re.search(r'(?:LEAN )?(\d+)/(\d+)(?: CheckIr|\))',log).groups()))
 
@@ -21,6 +29,39 @@ def capture(path):
     if ws.exists():shutil.rmtree(ws)
     shutil.copytree(Path(os.environ['RUST_TREE'])/'gpu',ws,ignore=shutil.ignore_patterns('target','.git'))
     shutil.copyfile('adapter/oracle/'+unit+'.rs',ws/'vulkan/tests'/('gv_'+unit+'.rs'))
+    if unit=='note':
+        code=Path('adapter/oracle/audit.rs').read_text()
+        check=Path('adapter/oracle/note.rs').read_text()
+        code=code[:code.index('fn check(')]+check+code[code.index('fn pipeline('):]
+        assert code.count('let out = &mut file;')==1
+        code=code.replace('let out = &mut file;', 'let out = &mut file; every_format(out);')
+        (ws/'vulkan/tests/gv_note.rs').write_text(code)
+    if unit=='device':
+        src=(ws/'vulkan/src/ffi/adapter.rs').read_text()
+        folder=ws/'vulkan/tests'
+        create=src[src.index('        let priorities ='):src.index('        // SAFETY: All requested features')]
+        create=create.replace('#[cfg(test)]','#[cfg(any())]')
+        (folder/'gv_create.inc').write_text('{'+create+'inspect(&info, &extensions)}')
+        choose=src[src.index('type Choice'):src.index('#[derive(Default)]',src.index('type Choice'))]
+        (folder/'gv_choose.inc').write_text(choose)
+        head=src[src.index('let mut present_fences ='):src.index('                let headless =')]
+        tail=src[src.index('                available.map_err'):src.index('            Ok(Self {',src.index('                available.map_err'))]
+        body=head+"""
+                trace.push(31);
+                make.map_err(|e| format!("probe headless maintenance: {e:?}"))?;
+                trace.push(32);
+                let count=vk::SurfacePresentModeCompatibilityEXT{present_mode_count:n,..Default::default()};
+                trace.push(33);
+        """+tail+'Ok((fixed_fifo,present_fences))'
+        (folder/'gv_head.inc').write_text('{'+body+'}')
+        load=src[src.index('        Self {',src.index('impl Extensions {')):].split('        }',1)[0]
+        load=re.sub(r'p\s+\.maintenance5','p.maintenance5',load)
+        names=re.findall(r'^            (\w+): (.+)$',load,re.M)
+        assert len(names)==7
+        (folder/'gv_load.inc').write_text('['+','.join(test for name,test in names)+']')
+        probe=Path('adapter/oracle/probe.rs').read_text()
+        chain=probe[probe.index('fn mask('):probe.index('fn check(')]
+        (folder/'gv_mask.inc').write_text(chain.replace("vk::PhysicalDeviceFeatures2<'_>","&vk::DeviceCreateInfo<'_>").replace('vk::BaseOutStructure','vk::BaseInStructure'))
     if unit=='probe':
         src=ws/'vulkan/src'
         folder=ws/'vulkan/tests'
@@ -63,7 +104,10 @@ def capture(path):
         exe=next(r['executable'] for r in map(json.loads,out.splitlines()) if r.get('executable') and r['target']['name']=='gv_'+unit)
         for target in ([None] if mode=='real' else targets):
             label=mode if target is None else mode+'-'+str(target)
-            result=rt.run([exe,'--test-threads=1'],label,{'GV_FLOW':str(s/label),'GV_FAULT':str(target)},0 if mode=='real' else 101)
+            flags=['--nocapture'] if unit=='model' and target is None else []
+            result=rt.run([exe,'--test-threads=1',*flags],label,{'GV_FLOW':str(s/label),'GV_FAULT':str(target)},0 if mode=='real' else 101)
+            if unit=='model' and target is None:
+                assert (s/'real.log').read_text().count('handed: device Δ\n')==2
             if target is not None:
                 rt.commands[-1]['fault_at']=target
                 assert 'request mismatch' in result and ' ... FAILED' in result
@@ -76,7 +120,7 @@ def pack(path):
         kind,text=line.split(' ',1)
         if kind=='start':
             row=list(map(int,text.split(',')))
-            assert len(row)<=64
+            assert len(row)<=(128 if unit in ("audit","note") else 64)
             cases.append((struct.pack('<B'+'Q'*len(row),len(row),*row),[]))
         else:
             assert kind=='step' and text.endswith('.')
@@ -105,7 +149,7 @@ def replay(path):
                 traces=path.read_text().count('start '),requests=path.read_text().count('step '))
 
 if __name__=='__main__':
-    proof=configure(sys.argv[1] if sys.argv[1:2] in (['rules'],['lifetime'],['probe']) else 'submit')
+    proof=configure(sys.argv[1] if sys.argv[1:2] in (['rules'],['lifetime'],['probe'],['audit'],['model'],['note'],['device']) else 'submit')
     path=Path('adapter/oracle/'+unit+'-vectors')
     if 'test' not in sys.argv:capture(path)
     stats=replay(path)

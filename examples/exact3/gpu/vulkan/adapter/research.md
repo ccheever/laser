@@ -1,6 +1,15 @@
 # Adapter evidence limits
 
-K owns the preferred-device fold, selected-version bounds, full-width fence slot, terminal loss observation, Error::lost and modeled image sample and feature masks. Rust supplies the typed native results, provider calls and original candidate list. Only the version test without a live provider is replayed here.
+K owns native result handling, provider negotiation, retained-instance
+recovery, submission and completion, and the test driver model. The
+probe and context paths still need the live instance and device opening
+code, native registration and the integrated queue. Use
+[coverage.csv](coverage.csv) for the exact boundary.
+
+Run `./check.sh` from this directory with the port environment sourced
+and RUST_TREE set to the pinned checkout. [evidence.json](evidence.json)
+covers the original scalar comparisons. The additional reports here
+are named after their K unit, with `native` for the result renderer.
 
 The pinned provider needs a live loader to open the required instance, enumerate its physical devices and recover a session. The Rust library excludes this host. Layer and confinement tests cover native calls and the shape of the original Rust sources, which a scalar decision replay cannot replace.
 
@@ -61,3 +70,59 @@ in mutation-survivors.tsv. The other 38 changes were refused. The first
 Rust staging attempt included a dangling doc comment from the next
 function and rustc reported that the doc comment did not document
 anything. The staging range now ends at the complete function.
+
+## Probes and model checks on Update 7
+
+The queue selection and query expressions are slices of the pinned
+Adapter::probe. A test walks p_next while the linked ash structures are
+still live. The 733 cases include ties, two rejected devices, a queue with
+zero capacity, promotion to core without an extension and a buffer limit
+above 32 bits. The first mutation sweep missed a zero-length row. Testing
+the actual empty loan caught that mutation. Assigning the same API version
+when the two ceilings match is equivalent.
+
+The model checks use the original ffi/model.rs as a Rust module. The
+test-only profile callback counts reads. With no sampled image it is
+never called. Explicit selection bypasses it too. The model receives
+already converted native formats, as returned by core's conversion
+operations. The Rust fixture reduces each group to the linear sampler
+flag and images used by that method. It supplies the flags and raw
+formats without interpreting the model. Compare injections, cold and
+truncation flags, matched feature switches, first-constructor counts,
+profile lookups and the two captured stderr lines independently.
+
+The six native driver checks drain Rust's violation list after each
+call. A catalog associates its strings with the source indices, without
+choosing which violations occur. The K renderer is then compared against
+each distinct original input and message. It emits the complete byte
+length, padding and text. The initial extra format test used an incorrect
+feature literal and failed its label lookup on R8_UNORM. Using the
+individual ash flags corrected the oracle. Three first-pass boundary
+mutations and six formatting mutations exposed gaps around array counts,
+incomplete attributes and invalid formats. Short, mismatched and exact
+loans now detect all 80. The log retry test also preserves an earlier
+entry until take_violations transfers its prefix.
+
+## Native device plan
+
+The creation oracle retains the production feature and extension
+expressions from Adapter::create, reports the chain through its actual
+native structures, and reads each loader predicate from Extensions::load.
+It uses an empty extension prefix because the core replay separately compares
+Profile::extensions. The reporting shim covers the additional suffix.
+The original line wrap before .maintenance5 initially left a Profile
+where Rust expected a boolean (E0308). The fixture now joins that wrapped
+field before selecting the expressions. There are 384 seeded plans,
+144 headless and other platform scenarios, and 81 exact refusal lists.
+The headless driver calls are recorded operations. The compatibility result
+and destruction order remain observable even on a failed query. The initial
+mutation sweep missed a short input header. The final check lends every
+short prefix of the two-reason input.
+
+Two live host paths remain partial. The instance path needs the instance
+loader, platform extension negotiation, actual selected-device allocator,
+shader registry and manifest. The adapter path needs physical-device
+enumeration and profile admission wired through to native or provider
+creation and its callback lifetime. Separate plan comparisons leave those
+integrations unqualified. The remaining five rows are native fixtures or
+Rust audits with no full replay on this host.

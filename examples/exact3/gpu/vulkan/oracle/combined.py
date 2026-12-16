@@ -118,7 +118,7 @@ def combine(rows):
     flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
     assert flow==Path("adapter/oracle/runtime-vectors").read_text().count("step ")
     requests={}
-    for name in ("submit","rules","lifetime","probe"):
+    for name in ("submit","rules","lifetime","probe","model","audit","note","device"):
         vectors=Path("adapter/oracle")/(name+"-vectors")
         count=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm",vectors,"gv_"+name+"_next"],"joined-"+name))
         assert count==vectors.read_text().count("step ")
@@ -175,6 +175,24 @@ def exercise_archive(checks):
     return result
 
 
+def adapter_reports(folder):
+    counts = {}
+    for name in ("native","runtime","submit","rules","lifetime","probe","model","audit","note","device"):
+        report = folder/(name+"-evidence.json")
+        data = json.loads(report.read_text())
+        assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]
+        assert data["sha256"]==seams.sha(folder/"oracle"/(name+"-vectors"))
+        replay = data["replay"]
+        assert replay["tests"]==replay["wasm"]>0
+        controls = data["controls"]
+        damaged = 2 if name=="native" else sum(map(len,controls.values()))
+        assert sum(c["exit"]!=0 for c in data["commands"])==damaged
+        counts[name] = dict(evidence_sha256=seams.sha(report),lean=data["lean"],
+                            tests=replay["tests"],controls=damaged,
+                            comparisons=replay.get("requests",replay.get("vectors")))
+    return counts
+
+
 def main():
     with open("GROUPS.tsv") as f:
         rows = list(csv.DictReader(f,delimiter="\t"))
@@ -215,6 +233,8 @@ def main():
             if group!="corpus":
                 replay=observed["rung2" if group in ("workers","core") else "replay"]
                 checks[group]["tests"]=replay["tests"]
+            if group=="adapter":
+                checks[group]["additional"]=adapter_reports(working/path)
             if group=="workers":
                 worker=S.parent/"vulkan_workers"
                 laser_report.check(json.loads((worker/"test.log").read_text()),worker/"replay.lsrk")
@@ -233,6 +253,10 @@ def main():
     if failures:
         sys.exit("\n".join(failures))
     if full:
+        totals = checks["adapter"]["additional"]
+        for name, count in {"native":combined["wasm_results"],"runtime":combined["wasm_runtime"],
+                            **combined["wasm_requests"]}.items():
+            assert count==totals[name]["comparisons"]
         if "workers" in combined["order"]:
             combined["archive_tests"]=exercise_archive(checks)
         data = dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],

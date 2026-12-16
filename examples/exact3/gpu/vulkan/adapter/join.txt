@@ -5,3 +5,7 @@ submit.lsrk
 rules.lsrk
 lifetime.lsrk
 probe.lsrk
+model.lsrk
+audit.lsrk
+note.lsrk
+device.lsrk
