@@ -25,10 +25,8 @@ def execute(label,linked=False,package=web,extra=()):
     env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(root.parent/'oracle/tempdir.cjs')+'"')
     if linked:
-        if label!='bypass' and not label.startswith('probe-'):
-            from witness import verify
-            variant='owners' if env.get('DESIGN_LOG') else 'scoped' if env.get('DESIGN_FORMA') else 'broad'
-            verify(variant,dest/'web/src')
+        # The return probes must reach Cargo even after an adapter edit.
+        # witness.save checks the inventory after exercising the real code.
         path=work/(label+'.trace')
         path.unlink(missing_ok=True)
         env.update(DESIGN_WITNESS=str(path))

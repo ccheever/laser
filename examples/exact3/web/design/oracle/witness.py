@@ -96,7 +96,6 @@ def supplemental(src,variant):
     from integrate import execute
     path=src/'tokens.rs'
     original=path.read_text()
-    if variant!='stock': verify(variant,src)
     extra=(root/'oracle/audit_calls.rs').read_text()
     if variant!='stock':
         extra+='\n'+(root/'oracle/audit_pages.rs').read_text()

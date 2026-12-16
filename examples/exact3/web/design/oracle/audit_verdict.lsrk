@@ -1,0 +1,18 @@
+pub fn test_web_design_independent_loan_limits() -> bool:
+	var names: FixedArray[u8,2]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var seen: FixedArray[u8,2]=fixed_new()
+	var totals: FixedArray[u64,3]=fixed_new()
+	totals[0]=1
+	totals[1]=1
+	totals[2]=0xffffffffffffffff
+	sizes[0]=1
+	names[0]=97
+	for i in 0..<2:
+		if web_design_verdict(file: b"b", same: 1, cost: 1, edit names: names.as_mut_slice(), edit sizes: sizes.as_mut_slice().take_mut(i), edit seen: seen.as_mut_slice().take_mut(1-i), edit totals: totals.as_mut_slice())!=2: return false
+	if web_design_verdict(file: b"b", same: 1, cost: 1, edit names: names.as_mut_slice().take_mut(0), edit sizes: sizes.as_mut_slice(), edit seen: seen.as_mut_slice(), edit totals: totals.as_mut_slice())!=2: return false
+	totals[2]=0
+	for k in 1..<3:
+		if web_design_verdict(file: b"b", same: 1, cost: 1, edit names: names.as_mut_slice(), edit sizes: sizes.as_mut_slice().take_mut(k), edit seen: seen.as_mut_slice().take_mut(3-k), edit totals: totals.as_mut_slice())!=1: return false
+	if totals[0]!=1 or totals[1]!=1 or totals[2]!=0: return false
+	return web_design_verdict(file: b"b", same: 1, cost: 1, edit names: names.as_mut_slice(), edit sizes: sizes.as_mut_slice(), edit seen: seen.as_mut_slice(), edit totals: totals.as_mut_slice())==0
