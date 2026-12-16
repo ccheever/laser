@@ -2,6 +2,22 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'fn count(s: string) -> number = s.length\n',
+  'fn count(s: string) -> number = length(s)\n',
+  'fn count(s: string) -> number = length("abc")\n',
+  'fn count(s: string) -> number = length(s)\nfn length(s: string) -> number = 1\n',
+  'fn count(s: string) -> number = s.length\nfn length(s: string) -> number = 1\n',
+  'fn trim(s: string) -> string = s.trim()\n',
+  'fn name(s: string) -> string = s.trim()\n',
+  'fn name(s: string) -> string = trim(s)\n',
+  'fn name(s: string) -> string = includes(s, "x")\n',
+  'fn count(s: list<string>) -> number = length(s)\n',
+  'fn count(s: list<string>) -> number = s.length\nfn length(s: string) -> number = 1\n',
+  'component App:\n  derive n = s.length\n  view:\n    text s.trim()\n',
+  'component App:\n  action clear:\n    value = value.trim()\n',
+  'component App:\n  derive n = s.length\n  action length:\n    n = 0\n',
+  'component App:\n  derive n = length(s)\n  action length:\n    n = 0\n',
+  'component App:\n  derive n = length(s)\n  /- action length:\n    n = 0\n',
   'component App:\n  state count = 0\n  action inc:\n    count = count + 1\n  view:\n    text count\n',
   'component App:\n  state count: number = 0\n  derive double = count * 2\n  view:\n    text double\n',
   'component App:\n  action update(x: number):\n    let y = x + 1\n    count = y\n',

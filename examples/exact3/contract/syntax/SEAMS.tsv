@@ -11,8 +11,8 @@ migration_edits	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser
 child_results	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	partial
 block_item	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	partial
 statement_parser	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	partial
-discarding	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
-pending_calls	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
+discarding	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	partial
+pending_calls	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	partial
 hidden_declarations	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
 file_or_partial	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	published
 file_all	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	partial

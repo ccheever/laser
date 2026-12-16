@@ -309,7 +309,8 @@ Run `python3 -B shared/source-vendor.py DEST` from this crate. Vendor
 the three siblings source.lsrk, document.lsrk and the generated
 grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
-shared/source_functions.lsrk, shared/source_members.lsrk,
+shared/source_calls.lsrk, shared/source_functions.lsrk,
+shared/source_members.lsrk,
 shared/source_nodes.lsrk and shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
@@ -334,7 +335,9 @@ adapter, fixture or host parsing callback enters the module.
   (including groups), timeline, sound, font, test, typed functions,
   and components with state, derive, action and view members.
   Supported views include nested elements, component uses, positional
-  values and named attributes. Some types, deferred calls, control
+  values and named attributes. The reader resolves free calls and
+  method syntax against functions and actions after discarding disabled
+  members. Some types, members-file call deferral, control
   nodes, other declarations and multi-error recovery remain open.
   A status 4 reply is never a successful partial parse.
 

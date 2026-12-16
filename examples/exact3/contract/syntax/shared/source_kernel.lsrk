@@ -127,10 +127,13 @@ fn cs_source_repeated(edit items: Arena[CsSourceItem], rows: Slice[u32], cells: 
     if cs_ex_same(ranges:, buf:, a:, b:): return true
   return false
 
-fn cs_source_retired(tokens, side: Slice[u32], edit x: CsEx, edit stack, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
+fn cs_source_resolve(tokens, side: Slice[u32], text: Slice[u8], edit decl: Slice[u32], edit items: Arena[CsSourceItem], source_id: u32, edit x: CsEx, edit stack, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
   if msg.len<6: return 2
   let logs=x.logs
-  var count: u32=0
+  let size=cs_source_keys(tokens:, text:, side:, logs:, edit keys: decl)
+  if size==CS_NONE: return 2
+  var count=cs_source_calls(tokens:, text:, side:, keys: decl.take(size), methods: false, begin: 0, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  if count==CS_NONE: return 2
   for i in 0..<logs:
     if side[4*i]!=7: continue
     if count==prior.len: return 2
@@ -145,7 +148,11 @@ fn cs_source_retired(tokens, side: Slice[u32], edit x: CsEx, edit stack, edit pr
     if id==CS_NONE: return 2
     prior[count]=id
     count+=1
-  return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: count)
+  let errors=cs_source_calls(tokens:, text:, side:, keys: decl.take(size), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  if errors==CS_NONE: return 2
+  if errors!=0: return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors:)
+  let root=cs_source_seal(tokens:, side:, edit items:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, source_id:)
+  return cs_source_lengths(x:, edit lengths:, root:, errors: 0)
 
 fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, source_id: u32, edit decl, edit stack, edit side, edit lines, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
   var items: Arena[CsSourceItem]=arena_new(0)
@@ -168,10 +175,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
     let before=x
     if child.status==0:
       if op==CS_D_END:
-        if p.retired!=0:
-          return cs_source_retired(tokens:, side:, edit x:, edit stack:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
-        let root=cs_source_seal(tokens:, side:, edit items:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, source_id:)
-        return cs_source_lengths(x:, edit lengths:, root:, errors: 0)
+        return cs_source_resolve(tokens:, side:, text:, edit decl:, edit items:, source_id:, edit x:, edit stack:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
       if op==CS_D_SEPARATOR:
         p.pos=p.pos+1
         continue

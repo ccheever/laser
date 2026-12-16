@@ -66,10 +66,7 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     if phase==CS_P_DISCARD:
       x=before
       continue
-    let after=x.logs
-    let from_log=before.logs
-    for i in from_log..<after:
-      if side[4*i]!=0: return CS_NONE
+    if not cs_source_expression_logs(edit side:, start: before.logs, end: x.logs): return CS_NONE
     for i in 0..<logs:
       var tag=decl[4*i]
       let owner=decl[4*i+1]
