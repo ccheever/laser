@@ -1026,3 +1026,29 @@ their receipts. A clean run with their previous whole-file hashes
 will rerun those explicit checks. This merge's changed frames and args
 inputs also caused the lead check to replay nine explicit faults.
 Only the new outbound module received a new kmutate sweep from the lead.
+
+At 08:53 UTC the integration tip was still 2eb275736a. I confirmed
+that the independent `./surface/check.sh` exits 1 in the clean
+checkout at the historical digest check. In a separate scratch
+directory I supplied that launcher's exact text as data. The
+verifier accepted all nine records and rejected an extra newline
+in each of the fixture, signature implementation and frame replay
+individually. I retained the proposed patch in the lane root for
+the surface group. I did not apply it to the tracked tree. These
+tests exercise the verifier only.
+
+A scratch control command initially stopped with
+`syntax error: unexpected end of file` before running the probe.
+Moving the inline Python into a separate file fixed the shell
+delimiter. The six cases then failed as expected. Each of the two
+latest production builds also rejected nonzero exit, false success,
+malformed JSON, disabled Lean, an empty output and a missing output
+on each target. All native failures stopped the Wasm invocation.
+
+The final joint run took 8 minutes 23 seconds. It reported 157
+joined tests per arm and 303 across the distinct suites. An
+independent count matched 2,675 fixed assertions, 23 million generated
+comparisons, 82 explicit refusals and all 93 TUI exports. The default
+tests reached 63. Both controls exited 101 for each of the three new
+surface bindings and the new outbound binding. The combined check
+wrote evidence.json after passing the final Rust comparison.

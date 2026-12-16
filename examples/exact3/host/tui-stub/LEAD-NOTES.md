@@ -76,6 +76,12 @@ sweeps. The new storage runner already supplies the fast command with
 two jobs and a 40-fault cap. The joint replay does not run this
 independent historical check.
 
+The proposed change is available in the lead lane root as
+`host-tui-stub-surface-history.patch`. In scratch it verified all
+nine launcher and input pairs, then refused three separate one-byte
+changes to the historical fixture, signature K and frame tests.
+The patch is for the surface owner. No change was made to surface/.
+
 The parent exercises a multi-page UTF-8 string through both wire
 adapters. Plan's num_text is now the sole source of that formatter
 in the joined build. Keep the Plan provider's debug ABI.
