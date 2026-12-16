@@ -1,0 +1,16 @@
+file	line	was	became	column	result
+leases.lsrk	12	op>2 or size>s.len-16	false	5	refused
+leases.lsrk	23	>=	>	22	refused
+leases.lsrk	26	count>n	false	5	refused
+leases.lsrk	30	<	<=	40	refused
+publication.lsrk	20	>	>=	9	SURVIVED
+publication.lsrk	20	need>4294967295	false	5	refused
+publication.lsrk	41	>=	>	10	SURVIVED
+publication.lsrk	41	s.len>=5 and s[0]==0	false	5	SURVIVED
+publication.lsrk	45	<	<=	10	SURVIVED
+publication.lsrk	47	index==PA_FULL or rows.at(index).catalog!=session.catalog	false	6	SURVIVED
+publication.lsrk	47	or	and	21	SURVIVED
+batch.lsrk	7	tree.status!=6 and tree.status!=7	false	6	refused
+batch.lsrk	27	>	>=	12	refused
+batch.lsrk	39	>=	>	8	refused
+batch.lsrk	64	length<0	false	5	refused

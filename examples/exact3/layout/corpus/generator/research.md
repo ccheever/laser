@@ -24,6 +24,19 @@ words explicitly leaves the variable-length payload loops intact. See
 arena.lsrk. The separate probe tests include invalid button contexts,
 legacy combinations and a preceding inline sibling.
 
-The generator uses base 006 table.lsrk unchanged. The host still supplies
-the ledger shape projections to the three variety comparisons. The root
-test outcome, including the stock paragraph failure, limits the rung.
+The generator uses the unmodified base 007 table. Each new seed yields
+a preorder tape. The generator splits it into the same four columns that
+the document and shape writers consume. It renders HTML and both ledger
+keys in K. Three separate tables store spans into one byte pool. Only
+new keys advance the pool cursor. A duplicate reuses the temporary tail
+on the next lookup. Full-byte comparisons distinguish hash collisions.
+The public call publishes all three totals after the last seed succeeds.
+
+Native and Wasm compare two sets from each of 14 corpora against Rust.
+The legacy sets have 3,000 seeds each and the other 26 have 500 each.
+The replay additionally compares exact key bytes for one seed in every
+family, three-seed prefixes, capacity boundaries and invalid ranges.
+The Wasm test build uses a 128 KiB stack for the local arrays in replay.
+Production callers lend scratch columns and tables. The adapter tests
+replace or omit population results, omit labels and skip generation.
+Each must fail against the same independent Rust observations.

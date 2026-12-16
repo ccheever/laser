@@ -54,3 +54,19 @@ fn shapes_extra_column(){
     }
     crate::observe::record(8,&[],&[],if safe(vec![]).is_some(){"P"}else{"X"});
 }
+
+#[test]
+fn shapes_extra_plan_and_json() {
+    for i in 0..48 {
+        shape_plan_case(i, crate::observe::record);
+    }
+    for (i,raw) in ["", "true", "null","false","-12","1.2e-7","-0","18446744073709551615",
+                    "[1,2]","1e999",r#"{"b":1,"a":"\n","\u0062":2}"#,r#""\u0063olumn""#,
+                    r#""button""#,r#""\uD800""#, " null x", r#""\uD83D\uDE00""#,
+                    r#"{"a":[3,"\u0000",{}]}"#].iter().enumerate() {
+        shape_values(i as u32,raw,crate::observe::record);
+    }
+    crate::observe::record(69,&[],&[],"[]");
+    crate::observe::record(69,&[0,0],&[],"[[],[]]");
+    crate::observe::record(70,&[],&[],"[]");
+}

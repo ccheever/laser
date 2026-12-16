@@ -1,22 +1,19 @@
 # Input lane
 
-## Outstanding transfers on 335a4d45
+## Outstanding transfers on 3214567e
 
-Each row names one interface needed to finish the port. No operating
-system call accounts for an entire row. Four groups listed by the lead
-(data, routes, projection and publish) have no production sources here
-at 549c1a092f. A concrete K implementation in the joined engine would
-remove the need for the corresponding foreign interface. These probes
-illustrate the temporary mixed-language boundary. They do not establish
-a defect in the compiler.
+The published descriptors and operations are in use. The remaining
+calls require live session, plan or snapshot payloads. NOTES.md lists
+the missing operations by source file. The probes below illustrate
+mixed-language limits, including workarounds already in use.
 
 | File | Rust lines | Retained | Code | Capability still needed |
 | --- | ---: | ---: | ---: | --- |
-| input.rs | 1,496 | 1,003 | 941 | Invoke the live session action dispatcher from K |
-| submit.rs | 880 | 451 | 417 | Lend the same receiver to the publisher for a revision decision |
-| input_scroll.rs | 563 | 283 | 260 | Measure the live window again after a reach action |
+| input.rs | 1,496 | 999 | 937 | Invoke the live session action dispatcher from K |
+| submit.rs | 880 | 441 | 407 | Lend the same receiver to the publisher for a revision decision |
+| input_scroll.rs | 563 | 271 | 248 | Measure the live window again after a reach action |
 | reorder.rs | 563 | 164 | 147 | Commit a pending drop to the session that owns virtual keys |
-| host_commands.rs | 326 | 186 | 175 | Transfer the pending payload queue to the window owner |
+| host_commands.rs | 326 | 184 | 173 | Drain typed Session overloads and borrow the reader and reveal resolver |
 
 Run `python3 -B oracle/remaining.py` with RUST_TREE set. Retained
 counts exact original lines still present in the installed production
@@ -51,8 +48,8 @@ The K native owner retains the composition map and byte pool across
 turns. The separate publisher must accept or refuse a candidate
 revision before retirement. The probe passes an owner to a second
 function. The adapter instead holds the generated session and calls
-its methods at each publication phase. Rust retains ReplyEpoch,
-capture state and the refused revision vector used by publish.rs.
+its methods at each publication phase. Rust retains ReplyEpoch and publishes the tables. K owns capture,
+refused revisions, text and the comparison latch.
 
 ```
 submit.lsrk
@@ -91,16 +88,45 @@ reorder.lsrk
 
 `resolve_host_commands` and the separate terminal companion drain
 the same window-owned queue. The probe requests an editable arena of
-payload handles in an owner method. The bridge keeps PendingHostCommand
-objects available to both consumers. K owns lookup, ambiguity, reveal
-position and delta calculation. The platform call app.set_app_scheme
-remains external.
+payload handles in an owner method. The persistent K owner now retains both queues.
+The bridge converts command variants and payloads at the boundary.
+Session.drain_command_overloads, Session.reveal_row, reader access
+and the application scheme effect remain in Rust.
 
 ```
 host_commands.lsrk: K line 4: owner methods take named values, slices or edit slices
 ```
 
+## Assembly at 03cc742837
+
+The lead's full combined.assemble raised
+`ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk`.
+The snapshot group declares an owner with the same name as the lead's
+record. Both files are outside the input group. The adapter in
+../oracle/adapter/landed.py still builds holds.lsrk directly and only
+requests six source transforms. The three persistent owners require
+the group scratch joins and their storage hooks. See NOTES.md.
+
 ## Friction
+
+A direct owner field initialized with the shared CeCommandQueue record
+passed checking and failed native owner generation with
+`unsupported persistent local __ko15_CeInputCommands_state_q`. The
+workaround stores the queue in a one-row arena and writes it back
+after each operation. The reduced example in repro/nested.lsrk
+checks as portable K. Use a writable scratch directory for TMPDIR.
+
+```
+"$LASER" build repro/nested.lsrk --owner CeInputNestedProbe --release --lean --emit-abi "$TMPDIR/probe" --static-lib "$TMPDIR/probe.a"
+native K build: unsupported persistent local __ko18_CeInputNestedProbe_state_row
+```
+
+I wanted to edit the nested queue field in place.
+A unit-returning coverage invalidation method hit the same persistent
+boundary diagnostic as release. It now returns the retained length.
+The shared directory also needs the scratch join because direct imports
+using ../shared/ are outside the sibling filename grammar. The lead
+join already resolves those imports.
 
 The first attempt at retaining text used a unit-returning release
 method. The native owner build reported

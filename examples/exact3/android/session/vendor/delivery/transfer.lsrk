@@ -1,0 +1,133 @@
+// States 1 read, 2 write, 3 EOF probe. The host supplies only the last
+// operation's result. The first call borrows a zeroed job. A terminal
+// reply clears the request and a repeated completion is refused.
+const DEL_READ: u32=1
+const DEL_WRITE: u32=2
+const DEL_PROBE: u32=3
+const DEL_LENGTH: u32=4
+const DEL_DIGEST: u32=5
+const DEL_IO: u32=6
+const DEL_MISUSE: u32=7
+const DEL_ZERO: u32=8
+const DEL_CANCEL: u32=9
+const DEL_DONE: u32=10
+
+fn del_compress(edit words: Slice[u32], edit block: Slice[u8], bytes: Slice[u8], offset: u32) -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32,8]=fixed_new()
+  var b: FixedArray[u8,64]=fixed_new()
+  for i in 0..<8:
+    h[i]=words[i]
+  var fill=offset
+  for i in 0..<offset:
+    b[i]=block[i]
+  for i in 0..<bytes.len:
+    b[fill]=bytes[i]
+    fill+=1
+    if fill==64:
+      let _=sha256_compress(edit h:,block: b)
+      fill=0
+  for i in 0..<fill:
+    block[i]=b[i]
+  for i in 0..<8:
+    words[i]=h[i]
+  return true
+
+fn del_finish_hash(words: Slice[u32], block: Slice[u8], length: u64, digest: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32,8]=fixed_new()
+  var b: FixedArray[u8,64]=fixed_new()
+  let offset=as_u32(length&63)
+  for i in 0..<8:
+    h[i]=words[i]
+  for i in 0..<offset:
+    b[i]=block[i]
+  b[offset]=128
+  if offset>=56:
+    let _=sha256_compress(edit h:,block: b)
+    for i in 0..<64:
+      b[i]=0
+  let bits=length*%8
+  for i in 0..<8:
+    let shift=i*8
+    b[63-i]=as_u8(bits>>shift)
+  let _=sha256_compress(edit h:,block: b)
+  for i in 0..<32:
+    let value=as_u8(h[i/4]>>(24-(i%4)*8))
+    if value!=digest[i]: return false
+  return true
+
+fn del_more(edit job: Slice[u64]) -> u32:
+  facets no_gc
+  let left=job[1]-job[2]
+  job[3]=0
+  if left==0:
+    job[0]=3
+    job[4]=1
+    return DEL_PROBE
+  job[0]=1
+  job[4]=left
+  if left>16384: job[4]=16384
+  return DEL_READ
+
+// job = phase, expected length, committed byte count, buffer offset, count.
+// Completion 0 succeeds, 1 interrupted, 2 unexpected EOF, 3 I/O, 4 cancel.
+@export_abi
+pub fn del_transfer(edit job: Slice[u64],edit words: Slice[u32],edit block: Slice[u8], digest: Slice[u8], length: u64, data: Slice[u8], status,n: u32) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32: return DEL_MISUSE
+  let op=as_u32(job[0])
+  if op==0:
+    if status!=0 or n!=0: return DEL_MISUSE
+    let h=sha256_init_state()
+    for i in 0..<8:
+      words[i]=h[i]
+    job[1]=length
+    job[2]=0
+    return del_more(edit job:)
+  if op>DEL_PROBE or length!=job[1] or as_u64(n)>job[4]: return DEL_MISUSE
+  if status==1: return op
+  job[0]=10
+  if status==4: return DEL_CANCEL
+  if op==DEL_PROBE and (status==2 or (status==0 and n==0)):
+    if not del_finish_hash(words:,block:,length:,digest:): return DEL_DIGEST
+    return DEL_DONE
+  if status!=0: return DEL_IO
+  if op==DEL_PROBE: return DEL_LENGTH
+  if op==DEL_READ:
+    if n==0: return DEL_LENGTH
+    if data.len!=n: return DEL_MISUSE
+    let _=del_compress(edit words:,edit block:,bytes: data,offset: as_u32(job[2]&63))
+    job[0]=2
+    job[4]=as_u64(n)
+    return DEL_WRITE
+  if n==0: return DEL_ZERO
+  job[3]+=as_u64(n)
+  job[4]=job[4]-as_u64(n)
+  job[2]+=as_u64(n)
+  if job[4]>0:
+    job[0]=2
+    return DEL_WRITE
+  return del_more(edit job:)
+
+@export_abi
+pub fn del_unhex(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len!=64 or dst.len!=32: return false
+  return trust_decode(s:,at: 0,edit dst:)
+
+@export_abi
+pub fn del_hex(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if s.len!=32: return 0
+  return trust_encode(bytes: s,edit dst:)
+
+@export_abi
+pub fn del_hash_ok(s,digest: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if digest.len!=32: return false
+  let h=sha256_digest(msg: s)
+  for i in 0..<32:
+    if digest[i]!=h[i]: return false
+  return true

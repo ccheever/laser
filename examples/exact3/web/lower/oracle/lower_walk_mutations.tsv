@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+lower_walk.lsrk	19	1	mode>2 or rows.len%7!=0 or pages.len%3!=0	false	refused	10	if mode>2 or rows.len%7!=0 or pages.len%3!=0: return -3
+lower_walk.lsrk	20	1	ends.len<rows.len/7	true	refused	14	if ends.len<rows.len/7: return -1
+lower_walk.lsrk	20	1	<	<=	refused	14	if ends.len<rows.len/7: return -1
+lower_walk.lsrk	28	1	<	<=	refused	15	if n<0: return n
+lower_walk.lsrk	28	1	n<0	false	refused	15	if n<0: return n
+lower_walk.lsrk	32	1	==	!=	refused	21	if mode==1:
+lower_walk.lsrk	32	1	mode==1	true	refused	13	if mode==1:
+lower_walk.lsrk	33	1	web_lower_walk_any(ops.take(size),web_lower_load_index)	false	refused	11	if web_lower_walk_any(ops.take(size),web_lower_load_index): return 1

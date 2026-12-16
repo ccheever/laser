@@ -1,0 +1,150 @@
+from "exchange.lsrk" import LaSpan, LaRange, LaOptionalSpan, LaNodeKey, LaFontInstance, LaShapeParagraph, LaShapeInput, LaShapeTicket, LaShapeBatch, LaShapedRun, LaShapeResult
+from "postings.lsrk" import LaPosting, LaPostedShape, la_post_new, la_post_empty, la_post_failed, la_post_add, la_post_seal, la_post_find, la_post_receive, la_post_finish, la_post_retain, la_post_release, la_post_answer
+
+fn la_post_sample(id: u32) -> LaShapeInput:
+	let text=LaSpan(start: 0, count: 2)
+	let paragraph=LaShapeParagraph(id:, text:, hash: 0xd00000009)
+	let target=LaRange(start: 0, end: 2)
+	return LaShapeInput(paragraph:, target:, context: target, font: LaFontInstance(index: 4, size_bits: 0x41800000), features: 21, level: 0, script: 42, lang: 30, metric_revision: 0x300000001)
+
+fn la_post_ticket(run: u32) -> LaShapeTicket:
+	return LaShapeTicket(session: 0x100000008, generation: 0x200000007, job_id: 0x300000006, node: LaNodeKey(index: 11, generation: 12), epoch: 0x400000005, run_index: run)
+
+pub fn test_la_post_issue() -> bool:
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	let t=la_post_ticket(21)
+	let input=la_post_sample(53)
+	var p: LaPosting=la_post_new(session: t.session, generation: t.generation, job: t.job_id, requested: 5, start: 0)
+	let end=la_post_ticket(0xfffffffe)
+	if p.batch.requests.count!=0 or p.sealed or p.requested!=5: return false
+	if la_post_add(edit post: p, edit rows:, ticket: la_post_ticket(0xffffffff), input:, index: 0): return false
+	if la_post_add(edit post: p, edit rows:, ticket: t, input:, index: 5): return false
+	for i in 0..<3:
+		var foreign=t
+		if i==0: foreign.session=8
+		if i==1: foreign.generation=7
+		if i==2: foreign.job_id=6
+		if la_post_add(edit post: p, edit rows:, ticket: foreign, input:, index: 0): return false
+	if not la_post_add(edit post: p, edit rows:, ticket: t, input:, index: 0): return false
+	if la_post_add(edit post: p, edit rows:, ticket: t, input:, index: 2): return false
+	if la_post_add(edit post: p, edit rows:, ticket: end, input:, index: 0): return false
+	if la_post_add(edit post: p, edit rows:, ticket: la_post_ticket(20), input:, index: 2): return false
+	if not la_post_add(edit post: p, edit rows:, ticket: la_post_ticket(24), input:, index: 3): return false
+	if la_post_add(edit post: p, edit rows:, ticket: end, input:, index: 1): return false
+	if not la_post_add(edit post: p, edit rows:, ticket: end, input:, index: 4): return false
+	if rows.len!=3 or rows.at(1).index!=3 or rows.at(2).input.paragraph.id!=53: return false
+	if rows.at(0).stage!=0 or rows.at(0).holds!=1 or rows.at(0).answer.failure!=0: return false
+	if la_post_seal(edit post: p, rows:, remaining: true): return false
+	if la_post_find(post: p, rows:, ticket: t)!=0xffffffff: return false
+	if not la_post_seal(edit post: p, rows:, remaining: false): return false
+	if la_post_seal(edit post: p, rows:, remaining: false): return false
+	let batch: LaShapeBatch=p.batch
+	if batch.requests.start!=0 or batch.requests.count!=3 or not p.sealed: return false
+	if la_post_find(post: p, rows:, ticket: t)!=0 or la_post_find(post: p, rows:, ticket: end)!=2: return false
+	if la_post_find(post: p, rows:, ticket: la_post_ticket(24))!=1: return false
+	if la_post_find(post: p, rows:, ticket: la_post_ticket(25))!=0xffffffff: return false
+	if la_post_find(post: p, rows:, ticket: la_post_ticket(0xffffffff))!=0xffffffff: return false
+	for i in 0..<6:
+		var other=t
+		if i==0: other.session=8
+		if i==1: other.generation=7
+		if i==2: other.job_id=6
+		if i==3: other.node=LaNodeKey(index: 10, generation: 12)
+		if i==4: other.node=LaNodeKey(index: 11, generation: 13)
+		if i==5: other.epoch=5
+		if la_post_find(post: p, rows:, ticket: other)!=0xffffffff: return false
+	var q=la_post_new(session: t.session, generation: t.generation, job: t.job_id, requested: 2, start: 3)
+	if not la_post_add(edit post: q, edit rows:, ticket: t, input:, index: 1): return false
+	if not la_post_seal(edit post: q, rows:, remaining: false): return false
+	if la_post_find(post: q, rows:, ticket: t)!=3 or la_post_find(post: p, rows:, ticket: t)!=0: return false
+	if not la_post_receive(post: q, edit rows:, ticket: t, answer: la_post_failed(2), run: la_post_empty(input.font)): return false
+	if not la_post_finish(edit rows:, ticket: t, id: 3, accepted: false): return false
+	if rows.at(3).answer.ok or rows.at(3).answer.failure!=2: return false
+	return la_post_release(edit rows:, session: t.session, generation: t.generation, id: 3)==2
+
+pub fn test_la_post_cancel() -> bool:
+	let t=la_post_ticket(0)
+	let input=la_post_sample(0)
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	var p=la_post_new(session: t.session, generation: t.generation, job: t.job_id, requested: 1, start: 0)
+	var q=p
+	var r=la_post_new(session: t.session, generation: t.generation, job: t.job_id, requested: 1, start: 1)
+	if la_post_add(edit post: r, edit rows:, ticket: t, input:, index: 0): return false
+	if la_post_seal(edit post: r, rows:, remaining: false): return false
+	if not la_post_add(edit post: p, edit rows:, ticket: t, input:, index: 0): return false
+	if la_post_add(edit post: q, edit rows:, ticket: t, input:, index: 0): return false
+	if la_post_seal(edit post: q, rows:, remaining: false): return false
+	if not la_post_seal(edit post: r, rows:, remaining: false): return false
+	if la_post_add(edit post: r, edit rows:, ticket: t, input:, index: 0): return false
+	if la_post_find(post: r, rows:, ticket: t)!=0xffffffff: return false
+	if la_post_release(edit rows:, session: t.session, generation: t.generation, id: 0)!=2: return false
+	if la_post_release(edit rows:, session: t.session, generation: t.generation, id: 0)!=0: return false
+	return rows.at(0).stage==3
+
+pub fn test_la_post_complete() -> bool:
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	let t=la_post_ticket(0)
+	let input=la_post_sample(3)
+	let session=t.session
+	let generation=t.generation
+	var p=la_post_new(session:, generation:, job: t.job_id, requested: 4, start: 0)
+	for i in 0..<4:
+		if not la_post_add(edit post: p, edit rows:, ticket: la_post_ticket(i), input:, index: i): return false
+	if not la_post_seal(edit post: p, rows:, remaining: false): return false
+	var run: LaShapedRun=la_post_empty(input.font)
+	if run.glyphs.count!=0 or run.glyphs.start!=0 or run.font.index!=4 or run.unsafe_to_break.present or run.unsafe_to_concat.present: return false
+	run.glyphs=LaSpan(start: 130, count: 6)
+	run.unsafe_to_break=LaOptionalSpan(present: true, value: LaSpan(start: 4, count: 5))
+	let good=LaShapeResult(ok: true, run: 0, failure: 0)
+	var bad=la_post_failed(3)
+	if la_post_receive(post: p, edit rows:, ticket: t, answer: bad, run:): return false
+	bad.run=1
+	bad.failure=0
+	if la_post_receive(post: p, edit rows:, ticket: t, answer: bad, run:): return false
+	bad.ok=true
+	if la_post_receive(post: p, edit rows:, ticket: t, answer: bad, run:): return false
+	bad.failure=1
+	bad.run=0
+	if la_post_receive(post: p, edit rows:, ticket: t, answer: bad, run:): return false
+	if la_post_finish(edit rows:, ticket: t, id: 0, accepted: true): return false
+	if not la_post_receive(post: p, edit rows:, ticket: t, answer: good, run:): return false
+	if la_post_receive(post: p, edit rows:, ticket: t, answer: good, run:): return false
+	let loan=rows.at(0)
+	if loan.stage!=1 or loan.run.glyphs.start!=130 or loan.run.glyphs.count!=6 or loan.run.unsafe_to_break.value.start!=4: return false
+	if la_post_retain(edit rows:, session:, generation:, id: 0): return false
+	if la_post_finish(edit rows:, ticket: la_post_ticket(1), id: 0, accepted: true): return false
+	if not la_post_finish(edit rows:, ticket: t, id: 0, accepted: true): return false
+	if la_post_finish(edit rows:, ticket: t, id: 0, accepted: true): return false
+	if la_post_retain(edit rows:, session:, generation: 7, id: 0): return false
+	if la_post_retain(edit rows:, session: 8, generation:, id: 0): return false
+	if not la_post_retain(edit rows:, session:, generation:, id: 0) or rows.at(0).holds!=2: return false
+	if la_post_release(edit rows:, session:, generation: 7, id: 0)!=0: return false
+	if la_post_release(edit rows:, session: 8, generation:, id: 0)!=0: return false
+	if la_post_release(edit rows:, session:, generation:, id: 0)!=1: return false
+	if la_post_release(edit rows:, session:, generation:, id: 0)!=2: return false
+	if la_post_retain(edit rows:, session:, generation:, id: 0): return false
+	for i in 1..<4:
+		let next=la_post_ticket(i)
+		var failure=la_post_failed(i-1)
+		if i==3: failure=LaShapeResult(ok: true, run: i, failure: 0)
+		if not la_post_receive(post: p, edit rows:, ticket: next, answer: failure, run:): return false
+		if i!=3 and la_post_finish(edit rows:, ticket: next, id: i, accepted: true): return false
+		if not la_post_finish(edit rows:, ticket: next, id: i, accepted: false): return false
+		let result=rows.at(i).answer
+		if result.ok or result.failure!=i-1 or result.run!=0: return false
+		if la_post_retain(edit rows:, session:, generation:, id: i): return false
+		if la_post_release(edit rows:, session:, generation:, id: i)!=2: return false
+	if la_post_finish(edit rows:, ticket: t, id: 4, accepted: false): return false
+	if la_post_retain(edit rows:, session:, generation:, id: 4): return false
+	return la_post_release(edit rows:, session:, generation:, id: 4)==0
+
+pub fn test_la_post_decode() -> bool:
+	var answer=la_post_failed(2)
+	if la_post_answer(code: 0, edit answer:) or answer.failure!=2: return false
+	if not la_post_answer(code: 0x100000000, edit answer:) or not answer.ok or answer.run!=0 or answer.failure!=0: return false
+	if not la_post_answer(code: 0x1ffffffff, edit answer:) or not answer.ok or answer.run!=0xffffffff: return false
+	for i in 0..<3:
+		if not la_post_answer(code: 0x200000000+as_u64(i), edit answer:): return false
+		if answer.ok or answer.failure!=i or answer.run!=0: return false
+	if la_post_answer(code: 0x200000003, edit answer:): return false
+	return not la_post_answer(code: 0x300000000, edit answer:)

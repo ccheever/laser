@@ -1,29 +1,29 @@
 file	line	class	was	became	result	seconds	source
-dialogs/stack.lsrk	4	1	pairs[2*i]==target	true	refused	4	if pairs[2*i]==target: return 2*i
-dialogs/stack.lsrk	4	1	pairs[2*i]==target	false	refused	5	if pairs[2*i]==target: return 2*i
-dialogs/stack.lsrk	14	1	<	<=	refused	0	for i in 0..<pairs.len/2: dst[i]=pairs[2*i]
-dialogs/stack.lsrk	22	1	==	!=	refused	3	if command==1 or command==4: return true
-dialogs/stack.lsrk	23	1	command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i])	false	refused	3	if command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i]): return true
-dialogs/stack.lsrk	23	1	command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i])	true	refused	2	if command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i]): return true
-dialogs/stack.lsrk	23	1	and	or	refused	5	if command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i]): return true
-dialogs/stack.lsrk	24	1	false	true	refused	5	return false
-dialogs/stack.lsrk	28	1	!=	==	refused	4	return commanded!=0
-dialogs/stack.lsrk	33	1	==	!=	refused	3	if part==4 and commanded!=0 and (kind==0 or kind==2):
-dialogs/stack.lsrk	33	1	==	!=	refused	3	if part==4 and commanded!=0 and (kind==0 or kind==2):
-dialogs/stack.lsrk	33	1	and	or	refused	3	if part==4 and commanded!=0 and (kind==0 or kind==2):
-dialogs/stack.lsrk	33	1	and	or	refused	3	if part==4 and commanded!=0 and (kind==0 or kind==2):
-dialogs/stack.lsrk	44	1	commanded==0 or inert!=0 or present==0	false	refused	3	if commanded==0 or inert!=0 or present==0: return 0
-dialogs/stack.lsrk	44	1	!=	==	refused	3	if commanded==0 or inert!=0 or present==0: return 0
-dialogs/stack.lsrk	46	1	pos!=pairs.len and pairs[pos+1]==generation	false	refused	3	if pos!=pairs.len and pairs[pos+1]==generation: return 0
-dialogs/stack.lsrk	46	1	!=	==	refused	2	if pos!=pairs.len and pairs[pos+1]==generation: return 0
-dialogs/stack.lsrk	46	1	==	!=	refused	4	if pos!=pairs.len and pairs[pos+1]==generation: return 0
-dialogs/stack.lsrk	48	1	==	!=	refused	3	if pos==pairs.len: n+=2
-dialogs/stack.lsrk	48	1	pos==pairs.len	false	refused	2	if pos==pairs.len: n+=2
-dialogs/stack.lsrk	48	1	pos==pairs.len	true	refused	3	if pos==pairs.len: n+=2
-dialogs/stack.lsrk	49	1	dst.len<n	false	refused	3	if dst.len<n: return AH_DG_SHORT
-dialogs/stack.lsrk	66	1	dst.len<pairs.len	true	refused	3	if dst.len<pairs.len: return AH_DG_SHORT
-dialogs/stack.lsrk	66	1	dst.len<pairs.len	false	refused	170	if dst.len<pairs.len: return AH_DG_SHORT
-dialogs/stack.lsrk	66	1	<	<=	refused	4	if dst.len<pairs.len: return AH_DG_SHORT
-dialogs/stack.lsrk	76	1	dst.len<pairs.len or live.len/4<pairs.len/2	true	refused	2	if dst.len<pairs.len or live.len/4<pairs.len/2: return AH_DG_SHORT
-dialogs/stack.lsrk	76	1	dst.len<pairs.len or live.len/4<pairs.len/2	false	refused	3	if dst.len<pairs.len or live.len/4<pairs.len/2: return AH_DG_SHORT
-dialogs/stack.lsrk	82	1	live[at]==0 or live[at+1]!=pairs[2*i+1] or live[at+2]==0 or live[at+3]!=0	false	refused	3	if live[at]==0 or live[at+1]!=pairs[2*i+1] or live[at+2]==0 or live[at+3]!=0:
+dialogs/stack.lsrk	4	1	pairs[2*i]==target	true	refused	10	if pairs[2*i]==target: return 2*i
+dialogs/stack.lsrk	4	1	pairs[2*i]==target	false	refused	8	if pairs[2*i]==target: return 2*i
+dialogs/stack.lsrk	14	1	<	<=	refused	1	for i in 0..<pairs.len/2: dst[i]=pairs[2*i]
+dialogs/stack.lsrk	22	1	==	!=	refused	5	if command==1 or command==4: return true
+dialogs/stack.lsrk	23	1	command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i])	false	refused	10	if command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i]): return true
+dialogs/stack.lsrk	23	1	command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i])	true	refused	6	if command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i]): return true
+dialogs/stack.lsrk	23	1	and	or	refused	11	if command==6 and not ah_dialogs_is_open(pairs:,target:queue[2*i]): return true
+dialogs/stack.lsrk	24	1	false	true	refused	11	return false
+dialogs/stack.lsrk	28	1	!=	==	refused	11	return commanded!=0
+dialogs/stack.lsrk	33	1	==	!=	refused	8	if part==4 and commanded!=0 and (kind==0 or kind==2):
+dialogs/stack.lsrk	33	1	==	!=	refused	5	if part==4 and commanded!=0 and (kind==0 or kind==2):
+dialogs/stack.lsrk	33	1	and	or	refused	6	if part==4 and commanded!=0 and (kind==0 or kind==2):
+dialogs/stack.lsrk	33	1	and	or	refused	9	if part==4 and commanded!=0 and (kind==0 or kind==2):
+dialogs/stack.lsrk	44	1	commanded==0 or inert!=0 or present==0	false	refused	8	if commanded==0 or inert!=0 or present==0: return 0
+dialogs/stack.lsrk	44	1	!=	==	refused	6	if commanded==0 or inert!=0 or present==0: return 0
+dialogs/stack.lsrk	46	1	pos!=pairs.len and pairs[pos+1]==generation	false	refused	5	if pos!=pairs.len and pairs[pos+1]==generation: return 0
+dialogs/stack.lsrk	46	1	!=	==	refused	5	if pos!=pairs.len and pairs[pos+1]==generation: return 0
+dialogs/stack.lsrk	46	1	==	!=	refused	7	if pos!=pairs.len and pairs[pos+1]==generation: return 0
+dialogs/stack.lsrk	48	1	==	!=	refused	5	if pos==pairs.len: n+=2
+dialogs/stack.lsrk	48	1	pos==pairs.len	false	refused	6	if pos==pairs.len: n+=2
+dialogs/stack.lsrk	48	1	pos==pairs.len	true	refused	5	if pos==pairs.len: n+=2
+dialogs/stack.lsrk	49	1	dst.len<n	false	refused	7	if dst.len<n: return AH_DG_SHORT
+dialogs/stack.lsrk	66	1	dst.len<pairs.len	true	refused	8	if dst.len<pairs.len: return AH_DG_SHORT
+dialogs/stack.lsrk	66	1	dst.len<pairs.len	false	refused	6	if dst.len<pairs.len: return AH_DG_SHORT
+dialogs/stack.lsrk	66	1	<	<=	refused	8	if dst.len<pairs.len: return AH_DG_SHORT
+dialogs/stack.lsrk	76	1	dst.len<pairs.len or live.len/4<pairs.len/2	true	refused	6	if dst.len<pairs.len or live.len/4<pairs.len/2: return AH_DG_SHORT
+dialogs/stack.lsrk	76	1	dst.len<pairs.len or live.len/4<pairs.len/2	false	refused	6	if dst.len<pairs.len or live.len/4<pairs.len/2: return AH_DG_SHORT
+dialogs/stack.lsrk	82	1	live[at]==0 or live[at+1]!=pairs[2*i+1] or live[at+2]==0 or live[at+3]!=0	false	refused	7	if live[at]==0 or live[at+1]!=pairs[2*i+1] or live[at+2]==0 or live[at+3]!=0:
