@@ -110,8 +110,8 @@ pub(super) fn select(units:&Units,commands:&[Command],only:&[String],platform:Pl
     let result=loop {
         let n=lo_dispatch_select(&w,&text,&pos,&shell,&names,platform as u32,tier as u32,&mut selected,&mut dst).unwrap();
         if n!=u64::MAX {break n}
-        assert!(dst.len()<=(u32::MAX/2) as usize);
-        dst.resize(2*dst.len(),0);
+        assert!(dst.len()<u32::MAX as usize);
+        dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);
     };
     hit("select");
     if result>>32!=0 {

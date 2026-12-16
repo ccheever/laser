@@ -8,7 +8,7 @@ def between(text,a,b,body):
     return text[:text.index(a)]+body+text[text.index(b):]
 
 def full(dest,work):
-    graph=work/'full'
+    graph=work/'records'
     shutil.copy(work/'libdigest.a',graph)
     install(dest,graph)
     folder=dest/'loop/src/hourly'
@@ -16,7 +16,8 @@ def full(dest,work):
     s=replace(path.read_text(),'hourly_on',(here/'hourly.rs').read_text())
     s=between(s,'    live.sort_unstable();','\n}\n\nfn worker_settings','    lo_port::targets(live)')
     s=between(s,'    let mut bytes = diff.into_bytes();','\n}\n\n#[cfg(test)]\n#[path = "tests/artifacts.rs"]',(here/'source.rs').read_text())
-    path.write_text(s)
+    from .record import apply
+    path.write_text(apply(s,between))
     path=folder/'deadlines.rs'
     s=between(path.read_text(),'        let mut phases =','        let bound =',(here/'bound.rs').read_text())
     path.write_text(s)
@@ -27,6 +28,4 @@ def full(dest,work):
     shutil.copy(graph/'abi/schedule.rs',folder/'lo_schedule.rs')
     path=folder/'lo_port.rs'
     s=between(path.read_text(),'    let pos:Vec','    let shell:Vec','    let pos=positions(&w,commands,&mut text);\n')
-    s=s.replace('assert!(dst.len()<=(u32::MAX/2) as usize);\n        dst.resize(2*dst.len(),0);',
-                'assert!(dst.len()<u32::MAX as usize);\n        dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);')
-    path.write_text(s+'\nmod admission { include!("lo_schedule.rs"); }\n'+(here/'placements.rs').read_text())
+    path.write_text(s+'\nmod admission { include!("lo_schedule.rs"); }\n'+(here/'placements.rs').read_text()+'\n'+(here/'record.rs').read_text())

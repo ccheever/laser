@@ -1,4 +1,4 @@
-## For the lead
+### Record publication
 
 Remove the eight dispatch placeholder rows from loop/coverage.csv when
 integrating this group. Keep types.lsrk unchanged. LoSelection describes
@@ -21,6 +21,17 @@ to the two shared modules. The independent build also stages process policy.
 The first five order entries are the differential core. The next three together with those five
 form the owner module. Merge imports at the top as in oracle/joined.py.
 
-The last fragment project.lsrk follows the core and
+The projection fragment project.lsrk follows the core and
 the three owner fragments. Its span validation and sorting reuse
 lo_catalog_span and lo_catalog_compare from the catalog import.
+
+### Record publication
+
+The record fragment imports the frozen LoDispatchWork. The first native
+owner now returns the ordered command indices for unstarted and awaited
+rows, coverage bits in catalog order, a sorted publisher histogram and
+the work totals. No shared definition change is required. To transfer
+the remaining payloads, please expose the record publication operation
+that accepts LoHourlyRecord, LoCommand and LoSubset IDs plus the lent
+text, list, timeout and capture tables. The host should only perform
+I/O. The current record remains a Rust value for logs::publish.

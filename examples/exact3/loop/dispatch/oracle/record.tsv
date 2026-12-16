@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+record.lsrk	14	1	>	>=	refused	1	if flags>15 or id.start>text.len or id.count>text.len-id.start: return false
+record.lsrk	56	1	cmp==1	true	refused	1	if cmp==1:
+record.lsrk	75	1	s.len==6 and s.eq_at(0,b"failed")	false	refused	1	if s.len==6 and s.eq_at(0,b"failed"): return 2
+record.lsrk	75	1	s.len==6 and s.eq_at(0,b"failed")	true	refused	1	if s.len==6 and s.eq_at(0,b"failed"): return 2
+record.lsrk	77	1	and	or	refused	1	if s.len==7 and s.eq_at(0,b"skipped"): return 4
+record.lsrk	124	1	tags[3*i+1]!=0	false	refused	1	if tags[3*i+1]!=0: quiet=quiet+f64_from_bits(rows[off+2])
+record.lsrk	149	1	>=	>	refused	7	return a>=w[0] and b>=w[1] and c>=w[2] and d>=w[3] and e>=w[4] and f>=w[5] and g>=w[6] and h>=w[7]
+record.lsrk	149	1	>=	>	refused	6	return a>=w[0] and b>=w[1] and c>=w[2] and d>=w[3] and e>=w[4] and f>=w[5] and g>=w[6] and h>=w[7]

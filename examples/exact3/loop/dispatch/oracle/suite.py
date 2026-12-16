@@ -1,6 +1,7 @@
 from pathlib import Path
 import json,subprocess,shutil,os,re
 import check as c
+import record,generated,steer_audit
 import mutate,guards,sweep,runtime,runtime_sweep,owner_guards,project
 
 def vendors():
@@ -22,6 +23,9 @@ def differential(source):
     assert b['ok'] and b['verification_mode']=='lean4'
     checks['digest']=dict(command='laser '+' '.join(cmd),approved=b['lean_approved'],
                           residual=b['lean_total']-b['lean_approved'])
+    checks["records"]=record.verify()
+    if c.mode=="check":
+        checks["generated"]=generated.run(Path(os.environ["RUST_TREE"]),c.work,1000000)
     return checks
 
 def owner():
@@ -39,12 +43,14 @@ def owner():
         c.work=old
 
 def mutations():
-    assert Path('order').read_text().splitlines()==c.order+runtime.parts+[project.name]
+    assert Path('order').read_text().splitlines()==c.order+runtime.parts+[project.name,'record.lsrk']
     data=dict(projection=project.verify(),core=sweep.verify(),owner=runtime_sweep.verify(),named=mutate.verify(),
               followups=guards.verify(),owner_followups=owner_guards.verify())
     data['commands']=['python3 -B oracle/'+name+'.py' for name in
                       ['sweep','guards','mutate','runtime_sweep','owner_guards']]
     data['commands'].append('python3 -B oracle/project.py audit')
+    data['record']=steer_audit.verify('record')
+    data['commands'].append('python3 -B oracle/steer_audit.py record')
     paths=[Path('order'),Path('check.sh')]+[Path('oracle')/s for s in
            ('check.py','suite.py','replay.py','cases.in','harvest.rs','adapter/catalog.rs','project.js')]
     records=json.loads(Path('oracle/check-inputs.json').read_text())
