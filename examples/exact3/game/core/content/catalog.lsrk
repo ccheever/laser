@@ -1,0 +1,39 @@
+// Build and publish the derived authoring schema, preserving its name
+// binding through finalization. Export the wire form of that declaration.
+@export_abi
+pub fn gc_content_description_shape(edit words: Slice[u64], edit bytes, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var graph=gds_graph()
+	let name=b"exact.authoring.description"
+	let result=gdr_core_register(name:, contacts: false, edit graph:, edit words:, edit bytes:)
+	if result.code!=0: return 0
+	var state=gc_pubshape_directory()
+	var index: FixedArray[u64,9]=fixed_new()
+	var text: FixedArray[u8,27]=fixed_new()
+	var rows: FixedArray[GcPublicationType,1]=fixed_new()
+	let declaration=gc_pubshape_bind(edit state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice(), name:, graph:, words:, shape: result.shape, node: 0, codec: 1)
+	if declaration!=0 or not gc_pubshape_seal(edit state:, index: index.as_slice(), rows: rows.as_slice()): return 0
+	if gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name:)!=0: return 0
+	let n=gc_pubshape_export(state:, rows: rows.as_slice(), graph:, words:, declaration:, edit dst:)
+	if n==4294967295: return 0
+	return n
+
+// Checked games have already passed the whole-list duplicate check.
+// Bind the concrete shape to the node assigned on the construction pass.
+@export_abi
+pub fn gc_content_checked_tools(role, node: u32, path: u64, keys: Slice[u64], text, wire: Slice[u8], edit words, edit tools: Slice[u64]) -> u32:
+	facets fuel
+	var graph=gds_graph()
+	var heap: FixedArray[u8,1]=fixed_new()
+	var spare: FixedArray[u32,1]=fixed_new()
+	let empty=spare.as_slice().take(0)
+	let shape=gds_shape_declare(edit graph:, edit words:, edit bytes: heap.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: empty, marks: empty)
+	if shape.code!=0: return 0
+	var state=gc_listing_empty()
+	var rows: Arena[GcListedType]=arena_new(0)
+	var check: FixedArray[u64,4]=fixed_new()
+	let item=GcListedType(role:, shape: shape.shape, node:, path:, probe: as_u32(role==2), first: 0, keys: keys.len)
+	if not gc_listing_add(edit state:, edit rows:, edit check: check.as_mut_slice(), graph:, words:, item:): return 0
+	let r=gc_listing_export(edit state:, edit rows:, check: check.as_slice(), keys:, text:, edit tools:)
+	if r.code!=0: return 0
+	return state.tools
