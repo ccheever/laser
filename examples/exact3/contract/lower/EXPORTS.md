@@ -835,3 +835,32 @@ row and table siblings for bindings. See the [direct consumer](shared/admission_
 Use the same generation for all stores. Plan owns string and type
 reservation and final validation. See [Plan's interface](../../plan/EXPORTS.md)
 for `plan_builder_str`, the type constructors and `plan_builder_save`.
+
+## Forma inputs to the design owner
+
+Use [stage_forma](oracle/shared.py) to stage the vendored
+[parser](vendor/forma/shared/forma_parser.lsrk) and the Forma
+[design](vendor/forma/shared/design.lsrk),
+[fold results](vendor/forma/shared/folding.lsrk) and
+[materializer](vendor/forma/shared/materialize.lsrk) in a single
+`forma_inputs.lsrk` sibling. Copy [Forma types](vendor/forma/types.lsrk)
+as `forma_types.lsrk`. This keeps the lower and Forma modules named
+`design.lsrk` distinct. See the [provider contract](../../forma/EXPORTS.md)
+for scratch dimensions and row layouts.
+
+1. Parse the application first and materialize it into a fresh design
+   arena. Append admitted packages with their source IDs and line bands.
+   Resolve component aliases in the input book. Supply the original
+   and merged indices to `cl_design_prepare`.
+2. Select overrides in the same book. On a zero materialization result
+   keep the previous byte end and arena length. On success use the new
+   parameter and token offsets for `cl_design_probe`. Preserve the source
+   book and the materialized bytes for the lifetime of those indices.
+3. For each checked design and probe, write values or diagnostics to a
+   separate folds buffer. Pass the checker outputs to `forma_probe_fold`.
+   On admission use the appended folding index for `cl_design_motion`
+   or the corresponding probe response. A refusal has no folding index.
+
+[The consumer](shared/design_test.lsrk) checks package line bands,
+app precedence, an override's source, short storage and reuse. Its
+duration value is a supplied checker response.

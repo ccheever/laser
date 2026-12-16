@@ -2038,3 +2038,24 @@ plan_builder_save. Use the first PlanError on refusal. On success
 retain only the appended range of the destination and seal the sites
 lease against that plan handle. The checked Plan producer and
 account-specific callback still have to supply the inputs.
+
+## Materialized inputs after 03cc742837
+
+### params, design and design_rows
+
+See the Forma section of EXPORTS.md and test_cl_design_packages.
+Use the same FormaDesign arena across application, merged and selected
+designs. Preserve the source book for alias and location lookup.
+Keep the parameter layout and checker call per selection. The result
+writer accepts an explicit response. It cannot infer unsubmitted
+tokens. The fold producer connection remains in NEEDS.md.
+
+### collections, design, styles and values
+
+Kernel style publishes a linked bundle for property validation and
+CSS rendering, column evaluation and both shadow kinds. Use the
+value, scale and shadows entries together as documented in its
+EXPORTS.md. Import the generated module separately. The flat build
+already contains several of its motion and math declarations.
+Keep status 9 as a codec request and retain the original value and
+span until diagnostics are complete.
