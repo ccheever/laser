@@ -258,11 +258,11 @@ pub fn ps_reverse_picks(features: Slice[u32], rows: Slice[PsReverse], side: u32,
 			if rows[m].id<id: lo=m+1
 			else: hi=m
 		if lo==rows.len or rows[lo].id!=id: return 5
-		var seen=false
+		var duplicate=false
 		let used=count
 		for j in 0..<used:
-			if picks[j]==lo: seen=true
-		if seen: continue
+			if picks[j]==lo: duplicate=true
+		if duplicate: continue
 		if count==4: return 5
 		picks[count]=lo
 		count=count+1
@@ -285,3 +285,19 @@ pub fn ps_directions(i, j: u32, same_root, allows, intersects, moving: bool, edi
 	dst[0]=PsDirection(primary: i, second: j)
 	dst[1]=PsDirection(primary: j, second: i)
 	return 2
+
+// The cursor and previous owner survive the individual receipt, motion
+// and slot requests. Phase 5 asks for another binding, 4 accepts the store.
+@export_abi
+pub fn ps_saved_step(length, owner, receipt: u64, ok: bool, edit state: Slice[u64]) -> u32:
+	requires state.len>=3
+	if state[0]>=length: return 4
+	let phase=ps_validate(phase: as_u32(state[1]), has_previous: state[0]!=0, previous: state[2], owner:, receipt:, ok:)
+	if phase==4:
+		state[2]=owner
+		state[0]=state[0]+1
+		state[1]=0
+		if state[0]<length: return 5
+	else:
+		state[1]=as_u64(phase)
+	return phase

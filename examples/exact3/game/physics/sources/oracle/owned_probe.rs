@@ -77,6 +77,8 @@ fn travel() -> usize {
     count
 }
 pub fn run() {
+    assert_eq!(k::ps_saved_step(1,7,7,true,&mut [0;3]).unwrap(),1);
+    assert_eq!(k::ps_validate(0,false,0,7,7,true).unwrap(),1);
     polygons();
     reverse();
     changes();

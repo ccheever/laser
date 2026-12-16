@@ -334,5 +334,13 @@
   [
     "dst[1]=PsDirection(primary: j, second: i)",
     "dst[1]=PsDirection(primary: i, second: j)"
+  ],
+  [
+    "if state[0]<length: return 5",
+    "if state[0]<length: return 4"
+  ],
+  [
+    "state[2]=owner",
+    "state[2]=receipt+1"
   ]
 ]
