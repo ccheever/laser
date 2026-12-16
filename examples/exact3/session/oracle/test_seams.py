@@ -42,6 +42,12 @@ def check():
         paths=row["rows waiting"].split(",")
         assert len(paths)==len(set(paths))
         counts[row["state"]]+=1
+        if row["seam"]=="CliOutcome":
+            assert paths==["cli/src/ops/verify.rs","cli/src/build_why.rs"]
+            external={r["rust_path"]:int(r["rust_lines"]) for r in table(Path("../cli/release/coverage.csv"),",")}
+            assert sum(external[p] for p in paths)==int(row["lines waiting"])==143
+            assert row["kind"]=="storage" and row["state"] in ("published","adopted")
+            continue
         if row["seam"]=="exact-image-api":
             # Consumer lines are in the engine inventory, never session credit.
             assert paths==["engine/core-engine/src/image_sizes.rs"]
@@ -59,6 +65,14 @@ def check():
         print(label,len(paths),"files",sum(int(coverage[p]["rust_lines"]) for p in paths),"lines")
     shared=Path("shared")
     report=json.loads((shared/"evidence.json").read_text())
+    from outcome_sweep import verify
+    verify()
+    outcome=json.loads(Path("oracle/cli_outcome.json").read_text())
+    assert outcome["compiler_pin"]==report["compiler_pin"]
+    assert outcome["passed"]==outcome["wasm"]==2*outcome["cases"]>=210
+    assert set(outcome["arms"])==set(report["arms"])
+    assert outcome["sha256"]["cli_outcome.lsrk"]==report["inputs"]["cli_outcome.lsrk"]
+    assert outcome["sha256"]["verify.jsonl"]==hashlib.sha256(Path("../cli/release/oracle/verify.jsonl").read_bytes()).hexdigest()
     projection=json.loads(Path("oracle/image_projection.json").read_text())
     assert projection["compiler_pin"]==report["compiler_pin"]
     assert projection["sha256"]["image_projection.lsrk"]==report["inputs"]["image_projection.lsrk"]
@@ -67,13 +81,14 @@ def check():
     refused=[name for f in (shared/"negative").glob("*.lsrk")
              for name in re.findall(r"^pub fn (test_\w+)",f.read_text(),re.M)]
     assert sorted(refused)==sorted(report["refused"])
+    builder=runpy.run_path("shared/check.py")
     assert report["inputs"]=={f.name:hashlib.sha256(f.read_bytes()).hexdigest()
-                              for f in [Path("types.lsrk"),*shared.glob("*.lsrk")]}
+                              for f in [Path("types.lsrk"),*shared.glob("*.lsrk"),*builder["base_files"](shared)]}
     exports=Path("EXPORTS.md").read_text()
     survivors=table(shared/"mutation-survivors.tsv")
     mutations=Counter()
     names=set()
-    for provider,public in runpy.run_path("shared/check.py")["providers"](shared):
+    for provider,public in builder["providers"](shared):
         assert str(provider) in exports,provider
         for symbol in public:
             assert re.search(r"\b"+symbol+r"\b",exports) and symbol not in names,symbol

@@ -2473,7 +2473,7 @@
   },
   "joined_suite": {
     "cases": {
-      "shared": 55,
+      "shared": 59,
       "checks": 295,
       "archive": 137,
       "sources": 275,
@@ -2493,16 +2493,16 @@
       "inspect": 198,
       "commands": 1097
     },
-    "passed": 5723,
+    "passed": 5727,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 5723,
+    "wasm": 5727,
     "group_wasm": 5668,
     "group_passed": 5668,
-    "shared": "5a974ae9121871e50ceebb3c5ad4b747b4ab48aa296f7d7dcd3daea7a603da7c",
+    "shared": "ac4968d6438a5abad02f9c698dc4098f10e17ad491671c457c28b7fe95c18530",
     "replay_sha256": "60939e859a6114865ce3132e04299c1c06420e570be6d8b87c9813b551161d93"
   },
   "lead": {

@@ -64,6 +64,11 @@ short parent path supporting Unix sockets. Scratch copies live in
 session_oracle and session_measure under the target directory. The
 runner replaces those copies. No source changes go into RUST_TREE.
 
+Use `./check.sh build` for just the production native archive, ABI
+and wasm32 module with Lean checking. It skips Rust, record probes,
+replays and fault injection and leaves joined.json untouched. Use
+`./check.sh joined` for the additional verification and record probes.
+
 The default check validates [GROUPS.tsv](GROUPS.tsv), sends all 49
 frozen descriptors across a module boundary and builds the landed
 groups in dependency order on both targets. It runs their combined
@@ -113,6 +118,13 @@ mode runs no tests. It checks the digest before reusing a reproduction
 and drops it when the writer publishes a different report. Use the
 default command after any implementation or test change.
 
+* `./check.sh providers` checks the [seven dependencies](EXPORTS.md#published-dependencies)
+  on the three Laser test arms and wasm32. `python3 oracle/providers.py`
+  compares the owner copies alone. Pass `--write` to refresh them.
+* `python3 oracle/test_outcome.py` feeds the CLI verify and wait
+  vectors through the [session outcome](EXPORTS.md#session-outcomes-for-cli)
+  and the CLI cursor. `python3 oracle/outcome_sweep.py` verifies the
+  focused mutation report. Pass `--run` after changing those inputs.
 * `python3 oracle/test_seams.py` checks waiting-line counts, the export
   list and the mutation sample for each published K file.
 * `python3 checks/oracle/test_install.py` checks the package and

@@ -1,0 +1,59 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_empty, cs_file_declaration, cs_component_view
+from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
+from "locations.lsrk" import CsSpanEntry
+from "writes.lsrk" import CsWriteMap, cs_writes_begin, cs_writes_get
+from "guard.lsrk" import CsGuardResources, cs_guard_root_resources
+from "equality.lsrk" import cs_file_cleared_equal
+
+fn ses_capture_source(src: Slice[u8], want: u32) -> bool:
+  var raw: FixedArray[u32,384]=fixed_new()
+  var tokens: FixedArray[u32,768]=fixed_new()
+  var errors: FixedArray[u32,140]=fixed_new()
+  var stack: FixedArray[u32,384]=fixed_new()
+  var side: FixedArray[u32,384]=fixed_new()
+  var lines: FixedArray[u32,384]=fixed_new()
+  var prior: FixedArray[u32,128]=fixed_new()
+  var text: FixedArray[u8,1024]=fixed_new()
+  var msg: FixedArray[u8,1024]=fixed_new()
+  var rows: FixedArray[u32,384]=fixed_new()
+  var cells: FixedArray[u64,512]=fixed_new()
+  var ranges: FixedArray[u32,384]=fixed_new()
+  var kinds: FixedArray[u8,256]=fixed_new()
+  var edges: FixedArray[u32,384]=fixed_new()
+  var buf: FixedArray[u8,1024]=fixed_new()
+  var dst: FixedArray[u32,768]=fixed_new()
+  var payload: FixedArray[u64,512]=fixed_new()
+  var spans: FixedArray[u32,384]=fixed_new()
+  var types: FixedArray[u8,512]=fixed_new()
+  var items: FixedArray[u32,384]=fixed_new()
+  var bytes: FixedArray[u8,1024]=fixed_new()
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var a=cs_ast_empty()
+  var left: Arena[CsAstEntry]=arena_new(0)
+  var la: Arena[CsAstEdge]=arena_new(0)
+  let reply=cs_source_read(src:,source_id: 47,generation: 1,edit lease: a,edit entries: left,edit links: la,edit raw: raw.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit errors: errors.as_mut_slice(),edit stack: stack.as_mut_slice(),edit side: side.as_mut_slice(),edit lines: lines.as_mut_slice(),edit prior: prior.as_mut_slice(),edit text: text.as_mut_slice(),edit msg: msg.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cells: cells.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit kinds: kinds.as_mut_slice(),edit edges: edges.as_mut_slice(),edit buf: buf.as_mut_slice())
+  if reply.status!=want: return false
+  if want==1: return a.errors>0 and a.root==4294967295
+  if want!=0: return a.generation==0 and left.len==0
+  var b=cs_ast_empty()
+  var right: Arena[CsAstEntry]=arena_new(0)
+  var lb: Arena[CsAstEdge]=arena_new(0)
+  let normalized=cs_source_normalize(input: a,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),edges: edges.as_slice(),buf: buf.as_slice(),generation: 2,edit lease: b,edit entries: right,edit links: lb,edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice(),edit payload: payload.as_mut_slice(),edit spans: spans.as_mut_slice(),edit kinds: types.as_mut_slice(),edit items: items.as_mut_slice(),edit bytes: bytes.as_mut_slice())
+  if normalized.status!=0 or b.generation!=2 or b.errors!=0 or b.root>=b.rows: return false
+  let node=cs_file_declaration(lease: b,edit entries: right,edit links: lb,field: 26,index: 0)
+  if node>=b.rows or cs_component_view(lease: b,edit entries: right,edit links: lb,node:,index: 0)>=b.rows: return false
+  let map=cs_writes_begin(lease: b)
+  var writes: Arena[CsSpanEntry]=arena_new(0)
+  if cs_writes_get(map:,lease: a,edit entries: left,cells: cells.as_slice(),edit writes:,key: node)!=4294967295: return false
+  let stale=cs_guard_root_resources(lease: b,generation: 1,revision: 0,cond: node,rows: dst.as_slice(),cells: payload.as_slice(),ranges: spans.as_slice(),edges: items.as_slice(),text: bytes.as_slice(),edit scratch: scratch.as_mut_slice(),edit names: prior.as_mut_slice())
+  if stale.status!=3: return false
+  return cs_file_cleared_equal(a:,edit left:,ac: cells.as_slice(),ar: ranges.as_slice(),ae: edges.as_slice(),at: buf.as_slice(),b:,edit right:,bc: payload.as_slice(),br: spans.as_slice(),be: items.as_slice(),bt: bytes.as_slice())
+
+pub fn test_capture_component() -> bool:
+  return ses_capture_source(src: b"component App\r\n  view\r\n    text \"\xc3\xa9\" testId=\"target\" // comment\r\n",want: 0)
+
+pub fn test_capture_colour() -> bool:
+  return ses_capture_source(src: b"component App\n  view\n    text \"A\" testId=\"target\" color=\"control.accent\"\n",want: 0)
+
+pub fn test_capture_refusal() -> bool:
+  return ses_capture_source(src: b"use A from \"b.js\"",want: 1)

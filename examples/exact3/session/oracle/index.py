@@ -140,7 +140,9 @@ def prepare(name,library):
     helpers={
         "commands": ("oracle","checks"),
         "selection": ("oracle","checks"),
-        "resident": ("oracle","checks","waits","api"),
+        "resident": ("oracle","checks","waits","api","shared"),
+        "transport": ("shared",),
+        "carriers": ("shared",),
         "history": ("oracle","checks"),
         "host_edits": ("checks","host","editing","jobs","oracle","shared"),
         "origin": ("carriers","transport"),
@@ -153,6 +155,8 @@ def prepare(name,library):
     for sibling in siblings:
         if sibling!=name and Path(sibling).is_dir():
             shutil.copytree(sibling,root/sibling,symlinks=True)
+    if name=="resident":
+        shutil.copyfile("registry_join.lsrk",root/"registry_join.lsrk")
     if name=="origin":
         # The isolated origin test was published against two providers
         # at aa4e82d684. Pin those exact files independently of its
@@ -229,8 +233,11 @@ def command_adapter(group):
 def execute(name,group,library,build):
     path=group/"evidence.json"
     implementations=build["groups"]
-    prev=path.stat().st_mtime_ns if path.exists() else None
     env=group_env(name)
+    live=path
+    if name=="transport":
+        live=Path(env["CARGO_TARGET_DIR"])/"transport_k/evidence.json"
+    prev=live.stat().st_mtime_ns if live.exists() else None
     if name=="carriers":
         from typescript import configure
         env.update(CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0")
@@ -260,8 +267,12 @@ def execute(name,group,library,build):
         status=subprocess.call([sys.executable,str(runner)],env=env,cwd=group)
     else:
         status=subprocess.call([str((group/"check.sh").resolve())],env=env)
-    if path.stat().st_mtime_ns==prev:
-        raise RuntimeError("no new group evidence")
+    if not live.is_file() or live.stat().st_mtime_ns==prev:
+        raise RuntimeError(f"no new group evidence at {live}")
+    if live!=path:
+        if group.resolve()==Path(name).resolve():
+            raise ValueError("the published group evidence is read-only")
+        shutil.copyfile(live,path)
     if name=="carriers":
         from children import summaries
         summaries(Path(env["CARGO_TARGET_DIR"]),path)
@@ -314,7 +325,7 @@ def validated_shared(suite):
     tests=api["tests"](root)
     consumer=api["imports"](root,tests)+tests
     inputs={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in [Path("types.lsrk"),*root.glob("*.lsrk")]}
+            for p in [Path("types.lsrk"),*root.glob("*.lsrk"),*api["base_files"](root)]}
     if (result["compiler_pin"]!=suite["compiler_pin"] or result["inputs"]!=inputs
         or result["consumer"]!=hashlib.sha256(consumer.encode()).hexdigest()
         or result["passed"]!=suite["cases"]["shared"] or result["wasm"]!=result["passed"]
@@ -328,6 +339,8 @@ def check(rows,mode,library):
                      or any(Path(name).glob("*.lsrk"))]
     if mode=="build":
         return joined(implementations,build_only=True)["ok"]
+    if mode=="providers":
+        return subprocess.call([sys.executable,"oracle/test_providers.py"])==0
     if mode=="shared":
         return subprocess.call(["./shared/check.sh"])==0
     if mode=="joined":
@@ -365,6 +378,11 @@ def check(rows,mode,library):
             summary["joined_suite"]={"error":str(error) or "joined replay failed"}
             print("Joined replay failed",repr(error),flush=True)
             ok=False
+    if mode=="all":
+        for task in ("test_providers","test_outcome","test_seams"):
+            status=subprocess.call([sys.executable,f"oracle/{task}.py"])
+            summary.setdefault("interop",{})[task]=status
+            ok=ok and not status
     totals=Counter()
     lines=Counter()
     for name,row in rows.items():
