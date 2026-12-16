@@ -21,6 +21,12 @@ fn main() {
         assert_eq!(adapter::capacity(1, scale, usize::MAX), limit);
     }
     assert_eq!(adapter::grow(1 << 31), limit);
+    let mut shape_edges = 0;
+    for (doc, diff) in audit_shapes() {
+        let expected = shape::key(&doc, diff);
+        assert_eq!(adapter::shape(&doc, 2, Some(diff)), expected, "{diff:?}");
+        shape_edges += 1;
+    }
     let mut checked_scalars = 0;
     for start in (0..0x110000).step_by(512) {
         let s: String = (start..start + 512).filter_map(char::from_u32).collect();
@@ -39,7 +45,11 @@ fn main() {
         x ^= x << 17;
         x as usize
     };
+    let mut trees = 0;
+    let mut candidates = 0;
+    let mut verdicts = 0;
     for seed in 0..19000 {
+        trees += 1;
         let n = generate::generate(seed);
         let mut frame = geometry::Frame::new([seed as i32, -1, 2, 3], [4, 5], None);
         let edge = [i32::MIN, seed as i32, i32::MAX, -1];
@@ -85,6 +95,7 @@ fn main() {
             )
         );
         if seed % 47 == 0 {
+            candidates += 1;
             reduce::candidates_against(n.clone(), seed as usize);
         }
         for kinds in [false, true] {
@@ -259,6 +270,7 @@ fn main() {
             );
         }
         if i < 65536 {
+            verdicts += 1;
             let mut seeds =
                 || -> BTreeSet<_> { (0..next() % 25).map(|_| (next() % 40) as u64).collect() };
             let a = seeds();
@@ -282,8 +294,26 @@ fn main() {
         }
     }
     assert!(counts.iter().all(|&n| n > 0));
+    let iterations = counts[0] + counts[1];
+    let grammar_counts = grammar(1000000);
+    for pair in counts
+        .chunks_exact(2)
+        .chain(grammar_counts.iter().map(|p| p.as_slice()))
+    {
+        assert_eq!(pair.iter().sum::<usize>(), iterations);
+    }
     println!(
         "{}",
-        serde_json::json!({"debug_scalars":checked_scalars,"temporary_paths":1000000,"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"witness_contexts":19000,"compact_frames":19000,"row_scans_and_seeds":1000000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
+        serde_json::json!({
+            "shape_edges":shape_edges, "debug_scalars":checked_scalars,
+            "temporary_paths":iterations, "cluster_rows":reduce::outputs(),
+            "declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(),
+            "html_cluster_rejected_accepted":grammar_counts,
+            "trees":trees, "observations":trees, "witness_contexts":trees, "compact_frames":trees,
+            "row_scans_and_seeds":iterations, "candidate_sets":candidates, "text_edits":iterations,
+            "runs_floors_verdicts":verdicts, "unchanged_changed":counts[..2],
+            "bad_good_fields":counts[2..4], "bad_good_cli":counts[4..6],
+            "invalid_valid_utf8":counts[6..8], "floor_invalid_valid":counts[8..]
+        })
     );
 }

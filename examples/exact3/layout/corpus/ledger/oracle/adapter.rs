@@ -30,7 +30,7 @@ pub fn shape(n: &document::Node, mode: u32, d: Option<Difference>) -> String {
                 &t.props,
                 &t.extra,
                 mode,
-                d.node.try_into().unwrap(),
+                d.node as u64,
                 d.edge.as_bytes(),
                 d.expected.is_some() && d.actual.is_some(),
                 d.expected.unwrap_or_default(),
