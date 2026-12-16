@@ -1277,3 +1277,13 @@ controls rows, the unmodified aggregate and a failing local checker exit.
 The steering interruption stopped the 400-file build during selection and
 two mutation jobs before their final reports. No credit was taken for those
 partial runs. Both sweeps restarted from the beginning.
+
+## Original catalogue provider tests
+
+The staged 405-file join passed its five Wasm calls. The unmodified
+root_manifest_input_excludes_only_workspace_member_lists and
+host_inputs_are_read_from_cargo_records tests each passed against that
+native archive. All six skipped-call and replaced-result controls were
+refused with a failing original test, including the missing-stream
+diagnostic. The adapter and probe are under catalogue/oracle. These
+are staged checks pending final file sweeps. No row was promoted.

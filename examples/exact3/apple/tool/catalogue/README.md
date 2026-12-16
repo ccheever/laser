@@ -150,3 +150,17 @@ filesystem to admit them. A probe-only bridge skips each call and
 independently substitutes a result after executing it. A marker must
 show that the selected call ran. Markers are excluded from comparison.
 No change is made to the generated bridge used by the original tests.
+
+## Original provider tests
+
+From the tool root after a passing targets check that includes the
+corresponding exports, run
+`python3 -B catalogue/oracle/input_overlay.py "$AT_WORK/joined" manifest host`
+in the same sourced environment. A dedicated scratch AT_WORK is required.
+The runner refreshes its disposable Exact3 checkout and verifies the
+original test files byte for byte. It compiles once against the generated
+archive, then runs the two original cases individually. Negative controls
+are added only in the disposable test copy. Each skips or changes one
+runtime K answer, including the host error output. The scratch report
+is joined/provider-check.json. These individual cases cannot establish
+replay of the complete metadata or device-input test files.

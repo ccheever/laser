@@ -1,0 +1,113 @@
+"""Run unmodified provider tests against the joined archive in a disposable overlay."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+root = Path.cwd()
+sys.path.insert(0, str(root / "oracle"))
+from adapter import overlay
+import compiler_guard
+
+entries = {
+    "manifest": ("root_manifest_input", "catalogue_metadata_tests.rs",
+                 "root_manifest_input_excludes_only_workspace_member_lists"),
+    "host": ("host_artifacts", "device_inputs_tests.rs", "host_inputs_are_read_from_cargo_records"),
+}
+
+
+def install(tool, kinds, adapters, probes=False):
+    build = tool / "src/build"
+    original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build"
+    target = build / "catalogue.rs"
+    source = target.read_text()
+    assert target.read_bytes() == (original / target.name).read_bytes()
+    for kind in kinds:
+        name, test, _ = entries[kind]
+        assert (build / test).read_bytes() == (original / test).read_bytes()
+        start = source.index("pub(super) fn " + name + "(")
+        end = source.index("\n}", start) + 2
+        body = (adapters / (kind + ".rs")).read_text().rstrip()
+        if probes:
+            body = instrument(body, kind)
+        source = source[:start] + body + source[end:]
+    target.write_text(source)
+
+
+def instrument(body, kind):
+    # Negative controls exist only in the temporary test build.
+    if kind == "manifest":
+        before = "let n = crate::at_bridge::at_catalogue_manifest"
+        after = '.expect("K manifest projection");'
+        name, result, bad = "manifest", "n", "0i64"
+    else:
+        before = "let code = k::at_catalogue_host_artifacts"
+        after = '.expect("K host selection");'
+        name, result, bad = "host", "code", "2u32"
+    assert body.count(before) == body.count(after) == 1
+    body = body.replace(before, f'let {result} = if std::env::var_os("AT_SKIP_{name}").is_some() '
+                        + '{ ' + bad + ' } else { ' + before.split(" = ")[1])
+    body = body.replace(after, after[:-1] + ' };\n'
+                        + f'        let {result} = if std::env::var_os("AT_REPLACE_{name}").is_some() '
+                        + '{ ' + bad + ' } else { ' + result + ' };')
+    if kind == "host":
+        call = 'k::at_host_error(code, &mut dst).expect("K host diagnostic")'
+        assert body.count(call) == 1
+        body = body.replace(call, 'if std::env::var_os("AT_SKIP_error").is_some() { 1 } else { '
+                            + call + ' };\n            let n = if std::env::var_os("AT_REPLACE_error").is_some() '
+                            + '{ 1 } else { n }')
+    return body
+
+
+def check(folder, kinds, adapters):
+    pin = compiler_guard.identity()
+    info = json.loads((folder.parent / "joined-targets.json").read_text())
+    assert not info["failures"] and all(info[k] == v for k, v in pin.items())
+    assert info["exact3_pin"] == os.environ["EXACT3_PIN"]
+    assert info["joined"]["sha256"] == hashlib.sha256((folder / "apple_join.lsrk").read_bytes()).hexdigest()
+    subprocess.run([sys.executable, "-B", "oracle/workspace.py"], check=True)
+    assert (overlay.work / ".controls-workspace").is_file()
+    shutil.copyfile(folder / "abi/apple_join.rs", folder / "abi/apple_tool.rs")
+    os.environ["AT_WORK"] = str(folder)
+    overlay.install(folder)
+    install(overlay.tool, kinds, adapters, probes=True)
+    command = ["cargo", "test", "--jobs", "1", "--offline", "--locked", "-p", "exact-apple-tool",
+               "--lib", "--no-run", "--message-format=json-render-diagnostics"]
+    env = overlay.isolated()
+    with (folder / "provider-build.log").open("w") as log:
+        output = subprocess.run(command, cwd=overlay.tree, env=env, stdout=subprocess.PIPE,
+                                stderr=log, check=True, text=True)
+    records = [json.loads(line) for line in output.stdout.splitlines()]
+    binary, = [r["executable"] for r in records if r.get("executable") and r["profile"]["test"]]
+    results = {}
+    for kind in kinds:
+        name, test, case = entries[kind]
+        original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build" / test
+        assert original.read_bytes() == (overlay.tool / "src/build" / test).read_bytes()
+        def run(label, faults):
+            proc = subprocess.run([binary, "--test-threads=1", case], cwd=overlay.tool, env={**env, **faults},
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            (folder / (label + ".log")).write_text(proc.stdout)
+            if not faults:
+                assert proc.returncode == 0 and "1 passed; 0 failed" in proc.stdout, proc.stdout[-1200:]
+            else:
+                assert proc.returncode == 101 and "0 passed; 1 failed" in proc.stdout, proc.stdout[-1200:]
+            assert case in proc.stdout
+            return proc.returncode
+        controls = ["AT_" + op + "_" + key for key in ([kind, "error"] if kind == "host" else [kind])
+                    for op in ("SKIP", "REPLACE")]
+        results[name] = dict(test=test, case=case, sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
+                             exit=run(kind, {}), controls={c: run(c, {c: "1"}) for c in controls})
+    compiler_guard.verify(pin)
+    stats = dict(**pin, graph=info["joined"]["sha256"], results=results)
+    (folder / "provider-check.json").write_text(json.dumps(stats, indent=2) + "\n")
+    print(results, flush=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3 or not set(sys.argv[2:]) <= set(entries):
+        raise SystemExit("usage: input_overlay.py JOINED_DIR manifest [host]")
+    check(Path(sys.argv[1]).resolve(), sys.argv[2:], Path(__file__).resolve().parent / "adapter")
