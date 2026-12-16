@@ -5,27 +5,27 @@ from "guard.lsrk" import CsGuardResources, cs_guard_root_resources
 from "equality.lsrk" import cs_file_cleared_equal
 
 from "expanded.lsrk" import CsThunkView, cs_expanded_thunk, cs_expanded_visit, cs_expanded_next, CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error, cs_expanded_owner
-from "derive.lsrk" import cs_prepare_derives
-from "expand_views.lsrk" import CsDerived, cs_expand_prepared_tables, cs_expand_checked_tables, cs_expand_views, cs_expand_checked, cs_expand_checked_regions, cs_expand_actions
+from "derive.lsrk" import cs_prepare_derives, cs_prepare_local_actions
+from "expand_views.lsrk" import CsDerived, CsLocalActions, cs_expand_local_tables, cs_expand_prepared_tables, cs_expand_checked_tables, cs_expand_views, cs_expand_checked, cs_expand_checked_regions, cs_expand_actions
 
 fn cs_probe_small(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
   var raw: FixedArray[u32,768]=fixed_new()
   var raw_cap: u32=384
   var request=mode
-  if mode==79: raw_cap=768
+  if mode==79 or mode==81: raw_cap=768
   if mode==65:
     raw_cap=768
     request=38
   var tokens: FixedArray[u32,768]=fixed_new()
   var rows: FixedArray[u32,768]=fixed_new()
   var source_cap: u32=384
-  if mode==77 or mode==78 or mode==79: source_cap=768
+  if mode==77 or mode==78 or mode==79 or mode==81: source_cap=768
   var cells: FixedArray[u64,512]=fixed_new()
   var dst: FixedArray[u32,2048]=fixed_new()
   var payload: FixedArray[u64,2048]=fixed_new()
   var row_cap: u32=768
   var cell_cap: u32=512
-  if mode==60 or mode==77 or mode==78 or mode==79:
+  if mode==60 or mode==77 or mode==78 or mode==79 or mode==81:
     row_cap=2048
     cell_cap=2048
   var errors: FixedArray[u32,140]=fixed_new()
@@ -87,7 +87,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if b.generation!=2 or b.errors!=0 or b.root>=b.rows: return 13
   if mode>=31 and mode<=37:
     return cs_probe_guard(b:, mode:, edit right:, edit lb:, dst:, payload:, spans:, items:, types:, bytes:, edit scratch:, edit stack:, edit summary:, edit output:)
-  if (mode>=4 and mode<=28) or (mode>=38 and mode<=79):
+  if (mode>=4 and mode<=28) or (mode>=38 and mode<=79) or (mode>=81 and mode<=88):
     var instances: Arena[CsInstanceView]=arena_new(0)
     var owners: Arena[CsOwnedView]=arena_new(0)
     var calls: Arena[CsRetainedCall]=arena_new(0)
@@ -96,12 +96,21 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     if mode==9 or mode>=11: which=0
     if mode==10 or mode==39 or mode==67 or mode==78: which=3
     if mode==40 or mode==68: which=2
+    var local_actions: Arena[CsLocalActions]=arena_new(0)
     var plan: Arena[CsDerived]=arena_new(0)
-    if (mode>=66 and mode<=76) or mode==79:
+    if (mode>=66 and mode<=76) or mode==79 or mode>=81:
       var size=stack.len
       if mode==76: size=0
       let ready=cs_prepare_derives(edit lease: b, edit entries: right, edit links: lb, edit plan:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit scratch: stack.take_mut(size))
       if ready!=0: return ready
+      if mode>=81:
+        if mode==87: size=0
+        let prepared=cs_prepare_local_actions(edit lease: b, edit entries: right, edit links: lb, edit plan: local_actions, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit scratch: stack.take_mut(size))
+        if prepared!=0: return prepared
+        if mode==88 and local_actions.len!=0:
+          var stale=local_actions.at(0)
+          stale.revision+=1
+          local_actions[0]=stale
     var view=cs_expanded_begin(lease: b, edit entries: right, edit links: lb, cells: payload, edit instances:, edit owners:, mode: which, capture_callers: true)
     var compiled: FixedArray[u32,1]=fixed_new()
     var sites: FixedArray[u32,1]=fixed_new()
@@ -120,7 +129,10 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
         if mode!=60: return cs_probe_thunks(view:, lease: b, edit entries: right, edit instances:, edit thunks:, edit owners:, cells: payload, ranges: spans, edges: items, text: bytes, edit summary:)
       else if mode>=66:
         var thunks: Arena[CsThunkView]=arena_new(0)
-        check=cs_expand_prepared_tables(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: false, edit regions:, edit thunks:, edit plan:)
+        if mode>=81:
+          check=cs_expand_local_tables(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: false, edit regions:, edit thunks:, edit plan:, edit local_actions:)
+        else:
+          check=cs_expand_prepared_tables(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: false, edit regions:, edit thunks:, edit plan:)
         if check!=0: return check
         if mode<=68: return cs_probe_thunks(view:, lease: b, edit entries: right, edit instances:, edit thunks:, edit owners:, cells: payload, ranges: spans, edges: items, text: bytes, edit summary:)
       else if mode==22:
@@ -132,7 +144,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
       if mode==22:
         return cs_probe_regions(view:, lease: b, edit entries: right, edit links: lb, edit regions:, cells: payload, ranges: spans, edges: items, kinds: types, text: bytes, edit summary:, edit output:)
       let prev=view.root
-      if (mode>=41 and mode<=64) or mode==79:
+      if (mode>=41 and mode<=64) or mode==79 or mode>=81:
         var available=stack.len
         var row_words=dst.len
         if mode==64: row_words=4*b.rows
@@ -146,7 +158,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
         if mode==42 or mode==61:
           if view.root!=roots.hygienic: return 55
         else if view.root!=roots.checked: return 56
-        if mode==60 or mode==79:
+        if mode==60 or mode==79 or mode==81:
           if view.errors!=0: return 57
           let action_list=as_u32(payload[dst[4*roots.checked+2]+10])
           summary[0]=spans[2*action_list+1]-spans[2*action_list]
@@ -166,6 +178,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
       var offset: u32=11
       if mode>=43: offset=43
       if mode>=69: offset=69
+      if mode>=82: offset=82
       let error=cs_expanded_error(view:, lease: b, edit errors: faults, index: mode-offset)
       if error>=b.rows: return 25
       let row=right.at(error)
@@ -1897,6 +1910,16 @@ fn cs_probe_action_branch(hash: u32, lease: CsAstLease, edit entries: Arena[CsAs
       h=h*%257+%row.tag
       if row.tag!=7:
         h=cs_probe_word(hash: h, id: as_u32(cells[row.start]), spans: ranges, bytes: text)
+      if row.tag==10:
+        let args=as_u32(cells[row.start+1])
+        let body=as_u32(cells[row.start+2])
+        h=h*%257+%(ranges[2*args+1]-ranges[2*args])
+        h=h*%257+%(ranges[2*body+1]-ranges[2*body])
+        h=(h*%257+%as_u32(cells[row.start+3]))*%257+%as_u32(cells[row.start+4])
+        h=h*%257
+        if cells[row.start+5]!=4294967295:
+          let site=entries.at(as_u32(cells[row.start+5]))
+          h=((h+%1)*%257+%as_u32(cells[site.start]))*%257+%as_u32(cells[site.start+1])
       let span=entries.at(as_u32(cells[row.end-1]))
       h=(h*%257+%as_u32(cells[span.start]))*%257+%as_u32(cells[span.start+1])
     if row.kind==58 and row.tag==7:
@@ -1911,7 +1934,7 @@ fn test_cs_nested_actions() -> bool:
   let short=cs_probe_small(src:, mode: 63, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   if short!=2: return false
   let status=cs_probe_small(src:, mode: 60, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
-  return status==52 and s[0]==3 and s[1]==848045213 and s[2]==3291147166
+  return status==52 and s[0]==3 and s[1]==3727759785 and s[2]==4007102378
 
 fn test_cs_lift_state() -> bool:
   var scratch: FixedArray[u64,8192]=fixed_new()
@@ -2197,3 +2220,19 @@ fn test_cs_recover_declarations() -> bool:
   var sink: FixedArray[u8,1024]=fixed_new()
   let status=cs_probe_small(src: b"enum Old\ncomponent One {}\nunknown\n", mode: 80, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==3 and s[1]==522 and s[2]==1691703562
+
+fn test_cs_lift_call_with_capture() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Editor(title=name)\ncomponent Editor(title: string):\n  state saved = \"\"\n  action store:\n    save(title)\n  action save(value: string):\n    saved = value\n  view:\n    div\n"
+  let status=cs_probe_small(src:, mode: 81, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==312914060 and s[2]==312914060
+
+fn test_cs_lift_forward_call() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Editor()\ncomponent Editor:\n  action start:\n    end()\n  action end:\n    count = 1\n  view:\n    div\n"
+  let status=cs_probe_small(src:, mode: 81, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==1269715866 and s[2]==1269715866

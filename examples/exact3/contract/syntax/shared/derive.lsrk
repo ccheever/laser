@@ -1,6 +1,6 @@
 from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_extend
-from "expand_views.lsrk" import CsDerived
-from "action_kernel.lsrk" import cs_derive_kernel
+from "expand_views.lsrk" import CsDerived, CsLocalActions
+from "action_kernel.lsrk" import cs_derive_kernel, cs_local_action_kernel
 
 pub fn cs_prepare_derives(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit plan: Arena[CsDerived], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32]) -> u32:
   if lease.generation==0 or lease.revision!=0 or lease.errors!=0 or entries.len!=lease.rows or lease.root>=lease.rows or plan.len!=0: return 3
@@ -25,6 +25,36 @@ pub fn cs_prepare_derives(edit lease: CsAstLease, edit entries: Arena[CsAstEntry
     p[5]=id
     if not cs_derive_kernel(edit p: p.as_mut_slice(), edit r: rows, edit c: cells, edit g: ranges, edit h: kinds, edit e: edges, edit b: text, edit w: scratch): return 2
     if not plan.push(CsDerived(generation: lease.generation, revision: lease.revision, component: id, bindings: p[6], error: p[7])): return 2
+  if plan.len==0: return 0
+  if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*p[0]), cells: cells.take(p[1]), ranges: ranges.take(2*p[2]), kinds: kinds.take(p[2]), edges: edges.take(p[3]), text: text.take(p[4])): return 2
+  return 0
+
+// Resolve local calls once per child, even for an unused component.
+// Root calls are resolved by cs_expand_action_roots after lifting.
+pub fn cs_prepare_local_actions(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit plan: Arena[CsLocalActions], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32]) -> u32:
+  if lease.generation==0 or lease.revision!=0 or lease.errors!=0 or entries.len!=lease.rows or lease.root>=lease.rows or plan.len!=0: return 3
+  if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len or lease.bytes>text.len: return 3
+  let file=entries.at(lease.root)
+  if file.kind!=20: return 3
+  let list=as_u32(cells[file.start+26])
+  let start=ranges[2*list]
+  let end=ranges[2*list+1]
+  if start==end: return 0
+  var p: FixedArray[u32,10]=fixed_new()
+  p[0]=lease.rows
+  p[1]=lease.cells
+  p[2]=lease.ranges
+  p[3]=lease.edges
+  p[4]=lease.bytes
+  p[5]=lease.root
+  for i in start+1..<end:
+    let id=edges[i]
+    let row=entries.at(id)
+    let actions=as_u32(cells[row.start+10])
+    if ranges[2*actions]==ranges[2*actions+1]: continue
+    p[6]=id
+    if not cs_local_action_kernel(edit p: p.as_mut_slice(), edit r: rows, edit c: cells, edit g: ranges, edit h: kinds, edit e: edges, edit b: text, edit w: scratch): return 2
+    if not plan.push(CsLocalActions(generation: lease.generation, revision: lease.revision, component: id, actions: p[7], errors: p[9])): return 2
   if plan.len==0: return 0
   if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*p[0]), cells: cells.take(p[1]), ranges: ranges.take(2*p[2]), kinds: kinds.take(p[2]), edges: edges.take(p[3]), text: text.take(p[4])): return 2
   return 0

@@ -1235,6 +1235,20 @@ for(const [i,input] of cycles.entries()) {
     resolved++
   }
 }
+const childCycles=[]
+for (const view of ['div','Editor()', 'Editor()\n    Editor()', 'Missing()\n    Editor()']) {
+  for (const actions of ['action again:\n    again()', 'action a:\n    b()\n  action b:\n    a()'])
+    childCycles.push('component App:\n  view:\n    '+view+'\ncomponent Editor:\n  '+actions+'\n  view:\n    div\n')
+}
+const childErrors=execFileSync("./oracle",["errors"],{input:childCycles.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(childErrors.length,childCycles.length)
+for(const [i,input] of childCycles.entries()) {
+  assert.match(childErrors[i],/syntax-call-cycle/)
+  for(const [j,message] of childErrors[i].split("|").entries()) {
+    assert.equal(run(input,82+j,true),message,input)
+    resolved++
+  }
+}
 console.log(resolved,"action roots and ordered cycle errors matched Rust")
 const graphs=[...programs]
 const actionLeaf='component Editor(title: string):\n  state saved = ""\n  action store:\n    saved = title\n  view:\n    div\n'
@@ -1291,9 +1305,34 @@ for(const [i,input] of derivedGraphs.entries()) {
   if (i===derivedGraphs.length-1) assert.match(run(input,79),/^2 /)
   assert.equal(run(input,79,true),captured[i],input)
 }
-console.log(graphs.length+derivedGraphs.length,"checked and hygienic action graphs matched Rust")
+const localGraphs=[]
+for (const body of ['store:\n    save()\n  action save:\n    saved = title',
+  'store:\n    save(title)\n  action save(value: string):\n    saved = value',
+  'store:\n    if gate:\n      save(title)\n  action save(value: string):\n    saved = value + title',
+  'store(title: string):\n    save(title)\n  action save(value: string):\n    saved = value + title',
+  'store:\n    let title = saved\n    save(title)\n  action save(value: string):\n    saved = value + title',
+  'store:\n    save(title)\n  action save(value: string):\n    end(value)\n  action end(last: string):\n    saved = last + title']) {
+  for (const use of ['Editor(title=name)', 'Editor(title=a)\n    Editor(title=b)'])
+    localGraphs.push('component App:\n  view:\n    '+use+'\n'+actionLeaf.replace('store:\n    saved = title',body))
+}
+localGraphs.push('component App:\n  view:\n    Editor()\ncomponent Editor:\n  action start:\n    end()\n  action end:\n    count = 1\n  view:\n    div\n')
+for(const body of ['store:\n    copyText(title)',
+    'store:\n    save(title)\n  action save(value: string):\n    copyText(value)',
+    'store:\n    save(title)\n  action save(title: string):\n    saved = title',
+    'store:\n    let x = title\n    save(x)\n    save(saved)\n  action save(title: string):\n    saved = title',
+    'store:\n    save(title)\n  action save(value: string):\n    let label = value\n    saved = label + title'])
+  localGraphs.push('component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('store:\n    saved = title',body))
+const localRoots=execFileSync("./oracle",["roots"],{input:localGraphs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(localRoots.length,localGraphs.length)
+for(const [i,input] of localGraphs.entries()){
+  assert.match(localRoots[i],/^\d+ \d+ \d+$/,input)
+  assert.equal(run(input,81,true),localRoots[i],input)
+}
+console.log(graphs.length+derivedGraphs.length+localGraphs.length,"checked and hygienic action graphs matched Rust")
 assert.match(run(graphs.at(-1),61),/^2 /)
 assert.match(run(graphs.at(-1),62),/^3 /)
 assert.match(run(graphs.at(-1),64),/^2 /)
-console.log("4 action capacity and stale view refusals passed")
+assert.match(run(localGraphs[0],87,true),/^2 /)
+assert.match(run(localGraphs[0],88,true),/^3 /)
+console.log("6 action capacity and stale view refusals passed")
 fs.writeFileSync("source.trace",Buffer.concat(trace))

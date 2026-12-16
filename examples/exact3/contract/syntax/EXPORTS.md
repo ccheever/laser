@@ -14,7 +14,7 @@ marked partial can still refuse work with status 4.
 | contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
 | contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_tables in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | State and derive lifting available, population partial |
 | cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
-| contract/types checked expansion and hygiene | 1497 | cs_expand_checked_tables in expand_views.lsrk as for lower, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
+| contract/types checked expansion and hygiene | 1497 | cs_expand_local_tables in expand_views.lsrk, cs_prepare_local_actions in derive.lsrk, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
 | contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
 | contract/analyze expanded expressions | 900 | cs_expanded_call, cs_scoped_operand, cs_operand_binding and cs_expanded_owner in expanded.lsrk and document.lsrk, expansion as for lower | Readers published, expansion partial |
 | contract/analyze Module | 232 | cs_expanded_module in expanded.lsrk and document.lsrk | Published |
@@ -639,8 +639,9 @@ preserves the original document IDs.
   Action parameters and branch-local lets mask reads. Writes still
   name the lifted state. With cs_expand_prepared_tables the action
   resolves derives using its hidden parameters and lifted states.
-  This extra scope creates no additional thunks. Child command and
-  match bodies still return 4.
+  This extra scope creates no additional thunks. Host commands
+  retain their names. Child local calls need the plan below.
+  Match bodies and other child commands can still return 4.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child
   views. In typed mode the injected value keeps its ascription.
@@ -717,6 +718,25 @@ use and substitutes absent values. Retained or unreachable uses
 produce no derive errors. The simpler entry without a plan returns
 4 on an inlined use that needs derive resolution.
 
+### Preparing child action calls
+
+Use the same action-vendor.py output as for derives. Call
+cs_prepare_local_actions from derive.lsrk before cs_expanded_begin.
+Use the same argument order as cs_prepare_derives with an empty
+Arena[CsLocalActions] for the plan. Each row has five u32 fields
+in order, generation, revision, component, actions and errors. The
+last two are edge ranges into the same normalized lease. Keep both
+plans with the original file. Neither operation changes authored
+component IDs.
+
+Call cs_expand_local_tables from expand_views.lsrk with the
+cs_expand_prepared_tables arguments followed by the local action
+plan. Each child call uses the lifted target's name. Captured
+arguments precede authored arguments and their let bindings precede
+the callee body. Local call errors are reported once per component
+in declaration order, even when a component has no uses. A stale
+plan returns 3. Insufficient temporary space returns 2.
+
 ### Checked and hygienic roots
 
 Run `python3 -B shared/action-vendor.py DEST` from this crate. Take
@@ -724,7 +744,7 @@ action_roots.lsrk, action_kernel.lsrk, expanded.lsrk and document.lsrk
 from DEST alongside the view expander and calls.lsrk. The kernel
 includes the K substitution pass and needs no Rust callback.
 
-After cs_expand_checked_tables or cs_expand_prepared_tables seals the view, call
+After the checked table operation seals the view, call
 cs_expand_action_roots once with the same view, lease, entry, link,
 owner and error arenas, the six writable document pools, independent
 writable u32 scratch and a hygienic flag. CsActionRoots returns

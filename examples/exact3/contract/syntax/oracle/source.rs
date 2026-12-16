@@ -630,6 +630,17 @@ fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
             };
             add(tag);
             word(add, name);
+            if let Stmt::Call { args, body, authored, curried, binding, .. } = s {
+                add(args.len() as u32);
+                add(body.len() as u32);
+                add(*authored as u32);
+                add(*curried as u32);
+                add(u32::from(binding.is_some()));
+                if let Some(site) = binding {
+                    add(site.line);
+                    add(site.col);
+                }
+            }
             add(at.line);
             add(at.col);
             match s {

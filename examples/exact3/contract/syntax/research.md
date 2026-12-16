@@ -3033,3 +3033,13 @@ without shadowing a method. Member recovery retains its diagnostic
 rows through a later refusal in the same component. The Rust probe
 uses parse_source_all to check the count, UTF-8 length and an
 ordered digest over each code, message and four span fields.
+
+The child action plan runs local substitution before lifting. The
+same component can occur twice or be unused. Its errors are emitted
+once, before the use errors. Within a call the parameter lets see the
+caller, then the callee starts a fresh lexical scope. Hidden values
+travel as capture parameters and are rebound ahead of the authored
+lets. The checked and hygienic graph probe now includes the lengths
+of both call lists, authored and curried counts and binding site.
+The nested-call unit's expected digest was regenerated from Rust
+after extending the projection.

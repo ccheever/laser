@@ -62,6 +62,12 @@ fn cs_ac_compact(mark, base, payload: u32, edit x: CsSu, edit r: Slice[u32], edi
 // p[0..5] holds the live lengths. p[5] is the File, p[6] the sealed
 // Component. The only initially mutable bytes are outside live prefixes.
 fn cs_action_kernel(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  return cs_ac_pass(dual: true, edit p:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+
+fn cs_local_action_kernel(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  return cs_ac_pass(dual: false, edit p:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+
+fn cs_ac_pass(dual: bool, edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
   if p.len<10: return false
   var x=CsSu(rows: p[0], cells: p[1], ranges: p[2], edges: p[3], bytes: p[4], top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
   let names=cs_su_field(id: p[5], i: 0, r:, c:)
@@ -75,13 +81,16 @@ fn cs_action_kernel(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], 
   if not cs_su_resolve(actions:, edit cx:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
   let errors=cs_su_finish(head: cx.errors, edit x:, r:, c:, edit g:, edit h:, edit e:)
   if errors==CS_NONE: return false
-  let renamed=cs_ac_list(list: actions, deep: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
-  if renamed==CS_NONE: return false
-  x.fresh=0
-  if not cs_su_hygiene(actions: renamed, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  var renamed=CS_NONE
+  if dual:
+    renamed=cs_ac_list(list: actions, deep: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if renamed==CS_NONE: return false
+    x.fresh=0
+    if not cs_su_hygiene(actions: renamed, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
   let mark=x.rows
   let lists=x.ranges
   for i in 0..<3:
+    if i==1 and not dual: continue
     var src=actions
     if i==1: src=renamed
     if i==2: src=errors
@@ -91,9 +100,12 @@ fn cs_action_kernel(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], 
   // Only text ranges from the planning phase can still be referenced.
   for i in p[2]..<lists:
     if h[i]==1: g[2*i+1]=g[2*i]
-  for i in 0..<3: cs_ac_links(list: p[7+i], base: p[0], total: x.rows, g:, edit e:)
+  for i in 0..<3:
+    if i==1 and not dual: continue
+    cs_ac_links(list: p[7+i], base: p[0], total: x.rows, g:, edit e:)
   if not cs_ac_compact(mark:, base: p[0], payload: p[1], edit x:, edit r:, edit c:, g:, edit e:): return false
   for i in 0..<2:
+    if not dual: break
     let node=cs_su_shallow(id: p[6], edit x:, edit r:, edit c:)
     if node==CS_NONE: return false
     c[r[4*node+2]+10]=as_u64(p[7+i])
