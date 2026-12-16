@@ -24,22 +24,34 @@ fn web_bindings_constant_next(code: Slice[u8], slots, derives, top: u32, edit cu
 		if not web_bindings_constant_allowed(op:, arg:): return CE_BAD
 	return 0
 
-// A floating-point operation can canonicalize a NaN. Preserve an operand's
-// sign and payload in the wire value and quiet a signaling NaN first, as
-// in the arm64 Rust oracle. A zero result delegates to the core evaluator.
-fn web_bindings_nan(a, b: u64) -> u64:
+// Work on the words before the host FPU or Wasm canonicalizes a NaN.
+// arm64 prioritizes signaling operands. x86-64 quiets the first NaN.
+// A zero return delegates the ordinary operation to the engine.
+fn web_bindings_nan(arm, op: u32, a, b: u64) -> u64:
 	let quiet: u64=0x8000000000000
 	let x=a&CE_ABS
 	let y=b&CE_ABS
+	if arm==0:
+		if x>CE_INF: return a|quiet
+		if y>CE_INF: return b|quiet
 	if x>CE_INF and x<CE_NAN: return a|quiet
 	if y>CE_INF and y<CE_NAN: return b|quiet
 	if x>CE_INF: return a
 	if y>CE_INF: return b
-	return 0
+	// Invalid arithmetic with two non-NaN operands has a target-specific sign.
+	var invalid=false
+	if op==15: invalid=x==CE_INF and y==CE_INF and a!=b
+	if op==16: invalid=x==CE_INF and a==b
+	if op==17: invalid=(x==CE_INF and y==0) or (x==0 and y==CE_INF)
+	if op==18: invalid=x==y and (x==0 or x==CE_INF)
+	if op==19: invalid=x==CE_INF or y==0
+	if not invalid: return 0
+	if arm==0: return 0xfff8000000000000
+	return CE_NAN
 
 // ConstantScope has no host suspension. Use the engine's frame, callbacks,
 // stack and arithmetic directly so even a nested map sees the same bits.
-fn web_bindings_constant_step(steps: Slice[u64], plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> u32:
+fn web_bindings_constant_step(arm: u32, steps: Slice[u64], plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> u32:
 	facets fuel
 	while true:
 		if f.cp>f.limit*2 and as_u64(f.next)==ce_callback_end(mem:, cp: f.cp):
@@ -73,7 +85,7 @@ fn web_bindings_constant_step(steps: Slice[u64], plan: Slice[u8], edit f: CeFram
 				let a=mem[f.sp-2]
 				let b=mem[f.sp-1]
 				if h[a]==0 and h[b]==0:
-					let bits=web_bindings_nan(a: h.read_u64_le(a+1), b: h.read_u64_le(b+1))
+					let bits=web_bindings_nan(arm:, op:, a: h.read_u64_le(a+1), b: h.read_u64_le(b+1))
 					if bits!=0:
 						f.sp-=2
 						let pushed=ce_push_number(edit f:, edit mem:, edit h:, edit w:, bits:)
@@ -85,7 +97,7 @@ fn web_bindings_constant_step(steps: Slice[u64], plan: Slice[u8], edit f: CeFram
 
 // The only admissible scope replies are strings, slots and settled derives.
 // A return of zero means None. A negative length asks for more loaned storage.
-fn web_bindings_constant_run(code, plan: Slice[u8], rows, memo: Slice[u32], cache: Slice[u8], edit steps: Slice[u64], edit mem: Slice[u32], edit heap: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8], edit answer: Slice[u32]) -> i64:
+fn web_bindings_constant_run(arm: u32, code, plan: Slice[u8], rows, memo: Slice[u32], cache: Slice[u8], edit steps: Slice[u64], edit mem: Slice[u32], edit heap: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8], edit answer: Slice[u32]) -> i64:
 	facets fuel
 	let n=ce_lower(s: code, edit steps:)
 	if (n>>32)==as_u64(CE_SPACE): return -1
@@ -96,7 +108,7 @@ fn web_bindings_constant_run(code, plan: Slice[u8], rows, memo: Slice[u32], cach
 	var w=ce_writer(4294967295)
 	if ce_init(edit h: heap, edit w:, edit mem:, edit f:, locals: b"")!=0: return -1
 	while true:
-		let status=web_bindings_constant_step(steps:, plan:, edit f:, edit mem:, edit h: heap, edit w:, edit tmp:, edit aux:, edit text:, edit schema:)
+		let status=web_bindings_constant_step(arm:, steps:, plan:, edit f:, edit mem:, edit h: heap, edit w:, edit tmp:, edit aux:, edit text:, edit schema:)
 		if status==CE_SPACE or status==CE_WORDS: return -1
 		let id=f.detail
 		if status==0:
@@ -132,7 +144,7 @@ fn web_bindings_active_body(rows, frames: Slice[u32], next: u32) -> bool:
 	return false
 
 @export_abi
-pub fn web_bindings_constant(code, plan: Slice[u8], rows: Slice[u32], edit memo: Slice[u32], edit steps: Slice[u64], edit mem: Slice[u32], edit heap: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn web_bindings_constant(arm: u32, code, plan: Slice[u8], rows: Slice[u32], edit memo: Slice[u32], edit steps: Slice[u64], edit mem: Slice[u32], edit heap: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if plan.len<24 or rows.len%3!=0: return 0
 	let slots=plan.read_u32_le(4)
@@ -165,7 +177,7 @@ pub fn web_bindings_constant(code, plan: Slice[u8], rows: Slice[u32], edit memo:
 			cursors[depth]=0
 			depth+=1
 			continue
-		let size=web_bindings_constant_run(code: body, plan:, rows:, memo:, cache: cache.as_slice(), edit steps:, edit mem:, edit heap:, edit tmp:, edit aux:, edit text:, edit schema:, edit answer: result.as_mut_slice())
+		let size=web_bindings_constant_run(arm:, code: body, plan:, rows:, memo:, cache: cache.as_slice(), edit steps:, edit mem:, edit heap:, edit tmp:, edit aux:, edit text:, edit schema:, edit answer: result.as_mut_slice())
 		if size<=0: return size
 		let n=as_u32(size)
 		let at=result[0]

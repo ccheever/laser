@@ -10,7 +10,7 @@ fn style_text(op: u32, value: &str, name: &str, other: &str) -> String {
         )
         .unwrap();
         if n == -1 {
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            dst.resize(crate::web_k::next_capacity(dst.len()).expect("binding output exceeds K slice length"), 0);
             continue;
         }
         dst.truncate(n.try_into().unwrap());

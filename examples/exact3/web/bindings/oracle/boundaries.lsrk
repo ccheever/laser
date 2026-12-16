@@ -114,8 +114,24 @@ pub fn web_bindings_constant_limits() -> bool:
 	layout[1]=2
 	layout[2]=1
 	memo[0]=99
-	if web_bindings_constant(code: b"\x03\x28", plan: data.as_slice(), rows: layout.as_slice().take(3), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if web_bindings_constant(arm: 1, code: b"\x03\x28", plan: data.as_slice(), rows: layout.as_slice().take(3), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
 	if dst[0]!=3 or memo[0]!=0: return false
+	// No string rows. The root alone must fit an exact memo loan.
+	if web_bindings_private_eval(code: b"\x03\x28", plan: data.as_slice(), rows: layout.as_slice().take(3), words: 1)!=1: return false
+	if web_bindings_private_eval(code: b"\x03\x28", plan: data.as_slice(), rows: layout.as_slice().take(3), words: 0)!= -1: return false
+	// Type zero exists. The four trailing bytes are unrelated payload.
+	var shape: FixedArray[u8,32]=fixed_new()
+	shape[12]=1
+	layout[1]=6
+	if web_bindings_private_eval(code: b"\x0d\x00\x00\x00\x00\x28", plan: shape.as_slice(), rows: layout.as_slice().take(3), words: 4)!=5: return false
+	if web_bindings_private_eval(code: b"\x0d\x01\x00\x00\x00\x28", plan: shape.as_slice(), rows: layout.as_slice().take(3), words: 4)!=0: return false
+	// A sentinel Return in spare storage must only execute inside the frame.
+	steps[0]=40
+	var f=ce_frame(n: 0, limit: 32, depth: 0)
+	var w=ce_writer(128)
+	if web_bindings_constant_step(arm: 1, steps: steps.as_slice(), plan: data.as_slice(), edit f:, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w:, edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=20: return false
+	f.end=1
+	if web_bindings_constant_step(arm: 1, steps: steps.as_slice(), plan: data.as_slice(), edit f:, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w:, edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=0: return false
 	data[8]=1
 	layout[1]=6
 	layout[3]=6

@@ -160,7 +160,7 @@ def install(tree,rust):
     let mut dst=vec![0;css.len()+256];
     loop {
         let n=crate::web_k::web_bindings_print(slot.as_bytes(),&bits,css.as_bytes(),&ends,&mut dst).unwrap();
-        if n== -1 {dst.resize(dst.len().checked_mul(2).unwrap(),0);continue}
+        if n== -1 {dst.resize(crate::web_k::next_capacity(dst.len()).expect("binding output exceeds K slice length"),0);continue}
         dst.truncate(usize::try_from(n).unwrap());
         return Ok(String::from_utf8(dst).unwrap())
     }''',

@@ -34,7 +34,7 @@
       "duplicates": [],
       "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
     },
-    "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
+    "sha256": "c0a832f4265e795d63031cd7c60581bd2a4a7054adbad80dd9c9c82ce6bf5415",
     "native64": {
       "approved": 4089,
       "residual": 2274
@@ -53,17 +53,17 @@
       "version": 2,
       "source": "replay.lsrk",
       "status": "complete",
-      "selected": 1568,
+      "selected": 1645,
       "entry_errors": 0
     },
-    "passed": 1568,
+    "passed": 1645,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 244,
-    "sha256": "212c44edb662209c327c483a0a781edab7ee9316e6f4643217505e26980ba5dd",
-    "wasm_calls": 6574
+    "sha256": "750a8ceacc8cbdef8eb4b506bba9a4b4b80c48c22910b136264619872191b4b6",
+    "wasm_calls": 6728
   }
 }

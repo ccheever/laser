@@ -6,7 +6,7 @@ loop {
         &mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],
         &mut vec![0;n],&mut vec![0;n],&mut vec![0;n]).unwrap();
     match answer {
-        -1=>n=n.checked_mul(2).unwrap(),
+        -1=>n=crate::web_k::next_capacity(n)?,
         0=>return None,
         1=>return Some(false),
         2=>return Some(true),

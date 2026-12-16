@@ -2,6 +2,11 @@ use super::*;
 
 #[test]
 fn harvest_web_bindings() {
+    let limit = u32::MAX as usize;
+    for (n, next) in [(0,Some(1)),(256,Some(512)),(limit/2,Some(limit-1)),
+                      (limit/2+1,Some(limit)),(limit, None),(usize::MAX,None)] {
+        assert_eq!(crate::web_k::next_capacity(n),next);
+    }
     let mut rows = Vec::new();
     let mut record = |op: u32, flags: u32, source: &str, result: Result<String, String>| {
         rows.push(serde_json::json!([op, flags, source, result]));

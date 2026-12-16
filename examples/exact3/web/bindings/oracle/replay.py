@@ -7,6 +7,7 @@ def data(xs):
 def query_cases():
     cases=[]
     rows=json.loads(Path('oracle/queries.json').read_bytes())
+    rows+=json.loads(Path("oracle/target-pairs.json").read_bytes())
     unique={json.dumps(r):r for r in rows}
     tests=[]
     for i,(op,arg,a,b,value,*rest) in enumerate(unique.values()):
@@ -194,7 +195,7 @@ def query_cases():
                 size=arg if var=='steps' and arg else 16384 if arg and var!='memo' else 1024
                 lines.append(f'var {var}: FixedArray[{t},{size}]=fixed_new()')
             params=', '.join('edit '+var+': '+var+'.as_mut_slice()' for var in ['memo','steps','mem','heap','tmp','aux','text','schema'])
-            call=f'web_bindings_constant(code: {data(a)}, plan: {data(b)}, rows: {rows}, {params}, edit dst: dst.as_mut_slice()'
+            call=f'web_bindings_constant(arm: {rest[1] if len(rest)>1 else 1}, code: {data(a)}, plan: {data(b)}, rows: {rows}, {params}, edit dst: dst.as_mut_slice()'
             if arg:
                 for loan in sorted({arg-1,256}):
                     expected=-1 if loan<arg else len(value)
