@@ -88,6 +88,8 @@ fn main() {
     fixtures::harvest();
     #[cfg(not(bench))]
     fixtures::audit();
+    #[cfg(not(bench))]
+    fixtures::real();
     #[cfg(bench)]
     {
         let data = inputs().join("\n").repeat(8);

@@ -495,7 +495,16 @@ fn gv_json(t: Slice[u64], b: Slice[u8], root: u32, edit w: DgWriter, edit dst: S
 				let ok8322=dg_put(edit w:, edit dst:, v: b":")
 		let kind=t[n]
 		if kind==1:
-			let ok8392=dg_quote(edit w:, edit dst:, b:, a: t[n+2])
+			// Only a path can hold bytes that are not UTF-8; it goes out as
+			// its bytes, the form the adapter reads into a `PathBuf`.
+			let a=t[n+2]
+			if dg_utf(s: b.tail(as_u32(a)).take(dg_len(a:))): let ok8392=dg_quote(edit w:, edit dst:, b:, a:)
+			else:
+				let ok8393=dg_put(edit w:, edit dst:, v: b"[")
+				for i in 0..<dg_len(a:):
+					if i!=0: let ok8394=dg_put(edit w:, edit dst:, v: b",")
+					let ok8395=dg_number(edit w:, edit dst:, high: 0, low: as_u64(b[as_u32(a)+i]))
+				let ok8396=dg_put(edit w:, edit dst:, v: b"]")
 		else if kind==2:
 			let ok8458=dg_number(edit w:, edit dst:, high: 0, low: t[n+2])
 		else if kind==7:

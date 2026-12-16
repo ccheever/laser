@@ -4,11 +4,38 @@ from pathlib import Path
 def lit(x):
     return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else f'\\x{c:02x}' for c in x)+'"'
 
-# These request transcripts were accepted only after comparing the Wasm
-# result with Rust, including every field, list order and terminal byte.
+def same(a, b):
+    """JSON equality with integers exact and floats bit for bit."""
+    if isinstance(a, float) or isinstance(b, float):
+        return isinstance(a, float) and isinstance(b, float) and struct.pack("<d", a) == struct.pack("<d", b)
+    if isinstance(a, bool) or isinstance(b, bool):
+        return type(a) is type(b) and a == b
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(map(same, a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    return type(a) is type(b) and a == b
+
+# A transcript is K's requests and replies as the wasm run recorded them.
+# Each command's final reply is checked here against Rust's answer in the
+# vector (every op of an `each` trace, else the last), independently of the
+# wasm runner, before it becomes the native builds' expectation. Vectors
+# served from the real tree (`disk`) or that grew the loans past the base
+# size (`skipped`) are not replayed: their storage exceeds what a test
+# function can hold. The wasm run compares them with Rust.
 def replay(rows):
-    traces=json.loads((Path(os.environ["TMPDIR"])/"traces.json").read_text())
-    assert len(traces)==len(rows)
+    recorded=json.loads((Path(os.environ["TMPDIR"])/"traces.json").read_text())
+    traces,scales=recorded["traces"],recorded["scales"]
+    assert len(traces)==len(rows)==len(scales)
+    skipped=[j for j,(op,x,y) in enumerate(rows) if op not in ('scan','pattern') and (scales[j]!=1 or not traces[j])]
+    for j,(op,x,y) in enumerate(rows):
+        if op in ('scan','pattern') or j in skipped:
+            continue
+        answers=[json.loads(bytes.fromhex(out)) for cmd,rc,src,tag,out in traces[j] if tag==0]
+        if op=='trace' and x.get('each'):
+            assert len(answers)==len(y) and all(map(same,answers,y)), j
+        else:
+            assert answers and same(answers[-1],y), j
     test=r"""
 fn gv_replay(trace: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -47,7 +74,7 @@ pub fn test_gv_refusal() -> bool:
 	return stale==18446744073709551614
 
 """
-    cases=[(j,op,x,y) for j,(op,x,y) in enumerate(rows) if op!='scan']
+    cases=[(j,op,x,y) for j,(op,x,y) in enumerate(rows) if op!='scan' and j not in skipped]
     batch_size=12
     for bidx in range(0,len(cases),batch_size):
         test+=f'\npub fn test_gv_batch_{bidx//batch_size}() -> bool:\n\tfacets no_gc, fuel\n'
@@ -66,4 +93,4 @@ pub fn test_gv_refusal() -> bool:
                 assert trace
                 test+=f'\tif not gv_replay({lit(trace)}): return false\n'
         test+='\treturn true\n'
-    return test
+    return test,skipped

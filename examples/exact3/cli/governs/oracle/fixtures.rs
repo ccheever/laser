@@ -1045,3 +1045,50 @@ pub fn audit() {
         }
     }
 }
+
+/// Finding 11: the commands the stock suites resolve on the real tree.
+/// pieces.rs resolves every `check` and `seeded` of a `[[piece]]` row
+/// without an exception (`resolve_piece`); record.rs resolves the cargo and
+/// bun strings it names, and the record's property checks (`resolve`).
+/// These vectors are marked `disk`: the runner serves $RUST_TREE as `/repo`
+/// rather than a file map, and every op's answer is Rust's on that tree.
+pub fn real() {
+    let root = PathBuf::from(std::env::var("RUST_TREE").expect("RUST_TREE names the pinned tree"));
+    let dir = root.display().to_string();
+    let ws = Workspace::read(&root).unwrap();
+    let shown: Value = match packages(&root, "") {
+        Value::Object(m) => Value::Object(m.into_iter().map(|(k, v)| (k, json!(format!("/repo/{}", v.as_str().unwrap())))).collect()),
+        v => v,
+    };
+    let unique = |list: Vec<String>| -> Vec<String> {
+        let mut seen = std::collections::BTreeSet::new();
+        list.into_iter().filter(|c| seen.insert(c.clone())).collect()
+    };
+    let table: toml::Table = toml::from_str(&fs::read_to_string(root.join("pieces.toml")).unwrap()).unwrap();
+    let mut pieces = Vec::new();
+    for row in table["piece"].as_array().unwrap() {
+        if row.get("exception").is_some() {
+            continue;
+        }
+        for key in ["check", "seeded"] {
+            if let Some(c) = row.get(key).and_then(|c| c.as_str()) {
+                pieces.push(c.to_string());
+            }
+        }
+    }
+    let suite = fs::read_to_string(root.join("cli/governs/tests/record.rs")).unwrap();
+    let named: Vec<String> = suite.split('"').filter(|s| s.starts_with("cargo ") || s.starts_with("bun ")).map(str::to_string).collect();
+    let record = Record::read(&root).unwrap();
+    let props: Vec<String> = record.documents.iter().flat_map(|d| d.properties.iter().filter_map(|p| p.check.clone())).collect();
+    let groups: [(u32, Vec<String>); 4] = [(105, unique(pieces.clone())), (104, unique(pieces)), (104, unique(named)), (104, unique(props))];
+    for (op, commands) in groups {
+        let mut ops = vec![json!([15, "/repo"])];
+        let mut answers = vec![shown.clone()];
+        for c in commands {
+            let got = if op == 105 { ws.resolve_piece(&c) } else { ws.resolve(&c) };
+            ops.push(json!([op, c]));
+            answers.push(json!(got.err().map(|e| e.replace(&dir, "/repo"))));
+        }
+        println!("{}", json!(["trace", {"disk": true, "each": true, "ops": ops}, answers]));
+    }
+}

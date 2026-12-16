@@ -19,6 +19,14 @@ use std::time::Instant;
 mod stock_discover;
 #[allow(dead_code, unused_imports)]
 mod stock_tree;
+// The unmodified checks.rs, for the package map Workspace::read builds; it
+// names `crate::discover`, which is the crate's own.
+#[allow(dead_code, unused_imports)]
+mod stock_checks;
+mod discover_reexport {
+    pub use exact_governs::discover::*;
+}
+use discover_reexport as _;
 // K's JSON replies, numbers read exactly (oracle/adapter/kjson.rs).
 mod kjson;
 use kjson::kjson;
@@ -825,6 +833,15 @@ fn gen_cargo_cmd(rng: &mut Rng) -> String {
     s
 }
 
+/// A file name as K reads it: a string, or its bytes when not UTF-8.
+fn os_value(name: &std::ffi::OsStr) -> Value {
+    use std::os::unix::ffi::OsStrExt;
+    match name.to_str() {
+        Some(s) => json!(s),
+        None => json!(name.as_bytes()),
+    }
+}
+
 fn io_real(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
     let path = root.join(name);
     let resp: std::io::Result<Vec<u8>> = match op {
@@ -838,7 +855,7 @@ fn io_real(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
                             Ok(t) if t.is_dir() => 2,
                             _ => 3,
                         };
-                        json!([kind, e.file_name().to_string_lossy()])
+                        json!([kind, os_value(&e.file_name())])
                     }
                     Err(e) => json!([4, e.to_string()]),
                 })
@@ -855,6 +872,21 @@ fn io_real(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
                 },
                 vec![],
             )
+        }
+        4..=6 => {
+            let mut git = std::process::Command::new("git");
+            git.arg("-C").arg(root);
+            match op {
+                4 => git.args(["rev-parse", "--show-prefix"]),
+                5 => git.args(["check-ignore", "-q", "."]),
+                _ => git
+                    .args(["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"])
+                    .arg(if name.is_empty() { "." } else { name }),
+            };
+            return match git.output() {
+                Ok(o) => (o.status.code().unwrap_or(-1) as u32, o.stdout),
+                Err(_) => (255, vec![]),
+            };
         }
         _ => panic!("unexpected io op {op}"),
     };
@@ -979,6 +1011,28 @@ fn gen_toml_val(rng: &mut Rng, depth: usize) -> String {
             s.push_str(" }");
             s
         }
+        12 if rng.bool(1, 2) => {
+            // The key toml reserves for datetimes (AUDIT.md finding 2): its
+            // value as a string toml_datetime may or may not parse, or any
+            // value, alone or before or after another key.
+            let value = if rng.bool(3, 4) {
+                (*rng.pick(&[
+                    "'1979-05-27'", "'1979-05-27T07:32:00Z'", "'1979-05-27T07:32:00.1200+05:45'", "'07:32'", "'07:32:00.5'",
+                    "'1979-05-27 07:32'", "'1979-02-29'", "'2000-02-29'", "'1979-02-30'", "'1979-13-01'", "'1979-05-27 07:32:61'",
+                    "'x'", "''", "'z0'", "'1979-05-27T'", "'1979-05-27t07:32Z'", "'1979-05-27T07:32+24:00'", "'24:00'", "'7:32'",
+                    "'1979-05-27T07:32:00.'", "'1979-05-27T07:32:00-00:00'", "'19790-05-27'", "'1979-05-27T07:32:00.1234567891Z'",
+                ])).to_string()
+            } else {
+                gen_toml_val(rng, depth + 1)
+            };
+            let key = "'$__toml_private_datetime'";
+            match rng.usize(4) {
+                0 => format!("{{ {key} = {value} }}"),
+                1 => format!("{{ {key} = {value}, a = 1 }}"),
+                2 => format!("{{ '!' = 1, {key} = {value} }}"),
+                _ => format!("{{ {key} = {value}, n = 99999999999999999999 }}"),
+            }
+        }
         _ => (*rng.pick(&["\"unclosed", "tru", "[1, 2", "{a = 1", "= 1", ""])).into(),
     }
 }
@@ -988,6 +1042,26 @@ fn gen_copied_toml(rng: &mut Rng) -> Vec<u8> {
         return vec![b'[', b'[', b'c', b'o', b'p', b'y', b']', b']', b'\n', 0xff, 0xfe];
     }
     let mut s = String::new();
+    if rng.bool(1, 6) {
+        // A copy written as a sequence: serde's derive takes the fields in
+        // declaration order (AUDIT.md finding 2, C0 to C2).
+        let mut rows = Vec::new();
+        for _ in 0..1 + rng.usize(2) {
+            let mut items = Vec::new();
+            for i in 0..rng.usize(8) {
+                items.push(if rng.bool(1, 4) {
+                    gen_toml_val(rng, 2)
+                } else if i == 4 {
+                    rng.pick(&["true", "false"]).to_string()
+                } else {
+                    rng.pick(&["'p'", "'src/'", "'f'", "'o'", "'c'"]).to_string()
+                });
+            }
+            rows.push(if rng.bool(1, 4) { "{path='q',from='f',oracle='o',check='c',gate=false}".to_string() } else { format!("[{}]", items.join(", ")) });
+        }
+        s.push_str(&format!("copy = [{}]\n", rows.join(", ")));
+        return s.into_bytes();
+    }
     let blocks = rng.usize(3);
     for _ in 0..blocks {
         let hdr = *rng.pick(&["[[copy]]", "[copy]", "[[other]]", "copy = []", "copy = 1", ""]);
@@ -1043,7 +1117,7 @@ fn gen_owners_toml(rng: &mut Rng) -> Vec<u8> {
         s.push_str(&hdr);
         let nk = rng.usize(4);
         for _ in 0..nk {
-            let key = *rng.pick(&["path", "paths", "owner", "note", "a.b", "'k'", "\"k2\""]);
+            let key = *rng.pick(&["path", "paths", "owner", "note", "a.b", "'k'", "\"k2\"", "'$__toml_private_datetime'"]);
             s.push_str(key);
             s.push_str(" = ");
             if key == "path" && rng.bool(3, 4) {
@@ -1273,7 +1347,14 @@ fn gen_manifest(rng: &mut Rng) -> Vec<u8> {
         match rng.usize(5) {
             0 => s.push_str(rng.pick(&["[lib]\n", "[lib]\ntest = false\n", "[lib]\nharness = false\n", "[lib]\npath = \"src/other.rs\"\n", "lib = 3\n"])),
             1 => s.push_str(rng.pick(&["[[test]]\nname = \"it\"\n", "[[test]]\nname = \"it\"\nharness = false\n", "[[test]]\nname = \"it\"\ntest = false\n", "[[test]]\npath = \"tests/it.rs\"\n", "[[test]]\nname = \"it\"\npath = \"tests/it.rs\"\n"])),
-            2 => s.push_str(rng.pick(&["[[bin]]\nname = \"fpkg\"\n", "[[bin]]\nname = \"tool\"\npath = \"src/lib.rs\"\n", "[[bin]]\nname = \"b\"\n"])),
+            2 => s.push_str(rng.pick(&[
+                "[[bin]]\nname = \"fpkg\"\n", "[[bin]]\nname = \"tool\"\npath = \"src/lib.rs\"\n", "[[bin]]\nname = \"b\"\n",
+                // AUDIT.md finding 6: equal paths spelled differently, and
+                // `bin` or `test` that is not an array of tables.
+                "[[bin]]\nname = \"q\"\npath = \"./src/lib.rs\"\n", "[[bin]]\nname = \"q\"\npath = \"src//lib.rs\"\n",
+                "[[bin]]\nname = \"q\"\npath = \"src/./lib.rs\"\n", "[[test]]\nname = \"q\"\npath = \"tests/./it.rs\"\n",
+                "[bin.x]\nname = \"q\"\n", "bin = 3\n", "bin = [1, 'x']\n", "[test.y]\nname = \"it\"\n", "test = [[]]\n",
+            ])),
             3 => s.push_str(rng.pick(&["[dependencies]\nserde = \"1\"\n", "[workspace]\n", "# comment\n", "\n", "[features]\ndefault = []\n"])),
             _ => {
                 s.push_str("x = ");
@@ -1303,8 +1384,25 @@ fn gen_lib(rng: &mut Rng) -> String {
         if rng.bool(1, 4) {
             src.push_str(&format!("mod m_{i} {{ #[test] fn inner_{i}() {{}} }}\n"));
         }
+        if rng.bool(1, 6) {
+            src.push_str(&format!("{}mod it;\n", gen_attr(rng)));
+        }
     }
     src
+}
+
+/// An attribute body around `path`: the forms Rust's `path_attribute`
+/// accepts and the near misses it refuses (AUDIT.md finding 6, T5).
+fn gen_attr(rng: &mut Rng) -> String {
+    let frags = [
+        " ", "\t", "\u{a0}", "\u{2003}", "\n", "path", "path", "paths", "pat", "(", ")", "=", "==", "\"", "\"it.rs\"",
+        "\"tests/it.rs\"", "\"../src/lib.rs\"", "'", "x", "bad", ",", "]", "[", "\\", "\"\"", "é", "test", "#",
+    ];
+    let mut a = String::new();
+    for _ in 0..1 + rng.usize(7) {
+        a.push_str(rng.pick(&frags));
+    }
+    format!("#[{a}]\n")
 }
 
 fn targets_json(rust: &Result<Vec<discover::Target>, String>) -> Value {
@@ -1339,6 +1437,25 @@ fn fuzz_targets(total: usize, threads: usize, work_dir: &Path) -> usize {
         for idx in start..end {
             let manifest = gen_manifest(&mut rng);
             std::fs::write(dir.join("Cargo.toml"), &manifest).unwrap();
+            if rng.bool(1, 8) {
+                // Automatic targets: a directory with or without `main.rs`, a
+                // directory named `*.rs`, a link, names that sort with a suffix.
+                for sub in ["src/bin", "tests"] {
+                    let _ = std::fs::remove_dir_all(dir.join(sub));
+                    std::fs::create_dir_all(dir.join(sub)).unwrap();
+                    for _ in 0..rng.usize(5) {
+                        let name = *rng.pick(&["a.rs", "a-b.rs", "a.b.rs", "m.rs", "q.rs", "q-x.rs", "z.txt", ".rs", "é.rs"]);
+                        match rng.usize(5) {
+                            0 => { let _ = std::fs::create_dir_all(dir.join(sub).join(name.trim_end_matches(".rs")).join("x")); }
+                            1 => { let d = dir.join(sub).join(name.trim_end_matches(".rs")); let _ = std::fs::create_dir_all(&d); let _ = std::fs::write(d.join("main.rs"), gen_lib(&mut rng)); }
+                            2 => { let _ = std::fs::create_dir_all(dir.join(sub).join(name)); }
+                            3 => { let _ = std::os::unix::fs::symlink("../src/lib.rs", dir.join(sub).join(name)); }
+                            _ => { let _ = std::fs::write(dir.join(sub).join(name), gen_lib(&mut rng)); }
+                        }
+                    }
+                }
+                std::fs::write(dir.join("tests/it.rs"), gen_lib(&mut rng)).unwrap();
+            }
             if idx % 16 == start % 16 || rng.bool(1, 8) {
                 std::fs::write(dir.join("src/lib.rs"), gen_lib(&mut rng)).unwrap();
                 std::fs::write(dir.join("tests/it.rs"), gen_lib(&mut rng)).unwrap();
@@ -1358,6 +1475,263 @@ fn fuzz_targets(total: usize, threads: usize, work_dir: &Path) -> usize {
                     "idx={idx} manifest={:?}\n  rust={rust}\n  k   ={kv}",
                     String::from_utf8_lossy(&manifest)
                 ));
+            }
+        }
+        Ok(())
+    })
+}
+
+/// `discover::path_attribute` (private) against K op 14.
+fn fuzz_path_attribute(total: usize, threads: usize) -> usize {
+    run_parallel("discover::path_attribute", total, threads, |tid, start, end| {
+        let mut rng = Rng::new(0x5151_0000_0000_0014u64 ^ (tid as u64).wrapping_mul(0x9e37));
+        let mut kbuf = KBuf::new(4096, 16384, 4096);
+        for idx in start..end {
+            let attrs: Vec<String> = (0..1 + rng.usize(3))
+                .map(|_| {
+                    let a = gen_attr(&mut rng);
+                    a[2..a.len() - 2].to_string()
+                })
+                .collect();
+            let rust = json!(stock_discover::oracle_path_attribute(&attrs));
+            let k = kbuf.call(14, &json!(attrs));
+            if rust != k {
+                return Err(format!("idx={idx} attrs={attrs:?}\n  rust={rust}\n  k   ={k}"));
+            }
+        }
+        Ok(())
+    })
+}
+
+/// `checks::Workspace::read` (its private package map) against K op 15, on
+/// a generated root manifest and members written to disk.
+fn fuzz_workspace(total: usize, threads: usize, work_dir: &Path) -> usize {
+    run_parallel("checks::Workspace::read", total, threads, |tid, start, end| {
+        let mut rng = Rng::new(0x5151_0000_0000_0015u64 ^ (tid as u64).wrapping_mul(0x9e37));
+        let mut kbuf = KBuf::new(65536, 262144, 65536);
+        let root = thread_root(work_dir, "workspace", tid);
+        for d in ["p", "q", "r/s"] {
+            std::fs::create_dir_all(root.join(d)).unwrap();
+        }
+        for idx in start..end {
+            let members: Vec<String> = (0..rng.usize(4))
+                .map(|_| rng.pick(&["'p'", "'./p'", "'p/'", "'p//'", "'q'", "'r/s'", "'r/./s'", "'missing'", "1", "true", "{a=1}", "''", "'.'"]).to_string())
+                .collect();
+            let mut text = match rng.usize(8) {
+                0 => String::new(),
+                1 => "[workspace]\n".to_string(),
+                2 => "[workspace]\nmembers = 'p'\n".to_string(),
+                _ => format!("[workspace]\nmembers = [{}]\n", members.join(", ")),
+            };
+            if rng.bool(1, 4) {
+                text.push_str(&format!("x = {}\n", gen_toml_val(&mut rng, 1)));
+            }
+            let mut raw = text.into_bytes();
+            if rng.bool(1, 4) {
+                mutate_bytes(&mut rng, &mut raw);
+            }
+            std::fs::write(root.join("Cargo.toml"), &raw).unwrap();
+            if idx % 8 == start % 8 || rng.bool(1, 4) {
+                for d in ["p", "q", "r/s"] {
+                    let mut m = gen_manifest(&mut rng);
+                    if rng.bool(1, 3) {
+                        m = format!("[package]\nname = {}\n", rng.pick(&["'p'", "'q'", "'s'", "'p'", "5", "''"])).into_bytes();
+                    }
+                    std::fs::write(root.join(d).join("Cargo.toml"), m).unwrap();
+                }
+            }
+            let rust = match stock_checks::oracle_packages(&root) {
+                Ok(list) => Value::Object(list.into_iter().map(|(k, v)| (k, json!(v.to_string_lossy()))).collect()),
+                Err(e) => json!(e),
+            };
+            let mut base = PathBuf::new();
+            let k = kbuf.call_io(15, &json!(root), |req, name| {
+                if req == 7 {
+                    base = PathBuf::from(name);
+                    (0, vec![])
+                } else {
+                    io_real(&base, req, name)
+                }
+            });
+            if rust != k {
+                return Err(format!("idx={idx} root={:?}\n  rust={rust}\n  k   ={k}", String::from_utf8_lossy(&raw)));
+            }
+        }
+        Ok(())
+    })
+}
+
+fn gen_text(rng: &mut Rng) -> String {
+    let mut s = String::new();
+    for _ in 0..rng.usize(4) {
+        s.push_str(rng.pick(&["x", "src/lib.rs", "LLP 1000", " ", "\n", "\r", "`", "é", "\u{2028}", "a b", "\"", "\\", "-", "#", "0001", "·"]));
+    }
+    s
+}
+
+fn gen_json_value(rng: &mut Rng, depth: usize) -> Value {
+    match rng.usize(if depth > 3 { 6 } else { 8 }) {
+        0 => json!(null),
+        1 => json!(rng.bool(1, 2)),
+        2 => json!(*rng.pick(&[0i64, -1, 1, 42, i64::MIN, i64::MAX])),
+        3 => json!(*rng.pick(&[u64::MAX, 4294967296u64, 9223372036854775808u64])),
+        4 => json!(*rng.pick(&[1.5f64, -0.0, 1e300, 5e-324, -2.5, 0.1, 1e21, 1e-7])),
+        5 => json!(gen_text(rng)),
+        6 => Value::Array((0..rng.usize(3)).map(|_| gen_json_value(rng, depth + 1)).collect()),
+        _ => Value::Object((0..rng.usize(3)).map(|_| (gen_text(rng), gen_json_value(rng, depth + 1))).collect()),
+    }
+}
+
+fn answer_value(a: &exact_governs::answer::Answer) -> Value {
+    let mut v = serde_json::to_value(a).unwrap();
+    let unknown: Vec<_> = a.unknown.iter().map(|u| json!({"number": u.number, "sites": u.sites})).collect();
+    let malformed: Vec<_> = a.malformed.iter().map(|m| json!({"file": m.file, "message": m.message})).collect();
+    v["unknown"] = json!(unknown);
+    v["malformed"] = json!(malformed);
+    v
+}
+
+/// `cli::render` against K op 19 on generated answers: owner entries of any
+/// JSON, counts past u32, decisions with equal sites (AUDIT.md finding 3).
+fn fuzz_render(total: usize, threads: usize) -> usize {
+    use exact_governs::answer::{Answer, Check, Decision, Governing, PropertyAnswer, Scope, Unknown};
+    run_parallel("cli::render", total, threads, |tid, start, end| {
+        let mut rng = Rng::new(0x5151_0000_0000_0019u64 ^ (tid as u64).wrapping_mul(0x9e37));
+        let mut kbuf = KBuf::new(65536, 262144, 65536);
+        let words: [&'static str; 8] = ["full", "stub", "file", "absent", "directory", "holds", "fails", "unmeasured"];
+        let count = |rng: &mut Rng| -> usize {
+            *rng.pick(&[0usize, 1, 2, 3, 7, 4294967295, 4294967296, usize::MAX, 9223372036854775808])
+        };
+        for idx in start..end {
+            let numbers = ["0001", "0002", "1000", "0010", "9999"];
+            let a = Answer {
+                path: gen_text(&mut rng),
+                kind: *rng.pick(&["file", "directory", "absent"]),
+                files_read: count(&mut rng),
+                files_from: if rng.bool(1, 2) { tree::Source::Git } else { tree::Source::Walk },
+                documents: (0..rng.usize(3))
+                    .map(|_| Governing {
+                        number: rng.pick(&numbers).to_string(),
+                        title: gen_text(&mut rng),
+                        file: gen_text(&mut rng),
+                        status: *rng.pick(&words),
+                        stated: gen_text(&mut rng),
+                        scope: if rng.bool(1, 2) { Scope::Path } else { Scope::Within },
+                        patterns: (0..rng.usize(3)).map(|_| gen_text(&mut rng)).collect(),
+                        supersedes: (0..rng.usize(2)).map(|_| rng.pick(&numbers).to_string()).collect(),
+                        superseded_by: (0..rng.usize(2)).map(|_| rng.pick(&numbers).to_string()).collect(),
+                        properties: (0..rng.usize(3))
+                            .map(|_| PropertyAnswer {
+                                id: gen_text(&mut rng),
+                                statement: gen_text(&mut rng),
+                                check: if rng.bool(1, 2) { Some(gen_text(&mut rng)) } else { None },
+                                status: *rng.pick(&words[5..]),
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+                decisions: (0..rng.usize(5))
+                    .map(|_| Decision {
+                        number: rng.pick(&numbers).to_string(),
+                        title: gen_text(&mut rng),
+                        status: *rng.pick(&words),
+                        sites: count(&mut rng),
+                        sections: (0..rng.usize(3)).map(|_| gen_text(&mut rng)).collect(),
+                    })
+                    .collect(),
+                checks: (0..rng.usize(3))
+                    .map(|_| Check {
+                        command: gen_text(&mut rng),
+                        gate: *rng.pick(&[None, Some(true), Some(false)]),
+                        judges: (0..rng.usize(3)).map(|_| gen_text(&mut rng)).collect(),
+                    })
+                    .collect(),
+                owner: match rng.usize(4) {
+                    0 => json!({"map": "absent"}),
+                    1 => json!({"map": "owners.toml", "entry": null}),
+                    2 => json!({"map": "malformed", "error": {"file": "owners.toml", "message": gen_text(&mut rng)}}),
+                    _ => json!({"map": "owners.toml", "entry": gen_json_value(&mut rng, 0)}),
+                },
+                unknown: (0..rng.usize(3))
+                    .map(|_| Unknown {
+                        number: rng.pick(&numbers).to_string(),
+                        sites: (0..1 + rng.usize(2))
+                            .map(|_| exact_diag::Range { file: gen_text(&mut rng), start: count(&mut rng) % 1000, end: count(&mut rng) % 1000, line: 1 + rng.usize(9), column: 1 + rng.usize(9) })
+                            .collect(),
+                    })
+                    .collect(),
+                malformed: (0..rng.usize(2))
+                    .map(|_| exact_governs::copied::Malformed { file: gen_text(&mut rng), message: gen_text(&mut rng) })
+                    .collect(),
+            };
+            let asked = gen_text(&mut rng);
+            let rust = json!(exact_governs::cli::render(&a, &asked));
+            let k = kbuf.call(19, &json!([answer_value(&a), asked]));
+            if rust != k {
+                return Err(format!("idx={idx} answer={}\n  rust={rust}\n  k   ={k}", answer_value(&a)));
+            }
+        }
+        Ok(())
+    })
+}
+
+/// `cli::run` (the `exact governs` handler) against K op 20 on a generated
+/// tree on disk: a record, sources, an ownership map and a copy record, asked
+/// from rotating directories about rotating targets. Result, text and
+/// findings are compared.
+fn fuzz_run(total: usize, threads: usize, work_dir: &Path) -> usize {
+    run_parallel("cli::run", total, threads, |tid, start, end| {
+        let mut rng = Rng::new(0x5151_0000_0000_0020u64 ^ (tid as u64).wrapping_mul(0x9e37));
+        let mut kbuf = KBuf::new(65536, 262144, 65536);
+        let root = thread_root(work_dir, "run", tid);
+        for d in ["llp", "src/a", "copied", "empty"] {
+            std::fs::create_dir_all(root.join(d)).unwrap();
+        }
+        std::fs::write(root.join("src/a/b.rs"), "// LLP 1000\n").unwrap();
+        for idx in start..end {
+            if idx % 32 == start % 32 || rng.bool(1, 8) {
+                for i in 0..3 {
+                    let (name, text) = gen_md_doc(&mut rng);
+                    let _ = name;
+                    std::fs::write(root.join(format!("llp/100{i}-d.rfc.md")), text).unwrap();
+                }
+                let mut lib = gen_cite_input(&mut rng, idx).into_bytes();
+                if rng.bool(1, 16) {
+                    lib.push(0xff);
+                }
+                std::fs::write(root.join("src/lib.rs"), lib).unwrap();
+                let mut owners = gen_owners_toml(&mut rng);
+                if rng.bool(1, 4) {
+                    mutate_bytes(&mut rng, &mut owners);
+                }
+                std::fs::write(root.join("owners.toml"), owners).unwrap();
+                std::fs::write(root.join("copied/a.toml"), gen_copied_toml(&mut rng)).unwrap();
+            }
+            let cwd = root.join(rng.pick(&["", "src", "src/a", "llp", "missing", "empty"]));
+            let target = rng.pick(&[None, Some("."), Some("src"), Some("src/"), Some("src/lib.rs"), Some("src/a/b.rs"), Some("../x"), Some("llp"), Some("missing"), Some("a b"), Some("é"), Some("src//a/./b.rs"), Some("")]).map(str::to_string);
+            let request = exact_op::Request {
+                verb: "governs",
+                host: None,
+                target: target.clone(),
+                flags: Default::default(),
+                args: Default::default(),
+                argv: vec![],
+                cwd: cwd.clone(),
+            };
+            let out = exact_governs::cli::run(&request);
+            let rust = json!({"result": out.result, "text": out.text, "findings": serde_json::to_value(&out.findings).unwrap()});
+            let mut base = PathBuf::new();
+            let mut k = kbuf.call_io(20, &json!([cwd, target]), |req, name| {
+                if req == 7 {
+                    base = PathBuf::from(name);
+                    (0, vec![])
+                } else {
+                    io_real(&base, req, name)
+                }
+            });
+            let k = json!({"result": k["result"].take(), "text": k["text"].take(), "findings": k["findings"].take()});
+            if rust != k {
+                return Err(format!("idx={idx} cwd={cwd:?} target={target:?}\n  rust={rust}\n  k   ={k}"));
             }
         }
         Ok(())
@@ -1417,6 +1791,18 @@ fn main() {
     }
     if want("targets") {
         report.insert("discover_targets", fuzz_targets(count, threads, &work_dir));
+    }
+    if want("path_attribute") {
+        report.insert("discover_path_attribute", fuzz_path_attribute(count, threads));
+    }
+    if want("workspace") {
+        report.insert("checks_workspace_read", fuzz_workspace(count, threads, &work_dir));
+    }
+    if want("render") {
+        report.insert("cli_render", fuzz_render(count, threads));
+    }
+    if want("run") {
+        report.insert("cli_run", fuzz_run(count, threads, &work_dir));
     }
     println!("{}", serde_json::to_string(&report).unwrap());
 }

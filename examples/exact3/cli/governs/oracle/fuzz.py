@@ -12,7 +12,8 @@ import json, os, shutil, subprocess
 from pathlib import Path
 
 ENTRIES = ["cite", "is_number", "matches", "relative", "record", "checks",
-           "copies", "owners", "discover_lex", "ignore", "targets"]
+           "copies", "owners", "discover_lex", "ignore", "targets",
+           "path_attribute", "workspace", "render", "run"]
 
 ACCESSORS = {
     "discover": '''
@@ -74,7 +75,7 @@ def build(s, rust, libs, run):
     flags = ["--edition=2021", "-O", "-Cpanic=abort", "-L", str(s)]
     for path in sorted(set(Path(x).parent for x in libs.values())):
         flags.extend(["-L", str(path)])
-    for name in ["serde", "serde_json", "toml", "exact_governs"]:
+    for name in ["serde", "serde_json", "toml", "exact_governs", "exact_op", "exact_diag"]:
         flags.extend(["--extern", name + "=" + libs[name]])
     env = dict(os.environ, WORK_DIR=str(s))
     p = subprocess.run(["rustc", str(out / "main.rs"), *flags, "-o", str(out / "fuzz")],

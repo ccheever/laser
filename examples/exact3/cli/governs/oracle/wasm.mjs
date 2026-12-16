@@ -51,6 +51,36 @@ function resolve(path){
     }
     return parts.join("/")
 }
+// A vector marked `disk` runs on the pinned Rust tree itself ($RUST_TREE,
+// named `/repo`), served as oracle/adapter/host.rs serves it: reads,
+// listings with each entry's own type, and stat following links. Nothing
+// outside the tree is served.
+const OS_ERRORS={ENOENT:[1,"No such file or directory (os error 2)"],EISDIR:[2,"Is a directory (os error 21)"],
+    ENOTDIR:[2,"Not a directory (os error 20)"],EACCES:[2,"Permission denied (os error 13)"]}
+function disk(op,raw){
+    const root=Buffer.from(process.env.RUST_TREE)
+    const text=raw.toString("latin1")
+    const inside=text==="/repo"||text.startsWith("/repo/")||!text.startsWith("/")
+    const path=inside?Buffer.concat([root,Buffer.from("/"),text.startsWith("/repo")?raw.subarray(5):raw]):null
+    const fail=e=>{const x=OS_ERRORS[e.code];if(!x)throw e;return [x[0],bytes(x[1])]}
+    if(op===3){
+        if(!path)return [0,bytes("")]
+        try{const m=fs.statSync(path);return [m.isDirectory()?2:m.isFile()?1:3,bytes("")]}catch{return [0,bytes("")]}
+    }
+    if(!path)return fail({code:"ENOENT"})
+    if(op===1){try{return [0,fs.readFileSync(path)]}catch(e){return fail(e)}}
+    if(op===2){
+        try{
+            const list=fs.readdirSync(path,{withFileTypes:true,encoding:"buffer"}).map(d=>{
+                const name=Buffer.from(d.name)
+                const value=Buffer.from(name.toString("utf8"),"utf8").equals(name)?name.toString("utf8"):[...name]
+                return [d.isFile()?1:d.isDirectory()?2:3,value]
+            })
+            return [0,json(list)]
+        }catch(e){return fail(e)}
+    }
+    throw Error("unhandled disk request "+op)
+}
 function host(files,op,path){
     const rooted=/^\/repo(\/|$)/.test(path)||!path.startsWith("/")
     const name=rooted?resolve(path.replace(/^\/repo\/?/,"")):"\0outside"
@@ -99,7 +129,7 @@ const parseRaw=text=>JSON.parse(text,(key,v,c)=>typeof v==="number"?new Raw(c.so
 const stringify=v=>v instanceof Raw?v.text:Array.isArray(v)?"["+v.map(stringify).join(",")+"]":
     v!==null&&typeof v==="object"?"{"+Object.entries(v).map(([k,x])=>JSON.stringify(k)+":"+stringify(x)).join(",")+"}":JSON.stringify(v)
 let git
-const traces=[]
+const traces=[], scales=[]
 let index=0,steps=0
 const failed=[]
 for(const line of fs.readFileSync("oracle/vectors.jsonl","utf8").trim().split("\n")){
@@ -107,6 +137,10 @@ for(const line of fs.readFileSync("oracle/vectors.jsonl","utf8").trim().split("\
     const arg=parseRaw(line)[1]
     git=JSON.parse(stringify(arg))?.git
     const trace=[]
+    // Every vector starts from the base loans, as a new adapter session
+    // does; `scales` records what each one grew to (replay.py sizes its
+    // storage from it).
+    if(scale!==1){scale=1;layout()}
     try{
         mem.fill(0,data(offsets[1]),data(offsets[4]))
         if(kind==="scan"){
@@ -135,10 +169,10 @@ for(const line of fs.readFileSync("oracle/vectors.jsonl","utf8").trim().split("\
                         grow(); trace.length=start
                         cmd=Number(command.text); rc=0; input=bytes(stringify(x)); continue
                     }
-                    assert(trace.length<4000)
-                    trace.push([cmd,rc,input.toString("hex"),op,out.toString("hex")])
+                    assert(arg?.disk||trace.length<4000)
+                    if(!arg?.disk)trace.push([cmd,rc,input.toString("hex"),op,out.toString("hex")])
                     if(!op){answer=parse(out.toString());break}
-                    ;[rc,input]=host(files(now??arg.files),op,out.toString("latin1"))
+                    ;[rc,input]=arg?.disk?disk(op,out):host(files(now??arg.files),op,out.toString("latin1"))
                     cmd=0
                 }
                 if(arg?.each)assert.deepEqual(answer,expected[i],`op ${i} (${command.text})`)
@@ -154,9 +188,10 @@ for(const line of fs.readFileSync("oracle/vectors.jsonl","utf8").trim().split("\
         failed.push(index)
     }
     traces.push(trace)
+    scales.push(scale)
     steps+=trace.length
     index++
 }
-if(!process.argv[2])fs.writeFileSync(tmp+"/traces.json",JSON.stringify(traces))
+if(!process.argv[2])fs.writeFileSync(tmp+"/traces.json",JSON.stringify({traces,scales}))
 if(failed.length){console.error("failed",failed.length,JSON.stringify(failed));process.exit(1)}
-console.log(JSON.stringify({vectors:index,steps,scale}))
+console.log(JSON.stringify({vectors:index,steps,scale:Math.max(...scales)}))
