@@ -4,7 +4,11 @@ def patch(src, adapter, replace):
     path.write_text(path.read_text().split('pub(crate) fn report_to')[0]+(adapter/'status.rs').read_text())
     path=src/'android/view_reports.rs'
     s=path.read_text().replace('use jni::strings::JNIStr;','')
-    s=replace(s,'    let reason = match surface.changed','pub(crate) fn insets', '''    let code = match surface.changed(holder, width, height, density, at_ns) {
+    s=replace(s,'    let reason = match surface.changed','pub(crate) fn insets', '''    match ash::ash_view_step(false,0,true).unwrap() {
+        18=>{},
+        _=>unreachable!()
+    }
+    let code = match surface.changed(holder, width, height, density, at_ns) {
         Ok(()) => 0,
         Err(ExtentRefusal::Negative) => 1,
         Err(ExtentRefusal::UnsupportedExtent) => 2,

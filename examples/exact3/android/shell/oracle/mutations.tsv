@@ -1201,3 +1201,18 @@ descriptor.lsrk	8	3	1	0	refused	3	return n-1
 descriptor.lsrk	12	1	or	and	refused	4	return access==write or access==both
 descriptor.lsrk	12	1	==	!=	refused	3	return access==write or access==both
 descriptor.lsrk	12	1	==	!=	refused	3	return access==write or access==both
+rectangles.lsrk	5	1	not ok	false	refused	1	if not ok: return 0
+rectangles.lsrk	5	1	not ok	true	refused	1	if not ok: return 0
+rectangles.lsrk	5	1	not	(removed)	refused	1	if not ok: return 0
+rectangles.lsrk	5	3	0	1	refused	1	if not ok: return 0
+rectangles.lsrk	6	1	not insets	true	refused	1	if not insets: return 18
+rectangles.lsrk	6	1	not insets	false	refused	1	if not insets: return 18
+rectangles.lsrk	6	1	not	(removed)	refused	1	if not insets: return 18
+rectangles.lsrk	6	3	18	17	refused	1	if not insets: return 18
+rectangles.lsrk	6	3	18	19	refused	1	if not insets: return 18
+rectangles.lsrk	8	1	field==0	true	refused	1	if field==0: return 17
+rectangles.lsrk	8	1	==	!=	refused	1	if field==0: return 17
+rectangles.lsrk	8	1	field==0	false	refused	1	if field==0: return 17
+rectangles.lsrk	8	3	17	16	refused	1	if field==0: return 17
+rectangles.lsrk	8	3	17	18	refused	1	if field==0: return 17
+rectangles.lsrk	8	3	0	1	refused	1	if field==0: return 17

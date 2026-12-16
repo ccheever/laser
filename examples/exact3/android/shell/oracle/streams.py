@@ -10,8 +10,11 @@ def compare(src,work,run):
     # module. A successful comparison in fault mode is a bypass.
     edits={'ash_packet':'row.at_ns ^= 1;', 'ash_origin':'origins[id as usize].x=1.0e100;',
            'ash_excursion':'out_ret = !out_ret;', 'ash_farther':'out_ret = !out_ret;'}
+    jvm_edits={'ash_view_step':'if step==0 && insets { out_ret=2; }',
+               'ash_view_reason':'if out_ret>0 { dest[0]=88; }',
+               'ash_status':'if step==2 && ok { out_ret=0; }'}
     bindings=(abi/'shell.rs').read_text()
-    for name,edit in edits.items():
+    for name,edit in (edits | jvm_edits).items():
         start=bindings.index('pub fn '+name+'(')
         end=bindings.index('\n}',start)
         mark=bindings.index('LaserError::from_status(st)?;',start,end)+len('LaserError::from_status(st)?;')
@@ -32,4 +35,12 @@ fn injected(binding:&str)->bool {
         result=subprocess.run([work/'stream',name],capture_output=True,text=True,timeout=60)
         assert result.returncode==101 and 'step=' in result.stderr,(name,result.stderr[:512])
         refused.append(name)
-    return dict(input_operations=sum(counts),drains=counts[12],refused=refused)
+    run('rustc','--edition=2021','-O','-Coverflow-checks=yes','oracle/jvm.rs',
+        '-L',work,'-lstatic=ash','-o',work/'jvm')
+    cases=json.loads(run(work/'jvm'))
+    assert cases==[1_000_000]*3
+    for name in jvm_edits:
+        result=subprocess.run([work/'jvm',name],capture_output=True,text=True,timeout=60)
+        assert result.returncode==101 and 'op=' in result.stderr,(name,result.stderr[:512])
+        refused.append(name)
+    return dict(jni_completions=dict(zip(['changed','insets','status'],cases)),input_operations=sum(counts),drains=counts[12],refused=refused)

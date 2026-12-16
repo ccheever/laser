@@ -266,3 +266,11 @@ pub fn test_ash_descriptor() -> bool:
 	if ash_pipe_access(access: 0, write: 1, both: 2): return false
 	if not ash_pipe_access(access: 1, write: 1, both: 2): return false
 	return ash_pipe_access(access: 2, write: 1, both: 2)
+
+pub fn test_ash_rectangles() -> bool:
+	if ash_view_step(insets: false, step: 0, ok: true)!=18: return false
+	if ash_view_step(insets: false, step: 0, ok: false)!=0: return false
+	for step in 0..<17:
+		if ash_view_step(insets: true, step:, ok: false)!=0: return false
+		if ash_view_step(insets: true, step:, ok: true)!=step+1: return false
+	return ash_view_step(insets: true, step: 17, ok: true)==17

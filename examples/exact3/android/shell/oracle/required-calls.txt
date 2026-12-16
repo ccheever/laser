@@ -52,7 +52,6 @@ ash_inbox_io
 ash_index
 ash_input_effect
 ash_input_len
-ash_inset_field
 ash_insets
 ash_invalidate
 ash_joystick
@@ -123,6 +122,7 @@ ash_transition
 ash_union
 ash_update
 ash_view_reason
+ash_view_step
 ash_visit
 ash_wait
 ash_wait_ns
