@@ -24,13 +24,13 @@ def production(core, group, extra='', graph=False):
     # graph replay uses real imports from these same defining modules.
     shared = runpy.run_path(str(core / 'oracle/shared.py'))
     if not graph:
-        providers += shared['joined']()
+        providers += shared['joined'](delivery=True, saves=True)
     else:
         body = (group / 'oracle/imports.lsrk').read_text() + body
+    providers += read([core / 'saves' / name for name in
+                       ('head.lsrk', 'parse.lsrk', 'inspect.lsrk', 'plan.lsrk')])
     if extra:
-        providers += read([core / 'saves' / name for name in
-                           ('head.lsrk', 'parse.lsrk', 'inspect.lsrk', 'plan.lsrk')]
-                          + [core / 'schema/diagnostics.lsrk'])
+        providers += read([core / 'schema/diagnostics.lsrk'])
     blocks = {}
     pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const) (\w+).*\n(?:[\t ].*\n|\n|//.*\n)*'
     for m in re.finditer(pattern, providers, re.M):
@@ -54,6 +54,9 @@ def production(core, group, extra='', graph=False):
     prelude = ''.join(block for name, block in blocks.items() if name in needed)
     if graph:
         # GDReader comes from the same codec sibling used by argwire.
-        prelude = prelude.replace(blocks['GDReader'], '')
+        for symbol in ['GDReader', 'GcSavesParsed', 'GcBlockResult', 'gc_lz_decompress', 'gc_saves_parse',
+                       'GcTick', 'GcEntity', 'GcSpan', 'GcMessage', 'GcCueKey', 'GcCue',
+                       'gc_delivery_message', 'gc_delivery_cue', 'gd_utf8']:
+            prelude = prelude.replace(blocks[symbol], '')
         return (group / 'oracle/imports.lsrk').read_text() + prelude + read(parts(group)) + extra
     return prelude + body

@@ -5,11 +5,16 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-The aggregate provider check at aa4e82d684 stops on shared/records.lsrk.
-Game Data appends GdsSort, GdsOrder, GdsField and GdsFields to the
-122-line Core snapshot. Please synchronize the provider copy. The
-GdsNotes and GdsFragment layouts used here match byte for byte.
+Edges — The parsed directory now locates Blob in the resource namespace,
+validates its shape and decodes the present value. A detached copy uses
+clone_rc and its own canonical encoder. Ledger needs a Vec<u32> body
+with its throwing destructor, distinct from Table, Blob and Seen. Bell
+now drives named actions and canonical message and cue streams. Full
+Drift and Bell replays still need their component declarations, pose
+and interpolation hooks, typed adoption and schema migrations. The
+parser cannot check game-specific column contents or allocator claims.
 
+The records.lsrk mismatch from aa4e82d684 is resolved at 9103dc16d5.
 
 History supplies wire once before Saves. The tracked Game Data copy
 is vendor/game/data/current/wire.lsrk. The old path remains a generated

@@ -5,6 +5,8 @@ use signed::{Lopsided, Signed, Uneven};
 
 fn main() {
     cap_cases();
+    bell_cases();
+    blob_cases::record_blob();
     let reason = Sim::new::<unread::Blind>((), 0, Identity::default()).err().unwrap();
     assert_eq!(reason, SimError::DerivedReadsNothing { name: "Cache" });
     print!("unread ");
