@@ -25,10 +25,39 @@ def run(*args, cwd=None):
     print(commands[-1][:160], flush=True)
     result = subprocess.run(command,cwd=cwd,text=True,stdout=subprocess.PIPE)
     if result.returncode:
-        if "bad_" not in command[-1]:
+        if not any("bad_" in arg or arg=="--json" for arg in command):
             print(result.stdout)
         raise subprocess.CalledProcessError(result.returncode,command,output=result.stdout)
     return result.stdout
+
+
+def laser_test(path, *, negative=False):
+    # Invalidated native runs and rejected entries are infrastructure
+    # failures. A negative control needs an actual failed assertion.
+    exit_code=0
+    try:
+        raw=run(laser,"test",path,"--json","--native-timeout-ms","3600000")
+    except subprocess.CalledProcessError as error:
+        raw=error.output
+        exit_code=error.returncode
+    path.with_suffix(".test.json").write_text(raw)
+    result=json.loads(raw)
+    assert result["test_report_version"]==2 and not result["entry_errors"], raw[:1500]
+    assert result["fuel_exhausted"]==0 and set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    entry,=result["entries"]
+    assert Path(entry["path"]).resolve()==path.resolve() and entry["status"]=="complete", raw[:1500]
+    statuses={item["name"]:item["status"] for item in entry["tests"]}
+    wanted=set(re.findall(r"(?m)^(?:pub )?fn (test_\w+)\(",path.read_text()))
+    assert wanted and set(statuses)==wanted and len(entry["tests"])==len(wanted)
+    assert all(v in {"failed","passed"} for v in statuses.values()), raw[:1500]
+    failed={k for k,v in statuses.items() if v=="failed"}
+    assert result["passed"]==len(wanted)-len(failed) and result["failed"]==len(failed)
+    assert exit_code==int(bool(failed)) and result["ok"]==bool(not failed)
+    if failed:
+        print(result["failures"][:5],flush=True)
+    print(f'{result["passed"]}/{len(wanted)} passed',flush=True)
+    assert negative or not failed
+    return failed
 
 
 def literal(data):
@@ -462,10 +491,12 @@ if mode == "replay":
         assert rows
     program = src + helpers + '\n' + '\n'.join(emit(rows).values())
     unit.write_text(subset(program) if groups else program)
-    print(run(laser, "test", unit))
+    laser_test(unit)
     sys.exit()
 run(laser, "build", unit, "--release", "--lean", "--emit-abi", d / "abi",
     "--static-lib", d / "libbake.a")
+# Verify the claimed pin even if a compiler rollout occurs during a run.
+assert ("git "+env["K_PIN"][:12]) in (d/"abi/bake.rs").read_text().splitlines()[0]
 if mode == 'k':
     sys.exit()
 if mode == 'bench':
@@ -494,11 +525,9 @@ assert gzip.decompress(fixture.read_bytes()) == vectors.encode(), "oracle drift"
 cases = emit(vectors.splitlines())
 suite = d / "suite.lsrk"
 suite.write_text(src + helpers + '\n' + '\n'.join(cases.values()))
-log = run(laser, "test", suite)
-(d / "test.log").write_text(log)
-print(log[-350:])
-a, b = map(int, re.search(r'(\d+)/(\d+) passed', log).groups())
-assert a == b == len(cases) > 0
+laser_test(suite)
+a=len(cases)
+assert a>0
 report["replay"]=dict(parity=a, suite_sha256=hashlib.sha256(suite.read_bytes()).hexdigest())
 save()
 run(laser, "build", suite, "--target=wasm32", "--lean", "--release", "-o", d / "suite.wasm")
@@ -539,6 +568,7 @@ for group, before, after in [
         ("modeldigest","as_u64(sample)*32768","as_u64(sample)*16384"),
         ("outputs","if ends.len<3: return 0","if ends.len>=3: return 0"),
         ("rig","rows[base+2]=length","rows[base+2]=0"),
+        ("rig","if t[name]!=0 and t[name]!=4: return 15","if t[name]==0 and t[name]!=4: return 15"),
         ("pose","if sx==0.0 or sy==0.0","if sx!=0.0 or sy!=0.0"),
         ("palette","if same: return i","if same: return GA_NONE"),
         ("curves","let ratio=seconds/","let ratio=seconds*"),
@@ -605,40 +635,20 @@ for group, before, after in [
 # dozens of times. Isolate a trapped or inconclusive probe as before.
 batch = d / "bad_batch.lsrk"
 batch.write_text(mutation_suite(src,helpers,experiments))
-try:
-    results=run(laser,"test",batch)
-    a1,b1=map(int,re.search(r'(\d+)/(\d+) passed',results).groups())
-    assert a1==b1==len(experiments)
-    mutants.extend(before for before,_,_ in experiments)
-    save()
-except subprocess.CalledProcessError as error:
-    print(error.output)
-    # Only count the successes in a complete three-arm test report.
-    # A trap inside a negated test is *not* itself evidence. Replay
-    # that seed in isolation with the original assertions.
-    failures={int(i) for i in re.findall(r'FAIL test_ab_fault_(\d+):',error.output)}
-    summary=re.search(r'3-arm parity test .*?: (\d+)/(\d+) passed',error.output)
-    if summary and failures and max(failures)<len(experiments):
-        passed,total=map(int,summary.groups())
-        if passed+len(failures)==total==len(experiments):
-            mutants.extend(x[0] for i,x in enumerate(experiments) if i not in failures)
-            save()
-    print(f"Checking {len(experiments)-len(mutants)} mutations separately",flush=True)
+failed=laser_test(batch,negative=True)
+assert failed.issubset({f"test_ab_fault_{i}" for i in range(len(experiments))})
+mutants.extend(x[0] for i,x in enumerate(experiments) if f"test_ab_fault_{i}" not in failed)
+save()
+print(f"Checking {len(failed)} mutations separately",flush=True)
 for index,(before,after,probe) in enumerate(experiments):
     if before in mutants: continue
     bad=d/f"bad_{index}.lsrk"
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))
-    try:
-        run(laser, "test", bad)
-    except subprocess.CalledProcessError as err:
-        if "FAIL test_ab_" not in err.output:
-            print(err.output)
-            raise
-        mutants.append(before)
-        save()
-    else:
+    if not laser_test(bad,negative=True):
         raise RuntimeError("survived " + before)
+    mutants.append(before)
+    save()
 assert len(mutants)==len(experiments)==len(set(mutants))
 del report["replay"]
 report["2"] = dict(commands=[cmd.split(" -L ")[0] for cmd in commands], parity=a, wasm=wasm,

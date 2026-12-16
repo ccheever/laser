@@ -58,4 +58,11 @@ fn ab_rig_case(code: u32, src,expected: Slice[u8]) -> bool:
 		if rows[3+i]!=expected.read_u32_le(4*i): return false
 	for i in 0..<3:
 		if rest[i+1]!=rows[3+i]: return false
+	// ab_nodes already excludes this state. Inject a numeric name
+	// directly to probe the internal boundary of the rig writer.
+	let item=ab_get(t:t.as_slice(), text:text.as_slice(), node:list+6, key:b"name")
+	if item==0: return false
+	t[item]=3
+	let bad=ab_rig(t:t.as_slice(), text:text.as_slice(), nodes:nodes.as_slice(), edit parents:p.as_mut_slice(), edit sources:origin.as_mut_slice(), edit rest:rest.as_mut_slice(), edit rows:rows.as_mut_slice(), edit names:names.as_mut_slice(), edit info:info.as_mut_slice())
+	if bad!=15: return false
 	return ab_rig_charge(geometry:127, nodes:1, palette:14, bindings:2, weights:8, names:3)==322
