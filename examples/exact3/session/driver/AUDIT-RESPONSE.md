@@ -43,8 +43,10 @@ per entry. It does not claim complete branch coverage of the host.
 The comparison runs the real harvest and unfiltered packages twice.
 It checks the original test file hash, the full driver roster, the
 failure names and counts, and the 32 frozen session records. Cargo
-status is separate from parity. See REPORT.md for the rerun and
-evidence.json for the recorded output.
+status is separate from parity. The clean-clone comparison passed with
+18 of 19 driver cases green in each run. Both trees recorded 427 passes
+and 16 failures in session, and 114 passes and six failures in verify.
+No failure names changed. See REPORT.md and evidence.json.
 
 ## F4. Large fields and refusals
 
@@ -96,4 +98,4 @@ seeds.py and compare.rs, rendered witnesses and results. Each fast
 stage executes only Wasm witnesses reaching the implementation under
 test. The fallback runs the three Laser arms. All ordinary replays
 include every file's new edge cases. See mutation-survivors.tsv for
-the individual equivalence arguments.
+the five equivalence arguments. The final sweep rejected 275 of 280\nmutations. There were no timeouts.

@@ -300,3 +300,16 @@ CliRange. Removing the duplicate schema import exposes missing Forma
 wide helpers, a host argument signature mismatch and incompatible
 origin and transport calls. NOTES.md identifies the upstream files.
 No sibling group was edited.
+
+The final sweep rejected 275 of 280 faults with no timeouts, up from
+260 on the first pass. mutation-survivors.tsv explains the other five.
+All seven records validate with their full script and input digests.
+
+The clean local clone at bfaf2f1ea5 used the existing Cargo cache and
+completed the whole comparison in 908 seconds. The driver test hash,
+all 19 case names and all 32 harvest records agreed. Both package
+counts and failure names reproduced the original table with the new
+driver, checks and launch archive. The unfiltered test commands all
+returned 101. No rung was raised. The first repository check exceeded
+60 seconds at the reference stage. Its retry passed in 42.65 seconds
+with 2,475 references, no errors and no unchecked references.
