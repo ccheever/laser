@@ -89,8 +89,4 @@ def install(modules):
         if path.is_file() {return Some(path)}
     }
     unreachable!()''')
-    replace('sources/data.rs','            if linked || !name.starts_with("local/")','\n        }\n        Ok(())', '''
-            let flags=cli_k::data::cli_graph_binding_flags(module.imported,module.view_only,linked,
-                name.starts_with("local/"),module.declared.contains('.'), all,names.contains(&module.declared),view_only).unwrap();
-            module.imported = flags & 1 != 0;
-            module.view_only = flags & 2 != 0;''')
+    replace('sources/data.rs','        if name.starts_with("local/") {', '        Ok(())', (adapter/'bindings.rs').read_text())

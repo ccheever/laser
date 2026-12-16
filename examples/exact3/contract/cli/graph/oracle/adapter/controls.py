@@ -14,7 +14,7 @@ examples = {
     'cli_graph_data_size': ('3,4','9',''),
     'cli_graph_digest': ('b"abc",&mut buf','64','ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'),
     'cli_graph_ts_candidate': ('b"app.js",8,&mut buf','6','app.ts'),
-    'cli_graph_binding_flags': ('true,false,false,true,true,false,false,true','3',''),
+    'cli_graph_bind': ('b"x",b"local/",&[],&[],&[],&[bindings::CliGraphWord{first:0,last:1}],true,false,false,&mut buf[..1]','0',r'\x01'),
     'cli_graph_media': ('b"a",&[],&[],&[media::CliGraphWord{first:0,last:1};2],&mut buf','0',r'\x01\x00'),
 }
 

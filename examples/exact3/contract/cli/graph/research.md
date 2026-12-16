@@ -280,3 +280,12 @@ repeats. Use duplicate families with reversed faces, module import
 flags, table order, repeated cache hits and public-path replacement.
 Report timing ranges and payload costs. Retain Rust in every case
 until the full consumer path is comparable. No language change proposed.
+
+[observed] For data.rs, K now borrows the package bytes, type and
+value imports, shape and module rows and edits all module flags at
+once. No edit precedes the last missing-name check. The generated
+Rust comparison uses the unchanged load_package validation block
+over constructed records. It compares both the first refusal and
+the resulting flags. The provider still expands declaration groups
+and owns the OXC syntax walk. Packed name ranges cost eight bytes
+each plus their bytes and one flag per module.

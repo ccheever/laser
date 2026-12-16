@@ -32,6 +32,8 @@ def section_sample(module):
     files = [module+'.lsrk',module+'_test.lsrk',module+'_pin.in',module+'_oracle.rs']
     if module != 'media':
         files.append('media.lsrk')
+    if module=='bindings':
+        files.extend(['data.lsrk','text.lsrk'])
     for name in files:
         shutil.copyfile(work/name, directory/name)
     source = 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
