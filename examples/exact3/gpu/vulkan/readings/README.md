@@ -76,13 +76,19 @@ ABI comparison also runs with the full strings.
 ### Launch protocol
 
 gv_readings_entry selects Linux (1) or Android (2). gv_reading_step
-takes a zeroed 14-word loan. Set 0 to a fresh generation, 3 to mode
+takes a zeroed 20-word loan. Set 0 to a fresh generation, 3 to mode
 (cold, warm, wgpu, adapter, wgpu-adapter or matched, from zero), 4 to
 process 0 through 2. Request ticket and op are 1 and 2. Mode and process
 identify the target. Word 5 holds the exit code and 6 the outstanding
 file, device, directory and adapter bits. Pass generation, ticket, error
 flag, observation and cancellation in 7 through 11. K retains the
-committed and retried flags in 12 and 13. Status codes match cache.
+committed and retried flags in 12 and 13. Return the descriptor token
+in word 10 on successful directory and file opens. K retains directory
+and file in 14 and 15, and clears them on close. Words 16 through 18
+hold the initial private open operation, flags and mode. Word 19 names
+the target of the file or close request. gv_readings_cache_name writes
+the 11 bytes of cold0.cache through cold2.cache for processes 0 through 2.
+Status codes match cache.
 A failed effect or cancellation unwinds outstanding ownership. Publish
 a launch or adapter row only on request 3646.
 
@@ -94,6 +100,13 @@ a launch or adapter row only on request 3646.
 | 17–21 | loaded flag, unread flag, save, open replacement, write envelope |
 | 23–27 | drop device, close directory, select adapter, drop adapter, find wgpu adapter |
 | 28–31 | check quad, read quad, emit row, terminal |
+
+For a test compiler only, gv_readings_turns accepts five words per
+attempt in one batch. Supply batch, ticket, turn (free, first, second)
+and expired flag. Read the fifth word for wait (0), return (1), return
+and release (2), or timeout (3). Only a waiting ticket may retry with
+the same turn. A malformed trace returns 4, a short row 3, a timeout 2.
+The caller discards the incomplete suffix. The live submit has no turns.
 
 ### Frame sets
 
@@ -114,6 +127,25 @@ and 3654 returns elapsed thread nanoseconds for the control loop.
 3655 is terminal. Each block uses one submission per frame and the
 processor's observer. The enclosing attempt must withhold accepted sets
 until all its required sets have qualified.
+
+### Numeric observations
+
+gv_readings_samples consumes interned process headers and drained blocks
+in one call. Each seven-word header carries the process, start and count
+in the capacity table, most capable core, cycles open, instructions open
+and whether the counter settings are known. Supply UINT32_MAX for an
+absent core and 2^32 for an unknown capacity. Later headers replace
+earlier headers for the same process.
+
+The 13-word blocks contain process, workload, block number, frames, CPU,
+wall, off-CPU, drained time, MHz, clock present, cycles present,
+instructions present and observed core. Times and MHz are binary64 bits.
+The result has six words per block in input order. Read the most capable
+core, observed capacity, busy fraction, estimate present, cycle estimate
+and drained time. K refuses mismatched counters (2), short loans (3),
+unknown processes, duplicate block identities and invalid fields (4)
+before writing output. Source text, topology discovery and the individual
+counter triples remain with the processor provider.
 
 ### Process attempts
 

@@ -17,7 +17,7 @@ fn next(x: &mut u64) -> u64 {
 fn stale_restarts() {
     for (size, step) in [
         (16, k::gv_readings_cache as fn(&mut [u64]) -> _),
-        (14, k::gv_reading_step),
+        (20, k::gv_reading_step),
         (183, k::gv_readings_frames),
         (20, k::gv_readings_attempt),
     ] {

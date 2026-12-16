@@ -1,19 +1,83 @@
-from "processor.lsrk" import gv_processor_spread
 from "shared.lsrk" import GvRequest
+from "processor_record.lsrk" import GvProcessRecord, gv_processor_record_find, gv_processor_record_store, gv_processor_record_counters
+from "processor_sample.lsrk" import GvProcessorBlock, gv_processor_sample_find, gv_processor_sample_store, gv_processor_sample_busy, gv_processor_sample_estimate
+
+// A timed set and a retained record use the same numeric payload. Core,
+// switch and count indexes refer to the original observation, never pointers.
+fn gv_readings_block(process, workload, block, index:u32, frames:u64, times:Slice[u64], drained, mhz:u64, known:u32) -> GvProcessorBlock:
+	return GvProcessorBlock(process:,workload:,block:,frames:,cpu:f64_from_bits(times[0]),wall:f64_from_bits(times[1]),off:f64_from_bits(times[2]),drained:f64_from_bits(drained),mhz:f64_from_bits(mhz),estimate:0.0,counted:index,core_counts:index,switches:index,clock_known:known)
+
+// One batch of already interned process headers and drained observations.
+// The last header for a process wins. Reject a bad batch before publishing.
+// Header: process, capacity span, most capable core, cycles, instructions,
+// known. Observation: process/workload/block, frames, three times, drained,
+// MHz, clock known, cycles present, instructions present, observed core.
+@export_abi
+pub fn gv_readings_samples(headers, capacities, blocks:Slice[u64], edit dst:Slice[u64]) -> u32:
+	facets fuel
+	if headers.len%7!=0 or blocks.len%13!=0: return 3
+	let count=blocks.len/13
+	if dst.len<count*6: return 3
+	for i in 0..<capacities.len:
+		if capacities[i]>4294967296: return 4
+	var processes:Arena[GvProcessRecord]=arena_new(0)
+	var samples:Arena[GvProcessorBlock]=arena_new(0)
+	for i in 0..<(headers.len/7):
+		let h=headers.tail(7*i)
+		if h[0]>4294967295 or h[3]>4294967295: return 4
+		if h[1]>as_u64(capacities.len) or h[2]>as_u64(capacities.len)-h[1]: return 4
+		if h[4]>1 or h[5]>1 or h[6]>1: return 4
+		let row=GvProcessRecord(process:as_u32(h[0]),capacities:as_u32(h[1]),count:as_u32(h[2]),most:as_u32(h[3]),cycles:as_u32(h[4]),instructions:as_u32(h[5]),known:as_u32(h[6]))
+		if not gv_processor_record_store(edit rows:processes,item:row): return 3
+	for i in 0..<count:
+		let b=blocks.tail(i*13)
+		if b[0]>4294967295 or b[1]>4294967295 or b[2]>4294967295 or b[12]>4294967295: return 4
+		if b[9]>1 or b[10]>1 or b[11]>1: return 4
+		let key=as_u32(b[0])
+		let index=gv_processor_record_find(rows:processes,process:key)
+		if index==processes.len: return 4
+		let info=processes.at(index)
+		if not gv_processor_record_counters(row:info,cycles:as_u32(b[10]),instructions:as_u32(b[11])): return 2
+		var row=gv_readings_block(process:key,workload:as_u32(b[1]),block:as_u32(b[2]),index:i,frames:b[3],times:b.tail(4),drained:b[7],mhz:b[8],known:as_u32(b[9]))
+		if gv_processor_sample_find(rows:samples,process:key,workload:row.workload,block:row.block)!=samples.len: return 4
+		if gv_processor_sample_estimate(edit row:)!=(b[9]==1): return 4
+		if not gv_processor_sample_store(edit rows:samples,item:row): return 3
+	for i in 0..<count:
+		let row=samples.at(i)
+		let info=processes.at(gv_processor_record_find(rows:processes,process:row.process))
+		let core=as_u32(blocks[row.core_counts*13+12])
+		var capacity:u64=4294967296
+		if core<info.count: capacity=capacities[info.capacities+core]
+		dst[i*6]=as_u64(info.most)
+		dst[i*6+1]=capacity
+		dst[i*6+2]=f64_to_bits(gv_processor_sample_busy(row))
+		dst[i*6+3]=as_u64(row.clock_known)
+		dst[i*6+4]=f64_to_bits(row.estimate)
+		dst[i*6+5]=f64_to_bits(row.drained)
+	return 0
 
 // The set keeps 48 block triples in executor-major order. The last
 // 21 words are the published paired spread and six time spreads.
 fn gv_readings_columns(edit q:Slice[u64]) -> bool:
+	facets fuel
+	var rows:Arena[GvProcessorBlock]=arena_new(0)
+	for k in 0..<48:
+		let sample=gv_readings_block(process:as_u32(q[6]),workload:k/24,block:k%24,index:k,frames:100,times:q.tail(18+k*3),drained:0,mhz:0,known:0)
+		if not gv_processor_sample_store(edit rows:,item:sample): return false
 	var tmp: FixedArray[u64,27]=fixed_new()
 	for column in 0..<7:
 		for i in 0..<24:
 			if column==0:
-				let a=f64_from_bits(q[18+i*3])
-				let b=f64_from_bits(q[90+i*3])
+				let a=rows.at(i).cpu
+				let b=rows.at(24+i).cpu
 				tmp[3+i]=f64_to_bits(a/b)
 			else:
 				let j=column-1
-				tmp[3+i]=q[18+(j/3)*72+i*3+j%3]
+				let sample=rows.at((j/3)*24+i)
+				var value=sample.cpu
+				if j%3==1: value=sample.wall
+				if j%3==2: value=sample.off
+				tmp[3+i]=f64_to_bits(value)
 		if gv_processor_spread(edit q:tmp.as_mut_slice())!=0: return false
 		for k in 0..<3:
 			q[162+column*3+k]=tmp[k]
@@ -48,6 +112,7 @@ fn gv_readings_set_done(edit q:Slice[u64], code:u64) -> u32:
 // includes its drain. Aborting leaves its unseen prefix unpublished.
 @export_abi
 pub fn gv_readings_frames(edit q:Slice[u64]) -> u32:
+	facets fuel
 	if q.len<183: return 3
 	if q[1]==18446744073709551615: return 4
 	if q[0]>4294967295 or q[6]>2 or q[7]>2: return 4

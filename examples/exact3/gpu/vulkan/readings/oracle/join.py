@@ -11,16 +11,21 @@ def build():
     out.mkdir(exist_ok=True)
     order = Path("join.txt").read_text().split()
     assert len(order)==len(set(order)) and set(order)=={p.name for p in Path(".").glob("*.lsrk")}
-    for p in ("../shared.lsrk","../shared/saved_cache.lsrk","../processor/processor.lsrk"):
+    for p in ("../shared.lsrk","../shared/saved_cache.lsrk","../processor/processor.lsrk",
+              "../shared/processor_record.lsrk","../shared/processor_sample.lsrk","../shared/compile_turn.lsrk"):
         shutil.copy(p,out)
-    imports, bodies = {}, []
+    # The fleet joins processor in the same root. Import it only when
+    # building the group independently.
+    imports, bodies = {'from "processor.lsrk"':{"gv_processor_spread"}}, []
     for name in order:
         text = Path(name).read_text()
         for line in re.findall(r'^from .*$',text,re.M):
-            imports[line] = None
+            module,names = line.split(" import ")
+            imports.setdefault(module,set()).update(names.split(", "))
         bodies.append(re.sub(r'^from .*$',"",text,flags=re.M))
     src = out/"readings.lsrk"
-    src.write_text("\n".join([*imports,*bodies]))
+    lines = [m+" import "+", ".join(sorted(names)) for m,names in imports.items()]
+    src.write_text("\n".join([*lines,*bodies]))
     result = dict(order=order)
     for target,opts in (("native64",["--emit-abi","abi","--static-lib","libreadings.a"]),("wasm32",["-o","readings.wasm"])):
         args = ["build",src.name,"--target="+target,"--release","--lean",*opts]

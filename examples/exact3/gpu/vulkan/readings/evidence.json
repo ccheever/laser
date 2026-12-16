@@ -88,18 +88,18 @@
       "attempt.lsrk"
     ],
     "native64": {
-      "approved": 438,
-      "total": 580,
-      "residual": 142,
+      "approved": 474,
+      "total": 713,
+      "residual": 239,
       "command": "$LASER build readings.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libreadings.a",
-      "bytes": 22152
+      "bytes": 36744
     },
     "wasm32": {
-      "approved": 438,
-      "total": 580,
-      "residual": 142,
+      "approved": 474,
+      "total": 713,
+      "residual": 239,
       "command": "$LASER build readings.lsrk --target=wasm32 --release --lean -o readings.wasm",
-      "bytes": 17254
+      "bytes": 34735
     }
   },
   "generated": {
@@ -126,6 +126,10 @@
       "active": 2,
       "refused": 2,
       "bypasses_refused": [
+        "gv_readings_cache",
+        "gv_readings_message"
+      ],
+      "replacements_refused": [
         "gv_readings_cache",
         "gv_readings_message"
       ],
@@ -184,14 +188,14 @@
   },
   "launch": {
     "lean": {
-      "approved": 128,
-      "total": 157,
-      "residual": 29,
+      "approved": 151,
+      "total": 214,
+      "residual": 63,
       "compiler": "3214567e49a7",
-      "sha256": "84f62e92e67be14027a6bda7b2cac3d1d78626a2b5968d1e73d82bab26580c55"
+      "sha256": "0f7a8e7403c3a5349d0633dd9df8a0e1461a149c134fccec1230d157b0b86af5"
     },
     "traces": 60,
-    "tests": 88,
+    "tests": 91,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -201,10 +205,12 @@
     "mutations": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "launch.lsrk": "f395f6c2315418d5e5a7df445d42e3757e7fc97b1af933c9d8780621480750a3",
+        "compile_turn.lsrk": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+        "launch.lsrk": "6e51755b308ddc310d345627e13b3044d1bc72e5ce076484f45897ae950bf5bd",
         "readings.lsrk": "c2cf13afe147dc7080a1b343cd9861a4ea99799f5eedb6d26bad36bb8b7fd169",
+        "saved_cache.lsrk": "7d7e5318d9ef200e109e18cfc868975649084db7db72f09851432cce1836962f",
         "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "54e1a38c8a3e46b2380ae4a0a13399f16763ee3def3000324dfca73589b0599f",
+        "tests": "fbf04fc03c549c65bf144dffdd79ee3e4e0b284e10e58d2bda33b04e2b8f5c94",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -227,7 +233,7 @@
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "26713820845baac7b11302db3ff01c62286110b184eb0943e4605d83ff202490",
+      "inputs_sha256": "3b15d56e3384c3637e1c2ee3b122b24801bf8f987a80755a5700140ff2add476",
       "seeded": 40,
       "refused": 40,
       "fast_refused": 40,
@@ -237,14 +243,14 @@
   },
   "frames": {
     "lean": {
-      "approved": 126,
-      "total": 199,
-      "residual": 73,
+      "approved": 143,
+      "total": 280,
+      "residual": 137,
       "compiler": "3214567e49a7",
-      "sha256": "d90ac55527c1f2eb170449ae033a3745df1643a81ecdd678e2ce58dbfc88300b"
+      "sha256": "e8abc89b3c60a6af729d3f86ae11bd957c232ba41d5ee95910a203eb7296719e"
     },
     "traces": 17,
-    "tests": 20,
+    "tests": 23,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -254,11 +260,14 @@
     "mutations": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "frames.lsrk": "e1f1e2a57f58f8dd3745b29823069c2b0a738ebfa6462379c18cce9d45a01892",
+        "frames.lsrk": "d152c3e337ab7548686d213184dfe19b7db4fd59038a6f076c395741bf49b9db",
         "processor.lsrk": "6b359c6ff4283c9ec7a6d7195c1a4a735c274928b29c8b2f750c9bc67d7d11e9",
+        "processor_record.lsrk": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
+        "processor_sample.lsrk": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
+        "provider": "13e1e5c4c391a2ae759ef0be1021e0ea5daf15ef3471efd937625167c53fee88",
         "readings.lsrk": "c2cf13afe147dc7080a1b343cd9861a4ea99799f5eedb6d26bad36bb8b7fd169",
         "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "b1a5d602a6a442c1f303a203ead42e7031c9ae0140072ec5ce1cf5902445275c",
+        "tests": "5da15cec1444e9146bbe1b5e49890d2fcbe91757b881ef213d0f5eef82998089",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -275,13 +284,13 @@
         "--timeout",
         "60",
         "--fast",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat provider frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
         "--run",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat provider frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "d1bf179e5b890e7da01eaa19e1fb570408237e3f964073640e0b052be7ca090d",
+      "inputs_sha256": "b1d20096cf2c4075462b446c6230ac7e6432118157f6eb40e36444134dc1d1b7",
       "seeded": 40,
       "refused": 40,
       "fast_refused": 40,
@@ -342,6 +351,42 @@
       "equivalent": []
     }
   },
+  "shared": {
+    "launch": 60,
+    "sets": 17,
+    "controls": {
+      "entries": 5,
+      "active": 5,
+      "refused": 5,
+      "bypasses_refused": [
+        "gv_reading_step",
+        "gv_readings_cache_name",
+        "gv_readings_frames",
+        "gv_readings_samples",
+        "gv_readings_turns"
+      ],
+      "replacements_refused": [
+        "gv_reading_step",
+        "gv_readings_cache_name",
+        "gv_readings_frames",
+        "gv_readings_samples",
+        "gv_readings_turns"
+      ],
+      "unreached": [],
+      "cases": [
+        "compile_order",
+        "launch_requests",
+        "timed_samples"
+      ]
+    },
+    "passed": 3,
+    "ignored": 0,
+    "tests": {
+      "compile_order": "ok",
+      "launch_requests": "ok",
+      "timed_samples": "ok"
+    }
+  },
   "admission": {
     "lean": "1066/1641 CheckIr",
     "stock": {
@@ -368,6 +413,7 @@
         "gm_wide_ratio",
         "gm_wide_said"
       ],
+      "replacements_refused": [],
       "unreached": [],
       "cases": [
         "a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch",
@@ -602,19 +648,19 @@
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/c7fb3d97c8a5a17f/out/gv_readings-c7fb3d97c8a5a17f --test-threads=1",
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a899af48ddd29756/out/gv_readings-a899af48ddd29756 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_readings_directory $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/c7fb3d97c8a5a17f/out/gv_readings-c7fb3d97c8a5a17f --test-threads=1",
+      "command": "GV_BYPASS=gv_readings_directory $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a899af48ddd29756/out/gv_readings-a899af48ddd29756 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_readings_spans $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/c7fb3d97c8a5a17f/out/gv_readings-c7fb3d97c8a5a17f --test-threads=1",
+      "command": "GV_BYPASS=gv_readings_spans $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a899af48ddd29756/out/gv_readings-a899af48ddd29756 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_readings_thermal $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/c7fb3d97c8a5a17f/out/gv_readings-c7fb3d97c8a5a17f --test-threads=1",
+      "command": "GV_BYPASS=gv_readings_thermal $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a899af48ddd29756/out/gv_readings-a899af48ddd29756 --test-threads=1",
       "exit": 101
     },
     {
@@ -638,15 +684,23 @@
       "exit": 0
     },
     {
-      "command": "GV_BINDINGS=$S/cache-host.entries $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6208c188cf763aa6/out/cache-6208c188cf763aa6 --test-threads=1",
+      "command": "GV_BINDINGS=$S/cache-host.entries $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_readings_cache $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6208c188cf763aa6/out/cache-6208c188cf763aa6 --exact a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone",
+      "command": "GV_BYPASS=gv_readings_cache $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --exact a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_readings_message $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6208c188cf763aa6/out/cache-6208c188cf763aa6 --exact a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone",
+      "command": "GV_REPLACE=gv_readings_cache $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --test-threads=1 --exact a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone cache_path_errors seeded_directories_and_links_another_party_could_plant_are_refused_by_name",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_readings_message $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --exact a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_readings_message $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --test-threads=1 --exact a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone cache_path_errors seeded_directories_and_links_another_party_could_plant_are_refused_by_name",
       "exit": 101
     },
     {
@@ -810,6 +864,54 @@
       "exit": 0
     },
     {
+      "command": "rustc --test --edition=2024 -O $S/rows.rs -Lnative=$S/joined -lstatic=readings -o $S/rows",
+      "exit": 0
+    },
+    {
+      "command": "GV_BINDINGS=$S/rows.entries $S/rows --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_reading_step $S/rows --exact launch_requests",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_reading_step $S/rows --test-threads=1 --exact launch_requests",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_readings_cache_name $S/rows --exact launch_requests",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_readings_cache_name $S/rows --test-threads=1 --exact launch_requests",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_readings_frames $S/rows --exact timed_samples",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_readings_frames $S/rows --test-threads=1 --exact timed_samples",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_readings_samples $S/rows --exact timed_samples",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_readings_samples $S/rows --test-threads=1 --exact timed_samples",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_readings_turns $S/rows --exact compile_order",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_readings_turns $S/rows --test-threads=1 --exact compile_order",
+      "exit": 101
+    },
+    {
       "command": "$LASER build $S/measure.lsrk --release --lean --emit-abi $S/judge --static-lib $S/libmeasure.a",
       "exit": 0
     },
@@ -826,63 +928,63 @@
       "exit": 0
     },
     {
-      "command": "GV_BINDINGS=$S/admission-k.entries $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --test-threads=1",
+      "command": "GV_BINDINGS=$S/admission-k.entries $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gm_admit $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch",
+      "command": "GV_BYPASS=gm_admit $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_evidence_rows $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "command": "GV_BYPASS=gm_evidence_rows $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_invalid $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact readings_invalid_limit",
+      "command": "GV_BYPASS=gm_invalid $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact readings_invalid_limit",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_judge_batch $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::seeded_readings_over_each_admission_threshold_are_refused",
+      "command": "GV_BYPASS=gm_judge_batch $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::seeded_readings_over_each_admission_threshold_are_refused",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_medians $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
+      "command": "GV_BYPASS=gm_medians $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_page $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
+      "command": "GV_BYPASS=gm_page $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_ranks $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "command": "GV_BYPASS=gm_ranks $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_row $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "command": "GV_BYPASS=gm_row $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_said_plan $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "command": "GV_BYPASS=gm_said_plan $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_verdict $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+      "command": "GV_BYPASS=gm_verdict $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_wide_half $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
+      "command": "GV_BYPASS=gm_wide_half $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_wide_met $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+      "command": "GV_BYPASS=gm_wide_met $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_wide_ratio $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+      "command": "GV_BYPASS=gm_wide_ratio $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_wide_said $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/af4e60320500fd23/out/admission-af4e60320500fd23 --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "command": "GV_BYPASS=gm_wide_said $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
       "exit": 101
     },
     {
@@ -977,7 +1079,7 @@
     }
   },
   "bypasses": {
-    "entries": 19,
-    "refused": 19
+    "entries": 24,
+    "refused": 24
   }
 }

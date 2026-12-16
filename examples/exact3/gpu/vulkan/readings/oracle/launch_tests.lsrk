@@ -1,5 +1,5 @@
 fn gv_readings_launch_trace(mode,process,code:u64, trace:Slice[u8]) -> bool:
-	var q: FixedArray[u64,14]=fixed_new()
+	var q: FixedArray[u64,20]=fixed_new()
 	q[0]=31
 	q[3]=mode
 	q[4]=process
@@ -16,8 +16,8 @@ fn gv_readings_launch_trace(mode,process,code:u64, trace:Slice[u8]) -> bool:
 	return status==2
 
 pub fn test_gv_readings_abort_launch() -> bool:
-	var q: FixedArray[u64,14]=fixed_new()
-	if gv_reading_step(edit q:q.as_mut_slice().take_mut(13))!=3: return false
+	var q: FixedArray[u64,20]=fixed_new()
+	if gv_reading_step(edit q:q.as_mut_slice().take_mut(19))!=3: return false
 	q[0]=4294967296
 	if gv_reading_step(edit q:q.as_mut_slice())!=4: return false
 	q[0]=4294967295
@@ -46,7 +46,7 @@ pub fn test_gv_readings_cancel_each() -> bool:
 	for m in 0..<6:
 		for fail_at in 0..<2:
 			for stop in 1..<24:
-				var q: FixedArray[u64,14]=fixed_new()
+				var q: FixedArray[u64,20]=fixed_new()
 				q[3]=as_u64(m)
 				var owned:u64=0
 				for i in 0..<32:
@@ -107,7 +107,7 @@ pub fn test_gv_readings_path_capacity() -> bool:
 	return not gv_readings_path_room(prefix:4294967295,leaf:11,capacity:4294967295,slash:true)
 
 pub fn test_gv_readings_ticket_launch() -> bool:
-	var q: FixedArray[u64,14]=fixed_new()
+	var q: FixedArray[u64,20]=fixed_new()
 	q[2]=3638
 	if gv_reading_step(edit q:q.as_mut_slice())!=4: return false
 	q[2]=3617
@@ -119,10 +119,80 @@ pub fn test_gv_readings_ticket_launch() -> bool:
 	return gv_reading_step(edit q:q.as_mut_slice())==1 and q[1]==18446744073709551615
 
 pub fn test_gv_readings_op_bounds() -> bool:
-	var q: FixedArray[u64,14]=fixed_new()
+	var q: FixedArray[u64,20]=fixed_new()
 	q[2]=3616
 	if gv_reading_step(edit q:q.as_mut_slice())!=4: return false
 	q[2]=3647
 	if gv_reading_step(edit q:q.as_mut_slice())!=4: return false
 	q[2]=3646
 	return gv_reading_step(edit q:q.as_mut_slice())==0 and q[2]==3647
+
+pub fn test_gv_readings_open_targets() -> bool:
+	for m in 0..<2:
+		var q:FixedArray[u64,20]=fixed_new()
+		q[3]=as_u64(m)
+		for i in 0..<25:
+			let status=gv_reading_step(edit q:q.as_mut_slice())
+			if status==0:
+				if q[14]!=0 or q[15]!=0 or q[6]!=0: return false
+				break
+			if status!=1 or i==24: return false
+			let op=q[2]-3616
+			q[8]=q[1]
+			q[10]=0
+			if op==4:
+				if q[19]!=0 or q[16]!=as_u64(m): return false
+				if m==0 and (q[17]!=1 or q[18]!=448): return false
+				if m==1 and (q[17]!=14 or q[18]!=0): return false
+				q[10]=4294967297
+			if op==5 or op==20:
+				if q[19]!=4294967297 or q[14]!=q[19]: return false
+				if m==1 and (q[16]!=3 or q[17]!=12 or q[18]!=384): return false
+				if m==0 and (q[16]!=4 or q[17]!=61 or q[18]!=384): return false
+				q[10]=18446744073709551615
+			if op==6 or op==7 or op==21:
+				if q[19]!=18446744073709551615 or q[15]!=q[19]: return false
+			if op==17: q[10]=as_u64(m)
+			if op==24 and (q[19]!=4294967297 or q[15]!=0): return false
+	return true
+
+pub fn test_gv_readings_cache_names() -> bool:
+	var dst:FixedArray[u8,11]=fixed_new()
+	if gv_readings_cache_name(process:3,edit dst:dst.as_mut_slice())!=4: return false
+	if gv_readings_cache_name(process:0,edit dst:dst.as_mut_slice().take_mut(10))!=3: return false
+	if gv_readings_cache_name(process:0,edit dst:dst.as_mut_slice())!=0 or not dst.as_slice().eq_at(0,b"cold0.cache"): return false
+	if gv_readings_cache_name(process:2,edit dst:dst.as_mut_slice())!=0: return false
+	return dst.as_slice().eq_at(0,b"cold2.cache")
+
+pub fn test_gv_readings_turns() -> bool:
+	var q:FixedArray[u64,20]=fixed_new()
+	for i in 0..<4:
+		q[5*i]=4294967300
+		q[5*i+1]=as_u64(i)
+		q[5*i+4]=99
+	q[2]=2
+	q[1]=18446744073709551615
+	q[12]=1
+	q[16]=q[1]
+	q[17]=2
+	q[18]=1
+	if gv_readings_turns(edit q:q.as_mut_slice())!=0: return false
+	if q[4]!=0 or q[9]!=1 or q[14]!=2 or q[19]!=1: return false
+	q[3]=1
+	if gv_readings_turns(edit q:q.as_mut_slice())!=2 or q[4]!=3: return false
+	q[3]=0
+	q[17]=1
+	if gv_readings_turns(edit q:q.as_mut_slice())!=4: return false
+	q[17]=2
+	q[2]=0
+	if gv_readings_turns(edit q:q.as_mut_slice())!=4: return false
+	q[2]=2
+	q[7]=3
+	if gv_readings_turns(edit q:q.as_mut_slice())!=4: return false
+	q[7]=0
+	q[8]=2
+	if gv_readings_turns(edit q:q.as_mut_slice())!=4: return false
+	q[8]=0
+	q[5]=42
+	if gv_readings_turns(edit q:q.as_mut_slice())!=4: return false
+	return gv_readings_turns(edit q:q.as_mut_slice().take_mut(19))==3

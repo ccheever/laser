@@ -18,6 +18,7 @@ import judge
 import flow
 import join
 import generated
+import rows as shared_rows
 
 def base_files():
     snapshots = Path(os.environ.get("EXACT3_BASE_SNAPSHOTS","../../../base/snapshot"))
@@ -58,6 +59,7 @@ data["cache"] = flow.cache(old.get("cache",{}))
 data["launch"] = flow.launches(old.get("launch",{}))
 data["frames"] = flow.frames(old.get("frames",{}))
 data["attempt"] = flow.attempts(old.get("attempt",{}))
+data["shared"] = shared_rows.check()
 data["admission"] = judge.check()
 data["commands"] = group.commands
 with Path("coverage.csv").open() as f:
@@ -78,8 +80,8 @@ for rung in range(4):
     lengths = [int(r["rust_lines"]) for r in rows if int(r["rung"])==rung]
     data["coverage"][rung] = dict(files=len(lengths),lines=sum(lengths))
 data["bypasses"] = dict(
-    entries=len(entries)+sum(data[k]["controls"]["entries"] for k in ("cache","admission")),
-    refused=len(data["native"]["bypasses_refused"])+sum(data[k]["controls"]["refused"] for k in ("cache","admission")))
+    entries=len(entries)+sum(data[k]["controls"]["entries"] for k in ("cache","admission","shared")),
+    refused=len(data["native"]["bypasses_refused"])+sum(data[k]["controls"]["refused"] for k in ("cache","admission","shared")))
 assert data["bypasses"]["entries"]==data["bypasses"]["refused"]
 if group.mode!="test":
     (group.S/"evidence.json").write_text(json.dumps(data,indent=2)+"\n")

@@ -14,10 +14,12 @@ def build(stem, siblings):
     files = {p.name:p.read_bytes() for p in siblings}
     files[stem+".lsrk"] = Path(stem+".lsrk").read_bytes()
     files["readings.lsrk"] = Path("readings.lsrk").read_bytes()
+    if stem=="frames":
+        files["provider"] = b'from "processor.lsrk" import gv_processor_spread\n'
     for name,body in files.items():
         (S/name).write_bytes(body)
     unit = S/(stem+"_unit.lsrk")
-    src = files[stem+".lsrk"]+b"\n"+files["readings.lsrk"]
+    src = files.get("provider",b"")+files[stem+".lsrk"]+b"\n"+files["readings.lsrk"]
     unit.write_bytes(src)
     log = run([laser,"build",unit,"--release","--lean","--emit-abi",S/"abi","--static-lib",S/("lib"+stem+".a")],stem+"-lean")
     yes,total = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
@@ -41,7 +43,8 @@ def replay(stem,files,src,tests):
 
 def sweep(stem,files,old):
     key="readings/"+stem
-    cmds=faults.commands("cat "+stem+".lsrk readings.lsrk tests > mutated.lsrk && ")
+    prefix = "provider " if "provider" in files else ""
+    cmds=faults.commands("cat "+prefix+stem+".lsrk readings.lsrk tests > mutated.lsrk && ")
     if faults.matches(key,old,files,cmds):
         return old
     cache = S/(stem+"-sweep.json")
@@ -98,7 +101,7 @@ def cache(old):
     return result
 
 def launches(old):
-    files,src,lean = build("launch",[Path("../shared.lsrk")])
+    files,src,lean = build("launch",[Path("../shared.lsrk"),Path("../shared/compile_turn.lsrk"),Path("../shared/saved_cache.lsrk")])
     ex = rust/"gpu/vulkan/examples"
     runner = (ex/"reading/run.rs").read_text()
     def span(a,b):
@@ -157,7 +160,7 @@ def normalized(data):
     return rows
 
 def frames(old):
-    files,src,lean = build("frames",[Path("../shared.lsrk"),Path("../processor/processor.lsrk")])
+    files,src,lean = build("frames",[Path("../shared.lsrk"),Path("../processor/processor.lsrk"),Path("../shared/processor_sample.lsrk"),Path("../shared/processor_record.lsrk")])
     runner = (rust/"gpu/vulkan/examples/reading/run.rs").read_text()
     code = runner[runner.index("const FRAMES:"):runner.index("/// The clock reads")]
     code += runner[runner.index("fn sampling("):runner.index("/// What a launch is read")]

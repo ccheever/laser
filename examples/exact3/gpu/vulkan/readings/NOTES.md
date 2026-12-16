@@ -1,30 +1,46 @@
 ## For the lead
 
-The unchanged combined build stops before readings with
+The merged parent build fails before the readings group with
 
-    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+    workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
 
-Workers documents a separate native owner and six portable units. Please
-distinguish the worker-only owner units during production inventory.
-The readings join uses the published shared schema, saved_cache and
-processor provider. No changes to the frozen records are requested.
+In oracle/combined.py, group_files should prefix WORKER_OWNER paths
+with workers/owner/ and take the access owner paths from access/join.txt.
+The former access/owner/order.txt is absent. The windows writer imports
+surface_entry.lsrk as an alias for shared/surface.lsrk. The combined
+import collector needs the same alias or the writer needs the published
+module name. The scratch check uses these three path adjustments only.
+The processor spread is a sibling in our isolated check and a definition
+in the combined root. No separate processor import is needed there.
 
-Dealt and Returned belong to workers. The checked process table belongs
-to processor. Neither occurs in examples/reading/run.rs at the pin.
-The example consumes block observations and orders the sampling work.
-Corpus has an empty production manifest and the queue lacks submit/poll
-integration. Live probe inputs must wait for those providers.
+### examples/reading/run.rs
 
-A manifest-only scratch assembly of all 15 groups with the lead build
-script compiled 49 sources on native64 and wasm32 with 3,044 of 4,446
-sites approved on each. This checks the declared order only. The source
-inventory also finds five admission files outside its join.txt, namely
-image, maps, property, select and stream. Keep the official failure open.
+The group now consumes all four modules. The published types handle the
+numeric subset, descriptor requests and dealt return order. The Rust
+runner still needs the following inputs to transfer the remaining work.
 
-The full group check writes fresh evidence under
+- GvProcessorBlock has no executor or set identity. The caller currently
+  interns these into workload or uses distinct calls. Full TSV output
+  needs the executor, held core and set, optional start/end cores, core
+  histogram, changes, switches, capacity, two clocks, raw counter triples,
+  thread totals and process and thread CPU time. Please publish companion
+  rows for the indexed payloads, including presence flags and span lengths.
+- GvProcessRecord retains the ranked result. It cannot reconstruct
+  Sources::rows or Sources::hold. The provider needs allowed cores,
+  ranking evidence, counter and affinity failure text and a release token.
+- Dealt.turn and Returned exist under cfg(test) in src/ffi/pipelines.rs,
+  outside the example. The readings return trace consumes the shared
+  record under that test contract. Live submission needs the queue and
+  worker completion interface for actual pipeline replies. GvCompileTurn
+  has no driver feedback or stage flags. It cannot replace that interface.
+- GvCacheOpen describes an open. The runner needs the separate envelope
+  decoder and device trust, save and unread feedback from the queue and
+  worker owners. The corpus manifest is still empty.
+
+The group check writes fresh evidence under
 `$CARGO_TARGET_DIR/vulkan_readings/evidence.json`. The combined runner
 currently reads the checked-in snapshot in its staging tree. Please read
 the fresh path for this group and pass EXACT3_BASE_SNAPSHOTS when staging
 only vulkan/. The reduced checkout verifies the three vendored digests
 from the snapshot. A full checkout compares bytes with the newest base
-snapshot directly. The attempts ABI now uses word 19 for overflow checks.
+snapshot directly. The launch ABI now takes 20 words.
