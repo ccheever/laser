@@ -137,3 +137,10 @@ control provider accepts only four sentinel requests with equal em
 and rem. It cannot answer arbitrary metric indices, return borrowed
 MetricValue text or implement the process atomic. The general
 schema queries still use sc_value, sc_length_in and sc_number_in.
+
+For typeface.rs the shared stack table supports canonical keys and
+we test its lookup and entry paths. The actual entry API takes an
+arbitrary Fn(&str) -> Option<u16>. It can distinguish two spellings
+with the same key. Retain the single raw-span request for that case.
+ks_typeface_key implements the whole public key_of operation. The
+binding converts component spans and returned StyleValue words.

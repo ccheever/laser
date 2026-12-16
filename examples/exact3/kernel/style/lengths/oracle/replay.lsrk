@@ -153,7 +153,9 @@ fn ks_len_test_members(w,s,t: Slice[u8]) -> bool:
 		size+=as_u32(ks_len_key(s: name,family: code==0,comma: i!=0,edit dst: buf.as_mut_slice().tail_mut(size)))
 		off+=n
 		pos+=slot[0]+1
-	return pos==s.len+1 and off+size==t.len and buf.as_slice().eq_at(0,t.tail(off))
+	if pos!=s.len+1 or off+size!=t.len or not buf.as_slice().eq_at(0,t.tail(off)): return false
+	var key: FixedArray[u8,256]=fixed_new()
+	return ks_len_family_key(s:,edit dst: key.as_mut_slice())==as_u64(size) and key.as_slice().eq_at(0,t.tail(off))
 
 fn ks_len_test_scale(m: u32,w,s,t: Slice[u8]) -> bool:
 	let a=w.read_u32_le(0)
@@ -422,6 +424,11 @@ fn ks_len_test_project(s,t,w: Slice[u8]) -> bool:
 	var data: FixedArray[u64,2]=fixed_new()
 	let code=ks_len_project(kind: w.read_u32_le(0),id: w.read_u32_le(4),s:,edit data: data.as_mut_slice())
 	if code!=w.read_u32_le(8): return false
+	var slot: FixedArray[u64,3]=fixed_new()
+	let end=ks_len_longhand(kind: w.read_u32_le(0),id: w.read_u32_le(4),s:,edit values: slot.as_mut_slice())
+	if (code==0)!=(end==SC_NONE): return false
+	if code==1 and (slot[0]!=0 or slot[1]!=data[0]): return false
+	if code==2 and (slot[0]!=(1|(data[0]<<32)) or as_u64(end)!=data[1]): return false
 	if code==1: return data[0]==w.read_u64_le(12)
 	if code==2: return sc_eq(a: s.take(as_u32(data[1])).tail(as_u32(data[0])),b: t)
 	return code==0
@@ -807,3 +814,15 @@ fn test_ks_len_overrides() -> bool:
 	if ks_len_role_answer(column: 2,name:,role:,tag: 0,a: 12,b: 0,c: 0,d: 0,edit dst: buf.as_mut_slice())!=16: return false
 	if not buf.as_slice().eq_at(0,b"-exact-separator"): return false
 	return ks_len_role_answer(column: 2,name:,role:,tag: 7,a: 0,b: 0,c: 0,d: 0,edit dst: buf.as_mut_slice())==0
+
+@export_abi
+fn test_ks_len_stack_registry() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u8,24]=fixed_new()
+	var scratch: FixedArray[u8,24]=fixed_new()
+	var dst: FixedArray[u8,24]=fixed_new()
+	if not ks_typeface_stack_add(count: 0,id: 23,text: b"Book",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if ks_typeface_stack_lookup(rows: rows.as_slice(),keys: keys.as_slice(),key: b"serif")!=SC_NONE: return false
+	let n=ks_typeface_entry(kind: 5,value: b"12px BOOK",rows: rows.as_slice(),keys: keys.as_slice(),edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==8 and dst.as_slice().eq_at(0,b"12px #23")

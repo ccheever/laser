@@ -210,15 +210,16 @@ pub fn failure(needed: u32, available: usize) -> DecodeError {
 }
 
 pub fn project(kind: u32, id: StyleId, s: &str) -> Option<StyleValue<'static>> {
-    let mut data = [0; 2];
-    match k::ks_len_project(kind, id.bit(), s.as_bytes(), &mut data).unwrap() {
-        0 => None,
-        1 => Some(StyleValue::Number(f64::from_bits(data[0]))),
-        2 => Some(StyleValue::Text(
-            s[data[0] as usize..data[1] as usize].to_owned().into(),
-        )),
-        _ => unreachable!(),
+    let mut data = [0; 3];
+    let end = k::ks_len_longhand(kind, id.bit(), s.as_bytes(), &mut data).unwrap();
+    if end == u32::MAX {
+        return None;
     }
+    Some(match data[0] as u32 {
+        0 => StyleValue::Number(f64::from_bits(data[1])),
+        1 => StyleValue::Text(s[(data[0] >> 32) as usize..end as usize].to_owned().into()),
+        _ => unreachable!(),
+    })
 }
 pub fn entry(kind: u32, s: &str, stack: impl Fn(&str) -> Option<u16>) -> Option<String> {
     let mut request = [0; 2];

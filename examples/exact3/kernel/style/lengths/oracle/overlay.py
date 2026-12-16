@@ -34,6 +34,7 @@ def apply(dest):
         ('family(','''let v=laser_style::ks_len_family(value.as_bytes()).unwrap();
     (v!=u32::MAX).then_some(super::super::StyleValue::Number(v as f64))'''),
         ('family_members(','crate::ln::members(text)'),
+        ('family_key_of(', 'crate::ln::output(|b|laser_style::ks_len_family_key(text.as_bytes(),b).unwrap())'),
         ('family_key<', 'members.into_iter().enumerate().map(|(i,(f,s))|crate::ln::key(f,i!=0,s)).collect()')
     ]:s=body(s,name,forward)
     p.write_text(s)

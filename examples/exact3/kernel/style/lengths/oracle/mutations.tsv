@@ -100,7 +100,7 @@ typeRows	id>=64 and id<=67	id>=64 and id<67
 fallback	return not defined and ks_len_row(text)!=SC_NONE	return not defined or ks_len_row(text)!=SC_NONE
 shadowPrecision	if tag==3: n=num_float	if tag==9: n=num_float
 remOnly	sc_lower(units[0])==101 and sc_lower(s[n-1])	sc_lower(s[n-1])
-projectWeight	if id==65: field=2	if id==65: field=0
+projectWeight	if id==65: field=fields.weight	if id==65: field=fields.style
 projectNumber	data[0]=v.bits	data[0]=v.bits^1
 stackRequest	request[0]=at	request[0]=0
 stackHash	pos: prefix,c: 35	pos: prefix,c: 36
@@ -162,3 +162,5 @@ measureDepth	takes: 0x3ffc,depth:,edit reads:	takes: 0x3ffc,depth: 8,edit reads:
 readChild	state[0]=child.named	state[0]=0
 probe	if choice==2: return ks_role(b"-exact-separator")	if choice==2: return SC_NONE
 probeTag	rows[0]=ks_paint_row(tag: 2,id: role	rows[0]=ks_paint_row(tag: 0,id: role
+typedWeight	value.bits=part[0]	value.bits=0
+keyInput	ks_typeface_key(text: s,edit dst:)	ks_typeface_key(text: b"",edit dst:)
