@@ -100,3 +100,9 @@ def install():
     s=p.read_text()
     i=s.index('    compile_path_output(path, src, mapped)',s.index('pub fn compile_path_source_all('))
     p.write_text(s[:i]+'''    CompileSession::new().with_cx(|cx|compile_path_output_in(cx,path,src,mapped))'''+s[s.index('\n}',i):])
+    # The direct set-param build returns warnings alongside the plan.
+    # Use its supplied surface mode, preserving the compiler's warning order.
+    s=p.read_text()
+    before='    let mut cx = cx::CompileCx::empty();\n    compile_path_all_warned_in(&mut cx, path, mapped, surfaces)'
+    assert s.count(before)==1
+    p.write_text(s.replace(before,'    CompileSession::new().with_cx(|cx|compile_path_all_warned_in(cx,path,mapped,surfaces))'))

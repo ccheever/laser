@@ -129,7 +129,7 @@ and build output.
 | Production K in sources.txt | 2,281 |
 | Rust adapters | 1,168 |
 | Other Rust oracle code | 875 |
-| Python harness | 1,474 |
+| Python harness | 1,480 |
 | K guards and tests | 590 |
 | Node harness | 8 |
 | Shell entry | 39 |

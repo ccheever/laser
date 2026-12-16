@@ -37,7 +37,11 @@ payloads. Please publish the retained lowering callback and a compiler
 that accepts the session cache and the overlay table. The Rust resolver
 still takes a borrowed BTreeMap. cli_session_leave currently accepts only
 the returned context and cannot invoke a path compiler or carry its
-result across the ABI. The supplied-source path now uses the
+result across the ABI. The CPU budget case constructs 102 lowerer rows directly
+and calls exact_forma::check_design and contract_lower::rows::check.
+It has no session or retained build to intercept. Please publish the
+checked row evaluator and folded design for that input. The
+supplied-source path now uses the
 same session entry as the other fixtures. Its argument still goes
 to the Rust compiler.
 
@@ -68,7 +72,9 @@ variable-sized byte, slot and length arrays, or initialize them atomically
 in the Rust AppParams API. Please expose immutable table storage with a
 lifetime tied to the token list and a path-to-load store shared by the
 compiler and resolver. The temporary bridge keeps those buffers in a
-OnceLock. The loader, design fold and entry diagnostics remain providers.
+OnceLock. The direct warnings build also uses the shared session
+path. The loader, design fold, warning payload and entry diagnostics
+remain providers.
 
 ### forma_rows_bound.rs
 
