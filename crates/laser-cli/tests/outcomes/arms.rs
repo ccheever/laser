@@ -50,6 +50,10 @@ a.deepEqual(full.arms,modes)
 a.equal(full.test_report_version,2)
 a.deepEqual(full.failures[0],{test:'test_flag',path:'app.lsrk',pilot:'Ok(0)','native-o3':'test_flag 0 0','native-asan-ubsan':'test_flag 0 0',o3_success:true,checked_success:true})
 a.equal(full.failed,2)
+const overflow=full.failures[1]
+a.equal(overflow.o3_success,false)
+a.equal(overflow.checked_success,false)
+for(const arm of modes.slice(0,2))a.equal(overflow[arm+'_status'],'LASER_TRAP_OVERFLOW')
 for(const arm of modes){
     const r=report(['app.lsrk','--arm',arm],1,arm==='pilot'?noTools:process.env)
     a.equal(r.test_report_version,3)
@@ -60,7 +64,11 @@ for(const arm of modes){
     a.equal('native_timeout_ms' in r,arm!=='pilot')
     a.equal(r.passed,1)
     a.deepEqual(r.entries[0],{...full.entries[0],attempted_arms:[arm],completed_arms:[arm]})
-    a.deepEqual(r.failures,full.failures.map(f=>({test:f.test,path:f.path,[arm]:f[arm]})))
+    a.deepEqual(r.failures,full.failures.map(f=>{
+        const row={test:f.test,path:f.path,[arm]:f[arm]}
+        if(arm+'_status' in f)row[arm+'_status']=f[arm+'_status']
+        return row
+    }))
 }
 const msg=run(['test','--arm=pilot','app.lsrk'],1,noTools).stdout
 a.match(msg,/pilot test app.lsrk/)
@@ -111,4 +119,116 @@ for(const opts of [['--arm'],['--arm='],['--arm=all'],['--arm=pilot','--std-dir=
 run(['check','next.lsrk','--arm=pilot'],2)
 "#));
     t.run("node", &["check.cjs", LASER], true);
+}
+
+#[test]
+fn banners_identify_the_ir_even_when_the_interface_does_not_change() {
+    let t = Trial::new("body-identity");
+    let build = |n, hit| {
+        t.write(
+            "limit.lsrk",
+            &format!(
+                "@export_abi\npub fn limit(x:u32) -> u32:\n  if x>{n}: return {n}\n  return x\n"
+            ),
+        );
+        let json = t.run(
+            LASER,
+            &[
+                "build",
+                "limit.lsrk",
+                "--release",
+                "--lean",
+                "--emit-abi",
+                "abi",
+                "--json",
+            ],
+            true,
+        );
+        assert!(json.contains(&format!("\"cache_hit\":{hit},")), "{json}");
+        let hash = |key: &str| {
+            let start = format!("\"{key}\":\"");
+            let s = json
+                .split_once(&start)
+                .unwrap()
+                .1
+                .split('"')
+                .next()
+                .unwrap();
+            assert_eq!(s.len(), 64);
+            s.to_owned()
+        };
+        let public = hash("lsri_hash");
+        let ir = hash("ir_hash");
+        for ext in ["c", "h", "rs"] {
+            let body = std::fs::read_to_string(t.0.join(format!("abi/limit.{ext}"))).unwrap();
+            let banner = body.lines().find(|l| l.contains("provenance:")).unwrap();
+            assert!(
+                banner.contains(&format!("ir_hash={ir}, lsri_hash={public}")),
+                "{banner}"
+            );
+        }
+        (public, ir)
+    };
+    let first = build(40, false);
+    let second = build(41, false);
+    assert_eq!(first.0, second.0);
+    assert_ne!(first.1, second.1);
+    assert_eq!(build(40, true), first);
+}
+
+#[test]
+fn inline_and_dependency_banners_follow_each_owning_module() {
+    let t = Trial::new("module-banners");
+    let provider = |n| {
+        t.write(
+            "dep.lsrk",
+            &format!("pub fn add(x:u32) -> u32:\n  return x+%{n}\n"),
+        )
+    };
+    provider(1);
+    let text = |path: &str| std::fs::read_to_string(t.0.join(path)).unwrap();
+    for mode in ["--lean", "--tier1-only"] {
+        let log = t.run(
+            LASER,
+            &[
+                "build",
+                "dep.lsrk",
+                mode,
+                "--emit-inline-header",
+                "inline.h",
+                "--json",
+            ],
+            true,
+        );
+        let ir = log
+            .split_once("\"ir_hash\":\"")
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap();
+        assert!(text("inline.h").contains(&format!("ir_hash={ir},")));
+    }
+    t.write("entry.lsrk","from \"dep.lsrk\" import add\n@export_abi\npub fn answer(x:u32) -> u32:\n  return add(x)\n");
+    let build = || {
+        t.run(
+            LASER,
+            &[
+                "build",
+                "entry.lsrk",
+                "--lean",
+                "--emit-abi",
+                "out",
+                "--json",
+            ],
+            true,
+        );
+        ["out/dep.c", "out/entry.c"].map(|p| text(p).lines().nth(1).unwrap().to_owned())
+    };
+    let a = build();
+    assert_eq!(build(), a);
+    provider(2);
+    let b = build();
+    assert_ne!(a[0], b[0]);
+    assert_eq!(a[1], b[1]);
 }

@@ -281,7 +281,7 @@ fn compare(
                 build,
             )?),
         };
-        batches.push((arm.name(), batch));
+        batches.push((arm, batch));
     }
 
     // No totals are recorded until every requested batch is valid.
@@ -297,12 +297,7 @@ fn compare(
         total.failed += 1;
         if json {
             let mut fields = format!(r#""test":{},"path":{}"#, jstr(name), jstr(path));
-            for (arm, batch) in &batches {
-                fields.push_str(&format!(r#","{arm}":{}"#, jstr(&batch.answer(i))));
-            }
-            if opts.arm.is_none() {
-                fields.push_str(r#","o3_success":true,"checked_success":true"#);
-            }
+            fields.push_str(&answers(&batches, i, opts.arm.is_none()));
             total.failures.push(format!("{{{fields}}}"));
         } else if let Some(arm) = opts.arm {
             println!(
@@ -324,20 +319,75 @@ fn compare(
 
 enum Batch {
     Pilot(Vec<Result<i128, String>>),
-    Native(Vec<String>),
+    Native(Vec<native::Row>),
+}
+
+// @ref LLP 0043.044.003#native-failure-rows — preserve the validated
+// rows and the field order for successful returns. Only traps and user
+// failures add an explanation. Completing a batch is a separate fact.
+fn answers(batches: &[(Arm, Batch)], i: usize, comparison: bool) -> String {
+    let mut fields = String::new();
+    let mut flags = String::new();
+    let mut labels = String::new();
+    for (arm, batch) in batches {
+        let name = arm.name();
+        let raw = match batch {
+            Batch::Pilot(_) => batch.answer(i),
+            Batch::Native(rows) => {
+                let row = &rows[i];
+                if comparison {
+                    let key = match arm {
+                        Arm::Native(native::Build::Optimized) => "o3_success",
+                        Arm::Native(native::Build::Checked) => "checked_success",
+                        Arm::Pilot => unreachable!("native batch"),
+                    };
+                    flags.push_str(&format!(r#","{key}":{}"#, row.status == 0));
+                }
+                if let Some(reason) = row.failure() {
+                    labels.push_str(&format!(r#","{name}_status":{}"#, jstr(&reason)));
+                }
+                row.raw.clone()
+            }
+        };
+        fields.push_str(&format!(r#","{name}":{}"#, jstr(&raw)));
+    }
+    fields + &flags + &labels
+}
+
+#[test]
+fn native_return_flags_follow_the_individual_row() {
+    let batch = |build, status| {
+        let raw = format!("test_x {status} 0");
+        (Arm::Native(build), Batch::Native(vec![native::Row { raw, status }]))
+    };
+    let mixed = [batch(native::Build::Checked, 0), batch(native::Build::Optimized, 1)];
+    let fields = answers(&mixed, 0, true);
+    assert!(fields.contains(r#""o3_success":false"#));
+    assert!(fields.contains(r#""checked_success":true"#));
+    assert!(!fields.contains("native-asan-ubsan_status"));
+    assert!(mixed[1].1.answer(0).contains("LASER_TRAP_BOUNDS, no result"));
+    for (status, message) in [(9, "LASER_FAIL + 3"), (99, "LASER_TRAP_UNSOUND_DELETION or LASER_FAIL + 93")] {
+        assert!(batch(native::Build::Checked, status).1.answer(0).contains(message));
+    }
 }
 
 impl Batch {
     fn passed(&self, i: usize, name: &str, want: i128) -> bool {
         match self {
             Self::Pilot(values) => values[i] == Ok(want),
-            Self::Native(lines) => lines[i] == format!("{name} 0 {want}"),
+            Self::Native(lines) => lines[i].raw == format!("{name} 0 {want}"),
         }
     }
     fn answer(&self, i: usize) -> String {
         match self {
             Self::Pilot(values) => format!("{:?}", values[i]),
-            Self::Native(lines) => lines[i].clone(),
+            Self::Native(rows) => {
+                let row = &rows[i];
+                match row.failure() {
+                    Some(reason) => format!("{} ({reason}, no result)", row.raw),
+                    None => row.raw.clone(),
+                }
+            }
         }
     }
 }

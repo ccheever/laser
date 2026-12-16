@@ -149,7 +149,30 @@ fn execute(bin: &Path, timeout: Duration) -> Result<String, String> {
     }
 }
 
-fn rows(out: &str, tests: &[Case]) -> Result<Vec<String>, String> {
+// @ref LLP 0043.044.003#native-failure-rows — a validated row can
+// name a trap. Its output slot then has no return-value meaning.
+pub(super) struct Row {
+    pub raw: String,
+    pub status: u32,
+}
+
+impl Row {
+    pub fn failure(&self) -> Option<String> {
+        Some(match self.status {
+            0 => return None,
+            1 => "LASER_TRAP_BOUNDS".into(),
+            2 => "LASER_TRAP_OVERFLOW".into(),
+            3 => "LASER_TRAP_DIVZERO".into(),
+            4 => "LASER_TRAP_CONTRACT".into(),
+            5 => "LASER_TRAP_FUEL".into(),
+            // The ABI's debugging code overlaps the user error space.
+            99 => "LASER_TRAP_UNSOUND_DELETION or LASER_FAIL + 93".into(),
+            n => format!("LASER_FAIL + {}", n - 6),
+        })
+    }
+}
+
+fn rows(out: &str, tests: &[Case]) -> Result<Vec<Row>, String> {
     let mut lines = out.split_terminator('\n');
     let mut result = Vec::with_capacity(tests.len());
     for test in tests {
@@ -168,7 +191,10 @@ fn rows(out: &str, tests: &[Case]) -> Result<Vec<String>, String> {
         {
             return Err(format!("invalid native test row: {line}"));
         }
-        result.push(line.to_owned());
+        result.push(Row {
+            raw: line.to_owned(),
+            status: status.expect("validated native status"),
+        });
     }
     if !out.ends_with('\n') || lines.next().is_some() {
         return Err("unexpected native test output".into());
@@ -197,7 +223,7 @@ pub(super) fn run(
     tests: &[Case],
     timeout: Duration,
     build: Build,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<Row>, String> {
     let name = build.name();
     let tmp = Scratch::new().map_err(|e| format!("{name}: create test directory: {e}"))?;
     let driver = driver(tests, modules.len() > 1);
