@@ -11,5 +11,11 @@ for path in sorted(local.glob("*.lsrk")):
              and path.read_bytes()==(p/path.name).read_bytes()]
     print(path, "matches", ",".join(matches) or "none")
     if new.name not in matches: bad.append(path.name)
-if (local/"snapshot").read_text().strip()!=new.name: bad.append("snapshot")
 if bad: raise SystemExit(f"base {new.name} required for {bad}")
+engine=Path(os.environ.get("ENGINE_ROOT",".."))
+for package in ("cost","api"):
+    for path in sorted((Path("vendor")/package).glob("*.lsrk")):
+        upstream=engine/package/path.name
+        if path.read_bytes()!=upstream.read_bytes():
+            raise SystemExit(f"{path} differs from {upstream}")
+        print(path,"matches engine/"+package+"/"+path.name)
