@@ -1880,3 +1880,11 @@ provided counts of elements to a byte capacity. Its first u64
 could not fit. The corrected capacities are 16 and 8 bytes.
 The diagnostic and five focused checks then passed. The full
 rerun is pending. No row promoted.
+
+The corrected guard run passed 482/482 native three-arm checks.
+All six seeded guard mutations were caught. The wasm32 compiler
+reported a Lean cutpoint failure in cp_session_replay. Splitting
+the two input loops and the result comparison into bounded helpers
+passed 482/482 on wasm32 with 8,302/11,312 LEAN sites. The initial
+focused mutation harness also emitted an invalid empty operand
+for a zero-input message. It now emits no assignments for that case.

@@ -655,3 +655,24 @@ reported `native K build: unsupported persistent local __ko4_Book_state_held`.
 I wanted the same record in storage and the per-message helpers.
 The K owner keeps the two arenas and two flags. Each message can
 reconstruct CpGuardSet locally from those flags and arena lengths.
+
+### Session replay after adding the guard bank
+
+The decoder loop reached a second cutpoint limit on 3214567e.
+The generated source at cefda31e71 reproduced the issue with
+`laser build trace.lsrk --release --lean --target=wasm32 -o trace.wasm`.
+It reported `wasm32 Lean certify gate failed (7896/11304 sites Lean-certified)`
+and `trace.cp_session_replay (function 946), declared on K line 14324: Lean cutpoint check failed. Function not proved. See loops on K lines 14375, 14387, 14391, 14400.`
+The loop shape was
+
+```lsrk
+		for i in 0..<a:
+			msg[i]=data.read_u64_le(pos)
+			pos+=8
+```
+
+This depends on the surrounding owner and decoder. I wanted to
+read the payload and message and check the response inline.
+Separate bounded cp_trace_decode and cp_trace_compare helpers
+retain all typed reads and reply comparisons. The same 482 tests
+then passed on wasm32, with 8,302/11,312 sites certified.
