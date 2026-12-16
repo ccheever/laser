@@ -503,6 +503,222 @@
       "full_attempted": 0,
       "baseline_full_replay": "141049c25bfce86e1bbfb9f82de4b79b77700be5b12c6a83566b97049ee767b5",
       "fast_staged": "135e22aac5a2802716e64d271f4e85146263205fa8d992974212c1b1b6c86ef0"
+    },
+    "arms.lsrk": {
+      "signature": "fcb438302abe58c6702d3329f4eafff56761488112b3754c58c57165e18ebea0",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs": {
+        "implementation": "f21055513b3f43648ec70c823edd494d9b391c0346fa75f59b930083793aac63",
+        "tests": "fbf1715d0de148b9506a2186d829f9f0d38a2cd8af8e3d7eaaffc0dc09c4988d"
+      },
+      "results": [
+        [
+          8,
+          "n<0",
+          "false"
+        ],
+        [
+          13,
+          "b==60 or b==62 or b==226",
+          "false"
+        ],
+        [
+          34,
+          "true",
+          "false"
+        ],
+        [
+          44,
+          "<",
+          "<="
+        ],
+        [
+          49,
+          "==",
+          "!="
+        ],
+        [
+          49,
+          "and",
+          "or"
+        ],
+        [
+          50,
+          "not",
+          "(removed)"
+        ],
+        [
+          50,
+          "not visit",
+          "false"
+        ],
+        [
+          50,
+          "not visit",
+          "true"
+        ],
+        [
+          59,
+          "dispatch[d+2]!=id or dispatch[d+3]!=at",
+          "false"
+        ],
+        [
+          69,
+          "<",
+          "<="
+        ],
+        [
+          71,
+          "==",
+          "!="
+        ],
+        [
+          78,
+          "!=",
+          "=="
+        ],
+        [
+          83,
+          "stmts[p+4]-stmts[p+3]!=1",
+          "false"
+        ],
+        [
+          85,
+          "==",
+          "!="
+        ],
+        [
+          88,
+          "true",
+          "false"
+        ],
+        [
+          98,
+          "==",
+          "!="
+        ],
+        [
+          99,
+          "==",
+          "!="
+        ],
+        [
+          105,
+          "next<end",
+          "false"
+        ],
+        [
+          126,
+          "<",
+          "<="
+        ],
+        [
+          137,
+          "!=",
+          "=="
+        ],
+        [
+          147,
+          "false",
+          "true"
+        ],
+        [
+          153,
+          "comma",
+          "true"
+        ],
+        [
+          155,
+          "not web_split_name(store:, names:, id: i, edit dst:, edit pos:)",
+          "true"
+        ],
+        [
+          164,
+          "not",
+          "(removed)"
+        ],
+        [
+          173,
+          "not",
+          "(removed)"
+        ],
+        [
+          173,
+          "false",
+          "true"
+        ],
+        [
+          182,
+          "not web_split_put(edit dst:, edit pos:, text: WEB_SPLIT_LIB_HEAD)",
+          "true"
+        ],
+        [
+          183,
+          "<",
+          "<="
+        ],
+        [
+          186,
+          "graph[g+3]!=0",
+          "true"
+        ],
+        [
+          194,
+          "==",
+          "!="
+        ],
+        [
+          199,
+          "not",
+          "(removed)"
+        ],
+        [
+          211,
+          "valid!=0",
+          "false"
+        ],
+        [
+          217,
+          "<",
+          "<="
+        ],
+        [
+          223,
+          "not",
+          "(removed)"
+        ],
+        [
+          230,
+          "not",
+          "(removed)"
+        ],
+        [
+          235,
+          "<",
+          "<="
+        ],
+        [
+          237,
+          "not web_split_export(store:, names:, stmts:, refs:, route: i+1, edit graph:, edit mark:, edit dst:, edit pos:)",
+          "true"
+        ],
+        [
+          248,
+          "library.len<=WEB_SPLIT_LIB_HEAD.len",
+          "false"
+        ]
+      ],
+      "equivalent": [
+        {
+          "file": "arms.lsrk",
+          "line": "13",
+          "was": "==",
+          "became": "!=",
+          "sha256": "f21055513b3f43648ec70c823edd494d9b391c0346fa75f59b930083793aac63",
+          "change": "b==226 to b!=226",
+          "reason": "The opening JSON quote is byte 34, so the mutant always runs the escape pass. It can only change bytes on <, --> or a Unicode line separator, all of which already trigger that pass. Otherwise the copy has the same size, bytes and capacity status. The mutant does unnecessary work."
+        }
+      ]
     }
   },
   "manifest": {

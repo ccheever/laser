@@ -185,7 +185,7 @@ despite both native rows returning `0 0`. The gate now requires successful
 native execution, false result rows and Pilot Ok(0) together.
 
 [observed] The zero-result bypass experiment
-also has a failing witness for each of the 20 exported split functions.
+also has a failing witness for each of the 21 exported split functions.
 That experiment changes direct replay calls. It cannot detect Rust work
 left outside those calls. Mutation sampling leaves untested combinations.
 
@@ -204,7 +204,7 @@ ledger identify the trees. The case order matches [sites.rs](oracle/sites.rs).
 
 ## Audit and language reassessment
 
-[observed] The [audit response](AUDIT-RESPONSE.md) maps the six findings
+[observed] The [audit response](AUDIT-RESPONSE.md) maps the first six findings
 to corrected code and controls. The empty tab case returned no bytes on
 all builds until the K test distinguished a missing panel from an empty
 Scope item. A plan-derived vector now guards the 108-byte result. The
@@ -359,7 +359,7 @@ reference reproduced cold-scroll, the authored-data snapshot, Notes and
 the route-request size limit. Both route-request outputs measured 52,523
 bytes with a 51,231-byte ceiling. Their scratch prefixes differed. The
 routes dependent failed the same five tests with the same messages on
-both builds. The remaining 39 web failures have no paired reference run.
+both builds. That checkpoint lacked a paired run for the other 39 web failures.
 
 ## Shared file map
 
@@ -452,12 +452,31 @@ conversion and covers one small plan. Neither this comparison nor the
 map measurement establishes whole-publisher parity with shipping Rust.
 
 
-[observed] The combined ten-group build with the shared inputs exported
-354 functions including 20 from split. Each target had 7,589 approved
-sites and 4,440 residual checks. The embed comparison covered 189 calls.
-The new map and selector bypasses each failed the routed app sharing
-test, then passed on restoration. The [audit response](AUDIT-RESPONSE.md)
-distinguishes the one equivalent selector mutation from the 56 refusals.
-The clean K-only export replayed all 264 cases with no configured Rust
-tree. The patched and original publisher snapshots again matched on
-all 52 files. These checks do not establish full publisher ownership.
+## Second audit and integration
+
+[observed] The previous ten-group check failed on the updated tree.
+The integration build now includes events, controls and hooks. The
+13 groups exported 581 functions including 21 from split. Both targets
+had 16,177 approvals and 7,564 residual checks. The larger totals
+reflect a different set of source files. The 1,650,405-byte Wasm
+module passed 189 embed calls. A fresh Git export of the standalone
+unit and providers passed the 276 K tests with no configured Rust tree.
+
+[observed] A quoted path or runtime can contain a line separator with
+no angle bracket to force escaping. An edit that misses the lead byte
+now fails four cases on the original Rust answers. A fifth new case
+has neighboring characters. The boot comparison exercised one million
+more inputs. There were 450,945 byte comparisons with the pinned boot,
+200,000 short buffers, 199,055 malformed UTF-8 inputs, 50,000 invalid
+spans and 100,000 bad row widths. Refusal cases check the binding
+contract and a sentinel byte. Rust strings cannot represent invalid
+UTF-8. The generator does not attribute those statuses to Rust.
+
+[inferred] Keeping the module-count guard next to an individual
+header check lets the adapter preserve first-error order. A shared
+syntax reader could avoid building the entire reference table twice.
+Passing a parser callback to K would leave syntax and diagnostics
+in Rust. First move the parser and publisher state into their owners,
+then borrow the resolved spans and one plan view across the operation.
+The loader and file-map measurements justify profiling copies and
+validation separately at that point. No syntax change is proposed.

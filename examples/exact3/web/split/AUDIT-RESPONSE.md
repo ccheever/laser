@@ -80,6 +80,12 @@ equality to inequality at line 13. The opening quote now forces the
 escape pass on every JSON string. This preserves all bytes and capacity
 results. It differs from a4, which suppresses a required pass.
 
+Repeating the same seed on arms refused 39 changes, including all
+three guards. Only the extra pass survived. The collector matched the
+two passing SHA-256 values to the original and that exact substitution.
+The sampler counts compiler refusals as well as behavioral ones.
+The nine explicit executable witnesses are independent of that sample.
+
 All 40 document changes failed the 88-case file replay, with zero
 timeouts. No mutant needed the second stage. Three new arms tests
 changed the full baseline while this sample ran. I compared the staged
@@ -92,7 +98,10 @@ changed file. It tries just the file's fixed replay first. Only a passing
 copy runs the full replay. [Content keys](oracle/fingerprint.py) cover
 the compiler, staged dependencies, vendored source, scripts, production
 source and replay cases. Earlier results for the other seven files are
-historical. The nine refusals on 335a4d45 do not count as measurements
+historical. In the clean export, unchanged inputs scheduled no sweeps.
+Separate changes to the compiler pin, replay script, test source, shared
+file map or vendored JSON source each invalidated both current samples.
+The nine refusals on 335a4d45 do not count as measurements
 on 3214567e. The next sections describe the earlier audit checkpoints.
 
 ## F1 — clean checkout and base snapshot
