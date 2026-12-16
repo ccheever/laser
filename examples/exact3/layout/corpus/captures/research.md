@@ -1,68 +1,112 @@
-# Capture and browser boundaries
+# Capture and browser findings
 
-K receives stored fields as a byte buffer and their exclusive ends. Passing
-ends instead of joining with tabs preserves both zero fields and one empty
-field. Every integer is checked before arity, even trailing values beyond
-the stored ten. Rectangles in the three optional lists occupy the variable
-part of the same frame tape that geometry and the engine publish. A rejected
-record carries the offending byte range until K formats the error. The
-render path for compared inline boxes skips only the rectangle and scroll
-extents. It retains the optional port.
+## Stored and live representations
 
-The decoder indexes the whole JSON input with base 006, visits decoded
-object keys in order and uses the last occurrence of a repeated key. It
-checks for unknown keys before decoding the box, port or lists. A wrong
-array length wins over an invalid element. The typed adapter receives an
-existing Rust Value and serializes it. The generated tests give K the source
-bytes directly, including invalid documents and escaped and repeated keys.
-The outer child response and computed-style payload still use serde_json.
+A tape with field ends distinguishes no fields from one empty field.
+That matters when a row ends at its document key. Integer conversion
+precedes arity checks even for values beyond the first ten. The renderer
+preserves the scrollport on inline boxes while omitting their border
+rectangle and scroll extents from the comparison projection. The three
+optional rectangle lists use offsets within the same geometry tape.
 
-K uses the unmodified base SHA-256 implementation. The page scripts and
-host observations are inputs. A generation is over the two original bodies
-separated by a zero byte. K compares both headers before returning offsets
-to either body. Scratch for hashing, keys and rectangles grows with input.
-The original Rust set reader still generates each document to check the
-corresponding row and drives the host filesystem and child operations.
+The JSON reader uses the base 007 pull parser and index. It decodes
+escaped keys, honors the last duplicate, checks unknown fields before
+the box, and checks array lengths before their contents. An outer pass
+indexes all values before typed checks. A per-document gutter diagnostic
+can be followed by a fatal message error. Strict capture must still
+visit that later document. Computed values use a separate three-level
+length tape, with 0xffffffff for a null string. K emits syntax positions
+and type diagnostics. Wrong-type string escaping and float formatting
+outside the tested grammar remain less well covered than frame errors.
 
-The harness compares every stored development frame and every generated
-document digest, including all three fixture versions. Four seeded streams
-exercise a million inputs each for frame fields, JSON, digest recognition
-and paired headers. For malformed pairs the test calls the stock parse_both
-and compares the full failure text. For synthetic pairs with a matching
-header it checks body identity without requesting a real capture for the
-synthetic row. The private header routine supplies the oracle. The sample
-of stored documents is separate from the original file tests. A bypass of
-the runtime K field parser must fail on a valid nonempty frame.
+K uses unmodified base 007 for number parsing, Unicode, JSON and SHA-256.
+A generation hashes both bodies separated by a zero byte. A stored key
+uses the first 16 digest bytes as 32 lowercase hex characters. The shared
+helper requires 64. See NOTES.md for the requested guard change. The
+local checked reader emits the existing LcCapture shape and a span of 32.
+The shared operation copies use LcRequest and LcCompletion without
+redeclaring either. The ordered join gives private tests access to local
+helpers and lets Pilot, native and Wasm replay the same cases.
 
-All six offline capture tests passed in the private adapter workspace. The
-browser rotation test stays ignored as in the original. A successful live
-recapture would need the pinned browser and font. No saved file was changed.
-The browser mutation survivor is a defensive guard after validated JSON.
-See the root mutation-survivors.tsv.
+## Generator boundaries
 
-## File names and rotation
+The generator and style writer use different preorder records. K copies
+the node and property headers, leaves property payload spans in the
+generator tape, then calls the style writer. It lends a separate output
+buffer to the hash. Both complete files stay borrowed until the caller
+has copied out the held-out spans. No extra Exact3 dependency needed a
+local implementation. The group links frames, generator and styles in
+manifest order and uses the original scripts as digest inputs.
 
-The first extension uses ranges for the family directory and base 007
-for unsigned conversion. A leading plus is valid. The clock stays outside
-the parser so that 7,199 seconds exercises flooring in all builds.
-The 64-box benchmark includes Rust frame allocation and conversion to
-and from the K tape. Across nine samples of 2,000 rounds, the first run
-gave 190.1 ms Rust, 172.9 ms Rust control and 134.0 ms through K (medians).
-The control ratio's second and eighth ranks were 0.75 and 1.24. All measured
-peak RSS values were identical at 20,447,232 bytes. This process measure
-includes launcher overhead and does not resolve codec allocation costs.
-The comparison cannot establish integrated performance.
+The initial production Wasm build exceeded the 65,536-byte frame limit.
+A separate native probe walked the generator output and measured these
+high-water marks across all 19,000 seeds before the bounds changed.
 
-## Regenerating rows
+| Quantity | Observed maximum | Reserved |
+|---|---:|---:|
+| Generator words | 2,285 | 3,072 |
+| Transfer words | 1,487 | 2,048 |
+| Boxes | 63 | 96 |
+| Text bytes | 493 | 1,024 |
+| Properties | 172 | 256 |
+| HTML bytes | 5,159 | 8,192 |
 
-The generator and styles groups expose compatible property payloads but
-different preorder records. documents.lsrk keeps the original payload spans
-while it builds the styles columns. The bounded arrays were exercised over
-the entire pinned seed space. A changed generator could exceed them, so
-the reader is specific to those ranges. The native harness compared both
-sets including every unpacked frame and digest. The small pair replay uses
-the original legacy script bytes, stamps a real first row, and checks
-refusals for the next missing seed, changed key, bad number and count.
-The pair's four u64 columns follow LcCapture field order. Digest bytes stay
-in the borrowed held-out file. A successful return commits both indices.
-The parser requires one contiguous file and scratch for the joint hash.
+The native differential reads both sets through those bounds. A generator
+change needs another capacity check. Backing storage is contiguous with
+u32 sizes. Arbitrarily large files, non-UTF-8 operating-system paths and
+non-Unix path conventions are outside the evidence.
+
+The private replay needs an index of 24,000 u64 words. This compiler
+reported an unknown Arena method for as_mut_slice even after naming a
+local view. A fixed array and a 1 MiB test stack worked. The production
+join keeps the default stack. Mode annotations also need repeating on
+each edited parameter. The lane BLOCKERS.md records both diagnostics.
+
+## Evidence and limits
+
+Of 415 vector records, one holds script bytes for the row cases. The
+other 414 become tests and 15 extra checks exercise private boundaries,
+state changes and errors. The native oracle compares all pinned rows,
+assembly of both files, 952 rotation selections and seven streams of
+one million generated inputs each. These cover stored fields, browser
+frame JSON, digest shape, paired headers, outer messages including strict
+mode, computed values and rotation strings. The streams include repeated
+inputs. Synthetic pairs with valid headers check body identity. Real
+stored pairs additionally check full parsing. The oracle compares the
+original capture response code on raw JSON and includes a negative
+control that bypasses the K field parser.
+
+A scripted process peer compares 14 launch, response and termination
+traces. A separate command test returns predictable rectangles for each
+data-box attribute. It compares all outgoing requests, drift errors on
+the pinned data, both writers' 28 synthetic files and the next rotation
+against those files. The children run only in these extra probes. The
+unaltered Rust suites never see a substitute browser. The live tests
+still need Chrome 156.0.8078.4 and Ahem. The parity suite reaches only
+the shared page code. Neither the command test nor parity establishes
+live layout equivalence.
+
+The first mutation witnesses for the inline projection and signed
+coordinates passed with their faults present. A text-only frame and
+a negative coordinate distinguish those changes. The sampled sweep also
+exposed missing boundaries for absolute paths, invalid UTF-8, range
+checks, exact response storage, equal geometry, failure to hash, family
+names, truncated JSON, signed zero, held-out rows and paired commit.
+The gate keeps explicit witnesses for the row faults after the source
+changes moved the random sample. One equivalent skip guard survives.
+The sample is four changes per file. It cannot establish exhaustive
+branch coverage.
+
+## Timing
+
+The optimized 64-box parse and render test alternates the order of
+Rust, a second Rust control and the adapter over K. Each process runs
+100 warmup rounds and 2,000 measured iterations. It checks every
+rendered byte and includes allocation, packing and destruction.
+The initial medians were 190.1 ms Rust, 172.9 ms control and 134.0 ms K.
+The final nine pairs in bench.json gave 213.1 ms, 181.0 ms and 99.2 ms
+respectively. The second and eighth ranks of the paired control ratio
+were 0.68 and 1.35. All three final median peak RSS values were
+22,806,528 bytes. Process RSS includes the launcher and cannot resolve
+the allocation difference. The noise and narrow workload preclude an
+integrated speed or memory claim.
