@@ -1,0 +1,133 @@
+fn he_claim() -> HostClaim:
+	let holder=HostHolder(session: 2, app: 3, pid: 4, process: 5)
+	return host_claim_new(root: 1, resource: 10, holder:, timed: true, ttl: 5)
+
+fn he_ack(edit reg: HostRegistry, edit claim: HostClaim, step, code, error: u32) -> bool:
+	let serial=reg.serial
+	return host_lease_ack(edit reg:, edit claim:, serial:, step:, code:, error:, now: 18446744073709551613)
+
+fn he_lock(edit reg: HostRegistry, edit claim: HostClaim, release, exists: bool) -> bool:
+	facets fuel
+	let held=claim
+	if not host_lease_begin(edit reg:, claim: held, release:): return false
+	for step in 1..<4:
+		if not he_ack(edit reg:, edit claim:, step:, code: 0, error: 0): return false
+	var code: u32=0
+	if exists: code=1
+	return he_ack(edit reg:, edit claim:, step: 4, code:, error: 0)
+
+pub fn test_host_release_retry() -> bool:
+	facets fuel
+	var reg=host_registry_at(1)
+	var c=he_claim()
+	if not he_lock(edit reg:, edit claim: c, release: false, exists: false): return false
+	if reg.request!=8 or reg.serial!=1 or c.reclaimed: return false
+	if he_ack(edit reg:, edit claim: c, step: 8, code: 0, error: 0): return false
+	if not he_ack(edit reg:, edit claim: c, step: 8, code: 8, error: 0): return false
+	if c.expires!=18446744073709551615 or c.token!=8 or reg.token!=8: return false
+	if not he_ack(edit reg:, edit claim: c, step: 9, code: 0, error: 0) or c.active: return false
+	if not he_ack(edit reg:, edit claim: c, step: 10, code: 0, error: 0) or not c.active: return false
+	for i in 0..<2:
+		if not he_lock(edit reg:, edit claim: c, release: true, exists: true): return false
+		if not he_ack(edit reg:, edit claim: c, step: 5, code: 0, error: 0): return false
+		if not host_lease_compare(edit reg:, edit claim: c, serial: as_u64(i)+2, stored: b"t", expected: b"t", alive: false, timed: false, expires: 0, now: 0): return false
+		if reg.request!=11: return false
+		if not he_ack(edit reg:, edit claim: c, step: 11, code: 0, error: 9-i*9): return false
+		if i==0 and (reg.error!=9 or reg.request!=90 or not c.active or c.released): return false
+	if not c.released or c.active or reg.request!=0: return false
+	return host_lease_begin(edit reg:, claim: c, release: true) and reg.request==0
+
+pub fn test_host_claim_decisions() -> bool:
+	facets fuel
+	for i in 0..<3:
+		var reg=host_registry_at(1)
+		var c=he_claim()
+		if not he_lock(edit reg:, edit claim: c, release: false, exists: true): return false
+		if not he_ack(edit reg:, edit claim: c, step: 5, code: 0, error: 0): return false
+		if not he_ack(edit reg:, edit claim: c, step: 6, code: 0, error: 0): return false
+		if not c.reclaimed or reg.request!=7: return false
+		let names=b"aa"
+		if not host_lease_compare(edit reg:, edit claim: c, serial: 1, stored: names.take(i), expected: b"a", alive: true, timed: true, expires: 9, now: 8): return false
+		if i==1 and reg.request!=92: return false
+		if i!=1 and reg.request!=91: return false
+	return true
+
+pub fn test_host_stage_protocol() -> bool:
+	facets fuel
+	var j: HostStageOp=host_stage_begin(serial: 9, directory: 2, op: 3, name: 8)
+	if host_stage_ack(edit job: j, serial: 8, step: 1, error: 0, name: 0, now: 0, exists: true): return false
+	if not host_stage_ack(edit job: j, serial: 9, step: 1, error: 0, name: 0, now: 0, exists: true): return false
+	if not host_stage_ack(edit job: j, serial: 9, step: 8, error: 0, name: 0, now: 12, exists: true): return false
+	for i in 2..<5:
+		if not host_stage_ack(edit job: j, serial: 9, step: i, error: 0, name: 0, now: 0, exists: true): return false
+	let stage: HostStage=j.value
+	if j.request!=0 or stage.name!=8 or host_stage_elapsed(stage:, now: 11)!=0 or host_stage_elapsed(stage:, now: 15)!=3: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var name: FixedArray[u8, 64]=fixed_new()
+	var time: FixedArray[u64, 1]=fixed_new()
+	let n=host_stage_json(name: b"x", started: stage.started_at_ms, edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	let k=host_stage_read(s: dst.as_slice().take(as_u32(n)), edit name: name.as_mut_slice(), edit started: time.as_mut_slice())
+	return k==1 and time[0]==12 and name[0]==120
+
+pub fn test_host_edit_permissions() -> bool:
+	facets fuel
+	for stop in 7..<14:
+		var j: HostEditStage=host_edit_begin(1)
+		for i in 1..<14:
+			var err: u32=0
+			if i==stop and stop!=13: err=99
+			if not host_edit_ack(edit job: j, serial: 1, step: i, value: i+5, error: err, moved: i==10, commit: true): return false
+			if i==stop: break
+		if j.permissions!=6 or j.claim!=9: return false
+		if stop!=13:
+			if j.request!=14 or j.error!=99 or j.committed or j.moved!=(stop==10): return false
+			if not host_edit_ack(edit job: j, serial: 1, step: 14, value: 0, error: 3, moved: false, commit: false): return false
+		else:
+			if not j.committed or j.error!=0: return false
+		var c=he_claim()
+		if j.request!=15 or host_edit_release(edit job: j, serial: 1, ticket: 9, claim: c, error: 0): return false
+		if not host_edit_release(edit job: j, serial: 1, ticket: 9, claim: c, error: 7) or j.release_error!=7 or j.request!=15: return false
+		c.released=true
+		if not host_edit_release(edit job: j, serial: 1, ticket: 9, claim: c, error: 0) or j.request!=0 or j.claim!=0: return false
+	return true
+
+pub fn test_host_effect_guards() -> bool:
+	facets fuel
+	var reg=host_registry_at(1)
+	var c=he_claim()
+	if host_lease_begin(edit reg:, claim: c, release: true): return false
+	if not host_lease_begin(edit reg:, claim: c, release: false): return false
+	if host_lease_begin(edit reg:, claim: c, release: false): return false
+	if host_lease_ack(edit reg:, edit claim: c, serial: 0, step: 1, code: 0, error: 0, now: 0): return false
+	if he_ack(edit reg:, edit claim: c, step: 2, code: 0, error: 0): return false
+	if not he_ack(edit reg:, edit claim: c, step: 1, code: 0, error: 99) or reg.error!=99 or reg.request!=90: return false
+	if not he_lock(edit reg:, edit claim: c, release: false, exists: true): return false
+	if not he_ack(edit reg:, edit claim: c, step: 5, code: 0, error: 0): return false
+	if not he_ack(edit reg:, edit claim: c, step: 6, code: 0, error: 0): return false
+	if he_ack(edit reg:, edit claim: c, step: 7, code: 0, error: 0): return false
+	if not host_lease_compare(edit reg:, edit claim: c, serial: 2, stored: b"r", expected: b"r", alive: true, timed: true, expires: 9, now: 9): return false
+	if reg.request!=8: return false
+	for i in 8..<11:
+		if not he_ack(edit reg:, edit claim: c, step: i, code: 7, error: 0): return false
+	if not he_lock(edit reg:, edit claim: c, release: true, exists: true): return false
+	if not he_ack(edit reg:, edit claim: c, step: 5, code: 0, error: 0): return false
+	if not host_lease_compare(edit reg:, edit claim: c, serial: 3, stored: b"s", expected: b"t", alive: true, timed: true, expires: 9, now: 9): return false
+	return c.released and not c.active and reg.request==0
+
+pub fn test_host_stage_failures() -> bool:
+	facets fuel
+	var j=host_stage_begin(serial: 7, directory: 1, op: 1, name: 0)
+	if host_stage_ack(edit job: j, serial: 7, step: 5, error: 0, name: 0, now: 1, exists: true): return false
+	if not host_stage_ack(edit job: j, serial: 7, step: 5, error: 0, name: 8, now: 31, exists: true): return false
+	if j.request!=0 or j.value.name!=8 or j.value.started_at_ms!=31: return false
+	j=host_stage_begin(serial: 7, directory: 1, op: 2, name: 0)
+	if not host_stage_ack(edit job: j, serial: 7, step: 6, error: 1, name: 0, now: 0, exists: true): return false
+	if j.request!=0 or j.error!=0: return false
+	j=host_stage_begin(serial: 7, directory: 1, op: 3, name: 8)
+	if not host_stage_ack(edit job: j, serial: 7, step: 1, error: 11, name: 0, now: 0, exists: true): return false
+	if j.request!=7 or j.error!=11: return false
+	var a=host_edit_begin(22)
+	if host_edit_ack(edit job: a, serial: 22, step: 1, value: 0, error: 0, moved: false, commit: false): return false
+	if not host_edit_ack(edit job: a, serial: 22, step: 1, value: 0, error: 10, moved: true, commit: false): return false
+	return a.request==0 and a.error==10 and a.moved and a.claim==0

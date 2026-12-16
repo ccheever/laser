@@ -100,3 +100,60 @@ completions leave the job unchanged. Check host_style_claim at publication
 against the current capture. Read the authoritative row from the arena
 again after taking the plan. The compiler owns plan storage, the concrete
 type registry and literal validation. Only the ticket changes hands.
+
+## Registry, claim, stage and source permissions
+
+Vendor shared/host_effects.lsrk and shared/host_codec.lsrk together.
+The first module owns the typed requests. The second publishes the
+existing K codecs and decisions, including the host's vendored base
+dependencies. Run python3 -B oracle/export_codec.py to verify the frozen
+copy against the host implementation. The explicit --write mode
+regenerates it from K.
+
+| Rust type | K form and operations |
+|---|---|
+| lease::Holder | HostHolder holds session, app, raw pid and process identity. host_process checks the host's process lookup and trims its response. |
+| lease::Registry | HostRegistry from host_registry_at. host_lease_begin, host_lease_ack and host_lease_compare drive the lock and file requests. |
+| lease::Claim | HostClaim from host_claim_new. Read active, reclaimed, released, taken, expires and token after acknowledgement. |
+| stage::Stage | HostStage in HostStageOp. host_stage_begin, host_stage_ack and host_stage_elapsed handle named stage snapshots. |
+| Source staging | HostEditStage, host_edit_begin, host_edit_ack and host_edit_release carry permission and claim tickets across the write. |
+
+Registry root, resource and holder strings use nonzero tickets. A claim
+belongs to one registry. Serialize operations per registry. Start with
+release=false to claim or true to release. Use the returned registry
+serial and request on every acknowledgement. A false result rejects
+the completion. Request zero finishes, 90 retains the OS or codec error,
+91 reports a key collision and 92 requests host_contention. Keep the
+same lock until a terminal request. A failed release remains retryable.
+A second successful release is a no-op.
+
+| Request | Caller operation |
+|---:|---|
+| 1–3 | Create the registry directory, open lock for read and write with create and no truncation, then lock it. |
+| 4 | Test the file keyed by host_lease_key. Supply code 1 if present, 0 if absent. |
+| 5–6 | Read and decode with host_load. Use host_repair for the wrapper on failure. Check liveness with host_process and host_alive on claim. |
+| 7 | Call host_lease_compare with decoded and requested resource bytes on claim, decoded and held token bytes on release. Pass expiry and liveness from that read. |
+| 8 | Return the nonzero new token ticket and clock. K saturates the expiry. |
+| 9–10 | Encode with host_store, write the temporary file and rename. Only successful rename publishes an active claim. |
+| 11 | Unlink only the matching ownership token. Acknowledge success before discarding the claim. |
+
+Listing uses host_registry op 2, host_lease_entry and host_lease_order.
+For open-handle stages choose op 0 write, 1 read, 2 remove or 3 advance.
+Use a fresh serial. Requests 1–6 ask for existence, parent creation,
+temporary write, rename, read and best-effort removal. Request 8 samples
+the clock. Use host_stage_path, host_stage_json, host_stage_read and
+host_stage_issue. Pass the decoded name ticket and time at 5. Request
+7 returns the retained failure. Elapsed time saturates at zero.
+
+For edit_stage.rs the edit operation starts with a regular-file metadata
+read. Pass its retained permissions ticket at 1. Probe write access at
+2, canonicalize at 3 and acquire the edit resource claim at 4. Remove a
+leftover temporary file at 5 (absence succeeds), create exclusively at
+6, apply the saved permissions at 7, write at 8 and sync at 9. Verify
+the preimage at 10. At 11 decide whether to commit, then recheck at
+12 and rename at 13. On cancellation or failure after creation remove
+the temporary file at 14. At 15 release the retained claim and pass
+its ticket, row and release error to host_edit_release. An unconfirmed
+release keeps the ticket. The initial error and moved status survive
+cleanup. Zero completes. Supply nonzero error handles for failed OS,
+preimage or codec operations. The caller performs all OS effects.
