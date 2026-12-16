@@ -1,0 +1,72 @@
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
+    Finished `test` profile [unoptimized] target(s) in 51.29s
+     Running tests/support/sources-requests-test.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/e24702242da93787/out/sources_requests-e24702242da93787)
+
+running 30 tests
+test requests_argument_headers_match_engine ... ignored, hourly: requests argument headers match engine
+test requests_index_inside_a_joined_visit_matches_engine ... ignored, hourly: requests index inside a joined visit matches engine
+test requests_index_used_only_by_a_joined_handler_matches_engine ... ignored, hourly: requests index used only by a joined handler matches engine
+test requests_match_engine ... ignored, hourly: requests match engine
+test requests_mutation_numeric_forms_match_runner ... ignored, hourly: requests mutation numeric forms match runner
+test requests_nested_arguments_and_constant_state_match_engine ... ignored, hourly: requests nested arguments and constant state match engine
+test requests_numeric_wire_matches_runner ... ignored, hourly: requests numeric wire matches runner
+test requests_present_optional_and_missing_argument_follow_runner_admission ... ignored, hourly: requests present optional and missing argument follow runner admission
+test requests_resource_record_matches_engine ... ignored, hourly: requests resource record matches engine
+test requests_resource_row_types_and_constant_placeholders_match_engine ... ignored, hourly: requests resource row types and constant placeholders match engine
+test requests_statement_branches_match_engine ... ignored, hourly: requests statement branches match engine
+test seeded_requests_comparison_refuses_wire_and_status_defects ... ignored, hourly: seeded requests comparison refuses wire and status defects
+test seeded_requests_number_work_is_one_format_per_numeric_leaf ... ignored, hourly: seeded requests number work is one format per numeric leaf
+
+test result: ok. 17 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 8.11s
+
+     Running tests/sources-status.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/9132bcc8eb778c63/out/sources_status-9132bcc8eb778c63)
+
+running 1 test
+test sources_status_derives_match_queued_failures_and_stalls ... ignored, hourly: sources status derives match queued failures and stalls
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/support/state_inputs-test.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/0b31d2c4a5722104/out/state_inputs-0b31d2c4a5722104)
+
+running 2 tests
+test activation_initializers_publish_in_runner_order ... ignored, hourly: activation initializers publish in runner order
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+     Running tests/static_data_pages.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/c26ca014d49387c9/out/static_data_pages-c26ca014d49387c9)
+
+running 13 tests
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.04s
+
+     Running tests/token_edits.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/9f7f494a0b6c3c26/out/token_edits-9f7f494a0b6c3c26)
+
+running 2 tests
+test resident_publications_select_optional_paint_helpers ... FAILED
+
+failures:
+
+---- resident_publications_select_optional_paint_helpers stdout ----
+
+thread 'resident_publications_select_optional_paint_helpers' (1070597956) panicked at web/tests/token_edits.rs:463:9:
+assertion `left == right` failed: text: resident edit helper
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    resident_publications_select_optional_paint_helpers
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.68s
+
+error: test failed, to rerun pass `-p exact-static-web --test token_edits`
+     Running tests/token_shape.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/67e990ea175e6a07/out/token_shape-67e990ea175e6a07)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+error: 1 target failed:
+    `-p exact-static-web --test token_edits`

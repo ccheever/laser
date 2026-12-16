@@ -1,5 +1,7 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 warning: function `carries` is never used
   --> web/src/address_check.rs:67:15
    |
@@ -22,7 +24,7 @@ warning: constant `LEAF` is never used
 
 warning: `exact-static-web` (lib) generated 3 warnings
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 16.85s
+    Finished `test` profile [unoptimized] target(s) in 55.00s
      Running tests/form.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8e78697d38cac7e4/out/form-8e78697d38cac7e4)
 
 running 8 tests
@@ -36,7 +38,7 @@ failures:
 
 ---- standalone_form_and_static_items_keep_their_script_bounds stdout ----
 
-thread 'standalone_form_and_static_items_keep_their_script_bounds' (1047664571) panicked at web/tests/form.rs:364:5:
+thread 'standalone_form_and_static_items_keep_their_script_bounds' (1069238835) panicked at web/tests/form.rs:364:5:
 standalone form ships 9664 bytes, above 8,909
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -44,7 +46,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     standalone_form_and_static_items_keep_their_script_bounds
 
-test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.43s
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.48s
 
 error: test failed, to rerun pass `-p exact-static-web --test form`
      Running tests/grouped_list.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/e59df0cd7c213852/out/grouped_list-e59df0cd7c213852)
@@ -52,25 +54,25 @@ error: test failed, to rerun pass `-p exact-static-web --test form`
 running 6 tests
 test grouped_list_browser_products ... ignored, publishes both modes for the Chromium grouped-list check
 
-test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.88s
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.98s
 
      Running tests/headings.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/77f19a33e866b922/out/headings-77f19a33e866b922)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
 
      Running tests/height_drag.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/fc9acba2c5fda052/out/height_drag-fc9acba2c5fda052)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
      Running tests/inherited_dials.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/0cc517b692048aa9/out/inherited_dials-0cc517b692048aa9)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
      Running tests/keyed-stack.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8e74a0967b0dd58e/out/keyed_stack-8e74a0967b0dd58e)
 

@@ -1,8 +1,6 @@
-   Compiling proc-macro2 v1.0.107
-   Compiling quote v1.0.47
-   Compiling syn v2.0.119
+    Blocking waiting for file lock on package cache
    Compiling exact-web-routes-check v0.1.0 ($TMPDIR/stock/web/tests/routes)
-    Finished `test` profile [unoptimized] target(s) in 23.26s
+    Finished `test` profile [unoptimized] target(s) in 20.32s
      Running check.rs ($CARGO_TARGET_DIR/control/debug/build/exact-web-routes-check/feb2e7d099948d09/out/routes-feb2e7d099948d09)
 
 running 112 tests
@@ -13,7 +11,7 @@ test history::publish_history_fixture ... ignored, publishes the history matrix 
 test history_commits::publish_history_commit_matrix ... ignored, hourly: publishes the history commit browser matrix
 test keyboard::routes_emitted_comparison_awaits_url_lowering_keyboard ... ignored, Chrome keyboard comparison and its seeds run hourly
 test keyboard::seeded_keyboard_hostless_comparison ... FAILED
-{"hostless":1,"frames":2,"ms":4.852374999999995}
+{"hostless":1,"frames":2,"ms":7.3301250000000024}
 test links::links_browser_acceptance ... ignored, Chrome links and browser history state run hourly
 test links::routes_capture_release_artifacts ... ignored, Explicit release-byte capture for the thirteen-app baseline
 test links::routes_emitted_comparison_awaits_url_lowering_visit_state ... ignored, Chrome visit entry state runs hourly
@@ -22,25 +20,25 @@ test publish_model::route_model_delivery_orders_sample ... ignored, The delivery
 test publish_model::route_model_emitted ... ignored, The route model comparison has its own gate unit
 test publish_model::route_model_publish_orders ... ignored, Used by the delivery order recorder and source comparator
 bun test v1.4.2 (744846f84)
-
-web/tests/saves-recorder.test.mjs:
-(pass) saves slow recorder waits for the server event [0.29ms]
-(pass) a counted seed refuses an absent or duplicate hook [0.15ms]
-
-web/tests/routes-publication.test.mjs:
-(pass) routes table serves pattern documents and refuses a root fallback [25.44ms]
-(pass) route commands refuse unexpected, passing, reference and harness failures [1.53ms]
-
- 4 pass
- 0 fail
- 5 expect() calls
-Ran 4 tests across 2 files. [450.00ms]
 test routes_emitted_comparison_awaits_url_lowering ... ignored, Chrome movement and emitted seed comparison runs hourly
 test routes_emitted_comparison_awaits_url_lowering_notes ... ignored, Chrome notes publication and emitted seeds run hourly
 test routes_emitted_comparison_awaits_url_lowering_notes_release_save ... ignored, Chrome drives the Notes release publication hourly
 test routes_emitted_comparison_awaits_url_lowering_placeholder ... ignored, Chrome placeholder dimension runs hourly
 test routes_gates_emitted_comparison_awaits_url_lowering ... ignored, Awaits gate route publication and emitted routing
-{"hostless":2,"frames":4,"ms":31.047957999999994}
+
+web/tests/saves-recorder.test.mjs:
+(pass) saves slow recorder waits for the server event [0.31ms]
+(pass) a counted seed refuses an absent or duplicate hook [0.51ms]
+
+web/tests/routes-publication.test.mjs:
+(pass) routes table serves pattern documents and refuses a root fallback [262.55ms]
+(pass) route commands refuse unexpected, passing, reference and harness failures [2.63ms]
+
+ 4 pass
+ 0 fail
+ 5 expect() calls
+Ran 4 tests across 2 files. [3.90s]
+{"hostless":2,"frames":4,"ms":9.868874999999989}
 test routes_history_product_hourly ... ignored, The whole history product runs hourly
 hostless seed refused: back-does-not-cancel
 hostless seed refused: double-back
@@ -58,22 +56,22 @@ hostless seed refused: redo-visit
 hostless seed refused: refused-address
 hostless seed refused: stateless-script
 hostless runner seed refused: skip-launch (counter-back)
-{"hostless":71,"frames":236,"ms":1534.390708}
+{"hostless":71,"frames":236,"ms":382.594084}
 hostless seed refused: entry-on-load
 hostless seed refused: notes-back-request
 hostless seed refused: notes-drop-refresh
 hostless seed refused: notes-late-save
 hostless seed refused: notes-wrong-id
 hostless runner seed refused: skip-launch (newest-save)
-{"hostless":9,"frames":72,"ms":626.293459}
+{"hostless":9,"frames":72,"ms":251.32962500000002}
 test routes_payload ... ignored, Carrier payload entry; called with an explicit request
 hostless runner seed refused: skip-launch (placeholder-before-reply)
-{"hostless":1,"frames":2,"ms":36.66033300000001}
+{"hostless":1,"frames":2,"ms":16.366708000000003}
 test routes_publication_awaits_named_lowering ... FAILED
 test tab_stops::tab_stop_publications ... ignored, Build tab keyboard fixtures for the Chrome suite
 test tabs::routes_emitted_comparison_awaits_url_lowering_tabs ... ignored, Chrome routes, focus, seeds and cold entries run hourly
 test tabs::routes_history_product_hourly_tabs ... ignored, Every length-four tabs history runs hourly, including reload and cold-session suffixes
-{"hostless":1,"frames":3,"ms":55.561916999999994}
+{"hostless":1,"frames":3,"ms":10.830667000000005}
 hostless seed refused: drops-stack
 hostless seed refused: resurrects-state
 hostless seed refused: survives-visit
@@ -87,14 +85,14 @@ hostless seed refused: reload-initializes
 hostless development seed refused: reload-keeps-root, checkpoint 4: count; "1", expected "0"
 hostless seed refused: reload-keeps-root
 hostless runner seed refused: skip-launch (cold-/products/a)
-{"hostless":17,"frames":61,"ms":872.96775}
+{"hostless":17,"frames":61,"ms":232.37724999999998}
 test tabs::routes_tabs_script_cost ... FAILED
 
 failures:
 
 ---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----
 
-thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1048504435) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1068371348) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -118,17 +116,17 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- declared_split::declared_split_byte_record stdout ----
 
-thread 'declared_split::declared_split_byte_record' (1048505133) panicked at web/tests/routes/declared_split.rs:92:5:
+thread 'declared_split::declared_split_byte_record' (1068372624) panicked at web/tests/routes/declared_split.rs:92:5:
 paired split byte delta differs in ["release"]
 
 ---- keyboard::seeded_keyboard_hostless_comparison stdout ----
 
-thread 'keyboard::seeded_keyboard_hostless_comparison' (1048507864) panicked at web/tests/routes/keyboard.rs:193:13:
+thread 'keyboard::seeded_keyboard_hostless_comparison' (1068377114) panicked at web/tests/routes/keyboard.rs:193:13:
 seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
 
 ---- routes_publication_awaits_named_lowering stdout ----
 
-thread 'routes_publication_awaits_named_lowering' (1048525058) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'routes_publication_awaits_named_lowering' (1068392539) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -153,7 +151,7 @@ record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; r
 tabs release script: 624 raw, 354 Brotli; documents: [{"brotli":891,"file":"404.html","raw":3491},{"brotli":883,"file":"cart/index.html","raw":3351},{"brotli":881,"file":"index.html","raw":3351},{"brotli":8908,"file":"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js","raw":31413},{"brotli":4921,"file":"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js","raw":14672},{"brotli":4073,"file":"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js","raw":12485},{"brotli":133,"file":"routes.json","raw":444},{"brotli":886,"file":"routes/1.html","raw":3471},{"brotli":3553,"file":"routes/2.html","raw":11169},{"brotli":883,"file":"search/index.html","raw":3355}]
 routes source: 5944 lines
 
-thread 'tabs::routes_tabs_script_cost' (1048536468) panicked at web/tests/routes/tabs.rs:415:5:
+thread 'tabs::routes_tabs_script_cost' (1068403549) panicked at web/tests/routes/tabs.rs:415:5:
 assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
 
 
@@ -164,7 +162,7 @@ failures:
     routes_publication_awaits_named_lowering
     tabs::routes_tabs_script_cost
 
-test result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 31.25s
+test result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 51.59s
 
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:

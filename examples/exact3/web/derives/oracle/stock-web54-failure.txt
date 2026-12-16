@@ -1,0 +1,54 @@
+   Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
+    Finished `test` profile [unoptimized] target(s) in 44.82s
+     Running tests/root-full.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/41ce58cc1685a066/out/root_full-41ce58cc1685a066)
+
+running 2 tests
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+     Running tests/root-markup.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/00820840599fbe39/out/root_markup-00820840599fbe39)
+
+running 4 tests
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/root-multi.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/78745195d6b9e521/out/root_multi-78745195d6b9e521)
+
+running 1 test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s
+
+     Running tests/root-repeat.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/a06a2a0764c16533/out/root_repeat-a06a2a0764c16533)
+
+running 1 test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/root-route.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/539c41e334b3a7b1/out/root_route-539c41e334b3a7b1)
+
+running 1 test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/root-static.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/91b00cd041b524e6/out/root_static-91b00cd041b524e6)
+
+running 9 tests
+test words_beside_live_fixture_reports_resource_reason_and_keeps_bytes ... FAILED
+
+failures:
+
+---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
+
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (1070181949) panicked at web/tests/root-static.rs:251:13:
+index.html.brotli=3055/3054
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.39s
+
+error: test failed, to rerun pass `-p exact-static-web --test root-static`
+error: 1 target failed:
+    `-p exact-static-web --test root-static`

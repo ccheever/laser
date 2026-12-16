@@ -7,14 +7,14 @@
       "$LASER build $TMPDIR/webderives.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebderives.a",
       "$LASER build $TMPDIR/webderives.lsrk --release --lean --target=wasm32 -o $TMPDIR/webderives.wasm"
     ],
-    "sha256": "1c957034f4282d60a7297b7846c18258fbbd59a61ce45d1ebe8b7f3ef4689cad",
+    "sha256": "cf3b29893a321670fa7dcd481d1a65e52216de9642d647801b19f5f8a01f77a3",
     "native": {
-      "approved": 636,
-      "residual": 405
+      "approved": 671,
+      "residual": 436
     },
     "wasm32": {
-      "approved": 636,
-      "residual": 405
+      "approved": 671,
+      "residual": 436
     }
   },
   "rung2": {
@@ -52,9 +52,9 @@
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "node oracle/wasm.mjs $TMPDIR/webderives.wasm",
-      "node oracle/wasm.mjs $TMPDIR/webderives.wasm skip",
-      "python3 -B oracle/mutate.py 25"
+      "node oracle/wasm.mjs $TMPDIR/webderives.wasm skip"
     ],
     "generated": {
       "per_entry": 1000000,
@@ -62,15 +62,16 @@
       "hook_refusals": 697581,
       "entries": [
         "field",
+        "field_part",
         "first_sensitive",
         "project",
         "inputs",
         "leaf_updates_emit"
       ]
     },
-    "refusal_calls": 56,
+    "refusal_calls": 68,
     "test_report_version": 2,
-    "passed": 692,
+    "passed": 695,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -93,10 +94,16 @@
       "if op==43 or op==44:",
       "if not address: value=frame",
       "if not address: value=frame",
+      "sensitive: 1-credential",
       "if prop>=2:",
       "if src==clean:"
     ],
-    "wasm_calls": 13163,
+    "sensitivity_controls": [
+      "test_web_derives_sensitive_659",
+      "test_web_derives_sensitive_661",
+      "test_web_derives_sensitive_662"
+    ],
+    "wasm_calls": 13447,
     "vectors": {
       "runtime": 4,
       "leaf": 131,
@@ -106,8 +113,8 @@
       "project": 16,
       "call": 22,
       "definition": 21,
-      "order": 4,
-      "sensitive": 6,
+      "order": 5,
+      "sensitive": 8,
       "resource": 24
     },
     "wasm_bypasses_refused": [
@@ -120,6 +127,7 @@
       "web_derives_enabled",
       "web_derives_excluded_indices",
       "web_derives_field",
+      "web_derives_field_part",
       "web_derives_first_sensitive",
       "web_derives_flat",
       "web_derives_hook_error",
@@ -147,10 +155,47 @@
       "web_visit_writes"
     ],
     "kmutate": {
-      "refused": 250,
-      "equivalent": 2,
-      "report": "mutation-results.tsv",
-      "equivalences": "mutation-survivors.tsv"
+      "progress": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "file": "oracle/progress.py",
+        "sha256": "de7d5ee5c3fe6920bf90fcb12e1662387e11551d50bd80361e752513e8b230c5",
+        "rows": [
+          32,
+          33
+        ],
+        "observations": [
+          "changed allocation threshold",
+          "empty terminal merge"
+        ]
+      },
+      "current": {
+        "inputs": {
+          "refused": 36,
+          "equivalent": 3,
+          "timeout": [
+            "4c35e3a62206dcf887cd69d0c8853f4eb01a06533f0e1d086165e69fe1a531c7"
+          ],
+          "receipt": "oracle/sweeps/inputs.json",
+          "receipt_sha256": "076ec423399f4b1d87c3cf1b97082d68803b3d335116fcb51c54061479cf3a67"
+        },
+        "visit": {
+          "refused": 39,
+          "equivalent": 1,
+          "timeout": [],
+          "receipt": "oracle/sweeps/visit.json",
+          "receipt_sha256": "afba06c68ad410d4e86b852f519d9b51978624e947b1f1aeafcd796b8604613e"
+        }
+      },
+      "archive": "oracle/sweeps/archive.json",
+      "archive_sha256": "1a81cdb6a7fa2b988dabc88830b93d1f18fea10f5af076aff9fa80e46b2fa230",
+      "historical_edits": 4042,
+      "verifier_sha256": "6ec677788d462b8d7df33c62a2fff334e2a30bd10d7322b362f7738ca800c6b8",
+      "driver_sha256": "be222974aee9872d35fb4f6d57f10628a2682d637ee31f64cd1539f64bea83f3",
+      "reasons_sha256": "c1fb1b075c80c71895653fe63c66653d0262bd3cb0281e9ac2a74beab84bd5ea"
     },
     "stock_crate": {
       "command": "cargo test --offline --locked -p exact-static-web --lib -- --exact derives_oracle::stock_vector_answers",
@@ -172,15 +217,16 @@
       "rustc --edition=2021 -O oracle/shared.rs -L $TMPDIR/combined -lstatic=webjoined -o $TMPDIR/shared-test",
       "$TMPDIR/shared-test"
     ],
+    "sha256": "5827e1f56e6e66e8c69462b5b369f962e101b56ca346cd6baead9ec7f647a4fd",
     "native": {
-      "approved": 2409,
-      "residual": 1287
+      "approved": 2507,
+      "residual": 1395
     },
     "wasm32": {
-      "approved": 2409,
-      "residual": 1287
+      "approved": 2507,
+      "residual": 1395
     },
-    "wasm_calls": 13188,
+    "wasm_calls": 13447,
     "shared_calls": {
       "normal": 55,
       "omitted": [
@@ -256,6 +302,11 @@
       "exit": 101,
       "rejected_by": "libtest"
     },
+    "web_derives_bounded": {
+      "case": "derives_reference::projection_edges",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
     "web_derives_call": {
       "case": "derive::tests::conditional_dependencies_do_not_pull_an_unread_trap",
       "exit": 101,
@@ -276,8 +327,18 @@
       "exit": 101,
       "rejected_by": "libtest"
     },
+    "web_derives_disjoint": {
+      "case": "derives_reference::projection_edges",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
     "web_derives_enabled": {
       "case": "derives_reference::passive_lists",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
+    "web_derives_excluded_indices": {
+      "case": "derives_reference::projection_edges",
       "exit": 101,
       "rejected_by": "libtest"
     },
@@ -287,9 +348,14 @@
       "rejected_by": "missing call"
     },
     "web_derives_field": {
-      "case": "visit_writes::tests::credential_classification_bounds_eighteen_choices",
+      "case": "derives_reference::long_field",
       "exit": 0,
       "rejected_by": "missing call"
+    },
+    "web_derives_field_part": {
+      "case": "derives_reference::long_field",
+      "exit": 101,
+      "rejected_by": "libtest"
     },
     "web_derives_first_sensitive": {
       "case": "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses",
@@ -411,6 +477,11 @@
       "exit": 101,
       "rejected_by": "libtest"
     },
+    "web_derives_writes": {
+      "case": "derives_reference::projection_edges",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
     "web_leaf_updates_emit": {
       "case": "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook",
       "exit": 101,
@@ -477,7 +548,7 @@
       ],
       "trace": "oracle/dependent-calls.json",
       "observed": 75,
-      "invocations": 146746
+      "invocations": 146743
     },
     "fixtures": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test modal_derive --test state_inputs -- --include-ignored --nocapture",
@@ -497,21 +568,21 @@
       "exit": 0,
       "failed": 0,
       "ignored": 0,
-      "passed": 16,
+      "passed": 18,
       "trace": "oracle/focused-calls.json",
       "no_direct_call": [
         "derive::tests::cache_leaves_distinguish_signed_zero_and_retain_nan",
         "leaf_updates::tests::only_passive_resource_items_elide_scopes_in_release"
       ],
-      "observed": 14,
-      "invocations": 5329
+      "observed": 16,
+      "invocations": 5415
     },
     "library": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib",
       "exit": 0,
       "failed": 0,
       "ignored": 117,
-      "passed": 458
+      "passed": 460
     },
     "web00": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
@@ -595,8 +666,8 @@
     "web36": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
       "exit": 101,
-      "passed": 79,
-      "failed": 8,
+      "passed": 80,
+      "failed": 7,
       "ignored": 32,
       "failure": "oracle/web36-failure.txt",
       "failures": [
@@ -606,7 +677,6 @@
         "repairs::total_pin_publications",
         "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
         "static_mode_pins_fold_to_the_engines_css_without_release_script",
-        "window::window_mode_names_tokens_with_incompatible_shapes",
         "window::window_mode_script_bytes"
       ]
     },
@@ -711,6 +781,203 @@
       "failed": 0,
       "ignored": 0
     },
+    "stock-web00": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
+      "exit": 101,
+      "passed": 38,
+      "failed": 4,
+      "ignored": 4,
+      "failure": "oracle/stock-web00-failure.txt",
+      "failures": [
+        "counter_closure_ratchet",
+        "seeded_active_browser_steps",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery"
+      ]
+    },
+    "stock-web06": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
+      "exit": 101,
+      "passed": 47,
+      "failed": 2,
+      "ignored": 20,
+      "failure": "oracle/stock-web06-failure.txt",
+      "failures": [
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_entry_browser_subset"
+      ]
+    },
+    "stock-web12": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions",
+      "exit": 101,
+      "passed": 50,
+      "failed": 3,
+      "ignored": 3,
+      "failure": "oracle/stock-web12-failure.txt",
+      "failures": [
+        "cold_scroll_publications",
+        "plain_lengths_match_the_complete_prior_publications",
+        "regressions::unwritten_child_lengths_keep_their_publications"
+      ]
+    },
+    "stock-web18": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls --test events --test feed --test finite_values",
+      "exit": 101,
+      "passed": 43,
+      "failed": 5,
+      "ignored": 8,
+      "failure": "oracle/stock-web18-failure.txt",
+      "failures": [
+        "a_literal_popover_fits_its_byte_ceiling",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "seeded_feed_hostless_forced_refresh"
+      ]
+    },
+    "stock-web24": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
+      "exit": 101,
+      "passed": 15,
+      "failed": 1,
+      "ignored": 6,
+      "failure": "oracle/stock-web24-failure.txt",
+      "failures": [
+        "standalone_form_and_static_items_keep_their_script_bounds"
+      ]
+    },
+    "stock-web30": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test mechanism_matrix --test modal_derive",
+      "exit": 101,
+      "passed": 49,
+      "failed": 4,
+      "ignored": 2,
+      "failure": "oracle/stock-web30-failure.txt",
+      "failures": [
+        "control_publication_matches_main_bytes",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "static_long_list_emits_declarations_and_zero_script"
+      ]
+    },
+    "stock-web36": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
+      "exit": 101,
+      "passed": 80,
+      "failed": 7,
+      "ignored": 32,
+      "failure": "oracle/stock-web36-failure.txt",
+      "failures": [
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "repairs::total_pin_publications",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "window::window_mode_script_bytes"
+      ]
+    },
+    "stock-web42": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test omitted --test package_admission --test pages --test paint_edits --test pinned_modules --test products",
+      "exit": 101,
+      "passed": 48,
+      "failed": 5,
+      "ignored": 1,
+      "failure": "oracle/stock-web42-failure.txt",
+      "failures": [
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "products_documents_are_snapshots_without_script",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "seeded_products_zero_ceiling"
+      ]
+    },
+    "stock-web48": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test refusals --test reply_mount --test request_retirement_1247 --test resource_reuse --test root --test root-assets",
+      "exit": 101,
+      "passed": 26,
+      "failed": 5,
+      "ignored": 5,
+      "failure": "oracle/stock-web48-failure.txt",
+      "failures": [
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_short_resource_recovery_leaves_the_reply_pending"
+      ]
+    },
+    "stock-web54": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
+      "exit": 101,
+      "passed": 17,
+      "failed": 1,
+      "ignored": 0,
+      "failure": "oracle/stock-web54-failure.txt",
+      "failures": [
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ]
+    },
+    "stock-web60": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential",
+      "exit": 101,
+      "passed": 10,
+      "failed": 1,
+      "ignored": 5,
+      "failure": "oracle/stock-web60-failure.txt",
+      "failures": [
+        "publish_route_requests"
+      ]
+    },
+    "stock-web66": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources",
+      "exit": 101,
+      "passed": 64,
+      "failed": 2,
+      "ignored": 24,
+      "failure": "oracle/stock-web66-failure.txt",
+      "failures": [
+        "cold_and_prunes_only_route_invariant_guards",
+        "scalar_cold_counter_selects_its_fixed_helper"
+      ]
+    },
+    "stock-web72": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape",
+      "exit": 101,
+      "passed": 35,
+      "failed": 1,
+      "ignored": 15,
+      "failure": "oracle/stock-web72-failure.txt",
+      "failures": [
+        "resident_publications_select_optional_paint_helpers"
+      ]
+    },
+    "stock-web78": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport",
+      "exit": 101,
+      "passed": 46,
+      "failed": 2,
+      "ignored": 3,
+      "failure": "oracle/stock-web78-failure.txt",
+      "failures": [
+        "covered_members_fixture_publishes",
+        "viewport_bytes_and_seeded_growth"
+      ]
+    },
+    "stock-web84": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test viewport_copies --test wprops",
+      "exit": 0,
+      "passed": 17,
+      "failed": 0,
+      "ignored": 5
+    },
+    "stock-doc": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --doc",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
     "stock-routes": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
       "exit": 101,
@@ -729,17 +996,24 @@
   },
   "comparison": {
     "integration_tests": {
-      "passed": 584,
-      "failed": 44,
+      "passed": 585,
+      "failed": 43,
       "ignored": 133,
       "targets": 86
     },
+    "stock_integration_tests": {
+      "passed": 585,
+      "failed": 43,
+      "ignored": 133,
+      "targets": 86
+    },
+    "linked_only": [],
+    "stock_only": [],
     "lead_log": "../oracle/failures/stock-exact-static-web.txt",
     "also_in_lead_stock": 43,
-    "absent_from_lead_stock": [
-      "window::window_mode_names_tokens_with_incompatible_shapes"
-    ],
+    "absent_from_lead_stock": [],
     "same_routes_failures": true,
-    "same_routes_panic_sites_and_first_lines": true
+    "same_routes_panic_sites_and_first_lines": true,
+    "unmatched_runs": []
   }
 }
