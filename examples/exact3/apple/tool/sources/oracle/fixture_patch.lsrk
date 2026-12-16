@@ -1,0 +1,39 @@
+// Literal byte substitutions for the Swift host seeds and vector fixture hook.
+// mode 0 replaces every nonoverlapping occurrence, 1 the first, 2 requires one.
+// The count records ambiguity independently of the number of bytes published.
+record AtSeedPatch:
+	count: u32
+	written: u32
+
+fn at_sources_seed_copy(piece: Slice[u8], edit patch: AtSeedPatch, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<piece.len: dst[patch.written+i]=piece[i]
+	patch.written+=piece.len
+
+@export_abi
+pub fn at_sources_fixture_patch(input, needle, value: Slice[u8], mode: u32, edit count: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if count.len==0 or needle.len==0 or mode>2: return -1
+	var patch=AtSeedPatch(count: 0, written: 0)
+	var p: u32=0
+	for i in 0..<input.len:
+		if i<p or needle.len>input.len-i: continue
+		if not input.eq_at(i,needle): continue
+		patch.count+=1
+		p=i+needle.len
+	count[0]=patch.count
+	if mode==2 and patch.count!=1: return 0
+	if mode==1 and patch.count>1: patch.count=1
+	let need=as_u64(input.len-needle.len*patch.count)+as_u64(value.len)*as_u64(patch.count)
+	if need>as_u64(dst.len): return -1
+	p=0
+	for i in 0..<input.len:
+		if patch.count==0: break
+		if i<p or needle.len>input.len-i: continue
+		if not input.eq_at(i,needle): continue
+		at_sources_seed_copy(piece: input.tail(p).take(i-p), edit patch:, edit dst:)
+		at_sources_seed_copy(piece: value, edit patch:, edit dst:)
+		p=i+needle.len
+		patch.count-=1
+	at_sources_seed_copy(piece: input.tail(p), edit patch:, edit dst:)
+	return as_i64(patch.written)
