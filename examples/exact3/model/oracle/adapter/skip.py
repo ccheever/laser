@@ -47,7 +47,7 @@ assert {k.split('/')[0] for k in calls}==entries-{'model_fault_session'}, (calls
 # a replacement Rust implementation would produce identical bytes.
 required={'model_delivered'}
 for fn,modes in {
-    'model_session': [0,1,2,3,4,8,9,11],
+    'model_session': [0,1,2,3,4,8,9,11,14],
     'model_ledger': [0,1,2,3],
     'model_run': [1,2,3,4,5,6,10,29],
     'model_encode': [1,2,3,4,5,12,13,14,15,22,23,24,28],

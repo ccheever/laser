@@ -99,3 +99,40 @@ pub fn test_model_consume_once() -> bool:
 	let saved=live[MODEL_SAVED]
 	if saved==0 or (model_try_session(edit live:, edit work:, edit dst:, mode: 8, text: b"")>>32)!=0: return false
 	return work[MODEL_SAVED]==saved and live[51]==0
+
+// A typed image from consumption can have exhausted counters. External
+// decoding of such an image remains a separate failure above.
+pub fn test_model_typed_restore() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 1024]=fixed_new()
+	var b: FixedArray[u64, 1024]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	var t: FixedArray[u8, 1]=fixed_new()
+	let live: MutSlice[u64]=a.as_mut_slice()
+	let work: MutSlice[u64]=b.as_mut_slice()
+	let dst: MutSlice[u8]=d.as_mut_slice()
+	let tiny: MutSlice[u8]=t.as_mut_slice()
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 1, text: b"")!=0: return false
+	let c=as_u32(live[0])
+	for trial in 0..<7:
+		for i in 0..<16:
+			work[c+i]=0
+		work[0]=live[0]+16
+		work[c+1]=15
+		work[c+8]=live[0]+9
+		work[c+9]=MODEL_MAX
+		if trial==0: work[0]=1025
+		if trial==1: work[0]=live[0]+15
+		if trial==2: work[c]=1
+		if trial==3: work[c+1]=14
+		if trial==4: work[c+8]+=1
+		if trial<5:
+			if model_try_session(edit live:, edit work:, edit dst:, mode: 14, text: b"")!=MODEL_INVALID: return false
+		if trial==5:
+			if model_try_session(edit live:, edit work:, edit dst: tiny, mode: 14, text: b"")!=MODEL_SHORT: return false
+		if trial==6:
+			if (model_try_session(edit live:, edit work:, edit dst:, mode: 14, text: b"")>>32)!=0: return false
+		else:
+			if live[0]!=as_u64(c) or live[MODEL_SESSION]!=100 or live[MODEL_TURN]!=0: return false
+	if live[MODEL_TYPED_IMAGE]!=0 or live[MODEL_TURN]!=1 or live[c+9]!=MODEL_MAX: return false
+	return live[MODEL_SESSION]==0 and live[MODEL_NEXT_TICKET]==0 and live[MODEL_NEXT_OP]==0

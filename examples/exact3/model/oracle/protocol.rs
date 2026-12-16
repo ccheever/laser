@@ -133,4 +133,22 @@ fn main() {
     println!("requests {requests:?} {:?}", parse_requests(&requests));
     let image = m.into_durable().to_text();
     println!("image {image:?} {:?}", DurableState::from_text(&image));
+
+    for f in Fixture::ALL {
+        for ns in [0, u64::MAX - 1, u64::MAX] {
+            let mut original = Model::new(f, ns, PressMode::Posted);
+            for c in f.setup() {
+                original.step(c);
+            }
+            let d = original.into_durable();
+            println!(
+                "external {f:?} {ns} {:?}",
+                DurableState::from_text(&d.to_text())
+            );
+            let mut restored = Model::from_durable(f, d, PressMode::Posted);
+            println!("typed {:?} {:?}", restored.observe(), restored.records());
+            restored.step(Command::Drain);
+            println!("drained {:?} {:?}", restored.observe(), restored.records());
+        }
+    }
 }

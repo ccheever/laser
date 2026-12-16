@@ -479,7 +479,7 @@ impl Rows {
             s[j + 11] = r.index
         })
     }
-    fn get_records(&self, p: usize) -> Vec<Record> {
+    pub fn get_records(&self, p: usize) -> Vec<Record> {
         self.read(p, |s, j| Record {
             index: s[j + 11],
             input: s.get_command(s[j] as usize + 1),
