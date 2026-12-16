@@ -13,6 +13,15 @@ import native_report
 
 
 def focused(unit):
+    if unit=="audit_location.lsrk":
+        import location_tests
+        from projections import selected
+        return replay(list(location_tests.cases()),[
+            selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
+            Path(unit).read_text()])
+    if unit=="audit_directives.lsrk":
+        import directive_tests
+        return replay(list(directive_tests.cases()),[Path(unit).read_text()])
     if unit=="audit_visit.lsrk":
         import visit_tests
         from projections import selected

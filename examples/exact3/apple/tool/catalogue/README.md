@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 427 Rust reference and probe lines, 692 Rust adapter lines and 1,825 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 427 Rust reference and probe lines, 692 Rust adapter lines and 1,984 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -182,3 +182,14 @@ It records real paths and symlinks relative to a fixed fixture prefix.
 The standalone vectors check visit outcomes, request order and all six
 error forms. See oracle/visit-check.json for the current targeted run.
 Earlier audit-check.json and evidence.json describe older snapshots.
+
+## Build-script paths
+
+Use `at_audit_directives` on a UTF-8 build-script record. The output
+is a list of start and end offsets into the original bytes. A negative
+word count requests a larger loan. On retry discard the partial prefix.
+Use `at_audit_location` mode 0 for the join, mode 1 for the manifest
+parent, mode 2 for run/stdout and mode 3 for output. A positive
+size beyond the buffer asks for more space. The standalone harness
+replays the pinned loop and Unix path operations. The original
+linked case still uses Rust to assemble paths. See oracle/location-check.json.

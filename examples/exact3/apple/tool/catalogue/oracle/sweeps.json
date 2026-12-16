@@ -225,5 +225,54 @@
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "6bf939c2149595cb8fa8edbc84b11224181e45256c3d29cb7191910572bfaeca",
     "comparisons": 79
+  },
+  "audit_directives.lsrk": {
+    "seeded": 57,
+    "refused": 56,
+    "equivalent": 1,
+    "source_sha256": "aa153484e60069f45316c8398e2d8fcdcb7409e6d0c0e7964fa892ac64154d80",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "4753345385ab5768c1f1b332c0ee88f2313052e28fd44ba096ce1325bf05113a",
+    "comparisons": 21
+  },
+  "audit_location.lsrk": {
+    "seeded": 66,
+    "refused": 65,
+    "equivalent": 1,
+    "source_sha256": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "dependency_path.lsrk": "c3b289233583f885cae6c10f73fdae56dae15722fa9beeb4cbf5cea169c2b3ec"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "075bea3754633a057b548a5224ff053f3fd91afee74b11d87463995ea7b8faa7",
+    "comparisons": 101
   }
 }

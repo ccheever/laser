@@ -1467,3 +1467,9 @@ No new coverage rung. Consumer adoption and full integration still need verifica
 Joined 452 files with 14,616 approvals and 8,300 residual sites on both targets. The catalogue passed 497 cases on O3, ASan/UBSan, Pilot and Wasm. Of the 79 new cases, 60 use the pinned Rust functions in a private filesystem and 19 check call order and diagnostics. The visit sweep refused 135 of 136 faults with 1 documented equivalent. A previous unbounded scan stalled under a mutation and was discarded. Another sweep showed that output alone missed an unnecessary canonicalization. The new test includes a symlink from outside the build directory into it.
 
 The eight linked entries passed four distinct original cases. All 20 skips and replacements broke the selected case. Returning the original Rust result after K removed the effect of each fault. See joined-audit-visits.json and catalogue/oracle/provider-check.json. No test file or rung was promoted.
+
+## Cargo directive and location replay
+
+The joined graph has 454 sources, 14,634 approvals and 8,317 residual sites per target. All five Wasm calls passed. The catalogue passed 619 cases on O3, ASan/UBSan, Pilot and Wasm. Of those, 21 trace the pinned rerun directive loop and 101 check manifest parents, Unix joins, primary and fallback paths and invalid mode handling. The sweeps refused 56 of 57 and 65 of 66 faults respectively. Both equivalents have reasons in catalogue/mutation-survivors.tsv.
+
+The earlier scratch assembly lacked the directive vectors. Its standalone build failed and the target run covered only the older graph. Both results were discarded. The new evidence is in joined-audit-locations.json and catalogue/oracle/location-check.json. No integration or rung change.

@@ -26,6 +26,8 @@ import audit_tests
 import rule_tests
 import normalize_tests
 import record_tests
+import location_tests
+import directive_tests
 import visit_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
@@ -131,6 +133,8 @@ def cases():
     result.extend(rule_tests.cases())
     result.extend(normalize_tests.cases())
     result.extend(record_tests.cases())
+    result.extend(location_tests.cases())
+    result.extend(directive_tests.cases())
     result.extend(visit_tests.cases())
     return "\n".join(result), len(result)
 
@@ -290,6 +294,7 @@ def fingerprint(unit):
             "../catalogue_inputs/recipe.lsrk"]
     deps.extend(p for p in Path("order").read_text().splitlines() if p.startswith("../vendor/"))
     if unit=="audit_visit.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
+    if unit=="audit_location.lsrk": deps.append("dependency_path.lsrk")
     inputs = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in deps}
     return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
                 providers=inputs, **compiler_guard.identity(),
@@ -313,7 +318,7 @@ def mutations():
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
         check = "check.py once"
-        if unit in ("audit_visit.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
+        if unit in ("audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
@@ -350,6 +355,8 @@ def main():
     if sys.argv[1:]!=["build"]:
         subprocess.run([sys.executable,"-B","oracle/workspace.py"], cwd=root, check=True)
         assert visit_tests.harvest(work) == visit_tests.vectors.read_text()
+        assert directive_tests.harvest(work) == directive_tests.vectors.read_text()
+        assert location_tests.harvest(work) == location_tests.vectors.read_text()
         assert record_tests.harvest(work) == record_tests.vectors.read_text()
         assert normalize_tests.harvest(work) == normalize_tests.vectors.read_text()
         assert rule_tests.harvest(work) == rule_tests.vectors.read_text()
