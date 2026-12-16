@@ -9,6 +9,7 @@ import sys
 import traceback
 import collect
 import clearance
+import grouped
 import layout
 import audit
 import inspector
@@ -75,6 +76,9 @@ def main():
     print('Capturing route clearance diagnostics', flush=True)
     observed = clearance.capture(stock, diagnostics, select([]))
     c.report['capture']['clearance'] = observed
+    padding = work / 'grouped.jsonl'
+    print('Capturing grouped class origins and shorthand errors', flush=True)
+    c.report['capture']['grouped'] = grouped.capture(stock, padding, select([]))
     lengths = work / 'layout.jsonl'
     print('Capturing layout operations and keyboard placement', flush=True)
     c.report['capture']['layout'] = layout.capture(stock, lengths, select([]))
@@ -97,7 +101,9 @@ def main():
     c.report['rungs'][2]['layout'] = layout.run(work, lengths)
     c.report['rungs'][2]['inspector_routes'] = inspector.run(work, plans)
     c.report['rungs'][2]['inspector_plans'] = plan_cases.run(work, plans)
+    c.report['rungs'][2]['grouped'] = grouped.run(work, padding)
     pending = dict(collect.DEPENDENCIES)
+    assert pending.pop(c.report['capture']['grouped']['case']) == 'contract::compile_path_source_mapped'
     for name in c.report['capture']['inspector']['cases']:
         del pending[name]
     for name in layout.CASES:
@@ -112,7 +118,7 @@ def main():
         record = collect.capture(stock, trace, select(flags), flags)
         assert trace.read_bytes() == (work / (config + '.tsv')).read_bytes(), config
         c.report['integration']['adapted-' + config]['compared'] = record['rows']
-    for trace in [*traces, diagnostics, lengths, plans]:
+    for trace in [*traces, diagnostics, lengths, plans, padding]:
         assert trace.read_bytes() == (home / 'oracle' / trace.name).read_bytes(), trace.name
     c.check_pins()
     c.report['mutations'] = audit.check()

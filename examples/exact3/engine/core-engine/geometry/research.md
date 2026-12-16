@@ -75,3 +75,23 @@ selector uses the plan group's original order and full source files.
 The ten cases include six unedited plans, one duplicate inspector and
 three incorrect route references. Accepting equal successive inspector
 IDs incorrectly accepts the duplicate and fails that case.
+
+The grouped-only case records eight source documents. It observes
+authored padding origins from the actual mapped plan, alongside the
+unrelated UA tag rows of the nested row. Like the original assertions,
+the replay matches authored padding. It compares all four names and
+origins in order. The capture also includes both shorthand refusals
+with their complete diagnostic text.
+
+The driver projects the two declarations, both ternary operands,
+the list's actual attribute keys and the addition expression. The
+grouped lowerer derives default sides using the schema's style IDs.
+The class selector resolves both names, then the class pair matcher
+chooses row order and removes overrides. The origin reader formats
+the resulting name. Only an unshadowed class expression reaches the
+lowerer's computed-list check. The first graph encoding gave numbers
+payload bytes even though opaque leaves take none. The graph checker
+rejected both numeric cases. Using kind zero with no bytes for numbers
+and kind one with the exact string payload for strings corrected the
+transport. Reversing the own-key check failed all eight vectors.
+The group uses unchanged declaration sources from contract/lower.

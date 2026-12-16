@@ -25,8 +25,11 @@ Six cases never invoke CoreEngine. The owners case has a separate
 attribute replay using contract/lower's existing K. The two root
 cases use the local scalar expression and handler placement providers
 in join.list. See [research.md](research.md) for their limits.
-The two inspector cases and one grouped case still need direct
-dependency replays. A file with an outstanding case stays untouched.
+The inspector cases compare the selected routes and the plan decoder's
+handling of invalid references. The grouped case checks class origins
+and the exact shorthand refusal with the lowerer's K modules. Each
+direct replay also requires an intentionally incorrect change to fail.
+The roster removes one case only after its complete direct replay.
 
 For changes to the local providers or their tests, run
 `./mutations.sh env_ops root` with only the changed names. Review
