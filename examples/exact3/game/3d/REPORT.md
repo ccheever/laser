@@ -2,6 +2,7 @@
 
 The 13 groups cover 142 files and 37,373 physical Rust lines. All 41
 source files and all eight examples have integrated K counterparts.
+Eight source files are partial during the shared state migration.
 Of 93 test files, 90 are replayed, one is partial and two are blocked.
 Each Rust path has exactly one writer and one coverage row.
 
@@ -15,13 +16,13 @@ Each Rust path has exactly one writer and one coverage row.
 
 ## Current result
 
-The 13:35 production join passed on compiler 335a4d45. It ran
+Before the shared state audit, the 13:35 production join passed on compiler 335a4d45. It ran
 360 replay batches on optimized native, checked native,
 Pilot and Wasm. It rejected 1,495 directed changes and 438 native
 early returns. Both targets recorded 4,834 Lean approvals and 3,760
 residual checks. The [joined receipt](evidence.json) records each
-command and the hashes of the twelve child receipts. The extra animation, model and atlas tests are being checked in
-the follow-up runs. They change no production K or native adapter.
+command and the hashes of the twelve child receipts. The later check was interrupted during models. See the shared state
+audit at the end of this report for the reopened source rows.
 
 The unmodified release programs passed 232 3D and five sky tests
 with 31 ignores. Terrain and foliage passed four each. The producer
@@ -1633,3 +1634,203 @@ early returns, linked all 13 groups and ran the same original release
 programs and producer clients. The 13:29 repository check passed in
 19.89 seconds with 22 of 22 self-tests and 2,169 references across
 328 LLP documents, with no errors or unchecked references.
+
+At 13:36 the standalone atlas check passed twelve batches and refused
+106 edits. The unmodified Wasm replay exited 0. Independently changing
+the second disjunction at fit.lsrk line 124 exited 1 with
+`AssertionError [ERR_ASSERTION]: laser_test_g3_atlas_incomplete_rows`.
+This accounts for the last of the 26 targeted positions. The later
+aggregate includes the extra batch.
+
+The ledger audit checked the disjoint groups against the entire Rust
+tree, per-file lengths and every K path. It found 77 implementation
+files plus types.lsrk, with 9,603 lines total. No shared declaration
+is duplicated. All 336 vendor checksums matched. The full development
+run and aggregate release run have the same archive digest.
+
+## Observer and mutation targeting
+
+The expanded animation replay passed the unchanged tests and the
+Wasm workload, then stopped in the 13:22 aggregate before edit 176.
+The assertion in oracle/faults.py was
+
+```text
+AssertionError: ('or commands.len<260: return g3_anim_refuse(2)', ['g3_palette_work', 'g3_probe_recompose'])
+```
+
+The test-only stage copy contains the same guard. The harness now
+selects the target from production functions only and retains the
+entire graph, including test helpers, when looking for callers. It
+still requires a unique edit and a failed comparison. Staging all
+210 animation edits resolves edit 176 to g3_palette_work and its
+test_g3_page_timing caller. The 13:40 upstream merge was unchanged.
+
+The 13:22 aggregate exited 1 on the observer assertion. The 13:33
+snapshot had the same harness. It was stopped with status 143 after
+its atlas child passed and before it launched the affected animation
+child. A clean 13:46 run began from the fixed harness. A separate
+preflight resolved all 1,510 mutation targets across the 13 groups
+and retained the original comparisons.
+
+At 13:49 the corrected animation check passed 35 batches on all
+four paths, caught all 210 directed changes and recorded 867 Lean
+approvals and 919 residual checks on each target. Its receipt identifies
+g3_palette_work as the target for edit 176. The extra Wasm client
+compared 128 matrices per owner, 65 commands, 200,704 bytes and six
+one-element-short loans.
+
+## Shared state audit on compiler 335a4d45
+
+At 14:01 the follow-up aggregate was interrupted during models.
+The first seven groups had passed 209 batches and refused 603 edits.
+There was no complete receipt for this attempt. The 14:02 merge
+brought no compiler, provider or group changes.
+
+The group ledgers initially had one partial test and no partial source
+rows. Reviewing the adapters against the new ownership requirement
+found three exceptions. Rust still counted model visits and batches,
+updated the animation and socket readout and searched the active slot
+list. [SEAMS.tsv](SEAMS.tsv) lists the affected files by dependency.
+Eight distinct source rows covering 4,266 lines are reopened as partial.
+The active slot rows overlap the animation readout. The two reference
+failures are independent of these changes.
+
+## Publishing model work
+
+The first standalone native link used SDK 27 and failed with
+`error: unknown target arm64e.x1-macos`. The normal SDK 26 selection
+fixed it. The first scratch adapter compile reported
+`error[E0308]: expected G3ModelWork, found &G3ModelWork` in the
+two draw paths and the two sync paths. The generated Rust signature
+takes its 16-byte delta by value. Updating the four calls to match
+made the unmodified steady-frame test pass.
+
+Both sibling tests passed on native, checked native, Pilot and Wasm.
+The joined library verified on both targets with 4,834 approvals and
+3,764 residual checks per target. An independent sweep caught 16 of
+17 changes. The survivor was `requires event<=1` changed to allow 2.
+The new direct Wasm checks require status 4 and unchanged row and
+result bytes at tags 2 and 0xffffffff. The second sweep caught 17 of 17.
+The real stand-in test rejected three separate substitutions at the
+constructor, event update and publication calls. Combined checks follow.
+
+## Publishing animation and socket work
+
+The first sibling test reported `K line 32: use an explicit return,
+binding or assignment` for the unsupported elif spelling. K uses
+else if. The first mutation preflight also reported
+`AssertionError: ('if fresh:\\n\\t\\tbook.hosts', 0)` because the
+selector contained escaped text in place of whitespace. Both fixes
+are in the new gate. All 21 directed changes across the two imported
+modules were refused by the native, sanitizer and Pilot tests.
+
+A palette session now has one K record for counters and retained
+sizes. Each of the two new cross-module tests passed on the three
+native test paths and Wasm, including reset without release. The
+independent sweep caught 40 of 40 sampled edits. The joined builds
+recorded 4,835 approvals and 3,773 residuals for each target. The
+original socket work tests rejected a skipped reset, a skipped charge
+and a skipped size update. The three model substitutions were also
+caught in this workspace.
+
+## Snapshot 007 and playback lookup
+
+The 14:21 merge brought base 007, a changed game-data reader, and
+updates to the asset and core providers. The first two combined runs
+for model work and then animation work had started on 006. Each
+stopped with exit 1 when a later child checked the new provider list.
+
+```text
+AssertionError: (PosixPath('vendor/base/006/checksum.lsrk'), '007', ['003', '004', '005', '006', '007'])
+```
+
+All three used base files are identical in 006 and 007. The refreshed
+tree names 007 and pins 350 unmodified vendor modules. New runs use
+the full snapshot list from the same checkout as the provider copies.
+The first model-only check uses commit 44d704a78 with the provider
+refresh from 4ffbdc46e8. The second uses 4ffbdc46e8, which also
+includes animation accounting.
+
+The first playback client build found two old tuple accesses in
+animate_upload.rs, lines 82 and 83. Rust reported
+`error[E0609]: no field 0 on type Vec<u64>`. The upload now iterates
+the published K length and borrows the plain buffer. The active index
+sweep caught 39 of 40 changes. The unobserved pivot divides by three
+instead of two. It still strictly reduces the same search interval.
+See shared/mutation-survivors.tsv.
+
+Moving the lower-bound function changed the sample in animation/slots.lsrk.
+It caught 37 of 40. The equality branch at line 26 is already excluded.
+The other changes replaced an or in the row-width guard at line 11
+and the and in the pending removal guard at line 125. Added tests
+shorten the search key and candidate independently, then check both
+a missing removal and a present owner under an unrelated operation.
+
+## Publishing the active slot index
+
+The new lookup and publication calls both reached the unchanged
+socket_work assertion at line 210 when suppressed. Replacing the
+constructor with a nonempty index failed sooner than the harness
+expected, in animate.rs at the publication guard. The harness had
+required the later children count text. The adapter now checks the
+live prefixes against the borrowed lengths before every edit. The
+constructor fault must fail that check, with the exact
+`active slot prefix` diagnostic. No later comparison was removed
+from either lookup or publication. All nine substitutions across the
+three seams were rejected on the next run.
+
+The second animation slot sweep caught 38 of 40 edits, including
+the two previous guard changes. It exposed a missing saturated deadline
+check at line 88. The new replay raises a scope count to u32 maximum,
+then checks that another addition is refused without changing either
+buffer. The unchanged replay exited 0. The two short-row guard changes
+failed test_g3_owner_seek, a missing removal failed test_g3_animation_sync
+and the dropped limit check failed test_g3_animation_saturated_scope.
+The remaining line 26 comparison is equivalent because equality
+already returned.
+
+All seven shared tests passed on optimized native, sanitizer, Pilot
+and Wasm. All 31 directed shared mutations were refused. With the
+new providers the joined library had 4,841 approvals and 3,777
+residual checks per target. The isolated native bypass preflight
+initially omitted a file that the normal integration stages and
+reported `error[E0583]: file not found for module text` twice.
+Copying the original text.rs as the gate does made all 449 probes
+pass. All 1,544 directed targets resolved in the complete tree.
+
+## Development run on all three shared records
+
+At 14:36 the unfiltered 3D and sky development run on the new native
+archive exited 101. It ran eight test programs with 354 passes, one
+failure, 44 ignores and no filters. The original suite accounted for
+the only failure. The other seven programs passed. See
+[the development receipt](oracle/development.json) for the command,
+archive hash and combined totals.
+
+```text
+test every_test_file_is_registered ... FAILED
+error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 59.57s
+```
+
+## Provider and compiler changes during verification
+
+The 15:24 merge added new core and render-core modules and changed
+game-math's gm_exact_lerp, which is reachable from the 3D join.
+The 383 provider files in 909cbbf41b are unchanged copies. Snapshot
+007 remains current. The earlier checks ran on 350 providers.
+
+The lane compiler changed during those checks. The combined check
+with the playback index finished its child tests at 15:33 and exited
+1. The producer child correctly refused to join the earlier receipts.
+
+```text
+producer compiler pin 3214567e49a7c269f30b969994aa3e2fde1541a2 differs from joined pin 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+```
+
+The two-record check built its native library before the switch and
+ran Wasm and mutation steps across the switch. I stopped that run
+at the last mutation batch and stopped the first provider refresh
+during clusters. Both exited 143. Neither establishes a pass. The
+replacement checks use the compiler merged at e8e8008207, the same
+provider manifest and the same base snapshot for each revision.

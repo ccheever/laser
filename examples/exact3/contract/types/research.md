@@ -8,8 +8,8 @@
 
 ## Current decision
 
-Keep shipping Rust. The first eleven groups cover 62 files at rung 3.
-Two groups remain. The sections below follow the work in time
+Keep shipping Rust. The [current register](SEAMS.tsv) identifies the
+remaining shared stores and operations. The sections below follow the work in time
 order. See [the coverage report](REPORT.md) for current totals and
 each group's research file for the isolated comparisons.
 
@@ -1098,3 +1098,215 @@ high ends of both intervals are correspondingly uncertain. Both low
 ends remain positive. The increase from 909 to 2,548 allocations
 on the refinements input gives a concrete starting point for a
 separate integrated profile. Keep shipping Rust.
+
+## Typed holes and verification
+
+The [group study](holes/research.md) reports the four preselected
+workloads, memory counts, uncertainty and proposed changes for
+exclusive prefixes and loop proof diagnostics. Scope selection
+improved by 17.61%. Formatting regressed by 8.62% and parsing by
+153.22%. The isolated public checker took 25.09% longer.
+
+The [joined comparison](oracle/bench-joined-holes.txt) uses the
+same rotating triples against the Cargo release with twelve groups
+in the adapter. The checker control has 32 states and 16 actions.
+The holes case has three distinct reported spans. The direct Wasm
+library matched 49,604 observations and the public refinement
+comparison accepted two programs and rejected sixteen.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 61,556.0 | 163,401.7 | +173.25% | +139.02 to +220.64% | 166,300 / 1,732 | 631,049 / 5,194 |
+| checker-holes | 22,228.5 | 64,196.6 | +188.80% | +173.90 to +234.89% | 47,466 / 777 | 200,909 / 2,194 |
+
+The duplicate Rust arms moved −12.11% and −0.57%. This shared-host
+run has substantial variation, particularly for actions. Both paired
+intervals still exclude parity. The integrated holes path requested
+over four times as many bytes as Rust. Profile after the driver lands,
+then repeat affected comparisons. Retain shipping Rust.
+
+## Shared type payloads on compiler 335a4d45
+
+The first consumer is the ordered surface-argument store. One module
+owns the byte range for each key and another reads it into typed
+rows. The decoder tracks unfinished children and enum names without
+using the host stack. Native and Wasm exercise exactly fitting loans,
+a nonzero starting offset, malformed arities and a short destination.
+A disputed key no longer exposes even the first observed vector.
+
+The typed row fits the sibling interface. Length checks in `requires`
+cover the two input bounds without pointer arithmetic. K can pass a
+record to a sibling, but a public Rust method must borrow a slice of
+Rust enums for the lifetime of the component. The adapter constructs
+that slice on its first read. K retains no Rust address. The projection
+has a separate cost for transient row storage and enum reconstruction.
+
+[Twenty-one rotating triples](oracle/bench-type-rows.txt) measured
+the existing diagnostics workload with the joined library, 128 batches
+per sample and 24 submissions per batch. Each batch exercises repeated
+sites, one conflict, duplicates and the hole exception. The stock
+private Rust modules are also the shipping implementations. The
+median batch took 2,405 ns in Rust and 17,468 ns through K. The
+median paired increase was 629.83% with a bootstrap 95% interval
+from 622.48% to 635.02%. The identical Rust control moved −0.32%
+with an interval from −0.78% to +1.22%. A separate allocation run
+reported 78 allocations and 7,798 requested bytes in Rust versus
+440 and 60,602 through K. These counts measure allocation traffic.
+They give no peak resident memory estimate.
+
+The existing adapter repacks every prior diagnostic on each append.
+The measurement mixes that work with surface lookup and cannot
+assign the whole difference to the decoder. Profile the joined
+checker after moving the error store. Compare identical outcomes
+including drop cost before considering adoption. Keep Rust.
+
+### Sub-RFC for borrowed result views
+
+Measure an interop view of a caller-owned initialized prefix with a
+statically checked lifetime ending at the next edit. A K reader would
+return its written row range, and a generated host view would borrow
+that range without copying it. Validate range bounds, stale views,
+short loans and nested action arities on both targets. A host API
+requiring a native enum still pays for conversion. Reject the change
+if it only moves the allocation to a different boundary or requires
+unchecked host references. Measure this separately from improvements
+to the existing adapter. The lane brief excludes reviewers, leaving
+the Astra 6.3, Fable and Neon seats open.
+
+## File-scoped results for lower and CLI
+
+The consumer needs an identity for a syntax occurrence even when
+two expansions have the same span. A second complication is a local
+name that resolves differently after entering a child scope. The
+[reader test](shared/test_handoff.lsrk) carries both IDs through
+the memo and checked expression. It uses the inferred ID to compare
+an entity with the target field. A lookup with no entry and a failed
+inference require different answers. A failed entry prevents the
+lowerer from retrying a failed subtree.
+
+The recorder appends once on entry, fills a reserved slot on return
+and closes open failures on the outer return. Reading every slot in
+order takes linear time. Repeated searches by occurrence can take
+quadratic time. Interning and checked expression insertion also scan
+the prefix. A future measurement should vary fanout and depth while
+holding the answered queries and failure sequence constant. Include
+the cost of a reusable index, the spelling table and the retained
+edge arrays. Compare the same visit order in optimized Rust, then
+include expansion and publication in the shipping check. A sibling
+test alone supplies no integrated timing evidence for these readers.
+
+### Sub-RFC for generation checks on borrowed IDs
+
+Today a `u32` slot remains well formed after a different file
+reuses the same number. Passing the generation checks the store,
+but cannot distinguish a single number copied from an old store.
+Try a type parameter bound to the owner's loan for IDs returned
+from a lookup. Reject a read against an unrelated owner even when
+the layouts are identical. Keep explicit generation and range checks
+at FFI and on persisted inputs. Test two simultaneous files, a
+release followed by reuse, and growth with an unchanged prefix.
+Compare generated code size, dynamic checks, peak space and paired
+lookup costs against today's checked IDs. A design that admits a
+stale reference or requires allocating each ID separately fails.
+No reviewer was contacted under the lane brief. Astra 6.3, Fable
+and Neon remain open.
+
+## Driver scope on 335a4d45
+
+Run `cd driver && ./check.sh bench`. The adapted crate replaces
+scope and stack operations and keeps the stock frame. The driver
+run excludes the new lead frame and sink. The shipping implementation
+also serves as equivalent Rust here. Both implementations construct
+the same branch, share the component frame, record an outer and
+inner write, enter an action, push an each and an empty region,
+read the row and prop, miss a lookup, pop and release the branch.
+The harness compares seven observations on 1,024 inputs before
+timing. The second workload checks a parsed component with 32
+state slots and 16 actions.
+
+[Paired samples](driver/oracle/bench-driver.txt) rotate Rust, Rust
+control and the K adapter. Each arm runs 1,024 branches or 64
+checks. After three warmup rounds the runner bootstraps the 21
+paired ratios 10,000 times. The interval covers the median paired
+change. Separate allocation counts include requested bytes for
+the whole call. They do not measure peak residency.
+
+| Workload | Rust ns | K ns | Paired change | 95% interval | Rust allocations / bytes | K allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Branch | 255.29 | 673.01 | +159.75% | +142.83% to +169.87% | 15 / 992 | 34 / 3,564 |
+| Component check | 46,642.58 | 49,163.41 | +5.25% | +4.53% to +6.63% | 1,732 / 166,300 | 1,764 / 167,452 |
+
+The duplicate Rust arm shifted −0.06% (−0.48% to +0.40%) on
+branches and −0.47% (−4.44% to +0.15%) on checks. The host
+interrupted some individual rounds. Both paired estimates still
+favor Rust. Keep Rust for both workloads.
+
+The adapter builds fresh frame and write vectors for a lookup.
+Measure what remains after using the lexical directory directly
+and reusing an initialized scratch prefix. An isolated speedup
+must also survive a full check, including edit and drop costs.
+Use the same generated branch comparisons and refusal tests.
+The sub-RFC on borrowed result views above addresses the cost of
+holding these values across scope calls. No design panel met under
+the lane's no-reviewer rule.
+
+## Retaining frames and diagnostic stores
+
+A cloned frame must retain the type it had before an edit to
+another branch. The K binding now stores the byte offset of its
+type. The adapter discards the borrowed projection when a branch
+changes. A stale original binding would still pass a test that
+asked only for the index, so the joined harness now substitutes
+a different valid scalar after a successful K call. Both the
+original and changed branches are compared with Rust. The generated
+inputs include bounded lists, nested actions and entity carriers.
+
+The old adapter rebuilt every diagnostic on each call. The new
+store inserts one metadata row after the existing duplicate and
+limit checks. Retain compacts in order. A split leaves a short-lived
+suffix that the adapter publishes before the next edit. Hole sites
+use binary search and a sorted prefix. Test fallback insertion,
+a replacement at full capacity and each field of a span. The
+payload pool retains old bytes until release. Measure workloads
+with repeated edits as well as append-only runs. The risk is
+excess retained memory even when per-call allocations decrease.
+
+The catalog preserves the existing `CtTypes`, `CtShapes` and
+`CtComponentTypes` layouts. The directory holds one generation
+and one row per component. The three signature maps use ordered
+spelling IDs. An action with no arguments must be distinguishable
+from no action. The first source signature survives a second
+runner-owned use. A normal replacement of equal arity reuses the
+same range. A tagged enum keeps declaration order even when
+variant spelling IDs are descending. Type unification remains a
+separate operation. These interfaces still require a driver that
+supplies the correct facts on the same document generation.
+
+### Sub-RFC for record slots
+
+A `Slice[CtComponentTypes]` can cross a call, but a caller using
+a local fixed array must currently redeclare a flat row or use a
+word slice. Experiment with fixed arrays of imported numeric records.
+Require the same initialization and disjoint editing rules as
+local records, including failure before a write out of range.
+Compare the printed record declaration and generated field offsets
+with today's catalog. Test an exactly full directory, a cloned
+branch, a failed replacement and a malformed generation. Measure
+copy cost and memory traffic separately, then include the full
+component check. Reject an implementation that increases retained
+capacity or weakens initialization checks. The review seats stay
+open under the lane brief.
+
+### Record slots after compiler update 7
+
+The imported-array part of this proposal is now implemented.
+A small caller imported `CtComponentTypes` from the frozen schema
+and lent a `FixedArray[CtComponentTypes,2]` to a sibling with
+`edit rows: Slice[CtComponentTypes]`. The sibling rejected index
+two and wrote slots one and zero. A change to the source record
+between writes left the first copy intact. Both targets approved
+all four sites. This addresses short-lived scratch space. The
+4,096-byte limit and function lifetime still leave the checker's
+unbounded published directory in the caller's loan. The existing
+layout remains stable. A fixed-size scratch result does not establish
+throughput or allocation parity for the full checker.

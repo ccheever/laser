@@ -126,3 +126,40 @@ pub fn web_mutation_route_hooks(source: Slice[u8], routed, guards, hold, splits:
 	n=web_mutation_replace(edit dst:, size: n, hook: b"/*split-push.save*/", value: save.take(push*save.len))
 	n=web_mutation_replace(edit dst:, size: n, hook: b"/*split-push.restore*/", value: restore.take(push*restore.len))
 	return web_mutation_replace(edit dst:, size: n, hook: b"/*route.prepare*/", value: b"")
+
+// Publish frame coordinates together. A failed alternate draft never
+// exposes coordinates for the first one. The final script tag is outside
+// the adoption edit. A missing range uses the same sentinel as emit.
+fn web_mutation_coordinates(total, tail, remove, adopt: u32, edit spans: Slice[u32]) -> bool:
+	requires total>=tail and spans.len>=6
+	let suffix=b"})();</script>"
+	if tail<suffix.len or adopt>tail-suffix.len: return false
+	let base=total-tail
+	if remove!=0xffffffff:
+		if remove>tail: return false
+		spans[3]=base+remove
+	spans[4]=base+adopt
+	spans[5]=tail-suffix.len
+	return true
+
+@export_abi
+pub fn web_mutation_assemble(head, view, tail: Slice[u8], split, regions: u8, begin, end, remove, adopt: u32, edit spans: Slice[u32], edit alternate: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if regions>1 or spans.len<6: return -3
+	var ranges: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<6: ranges[i]=0xffffffff
+	let n=web_mutation_emit(head:, view:, tail:, split:, begin: 0xffffffff, end: 0xffffffff, edit offsets: ranges.as_mut_slice(), edit dst:)
+	if n<0: return n
+	let total=as_u32(n)
+	if regions==1:
+		if total<tail.len: return -3
+		if not web_mutation_coordinates(total:, tail: tail.len, remove:, adopt:, edit spans: ranges.as_mut_slice()): return -3
+	if begin!=0xffffffff:
+		if begin>end or end>tail.len: return -3
+		if not web_mutation_valid(tail.take(begin)) or not web_mutation_valid(tail.tail(end)): return -2
+		let start=total-tail.len
+		let prefix=web_mutation_put(edit dst: alternate, pos: 0, text: dst.take(start+begin))
+		let m=web_mutation_put(edit dst: alternate, pos: prefix, text: tail.tail(end))
+		if m<0: return m
+		ranges[2]=as_u32(m)
+	for i in 0..<6: spans[i]=ranges[i]
+	return n

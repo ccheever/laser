@@ -1,5 +1,21 @@
 ## For the lead
 
+The dataset binding walk uses shared/occurrences.lsrk and the Plan
+batch staged by oracle/shared.py. Each projected slice has one lexical
+scope and an invocation-local arena. Repeated attribute IDs get distinct
+visits. The stable merge selects the last visit for equal key bytes.
+Keep the returned order with its cursor until all expressions have
+replied. cl_dataset_binding_resume consumes one reply per request.
+cl_dataset_attach accepts the job's own ClBindingBatch and cells.
+The standalone cl_dataset_publish returns its checked five-word row after
+the builder has admitted code. No cursor or arena escapes the call.
+
+The seam still needs a builder method accepting the completed batch
+range, an expression visitor returning the admitted code and typed
+payload, and numeric and color provider results. The binding service
+takes an admitted offset and length. It cannot intern strings, finish
+Asm, write the node's origin table or attach the row to a Plan.
+
 No record changes requested. Use sources.txt with the shared lexical
 tables and tags. Keep entry, diagnostic hints, class expansion and
 expression providers explicit. The oracle adapter install(lower) takes
@@ -8,6 +24,34 @@ The schema paths match styles. Use bytes for the output of cl_vocab_tags,
 cl_vocab_attrs, cl_vocab_renamed and cl_vocab_html_tags, each a sequence
 of NUL-terminated UTF-8 names. Pass each name to the corresponding
 cl_tags lookup to obtain its immutable descriptor ordinal.
+
+### Installing the combined adapter
+
+The Rust adapter requires the optional providers described below. For the
+standalone order see oracle/join_group.py. Before import_records append
+the result of vocabulary/oracle/motion.py's provider(group_path, base)
+to the joined source. It skips declarations already present by name.
+Compare the versions before doing so if the parent adds motion separately.
+The ABI must include motion_dsl_capacity, cl_dataset_gesture,
+cl_dataset_shadow and cl_dataset_transition. The production sources.txt
+alone supports explicit service replies without that adapter.
+
+In a combined scratch crate bind cl_ffi once, then call install on the
+lower src folder while its five module bodies still have their pinned
+form. The build phase needs the K-generated vocabulary constants too.
+See generate.rs and run.py under oracle/adapter. Supply the final K ABI
+and library there. Keep the parent build script if it already consumes
+those constants and registers cl_ffi. The standalone build script is for
+a crate without another adapter. No change to the shared records.
+
+The remaining service calls are job-local. Entry owns the syntax file,
+typed result, analysis and lower_all result until check_source returns.
+Use one expression generation throughout a binding batch. Discard the
+private assembler on any refusal. Keep parser and values replies tied to
+the same attribute occurrence and preserve the first error. The caller
+projects class-expanded rows in preorder and lends shipped target names
+and descriptions. Supply both hint messages to cl_vocab_refusal and
+the native module flag to cl_vocab_open_set.
 
 ## Borrowed projections
 
@@ -39,3 +83,52 @@ cl_tags lookup to obtain its immutable descriptor ordinal.
   takes a kernel bit number. cl_vocab_style_hosts takes the bit and
   zero-based entry, writing host, NUL, scope, NUL, none byte and reason.
   The schema image supplies defaults, image hints and hosts directly.
+
+## Optional standalone providers
+
+The lead can continue joining sources.txt. A caller that owns motion and
+kernel style already has the provider side of the reply interface. The
+standalone harness also stages the selected motion, number and paint
+declarations from vendor, followed by motion.lsrk. oracle/motion.py
+uses whole declarations reachable from that file in dependency order.
+The shared base text functions are identical to motion's copy. Do not
+include them twice. All motion records are private to this provider.
+
+* cl_dataset_transition expects 99 + twice the text length f64 lanes.
+  It returns whether motion parsed one shadow with easing. The normal
+  cl_dataset_part_value safety test also applies.
+* For cl_dataset_gesture reserve 121 f64 lanes per possible recognizer
+  up to 256, plus 5 lanes per possible relation. The high word of
+  motion_dsl_capacity is the clause bound. Zero means accepted, CL_NONE
+  signals provider storage failure, other values are diagnostic lengths.
+* cl_dataset_shadow accepts a sequence of prior color replies. Return
+  3 requests the next byte range. Answer 1 for a valid light-dark or
+  fixed color and 0 otherwise. Zero status accepts the complete shadow
+  and 1 refuses. Row validation and order belong to the paint reader.
+
+## Vocabulary diagnostics
+
+cl_vocab_hint_request owns the synthetic Boolean occurrence, tag,
+spelling, value and written bit. The diagnostics group still needs to
+accept that request and a span, returning its unknown_attr and
+unknown_tag messages. The module predicate comes from native. A
+ClOccurrence holds no tag descriptor payload or static Rust borrow.
+See the open LowerCx vocabulary and tag naming seams in SEAMS.tsv.
+
+## Style host visits
+
+In cl_style_hosts_undrawn pass a slice of span coordinates after exprs.
+Rows are source ID, line, column and end column. Use an empty slice for
+canonical span IDs. Repeated attributes lend separate expression offsets
+and K compares the coordinates independently of visit identity. The group
+still needs the class-expanded child list and icons target descriptions
+as generation-local projections. Neither is present in ClOccurrence.
+
+## Color requests
+
+The high word of a successful nonempty cl_part_colors_check_part_colors
+reply is the checked style bit. The low word counts spans. Status 3
+retains the diagnostic length in the high word. The occurrence arena
+holds the literal root and each selected component in order. No shared
+record is missing for the color split. The caller still lends the scope
+and invokes values for each TextColor request.

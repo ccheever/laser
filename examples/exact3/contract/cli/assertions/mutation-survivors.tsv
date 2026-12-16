@@ -3,3 +3,5 @@ assert_scenarios.lsrk	66	>	>=	Phase 3 has already returned the old slot on the p
 snapshots.lsrk	5	<	<=	Four remaining bytes can carry only the length. A nonempty name fails the next guard and an empty name leaves no value tag for ce_end. Both give CE_BAD.
 snapshots.lsrk	7	>	>=	A name consuming all remaining bytes leaves no value tag. ce_end at the end of the loan already returns CE_BAD.
 payloads.lsrk	18	>=	>	At start equal to used a zero size is rejected by the next guard. A positive size exceeds the zero remaining bytes. Both return the absent span.
+leases.lsrk	29	<	<=	With exactly 16 words there is no route suffix. The next guard rejects any positive row count and any row index when the count is zero.
+seams.lsrk	77	false	true	Both branches immediately overwrite the entire temporary row with a slot or derive cell before its allowed flag or any other field can be read.

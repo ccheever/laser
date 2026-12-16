@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/style_target.lsrk	16	1	!=	==	refused	1	requires target.test_id!=0
+shared/style_target.lsrk	17	1	site.place==0	false	refused	1	if site.place==0: return false
+shared/style_target.lsrk	17	1	==	!=	refused	1	if site.place==0: return false
+shared/style_target.lsrk	17	1	site.place==0	true	refused	1	if site.place==0: return false
+shared/style_target.lsrk	23	1	true	false	refused	1	return true
+shared/style_target.lsrk	26	1	or	and	refused	1	return target.place==0 or target.revision==0 or target.revision==observed
+shared/style_target.lsrk	26	1	or	and	refused	1	return target.place==0 or target.revision==0 or target.revision==observed
+shared/style_target.lsrk	26	1	==	!=	refused	1	return target.place==0 or target.revision==0 or target.revision==observed

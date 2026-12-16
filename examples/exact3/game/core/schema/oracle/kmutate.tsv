@@ -239,3 +239,65 @@ diagnostics.lsrk	55	1	code==15	true	refused	3	if code==15:
 diagnostics.lsrk	55	1	code==15	false	refused	2	if code==15:
 diagnostics.lsrk	55	1	==	!=	refused	3	if code==15:
 diagnostics.lsrk	55	3	15	16	refused	2	if code==15:
+resource.lsrk	11	3	0	1	refused	1	let missing=GcSchemaBinding(list: 4294967295, entry: 0, kind: 0)
+resource.lsrk	11	3	0	1	refused	1	let missing=GcSchemaBinding(list: 4294967295, entry: 0, kind: 0)
+resource.lsrk	11	3	4294967295	4294967296	refused	0	let missing=GcSchemaBinding(list: 4294967295, entry: 0, kind: 0)
+resource.lsrk	11	3	4294967295	4294967294	refused	1	let missing=GcSchemaBinding(list: 4294967295, entry: 0, kind: 0)
+resource.lsrk	12	3	0	1	refused	1	var lists: u32=0
+resource.lsrk	13	3	0	1	SURVIVED	1	var local: u32=0
+resource.lsrk	14	3	0	1	refused	1	var count: u32=0
+resource.lsrk	15	1	<	<=	refused	0	for i in 0..<rows.len/4:
+resource.lsrk	15	3	4	3	refused	2	for i in 0..<rows.len/4:
+resource.lsrk	15	3	4	5	refused	2	for i in 0..<rows.len/4:
+resource.lsrk	16	3	4	5	refused	2	let tag=rows[i*4]
+resource.lsrk	16	3	4	3	refused	1	let tag=rows[i*4]
+resource.lsrk	17	1	==	!=	refused	1	if tag==0 or tag==7:
+resource.lsrk	17	1	tag==0 or tag==7	true	refused	1	if tag==0 or tag==7:
+resource.lsrk	17	1	==	!=	refused	1	if tag==0 or tag==7:
+resource.lsrk	17	1	tag==0 or tag==7	false	refused	1	if tag==0 or tag==7:
+resource.lsrk	17	1	or	and	refused	2	if tag==0 or tag==7:
+resource.lsrk	17	3	0	1	refused	2	if tag==0 or tag==7:
+resource.lsrk	17	3	7	6	refused	2	if tag==0 or tag==7:
+resource.lsrk	17	3	7	8	refused	1	if tag==0 or tag==7:
+resource.lsrk	18	3	1	0	refused	1	lists+=1
+resource.lsrk	18	3	1	2	refused	1	lists+=1
+resource.lsrk	19	3	0	1	refused	2	local=0
+resource.lsrk	20	1	tag==3	false	refused	1	if tag==3:
+resource.lsrk	20	1	tag==3	true	refused	1	if tag==3:
+resource.lsrk	20	1	==	!=	refused	2	if tag==3:
+resource.lsrk	20	3	3	2	refused	1	if tag==3:
+resource.lsrk	20	3	3	4	refused	1	if tag==3:
+resource.lsrk	21	1	lists==0	true	refused	2	if lists==0: return missing
+resource.lsrk	21	1	==	!=	refused	1	if lists==0: return missing
+resource.lsrk	21	1	lists==0	false	refused	2	if lists==0: return missing
+resource.lsrk	21	3	0	1	refused	1	if lists==0: return missing
+resource.lsrk	22	1	ordinal==count	true	refused	1	if ordinal==count:
+resource.lsrk	22	1	ordinal==count	false	refused	1	if ordinal==count:
+resource.lsrk	22	1	==	!=	refused	1	if ordinal==count:
+resource.lsrk	23	2	-	+	refused	1	return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+resource.lsrk	23	2	+	-	refused	1	return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+resource.lsrk	23	3	1	0	refused	1	return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+resource.lsrk	23	3	1	2	refused	2	return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+resource.lsrk	23	3	4	5	refused	1	return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+resource.lsrk	23	3	1	2	refused	1	return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+resource.lsrk	23	3	4	3	refused	2	return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+resource.lsrk	23	3	1	0	refused	1	return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+resource.lsrk	24	3	1	2	refused	1	local+=1
+resource.lsrk	24	3	1	0	refused	1	local+=1
+resource.lsrk	25	3	1	0	refused	1	count+=1
+resource.lsrk	25	3	1	2	refused	1	count+=1
+resource.lsrk	34	1	false	true	refused	1	if cell.claims==0 or cell.kind!=expected: return false
+resource.lsrk	34	1	cell.claims==0 or cell.kind!=expected	false	refused	1	if cell.claims==0 or cell.kind!=expected: return false
+resource.lsrk	34	1	==	!=	refused	1	if cell.claims==0 or cell.kind!=expected: return false
+resource.lsrk	34	1	or	and	refused	1	if cell.claims==0 or cell.kind!=expected: return false
+resource.lsrk	34	1	cell.claims==0 or cell.kind!=expected	true	refused	2	if cell.claims==0 or cell.kind!=expected: return false
+resource.lsrk	34	1	!=	==	refused	2	if cell.claims==0 or cell.kind!=expected: return false
+resource.lsrk	34	3	0	1	refused	1	if cell.claims==0 or cell.kind!=expected: return false
+resource.lsrk	41	3	0	1	refused	2	var cells: Arena[GcPayloadCell]=arena_new(0)
+resource.lsrk	42	3	0	1	refused	1	var bytes: Arena[u8]=arena_new(0)
+resource.lsrk	44	1	present	true	refused	1	if present:
+resource.lsrk	44	1	present	false	refused	1	if present:
+resource.lsrk	45	1	not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:)	true	refused	1	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
+resource.lsrk	45	1	not	(removed)	refused	1	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
+resource.lsrk	45	1	not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:)	false	refused	1	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
+resource.lsrk	45	1	false	true	refused	2	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false

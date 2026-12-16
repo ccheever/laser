@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	7	1	==	!=	refused	6	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95
+manifest.lsrk	7	1	>=	>	SURVIVED	6	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95
+manifest.lsrk	7	1	and	or	refused	6	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95
+manifest.lsrk	7	1	or	and	refused	6	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95
+manifest.lsrk	11	1	p>=dst.len	true	refused	6	if p>=dst.len: return STYLE_BAD
+manifest.lsrk	12	1	<	<=	SURVIVED	5	if d<10: dst[p]=48+d
+manifest.lsrk	26	1	b==34	true	refused	6	if b==34:
+manifest.lsrk	36	1	not	(removed)	refused	5	else if b==10 and not ml: p=style_write(edit dst:, p:, s: b"\\n")
+manifest.lsrk	38	1	b==13	true	refused	5	else if b==13: p=style_write(edit dst:, p:, s: b"\\r")
+manifest.lsrk	39	1	b==92	true	refused	6	else if b==92: p=style_write(edit dst:, p:, s: b"\\\\")
+manifest.lsrk	40	1	!=	==	refused	6	else if (b<=31 and b!=10) or b==127:
+manifest.lsrk	40	1	==	!=	refused	5	else if (b<=31 and b!=10) or b==127:
+manifest.lsrk	59	1	>=	>	refused	6	if encoding>=2 and newline: p=style_write(edit dst:, p:, s: b"\n")
+manifest.lsrk	59	1	and	or	refused	5	if encoding>=2 and newline: p=style_write(edit dst:, p:, s: b"\n")
+manifest.lsrk	60	1	or	and	refused	6	if encoding==1 or encoding==3: p=style_write(edit dst:, p:, s:)
+manifest.lsrk	60	1	encoding==1 or encoding==3	false	refused	6	if encoding==1 or encoding==3: p=style_write(edit dst:, p:, s:)
+manifest.lsrk	67	1	true	false	SURVIVED	6	var subset=true
+manifest.lsrk	74	1	false	true	refused	6	var newline=false
+manifest.lsrk	77	1	and	or	SURVIVED	6	if not ec_bare(b) and b!=46 and b!=47 and b!=32 and b!=58: subset=false
+manifest.lsrk	78	1	b==39	false	refused	6	if b==39:
+manifest.lsrk	90	1	b!=9 and (b<=31 or b==127)	true	refused	6	else if b!=9 and (b<=31 or b==127): codes=true
+manifest.lsrk	90	1	b!=9 and (b<=31 or b==127)	false	refused	5	else if b!=9 and (b<=31 or b==127): codes=true
+manifest.lsrk	91	1	subset	false	SURVIVED	6	if subset:
+manifest.lsrk	96	1	not	(removed)	refused	6	if not codes and not escape and doubles==0 and not newline: encoding=0
+manifest.lsrk	97	1	==	!=	refused	6	else if not codes and singles==0 and not newline: encoding=1
+manifest.lsrk	97	1	not	(removed)	refused	5	else if not codes and singles==0 and not newline: encoding=1
+manifest.lsrk	98	1	and	or	refused	5	else if not codes and not escape and doubles<=2: encoding=2
+manifest.lsrk	98	1	and	or	refused	6	else if not codes and not escape and doubles<=2: encoding=2
+manifest.lsrk	98	1	<=	<	SURVIVED	6	else if not codes and not escape and doubles<=2: encoding=2
+manifest.lsrk	111	1	<	<=	refused	0	for i in 0..<s.len:
+manifest.lsrk	113	1	not ec_bare(b)	false	refused	6	if not ec_bare(b): bare=false
+manifest.lsrk	113	1	false	true	refused	6	if not ec_bare(b): bare=false
+manifest.lsrk	113	1	not ec_bare(b)	true	refused	6	if not ec_bare(b): bare=false
+manifest.lsrk	114	1	==	!=	refused	6	if b==39: single=true
+manifest.lsrk	115	1	b==34	false	refused	6	else if b==34: double=true
+manifest.lsrk	115	1	==	!=	refused	6	else if b==34: double=true
+manifest.lsrk	115	1	true	false	refused	5	else if b==34: double=true
+manifest.lsrk	116	1	b==92	false	SURVIVED	6	else if b==92: escape=true
+manifest.lsrk	116	1	==	!=	refused	6	else if b==92: escape=true
+manifest.lsrk	117	1	==	!=	refused	5	else if b!=9 and (b<=31 or b==127): codes=true
+manifest.lsrk	117	1	or	and	SURVIVED	5	else if b!=9 and (b<=31 or b==127): codes=true
+manifest.lsrk	119	1	and	or	refused	5	if not codes and not escape and not double: return ec_toml_quoted(s:, encoding: 0, newline: false, edit dst:, pos:)
+manifest.lsrk	120	1	and	or	refused	5	if not codes and not single: return ec_toml_quoted(s:, encoding: 1, newline: false, edit dst:, pos:)
+manifest.lsrk	120	1	false	true	SURVIVED	6	if not codes and not single: return ec_toml_quoted(s:, encoding: 1, newline: false, edit dst:, pos:)
+manifest.lsrk	142	1	e[a]==14	false	refused	6	if e[a]==14:
+manifest.lsrk	145	1	<=	<	refused	6	if e[a]<=3 or e[a]==6: return STYLE_BAD
+manifest.lsrk	153	1	or	and	refused	6	if value.len==0 or value[0]!=47:
+manifest.lsrk	157	1	!=	==	refused	6	if q==STYLE_BAD or base_validate(scratch.take(q))!=as_u64(q): return STYLE_BAD-5
+manifest.lsrk	157	1	==	!=	refused	6	if q==STYLE_BAD or base_validate(scratch.take(q))!=as_u64(q): return STYLE_BAD-5
+manifest.lsrk	164	1	row==0	true	refused	5	if row==0: p=style_write(edit dst:, p:, s: b"[patch.crates-io]\n")
+manifest.lsrk	165	1	row!=0	false	refused	6	while row!=0:
+manifest.lsrk	166	1	>	>=	refused	6	if e[row]>4:
+manifest.lsrk	166	1	e[row]>4	false	refused	6	if e[row]>4:
+manifest.lsrk	167	1	e[row]==6	true	refused	6	if e[row]==6: return STYLE_BAD
+manifest.lsrk	178	1	!=	==	refused	6	if path!=0 and e[path]!=14: return STYLE_BAD-1
+manifest.lsrk	179	1	!=	==	refused	6	if p!=0: p=style_write(edit dst:, p:, s: b"\n")
+manifest.lsrk	184	1	!=	==	refused	6	while j!=0:
+manifest.lsrk	188	1	j==path	false	refused	6	if j==path:
+manifest.lsrk	188	1	==	!=	refused	6	if j==path:
+manifest.lsrk	196	1	==	!=	refused	5	if p==STYLE_BAD: return STYLE_BAD-3

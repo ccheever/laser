@@ -79,3 +79,64 @@ pub fn ss_dry_run_widget(d,a: Slice[u64],errors: u32,edit pool: Slice[u8],edit t
 		if code==4: return ss_preview_failure(code:,node: i,reason: g.err,edit result:)
 		if code!=0: return code
 	return 0
+
+// A dry run keeps going after a bad line. Save the rejected tape's
+// names and binary hint before either scratch buffer can be reused.
+@export_abi
+pub fn ss_preview_storage(doc: Slice[u8],d: Slice[u64],edit plan: Slice[u32]) -> bool:
+	if plan.len<9 or not ss_jsonl_storage(s: doc,batch: true,d:,edit plan:): return false
+	let rows=as_u64(plan[6])/4
+	let data=as_u64(doc.len)*3+384*rows
+	if data>4294967295 or rows*5>4294967295 or plan[0]>4294967295-1048576: return false
+	plan[0]+=1048576
+	plan[7]=as_u32(rows*5)
+	plan[8]=as_u32(data)
+	return true
+
+fn ss_save_problem(line: u64,spans: Slice[u64],pool,hint: Slice[u8],edit row: Slice[u64],edit data: Slice[u8],edit c: SwIO) -> bool:
+	requires row.len>=5 and spans.len>=3
+	row[0]=line
+	row[1]=spans[2]
+	for j in 0..<2:
+		let key=spans[j]
+		row[2+j]=ss_append(edit dst: data,edit c:,text: pool.tail(as_u32(key)).take(sw_len(key)))
+		if c.err!=0: return false
+	row[4]=ss_append(edit dst: data,edit c:,text: hint)
+	return c.err==0
+
+// Return the diagnostic count or a capacity refusal. Rows are
+// [line, status, operation span, field span, detail span].
+@export_abi
+pub fn ss_preview_scan(doc: Slice[u8],edit d: Slice[u64],edit pool: Slice[u8],edit a: Slice[u64],edit links: Slice[u32],edit json: Slice[u8],edit t: Slice[u64],edit tmp: Slice[u64],edit dst: Slice[u8],edit rows: Slice[u64],edit data: Slice[u8],edit result: Slice[u64]) -> u32:
+	if result.len<7 or not ss_jsonl_new(edit d:): return 0xffffffff
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var c=sw_io()
+	var start: u32=0
+	var pos: u32=0
+	while start<doc.len:
+		let bounds=ss_line_span(s: doc,start:)
+		let r=ss_jsonl_feed_line_checked(line: doc.tail(start).take(as_u32(bounds)-start),edit state: d,edit pool:,edit a:,edit links:,edit json:,edit t:,edit tmp:,edit dst:,edit sizes: sizes.as_mut_slice())
+		start=sw_len(bounds)
+		if r==0: continue
+		if as_u32(r)==8 or rows.len-pos<5: return 0xffffffff
+		var spans: FixedArray[u64,3]=fixed_new()
+		spans[2]=as_u64(as_u32(r))
+		let n=ss_diagnostic(r:,t:,p: d,a:,pool:,edit dst:,edit spans: spans.as_mut_slice())
+		if not ss_save_problem(line: d[13],spans: spans.as_slice(),pool:,hint: dst.take(n),edit row: rows.tail_mut(pos),edit data:,edit c:): return 0xffffffff
+		pos+=5
+	let status=ss_dry_run_widget(d:,a:,errors: pos/5,edit pool:,edit tmp:,edit result:)
+	if status==8: return 0xffffffff
+	if status<=1: return pos/5
+	if rows.len<5: return 0xffffffff
+	var final: FixedArray[u64,3]=fixed_new()
+	final[0]=sw_span(p: 0,n: 4)
+	final[2]=as_u64(status+40)
+	var reason: FixedArray[u8,8]=fixed_new()
+	var size: u32=0
+	if status>=3:
+		let word=result[6+as_u32(result[5])]
+		for j in 0..<8:
+			reason[j]=as_u8(word>>(8*j))
+		size=8
+	if not ss_save_problem(line: d[13],spans: final.as_slice(),pool: b"done",hint: reason.as_slice().take(size),edit row: rows,edit data:,edit c:): return 0xffffffff
+	return 1

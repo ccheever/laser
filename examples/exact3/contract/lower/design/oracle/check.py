@@ -2,7 +2,7 @@
 from pathlib import Path
 import csv, hashlib, json, os, platform, re, shutil, subprocess, sys
 from stage import work, overlay, stage, lower, oracle
-from join_design import build, root
+from join_design import build, root, siblings, fingerprints
 from tool_identity import identity, require_unchanged
 from design_replay import replay
 
@@ -25,20 +25,22 @@ def native(source):
     (work/'design.lsrk').write_text(source)
     log=run('verify',[laser,'verify','design.lsrk','--lean'])
     ok,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',log).groups())
-    run('library',[laser,'build','design.lsrk','--release','--lean','--static-lib','libdesign.a','--emit-abi','abi'])
-    return dict(approved=ok,total=total,residual=total-ok)
+    compiled=run('library',[laser,'build','design.lsrk','--release','--lean','--static-lib','libdesign.a','--emit-abi','abi'])
+    approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',compiled).groups())
+    return dict(approved=ok,total=total,residual=total-ok,
+                linked=dict(approved=approved,total=sites,residual=sites-approved))
 
 def check(source,rows):
     suite=source+replay(rows)
     (work/'parity.lsrk').write_text(suite)
-    log=run('parity',[laser,'test','parity.lsrk'])
-    print(log[-350:],flush=True)
-    passed,n=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==passed and n>0 and '3-arm parity' in log
+    from test_report import checked_tests
+    log=run('parity',[laser,'test','parity.lsrk','--json'])
+    passed=checked_tests(log,'parity.lsrk')
+    n=len(passed)
     suite=suite.replace('pub fn test_cl_design_', '@export_abi\npub fn test_cl_design_')
     (work/'suite.lsrk').write_text(suite)
     exports=re.findall(r'^(?:pub )?fn (test_(?:cl_design_|sc_)\w+)\(',suite,re.M)
-    assert len(exports)==n
+    assert len(exports)==n and set(exports)==passed
     args=[laser,'build','suite.lsrk','--target=wasm32','--release','--lean']
     for name in exports:
         args+=['--wasm-export','laser_'+name]
@@ -53,40 +55,45 @@ def mutate(source,rows,selected=None):
     assert source.endswith(body)
     trial=work/'seed'
     trial.mkdir(exist_ok=True)
-    for name in parts+['types.lsrk']:
-        shutil.copyfile((work if name=='types.lsrk' else root)/name,trial/name)
+    for name in parts+siblings():
+        shutil.copyfile((root if name in parts else work)/name,trial/name)
     (trial/'prefix').write_text(source[:-len(body)])
 
     action='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+' '.join(parts)+' tests > trial.lsrk && "$LASER" test trial.lsrk'
     stats={}
     failures=[]
-    # Check the latest modules first. Keep only successes with the
-    # same compiler, full implementation and exact generated test text.
+    # Update 6 preserves a sweep by implementation file and the exact
+    # observations and test source it used. Record the original pin.
+    store=oracle/'mutations.json'
+    receipts=json.loads(store.read_text()) if store.exists() else {}
+    def digest(data):
+        return hashlib.sha256(data).hexdigest()
     for p in selected or reversed(parts):
-        tag={'packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
+        tag={'visits':'read','conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain carry','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'lint pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
         chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
         assert chosen
         (trial/'tests').write_text(replay(chosen))
         table=work/(p+'.tsv')
         args=['kmutate',p,'--root','.','--seed','1121','--max','4','--out',table,'--run',action]
-        stamp=work/(p+'.stamp')
-        key=hashlib.sha256(json.dumps([pin,source,(work/'types.lsrk').read_text(),
-            (trial/'tests').read_text(),list(map(str,args))]).encode()).hexdigest()
-        def fingerprint():
-            return key+' '+hashlib.sha256(table.read_bytes()).hexdigest()
-        if selected is None and table.exists() and stamp.exists() and stamp.read_text()==fingerprint():
-            commands['mutate_'+p]=' '.join(map(str,args))+' (reused exact inputs)'
+        inputs=dict(source=digest((root/p).read_bytes()),tests=digest((trial/'tests').read_bytes()),
+                    vectors=digest('\n'.join(chosen).encode()))
+        previous=receipts.get(p,{})
+        if selected is None and all(previous.get(k)==v for k,v in inputs.items()):
+            cases=previous['cases']
+            commands['mutate_'+p]=previous['command']+' (recorded at '+previous['pin']+')'
         else:
-            stamp.unlink(missing_ok=True)
             try:
                 run('mutate_'+p,args,trial)
             except SystemExit as exc:
                 print(str(exc),flush=True)
                 failures.append(p)
                 continue
-        cases=list(csv.DictReader(table.open(),delimiter='\t'))
+            cases=list(csv.DictReader(table.open(),delimiter='\t'))
         assert len(cases)==4 and all(r['result']=='refused' and r['file']==p for r in cases)
-        stamp.write_text(fingerprint())
+        if ' (recorded at ' not in commands['mutate_'+p]:
+            receipts[p]=dict(pin=pin['pins']['laser'],**inputs,
+                command=commands['mutate_'+p].replace(str(work),'$WORK'),cases=cases)
+            store.write_text(json.dumps(receipts,indent=2)+'\n')
         stats[p]=len(cases)
         print(p,stats[p],'mutations refused',flush=True)
     if failures: sys.exit("Failed mutation checks: "+", ".join(failures))
@@ -94,7 +101,12 @@ def mutate(source,rows,selected=None):
 
 mode=sys.argv[1:]
 source=build(work)
+modules=fingerprints(work)
 verified=native(source)
+if mode==['generated']:
+    from generated import generated
+    print(generated(run))
+    sys.exit()
 if mode==['integrate']:
     from integrate import integrate
     print(integrate(run))
@@ -112,7 +124,7 @@ if mode[:1] not in (['replay'],['mutate']):
     from harvest import harvest
     harvest(run,'reference')
 rows=store.read_text().splitlines()+(oracle/'private.jsonl').read_text().splitlines()
-evidence=dict(pin,host=platform.platform(),rustc=run('rustc',['rustc','--version']).strip(),
+evidence=dict(pin,imports=modules,host=platform.platform(),rustc=run('rustc',['rustc','--version']).strip(),
     compiler=run('compiler',[laser,'--version']).strip(),commands=commands,
     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
     vectors_sha256=hashlib.sha256(store.read_bytes()+(oracle/'private.jsonl').read_bytes()).hexdigest(),rung1=verified)
@@ -122,6 +134,8 @@ if mode[:1]==['mutate']:
     sys.exit()
 evidence['rung2']=check(source,rows)
 if mode==['replay']: sys.exit()
+from generated import generated
+evidence['rung2']['generated']=generated(run)
 from integrate import integrate
 from concurrent.futures import ThreadPoolExecutor
 # Seeded copies never use the Cargo overlay or its ABI.
@@ -129,7 +143,7 @@ with ThreadPoolExecutor(max_workers=1) as worker:
     trials=worker.submit(mutate,source,rows)
     evidence['rung3']=integrate(run)
     evidence['rung2']['mutations']=trials.result()
-assert source==build(work)
+assert source==build(work) and modules==fingerprints(work)
 evidence['types_sha256']=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest()
 require_unchanged(pin,'design')
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2).replace(str(work),'$WORK')+'\n')

@@ -11,8 +11,8 @@ ClStyleHost pairs a host code and fidelity bit with immutable schema offsets.
 | Rust item | K counterpart | State |
 |---|---|---|
 | `dataset::PAINT_PARTS` | `CL_DATASET_PAINT_PARTS` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
-| `dataset::data_words, data_words` | `cl_dataset_data_words` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
-| `dataset::hatch_words, hatch_words` | `cl_dataset_hatch_words` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
+| `dataset::data_words` | `cl_dataset_data_words` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
+| `dataset::hatch_words` | `cl_dataset_hatch_words` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
 | `dataset::is_word` | `cl_dataset_is_word` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
 | `dataset::part_value` | `cl_dataset_part_value` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
 | `dataset::reserved` | `cl_dataset_reserved` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
@@ -88,13 +88,22 @@ The bridge calls K for runtime choices. It borrows a projected syntax tree,
 resolved style declarations, target descriptions, parser replies, diagnostic
 hints and checked expression types. It owns FFI storage and interns returned
 static str and StyleId slices for the Rust API. The providers still implement
-motion, shadows, TextColor, syntax, typing, analysis, expression and plan
+shadow color resolution, TextColor, syntax, typing, analysis, expression and plan
 assembly and lower_all. K emits the complete JSON byte stream. The Rust
 adapter decodes it into serde_json::Value for existing consumers. The build
 bridge renders Rust constants from K's scanner and immutable kernel image.
 The schema is frozen at the supplied pin. It does not re-parse an arbitrary
 replacement schema. See NOTES.md for field layouts and publication rules.
 
-The oracle and check driver contain 940 lines including K test code.
-Adapter scaffolding adds 870 lines. Neither count includes vectors,
+The combined join uses sources.txt for explicit service requests. See
+[the integration notes](NOTES.md) for the standalone motion and paint
+providers required by the Rust test bridge. The application comparison
+requires all 13 paint triples and two admitted and two refused slider
+declarations. It compares complete lines including diagnostic spans.
+The separate compare mode checks just the linked Rust answers against
+oracle/answers.tsv. The check, integrate and differential modes have
+different costs. Only check and integrate run both Cargo suites.
+
+The oracle and check driver contain 1,054 lines including K test code.
+Adapter scaffolding adds 904 lines. Neither count includes vectors,
 compiler output or vendor sources. These lines receive no port credit.

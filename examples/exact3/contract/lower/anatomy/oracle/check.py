@@ -31,7 +31,7 @@ def literal(data):
 
 def replay(raw):
     tests = ''.join((here/file).read_text() for file in
-                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk'])
+                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk','visits_test.lsrk'])
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
@@ -40,16 +40,54 @@ def replay(raw):
             body=f'cl_anatomy_test_reach(rows: {literal(rows)}, edges: {literal(edges)}, name: {name}, want: {literal(want)})'
         elif kind=='deny':
             row,v,reply,det,want=xs
-            body=f'cl_anatomy_test_denied(row: {literal(row.encode())},v: {literal(v.encode())},reply: {reply},det: {det},want: {literal(want.encode())})'
+            body=f'cl_anatomy_test_denied(row: {literal(row.encode())},v: {literal(v.encode())},reply: {reply},det: {det},want: {literal(json.loads(want).encode())})'
         elif kind=='snapshot':
             mask,want=xs
             body=f'cl_anatomy_test_snapshot(mask: {mask},want: {literal(bytes(json.loads(want)))})'
+        elif kind=='rounds':
+            packages,uses,provisions,injects,facts,want=map(json.loads,xs)
+            body=(f'cl_anatomy_test_rounds(packages: {literal(packages)},uses: {literal(uses)},'
+                  f'provisions: {literal(provisions)},injects: {literal(injects)},'
+                  f'facts: {literal(facts)},want: {want})')
+        elif kind=='literal':
+            text,want=xs
+            bindings=b''
+            body=f'cl_anatomy_test_literal(text: {literal(text.encode())},bindings: {literal(bindings)},want: {want})'
+        elif kind=='declarations':
+            data,keys,parts,groups,marks,want=map(json.loads,xs)
+            body=(f'cl_anatomy_test_declarations(text: {literal(bytes(data))},keys: {literal(keys)},'
+                  f'parts: {literal(parts)},groups: {literal(groups)},marks: {literal(marks)},want: {literal(want)})')
+        elif kind=='location':
+            data,keys,value,now,prior,t,e,ot,oe,line,col=xs
+            args=[('keys',keys),('now',now),('prior',prior),('tokens',t),
+                  ('edges',e),('old_tokens',ot),('old_edges',oe)]
+            body=(f'cl_anatomy_test_location(data: {literal(bytes(json.loads(data)))},value: {literal(value.encode())},'
+                  +','.join(f'{name}: {literal(json.loads(x))}' for name,x in args)
+                  +f',line: {line},col: {col})')
+        elif kind=='policy':
+            tag,mask,own,data,ids,app,flags,want=xs
+            body=(f'cl_anatomy_test_policy(tag: {literal(tag.encode())},mask: {mask},own: {own},'
+                  f'data: {literal(json.loads(data))},ids: {literal(bytes(json.loads(ids)))},'
+                  f'app: {literal(bytes(json.loads(app)))},flags: {literal(bytes(json.loads(flags)))},'
+                  f'want: {literal(json.loads(want))})')
+        elif kind=='ir':
+            source,rows,keys=xs
+            body=(f'cl_anatomy_test_ir(s: {literal(source.encode())},'
+                  f'stream: {literal(bytes(json.loads(rows)))},keys: {literal(bytes(json.loads(keys)))})')
+        elif kind=='parameter':
+            data,name,packages,exports,severity,message=xs
+            body=(f'cl_anatomy_test_parameter(data: {literal(bytes(json.loads(data)))},name: {literal(name.encode())},'
+                  f'packages: {literal(bytes(json.loads(packages)))},exports: {literal(bytes(json.loads(exports)))},'
+                  f'kind: {severity},want: {literal(json.loads(message).encode())})')
         elif kind=='written':
             text,rows,quote,want=map(json.loads,xs)
             body=f'cl_anatomy_test_written(text: {literal(bytes(text))},data: {literal(rows)},quote: {quote},want: {literal(bytes(want))})'
         elif kind=='provider':
             pkg,edges,providers,want=map(json.loads,xs)
             body=f'cl_anatomy_test_provider(packages: {literal(pkg)},uses: {literal(edges)},provisions: {literal(providers)},want: {want})'
+        elif kind=='visits':
+            data,scope,want=map(json.loads,xs)
+            body=f'cl_anatomy_test_visits(data: {literal(data)},scope: {literal(scope)},want: {literal(want)})'
         elif kind=='reads':
             nodes,scope,inside,want=map(json.loads,xs)
             body=f'cl_anatomy_test_reads(data: {literal(nodes)},scope: {literal(scope)},inside: {str(inside).lower()},want: {literal(want)})'
@@ -101,7 +139,7 @@ def harvest(bench):
     from private import stage
     stage(tree,work,here)
     rust=['rustc','--edition=2024','-O','-Cpanic=abort','vectors.rs','-o','vectors']
-    for name in ['contract_lower','exact_forma','contract_syntax','exact_kernel_style','serde_json']:
+    for name in ['contract_lower','exact_forma','contract_syntax','exact_kernel_style','serde_json','contract_types','contract_analyze']:
         rust+=['--extern',name+'='+str(libs[name])]
     for base in sorted(directories):
         rust+=['-L','dependency='+str(base)]
@@ -140,12 +178,16 @@ def main():
     tests=replay(raw)+''.join((here/f).read_text() for f in
                               ['misuse.lsrk','part_test.lsrk','component_test.lsrk'])
     names=re.findall(r'^pub fn (test_cl_anatomy_\w+)',tests,re.M)
+    schema_tests=re.findall(r'^fn (test_sc_\w+)\(',prod,re.M)
+    if set(schema_tests)!={'test_sc_unicode','test_sc_rows'}: sys.exit('schema tests changed')
+    names+=schema_tests
     (work/'parity.lsrk').write_text(prod+tests)
     result=run(laser,'test','parity.lsrk',log='parity.log')
     print(result[-250:],flush=True)
     if not names or f'{len(names)}/{len(names)} passed' not in result: sys.exit('test count mismatch')
     if sys.argv[1:]==['replay']: return
-    suite=prod+tests.replace('pub fn test_', '@export_abi\npub fn test_')
+    exported=re.sub(r'^fn test_sc_', '@export_abi\npub fn test_sc_',prod,flags=re.M)
+    suite=exported+tests.replace('pub fn test_', '@export_abi\npub fn test_')
     (work/'suite.lsrk').write_text(suite)
     flags=[v for name in names for v in ('--wasm-export','laser_'+name)]
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32',*flags,log='wasm.log')
@@ -158,7 +200,7 @@ def main():
         rustc=run('rustc','--version').strip(),source_sha256=digest(prod.encode()),
         compiler_sha256=digest(Path(laser).read_bytes()),vectors_sha256=digest(raw.encode()),
         rung1=dict(approved=approved,residual=total-approved),rung2=dict(vectors=len(raw.splitlines()),
-        passed=len(names),wasm=len(names),refused=refused),commands=commands)
+        passed=len(names),wasm=len(names),included_schema_tests=schema_tests,refused=refused),commands=commands)
     if sys.argv[1:]==['integrate']:
         import adapter
         evidence['adapter']=adapter.integrate(work,run,'abi/anatomy.rs','anatomy')

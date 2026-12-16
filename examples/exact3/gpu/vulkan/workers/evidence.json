@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": [
     "Darwin",
     "arm64"
@@ -100,30 +100,6 @@
       "exit": 0
     },
     {
-      "command": "kmutate thread_join.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat thread_join.lsrk \"$S/thread_join.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/thread_join.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate kept.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat kept.lsrk \"$S/kept.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/kept.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate cache.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/cache.prefix\" cache.lsrk messages.lsrk \"$S/cache.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/cache.tsv",
-      "exit": 1
-    },
-    {
-      "command": "kmutate messages.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/cache.prefix\" cache.lsrk messages.lsrk \"$S/cache.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/messages.tsv",
-      "exit": 1
-    },
-    {
-      "command": "kmutate warm.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat warm.lsrk \"$S/warm.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/warm.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate pipelines.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pipelines.lsrk \"$S/pipelines.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/pipelines.tsv",
-      "exit": 0
-    },
-    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -185,12 +161,16 @@
     "thread_join": {
       "seeded": 40,
       "refused": 40,
-      "equivalent": []
+      "equivalent": [],
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "59fef8d35a4bf84c5a3920379c8a211353026618506b34a202e1ffdc97c9ec44"
     },
     "kept": {
       "seeded": 40,
       "refused": 40,
-      "equivalent": []
+      "equivalent": [],
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "462daa7e1cfa0068c93228d7b86a021cf59f40a206bf9a6eaa841d313d3d0841"
     },
     "cache": {
       "seeded": 40,
@@ -204,7 +184,9 @@
           "SURVIVED",
           "if limit<72: return 0"
         ]
-      ]
+      ],
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "ab763526d430e33af6f7cfc39a5d9777eb66739f2c4ccf2e3b0831ad2fb3617c"
     },
     "messages": {
       "seeded": 40,
@@ -218,17 +200,23 @@
           "SURVIVED",
           "if code<0:"
         ]
-      ]
+      ],
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "c9d5e5cc4a38e175b329eb2dcf531d7f54a74480aa1aa78425f5083a0ae44623"
     },
     "warm": {
       "seeded": 40,
       "refused": 40,
-      "equivalent": []
+      "equivalent": [],
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "ade5e37ff4d8a34efdcabe802e68bbec4f85cce172873ee68e57f25466efbbae"
     },
     "pipelines": {
       "seeded": 40,
       "refused": 40,
-      "equivalent": []
+      "equivalent": [],
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "inputs_sha256": "b5e7373cae8ac05518e7d8d0b5eb18ba6b157be07043d7450ea2c8b3ad96f9af"
     }
   },
   "rung3": false

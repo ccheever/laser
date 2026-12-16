@@ -90,14 +90,37 @@ The CLI applies the target override before the binding default and
 inserts the special root-drawing repair only for inferred sites.
 
 xcli_admit_style parses the optional iOS node index. The caller loans
-each earlier primary and related range, including file and all four
-numeric fields, to xcli_admit_duplicate. The latter checks the singleton
+the earlier primary and related ranges to xcli_admit_previous. It scans
+them with xcli_admit_duplicate. The latter checks the singleton
 constraint, key prefix and exact range match. xcli_admit_finding borrows
 displayed filenames and six u64 fields per site. The fields are the
 file offset and byte length followed by start, end, line and column.
 K orders the site indices and writes one primary line, then secondary
-lines and notes. The adapter consumes each original range once. Plan
-traversal, source lookup and relative display still use Rust.
+lines and notes. The adapter consumes each original range once.
+
+The [shared CLI interfaces](../EXPORTS.md) define the context and the
+source and authored range storage. xcli_admit_next matches the missing
+and site maps. xcli_admit_requests reads the core-plan projection and
+writes a route followed by triples giving an operation, a node or
+action index and a wire, handler ID or bytecode PC. A zero return
+indicates an invalid transfer. A positive size exceeding the buffer
+requests a retry. All Plan loans are from the checked provider.
+
+| Operation | Provider reply |
+| --- | --- |
+| 1, 2 | Tool names or translation spans in provider order |
+| 3 | Locale names and application root for xcli_admit_locale |
+| 4 | Start of a node |
+| 5, 6 | Style or property span and node start |
+| 7 | Handler span and node start |
+| 8 | Resource span |
+| 9 | Command or send span by action and PC |
+
+xcli_admit_ranges resolves the preferred or fallback location and
+emits five words for each valid span. The source ID selects the original
+path for xcli_admit_display. The remaining words are start, end, line
+and column. The two file identities in the source map keep the original
+path separate from the winning text on a duplicate key.
 
 ## Module commands
 
@@ -174,5 +197,17 @@ The three files in vendor/keys are unchanged copies of common.lsrk,
 rom.lsrk and build/rows.lsrk from kernel/schema. A missing spelling
 returns the reserved all-ones word. The host converts a style bit to
 the Rust enum. xcli_admit_span converts the compiler coordinates to
-byte offsets, line and display column. The host still looks up the
-source text and resolves bindings and actions to compiler records.
+byte offsets, line and display column. The host exposes foreign map accessors
+for the operations requested by K.
+
+## Contract session loans
+
+The vendor/session directory copies contract/cli/shared.lsrk,
+paths/root.lsrk, the session K sources and session/oracle/adapter
+keys.rs and views.rs. The join selects whole declarations. The adapter
+uses the owner's key driver and the overlay portion of its views,
+rebinding the generated library import. The staged rows and bytes
+live until the last pair is transferred. Do not publish a rejected
+set. Run ./admission/check.sh k for the request and storage checks,
+and ./admission/check.sh for the public differential and its two
+controls. See [the study](research.md).

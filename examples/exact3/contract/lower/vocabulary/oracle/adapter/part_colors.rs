@@ -58,7 +58,7 @@ impl Lowerer<'_> {
             &mut message,
         )
         .unwrap();
-        let count = reply as u32;
+        let count = u32::try_from(reply & 0xffff_ffff).unwrap();
         if count == 3 {
             message.truncate((reply >> 32) as usize);
             return Err(LowerError {
@@ -67,14 +67,18 @@ impl Lowerer<'_> {
                 span: attr.span,
             });
         }
+        if count == 0 {
+            return Ok(());
+        }
         assert!(count <= 2);
+        let target = StyleId::from_bit(u32::try_from(reply >> 32).unwrap()).unwrap();
         for component in project(value, spans, count) {
             let request = Attr {
                 name: "color".into(),
                 value: Expr::Str(component.to_owned(), span),
                 ..attr.clone()
             };
-            self.check_style(&request, &[StyleId::TextColor], &Ty::String, &[], scope)?;
+            self.check_style(&request, &[target], &Ty::String, &[], scope)?;
         }
         Ok(())
     }

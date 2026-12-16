@@ -1,7 +1,10 @@
+import shutil
 """Rebuild, compare with stock, replay committed inputs and check the adapter."""
 import hashlib
 import extra
+import owned
 import warm
+import field
 import delta
 from receipt import finish
 from adapter.receipt import bridge
@@ -29,7 +32,7 @@ def run(rung, *cmd, cwd=None):
     for value, name in [(laser,'laser'), (str(oracle),'oracle'), (str(output),'$work'),
                         (str(target),'$CARGO_TARGET_DIR')]:
         line = line.replace(value,name)
-    if Path.cwd() in (output/'extra',output/'warm'):
+    if Path.cwd().parent==output and Path.cwd().name in ['extra','warm',*owned.subjects]:
         line='(cd '+Path.cwd().name+' && '+line+')'
     commands[str(rung)].append(line)
     if cmd[0]=='rustc' and '-O' in cmd:
@@ -78,6 +81,25 @@ def harvest():
     game = Path(env['RUST_TREE'])/'game'
     built=run(2,'cargo','build','--offline','--locked','--release','-p','exact-game-core','--message-format=json',cwd=game)
     core_lib,paths=artifacts(built,'exact-game-core')
+    store_lib,_=artifacts(built,'exact-game-store')
+    for subject in [*owned.subjects,'fixes']:
+        if subject in ('instances','field'): continue
+        src=subject+'.rs'
+        Path(src).write_text(owned.fixture(subject,game))
+        env['CARGO_PKG_NAME']='exact-game-core'
+        if subject in ('readers','declarations','fixes'):
+            dev=run(2,'cargo','build','--offline','--locked','-p','exact-game-core','--message-format=json',cwd=game)
+            dev_lib,dev_paths=artifacts(dev,'exact-game-core')
+            cfg=['--cfg','test'] if subject=='declarations' else []
+            run(2,'rustc','--edition=2021','-O',*cfg,'-Cdebug-assertions=yes','-Coverflow-checks=yes','-Adead_code',
+                '--extern',dev_lib,*dev_paths,src,'-o','stock_'+subject)
+        else:
+            run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code',
+                '--extern',core_lib,'--extern',store_lib,*paths,src,'-o','stock_'+subject)
+        del env['CARGO_PKG_NAME']
+        stock=run(2,'./stock_'+subject)
+        Path(subject+'.txt').write_text(stock)
+        assert stock and stock==(oracle/(subject+'.txt')).read_text(),subject
     Path('order.rs').write_text((game/'core/tests/gather.rs').read_text()+'\n'+(oracle/'order.rs').read_text())
     with Path('order.rs').open('a') as source:
         source.write('\nmod world {\n'+(game/'core/tests/scopes_at_one_place.rs').read_text()+
@@ -201,7 +223,7 @@ def extra_body():
 
 def check_cases(body):
     Path('tests.lsrk').write_text(body)
-    if mode=='mutation':
+    if mode=='mutation' or (mode in owned.subjects and env.get('KMUTATE_ROOT')):
         body=body.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_')
         Path('mutate.lsrk').write_text(body)
         run(2,laser,'build','mutate.lsrk','--target=wasm32','--dev','--lean','-o','tests.wasm')
@@ -222,6 +244,9 @@ def check_cases(body):
     return n
 
 
+if mode in owned.subjects:
+    owned.check(mode,check_cases,False)
+    sys.exit()
 if mode=='inputs':
     saved=json.loads((home/'evidence.json').read_text())
     r=saved['rungs']
@@ -235,6 +260,11 @@ if mode=='inputs':
         actual=hashlib.sha256(src.encode()).hexdigest()
         if actual!=digest:
             mismatches.append(f'{name} changed: {digest} -> {actual}')
+    for name in owned.subjects:
+        if owned.digest(name)!=r['2'].get(name,{}).get('sha256'):
+            mismatches.append(name+' changed')
+    for key,value in owned.tool_hashes().items():
+        if saved.get(key)!=value: mismatches.append(key+' changed')
     if saved['compiler_pin']!=pin():
         mismatches.append('compiler pin changed')
     if mismatches:
@@ -242,6 +272,7 @@ if mode=='inputs':
     print('Recorded compiler, library, main, extra and adapter inputs match.')
     sys.exit()
 if mode=='warm' or (mode=='mutation' and env.get('FRAMES_SUBJECT')=='warm'):
+    owned.link("staging")
     check_cases(warm.body(home,Path(env.get('FRAMES_CORE',home.parent))))
     sys.exit()
 if mode=='folds':
@@ -260,19 +291,37 @@ if mode in ('replay','mutation'):
     check_cases(replay_body())
     sys.exit()
 compiler=pin()
+tools=owned.tool_hashes()
 stats=build()
+stats["games"]=owned.build(run)
 if mode=='build':
     sys.exit()
 harvest()
+field_runs=field.measure(run)
+closed={}
+for subject in owned.subjects:
+    (output/subject).mkdir()
+    os.chdir(output/subject)
+    closed[subject]=owned.check(subject,check_cases,True)
+    os.chdir(output)
 n=check_cases(replay_body())
 (output/'extra').mkdir()
 os.chdir(output/'extra')
 more=check_cases(extra_body())
 (output/'warm').mkdir()
 os.chdir(output/'warm')
-warm.harvest(Path(env['RUST_TREE'])/'game',commands['2'])
-run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes',f'-Lnative={output}',
-    '-lstatic=frames',oracle/'warm.rs','-o','native')
+instances=warm.harvest(Path(env['RUST_TREE'])/'game',commands['2'])
+(output/'instances.txt').write_text(instances)
+cost=field.harvest(Path('present_cost.log').read_text())
+assert cost==(oracle/'field.txt').read_text()
+(output/'field.txt').write_text(cost)
+owned.link('staging')
+Path('whole.lsrk').write_text(warm.body(home,home.parent))
+run(2,laser,'build','whole.lsrk','--target=native64','--release','--lean','--emit-abi','warm_abi','--static-lib','libwhole.a')
+shutil.copyfile(oracle/'warm.rs','warm.rs')
+shutil.copyfile(oracle/'warm.txt','warm.txt')
+run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Lnative=.',
+    '-lstatic=whole','warm.rs','-o','native')
 assert run(2,'./native')==(oracle/'warm.txt').read_text()
 retained=check_cases(warm.body(home,home.parent))
 os.chdir(output)
@@ -296,6 +345,19 @@ with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
     if faults.wait():
         raise sp.CalledProcessError(faults.returncode, faults.args)
 finish(result,output,integrated)
+r=result['rungs']['2']
+r['vectors']['fixes']=len(Path('fixes.txt').read_text().splitlines())
+r['field_runs']=field_runs
+for name,entry in closed.items():
+    r[name]=dict(tests=entry['tests'],sha256=entry['sha256'])
+    r[name]['sample']=owned.sample(name,entry['witnesses'])
+    r['vectors'][name]=len(Path(name+'.txt').read_text().splitlines())
+    r['tests']+=entry['tests']
+    r['witnesses'].extend(entry['witnesses'])
+    r['mutations_refused']+=len(entry['witnesses'])
+    r['commands'].append(f'(cd {name} && laser test tests.lsrk) for each row in oracle/{name}.tsv')
+assert tools==owned.tool_hashes()
+result.update(tools)
 assert compiler==pin()
 if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
     assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()

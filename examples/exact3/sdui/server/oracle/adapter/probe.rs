@@ -31,6 +31,37 @@ fn interpolation() {
 
 #[test]
 fn public_results() {
+    use exact_sdui_wire::ScalarValue;
+    let mut template = ScreenTemplate::new("s", "", 1);
+    template.column(StyleSpec::default(), |col| {
+        col.slot_text("z", StyleSpec::default(), "first");
+        col.slot_text("a", StyleSpec::default(), "last");
+    });
+    let mut screen = template.compile(1).unwrap();
+    let old = screen.slots.remove("z").unwrap();
+    screen.slots.insert("y".into(), old);
+    let mut session = ScreenSession::new(screen);
+    println!(
+        "PROBE {:?}",
+        session.diff(&[("y", ScalarValue::Str("first".into()))])
+    );
+    for n in [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+    ] {
+        println!(
+            "PROBE {:?}",
+            session.diff(&[
+                ("a", ScalarValue::Number(n)),
+                ("y", ScalarValue::Number(-n))
+            ])
+        );
+    }
+    println!("PROBE {:?}", session.checkpoint_deltas());
     println!("PROBE {:?}", demo::demo_manifest());
     println!("PROBE {:?}", demo::demo_screen_slot_updates("study", 1, 2));
     println!("PROBE {:?}", demo::build_pendulum_artifact_html());
@@ -76,6 +107,79 @@ fn public_results() {
             "PROBE {:?}",
             JsonlCompiler::new().feed_line_checked(s).err()
         );
+    }
+    println!(
+        "PROBE {:?}",
+        JsonlCompiler::new().feed_line_checked(r#"{"op":"patch","cells":{"x":1}}"#)
+    );
+    for raw in [
+        r#"{"op":"patch","nodes":{"α":{"style":{"tone":"mutd"}}}}"#,
+        r#"{"op":"patch","calcs":{"dog":"2+"}}"#,
+        r#"{"op":"patch","cells":{"car":5},"calcs":{"dog":"bad"}}"#,
+        r#"{"op":"patch","cells":[]}"#,
+        r#"{"op":"patch","calcs":0}"#,
+        r#"{"op":"patch","nodes":false}"#,
+        r#"{"op":"patch","cells":{"cat":1}}"#,
+        r#"{"op":"patch","calcs":{"do":1}}"#,
+        r#"{"op":"patch","nodes":{"αβ":{}}}"#,
+        r#"{"op":"patch","cells":{"car":false}}"#,
+        r#"{"op":"patch","calcs":{"dog":1}}"#,
+        r#"{"op":"patch","nodes":{"α":"bad"}}"#,
+        r#"{"op":"patch","nodes":{"α":{"tetx":"hi"}}}"#,
+    ] {
+        let mut c = JsonlCompiler::new();
+        for line in [
+            r#"{"op":"init","id":"w"}"#,
+            r#"{"op":"cell","id":"car","value":2}"#,
+            r#"{"op":"calc","id":"dog","expr":"car+1"}"#,
+            r#"{"op":"node","id":"α","kind":"text","text":"{dog}"}"#,
+            r#"{"op":"done"}"#,
+        ] {
+            c.feed_line_checked(line).unwrap();
+        }
+        println!(
+            "PROBE {:?} {} {}",
+            c.feed_line_checked(raw).err(),
+            c.version(),
+            c.line_no()
+        );
+        println!(
+            "PROBE {:?}",
+            c.feed_line_checked(r#"{"op":"patch","cells":{"car":3}}"#)
+        );
+    }
+    println!("PROBE {:?}", diagnostics::allowed_fields_for_op("cell"));
+    println!(
+        "PROBE {:?}",
+        validate_first_party_url("http://[::0:0:0:0:0:0:0:1]/", true)
+    );
+    let mixed = [
+        r#"{"op":"patch","cells":{"cat":1}}"#,
+        "",
+        r#"{"op":"node","kind":"text","fmt":"bad"}"#,
+        "{",
+        r#"{"op":"done"}"#,
+    ]
+    .join("\r\n");
+    println!("PROBE {:?}", dry_run_widget(&mixed).diagnostics);
+    for raw in [
+        r#"{"op":"node","kind":"text","style":{"surfac":"card"}}"#,
+        r#"{"op":"node","kind":"text","style":{"tone":0}}"#,
+        r#"{"op":"node","kind":"text","style":{"surface":"crd"}}"#,
+    ] {
+        println!(
+            "PROBE {:?}",
+            JsonlCompiler::new().feed_line_checked(raw).unwrap_err()
+        );
+    }
+    for raw in [
+        r#"{"op":"series","id":"s","from":"cat","to":1,"x":2,"y":3}"#,
+        r#"{"op":"series","id":"s","from":1,"to":2,"x":"bad","y":3}"#,
+    ] {
+        let mut c = JsonlCompiler::new();
+        c.feed_line_checked(r#"{"op":"cell","id":"car","value":2}"#)
+            .unwrap();
+        println!("PROBE {:?}", c.feed_line_checked(raw).unwrap_err());
     }
     for n in [512, 513, 600] {
         let doc = [

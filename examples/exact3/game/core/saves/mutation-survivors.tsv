@@ -7,3 +7,6 @@ inspect.lsrk	38	>=	>	Equality gives a difference of zero. A difference of thirte
 parse.lsrk	86	>	>=	The previous line returns DuplicateResource on equality. Only unequal ids reach this ordering check.
 write.lsrk	108	n==GD_NONE	false	gc_saves_capabilities opens a count at this same offset before reading frames. gd_open propagates GD_NONE and returns gc_lz_full without a write.
 write.lsrk	9	packed.status==GC_BLOCK_FULL	false	Compression reports Full only below four bytes or below an emission end strictly smaller than the raw length. The fallback gd_bytes therefore also returns GD_NONE before writing.
+arrange.lsrk	30	false	true	The changed return is unreachable. The preconditions guarantee an even column prefix no longer than scratch. Those are the only failure checks in gd_sort. The separate reverse_equal edit fails the equal-column test.
+description.lsrk	52	>	>=	At equality gd_shape_encode receives an empty tail. A nonvariant root needs at least one byte, so this also returns GD_NONE without writing.
+staging.lsrk	42	false	true	gc_args_at fails only for index >= state.count. The loop bound is that same unchanged count, and each insert initialized one slot.

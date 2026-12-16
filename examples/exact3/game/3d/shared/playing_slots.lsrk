@@ -1,0 +1,45 @@
+from "types.lsrk" import G3Progress
+
+// The sorted slot and scope buffers have independent capacities. Only
+// prefixes published together by the animation owner may be searched.
+pub record G3PlayingSlots:
+	active: u32
+	scopes: u32
+	words: u32
+
+pub fn g3_playing_new() -> G3PlayingSlots:
+	return G3PlayingSlots(active: 0, scopes: 0, words: 0)
+
+// Find the first key at or above the target. Stride is one for active
+// slots and catalogue handles, two for scope and deadline count pairs.
+pub fn g3_animation_lower(rows: Slice[u64], n, stride: u32, key: u64) -> u32:
+	facets fuel
+	requires stride>0
+	if n>rows.len/stride: return 0xffffffff
+	var left: u32=0
+	var right=n
+	while left<right:
+		let i=left+(right-left)/2
+		if rows[i*stride]<key: left=i+1
+		else: right=i
+	return left
+
+@export_abi
+pub fn g3_playing_find(state: G3PlayingSlots, rows: Slice[u64], slot: u32) -> bool:
+	facets fuel
+	requires state.active<=rows.len
+	let key=as_u64(slot)
+	let at=g3_animation_lower(rows:, n: state.active, stride: 1, key:)
+	return at<state.active and rows[at]==key
+
+// next is the completed edit returned by g3_animation_active. Compare
+// both full-width lengths before narrowing or changing the visible map.
+@export_abi
+pub fn g3_playing_publish(edit state: G3PlayingSlots, next: G3Progress, capacity, words: u32) -> bool:
+	if next.status!=0 or next.completed>as_u64(capacity) or next.remaining>as_u64(words/2): return false
+	var updated=g3_playing_new()
+	updated.active=as_u32(next.completed)
+	updated.scopes=as_u32(next.remaining)
+	updated.words=updated.scopes*2
+	state=updated
+	return true

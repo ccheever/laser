@@ -1,0 +1,24 @@
+error[E0283]: type annotations needed
+   --> web/src/expr_finite.rs:273:19
+    |
+273 |             spans.extend([names.len().try_into().unwrap(),c.key().len().try_into().unwrap()]);
+    |                   ^^^^^^ cannot infer type of the type parameter `I` declared on the method `extend`
+    |
+    = note: multiple `impl`s satisfying `std::vec::Vec<u32>: Extend<_>` found in the `alloc` crate:
+            - impl<'a, T, A> Extend<&'a T> for std::vec::Vec<T, A>
+              where T: std::marker::Copy, T: 'a, A: std::alloc::Allocator;
+            - impl<T, A> Extend<T> for std::vec::Vec<T, A>
+              where A: std::alloc::Allocator;
+help: consider specifying a concrete type for the type parameter `I`
+    |
+273 |             spans.extend::</* Type */>([names.len().try_into().unwrap(),c.key().len().try_into().unwrap()]);
+    |                         ++++++++++++++
+
+warning: unused import: `Digest`
+  --> web/src/witness.rs:10:12
+   |
+10 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+For more information about this error, try `rustc --explain E0283`.
+warning: `exact-static-web` (lib) generated 6 warnings

@@ -1,3 +1,31 @@
 file	line	was	became	reason
 text.lsrk	15	>	>=	The trim range starts at a scalar boundary in validated UTF-8. At j == start the byte is never a continuation byte. The extra iteration immediately breaks without changing j.
-blocks.lsrk	127	reader	true	The private llp_table has a single caller, llp_blocks at line 167, which always passes reader=true from line 146. No application input can alter the flag.
+corpus.lsrk	12	<=	<	The extra iteration at i == s.len only reaches the q.len>s.len-i test, which breaks because q is not empty (line 9).
+corpus.lsrk	32	<	<=	At a == n the number ended with a dot. The inner loop does not run, so i == a and line 43 returns 0, as the loop exit does.
+corpus.lsrk	78	a>=s.len	false	Past the end llp_until returns s.len, the trimmed line is empty and matches no prefix, so the remaining header lines change nothing.
+corpus.lsrk	78	>=	>	At a == s.len the line is empty and matches no prefix. The next a is s.len+1 and the loop ends.
+corpus.lsrk	136	<	<=	The comparison runs only when the two keys differ, so < and <= agree.
+corpus.lsrk	140	<	<=	The heap compares two distinct positions, so x == y never reaches this line.
+corpus.lsrk	141	<	<=	cmp == 0 returned on line 140.
+corpus.lsrk	157	true	false	Both callers discard the result of llp_sift (let _=).
+corpus.lsrk	166	2	1	Heap construction then also sifts the leaves n/2..n-1, which have no children, so each sift leaves the order unchanged.
+corpus.lsrk	171	>	>=	The extra pass at end == 1 swaps order[0] with itself and sifts an empty heap.
+corpus.lsrk	171	1	0	Same as end>=1: the extra pass at end == 1 swaps order[0] with itself and sifts an empty heap.
+corpus.lsrk	257	+	-	rp-0 equals rp+0.
+corpus.lsrk	223	or	and	Steps 9 and 10 return 10 on every later path as well: with cancel they are outside 1..6, and without it no step test matches them.
+corpus.lsrk	223	step==9 or step==10	false	Same as the line 223 and change: every later path returns 10 for steps 9 and 10.
+corpus.lsrk	250	>	>=	At rp == row.len the next test row.len-rp<4 refuses as well.
+reader.lsrk	17	>	>=	Differs only for a key of 4 GiB less 4 bytes, which no caller can lend: the key and its 4-byte length must fit a u32 storage request and Wasm memory.
+reader.lsrk	17	key.len>0xfffffffb	false	Same as the line 17 >= change: only a key of at least 4 GiB less 4 bytes reaches it.
+reader.lsrk	17	0xfffffffb	0xfffffffc	Same as the line 17 >= change: only a key of at least 4 GiB less 4 bytes reaches it.
+wire.lsrk	32	0	1	The four bytes are a length placeholder. Every llp_begin is paired with an llp_end that overwrites them, and when the writer has failed the caller refuses the whole reply.
+blocks.lsrk	13	true	false	Every caller discards the result of llp_block (let _=). The writer records failure and llp_blocks refuses on it.
+blocks.lsrk	30	>	>=	llp_cut starts at 0 or just after a line feed: a paragraph starts at 0 or after the line that ended the previous block, and a code body after its fence line. At z == start the byte before start is a line feed, never a carriage return, and at start 0 no line feed was removed.
+blocks.lsrk	36	true	false	Every caller discards the result of llp_para (let _= or the discarded result of llp_text).
+blocks.lsrk	72	last<s.len	true	Inside a fence, last equals s.len only on the last line. next becomes s.len+1 and both loops end as before; the code body is cut at close, which this does not change, and the final paragraph is empty.
+blocks.lsrk	72	<	<=	Same as the line 72 true change.
+blocks.lsrk	78	true	false	A rule has an empty body, so dropping carriage returns before line feeds changes nothing.
+blocks.lsrk	81	true	false	A heading body is one trimmed line: it holds no line feed, so no carriage return precedes one.
+blocks.lsrk	84	true	false	A metadata value is one trimmed line: it holds no line feed, so no carriage return precedes one.
+blocks.lsrk	104	>	>=	At len == 48 the assignment writes the value len already holds.
+blocks.lsrk	108	<	<=	At equality the assignment writes the value widths[col] already holds.

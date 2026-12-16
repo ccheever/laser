@@ -1677,3 +1677,637 @@ higher rung. Rust still owns parts of archive creation and decoding,
 typed state, signing, network execution, durable installation, catalog
 verification and recovery. The per-file notes name the remaining
 boundary. Crash injection demonstrates process recovery only.
+
+## Standalone payload and Unicode recheck
+
+Building payload separately from archive and transport exposed two
+missing test imports. The standalone production build had no use for
+the component decoder or writer. Adding both to the production import
+list triggered LSR0202. Omitting them from the replay gave LSR0102.
+The harness now adds the names only to the payload test graph. Both
+the isolated and combined mutation preflights check the same seeds.
+
+A byte-identical dependency can still carry stale data. The API's
+tc_escaped table had 1,809 classification transitions. The pinned Rust
+compiler produced 1,825. Their symmetric difference has 100 endpoints,
+covering 12,976 scalars. U+0558 was the first mismatch. Before correction
+the native formatter wrote 24 bytes for the unknown target error.
+Target::parse returned 19. The payload formatter now toggles the 50
+differing intervals after consulting the unchanged API table.
+
+The check compares the public Rust refusal with the K length and bytes
+for all 1,112,064 Unicode scalars. It verifies a sentinel immediately
+after each output. Nineteen new directory vectors cover 257 distinct
+scalars at and adjacent to transitions. The initial 459 binary and 60
+directory observations stayed byte-identical. The isolated payload
+graph matched all 538 observations on three K builds and Wasm. The
+28 seeded edits include making the transition bound strict and
+inverting the interval parity. A new six-edit sample of message.lsrk
+was also refused in full.
+
+The root check treats a missing ledger or a child that exits successfully
+without writing a new report as a failure. I removed, duplicated and
+misassigned rows in disposable ledgers, copied a row into the root and
+damaged a header. All five changes failed the scope check. Reports
+with unchanged timestamps, a different compiler, a failed run, zero
+Wasm cases, a short generator or missing mutation commands failed the
+receipt check. Group source and ledger hashes can be rechecked without
+rebuilding with `python3 -B oracle/review.py`. A red integration gate
+still returns a nonzero exit.
+
+## File leases on 335a4d45
+
+The shared lease is an ordinary imported record. The publisher lends
+the slot a new generation on open, revokes it at close and borrows it
+again for the prepared name. The K state machine owns retries, the
+commit point, first error, cleanup and the terminal Drop response.
+The original Rust in toolchain/src/origin.rs is bypassed in the overlay.
+Its adapter now converts OS results, lends initialized buffers and
+performs individual requests. This is the first complete production
+row at rung 2, covering 88 lines.
+
+The two shared tests passed on native, sanitizer, Pilot and Wasm.
+Seven invalid calls were refused without publishing a result. The first
+sampled sweep loosened two preconditions that the positive tests never
+violated. The ABI probes now exercise zero slots and zero roles. The
+six fresh lease edits and six stage edits all failed. A retired lease
+also masked the original unknown-operation test. The replay now
+separately checks the retired generation and an invalid operation with
+a fresh slot. The publisher check refused all 284 edits after this fix.
+
+The isolated publisher replay matched 1,282 cases, 17 million generated
+inputs and 16 live Unix pairs. Six independent controls bypassed or
+substituted the stage, name and text calls and failed their operation
+or byte comparisons. The joined build with RUST_TREE unset reported
+6,233 Lean approvals and 2,975 residuals. The joined Wasm replay
+(`./check.sh mutate` with unchanged inputs) also passed. This leaves the
+separate integration requirement in force.
+
+## Unix path storage
+
+Signer::record_path now borrows a K path row and byte loan. The original
+method, extracted unchanged, matched one million generated joins. The
+corpus includes raw high bytes, zero, trailing separators, an empty
+suffix, absolute names and non-ASCII components. The check compares
+the bytes directly and retries with a loan one byte short. An ordinary
+Path equality check could mask spelling differences.
+
+A sampled edit copied the old root even when the new name was absolute.
+The path itself matched. A root just longer than the replacement changed
+a byte past the advertised end. The new sentinel exposed the edit.
+The final six edits to each of paths.lsrk and record_path.lsrk were
+refused. The combined native build reported 6,240 approved and 2,987
+residual checks. The joined Wasm replay and both standalone path tests
+passed. The enclosing publish.rs still drives key loading and signing.
+
+### OriginCheckpoint
+
+The floor compares typed XtcCheckpoint rows over independent digest
+loans. The frozen record in types.lsrk is unchanged. Eight invalid
+calls cover invalid field counts, lengths on both sides of each digest
+size and out-of-range projections. Two relaxed preconditions survived
+before those controls. The final sweep refused all six changes to each
+of the shared module and publish/floor.lsrk. The standalone three-arm
+test and Wasm check passed. The joined native build reported 6,236
+approved checks and 2,985 residuals, and joined Wasm replay passed.
+The full publisher check passed 1,282 fixed cases, 18 million generated
+comparisons, 16 live pairs, six altered or omitted calls and 284 edits.
+These checks cover the representation and conflict decisions. Durable
+storage and signing still keep the enclosing Rust files partial.
+
+### PreparedOriginTrust
+
+The frozen XtcPrepared supplies typed ownership of the directory
+and three optional stage names. The ABI still stores four mask bits
+between requests. Acquisition now validates presence and rejects
+duplicates before writing the mask. Drop removes the next name before
+issuing the host request. The observer bit survives each removal.
+
+Two standalone three-arm tests and the Wasm probe cover all 128
+combinations of flags and held slots, plus acquisition sequences.
+All eight invalid calls preserved the output sentinel. All 18 edits
+to the prepared module and the stage and finish drivers were refused.
+The joined native build reported 6,236 approved and 2,984 residual
+checks. Wasm replay and 1,528 fixed origin comparisons passed.
+
+The first full run stopped when edit 158 dropped the only use of an
+import. A compiler error is insufficient evidence. The revised edit
+calls discard and changes its result. The revised mask edit also keeps
+its import. The same replay assertion 478 rejected all four changes
+158 through 161. The full rerun passed 10 million generated comparisons
+and refused all 219 targeted edits.
+
+### CommitRecord
+
+The release parser now binds a typed XtcCommit only after decoding
+and resolving duplicate keys. Its six fields index the decoded word
+table. The shared bind checks all 28 spans, including absent entries.
+A bounded subtraction checks the length even for u64::MAX. The first
+sample relaxed a redundant test on the first word of a pair. I removed
+that conjunct and tested the remaining checked index with one word left.
+A targeted edit initially skipped optional components but still checked
+the mandatory core. Restoring the original wrong behavior also skips
+an unnamed core. The original assertion 542 rejected that edit.
+
+Two native three-arm tests and the Wasm probe passed, including ten
+bad-call checks. Six edits each to the shared module and record parser
+were refused. The previous record parser sample at line 73 was an
+equivalent edit after JSON key validation. The new sample replaces it
+in the current ledger. The joined native build reported 6,245 approved
+and 2,995 residual checks. Joined Wasm replay passed without Rust.
+
+The full transport run passed 850 comparisons on the three native
+arms and Wasm, ten million generated comparisons and 185 targeted
+mutation refusals. Rust still projects the table to an owned map when
+the surrounding API requires it.
+
+### Origin sync callback
+
+XtcSync carries the pending operation, site, ticket, observer choice
+and the operation that failed. A private sum and match decode the
+persistent site. A private function parameter specializes the success
+continuation for ordinary or observed installation. Host I/O and test
+hooks remain calls requested by K. The stage and origin paths use the
+new operations. The witness and immutable-root calls still need their
+outer Rust transactions to move.
+
+The five sites, both observer modes and both host outcomes passed on
+the three native arms and Wasm. Each case also tried a stale ticket,
+a different pending operation and a duplicate completion. Four invalid
+site calls preserved the sentinel. All six edits to the callback and
+all six to the origin finish driver were refused. All 1,528 origin
+cases replayed, and the seven adjusted mutation selectors were each
+rejected by the same pinned case as before.
+
+The joined native build approved 6,256 checks and retained 2,997
+runtime checks. Wasm replay passed with the Rust source unset.
+
+The complete origin run then found a missed edit. The existing
+failure assignment now only handles non-sync calls, but its pinned
+case failed during sync. The check now mutates both assignments.
+Assertion 373 catches the lost rename failure. The original assertion
+413 still catches the lost origin directory sync failure. The two
+separate controls raise the origin manifest to 220 entries.
+
+The rerun passed all 220 targeted edits, 1,528 fixed comparisons
+and 10 million generated comparisons with the updated sync handler.
+
+### Deadline
+
+Clock samples use a single process-local monotonic epoch. Rust
+translates an Instant to seconds and a normalized fraction relative
+to that epoch. A deadline before it has a separate flag. K checks
+the order against the current sample, borrows a second where needed,
+and preserves success at exact equality. Both timeout words are
+unchanged on expiry. The worker, direct download and remaining-time
+adapters now consume that K result.
+
+A separate random stream left all prior generated inputs unchanged.
+It added one million comparisons against Rust Duration::checked_sub.
+All 11 million transport comparisons passed. Harvest reproduced the
+850 committed cases byte for byte. The three-arm replay, Wasm replay
+and the standalone test passed. Seven invalid calls preserved the
+sentinel. The six edits to each deadline file were rejected, as were
+the three new targeted edits to the ABI. The joined native build
+reported 6,261 approved and 3,001 residual checks. The joined Wasm
+replay also passed with the Rust source unset.
+
+### Origin
+
+The XtcOrigin row now chooses local head, optional metadata, record
+and archive requests or their remote equivalents. Its binding refers
+to the single borrowed location and deadline slots for this route.
+The caller still owns the actual URL, directory and HTTP policy.
+The route retains the origin kind and requested object, size and
+exactness between calls. The private replay rejects a completion
+that changes any one of them even if the ticket is current.
+
+Four bad-call controls, a three-arm test, Wasm, all 850 transport
+cases and all twelve sampled changes to the shared module and route
+driver passed. The changed route edit was caught by the original
+assertion 406. The joined native build reported 6,271 approved and
+3,001 residual checks. Joined Wasm replay passed with no Rust tree.
+The first combined run passed each group and the joined comparison,
+then failed integration. The original 96 tests called 124 of the
+140 bindings in that build. The CLI passed 166 and failed one fixture.
+That run started before the new transport and sync checks landed.
+A new full run is required to bind these sources to fresh evidence.
+
+### Archive
+
+Each decoded archive pin borrows a 64-byte digest span. XtcArchive
+retains the declared length, with a 512 MiB inclusive upper bound,
+and may subsequently hold the data and file-set IDs. A pin in use
+cannot be rebound. The outer release decoder checks the lowercase hex
+alphabet. Catalog and publisher ownership of unpacked bytes is pending.
+
+The shared test passed three arms and Wasm, including four invalid
+contract calls. The joined build reported 6,272 approved and 3,002
+residual checks and the Wasm replay passed. The 850 transport cases
+passed and the pinned upper-bound edit failed at assertion 529.
+Two sampled edits to record.lsrk survived. The outer JSON parser could
+hide a local error at the part boundary, and well-formed string tokens
+always supplied the correct span end. A private test now passes an
+inconsistent end to the unquote step and an empty part object directly
+to the part parser. Both added targeted edits failed on assertion 1.
+The final sweep refused all six sampled edits to each of the shared
+archive and record modules.
+
+### Parts by name
+
+The installer borrows the part values in manifest order and uses
+xtc_part_lookup for both the initial pin check and the fetch. The
+API converts each name to a component ordinal. XtcPartIndex stores
+the one-based value row per ordinal. Replacing a key preserves the
+count. Removing it clears both its presence bit and its slot.
+
+The Rust BTreeMap comparison covered one million inputs, including
+repeated names and absent parts. The 13 million generated archive
+comparisons passed and all 1,905 committed inputs were unchanged.
+The standalone test passed all three arms and Wasm. Fifteen invalid
+calls were refused. A stale nonzero slot with no presence bit now
+checks the lookup guard. The removal helper checks its own precondition
+before calling the private lookup. Each admitted name needs at least
+seven input bytes, so a u32 byte loan can never produce the reserved
+0xffffffff row index. I removed a redundant length guard. The final
+six sampled edits to each file were refused. The joined native build
+reported 6,283 approved and 3,006 residual checks. Wasm replay passed.
+
+### OriginFloorState
+
+The three fields in XtcOriginFloor now carry the result through a
+checked edit. The recovered state changes only on success. The
+published reader enforces a three-word output. The prior equal-time
+assignment survivor was equivalent, and its original site moved.
+Preflight and the mutation runner now resolve targets across the
+entry source and listed sibling files. The same seven pinned cases
+caught edits 17 through 23, including the relocated computations.
+The 1,528 fixed comparisons, three-arm and Wasm probe, three invalid
+loan sizes and six sampled edits per changed module all passed.
+Joined native reported 6,282 approved checks and 3,006 residuals.
+Joined Wasm replay passed.
+
+### ValidatedOriginChain
+
+The overlay lends the verified digest rows to K for lookup. Metadata
+IDs remain handles to exact-trust values. The K view checks list shape,
+predecessor presence and the full version before narrowing to an offset.
+One million cases against the extracted root_digest method include zero,
+first, last, missing and high-word versions. All 11 million generated
+origin comparisons passed and the fixed transcripts were unchanged.
+The standalone test, four invalid calls and two six-edit sweeps passed.
+Joined native reported 6,287 approved checks and 3,010 residuals.
+Joined Wasm replay passed.
+
+### Signatures by key
+
+The public key index computes one-based signature ranks and duplicate
+selection. It preserves the first ID in catalog and supports the last-ID
+policy in trust publication. Rust still calls ring. No private key is
+passed to the index. A million generated comparisons checked each policy
+against an ordered Rust map across a mixture of inputs. All eight
+million catalog comparisons passed. All 724 fixed cases replayed.
+The standalone test and five invalid calls passed. A sampled shape
+edit exposed writes before refusal. The new sentinels caught it.
+The final sweep refused all twelve changes. Joined native reported
+6,307 approved checks and 3,038 residuals. Joined Wasm replay passed.
+
+### Prepared catalog
+
+The publisher now uses XtcPreparedCatalog and XtcPageInstall across
+the directory and file operations of the original install method.
+The pinned method and the driver had identical results and host traces
+in one million generated trials, including failures and empty history.
+The publisher reproduced 1,282 vectors with 19 million generated cases
+in all. Standalone native and Wasm passed with four invalid calls
+refused. All twelve sampled mutations were refused. Joined native
+reported 6,317 approved checks and 3,045 residuals. Joined Wasm passed.
+The combined integration rerun is still in progress.
+
+### Origin guard regression
+
+The combined run rejected origin mutation 16 with a Wasm status of
+4 instead of the required private assertion. The changed length guard
+admitted a five-word state to the new three-word writer. The private
+probe now exercises the short reason buffer with a valid state first.
+Both wrong-sized states and all other assertions remain. The same
+mutation now fails at origin assertion 1. Mutations 17 through 23
+each failed at the original pinned assertion in a focused rerun.
+
+### Catalog record lookup
+
+The publisher's record_of callback now borrows a digest computed once
+in K and dispatches with a named comparison and a consumed source tag.
+One million generated inputs compared both the complete result and
+the number of signer reads against the extracted Rust closure. All
+1,282 publisher vectors were unchanged. The new harvest took the
+publisher to 20 million generated comparisons. All twelve sampled
+edits were refused. Native and Wasm probes passed, including five
+contract refusals. Joined native reported 6,321 approved checks and
+3,046 residuals. Joined Wasm replay passed. The overlapping combined
+run still had 19 million publisher cases and the origin guard failure.
+
+### Resolved directory list
+
+The joined Unix overlay replaces Vec<Place> with loans containing raw
+path bytes, exclusive ends and exact identity triples. K publishes
+them in order and checks the full index. A separate harvest matched
+all 324 transcripts and 1,024 live resolution pairs. The new million
+generated path pairs include raw non-UTF-8 bytes and absent identities.
+The shared probe passed on both targets including five contract checks.
+The first samples missed an inconsistent empty header and a valid empty
+path on a full byte loan. Both now have witnesses. The final twelve
+samples were all refused. Joined native reported 6,344 approved checks
+and 3,066 residuals. Joined Wasm passed. The in-flight earlier graph
+still used the original storage list.
+
+### Signer
+
+The joined signer loader uses the frozen signer record and checks
+resource order in K. One million generated trials compared the
+pinned Rust function and the overlay on the same scripted file,
+lock, key owner and ledger outcomes. No private credentials were used.
+The original transcript stayed byte-identical with 21 million publisher
+cases. Both standalone targets passed. Six invalid contracts and
+twelve sampled changes were refused. Joined native reported 6,373
+approved checks and 3,079 residuals. Joined Wasm passed. The full
+combined gate remains pending.
+
+### Enrollment app JSON
+
+The new shared index borrows the original document through the stamp
+request. The publisher of the JSON primitives remains base. One million
+generated trials checked complete errors and stamped bytes against the
+pinned pin_from and enrollment fragments. Three extra comparisons
+straddled the 1 MiB cap. The client reproduced all 874 vectors with
+10 million generated comparisons. The first sample exposed missing
+negative tests for the prefix and length. All twelve final changes
+were refused. The shared check passed with four invalid contracts.
+Joined native reported 6,408 approved checks and 3,098 residuals.
+Joined Wasm passed. The other readers retain distinct error contracts.
+
+### Compiler change and receipt publication
+
+The fresh combined run stopped after signing because the tools changed.
+After merging e8e8008207, the lane and compiler sources agreed on
+3214567e49a7c269f30b969994aa3e2fde1541a2. Every one of 94 K vendor
+files still matched its originating source. A new full run began
+under that pin. The previous checks remain historical measurements.
+
+Backup receipt installation had one million generated comparisons
+against the pinned tail of Backup::run, including all staging, persist
+and sync failures. The 1,282 publisher vectors stayed byte-identical
+with 22 million generated comparisons. Native and Wasm probes passed
+with four rejected invalid calls. Six shared and six publisher edits
+were refused. Joined native reported 6,431 approved checks and 3,089
+residuals. Joined Wasm passed.
+
+### Authenticated signer comparison
+
+The five live words now bind an authenticated floor. Nine targeted
+edits moved from array indices to named fields with identical witness
+values. The original mutation of the digest lengths exposed the internal
+contract before the private assertion. Header-only invalid calls now
+precede both full checks. The same edit fails at origin assertion 1.
+A zero timestamp pin also distinguished an initially surviving sample.
+Both targets passed 1,528 vectors with 11 million generated comparisons.
+Nine invalid calls and all twelve sampled edits were refused. Joined
+native reported 6,428 approved and 3,089 residual checks. Joined Wasm
+passed. The combined run is in progress.
+
+### Verified catalog
+
+Rank 22 covers catalog.rs and main.rs, 1,475 overlapping lines.
+K binds the first page and the last link, reverses the page order
+and runs a stable bottom-up merge over the borrowed API pin indices.
+The adapter supplies row boundaries, buffers and the serde conversion.
+The full pinned tail matched one million generated comparisons and
+a 1,024 by 64 catalog. Tests distinguish equal-sequence ties within
+and across pages and sequences beyond u32. The standalone probe passed
+native and Wasm with five rejected contract violations. The first
+sample exposed an untested 1,024-page bound. Added that boundary to
+both suites, then all twelve sampled edits failed. The 724 fixed
+cases, nine million catalog comparisons and joined build and Wasm
+replay passed on 3214567e (6,453 approved, 3,106 residual).
+The rotation preflight first reported xtc_receipt_install missing.
+Include backup.rs and trust_ledger.rs in its source scan so both
+direct calls and calls via xtc_publish are subject to the same audit.
+The ordinary suite and dependent gate are reported separately.
+
+### Signer trust ledger
+
+Rank 23 covers trust_ledger.rs and publish.rs, 1,434 overlapping
+lines. K controls optional loading, verification, rollback checking,
+staging and durability. The Rust driver retains the buffers and
+performs the requested signing and file operations. The pinned load
+and commit bodies and the real adapter agreed for one million pairs.
+We compared errors, the old and new pair, visible bytes and the order
+of operations with scripted signing and storage. The group replay
+passed 1,282 fixed cases. The harvest passed 23 million comparisons
+and 16 live stage pairs. All 12 sampled edits failed. Renaming the
+initialization loop index preserved a unique target for publish
+mutation 150. All 1,430 selectors resolve. Native and Wasm passed,
+including four rejected contract violations. Linked Lean on 3214567e
+reported 6,470 approved and 3,106 residual. Seven rotation tests
+passed stock and overlaid, with 433 fixed and 433 fresh traces and
+seven refused mutations. No private key was used for the mock.
+
+### Complete cache marker
+
+Rank 24, four files and 1,419 overlapping lines. The published view
+keeps the exact eight-word marker layout and the last-wins sorted
+stamp index. It checks spans, order and optional fields before
+binding. Binary lookup returns the original stamp slot. All three
+native arms, Wasm, four bad contracts and six sampled changes passed
+their checks on 3214567e. Linked build and Wasm replay still pass
+(6,470 approved and 3,106 residual). The group adapters still keep
+the Rust Complete through restamp. This interface is published only.
+The full harness and saved report review now also require separate
+two-target evidence for every published but unadopted module.
+
+### Ledger durability
+
+Rank 25 covers ledger.rs and publish.rs, 1,329 overlapping lines.
+The two producer paths now request separate ordered operations.
+The permit passes by move and is consumed once before head exposure.
+The K row is private to the locked transaction, not a serialized
+credential. One million comparisons with the pinned settle and
+append bodies checked all sync locations, private stage mode, bytes
+and failures. The publish harvest passed 24 million comparisons,
+the native and Wasm replays passed 1,282 cases, and all twelve
+sampled edits failed. The shared probe rejected four malformed
+contracts. The linked build on 3214567e approved 6,478 sites with
+3,107 residual. All seven stock and overlay rotation tests passed.
+
+The Update 7 test invocation audit found one named K entry per command
+in the ten groups, the shared probes and the root. Each requires a
+successful process and checks its test count. There is no multi-file
+command that used to skip a later file.
+
+### Signed head ledger
+
+Rank 26 covers 1,329 overlapping lines in ledger.rs and publish.rs.
+The K cursor checks each slot and requests the latest commit first.
+Frame length is computed before the host lends a tail of its Vec.
+The K call fills the complete tail including the line terminator.
+The authenticated ReleaseHead array still belongs to the API owner.
+
+The pinned lookup and append prefix matched one million cases with
+duplicate names, empty commits and absent rows. The publish harvest
+passed 25 million comparisons. The 1,282 native and Wasm replays
+passed. The first probe missed an inconsistent phase and cursor.
+Added both combinations before rerunning all six shared samples.
+Those and all six bridge samples were refused. The maximum u64 cursor
+and two invalid phase contracts ran in the probe. The linked build
+and Wasm replay passed on 3214567e, with 6,487 approved sites and
+3,111 residual. See BLOCKERS.md for the imported u64 precondition.
+
+### Held objects
+
+Rank 27 affects 1,322 overlapping lines in origin.rs and publish.rs.
+The existing origin inspection supplies the tag and the entire u64
+size. The caller now requests a read only for a regular file of the
+right size. The typed result controls whether to stage and which
+notice to retain. One million comparisons with the pinned Pending::new
+checked operations, exact outcomes and errors, including a size that
+differs by 2^32. The harvest passed 26 million comparisons, 16 live
+pairs and six altered stage controls. Native shared and Wasm probes
+passed and refused six bad contracts and twelve sampled mutations
+across the two new files. Linked build and Wasm replay passed on
+3214567e with 6,487 approved and 3,112 residual.
+
+### Staged immutable object
+
+Rank 28 covers the same 1,322 lines as Held. The K stage transition
+borrows the existing name, consumes the staged handle once, and asks
+for a notice only when a different object was observed and the
+rename succeeded. Compared one million transfers with Pending::install
+including the observation, exact printed text and error. The group
+harvest passed 27 million comparisons, 16 live pairs and six altered
+stage controls. Native and Wasm replay passed 1,282 cases. Four
+contract violations and all twelve sampled mutations were refused.
+The linked build on 3214567e approved 6,487 sites and kept 3,114
+runtime checks. Wasm replay and all seven stock and overlaid rotation
+cases passed, including the 433 live traces and seven trace mutations.
+
+### App exchange stage
+
+Rank 29 covers 1,309 overlapping client lines. The shared protocol
+owns the 45-byte name, creation mode, final mode, transfer and cleanup.
+Native and Wasm passed, including all failure positions and six bad
+contracts. The six sampled changes failed. Joined build and Wasm
+replay passed on 3214567e at 6,487 approved and 3,114 residual.
+The app journal still retains its Rust guard, so the interface is
+published without adoption credit.
+
+### A single-use app exchange commit callback
+
+Rank 30. Three client files, 1,309 overlapping lines. The no-op
+and cache actions use named callbacks selected by a stored tag.
+The host still owns the guard across early returns.
+The standalone native and Wasm checks passed, including invalid
+contracts. All six samples were refused. The unchanged joined graph
+passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
+residual. This is a published interface without production credit.
+
+### The publisher host dispatch callbacks
+
+Rank 31. The two binary sources cover 1,249 overlapping lines.
+The selected action is stored as a tag. A private operation parameter
+chooses the stream and exit status. The real non-Unix entry point
+remains untested on this Mac.
+The standalone native and Wasm checks passed, including invalid
+contracts. All six samples were refused. The unchanged joined graph
+passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
+residual. This is a published interface without production credit.
+
+### Ordered object installation and sync in K
+
+Rank 32. The publisher is 1,234 lines. This queue handles
+empty and nonempty archive sets with or without a pending record.
+Tested failure at every step and both directory syncs.
+The standalone native and Wasm checks passed, including invalid
+contracts. All six samples were refused. The unchanged joined graph
+passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
+residual. This is a published interface without production credit.
+
+## Joined check on 3214567e
+
+The effective pin was 3214567e49a7c269f30b969994aa3e2fde1541a2.
+It matches the Update 7 rollout, the lane environment and the
+integrated compiler sources. The older header at the top of
+COMPILER.md still names dc92ac9b. The full run checked both executable
+digests between groups. All 94 local K vendor files matched the
+corresponding owner copies, including base snapshot 007.
+
+[SEAMS.tsv](SEAMS.tsv) tracks 77 interfaces. Through rank 32, 26
+have a production caller, five are published without adoption and
+the signing key remains with its external owner. The 31 available
+interfaces touch 27 distinct original production files. Their
+overlapping waiting counts are not converted-line totals. The only
+new complete production row is toolchain/src/origin.rs with 88
+lines. The Unix stage has 16 live comparisons and six distinct
+omission or substitution controls in addition to its scripted cases.
+
+### Reproduction and results
+
+Use the environment and commands in [README.md](README.md). On the
+same locked Rust tree, `./check.sh` passed all ten group checks.
+The linked native and Wasm differential checks passed. The library
+had 6,487 Lean approvals and 3,114 residual checks. The frozen 26
+records retained their 145 fields. Both targets passed the record
+loan tests, including 52 invalid native row calls. Across the 31
+shared modules there were 35 three-arm tests and 163 rejected
+contract violations on Wasm.
+
+The nine implementation groups ran 8,302 fixed comparisons, 103
+million generated comparisons and 1,430 targeted mutations. Count
+the linked payload repetition only once. The target diagnostics
+also matched all 1,112,064 Unicode scalars. The rotation group
+checked seven unmodified cases against both libraries, 433 pinned
+and 433 fresh traces, 77 distinct inputs, six controls and seven
+rejected mutations. The group reports retain individual commands,
+hashes, seeds and counts.
+
+Run `python3 -B oracle/review_sweeps.py` to reconcile each implementation
+file with its six samples and the reasons for survivors. The
+[pin inventory](oracle/sweep-pins.tsv) records 110 files measured
+on 335a4d45 and 21 on 3214567e. Earlier samples were retained for
+unchanged sources. All 786 source lines match. Of these, 776 edits
+were refused and ten were equivalent on their valid domains. See
+the [root](mutation-survivors.tsv), [archive](archive/mutation-survivors.tsv)
+and [publish](publish/mutation-survivors.tsv) explanations.
+
+The seven alternating [benchmark pairs](oracle/bench-3214567e.txt)
+used the release binary linked by the full check. For 500,000 Mach-O
+checks the medians were 6.980 ms in K, 2.781 ms for Rust and 2.742 ms
+in the Rust control. Median peak RSS was 6,094,848 bytes for K and
+6,062,080 for both Rust runs. This is one operation on a shared host.
+
+### Failed integration gate
+
+Both `./check.sh` and `python3 -B oracle/review.py` exited 1. The
+[combined report](combined.json) identifies only the joined gate.
+The [linked evidence](evidence.json) records 96 passed and zero failed
+for exact-toolchain. All 96 tests in 17 suites reached K when rerun
+individually. The ordinary and isolated runs each recorded 92,905
+completed calls. The audit rejected all 162 single omissions, an
+all-skipped artifact and a stale artifact. The original suite
+reached 137 of 162 bindings. The remaining 25 cover storage admission,
+client confirmation and updates, release decoding, read errors, TLS
+text and publication. The review prints each symbol and its owner.
+
+The exact-cli dependent made 31 calls across nine bindings. Cargo
+returned 101, with 166 passed and one failure in
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The stock control also returned 101. The implementation emits
+"The candidate failed the compatibility check" while the fixture
+expects "The candidate failed the persisted-state compatibility check".
+The reference remains untouched. The supplementary packed web failures
+and Windows host limitations recorded above also remain unresolved.
+
+The repository check passed 22 tests and validated 2,288 references in
+337 design documents. Open owner requests are in [NEEDS.md](NEEDS.md).
+See the group coverage files and the lane BLOCKERS.md for the work
+remaining in the 27 partial production files. The four Windows-only
+test or support paths remain at rung 0. Nothing is promoted to rung 3.

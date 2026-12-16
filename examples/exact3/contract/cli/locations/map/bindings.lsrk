@@ -1,0 +1,143 @@
+// Raw lowering Origin rows have fourteen words. The tag precedes a
+// four-word span, optional class/state and written-name windows, an
+// optional parent origin, part range and layout flags in the data loan.
+// Walk parent tags iteratively for the two different projections.
+fn cli_loc_origin(origins: Slice[u32],id: u32,written: bool) -> u32:
+	facets no_gc, fuel
+	var cur=id
+	let count=origins.len/14
+	for i in 0..<count:
+		if cur>=count: return CLI_LOC_NONE
+		let a=14*cur
+		let tag=origins[a]
+		if tag<2: return a
+		if written and tag!=4: return CLI_LOC_NONE
+		if tag==2: return a
+		cur=origins[a+9]
+	return CLI_LOC_NONE
+
+fn cli_loc_label(data: Slice[u8],origins: Slice[u32],id: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=cli_loc_origin(origins:,id:,written: false)
+	let pos=cli_loc_raw(p:,bytes: b",\"origin\":",edit dst:)
+	if a==CLI_LOC_NONE or origins[a]==0: return cli_loc_raw(p: pos,bytes: b"\"own\"",edit dst:)
+	if origins[a]==2: return cli_loc_raw(p: pos,bytes: b"\"tag\"",edit dst:)
+	// Reuse the opening quote of the escaped name for the colon.
+	let prefix=cli_loc_raw(p: pos,bytes: b"\"class",edit dst:)
+	if prefix<0: return prefix
+	let end=cli_loc_field(data:,first: origins[a+5],size: origins[a+6],p: prefix,edit dst:)
+	if end>=0: dst[as_u32(prefix)]=58
+	return end
+
+fn cli_loc_attr(data: Slice[u8],docs,origins: Slice[u32],id: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=cli_loc_origin(origins:,id:,written: true)
+	if a==CLI_LOC_NONE or origins[a+7]==CLI_LOC_NONE: return p
+	let file=origins[a+1]
+	if file>=docs.len/8: return p
+	let off=docs[file*8+2]
+	let size=docs[file*8+3]
+	let name=origins[a+7]
+	let n=origins[a+8]
+	let flags=origins[a+12]
+	let nr=origins[a+13]
+	if off>data.len or size>data.len-off or name>data.len or n>data.len-name: return -2
+	if flags>data.len or nr>data.len-flags: return -2
+	if not cli_written_there(text: data.tail(off).take(size),name: data.tail(name).take(n),line: origins[a+2],col: origins[a+3]): return p
+	let at=cli_loc_raw(p:,bytes: b",\"at\":{",edit dst:)
+	let here=cli_loc_at_span(data:,docs:,span: origins.tail(a+1),p: at,edit dst:)
+	let key=cli_loc_raw(p: here,bytes: b"},\"attr\":",edit dst:)
+	let end=cli_loc_field(data:,first: name,size: n,p: key,edit dst:)
+	if cli_paint_row(data.tail(flags).take(nr)): return end
+	return cli_loc_raw(p: end,bytes: b",\"layout\":true",edit dst:)
+
+fn cli_loc_part_json(data: Slice[u8],docs,origins: Slice[u32],id: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if id>=origins.len/14: return -2
+	let at=id*14
+	if origins[at]!=3: return -2
+	let of=origins[at+9]
+	if of>=origins.len/14: return -2
+	let key=cli_loc_raw(p:,bytes: b"{\"state\":",edit dst:)
+	let value=cli_loc_field(data:,first: origins[at+5],size: origins[at+6],p: key,edit dst:)
+	let label=cli_loc_label(data:,origins:,id: of,p: value,edit dst:)
+	if origins[14*of]==1:
+		let name=origins[14*of+5]
+		let n=origins[14*of+6]
+		if name>data.len or n>data.len-name: return -2
+		for i in 0..<n:
+			if data[name+i]==47: return cli_loc_raw(p: label,bytes: b"}",edit dst:)
+	let start=cli_loc_raw(p: label,bytes: b",\"at\":{",edit dst:)
+	let span=cli_loc_at_span(data:,docs:,span: origins.tail(at+1),p: start,edit dst:)
+	return cli_loc_raw(p: span,bytes: b"}}",edit dst:)
+
+// Lowered base rows stay in order. Each look joins the first matching
+// row, appending a row when the state has no base.
+fn cli_loc_bind(origins,children,bindings: Slice[u32],base_count,limit: u32,edit rows: Arena[CliLocBinding],edit parts: Arena[CliLocPart]) -> i64:
+	facets no_gc, fuel
+	let count=bindings.len/4
+	for i in 0..<count:
+		let at=i*4
+		let style=bindings[at]
+		let id=bindings[at+3]
+		if id>=origins.len/14: return -2
+		let o=id*14
+		let tag=origins[o]
+		var row=rows.len
+		var base=id
+		if i>=base_count:
+			for j in 0..<rows.len:
+				if rows.at(j).style==style:
+					row=j
+					break
+			base=CLI_LOC_NONE
+		else if tag==3: base=CLI_LOC_NONE
+		else if tag==4: base=origins[o+9]
+		if row==rows.len:
+			let r=CliLocBinding(style:,name: bindings[at+1],width: bindings[at+2],base:,first: CLI_LOC_NONE,last: CLI_LOC_NONE)
+			// Each serialized row needs at least ten bytes, even with
+			// an empty name. Fail before growing past this loan.
+			if rows.len>=limit or not rows.push(r): return -1
+		if i>=base_count or tag==3:
+			if not cli_loc_add_part(row:,origin: id,edit rows:,edit parts:): return -2
+		else if tag==4:
+			let start=origins[o+10]
+			let n=origins[o+11]
+			if start>children.len or n>children.len-start: return -2
+			for j in 0..<n:
+				if not cli_loc_add_part(row:,origin: children[start+j],edit rows:,edit parts:): return -2
+	return 0
+
+fn cli_loc_bindings(data: Slice[u8],docs,node,origins,children,bindings: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let first=node[17]
+	let base=node[18]
+	let looks=node[19]
+	let count=bindings.len/4
+	if first>count or base>count-first or looks>count-first-base: return -2
+	var rows: Arena[CliLocBinding]=arena_new(0)
+	var parts: Arena[CliLocPart]=arena_new(0)
+	let window=bindings.tail(first*4).take((base+looks)*4)
+	let rc=cli_loc_bind(origins:,children:,bindings: window,base_count: base,limit: dst.len/10,edit rows:,edit parts:)
+	if rc<0: return rc
+	let reason=cli_loc_optional(data:,first: node[15],size: node[16],key: b",\"bare_reason\":",p:,edit dst:)
+	var pos=cli_loc_raw(p: reason,bytes: b",\"bindings\":[",edit dst:)
+	for i in 0..<rows.len:
+		if pos<0: return pos
+		let r=rows.at(i)
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"{\"row\":",edit dst:)
+		pos=cli_loc_field(data:,first: r.name,size: r.width,p: pos,edit dst:)
+		if r.base!=CLI_LOC_NONE:
+			pos=cli_loc_label(data:,origins:,id: r.base,p: pos,edit dst:)
+			pos=cli_loc_attr(data:,docs:,origins:,id: r.base,p: pos,edit dst:)
+		var part=r.first
+		while part!=CLI_LOC_NONE:
+			if part==r.first: pos=cli_loc_raw(p: pos,bytes: b",\"states\":[",edit dst:)
+			else: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+			let link=parts.at(part)
+			pos=cli_loc_part_json(data:,docs:,origins:,id: link.origin,p: pos,edit dst:)
+			part=link.next
+		if r.first!=CLI_LOC_NONE: pos=cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"}",edit dst:)
+	return cli_loc_raw(p: pos,bytes: b"]}",edit dst:)

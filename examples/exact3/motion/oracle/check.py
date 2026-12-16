@@ -231,7 +231,8 @@ def build():
     files=list(inputs())
     from base import verify_base
     stage["base_snapshot"],stage["base_matches"]=verify_base()
-    assert files==["vendor/base/text"]+libm+num+color+["types","wasm_runtime","engine_index"]+entries
+    from schemas import siblings
+    assert files==["vendor/base/text"]+libm+num+color+["types","timeline_rows","clock_rows","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -250,7 +251,7 @@ def build():
     stage["schema_imports"]=imports
     src.write_text(body)
     stage["module_sha256"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
-                            for p in (src,d/"schema.lsrk")}
+                            for p in (src,d/"schema.lsrk",*(d/path.name for path in siblings()))}
     if not bench:
         probe=json.loads(call("python3","-B",oracle/"schemas.py",d/"imports"))
         assert set(imports)<=set(probe["qualified"]) and probe["arms"]==arms
@@ -266,7 +267,11 @@ def build():
 def replay(body):
     global stage
     stage = report["rung2"]
+    stage["clock_contracts"]=json.loads(call("python3","-B",oracle/"contracts.py"))
     cases=harvest()
+    from schemas import storage_tests
+    for key in cases:
+        cases[key]+=storage_tests(key)
     tests=body+"\n".join(cases.values())+"\n"+(oracle/"boundary.lsrk").read_text()
     src = d/"replay.lsrk"
     src.write_text(tests)

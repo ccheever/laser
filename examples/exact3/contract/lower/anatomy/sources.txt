@@ -5,6 +5,14 @@ library.lsrk
 platform.lsrk
 deny.lsrk
 snapshot.lsrk
+visits.lsrk
 component.lsrk
 provider.lsrk
 written.lsrk
+parameter.lsrk
+ir.lsrk
+policy.lsrk
+location.lsrk
+declarations.lsrk
+literal.lsrk
+rounds.lsrk

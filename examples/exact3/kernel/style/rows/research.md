@@ -74,3 +74,52 @@ is skipped. The separate per-binding audit still requires
 ks_style_parse_pixel_length independently. A preliminary
 rerun of both regression checks and the binding audit
 refused all 273 skips.
+
+[observed] The rows group check on 335a4d45 compared
+39,808 fixed records and 142,001,064 generated inputs across entries.
+All 1682 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 97 seeded changes
+and distinguished all 273 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,775 approved and 2,573 residual
+sites. Wasm had 5,775 approved and 2,573 residual sites.
+
+[observed] The build without the Rust tree produced the same
+joined source, native archive and Wasm module byte for byte.
+The native archive measured 1,110,864 bytes and the Wasm
+module 1,113,677 bytes. The repository check passed 22 cap
+tests and 2,169 references across 328 documents.
+
+## Indexed projections
+
+[design] The new row reader uses the shared property snapshot for
+the masked order and the declared ordinals of all 37 RowValue cases.
+K chooses local finite checks and requests each nested predicate by
+operation. A borrowed handle is a StyleId of an immutable projection
+for the duration of the scan. The adapter projects a typed value or
+invokes the requested predicate from its own module. K records the
+payload, returns the first failed bit and ends the scan. The generated
+Rust check_finite_rows used as the comparison remains unchanged.
+
+[observed] The focused replay with the snapshot passed all 76 tests
+on native O3, ASan with UBSan and Pilot. The pending joined run adds
+one million generated masks with raw f32s, NaNs and infinities. No
+coverage promotion follows from the focused run alone.
+
+[observed] The first projection sweep rejected 39 of 40 edits.
+Changing the ID limit from > 256 to >= 256 survived. Adding the
+full 256-ID case and the 257-byte refusal brought the focused
+control to 77 passing tests. The changed limit then failed
+test_ks_snapshot_full_mask. The set and written masks each had
+all four words filled on the unmodified version.
+
+[observed] The first new generated run stopped compiling
+rows_generated.rs at the scalar bit test with E0277, "can't compare
+u64 with i32". The bit index is now u32 and the zero is u64.
+
+[observed] The standalone stock run compared 1,000,000 independent
+snapshots. 262,607 succeeded. Every other one reported the same
+first failed ID. The seven older grammar streams include 152 fixed
+inputs as well. The joined generator now runs the same 1,000,152
+iterations on the new snapshot stream so its shared per-entry
+count is exact.

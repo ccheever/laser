@@ -1,0 +1,4 @@
+// GetFinalPathNameByHandleW returns zero on failure. Only the live
+// handle call can supply the path and last_os_error.
+pub fn efs_final_error(length: u32) -> bool:
+	return length==0

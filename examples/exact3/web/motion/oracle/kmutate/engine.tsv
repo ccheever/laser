@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-engine.lsrk	40	1	and	or	refused	10	let mask=motion_engine_end_hold(declared: active and s[3]==0,frame: false,now:,shown: now,s: tx.as_slice(),stops: stops.as_slice(),edit dst: dst.as_mut_slice())
-engine.lsrk	68	1	p!=4 and a[16]==1	false	refused	8	if p!=4 and a[16]==1: flags=flags|64
-engine.lsrk	69	1	!=	==	refused	11	if s[3]!=0: flags=flags|128
-engine.lsrk	79	1	false	true	refused	7	let result=wm_seek(edit s:,now: f64_from_bits(a[2]),strict: false)
-engine.lsrk	81	1	a[0]==3	true	refused	10	if a[0]==3: return wm_change(edit s:,p: 4,q: wm_slot(node:,p: 4),a:,enabled: false)
-engine.lsrk	152	1	size==0	true	refused	11	if size==0: continue
+engine.lsrk	12	1	false	true	refused	11	if (mask&MOTION_ENGINE_STOP)==0: return false
+engine.lsrk	12	1	(mask&MOTION_ENGINE_STOP)==0	true	refused	14	if (mask&MOTION_ENGINE_STOP)==0: return false
+engine.lsrk	73	1	s[q+31]>=2	true	refused	12	if s[q+31]>=2: flags=flags|512
+engine.lsrk	74	1	s[q+31]!=0	true	refused	12	if s[q+31]!=0: flags=flags|1024
+engine.lsrk	77	1	==	!=	refused	12	if mask==1 or mask==2: return as_u64(mask)+2
+engine.lsrk	124	1	wm_f(s:,i: q+91+i)!=wm_f(s:,i: q+12+i)	true	refused	12	if wm_f(s:,i: q+91+i)!=wm_f(s:,i: q+12+i): return false

@@ -5,6 +5,7 @@ from hashlib import sha256
 from .install import install
 from .counts import totals
 from .browser import browser
+from .tools import configure
 
 def counts(stdout,filtered=False):
     if not filtered:
@@ -21,11 +22,13 @@ def integrated(original,build,evidence):
     workspace=target/"carrier_oracle"
     temp=target.parent/"ct"
     temp.mkdir(parents=True,exist_ok=True)
-    os.environ.update(TMPDIR=str(temp),CARGO_NET_OFFLINE="true",EXACT_SESSION_TEST_PREBUILT="1",RUST_TEST_THREADS="1")
+    os.environ.update(TMPDIR=str(temp),CARGO_NET_OFFLINE="true",EXACT_SESSION_TEST_PREBUILT="1")
+    os.environ.pop("RUST_TEST_THREADS",None)
     if workspace.exists():
         shutil.rmtree(workspace)
     shutil.copytree(original,workspace,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     evidence["browser"]=browser(workspace)
+    evidence["typescript"]=configure(build)
     # Restrict the hard-coded OS temporary paths used by some upstream cases.
     # Tests and fixtures remain byte-for-byte intact. Record permission failures.
     if os.environ.get("LANE_ROOT") and platform.system()=="Darwin":
@@ -37,7 +40,7 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
 ''')
         launcher.chmod(0o755)
         profile=build/"lane.sb"
-        profile.write_text(f'(version 1) (allow default) (deny file-write* (require-not (subpath "{lane}")) (require-not (subpath "/dev"))) (deny network-outbound (remote ip))\n')
+        profile.write_text(f'(version 1) (allow default) (deny file-write*) (allow file-write* (subpath "{lane}") (literal "/dev/null")) (deny network-outbound (remote ip)) (deny network-bind (local ip))\n')
         os.environ["CARRIER_PROFILE"]=str(profile)
         arch=subprocess.check_output(["rustc","-vV"],text=True).split("host: ")[1].split()[0]
         os.environ["CARGO_TARGET_"+arch.upper().replace("-","_")+"_RUNNER"]=str(launcher)
@@ -89,8 +92,8 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
             success &= public["matches"]
         cli=execute(phase,"cli","build","-p","exact-cli","--bins")
         success &= cli["exit"]==0
-        for package in ("exact-session","exact-engine-js-carrier"):
-            result=execute(phase,package,"test","--no-fail-fast","-p",package)
+        for package in ("exact-session","exact-session-host-engine","exact-engine-js-carrier"):
+            result=execute(phase,package,"test","--no-fail-fast","-p",package,"--","--test-threads=1")
             success &= result["exit"]==0 and result.get("passed",0)>0
             if phase=="rung3":
                 original_cases=set(evidence["stock"][package]["failed_names"])

@@ -110,3 +110,122 @@ constant edit ended at a semicolon in a comment and failed with an
 unexpected closing delimiter in vocab.rs. Matching the end of the array
 fixed it. The crate also denied missing documentation for part_colors.
 The scratch module now carries its own documentation.
+
+## Motion and paint dependencies
+
+The shared lower vendor snapshot contains the earlier motion reader.
+The integration branch also contains the completed motion programs group.
+For the standalone adapter I copied the required source files unchanged,
+including motion's number reader. The focused join follows motion's
+oracle/isolated.py approach. It preserves whole declarations and skips
+the base text functions already supplied by the lead. Kernel style's
+effects paint reader, pixel lengths, SVG whitespace and unit matching
+are copied the same way. This adds a bounded replay for shadow colors.
+The gesture provider keeps its clause and relation scratch unpublished
+and converts the error category and reason to the original message.
+
+The provider build at 335a4d45 approved 2,780 of 4,437 Lean sites. The
+additional 45 answers are 20 gesture declarations, 11 transitions and
+14 shadow values. The development Wasm run passed 108 exports. Application
+comparison links the original compiler once and the adapter over K once.
+The 77 output lines matched, including both host warning messages with a
+real fixture manifest, all gesture examples from dataset.rs, reserved key
+diagnostics, the original spans, shorthand order and detent order.
+
+Earlier integration with the original parser providers passed 205 tests
+across 13 test reports including doc tests. Three full-width operand tests
+are ignored in the unmodified suite. The repository check hit its time
+budget after caps. Its output included ETIMEDOUT for caps tests, issues and
+reference validation and "Gate exceeded its 60-second budget."
+
+## Expanded check
+
+On 335a4d45 the 1,935-vector suite passed 113/113 optimized native,
+sanitizer and Pilot tests and 108/108 release Wasm exports. The eighth
+deliberate edit changed BoxShadow to the next property ID. The eight
+simultaneous edits failed 15 groups (98/113 passed). The independent
+kmutate sweep sampled one fault in each of eight files and refused seven.
+The same unreachable guard survived. tables.lsrk had zero candidates.
+Empty answer fields use an explicit equals sign and missing ones a dash.
+Reharvesting matched exactly. Changing the empty-field encoding left
+the assembled parity program identical byte for byte.
+
+After the combined check timed out, all four repository checks passed
+separately. Caps covered seven categories, caps.test had 22 passes,
+issue format passed and ref-check validated 2,175 references in 328
+LLP documents with no errors or unchecked references.
+
+## Paint table regression
+
+Inspection of the installed Rust constants after the first green lower
+suite found an empty PAINT_PARTS. The Python installer split the K byte
+string on a backslash and zero. The K table uses a NUL. This escaped
+the first 77 comparisons and could panic on a slider provider request.
+The installer now requires 13 triples and separates them with newlines.
+The application oracle compares every paint and color row, compile
+attribute and static note against the linked Rust crate. It also sends
+valid and invalid thumb transitions and shadows through check_source.
+The original green tests alone were insufficient evidence for that path.
+
+The first expanded corpus matched 102 output lines but all four slider
+cases also lacked a control name. Adding a label lets both positive cases
+succeed. The oracle now checks for two successes and two lower-attr-tag
+failures as well as all 13 paint triples. This checks the application
+boundary independently of the motion parser vectors.
+
+## What the results cover
+
+The 1,935 answers include exact ordered name streams, diagnostics, both
+full editor outputs, every pinned schema style's selected fields and
+host terminators. The 108 exported replay groups include private
+projection and boundary tests. Five more tests from the joined sources
+run natively. The release Wasm test module approved 4,902 of 6,590 Lean
+sites. Its test code and dependencies differ from the production library.
+The replay does not establish behavior for untested mutations, arbitrary
+replacement schemas, malformed Rust compiler sources or a full native
+entry job. The linked corpus compares warning text, errors, spans and
+binding counts. It does not compare entire plan images.
+
+The group publishes NUL-delimited immutable name streams, typed
+ordinals, selected ranges, request cursors and status codes. The caller
+lends one generation. K owns selection, grouping, sorting, validation,
+message construction and the order in which it needs results. The adapter
+holds typed AST and plan references for providers. In particular, it
+materializes descriptors and static lifetimes for the Rust vocabulary API,
+orders and expands the input rows for style-host traversal, and retains
+the editor pipeline results across stages. The part-color split and error
+selection are entirely in K. The only validation service there is the
+existing values check on each requested TextColor in order.
+
+The labeled corpus matched all 102 lines. The valid shadow and transition
+succeeded. Both invalid declarations failed at line 5, column 9 with
+lower-attr-tag. The corrective lower run passed 205 tests across 13
+reports. The manifest warned about the unused serde_json build dependency
+at contract/lower/Cargo.toml line 46. The scratch build uses the K image
+and leaves the original Cargo manifest intact.
+
+## Integrated result on 335a4d45
+
+The final scratch adapter passed all 205 enabled contract-lower cases and
+25 exact-core-eval cases. Three full-width operand tests were ignored
+by the stock crate. No test filters or source edits were applied. The
+test directory and the three embedded test modules matched the reference.
+The compiler and checker hashes, joined K, bindings, generated constants
+and library matched the artifacts used for the focused checks.
+
+I ran the check phases separately on this busy host. The original
+two-package run hit E0463 for cl_ffi in lower and returned failure even
+though its dependent passed. Both package commands were rerun on the
+corrected scratch tree including the paint table fix. The recorded
+statuses and counts come from these final Cargo logs, using two target
+directories. The earlier adapter results do not contribute to the totals.
+
+The final repository gate retry passed all seven budget categories,
+22 caps tests and issue validation. It reported "LLP references and
+metadata: spawnSync python3 ETIMEDOUT", "Gate exceeded its 60-second
+budget." and "2 check(s) failed in 60.01s." Standalone ref-check then
+passed 2,239 references in 328 LLP documents, zero errors, zero unchecked.
+See REPORT.md for the current ownership ledger and provider boundaries.
+
+A further offline retry had the same reference timeout and reported
+"2 check(s) failed in 60.03s." The individual results above stand.

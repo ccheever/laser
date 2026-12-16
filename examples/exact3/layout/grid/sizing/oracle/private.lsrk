@@ -573,6 +573,10 @@ pub fn test_gd_sz_fit_bounds() -> bool:
 		if (u.collapsed!=0)!=(i==1 or i==2): return false
 	return s.active==3
 
+pub fn test_gd_sz_indefinite_free() -> bool:
+	facets no_gc, fuel
+	return gd_sz_free_after(definite: false)==0 and gd_sz_free_after(definite: true)==10
+
 // Only a definite basis leaves free space for maximizing. Negative gaps
 // make the indefinite total negative; that must not become free space.
 fn gd_sz_free_after(definite: bool) -> i64:
@@ -591,10 +595,6 @@ fn gd_sz_free_after(definite: bool) -> i64:
 		if not gd_sz_summarize(edit s:, edit tracks:): return -1
 	if s.phase!=GD_SZ_MAXIMIZE: return -1
 	return s.free
-
-pub fn test_gd_sz_indefinite_free() -> bool:
-	facets no_gc, fuel
-	return gd_sz_free_after(definite: false)==0 and gd_sz_free_after(definite: true)==10
 
 // Kernel states start in release arithmetic; the owner sets checked mode.
 pub fn test_gd_sz_release_default() -> bool:
@@ -670,3 +670,30 @@ pub fn test_gd_sz_empty_span() -> bool:
 	let c=gd_contribution_default()
 	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 1), contribution: c): return false
 	return gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 2), contribution: c)
+
+// A limit-stage scan plans an unlimited affected row at its base. When
+// the dirty list cannot grow, the spread step must report the refusal.
+pub fn test_gd_sz_scan_refusal() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(1024)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.has_limit=0
+	t.base=5
+	t.max_tag=GD_MIN_CONTENT
+	if not tracks.push(t): return false
+	if not plans.push(gd_sz_blank()): return false
+	var s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.spread=gd_sz_spread_new(span: GdRange(start: 0, end: 1), stage: GD_STAGE_MIN_LIMIT, target: 50, gap: 0, flexible: false, group: 1)
+	s.spreading=true
+	if not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	let planned=plans[0]
+	if not planned.dirty or planned.proposal!=5 or dirty.len!=1: return false
+	plans[0]=gd_sz_blank()
+	if not dirty.pop(): return false
+	for i in 0..<1025:
+		if not dirty.push(0): break
+	s.spread=gd_sz_spread_new(span: GdRange(start: 0, end: 1), stage: GD_STAGE_MIN_LIMIT, target: 50, gap: 0, flexible: false, group: 1)
+	return not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:)

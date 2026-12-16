@@ -102,3 +102,4 @@ distribute_room	zero share stays clean	\tif inc==0: return true	\tif false: retu
 distribute_room	zero share result	\tif inc==0: return true	\tif inc==0: return false
 last_target	stop after last target class	if p.targets==3: return true	if false: return true
 empty_span	refuse empty span	span.end>=slots.len or span.start>=span.end: return false	span.end>=slots.len or span.start>span.end: return false
+scan_refusal	limit scan refusal	if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return false	if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return true

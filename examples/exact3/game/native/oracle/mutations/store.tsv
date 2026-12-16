@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-store.lsrk	22	1	s[0]>0	false	refused	22	if s[0]>0:
-store.lsrk	38	1	==	!=	refused	22	if request==10: return 11
-store.lsrk	51	1	request==12 or request==14	true	refused	18	if request==12 or request==14:
-store.lsrk	69	1	==	!=	refused	21	if op==1: return 2
+store.lsrk	68	1	!=	==	refused	32	if reply!=0: return 100+reply
+store.lsrk	74	1	request==2	true	refused	42	if request==2:
+store.lsrk	126	1	base_compare(a:,b:)<0	true	refused	33	if base_compare(a:,b:)<0: s[3]=s[5]
+store.lsrk	132	1	step==3	false	refused	34	if step==3:

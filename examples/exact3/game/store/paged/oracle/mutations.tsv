@@ -7,3 +7,6 @@ pagewalk	paged_tail	if rows>remaining: return remaining	if rows>remaining: retur
 pagetext	paged_key	tokens[4]=256	tokens[4]=257
 pagetext	paged_missing	let missing=b"absent"	let missing=b"Absent"
 pagetext	paged_value	tokens[first]=257	tokens[first]=256
+slotdata	slot_payload	bytes[at+i]=value[i]	bytes[at+i]=value[0]
+slotdata	slot_occupancy	bytes[index]=as_u8(header|(as_u32(1)<<(row&7)))	bytes[index]=as_u8(header)
+slotdata	slot_removal	bytes[index]=as_u8(header&~(as_u32(1)<<(row&7)))	bytes[index]=as_u8(header)

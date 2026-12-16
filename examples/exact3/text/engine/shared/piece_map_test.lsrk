@@ -1,0 +1,19 @@
+from "piece_map.lsrk" import TePieceKey, te_piece_value, te_piece_insert
+
+@export_abi
+fn test_te_piece_map() -> bool:
+	var rows: Arena[TePieceKey]=arena_new(0)
+	var bad: Arena[TePieceKey]=arena_new(0)
+	if not bad.push(TePieceKey(child: 2, part: 0, value: 4, zero: 1, one: 1)): return false
+	if te_piece_insert(edit rows: bad, child: 4, part: 0, value: 9)!=2 or bad.len!=1: return false
+	if te_piece_value(rows:, child: 3, part: 0)!= -1: return false
+	if te_piece_insert(edit rows:, child: 3, part: 0, value: 4)!=1: return false
+	if te_piece_insert(edit rows:, child: 3, part: 1, value: 5)!=1: return false
+	if te_piece_insert(edit rows:, child: 3, part: 2, value: 6)!=1: return false
+	if te_piece_insert(edit rows:, child: 3, part: 2, value: 7)!=0: return false
+	if te_piece_insert(edit rows:, child: 1, part: 1, value: 8)!=1: return false
+	if te_piece_insert(edit rows:, child: 0, part: 0xffffffff, value: 0xffffffff)!=1: return false
+	if te_piece_value(rows:, child: 3, part: 2)!=6 or te_piece_value(rows:, child: 3, part: 1)!=5: return false
+	if te_piece_value(rows:, child: 3, part: 0)!=4 or te_piece_value(rows:, child: 3, part: 3)!= -1: return false
+	if rows.len!=5 or te_piece_value(rows:, child: 1, part: 1)!=8: return false
+	return te_piece_value(rows:, child: 0, part: 0xffffffff)==4294967295

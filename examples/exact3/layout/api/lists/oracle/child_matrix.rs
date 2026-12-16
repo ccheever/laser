@@ -44,6 +44,9 @@ fn hash(list: &ChildList) -> u64 {
 }
 
 fn snapshot(list: &ChildList, source: &ChildList) -> String {
+    // The adapter's internal chunk views must agree with what this line shows.
+    #[cfg(lists_adapter)]
+    assert!(lists_chunk_views_agree(list) && lists_chunk_views_agree(source));
     let mut out = format!(
         "{} {} {} {} ",
         list.len(),
@@ -78,7 +81,27 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     let mut output = io::BufWriter::new(io::stdout().lock());
     let point = std::env::args().nth(1).as_deref() == Some("point");
+    // A sample keeps each chunk boundary and the ends of every sweep. Its
+    // lines must appear, in order, in the full run; its ABI calls become
+    // the trace that K replays (oracle/abi_trace.py).
+    let mode = std::env::args().nth(1);
+    let sample = matches!(mode.as_deref(), Some("sample" | "sample-debug"));
+    let lengths: &[usize] = if mode.as_deref() == Some("sample") {
+        &[0, 1, 4, 5, 32, 33, 65, 130]
+    } else {
+        &[3, 33, 65]
+    };
+    let near = |i: usize, n: usize| {
+        !sample
+            || [0, 32, 33, usize::MAX].contains(&i)
+            || i + 1 == n
+            || i == n
+            || i == n + 1
+    };
     for n in 0..=130usize {
+        if sample && !lengths.contains(&n) {
+            continue;
+        }
         let a = FragmentArena::default();
         let b = FragmentArena::default();
         let ids = [(); 3].map(|_| a.insert(Fragment::default()));
@@ -177,6 +200,20 @@ fn main() {
                 v.push(&b, extra);
                 format!("{} {}", show(&v), v.chunk_ptr_eq(&list, 0))
             });
+            // A reader shares the published directory until the release
+            // has taken its first chunk, so the cursor becomes the sole
+            // owner of a directory that still has links.
+            case!("publish_reader", 0, {
+                let src = fresh();
+                let mut f = Fragment::default();
+                f.children = src.clone();
+                let id = a.insert(f);
+                a.release(id);
+                // The fragment, its space, then the first chunk.
+                let first = a.release_queue().drain(3);
+                drop(src);
+                first.to_string()
+            });
             for (name, arena) in [("publish", &a), ("publish_foreign", &b)] {
                 case!(name, 0, {
                     let mut f = Fragment::default();
@@ -189,6 +226,9 @@ fn main() {
             }
         }
         for i in (0..=n + 34).chain([200, usize::MAX]) {
+            if !near(i, n) {
+                continue;
+            }
             case!("index", i, format!("{:?}", list[i]));
             if point {
                 continue;
@@ -296,6 +336,9 @@ fn main() {
                 pshow(&v)
             });
             for j in (0..=m + 34).chain([200, usize::MAX]) {
+                if !near(j, m) {
+                    continue;
+                }
                 let key = format!("{i}:{j}");
                 case!("gap_get", key, format!("{:?}", p.get(j)));
                 case!("gap_index", key, format!("{:?}", p[j]));
@@ -329,8 +372,22 @@ fn main() {
         if !point {
             case!("source_after_edits", 0, show(&list));
         }
-        drop((clone, list));
+        // With every copy gone the source owns its chunks alone again.
+        drop(clone);
+        drain(&a);
+        let mut list = list;
         if !point {
+            case!("own_write", 0, {
+                for k in 0..n.max(1) {
+                    list[k] = extra.offset;
+                }
+                list.push(&a, extra);
+                snapshot(&list, &list)
+            });
+        }
+        drop(list);
+        // A sample skips cases whose leaks the final count would include.
+        if !point && !sample {
             case!("drain", 0, {
                 // Exact references: release each child until its arena
                 // removes it.

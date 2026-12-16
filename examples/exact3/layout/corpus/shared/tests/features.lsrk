@@ -1,0 +1,15 @@
+from "features.lsrk" import LcFeatures, lc_features_new, lc_feature_read, lc_feature_flags
+
+pub fn test_lc_node_features() -> bool:
+	facets fuel
+	var f=lc_features_new(math_argument: 8)
+	var slots: FixedArray[u64,4]=fixed_new()
+	if lc_feature_read(edit state: f, edit slots: slots.as_mut_slice(), key: 1, clamp: 256, button: false, fits: false, aligned: true): return false
+	if lc_feature_read(edit state: f, edit slots: slots.as_mut_slice(), key: 1, clamp: 0, button: false, fits: true, aligned: false): return false
+	if not lc_feature_read(edit state: f, edit slots: slots.as_mut_slice(), key: 1, clamp: 255, button: true, fits: true, aligned: false): return false
+	if not lc_feature_read(edit state: f, edit slots: slots.as_mut_slice(), key: 4294967297, clamp: 0, button: true, fits: false, aligned: false): return false
+	if lc_feature_read(edit state: f, edit slots: slots.as_mut_slice(), key: 2, clamp: 3, button: false, fits: false, aligned: true) or f.aligned!=0: return false
+	if lc_feature_flags(edit slots: slots.as_mut_slice(), key: 1)!=1023 or lc_feature_flags(edit slots: slots.as_mut_slice(), key: 4294967297)!=256: return false
+	if not lc_feature_read(edit state: f, edit slots: slots.as_mut_slice(), key: 1, clamp: 0, button: false, fits: false, aligned: true): return false
+	if not lc_feature_read(edit state: f, edit slots: slots.as_mut_slice(), key: 2, clamp: 3, button: false, fits: false, aligned: false): return false
+	return f.aligned==1 and f.math_argument==8 and lc_feature_flags(edit slots: slots.as_mut_slice(), key: 1)==0 and lc_feature_flags(edit slots: slots.as_mut_slice(), key: 2)==3

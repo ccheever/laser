@@ -1558,3 +1558,218 @@ and 61,925 misses. One batch requires an astral prefix. Comparing
 result bytes preserved 95,383 negative zeros. The mounted check
 also requires the provider's action id, executed reads, ordered
 stores and last-write PCs for all 28 additional actions.
+
+## Root settings across the session boundary
+
+The five callers cover 4,818 physical lines. A mounted session has
+one store, so its K owner can keep a single cursor. A load borrows
+one declaration because an initializer can read the previous result.
+Saves borrow the accepted write order. A scalar callback selected in
+K tests the packed persistence and ownership flags. A stored tag
+dispatches either a load or a save. Reply matching checks the store,
+slot and outstanding bit before any change. An invalid reply leaves
+the request pending. No borrow survives the host call.
+
+The first installed version lost registration when the mount rewrite
+replaced a longer source span. The unchanged Rust test observed 12
+instead of 13. Installing registration after graph sizing fixed that
+failure. The adapter now has four test-only fault switches. Skipping
+registration, skipping load and ignoring the accepted reply each
+restore 12. Skipping save leaves the observed write list empty.
+The control passes and all four fail the original assertions.
+
+The shared module tests use real sibling imports. The native owner
+build still requires executable helpers in its entry file, so the
+join removes the import and includes the same declarations once.
+The schema remains unchanged. The native, wasm32 and Node checks
+also exercise invalid public preconditions. On wasm32 an invalid call
+returns status 4 and preserves the output sentinel. The sole surviving
+shared mutation is the redundant internal bound in
+`mutation-survivors.tsv`.
+
+## Pairing an admission with a boot
+
+The original boot row has three provider requests. It transfers a
+plan, inspects it through the selected links, then checks support on
+the returned admission. The last two calls can refuse. A linked
+launch must reject a bad clock or absent column before transferring
+the plan. Direct construction of an admission has no clock gate.
+The K cursor retains the pairing and issues each request once. The
+adapter exposes one heterogeneous table of provider loans per
+admission. Getting a loan first asks K for the handle. The five
+backing words have no interpretation in the Rust shim. The separate
+provider implementations remain charged to links.rs, lib.rs,
+admission_support.rs and the external exact-core and exact-plan
+interfaces. The initial setting is absent, and the settings hook
+updates the K pairing before the next mount.
+
+The fixture compiles the unchanged Rust module with a capture
+function in place of mount. The first 512 launches reuse the same
+plan for every option mask at eight widths, including i32::MIN and
+i32::MAX. The other 42 exercise the three linked entry points,
+seven clock bit patterns and both states of the style column.
+A second invocation exercises the public package itself. It checks
+that the count map is the one returned by admission, measures actual
+IntoPlan conversions and compares failures to the original. The
+mounted check reads the option mask and delivered geometry for all
+seven successful calls. No call to a host provider is used to
+compute a K answer. The provider returns only its own typed result.
+
+The initial private error buffer test used 60 bytes. The original
+launch clock message has 61 UTF-8 bytes. The revised test supplies
+60 and 61, checks the short loan remains untouched and compares
+the complete error with the original on both targets.
+
+## Graph reads during evaluation
+
+Image asks three separate questions. A component slot requires a
+context owner. An ordinary slot must be in the graph even if a new
+value is available. Given a real cell, a staged value wins over an
+earlier direct write. The original scalar projection gave staged and
+committed values the same identity. The added 256 cases distinguish
+all four successes, both traps and every read-set key. They exercise
+the original Image::slot with the real Bindings::read over scalar
+identities, including a candidate on a missing cell. The fixture
+preloads odd keys, a high word and usize::MAX. No source chosen by K
+is used to construct the reference.
+
+The K set owns a sorted prefix. A binary search locates candidate
+loans and handles insertion without duplicate subscriptions. The
+provider lends sorted changes once per Image. Pending direct writes
+stay in the existing session owner. A public Scope::reads loan can
+be cleared or replaced, so the bridge drains the prefix before a
+loan, imports the keys at its next K edit and converts once on graph
+handoff. No K loan spans a callback. The Rust holder still supplies
+capacity, typed values and external ordered-set conversion. That
+prevents an ownership claim for the whole graph.
+
+The first skip fault bypassed every committed subscription. That
+removed the entire binding and the original test panicked indexing
+an empty binding list at state_work_tests.rs:636. Skipping only key
+1 preserves the binding and exposes [0] in place of [0, 1].
+Discarding a staged lookup or replacing its source leaves [0, 1]
+after a switch that should subscribe to [0, 2]. The original reverse
+subscription assertions run unchanged in the control.
+
+The first direct module sweep required terminating five looping
+mutants by PID. With a 12-second timeout the same five failed to
+terminate. Four mutations prevent the search from reducing its
+interval. The fifth turns the decrement in the shift loop into a
+no-op. Timeouts are reported separately from refused mutations.
+
+## Evaluator requests
+
+A product can supply an arbitrary function pointer. Session K retains
+its loan number for a call. A marked action must bypass both bounded
+interpreters. For an ordinary action only an unsupported result goes
+to the next interpreter. If the linked provider traps, the same trap
+returns to the caller. A successful marked action also transfers the
+extra writes and journal. The K sum CpRunTarget and cp_run_answer
+govern this ordering. The adapter supplies the slot snapshot, scope,
+plan, arguments and callback itself. It never casts addresses to K
+integers.
+
+The reference includes the unchanged eval function and observes the
+callback through a scope with a counter. A missing link traps at pc
+zero without touching the scope. A refused provider traps at pc 41.
+The hook fixture records the call and distinguishes refusal from an
+applied extra write by reading the actual session. Live logging pairs
+each of the eight entry modes and every accepted reply, including
+fallback to the linked provider. The first adapter build failed
+E0277 because the state derives Default. Deriving it for the provider
+correctly constructs the absent callback.
+
+The first sweep of the run cursor exposed two untested upper bounds.
+The wasm32 contract probe now calls sites 4 and 5, replies 2 and 3
+and an invalid marked expression. Each rejected precondition returns
+4 without modifying the result word. The three boundary mutations
+are detected. The surviving initialization is dead before first use.
+
+The mount and intent sweeps exposed missing tests for an invalid
+access kind, exact-sized output and order buffers, the largest node
+byte and the first larger value, irrelevant invalid spans and a
+zero-length span at the end of the code pool. The added assertions
+refuse all eight changes. The remaining equivalent mutations have
+individual entries in mutation-survivors.tsv. The inner-loop change
+from incrementing by one to zero timed out.
+
+## Committed and pending timer storage
+
+A slot now has a fixed index and a variable key. Each image starts
+with eight words per slot. The last word carries the key byte count
+and a relative offset, so a forward copy of a sealed image publishes
+it without allocating or translating any pointers. An edit appends
+the preceding unchanged slots and their keys to the candidate first.
+Sealing fills in the suffix before the enclosing turn can commit.
+An abandoned batch truncates the arena to the last committed end.
+This copies every slot on a gated turn, including turns with no key
+changes. A dirty-index representation could reduce that cost. It
+would need to retain both old and pending text without invalidating
+the callbacks that read the committed slots.
+
+The original frame timer test rewrites its plan and calls init on
+the same session. A one-time open was insufficient. Reset now
+secures any extra space before replacing the old image. Reduced
+views of armed and next_ms stay on the Rust side for borrowed
+readers and the unmodified tests. Lowered gate and key code still
+uses the evaluator's Step type. The session join scopes arena
+helpers locally to keep the table inside one wasm32 invocation.
+See BLOCKERS.md for the failed direct export.
+
+## Optional timer storage
+
+A sixth arena in the main native owner made the original first
+revision test fail at 155,844 bytes for one row. The revised
+CpSession issues a request for a separate, lazily allocated
+CpTimerStore. The caller retains only the optional owner handle.
+The request and forward path also run inside the portable trace.
+The original phases test then measured 154,892 bytes for one row
+and 81,683,068 for 10,000. The five-arena main owner and the timer
+owner share the same session lifetime. Timer workloads pay for an
+extra host call on each read and edit. The measured one-row case
+uses no timer storage.
+
+## Computed style selection
+
+The stock mount condition calls the literal scanner before a provider
+is required. The reference harness compiles that condition, the
+scanner and the original StyleUnit::prepare. Its two binders report
+which callback ran and can decline an alternative. The public K
+entry point passes the bytecode group's literal scan as a named
+function. CpStyleCall retains the selected provider across publication.
+A separate mounted plan binds minimum width, text color and paint,
+then toggles them twice. Live declaration bodies, parser and the turn
+still come from Rust. This is a callback transfer, with four partial
+rows and no new whole-file credit.
+
+## Mounted regions
+
+The native reference compiles the original windows, program and
+install_region methods with erased payloads and an observable
+patch callback. The eight combinations of forest, kept rows and
+index reads produce 580 operations, including launches. A whole
+replacement exchanges the reader set, instances and optional row
+loan. A patch mutates the selected provider in place. The candidate
+can lose or regain the row loan independently of the program.
+K retains the handle set inside CpSession. The host resolves the
+program, live tree and row provider, including a loan removed by
+the original list tests. Typed instance storage still belongs to
+the core provider. There is no second declaration of its types.
+
+## Live clock storage
+
+The original BTreeMap is ordered by slot and generation. The
+clocks provider already offers its compact word and byte layout.
+CpLiveStore holds those arrays and a separate key in three arenas
+and caches the earliest deadline selected by the provider. A lookup
+uses the provider's ordering. Host clones share the sealed version.
+Transient copies are needed for the provider's slice ABI during a
+stage. A successful stage creates a separate sealed version. The
+outer transaction still controls acceptance.
+
+The reference varies every subset of five ids, including two
+generations at one slot, four deadline patterns and six lookups.
+This yields 768 observations from the original due and has_text
+methods. A mounted countdown checks five changes or repetitions
+of the context through the public API. The core Turn and Names
+loans and public host context remain Rust. No coverage promotion.

@@ -116,3 +116,12 @@ the full web and routes suites. Stock Rust also fails both products
 Brotli tests at 300 against 294 and five dependent tests. The browser
 runner expects node_modules/playwright-core, absent from the pinned
 checkout. No installs, threshold changes or test edits were made.
+
+## Full-suite discrepancy on 335a4d45
+
+The linked mechanism matrix refused one extra input in each of two
+full web runs. The first error was TextColor on owned-delayed-state
+with design-token. The second was TextColor on native-readonly with
+design-mode. Both isolated Rust and linked controls passed. No source
+owner or cause has been established. Keep the group below rung 3.
+See REPORT.md and oracle/linked-failures.txt.

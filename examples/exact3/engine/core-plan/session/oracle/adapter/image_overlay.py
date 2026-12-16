@@ -1,0 +1,62 @@
+"""Install K source selection and ordered read sets in the disposable crate."""
+from pathlib import Path
+import shutil
+
+
+def install_image(state, directory, replace):
+    shutil.copyfile(Path(__file__).with_name("image_bridge.rs"), directory / "image_bridge.rs")
+    src = state.read_text()
+    first = src.index("struct Image<'a, const DATA")
+    head, body = src[:first], src[first:]
+    for old, new in [
+        ("    changes: &'a BTreeMap<usize, Value>,", "    changes: port::Changes<'a>,"),
+        ("    reads: BTreeSet<usize>,", "    reads: port::ReadSet,"),
+        ("            changes,\n            reads: BTreeSet::new(),", """            changes: port::Changes::borrow(changes),
+            reads: port::ReadSet::default(),"""),
+        ("        Some(&mut self.reads)", "        Some(self.reads.loan())"),
+    ]:
+        assert body.count(old) == 1, old
+        body = body.replace(old, new)
+    read = """        self.state
+            .graph
+            .read(cell, self.changes, &mut self.reads)
+            .cloned()
+            .ok_or(Trap::Malformed { pc })"""
+    assert body.count(read) == 3
+    body = body.replace(read, """        let stored = self.state.graph.slots.get(cell);
+        let staged = self.changes.value(cell);
+        match self.reads.slot(cell, false, false, stored.is_some(), staged.is_some(), false) {
+            2 => Ok(stored.unwrap().value.clone()),
+            4 => Ok(staged.unwrap().clone()),
+            8 => Err(Trap::Malformed { pc }),
+            code => panic!("read status {code}"),
+        }""")
+    take = "core::mem::take(&mut image.reads)"
+    assert head.count(take) == 1
+    state.write_text(head.replace(take, take + ".finish()") + body)
+    replace(state, "        let graph = &self.state.graph;\n        let index = id.0 as usize;", "\n    }", """        let index = id.0 as usize;
+        let stored = self.state.graph.slots.get(index);
+        let local = stored.is_some_and(|s| s.cell.is_none());
+        let owner = if local { self.context.owner_slot(id.0).map(|(_, v)| v) } else { None };
+        let staged = self.changes.value(index);
+        let direct = if self.state.pending_direct_slots.is_empty() { None } else {
+            self.state.session_port.as_ref().unwrap().direct(id, &self.state.pending_direct_slots)
+        };
+        match self.reads.slot(index, local, owner.is_some(), stored.is_some(), staged.is_some(), direct.is_some()) {
+            1 => Ok(owner.unwrap().clone()),
+            2 => Ok(stored.unwrap().value.clone()),
+            3 => Ok(direct.unwrap().clone()),
+            4 => Ok(staged.unwrap().clone()),
+            8 => Err(Trap::Malformed { pc }),
+            19 => Err(Trap::BadScope { pc, depth: 0 }),
+            code => panic!("read status {code}"),
+        }""")
+    for filename, field, count in [
+        ("mount.rs", "image.reads", 3),
+        ("settlement.rs", "scope.reads", 3),
+        ("data.rs", "scope.reads", 1),
+    ]:
+        path = directory / filename
+        source = path.read_text()
+        assert source.count(field) == count, (filename, source.count(field))
+        path.write_text(source.replace(field, field + ".finish()"))

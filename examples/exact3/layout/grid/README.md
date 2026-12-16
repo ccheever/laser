@@ -8,7 +8,14 @@ tracks pending questions, saved rows, the queue of forwarded children,
 shared baselines and fragment handoffs. It requests typed storage from
 the job and returns the new cursor after each successful operation.
 
-The runtime boundary matters here. The disposable Rust overlay still
+The [lead assembly](oracle/seams.py) applies the [shared interfaces](EXPORTS.md)
+to a scratch copy of the adapters. Placement lends its live K endpoint
+table to sizing. The frame stores the K child selector across suspension
+and uses the layout API's cursor. Four K arenas hold first and last
+baseline distances. The [inventory](SEAMS.tsv) identifies the overlapping
+consumers. It records adoption in this experiment only.
+
+The disposable Rust overlay still
 presents the registry and solver traits. It retains API objects across
 yields, packs word slices and performs the issued child, allocation and
 arena calls. It forwards table-dependent lengths, aspect-ratio bits,
@@ -54,7 +61,7 @@ own toolchain. The checks need Python 3, Node, Clang, ar, nm and an
 offline Cargo cache.
 
 The [base check](oracle/base_snapshot.py) verifies all three files in
-`vendor/base/006` against the published SHA-256 values. In a full checkout
+`vendor/base/007` against the published SHA-256 values. In a full checkout
 it also compares the bytes with the newest numbered base snapshot. A
 grid-only archive can use the recorded hashes without the rest of the
 tree. The names unit uses the same UTF-8 and integer functions in both.
@@ -63,6 +70,7 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 |---|---|
 | `./check.sh build` | Build the native library with Lean, round-trip the shared records on native and Wasm and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
+| `./check.sh seams` | Build the joined archive, run the shared native and Wasm tests, compare each new interface with Rust, exercise skipped calls and wrong answers, then run the grid and block suites. Write seams.json under the printed scratch path. |
 | `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. Check the active pins against the root and separate comparison results. |
 | `./check.sh handoffs` | Compare the live frames and the adapter's fragment drops with the Rust oracle. Run the enabled suites and compare two ignored block tests against the reference. |
 | `./frame/check.sh bench` | Replace the frame and out-of-flow queue together for two 16-child solves. |
@@ -76,6 +84,7 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 | `./check.sh matrix` | Compare each charge, refusal and full published fragment tree for 512 ordinary grids at three budgets. Write [the counts](oracle/matrix.json). |
 | `./check.sh profile` | Count generated binding entries in a separate build of each joined workload. Require the original Rust checksum and write [call counts](oracle/binding-calls.csv). |
 | `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
+| `python3 oracle/sizing_followup.py` | Verify the two previously sampled sizing faults that need an allocation limit or the owner's default mode. The audit reads [their hashes](oracle/sizing-followup.json). |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
 | `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
@@ -85,7 +94,8 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 The root check exercises both arena and bounded Wasm storage for
 tracks and sizing. Only the tracks harness still expects the older
 compiler failure. The runner adapts its disposable copy. The sizing
-harness runs unchanged. See [the lead notes](LEAD-NOTES.md)
+runner carries the private free-space helper with its one-case
+mutation test in scratch. All K sources stay byte-identical. See [the lead notes](LEAD-NOTES.md)
 and the group results under `group_evidence` in [evidence.json](evidence.json).
 For the two section timings, run `./tracks/check.sh bench` and
 `./sizing/check.sh bench` in a disposable copy with `RUST_TREE` and
@@ -122,17 +132,25 @@ The tests run from the Rust pin in a disposable copy. The handoff
 check separately verifies outstanding holds and two ignored block
 cases against the reference.
 
+The [shared mutation sample](oracle/shared-sample.tsv) covers only
+new production K. For each module run kmutate on `shared/NAME.lsrk`
+with `--root shared`. The check should change back to this directory
+and execute `python3 oracle/seam_mutations.py` with the copied tree in
+KMUTATE_ROOT. Set GRID_MUTANT to coverage for coverage and lookup, walk
+for the selector, baseline for the imported functions or baseline_owner
+for the session. Preserve the lane environment and RUST_TREE.
+
 Scaffolding line counts exclude vectors, generated bindings and evidence.
 The shell launchers add 171 lines. The sizing allocation test adds
 seven lines of C. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1008 | 1857 | 207 | 41 | 217 |
+| oracle | 1138 | 2369 | 220 | 41 | 347 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 2066 | 801 | 394 | 59 | 472 |
-| sizing/oracle | 1038 | 550 | 479 | 19 | 323 |
+| sizing/oracle | 1702 | 690 | 773 | 19 | 326 |
 | lanes/oracle | 323 | 230 | 143 | 15 | 846 |
 | support/oracle | 603 | 201 | 198 | 16 | 319 |
 | lane_updates/oracle | 198 | 224 | 185 | 23 | 820 |

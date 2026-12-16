@@ -1,0 +1,38 @@
+from "types.lsrk" import XtcArchive
+
+// A pin borrows the textual SHA-256 digest in the decoded byte block.
+// Data and file-set IDs remain zero until the archive has been unpacked.
+pub fn xtc_archive_new() -> XtcArchive:
+	return XtcArchive(hash: 0xffffffff,length: 0,data: 0,files: 0)
+
+// The release decoder checks the lowercase hexadecimal alphabet.
+pub fn xtc_archive_bind(edit row: XtcArchive, bytes: Slice[u8], offset, width: u32, length: u64) -> bool:
+	facets no_gc, fuel
+	if row.data!=0 or row.files!=0: return false
+	if length==0 or length>536870912: return false
+	if width!=64 or offset>bytes.len or width>bytes.len-offset: return false
+	row.hash=offset
+	row.length=length
+	return true
+
+pub fn xtc_archive_matches(row: XtcArchive, bytes, hash: Slice[u8], length: u64) -> bool:
+	facets no_gc, fuel
+	if row.length==0 or row.length!=length or hash.len!=64: return false
+	if row.hash>bytes.len or hash.len>bytes.len-row.hash: return false
+	return bytes.eq_at(row.hash,hash)
+
+pub fn xtc_archive_attach(edit row: XtcArchive, data, files: u32) -> bool:
+	requires data>0 and files>0
+	facets no_gc, fuel
+	if row.length==0 or row.data!=0 or row.files!=0: return false
+	row.data=data
+	row.files=files
+	return true
+
+pub fn xtc_archive_release(edit row: XtcArchive, data, files: u32) -> bool:
+	requires data>0 and files>0
+	facets no_gc, fuel
+	if row.data!=data or row.files!=files: return false
+	row.data=0
+	row.files=0
+	return true

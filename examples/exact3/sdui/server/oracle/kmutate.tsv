@@ -10,23 +10,23 @@ diagnostics.lsrk	115	1	and	or	refused	18	if id==alias or (alias==255 and ss_edit
 diagram.lsrk	13	1	optional and n==0xffffffff	true	refused	16	if optional and n==0xffffffff: return 0
 example.lsrk	123	1	root==0 or tape[root+1]!=7	true	refused	17	if root==0 or tape[root+1]!=7: return 3
 expr_parser.lsrk	71	1	y==61	true	refused	12	if y==61:
-hints.lsrk	117	1	==	!=	refused	36	if code==11 and sw_lookup(t: SS_CANONICAL_OPS,name: word)==5: return ss_series_hint(t:,p:,a:,pool:,edit dst:)
+hints.lsrk	100	1	==	!=	refused	44	if not ss_edit(a: needle,b: value,fold: attempt==1): continue
 hub.lsrk	115	1	pos==n	false	refused	23	if pos==n:
-jsonl.lsrk	43	1	==	!=	refused	24	else if ch==116 or ch==102:
+jsonl.lsrk	4	1	not batch	false	refused	11	if not batch: return SsLineBudget(width: s.len,count: 1)
 lib.lsrk	24	1	sizes[k]==0	false	refused	25	if sizes[k]==0: continue
 lower.lsrk	53	1	not	(removed)	refused	17	if not sw_utf8(b: pool,s: span): return 0x104
 manifest.lsrk	158	1	and	or	refused	9	if not ss_alpha(x) and not (k>0 and ss_digit(x)) and x!=95 and x!=36: ident=false
 math.lsrk	178	1	stage==5	true	refused	27	if stage==5:
-messages.lsrk	184	1	ends.len<4	true	refused	18	if ends.len<4: return false
+messages.lsrk	41	1	ss_http_eq(a: code,b: b"NON_TEXT_SINK")	true	refused	17	if ss_http_eq(a: code,b: b"NON_TEXT_SINK"): return 1
 node.lsrk	69	1	j==4 and t[i+1]==2	true	refused	28	if j==4 and t[i+1]==2:
 parser_messages.lsrk	45	1	==	!=	refused	22	if code==10: return ss_msg_put(edit b:,at: 0,s: b"missing \\right delimiter")
-patch.lsrk	82	1	j==0	false	refused	43	if j==0:
-preview.lsrk	21	1	<	<=	refused	2	for j in 0..<count:
+patch.lsrk	84	1	j==0	true	refused	52	if j==0:
+preview.lsrk	130	1	rows.len<5	false	refused	31	if rows.len<5: return 0xffffffff
 push.lsrk	180	1	op==6 and kind!=0	false	refused	21	if op==6 and kind!=0: return 13
-request.lsrk	168	1	dst.len<51	false	refused	31	if dst.len<51: return 0
+request.lsrk	224	1	false	true	refused	12	if key.len>b.len-used or body.len>b.len-used-key.len: return false
 scope.lsrk	50	1	pending==0 or kids[k+1]>as_u64(n) or kids[k+2]>1	true	refused	27	if pending==0 or kids[k+1]>as_u64(n) or kids[k+2]>1: return 1
 sdk.lsrk	77	1	==	!=	refused	11	if x==0xffffffff or x<32 or x==92 or (x>=127 and x<=159) or base_whitespace(x): return 1
-stream.lsrk	170	1	or	and	refused	37	if state.len<1825 or sizes.len<2: return 8
-template.lsrk	237	1	idx==2	false	refused	10	if idx==2: return ss_hint(words: SW_EMPHASIS,pool: key,key: word,edit dst:)
+stream.lsrk	7	1	<	<=	refused	28	if d.len<1825 or plan.len<7: return false
+template.lsrk	292	1	kind==2	true	refused	6	else if kind==2:
 transport.lsrk	46	1	i==s.len	true	refused	20	if i==s.len: return false
-widget.lsrk	130	1	op==2	false	refused	29	if op==2:
+widget.lsrk	16	1	!=	==	refused	33	if p==0 or t[p+1]!=2: return SS_NONE

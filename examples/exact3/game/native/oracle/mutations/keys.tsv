@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+keys.lsrk	10	1	>	>=	refused	11	if state.used>bytes.len: return false
+keys.lsrk	23	1	>	>=	refused	12	if down and as_u64(end)+4+as_u64(code.len)>as_u64(bytes.len): return false
+keys.lsrk	24	1	size!=0	true	SURVIVED	15	if size!=0:
+keys.lsrk	32	1	true	false	refused	9	return true
+keys.lsrk	38	1	>=	>	refused	15	if i>=state.used:
+keys.lsrk	49	1	suspend	false	refused	16	if suspend:
+keys.lsrk	50	1	false	true	refused	7	if not value: return false
+keys.lsrk	50	1	not	(removed)	refused	8	if not value: return false

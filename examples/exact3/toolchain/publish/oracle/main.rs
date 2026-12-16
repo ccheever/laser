@@ -5,6 +5,17 @@ use serde_json::json;
 mod driver;
 use driver as xtc_publish;
 mod generated;
+mod check_record;
+mod check_pages;
+mod check_reader;
+mod check_signer;
+mod check_install;
+mod check_staged;
+mod check_held;
+mod check_headlog;
+mod check_durable;
+mod check_trustledger;
+use exact_toolchain::trust_publish;
 mod backup_cases;
 mod legs;
 use std::collections::BTreeSet;
@@ -228,6 +239,9 @@ fn bridge(now: u64, signed_at: u64, emit: bool) -> bool {
     true
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("stage-control") {
+        return stage_cases::control();
+    }
     if std::env::args().nth(1).as_deref() == Some("live-stage") {
         return live_stage::run();
     }

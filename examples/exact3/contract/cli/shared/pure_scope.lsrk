@@ -1,0 +1,28 @@
+from "shared.lsrk" import CliPureAssertScope, CliResult
+
+// Slot initialization uses a fresh cache. Derived code runs in its
+// caller's scope. Neither path authorizes a host effect.
+pub fn cli_pure_new(plan, cache: u32) -> CliPureAssertScope:
+	requires plan!=4294967295
+	requires cache!=4294967295
+	return CliPureAssertScope(plan: plan,derive_cache: cache)
+
+fn cli_constant_slot(name: Slice[u8]) -> bool:
+	return name.len==7 and (name.eq_at(0,b"#locale") or name.eq_at(0,b"#format"))
+
+fn cli_data_derive(name: Slice[u8]) -> bool:
+	return name.len>=6 and name.eq_at(0,b"@data_")
+
+// Malformed returns the program counter. A request returns the code
+// lease for lowering. The operation is bound at the two call sites.
+fn cli_pure_admit(name: Slice[u8], code, pc: u32, accept: fn(Slice[u8]) -> bool) -> CliResult:
+	if code==4294967295 or not accept(name):
+		return CliResult(status: 1,value: pc,progress: 0,remaining: 0)
+	return CliResult(status: 4,value: code,progress: 0,remaining: 1)
+
+pub fn cli_pure_slot(name: Slice[u8], code, pc: u32) -> CliResult:
+	return cli_pure_admit(name:,code:,pc:,accept: cli_constant_slot)
+
+pub fn cli_pure_derive(name: Slice[u8], code, pc, cached: u32) -> CliResult:
+	if cached!=4294967295: return CliResult(status: 0,value: cached,progress: 0,remaining: 0)
+	return cli_pure_admit(name:,code:,pc:,accept: cli_data_derive)

@@ -1,16 +1,18 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data, checks, calls, patterns, components and facts passed rung 3.**
-The eight-group integrated retry passed the type, analyzer and lower suites. Keep shipping
-Rust until the full port has correctness, ownership and performance
-evidence.
+**The driver is the remaining partial file.** All 67 rows have
+rung 3 results for the behavior claimed. Of those, 61 are complete,
+five are replayed tests and one is partial. The joined application
+passed the type, analyzer and lower suites. The full independent
+group rerun is separate. Keep shipping Rust pending the driver,
+ownership checks and performance parity.
 
-| Highest rung | Files | Rust lines |
+| Highest tested rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 4 | 3,369 |
-| 1 | 1 | 1,440 |
+| 0 | 0 | 0 |
+| 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 62 | 21,914 |
+| 3 | 67 | 26,723 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -40,7 +42,7 @@ shape and scope stores. See README.md for the exact boundary. The
 scratch driver selects the empty surface loan at the existing capture
 site. All tests and the reference checkout remain unchanged.
 
-## Verification
+## Original lead verification on the earlier pins
 
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, Laser
   2f0700f0c59dbe568fb89bcc0548a577065dcede, rustc 1.100.1 on
@@ -74,12 +76,12 @@ site. All tests and the reference checkout remain unchanged.
 * The original suites through the K adapter passed 78 contract-types,
   two contract-analyze and 205 contract-lower tests. The three ignored
   lower tests match the pinned baseline. This provides evidence for
-  the ten replaced files. All five standalone Rust test files remain
-  at rung 0 because their full inputs require other groups.
+  the ten replaced files. All five standalone Rust test files still needed other groups
+  at that point. All five have since been replayed at rung 3.
 * The separate kmutate audit seeded 400 changes across all ten files.
   Builds or replays refused 391. Two exceeded the Wasm time budget
-  and seven have per-change equivalence arguments. See
-  oracle/mutation-audit.tsv and mutation-survivors.tsv.
+  and seven had per-change equivalence arguments. See the
+  current mutation ledger below for the subsequent runs.
 * The clean build ran on macOS arm64. This lane has no independent
   Linux replay. The offline repository check covers file budgets,
   their regression suite, issue formatting and LLP references.
@@ -1352,3 +1354,453 @@ agrees on 2,111 vectors, including 738 attributes, 300 call arguments
 and 133 expression expectations. The initial audit accepted an
 exact two-underscore name and a missing last-run clamp. Added that
 name and a five-row workspace probe. These need mutation replay.
+
+## Typed holes and vNext in progress
+
+The author and expansion walk, name and binding requests, resource
+restrictions, verification phases, typed actions and expression
+expectations build on pin 335a4d45. Native verification approved 337
+sites and kept 332 checks. The first integrated harness stopped at
+`missing documentation` on six public items. Added docs and compared
+2,317 observations. A metadata probe needed `--crate-type=lib` after
+E0601 and a match range needed whitespace before `=>`. A scratch
+comparison without LTO failed with `ld: multiple errors: could not
+parse bitcode object file`. Using the reference flags fixed it.
+The first extended fixture used `boxed` before its declaration
+(E0425). It now constructs the callback body at the use.
+
+Before moving file and component visits into the K plan, the two
+Rust applications matched 2,795 observations. One million generated
+comparisons reached all 16 exports per iteration. The final check
+also tests inserted byte values, invalid UTF-8 and deep nesting.
+The earlier `__`, incomplete merge and empty suppression mutations
+all failed with the new probes. The first action and call audit let
+six further edits through. A second parameter, an accepted argument,
+an unknown field, a bounded list and nested map receivers rejected
+all six on replay. The first visit plan failed native verification
+and a Wasm fault build with `ct_holes_plan ... Lean cutpoint check
+failed`. The split loop builds again on both targets.
+
+The joined root run from 631bb77b0 passed the unmodified and
+adapted type (78), analyzer (2) and lowering (205, three ignored)
+suites. It also rejected 41 lead binding suppressions. The isolated
+group reruns are pending.
+
+The first full check passed 482 tests per native, sanitizer and
+Pilot arm, then stopped at directed edit 75 with `[LSR0106] call to
+ct_ag_msg has 6 argument(s), expected 7`. The replacement had lost
+the code argument when its match was narrowed. Restored that
+argument so the mutation changes just the separator. Each of the
+remaining 88 variants compiled and failed by output comparison in
+a focused Wasm replay.
+
+The resource audit then exposed three gaps. A non-route keep flag
+and a derive reading a parameter before a state read now reject all
+three changes. The 626 sampled edits yielded 612 refusals, two
+Wasm timeouts and 12 equivalents after replay. The first audit
+subsets exited with `AssertionError` on their survivor sets. The
+[audit](holes/oracle/mutation-audit.tsv) separates timeouts, and
+[the ledger](holes/mutation-survivors.tsv) gives each equivalence
+argument. With the final phase ordering the scratch harness matched
+2,825 observations and a million generated comparisons, including
+every inserted byte and deeply nested fields. The final replay follows.
+
+## Holes at rung 3
+
+Compiler 335a4d45 passed 2,825 observations and
+487 tests on each native, sanitizer, Pilot and Wasm run. All
+160 directed faults failed a comparison. Native proof approved
+337 sites and kept 332 checks. One million generated
+iterations compared 16 exports. The application detected all 16
+suppressions over 2,825 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 626
+sampled mutations, 612 failed checks, 2 timed out in Wasm and
+12 were equivalent. See [evidence](holes/evidence.json),
+[audit](holes/oracle/mutation-audit.tsv) and [measurements](holes/research.md).
+
+The twelve-group native and Wasm links each approved 7,819 sites
+and retained 7,069 checks. Direct Wasm matched 49,604 observations.
+The public refinement exercise accepted two and refused sixteen.
+The shadowed scope pass improved by 17.61% in isolation. Parsing
+regressed by 153.22%, the isolated checker by 25.09% and the joined
+checker by 188.80%. Retain shipping Rust.
+
+The offline repository gate before 8fbe11457 passed its budgets
+check. It then logged `caps tests: spawnSync ... ETIMEDOUT`,
+`issues: spawnSync ... ETIMEDOUT` and `LLP references and metadata:
+spawnSync python3 ETIMEDOUT`, followed by `4 check(s) failed in
+60.04s`. Individual checks pending. The lead now owns the driver.
+
+The four checks from the timed-out gate passed separately. The
+budget suite inspected seven categories and the caps tests passed
+22/22. Issue format passed. Reference validation checked 328 LLP
+documents and 2,169 references across 49,242 files, with zero errors
+or unchecked references. A twelve-group archive with all Rust files
+removed built native and Wasm, both with 7,819 approved sites and
+7,069 retained checks.
+
+## Driver scope
+
+The first two driver exports build on both targets. Native proof
+approved 121 sites and retained 111 checks. The Rust scope harness
+matched 966 observations through the adapter, including repeated
+write sites, empty regions and rebasing item and bound references.
+The next work covers signatures, type predicates and inference.
+
+## Update 6 and shared ownership
+
+The earlier combined runs ended when the lane was redirected.
+`ct-root12.log` ends at `Running group calls` after checks passed.
+`ct-root13.log` records 78 types, 2 analyze and 205 lower passes
+(3 ignored), then `Running group events`. `ct-root14.log` ends at
+`literals` after `diagnostics Wasm 12`. None is evidence for all
+groups on the current pin. The 30 lines of surface arguments, 50
+of frames and 59 of the sink were reopened for retained Rust state.
+Counts by seam overlap. See [the register](SEAMS.tsv).
+
+On 335a4d45 the joined native and Wasm builds include the driver.
+Each approved 7,885 sites and retained 7,142 checks. Joined Wasm
+replayed 50,570 vectors. All four sibling type tests passed on
+native O3, ASan/UBSan, Pilot and Wasm. A million generated surface
+payloads matched the original module, alongside a million generated
+URL and literal cases. The direct public application comparison
+caught 42 skipped calls. The mixed diagnostic workload regressed
+by 629.83%. See [research.md](research.md) for intervals and memory.
+A second application run detected all 42 skips and replacement of
+a correct one-row answer with a valid but wrong unit type. The
+refinement probe produced the same two accepted and sixteen refused
+programs as stock.
+
+The offline repository check reported `caps tests: spawnSync ...
+ETIMEDOUT`, `issues: spawnSync ... ETIMEDOUT`, `LLP references
+and metadata: spawnSync python3 ETIMEDOUT` and `4 check(s) failed
+in 60.02s.` Seven budget categories passed before the deadline.
+Separately the caps tests passed 22/22 and issue format passed.
+
+The standalone reference check validated 328 LLP documents and
+2,169 references in 49,251 files, with no errors or unchecked
+references. [The direct reader](oracle/surface.js) called the
+joined Wasm library on all 27 visits from the private Rust trace.
+All 337 cumulative results over 22 sites reproduced the first
+agreed argument bytes or the absence of a value after conflict.
+The script encodes projected rows and compares the entire byte
+sequence for each answer. It never parses the input payload.
+
+The driver generator exercised both scope exports on every one of
+1,000,000 branches. Rust and K agreed on lookups, captured write
+sites, action flags, region depth and the component name. The frame
+prototype initially failed verification on a projected edit
+(LSR0105 and LSR1003). With distinct metadata and type loans the
+single binding test passed on O3, ASan/UBSan and Pilot in scratch.
+This does not promote the frame row.
+
+## Downstream requirements on 335a4d45
+
+When the lane switched to the lower and CLI requests, the earlier
+root run had passed strings and reached `rejected tagged` under
+placeholder. The benchmark had replayed through data and the joined
+gate had built native. No completed result is claimed for those
+interrupted runs. The first type-row sweep rejected 34 of 40 changes,
+the surface sweep 33 of 40, with no timeouts. The added exact-end
+and malformed-store cases rejected fourteen directed variants,
+including both possible comparison edits on a single line. The two
+unmodified controls passed. Three equivalent changes remain in the
+[survivor table](mutation-survivors.tsv). The first inferred-type
+fixture triggered LSR1003 by changing its input after lending the
+empty prefix. Initializing before borrowing resolved it.
+
+The new inferred type store passed both native tests under optimization,
+sanitizers and Pilot and both tests on Wasm. The Wasm build approved
+42 sites and retained 28 checks. The request covers eight lower files
+with 5,790 lines. Their adoption is the lower lead's decision.
+
+`shared/lexical.lsrk` and the enlarged type tests each passed three
+tests under native O3, ASan/UBSan, Pilot and Wasm. Wasm approved
+47 of 90 sites for lexical scopes and 44 of 72 for inferred types.
+The initial inferred sweep left eight changes in the checks for
+capacity, invalid tags, generations and incomplete edges. The
+additional test supplies each case.
+
+The updated inference tests rejected all 40 seeded changes on
+335a4d45 without timeouts. The first checked-file tests passed twice
+per target (two tests on each native arm and two on Wasm). The Wasm
+build approved 87 sites and retained 41. These are publication and
+lifetime tests, independent of the unfinished checker driver.
+
+The checked shape test passed all three native arms and Wasm, with
+137 sites approved and 83 retained on Wasm. A malformed parent
+that referred to itself produced two nonterminating lexical mutants
+in the first sweep. One relaxed the descending check and the next
+removed it. I stopped those cases and the first sweep at case 12
+(exit 143). Neither is a passing rejection. The reader now bounds
+the walk by the number of frames as well as checking each parent.
+The published signature and layouts are unchanged.
+
+For `08b8819ec6`, `./check.sh joined` passed. On both targets Lean
+approved 7,919 sites and kept 7,170 checks. Direct Wasm replay
+covered 50,570 group vectors plus 337 surface answers. The paired
+applications matched one million generated cases per entry, two
+accepted and sixteen refused refinement programs, 78 types tests,
+two analyzer tests and 205 lower tests with three ignored. The
+check detected 42 suppressed bindings and a substituted type, and
+rejected all fourteen boundary variants. This result covers the
+joined application. The separate all-group run was interrupted.
+
+The ternary recorder passed two sibling tests on native O3,
+ASan/UBSan, Pilot and Wasm (44 sites approved and 40 retained on
+Wasm). The five entries in the downstream request list count 13
+distinct consumer files. No consumer adoption is claimed.
+
+The [joined results](oracle/shared-results.json) link each tested
+revision to its input hashes, compiler, target checks, replay totals
+and Cargo results. On `16ea288451` and `02ba75201f`, the scope
+and checked-file revisions passed the same joined comparisons as
+`08b8819ec6`. Each passed 285 tests with three ignored. The first
+approved 7,962 sites and kept 7,212 on each target. The second
+approved 8,049 and kept 7,253. All three checks detected every
+skipped lead call and the wrong type substitution.
+
+The current surface reader also passed the 136 diagnostic and surface
+vectors independently under native O3, sanitizers, Pilot and Wasm.
+It holds no input `Vec<Ty>`. Every lookup uses the K index and a
+first successful read projects K's bytes into the immutable public
+slice. These results close `surface_arguments.rs` at rung 3. They
+do not close `frame.rs` or `sink.rs`.
+
+The first checked-file, field and ternary sweeps respectively
+reported 32, 29 and 32 refusals in 40 seeded changes, with no timeouts.
+After bounding the lexical walk, 37 changes were refused. The
+remaining three exposed gaps in directory consistency tests. With
+those tests the rerun refused 40 of 40. The current tests for
+scopes (4), checked expressions (3), ordered fields (2), ternaries
+(4) and the [combined consumer](shared/test_handoff.lsrk) (1)
+passed on O3, ASan/UBSan, Pilot and Wasm. The handoff build approved
+260 sites and retained 193 on Wasm.
+
+On `64aa8c1785` the ordered field addition passed the same joined
+gate. Lean approved 8,102 sites and kept 7,295 checks on each target.
+The revised checks refused all 40 checked-file mutations and 39
+of the 40 shape mutations. The remaining change weakens the input
+contract for `ct_shape_edit` on an undersized loan.
+
+I matched the [test names](driver/oracle/test-replay.json) in the
+stock and joined logs for `08b8819ec6`, `16ea288451` and
+`02ba75201f` and compared each test file byte for byte. Both files
+ran unchanged, with 29 scope and three page successes in each
+application. These 32 cases are included in the 78 types tests.
+The joined and driver checks now require each case to pass exactly
+once on each side. The test files count as replayed. The remaining
+Rust implementation in `lib.rs` stays partial.
+
+The frame scratch trial passed 176 vectors in 25 tests per arm,
+25 on Wasm, 17 directed changes and a native graph with 185 sites
+approved and 164 retained. Its separate `rustc --test` invocation
+reported `environment variable CARGO_MANIFEST_DIR not defined at
+compile time`. Supplying that value revealed `requires panic
+strategy abort which is incompatible with this crate's strategy of
+unwind` on fifteen dependencies. These attempts do not count as
+scope test results for the new frame.
+
+## Driver replay on 335a4d45
+
+[Driver evidence](driver/evidence.json) records 966 scope and stack
+vectors, 161 tests per native arm, 161 Wasm tests, 28 rejected
+changes and one million generated cases per entry. Skipping either
+binding changed the observations. The native graph approved 121
+sites and retained 111. The Wasm test graph approved 1,103 and
+retained 115. The standalone driver ran 78 types and two analyzer
+tests unchanged and checked the two original test files again.
+This advances the partial driver to rung 3 for the scope and stack
+operations only. Rust still performs inference, declaration checks
+and publication of the final application.
+
+On `fc50e3f4b4` the ternary revision completed the fifth joined
+check. Both targets approved 8,177 sites and retained 7,304. The
+[per-commit results](oracle/shared-results.json) cover the five
+requested publications in order. The last one still matched 50,570
+group vectors, 337 surface answers, one million cases per generated
+entry and all 285 active Cargo tests. Three lower tests were ignored.
+The updated ternary sweep refused all 40 changes. The surface
+payload reader on its own refused 37 of 40.
+
+To distinguish a contract from an in-body check, a separate negative
+test calls `ct_shape_edit` with a two-word directory. The first
+fixture failed with LSR0107 and LSR0109 because I supplied three
+named arguments out of declaration order. In order, the clean call
+trapped on the precondition on all three native arms. Weakening the
+contract let the call return normally. The same negative test for
+`ct_type_find` now requires a precondition failure before any row
+read. Both clean probes passed their trap checks. Neither is a
+positive K test.
+
+The isolated frame run with Cargo's unwind-compatible dependencies
+passed all 29 unmodified scope cases, with 16 other tests filtered
+out. The new refusal and hole projections each passed their first
+test on all three arms and Wasm. The diagnostics scratch copy first
+reported `FileNotFoundError: vendor/num/decimal.lsrk`. Copying the
+complete vendor inputs restored the diagnostics tests, which
+passed under all three arms and on Wasm.
+
+## Frame and consumer verification
+
+The [frame run](oracle/frame-joined.json) at `482d99ca8e` passed
+on both targets with 8,194 sites approved and 7,321 retained. The
+million-case comparison includes initial and edited bindings and a
+retained clone. All 44 suppressed calls and two substituted types
+were detected. The joined application passed 78 types, two analyzer
+and 205 lower tests with three ignored. The 29 scope cases and three
+page cases are included. Frame ownership is complete at rung 3.
+
+The surface sweep refused all 40 changes. The first frame sweep
+refused 37 of 40. Two remaining conditions follow from the earlier
+capacity and length checks. A new test isolates a malformed frame
+header from a malformed payload. The five downstream files now
+refuse [all 200 seeded changes](oracle/shared-mutations.json),
+including the weaker shape precondition. No change timed out in
+those five final sweeps.
+
+The offline repository gate at `4900e63137` reported `caps tests:
+spawnSync node ETIMEDOUT`, `issues: spawnSync node ETIMEDOUT`,
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`4 check(s) failed in 60.10s`. Its budget check finished. A separate
+sink build produced LSR0203 for omitted direct imports of
+`CtRefusalRow` and `CtHoleEntry`. The concatenated replay did
+not expose that error. Both imports have been restored.
+
+After restoring both direct record imports, the standalone sink
+built five modules at O3. Lean approved 182 of 302 sites. Both
+projection tests passed on each native arm and Wasm, as did the
+136 diagnostic and surface vectors.
+
+The driver benchmark found a median paired slowdown of 159.75%
+per branch and 5.25% per full component check. The K adapter used
+34 allocations and 3,564 bytes per branch against 15 and 992 in
+Rust. See [research.md](research.md) for both allocation results,
+paired intervals and the observed warmup and sampling procedure.
+Keep shipping Rust.
+
+The standalone repository checks passed after the aggregate timeout.
+All seven budget categories were within cap, all 22 budget tests
+passed, issue format passed and ref-check found zero errors and
+zero unchecked references in 328 documents, 2,233 references and
+54,247 files.
+
+The type-row rerun refused 38 of 40 mutations, including the
+weakened row precondition. The two remaining edits follow from
+the reader's established loop bounds. The frame rerun also refused
+38 of 40. The [survivor reasons](mutation-survivors.tsv) cover
+both. The initial sink rerun refused 36 of 40. A new test checks
+invalid keep state, a long candidate, a four-word empty hole
+payload and each coordinate in a lower-bound hit. The revised
+diagnostic replay passed on all three arms and Wasm.
+
+The catalog's public function parameter initially failed with
+`LSR0105 function parameters require a private function`, followed
+by LSR0102 and LSR0203 in the reader. The standard style operation
+now selects a private named K predicate. Its test passed once per
+native arm and once on Wasm with 93 sites approved and 23 retained.
+
+## Persistent diagnostic stores and shared data
+
+On `e9cec2c9c1` the [joined sink](oracle/sink-joined.json) passed.
+Lean approved 8,295 sites and retained 7,378 on both targets. The
+generated comparison covered one million inputs each for the prior
+entries, the cloned frame and the diagnostic stores. It caught all
+49 skipped bindings and both substituted type outputs. The 78 types,
+two analyzer and 205 active lower tests passed with the same three
+ignores. The original test files matched again. This closes
+`sink.rs` at rung 3. Only `lib.rs` remains partial.
+
+The initial catalog sweep refused 35 changes. An empty directory
+added coverage of exact-fit loans and the rerun refused all 40.
+The first signature sweep refused 37 of 40. A changed early range,
+a corrupt arity and the empty map are now exercised. Refusals and
+holes first refused 32 and 38 of 40. The first sink rerun still
+accepted the invalid keep state change because the candidate itself
+was malformed. A valid candidate now isolates that check.
+
+Local merge `27b10b0607` brought in `3dfd1fda9d`. Compiler Update
+6 remains at 335a4d45. The syntax document and occurrence modules
+were copied byte for byte. The existing syntax schema, Plan source
+predicates and route table, API and runner still match the providers.
+See [NEEDS.md](NEEDS.md) for the remaining cross-crate inputs.
+
+The first joined catalog check at `0688b4e4c9` reached 78 types,
+2 analyze and 205 lower tests with 3 ignored. It ended at
+`oracle/run.py:206` with `assert sha(Path(laser))==report["compiler_sha256"]`
+and `AssertionError` during the compiler rollout from `335a4d45` to
+`3214567e`. The runner discarded the mixed result.
+The first full run at `04caa89941` stopped before compilation with
+`ValueError: duplicate CtSignature in shared.lsrk and shared/signatures.lsrk`.
+The single-file assembler now qualifies the row returned by the
+reader. Both published module names and field lists stay intact.
+
+## Current mutation ledger
+
+[The audit](oracle/mutation-audit.tsv) covers ten lead files and
+ten shared modules. Of 800 seeded changes, 786 were refused, two
+exceeded the Wasm time limit and 12 have
+[equivalence arguments](mutation-survivors.tsv). A timeout earns
+no refusal. All 200 changes across the five requested downstream
+modules were refused. The strengthened sink and signature probes
+now reject 40 of 40 each. The hole store rejected 39, and the
+refusal buffer rejected 38. The three changes left in these two
+files write back the same data or exercise an unreachable failure.
+
+The unchanged frames, literals, placeholder, records, shadows,
+strings and URL results are retained from `378c10b8`. The changed
+frame, surface, payload, five downstream modules and catalog
+ran on `335a4d45`. Sink and hole storage straddled the rollout
+from `335a4d45` to `3214567e`. Refusals and signatures ran on
+`3214567e`. The mutation suite measures test sensitivity. The
+joined and full checks separately require a single compiler hash.
+The ledger was reconstructed from the final per-file TSVs and
+checked against every survivor key by `oracle/audit.py`.
+
+## Clean K build on 3214567e
+
+At `128b5efba4` the build used a fresh archive with every Rust file
+removed. With `RUST_TREE`, `EXACT3_BASE`, `LANE_ROOT` and `KPORT`
+unset, `./check.sh build` produced the standalone libraries and
+the joined native and Wasm artifacts. Lean approved 8,446 sites and
+retained 7,432 checks on each joined target. The matching replay
+passed 50,570 Wasm vectors, 337 surface answers and 33 shared tests on
+each of native O3, sanitizers, Pilot and Wasm. It rejected short
+loans, 14 type-boundary faults and checked 40 schema records with
+153 fields. Test inputs include distinct original occurrences at
+the same coordinates with a common expanded body.
+
+## Compiler update 7
+
+Merged `e8e8008207` locally at `f4f4daf10c` and read Update 7.
+The pin is `3214567e49a7c269f30b969994aa3e2fde1541a2`.
+Each of 27 test call sites in the lead and group runners names
+exactly one file. The shared runner now checks the version 2 report
+against that path, the complete entry, all individual test states
+and counts, exit status and `ok`. A timeout, rejected entry or
+missing test cannot satisfy a negative test. Native runs can take
+up to an hour on this host. The archived `128b5efba4` runs started
+before this additional validation, on the same compiler.
+
+An independent exercise of the new report checks passed the document
+test and recognized the two intended short-loan failures and all
+14 type-boundary faults. It rejected seven bad reports covering a
+missing entry, an invalidation, a wrong path, a skipped test, a
+rejected entry, an entry error and an unexpected pass.
+
+A local array of two imported `CtComponentTypes` records survived
+cross-module editing on O3, sanitizers and Pilot. The first Wasm
+probe failed with `Error: no test exports` because its name lacked
+the `test_ct_` prefix the Node runner selects. Using that prefix,
+one test passed on each arm and Wasm. Lean approved four of four
+sites on both targets. No production K source changed in that probe.
+
+The [catalog rerun](oracle/catalog-joined.json) at `0688b4e4c9`
+passed on a single Update 7 compiler. Lean approved 8,395 sites
+and retained 7,392 on both targets. The runner checked 50,570
+Wasm vectors, 337 surface answers, 14 directed type faults and
+one million generated inputs per entry. Every one of 49 skipped
+calls and both substituted types changed the result. The Cargo
+suites passed 78 types, two analyzer and 205 lower cases, with
+the same three lower ignores. The replay ledger includes 29
+scope and three page cases.

@@ -13,9 +13,20 @@ env=os.environ
 laser=env['LASER']
 w.mkdir(exist_ok=True,parents=True)
 rust=Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
-sdk=sorted(Path('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
 kenv=env.copy()
-if sdk: kenv['SDKROOT']=str(sdk[-1])
+if env.get('AT_SDKROOT'):
+    kenv['SDKROOT']=env['AT_SDKROOT']
+elif platform.system()=='Darwin' and shutil.which('pkgutil'):
+    # Prefer the previous SDK's linker stubs when the system SDK is too new.
+    package='com.apple.pkg.CLTools_SDK_macOS_LMOS'
+    info=subprocess.run(['pkgutil','--pkg-info',package],capture_output=True,text=True)
+    if info.returncode==0:
+        volume=Path(re.search('^volume: (.*)$',info.stdout,re.M)[1])
+        files=subprocess.check_output(['pkgutil','--files',package],text=True)
+        for item in files.splitlines():
+            if re.search(r'MacOSX26[.0-9]*\.sdk$',item) and (volume/item).is_dir():
+                kenv['SDKROOT']=str(volume/item)
+                break
 
 def execute(*args):
     print(*args,flush=True)
@@ -25,15 +36,18 @@ def save(path,data):
     path.write_text(json.dumps(data,indent=2)+'\n')
 
 def build():
-    assert Path('vendor/base/text.lsrk').read_bytes()==Path('../../../base/snapshot/006/text.lsrk').read_bytes()
-    print('vendor/base/text.lsrk snapshot 006')
+    latest=max(p for p in Path('../../../base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
+    for copy in Path('vendor/base').rglob('*'):
+        if copy.is_file():
+            assert copy.read_bytes()==(latest/copy.relative_to('vendor/base')).read_bytes(),copy
+            print(copy,'snapshot',latest.name)
     join(w)
     args=['build','seeds.lsrk','--release','--lean','--static-lib','libseeds.a','--emit-abi','abi']
     log=execute(laser,*args)
     print(log)
     approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     assert env['K_PIN'][:12] in (w/'abi/seeds.rs').read_text().splitlines()[0]
-    return dict(command='laser '+' '.join(args),approved=approved,residual=total-approved,
+    return dict(command='laser '+' '.join(args),snapshot=latest.name,approved=approved,residual=total-approved,
                 sha256=hashlib.sha256((w/'seeds.lsrk').read_bytes()).hexdigest())
 
 def reference():

@@ -1626,3 +1626,317 @@ rejected all 132 isolated edits and passed all 41 Wasm controls.
 The extracted session program, the seed list and oracle/session.py
 were byte-identical between that build and 597d769896. The new
 storage code has separate fault checks as described above.
+
+## Public page slots, 335a4d45
+
+The directory hands out handles. The new shared/pages.lsrk keeps the
+matching full key, presence and payload in two K arenas. A read copies
+words without acquiring holds. An exchange transfers the old value.
+The check uses the unmodified stock typed.rs stream already pinned in
+typed.xz. Twelve operations also run under laser test. Both release
+products checked all 822 root operations. The two consumer mutations
+(skip the exchange, replace the read) each failed the stock case.
+The five native three-arm and Wasm cases passed. The separate consumer
+verified 711/1,074 sites on each target, 363 residual. These counts
+overlap the core join.
+
+The initial sweep exposed unchecked empty-loan contracts and the
+arithmetic limit. One skipped push spun in the old while loop. The
+bounded reserve loop, overflow case and three Wasm contract checks
+are now in the gate. The final kmutate sweep on shared/pages.lsrk
+with `./oracle/seam-sweep.sh pages` refused 40/40 without timeouts.
+The exported interface covers fixed-width payloads within an invocation.
+The generic Rust adapter still owns arbitrary V across host calls.
+
+## Saved bookmarks and ordered overlays, 335a4d45
+
+The shared bookmark module specializes the new page slots. The mark
+owns its overlay and borrows the fragment. The ordered view uses the
+observe radix index in place. The compatibility adapter copies the
+ordered child indices into a borrowed slice. Its integration experiment
+is separate from the writer's tree and keeps the grid consumer unchanged.
+The proposal changes the adapter's public cold-view return type.
+
+The first run of oracle/seams.py with these modules passed eight cases
+on native, sanitizer, Pilot and Wasm, 810/1,259 sites on each release
+target and all 822 Rust page operations. The 40 mutations in
+shared/bookmarks.lsrk gave 37 rejections and three equivalent comparisons
+listed in mutation-survivors.tsv. See the joined report for the extra
+replacement check on la_saved_view. No coverage changes in another
+writer's directory.
+
+## Cache and observation transfer, 335a4d45
+
+shared/cache.lsrk keeps graph and observation storage together under
+a versioned lease. The shared consumer now runs graph/cache.lsrk's
+lookup and observe/observe.lsrk's real record and release functions
+through an insert, a read and a take. The first Wasm attempt returned
+0/822 in the subsequent page comparison. Growing the arena detached a
+JavaScript view of memory. Recreate that view after the calls. The
+unchanged page comparison then passed all 822 operations on native
+and Wasm. All 11 three-arm and Wasm cases passed. The consumer rejected
+four bypasses and verified 921/1,552 sites on both targets. The first
+sweep found a weakened size check. The new mixed-length boundary
+cases refused it, and kmutate with oracle/seam-sweep.sh cache rejected
+40/40. Writers still need to replace their live Rust cache allocations.
+
+## Ordered-view experiment with the grid consumer
+
+Run `python3 -B oracle/adapter/bookmark.py` under the check environment
+with a separate CARGO_TARGET_DIR. On eeaba6925e the original and
+adapted layout and grid suites passed 115 and 65 cases respectively,
+with zero ignored. The six adapted fixtures matched all 387 private
+vectors. Both targets verified 561/976 sites. The observe tests passed
+52 cases on three arms and Wasm. All 48 faults and 35 bypasses were
+rejected. The experiment uses an ordered slice and retains the Rust
+vector of marks between calls. It does not certify the ownership of
+that vector or change the group's checked-in coverage.
+
+## Patched ancestor chains, 335a4d45
+
+The journal clones an independently linked chain. Restoration moves
+one saved link at a time to the live row, preserving walk order.
+The combined consumer sends the real transaction request for 65 nodes
+to the core counter table in batches of 64 and one, then uncounts all
+65 in reverse order. Both targets verified 945/1,613 sites and checked
+14 cases, with all 822 page operations and five rejected substitutions.
+The first sweep accepted a false-success mutation on an interrupted
+snapshot. A new small-arena test frees one link, proves partial cloning
+fails and checks the original chain and recycled link after refusal.
+A private nonzero-link precondition is redundant for all callers.
+
+The added interrupted snapshot test passed on all arms and Wasm,
+bringing the patch consumer to 15 cases and 950/1,621 verified sites.
+The last patch sweep refused 39/40. The remaining comparison at the
+private link helper is equivalent and listed in mutation-survivors.tsv.
+
+## Tree slots, 335a4d45
+
+The public slot operations edit the tree group's existing 24-word
+header and 56-word rows. The new Rust generator uses the unmodified
+SimpleTree. Across 23 insertions and removals it records every new
+key and a bitmap for all earlier keys after each change. The K replay
+also asks the tree group's own writable check for every result. The
+first combined harness had two helpers named la_slot_guard. Renaming
+the tree helper fixed the build. The next comparison passed all 18
+tests, 822 page operations and six negative cases on the shared driver.
+Three surviving tree comparisons led to another test of the final
+free link and anonymous keys. The last sweep rejected all 40 mutations.
+The group writers still own the high-level edge and payload edits.
+
+## Leaf memo pages, 335a4d45
+
+The shared memo arena holds natural and last-known sizes, both caps,
+epoch, environment and packed key. The consumer calls the leaf group's
+record function twice and replays its lookup from the new arena. With
+a block limit the baseline clips to 39. The natural read preserves 43.
+All 21 shared tests, 822 page operations, 23 stock tree steps and
+seven consumer faults passed their checks. Lean approved 1,122/1,820
+sites on both targets. The final memo sweep refused all 40 mutations.
+The high-level per-job adapters still need the same arena on both paths.
+
+## Calls and child ownership, 335a4d45
+
+The shared runner pushed two typed frames alongside the jobs group's
+ten-word frames. It checked the shaping range, high epoch, child,
+revision, budget and final pop. On the pre-merge producers both targets
+passed all 25 tests and 822 page operations. Lean approved 1,171/1,911
+sites. All eight substitutions failed, including a replaced provider
+handle. Nine initial surviving mutations led to tests for reply
+boundaries and an empty budget loan. The final sweep rejected 40/40.
+The handle addresses the solver's own continuation. These tests cover
+the shared frame protocol, leaving concrete solver bodies with their
+providers.
+
+## Solver callbacks, 335a4d45
+
+The caller selects the concrete parent or child as a named function.
+The provider turn records whether the current operation is a regular
+step, inline offer or cold call. Its match checks the allowed responses
+and carries the unspent budget through the single cold fallback.
+A four-input callback requires explicit parameter names on this pin.
+The first Wasm link without bulk memory lacked memmove. The separate
+sweep now uses the same wasm-cc.sh as the root build.
+
+The consumer ran the seven-step parent and child sequence twice, with
+zero bytes then five. Only the empty case propagated revision seven.
+Both targets passed 28 tests and 822 page operations, with 1,233/1,925
+sites approved. All nine individual substitutions failed, including
+replacement of the parent's step by the child. Testing a direct cold
+call's fallback flag raised the mutation result from 39/40 to 40/40.
+This does not claim publication of the built-in provider implementations
+or replay of every frame_stack case.
+
+The same nine substitutions also failed in a single compilation with
+every unchanged control still passing. Each mutation gets its own
+copy of the affected helper and its witness. The gate checks the
+exact failed test set, successful execution on both native arms and
+false in Pilot without fuel exhaustion. It rejects a compilation
+failure, trap or missing witness.
+
+## Style and text holds, 335a4d45
+
+The shared snapshot uses the tree group's heap and row offsets. It
+keeps one reference each to the box, optional text style and optional
+text bytes. It retains all three only after validating their capacities
+and reference counts. Rollback swaps the original version and class
+along with the three references. A partially retired snapshot cannot
+be restored. The producer test uses tree/storage.lsrk, tree/heap.lsrk
+and the actual text classifier and reader. It checks signed order,
+fractional flex growth, a high language ID, bytes and free list head.
+
+All 32 cases, 822 page operations and 23 tree changes passed on both
+targets. Lean approved 1,830/2,935 sites. The ten rejected substitutions
+include a default box in place of the restored style. The first sweep
+missed an unconditional retain of a null text block. A new plain-style
+case catches that. The final sweep refused 37/40. The remaining three
+compare an offset to the heap size before a second bounds check.
+
+## Registered factories, 335a4d45
+
+The solver test now instantiates the jobs group's registry and resolves
+the ordinary and configured handles into shared arena entries. It
+creates the parent and both child variants with a named K operation.
+The configured factory may decline, including when a guard permits
+the default fast path. A missing leaf binding returns the measured
+leaf diagnostic instead of selecting a non-leaf factory. The shared
+check passed 35 cases on each target, 822 page operations and 23 tree
+changes, with 1,843/2,950 sites approved. It caught removal of the
+configured binding and the other ten substitutions. The mutation
+sweep rejected 40/40.
+
+## Receipt ownership, 335a4d45
+
+On both targets the jobs, scene and graph declarations exercised the
+new root owner with distinct and identical fragment IDs. On the first
+run the job kept 93 operations through a suspension. On cancellation
+the scene reported three chunks and seven list frames. Both roots
+returned to their original reference counts. A separate abort after
+acquiring only the base released exactly that reference. Substituting
+success for the graph retain broke the consumer. The check passed 38
+cases, 822 page operations and 23 tree changes, rejecting 12 faulty
+consumers. Lean approved 1,928/3,116 sites. All 40 mutations failed.
+
+## Leaf source undo, 335a4d45
+
+The job records a membership ticket for every edited key. Only a
+present leaf pushes an undo index. The K callbacks retain a posted
+source or retire a hold. Awaiting a measurement needs no source.
+The first shared check passed 41 cases, 822 page operations and 23
+tree changes, with 2,021/3,229 sites approved on both targets.
+The live leaf table test replaced and restored absent, awaiting and
+final entries. Replacing restore by unconditional removal failed.
+A mutation treating every saved value as a posted source survived
+the first sweep. A case with no posted source now rejects it.
+The restarted sweep rejected all 40 mutations.
+
+## LayoutJob for the contract CLI, 335a4d45
+
+The consumer in contract/cli/src/bake/layout.rs owns style lowering,
+text runs, leaf definitions and the mapping from node keys to views.
+The API now lends it a K job, the checked measurement callback, a
+postorder fragment store and a preorder placement walk. A node ID
+may occur more than once. Each incoming placement adds its own f32
+offset to the parent origin. The walk uses an explicit stack and
+does not discard the descendants of an unmapped node.
+
+The differential runs the stock block, flex and grid registry on
+a 180-point offer with max-content height and two fixed replaced
+leaves. The K side uses the actual tree style codec, a K callback
+and small consumer-side providers for these fixtures. It compares
+all six words of each of the nine stock visits, including the first
+flex item's stretched height. The oracle's cli_measure.lsrk is the
+unchanged contract/cli/bake/layout.lsrk from 7b47c1fa23. Its two byte
+writers are from lines 1 through 28 of contract/cli/vendor/plan/analysis/common.lsrk.
+Both are test inputs. Neither is needed by the shipping API. The
+first Rust link assumed debug/deps contained every library. Reading
+the actual Cargo artifact directories resolved E0463 for exact_layout.
+
+The consumer-side entry includes layout_callbacks.lsrk before use.
+The CLI supplies the concrete named operation. It returns 44 bytes
+or the offer fails without publication. The provider-side solver
+algorithms, lowering, font shaping and Monospace implementation are
+separate. No general CSS equivalence follows from these three layouts.
+The shared files and adoption steps are in EXPORTS.md.
+
+At b3289756a8 the clean joined build and replay passed on 335a4d45.
+The shared files passed 51 tests (2,197/3,452 approved sites on each
+target, 1,255 residual) and rejected all 15 substitutions. Rebuilding
+the Rust fixture separately produced the same 54 words. The callback
+and walk sweeps rejected all 40 each. The job sweep rejected 38/40.
+The remaining two failure returns follow preflight checks of the
+same call, debit and child reservation. See mutation-survivors.tsv.
+The first walk sweep rejected 32 and then 37 before adding malformed
+edges, exhausted walks and storage refusal. The first job sweep
+rejected 34 before checking stale generations and changed replies.
+The fifteen implementation sweeps rejected 591/600 in their final
+runs. These cases measure the published modules independently of
+whether downstream consumers have adopted them.
+
+## Rollback payloads and page construction, 335a4d45
+
+The shared field save retains styles, versions and measured membership
+at a live tree slot. The leaf table owns its corresponding source.
+The removed-node cursor lends a single child at a time from the tree
+owner's actual allocation. To check the 64-child batch limit the test
+allocates a 65-child node and compares all 3,720 tree words and 392
+heap words after each of four suspensions. Its first Wasm build failed
+with a 66,096-byte stack frame, over the 65,536-byte limit. Running
+the two walks in sequence and retaining the expected words in an
+arena preserved all comparisons and passed. The first field sweep
+missed an inclusive u32 bound. The test now round-trips u32::MAX.
+
+The page constructor uses an explicit state loan for the named make
+operation. It skips work for a present get-or-insert key and returns
+ownership of replaced values for fresh insert. The 822 stock page
+operations now run through this path on every insert. The staging
+buffer is one caller-supplied value. This does not support Rust's
+arbitrary captured FnOnce, V or escaping mutable reference. The
+constructor sweep rejected all 29 possible mutations. The combined
+shared test passed 58 cases, rejected 17 substitutions and verified
+2,445 of 3,817 sites with 1,372 residual on each target.
+
+## Typed map and set handles on 335a4d45
+
+The named hash returns a u64 for a caller key. A second named
+operation compares the original key on each collision. A helper
+taking both operations directly failed LSR0105 (only one function
+parameter supported). LaHashedKey keeps both inputs to the probe
+together. The existing K bucket and token routines remain the only
+index. An arena of LaMapEntry now owns the scalar keys and values or
+their handles. The tests cover the original key on replacement, old
+value transfer, removal, growth, refusal, reuse and iteration.
+
+Rebuilding oracle/storage/maps.rs against stock exact-layout reproduced
+the 1,424,948 bytes of maps.xz after decompression. The four complete
+133-operation sequences exercise full hashes, one shared bucket, four
+buckets and the low byte. K computes the masked hash itself. The 532
+operations check the stored values, set insertions, counts, mutations
+and iterator digests on both targets. Replacing equality with a constant
+breaks the single-bucket case. The first shared run passed 65 tests
+and rejected all 18 substitutions. All 40 field mutants failed after
+the u32 boundary update. The entry sweeps first rejected 37 then 39
+before adding mismatched bucket and row loans. Rust retains generic
+hashbrown operations with arbitrary values and trait dispatch.
+
+## Joined replay at 141a3c19cf
+
+The final entry sweep rejected 40/40. Across the 18 published
+implementations the last sweeps rejected 700 of 709, no timeouts.
+All nine equivalent mutations are listed in mutation-survivors.tsv.
+The archived build passed 66 shared tests and 18 negative controls,
+822 page operations, 532 map and set operations, 23 tree edits and
+nine CLI visits. Lean approved 2,603/3,994 shared sites with 1,391
+residual on each target. The all-group build approved 7,745/13,698
+with 5,953 residual on each. All 78 replay cases passed across
+native O3, sanitizers and Pilot. The Wasm module had no imports,
+checked 66,112 wide products and replayed 1,914 typed storage rows.
+This joined run excludes the separate group and adapter gates.
+
+A scratch consumer paired just the five layout/api files in EXPORTS.md
+with the CLI measurement operation, its byte writers and layout units.
+Seven tests passed in all three arms and on freestanding Wasm. They
+include the text baseline, known width, min and max contributions,
+an invalid request after a good result and the fixed ratio. The input
+contains the text measurements already. Rendering and shaping are
+outside this comparison.

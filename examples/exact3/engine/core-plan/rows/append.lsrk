@@ -1,0 +1,109 @@
+// Plan supplies its resolved page projections and paginated resources.
+// Zero denotes absence. Every u32 cell (including MAX) fits after bias.
+@export_abi
+pub fn cp_rows_alias(slots, resource: u32, projected: bool) -> u64:
+	if not projected: return 0
+	let cell=cd_cell(slots: as_u64(slots), resources: 0, resource: as_u64(resource), ordinal: 0, part: 0)
+	if cell>4294967295: return 0
+	return cell+1
+
+@export_abi
+pub fn cp_rows_committed(slots, cell: u32, alias: bool) -> u64:
+	if not alias: return 0
+	let id=cd_resource_at(slots: as_u64(slots), cell: as_u64(cell))
+	if id==18446744073709551615: return 0
+	return id+1
+
+fn cp_rows_has(list: Slice[u32], item: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<list.len:
+		if list[i]==item: return true
+	return false
+
+@export_abi
+pub fn cp_rows_reads_index(code: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var args: FixedArray[u64,4]=fixed_new()
+	var pc: u32=0
+	while pc<code.len:
+		pc=ce_instruction(s: code, pc:, edit args: args.as_mut_slice())
+		if pc==CE_BAD: return false
+		if args[0]==47: return true
+	return false
+
+// Emit (step, cell, length index) in encounter order. An invalid
+// instruction ends scanning without retracting earlier annotations.
+// Flat projections are pairs (resource or NONE, field).
+@export_abi
+pub fn cp_rows_lengths(code: Slice[u8], slots, deriving, steps: u32, pages, flats: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if pages.len==0: return 0
+	if flats.len%2!=0: return CP_ROWS_NONE
+	var ends: Arena[u32]=arena_new(0)
+	var args: FixedArray[u64,4]=fixed_new()
+	var pc: u32=0
+	var n: u32=0
+	for i in 0..<steps:
+		pc=ce_instruction(s: code, pc:, edit args: args.as_mut_slice())
+		if pc==CE_BAD: break
+		let op=args[0]
+		let id=as_u32(args[1])
+		if op==48 or op==49:
+			if not ends.push(id): return CP_ROWS_NONE
+		if op!=7 and op!=8: continue
+		let next=ce_instruction(s: code, pc:, edit args: args.as_mut_slice())
+		if next==CE_BAD: break
+		if args[0]!=33 or args[1]!=2: continue
+		var nested=false
+		for j in 0..<ends.len:
+			if ends.at(j)==pc: nested=true
+		if nested: continue
+		var resource=id
+		var field: u32=0
+		if op==8:
+			if not cp_rows_has(list: pages, item: id): continue
+		else:
+			if id>deriving or id>=flats.len/2: continue
+			resource=flats[id*2]
+			if resource==CP_ROWS_NONE: continue
+			field=flats[id*2+1]
+		let cell=cp_rows_alias(slots:, resource:, projected: true)
+		if cell==0: continue
+		if n>=dst.len/3: return CP_ROWS_NONE
+		dst[3*n]=i
+		dst[3*n+1]=as_u32(cell-1)
+		dst[3*n+2]=as_u32(cd_length_index(has_field: op==7, field: as_u64(field)))
+		n+=1
+	return n
+
+// A missing append hook bypasses even the landing request. A present
+// hook which has no answer must retry with the real retained subject.
+@export_abi
+pub fn cp_rows_occurrences(linked, answered: bool) -> u32:
+	if not linked: return 0
+	if answered: return 2
+	return 1
+
+// States 0 bypass, 1 try suffix, 2 fresh render, 3 suffix plus cell
+// subscription. Callers advance after an ordinary miss only. A trap
+// propagates immediately and never changes the key ledger.
+@export_abi
+pub fn cp_rows_appended(questions, landing, suffix, unique, attempted, found: bool, code: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not questions or not landing or not cr_own(body: code, index: true): return 0
+	if suffix and unique:
+		if not attempted: return 1
+		if found: return 3
+	return 2
+
+@export_abi
+pub fn cp_rows_key_charge(suffix: bool, prefix: u64, sizes: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if dst.len==0: return 1
+	var total: u64=0
+	if suffix: total=prefix
+	for i in 0..<sizes.len:
+		if sizes[i]>18446744073709551615-total: return 2
+		total+=sizes[i]
+	dst[0]=total
+	return 0

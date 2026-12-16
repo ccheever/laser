@@ -18,3 +18,95 @@ pub fn lc_flex_sizing(index: u32, edit row: Slice[i32]) -> bool:
 	if index%6==4: row[1]=832
 	if index%6==5: row[1]=4801
 	return true
+
+// The longest name is "Rtl Column ContentBox 4801u basis".
+// The four nodes have at most 4, 7, 3 and 3 properties respectively.
+fn lcf_gutter_text(edit buf: Slice[i32], at: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	for j in 0..<s.len: buf[at+j]=as_i32(s[j])
+	return at+s.len
+
+fn lcf_gutter_name(edit buf: Slice[i32], direction, axis, sizing, basis: i32, zero: bool) -> u32:
+	facets fuel
+	var pos: u32=1
+	if direction==0: pos=lcf_gutter_text(edit buf:, at: pos, s: b"Ltr ")
+	else: pos=lcf_gutter_text(edit buf:, at: pos, s: b"Rtl ")
+	if axis==0: pos=lcf_gutter_text(edit buf:, at: pos, s: b"Row ")
+	else: pos=lcf_gutter_text(edit buf:, at: pos, s: b"Column ")
+	if zero: return lcf_gutter_text(edit buf:, at: pos, s: b"zero offer")
+	if sizing==0: pos=lcf_gutter_text(edit buf:, at: pos, s: b"ContentBox ")
+	else: pos=lcf_gutter_text(edit buf:, at: pos, s: b"BorderBox ")
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=base_digits(bits: as_u64(basis), is_signed: false, edit dst: digits.as_mut_slice())
+	pos=lcf_gutter_text(edit buf:, at: pos, s: digits.as_slice().take(as_u32(n)))
+	return lcf_gutter_text(edit buf:, at: pos, s: b"u basis")
+
+fn lcf_gutter_put(edit rows: Arena[LcProperty], k,t: u32, a: i32) -> bool:
+	facets fuel
+	return lc_prop_set(edit rows:, value: lc_prop_value(kind: k, tag: t, a:, b: 0))
+
+fn lcf_gutter_style(edit rows: Arena[LcProperty], part: u32, direction, axis, sizing, basis: i32, zero: bool) -> bool:
+	facets fuel
+	let cross=6-as_u32(axis)
+	if part==0:
+		if not lcf_gutter_put(edit rows:, k: 0, t: 5, a: 0): return false
+		if not lcf_gutter_put(edit rows:, k: 32, t: as_u32(axis)*2, a: 0): return false
+		if not lcf_gutter_put(edit rows:, k: 3, t: as_u32(direction), a: 0): return false
+		if zero: return lcf_gutter_put(edit rows:, k: 5+as_u32(axis), t: 1, a: 0)
+		return lcf_gutter_put(edit rows:, k: 5+as_u32(axis), t: 2, a: 34683)
+	if not lcf_gutter_put(edit rows:, k: cross, t: 1, a: 53): return false
+	if zero:
+		if not lcf_gutter_put(edit rows:, k: 27, t: 3, a: 0): return false
+		return lcf_gutter_put(edit rows:, k: 36, t: 1, a: 0)
+	var size=basis
+	var factor: i32=3
+	if part==1:
+		if not lcf_gutter_put(edit rows:, k: 29-as_u32(axis), t: 3, a: 0): return false
+		if not lcf_gutter_put(edit rows:, k: 4, t: as_u32(sizing), a: 0): return false
+		if basis>=425:
+			if not lcf_gutter_put(edit rows:, k: 15, t: 2, a: 33): return false
+			if not lcf_gutter_put(edit rows:, k: 22, t: 0, a: 2): return false
+	if part==2:
+		size=239
+		factor=1
+	if part==3:
+		size=2883
+		factor=6
+	if not lcf_gutter_put(edit rows:, k: 36, t: 2, a: size): return false
+	return lcf_gutter_put(edit rows:, k: 34, t: 0, a: factor)
+
+// Length-prefixed UTF-8 name followed by the complete ordered Node.
+// Zero means end of list. An error leaves the output untouched.
+@export_abi
+pub fn lc_flex_gutter(index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var outer: FixedArray[i32,2]=fixed_new()
+	var inner: FixedArray[i32,2]=fixed_new()
+	if not lc_flex_scroll(index: index/13, edit row: outer.as_mut_slice()): return 0
+	let zero=not lc_flex_sizing(index: index%13, edit row: inner.as_mut_slice())
+	var buf: FixedArray[i32,160]=fixed_new()
+	var pos=lcf_gutter_name(edit buf: buf.as_mut_slice(), direction: outer[0], axis: outer[1], sizing: inner[0], basis: inner[1], zero:)
+	buf[0]=as_i32(pos-1)
+	var rows: Arena[LcProperty]=arena_new(168)
+	var empty: FixedArray[i32,1]=fixed_new()
+	var count: u32=4
+	if zero: count=2
+	for part in 0..<count:
+		rows.clear()
+		if not lcf_gutter_style(edit rows:, part:, direction: outer[0], axis: outer[1], sizing: inner[0], basis: inner[1], zero:): return -2
+		if part!=0: buf[pos]=1
+		let end=lc_prop_emit(edit rows:, payload: empty.as_slice().take(0), start: pos+5, edit dst: buf.as_mut_slice())
+		if end<0: return -2
+		pos=as_u32(end)
+	if dst.len<pos: return -1
+	for i in 0..<pos: dst[i]=buf[i]
+	return as_i64(pos)
+
+const LC_GUTTER_FAMILY: Slice[u8]=b"flex-basis-with-classic-gutter"
+
+@export_abi
+pub fn lc_flex_gutter_family(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<LC_GUTTER_FAMILY.len: return -1
+	for i in 0..<LC_GUTTER_FAMILY.len: dst[i]=LC_GUTTER_FAMILY[i]
+	return as_i64(LC_GUTTER_FAMILY.len)

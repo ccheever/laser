@@ -122,7 +122,15 @@ def main():
     print(evidence["rung1"],flush=True)
     cells=native()
     owner=work/'cells.lsrk'
-    owner.write_text((prod+cells).replace('@export_abi\n','').replace('pub fn ','fn ')+Path('owner.lsrk').read_text())
+    # Native owners require executable dependencies in the entry file.
+    # Resolve the shared import once, then join the private cursor bridge.
+    imports, body = Path('owner.lsrk').read_text().split('\n', 1)
+    module, names = imports.split(' import ')
+    assert module == 'from "coverage.lsrk"'
+    coverage = Path('../shared/coverage.lsrk').read_text()
+    assert names.split(', ') == re.findall(r'^pub (?:record|fn) (\w+)', coverage, re.M)
+    core = prod + cells + coverage + Path('../shared/lookup.lsrk').read_text()
+    owner.write_text(core.replace('@export_abi\n','').replace('pub fn ','fn ')+body)
     report=json.loads(run(laser,'build',owner,'--owner','GdPlacementCells','--release','--lean','--emit-abi',abi,'--static-lib',abi/'libcells.a','--json'))
     assert report['verification_mode']=='lean4' and report['owner']=='GdPlacementCells'
     sites=report['lean_ir']

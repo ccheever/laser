@@ -1,5 +1,6 @@
 """Run public edge inputs, counting completed native calls in a probe-only binding."""
 import difflib, hashlib, json, re, shutil
+import lend
 from pathlib import Path
 
 METHODS = "init step need intrinsic contribute area edges another edge finish".split()
@@ -121,16 +122,22 @@ def samples(run,rust,work,abi,laser):
     src=work/"edge_src"
     shutil.copytree(rust/"layout/grid/src",src)
     shutil.copyfile("oracle/edges.rs",src/"edges.rs")
+    lend.install(src)
     driver=src/"driver.rs"
-    driver.write_text((src/"lib.rs").read_text()+"\nmod edges; fn main(){edges::run();}\n")
+    frame=(src/"lib.rs").read_text()
     sizing=src/"sizing.rs"
     stock=sizing.read_text()
     adapter=Path("oracle/adapter/sizing.rs").read_text()
 
     def execute(code,mode,label,binding=lib):
-        sizing.write_text(code)
+        # Every variant except the stock module borrows coverage through the
+        # placement accessor, which the stock frame lends from its own map.
+        native=code!=stock
+        sizing.write_text(lend.adapter(code) if native else code)
+        driver.write_text((lend.frame(frame) if native else frame)+"\nmod lend; mod edges; fn main(){edges::run();}\n")
         dest=work/(label+"_"+mode)
         flags=["-O","-Cdebug-assertions=no","-Coverflow-checks=no"] if mode=="release" else ["-Cdebug-assertions=yes","-Coverflow-checks=yes"]
+        if native: flags+=["--cfg","adapter"]
         run("rustc","--edition=2021",driver,*flags,
             *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs})],
             "--extern=exact_layout="+str(layout),"--extern=gd_sizing="+str(binding),"-o",dest,cwd=rust)
@@ -183,9 +190,10 @@ def release_sweep(run,rust,work,abi,target):
     src=work/"sweep_src"
     shutil.copytree(rust/"layout/grid/src",src)
     shutil.copyfile("oracle/sweep.rs",src/"sweep.rs")
-    shutil.copyfile("oracle/adapter/sizing.rs",src/"candidate.rs")
+    (src/"candidate.rs").write_text(lend.adapter(Path("oracle/adapter/sizing.rs").read_text()))
+    lend.install(src)
     driver=src/"driver.rs"
-    driver.write_text((src/"lib.rs").read_text()+"\nmod candidate; mod sweep; fn main(){sweep::run();}\n")
+    driver.write_text((src/"lib.rs").read_text()+"\nmod lend; mod candidate; mod sweep; fn main(){sweep::run();}\n")
     reports={}
     for mode in ("release","debug"):
         flags=["-O","-Cdebug-assertions=no","-Coverflow-checks=no"] if mode=="release" else ["-O","-Cdebug-assertions=yes","-Coverflow-checks=yes"]
@@ -202,6 +210,12 @@ def release_sweep(run,rust,work,abi,target):
             *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs})],
             "--extern=exact_layout="+str(layout),"--extern=gd_sizing="+str(lib),"-o",work/("sweep_"+mode),cwd=rust)
         report=json.loads(run(work/("sweep_"+mode)))
+        if mode=="release":
+            # The owner-level vectors in cases.tsv are Rust release answers.
+            cases=Path("oracle/cases.tsv").read_text()
+            ids=[line.split("\t")[0] for line in cases.splitlines()]
+            assert run(work/"sweep_release","export",*ids)==cases, "Rust answers changed in oracle/cases.tsv"
+            report["exported_cases"]=len(ids)
         # R9: the same sweep linked to a K owner whose answers were changed
         # must stop at a case of each entry point.
         altered=work/"altered"/"abi"

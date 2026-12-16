@@ -12,8 +12,12 @@ record has an integer axis tag. Within K, P3Body contains the frozen
 P3Spin and its P3Axes sum. The operation numbers are 0 for read, 1 for
 sync, 2 for acceleration, 3 for drift, 4 for drift with a supplied turn
 and 5 for inspection. The reply includes the motion predicates and
-centre offset. World lookups, row defaults and the storage of accepted
-rows are still provided by the Rust client.
+centre offset. The adapter loans the World columns and parent link. `p3_body_load`
+resolves the five presence bits using the public `P3BodyRow`, the
+physics-core gravity default and K defaults for the remaining fields.
+The generic `read<C>` projects an opaque candidate selected by
+`p3_component_slot`. The client supplies that type's Default value.
+The simulation still owns the longer-lived World outside this file.
 
 Automatic mass borrows thirty words per part. These contain a 17-word
 geometry frame, ten pose components, a sensor flag and a range into the

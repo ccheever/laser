@@ -13,47 +13,65 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 | 4 | 0 | 0 |
 | Total | 61 | 18,585 |
 
-The ledgers report 1 complete source, 29 partial sources, 2 replayed test files and 29 untouched files. Each file contributes its full input length. A partial claim covers only the operations named in the group ledger. All groups share one integrated build. No partial operation implies that its entire Rust file has been replaced.
+The ledgers report 2 complete sources, 28 partial sources, 2 replayed test files and 29 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
 
 ## Current integrated checkpoint
 
-Checks on compiler `2f0700f0` produced group evidence for base, index, holds, store, save, marks, query, paged. The group check scripts consume the same fresh results after the full Rust and K runs. No Rust test is counted as replayed just because the adapter reached one K call.
+On compiler `335a4d45` the [inventory](SEAMS.tsv) ranks outstanding shared work by Rust lines at the start of this pass. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. The [K page loan](shared/loan.lsrk) allowed the 82-line paged_cursor.rs to join present_work.rs as complete. This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
 
 | Check | Result |
 |---|---|
-| Portable replay | 5,736 vectors, 53 entries and 53 isolated positive controls |
-| K replay on optimized native, sanitizers and Pilot | 82 main and 36 bounded entries |
+| Portable replay | 6,808 vectors across 55 families with 55 isolated positive controls |
+| Optimized native, sanitizers and Pilot | 84 main, 36 bounded and 11 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 89 exports plus 16 shared record round trips |
-| Dynamic Wasm | All four builds failed with `unknown type name 'LaserArena'` |
+| Wasm in Node | 120 exports including 29 dynamic owner tests, plus 39 record round trips and 11 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 277 targeted K mutations and 123 individual binding bypasses detected |
+| Deliberate faults | 290 targeted K mutations, 128 skipped calls and 7 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The combined library built 466 declarations with 11 imports. Lean approved 532 of 733 sites in the combined library, 472 of 638 on portable native and 472 of 638 on portable Wasm. Unproved sites retain runtime checks.
+The joined native build compiled 497 declarations with 24 imports. Lean approved 523 of 718 sites in that entry and 463 of 623 on portable native, 463 of 623 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
-The [latest rounded-key sample](bench.json) recorded a median paired K time change of +30.85% and a Rust repeat change of -0.17%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of -20.27% and a Rust repeat change of -0.53%. Peak RSS was 1,998,848 bytes for Rust and 2,015,232 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-Repository checks passed all 22 cap cases, issue format and 1,707 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
+The first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. The retry after the Rust suite passed in 25.14 seconds. All 22 cap tests, issue format and 2,169 references passed with zero unchecked references.
+
+## Consumer publication
+
+The six requests cover 27 distinct game/core paths. Their line counts come from the requesting lead's inventory and overlap. All six interfaces are published. Adoption and the status of those files belong to game/core. See the [contracts and required imports](EXPORTS.md) and [combined client](oracle/clients.lsrk).
+
+| Interface requested by game/core | Vendor file | Waiting lines |
+|---|---|---:|
+| `PreparedMap<K,V>` | [shared/core/banks.lsrk](shared/core/banks.lsrk) | 4,197 |
+| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,532 |
+| `Staged / Kind` | [shared/core/detached.lsrk](shared/core/detached.lsrk) | 3,359 |
+| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 3,225 |
+| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,648 |
+| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,353 |
+
+The full store rerun included 20 consumer tests. Four more checks were added during the run. The expanded [consumer graph](shared/core/evidence.json) was then verified separately with `./check.sh providers` and passed 24 tests on each of optimized native, ASan/UBSan, Pilot and freestanding Wasm. It includes a single restore, lookup, mark scan, query and work-accounting scenario using all six modules. The graph also compares bank epochs, restore charges, canonical row hashes, sparse stamps, dense runs, all 77 fault controls and the presentation snapshot against the existing store entry points. The [stock Rust oracle](oracle/clients.rs) supplied order-sensitive results for 204 edits and 1,128 planned or committed reads across 12 epochs, plus 3,840 typed decodes. The map uses projected ordered keys, immutable key bytes and versioned value handles. Registered compound payloads require their owner’s decoder. A host visitor that can unwind can use the detached read path. A live mutable foreign callback still needs a host scope guard.
+
+The [provider mutation audit](shared/core/mutations.json) seeded 40 changes per implementation. The initial clients rejected 198 of 240. Additional boundary tests rejected 39 more on isolated reruns of surviving changes. The [three remaining cases](mutation-survivors.tsv) cover two equivalent bounds and a redundant break in a failed read batch. The last can change temporary work before rollback. No store coverage row was promoted by the consumer graph.
+
+The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. Among the 60 store interfaces in SEAMS.tsv, two are adopted, one is published and 57 remain open. The new complete store row in this pass is paged_cursor.rs at 82 lines. The two completed sources together hold 182 lines.
 
 ## Results by group
 
-All eight groups remain assigned to the lead. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. Only present_work.rs is complete. The two full test replays cover tests/hash.rs and tests/lifecycle.rs. The 29 untouched files comprise 27 tests and two examples.
+All eight groups remain assigned to the lead. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. The complete rows cover present_work.rs and paged_cursor.rs. The two full test replays cover tests/hash.rs and tests/lifecycle.rs. The 29 untouched files comprise 27 tests and two examples.
 
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|
-| [base](base/coverage.csv) | 6 of 7 | 22 | 2,560 | 66 |
+| [base](base/coverage.csv) | 6 of 7 | 23 | 2,592 | 68 |
 | [index](index/coverage.csv) | 5 of 7 | 5 | 231 | 8 |
 | [holds](holds/coverage.csv) | 3 of 9 | 2 | 44 | 8 |
 | [store](store/coverage.csv) | 3 of 7 | 4 | 343 | 8 |
 | [save](save/coverage.csv) | 4 of 10 | 6 | 1,432 | 7 |
 | [marks](marks/coverage.csv) | 5 of 7 | 5 | 204 | 11 |
 | [query](query/coverage.csv) | 3 of 6 | 5 | 281 | 8 |
-| [paged](paged/coverage.csv) | 3 of 8 | 5 | 957 | 7 |
+| [paged](paged/coverage.csv) | 3 of 8 | 6 | 1,997 | 10 |
 
 Store and save both exercise the same 316 allocator vectors. The integrated totals count that family once. The group tables count portable families separately from native owner checks. The shared build also verifies the three files copied from base snapshot 006 against their published bytes before running the checks.
 
-## Coordinated port
+## Earlier coordinated port
 
 The eight groups in GROUPS.tsv cover each path once. The lead handled all eight groups. Base includes the page pool. The notes below preserve previous checkpoints. At the first sync all existing operations passed the combined check. Of 40 shared records, 16 are importable and 24 require local declarations. All 16 constructor and field tests passed, and eleven of those records are now imported into the two native builds. The shared declaration hash has not changed.
 
@@ -85,11 +103,11 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 
 ## Blockers and next ownership boundaries
 
-* K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
-* The adjacent game/data port is partial. The store now uses five unchanged modules from a04b82624 and three supporting files from base snapshot 006. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
+* K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. Update 6 accepts named K operations with fixed scalar or scalar-slice inputs. A stored foreign closure or generic Rust trait implementation cannot cross that boundary. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
+* The adjacent game/data port is partial. The store now uses five unchanged modules from the merged game/data tree and three supporting files from base snapshot 006. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
 * The generated native owner binding limits a single debug key loan to i32::MAX bytes. The queue also uses u32 text offsets. Static source locations, panic delivery and refusal hooks remain host responsibilities.
-* Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
-* Nested records, sum fields and shared record calls with preconditions still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
+* Dynamic owners now work inside a Wasm invocation. A typed Rust page still needs stable addresses across calls. A host loan cannot be stored in a K record.
+* Update 6 supports nested records and restricted preconditions. GsProgress remains private because its status is a sum. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 
 Use PLAN.md for writer boundaries, README.md for the public interface, the eight group ledgers for individual ownership and evidence.json for commands, counts and the dynamic Wasm diagnostics. BLOCKERS.md maps the open files to the missing capabilities. The scripts and reproduction files stay under the lane. No review rung was assigned.
 

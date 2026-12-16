@@ -8,6 +8,7 @@ import struct
 import subprocess as sp
 import sys
 from extra import literals
+from owned import tool_hashes
 from adapter.artifacts import artifacts
 
 here=Path(__file__).resolve().parent
@@ -159,5 +160,9 @@ if __name__=='__main__':
     result['rungs']['3']['typed_retry']=rows
     result['rungs']['3']['retained_dependency']=retained
     result['supplement']=commands
+    for key,value in tool_hashes().items(): assert result[key]==value
+    if os.environ.get('KPORT'):
+        pin=Path(os.environ['KPORT'])/'compiler-pin'
+        if pin.exists(): assert result['compiler_pin']==pin.read_text().strip()
     path.write_text(json.dumps(result,indent=2)+'\n')
     print('settled',settle['tests'],'typed calls',rows)

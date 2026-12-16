@@ -376,3 +376,284 @@ pairs on 100,000 MIDI shape checks was 7,960,961 ns for Rust and
 105,750,522 ns for K. No timed loop allocated through Rust's allocator.
 The K writer used a 441-byte input and 256-byte output. These timings
 exclude marshalling and do not measure an end-to-end bake.
+
+## Update 6 on 335a4d45
+
+Before editing any bake source I ran the whole check on the merged
+checkout b2b5cb8c9d. [The unchanged run](oracle/update6-baseline.json)
+records 1,455 vectors, 74 K guards, 25 million generated comparisons,
+21 bypass refusals and 31 named fault refusals. Native and Wasm each
+reported 878 approvals and 668 residual sites. Stock passed 2,274,
+failed 117 and ignored four contract tests. The adapter passed 2,275,
+failed 116 and ignored four. The extra stock failure was the growth
+budget at growth.rs line 104. It measured 1.449327606 seconds for 250
+uses and 6.936458644 seconds for 1,000. The six scoped failures matched.
+Both dependent runs passed 19/19.
+
+### Storage and interfaces
+
+I started with bake/mod.rs. The old adapter sorted all view IDs and
+scope keys. K now builds an open-addressed index from arbitrary view
+order, and the scope pass already supported unordered membership.
+The fixed input recorder orders its fixtures for repeatability. The
+adapter never orders the rows. [view_index.lsrk](view_index.lsrk)
+defines one public CliBakeEntry record and edits the caller's arena
+through an import. Its key and generation distinguish anonymous nodes
+from ordinary nodes. A vacant entry uses the row field as the sentinel,
+so the entire key space is available. The backing lasts for the K call.
+
+Four retained session vectors became a K-published table of metadata
+and UTF-8 names. It supplies pending rows in declaration order, first
+matching names and the clock exclusion column. The session no longer
+clones the evaluator's resource Values. The evaluator's derived-value
+cache now lends a single K table across calls. K assigns consecutive
+handles, suppresses caching for local bindings and drops all links on
+reset. Rust retains the live evaluator Values behind those handles.
+This keeps the evaluator's borrowing rules for nested payloads, with
+no serialization depth limit added to a cache hit. The Rust probe
+changes an input slot between reads of actual compiled derives and
+observes the original cached numbers. Wasm also checks a sequence of
+separate calls on one backing and malformed table states.
+
+For layout.rs, the adapter enumerates FragmentArena child rows with a
+queue and lends raw layout units. K indexes the original node bindings,
+computes absolute coordinates in parent order and uses its own stack
+to select the last depth-first visit for each view. The Rust oracle
+calls the original walk_fragments. A case where a grandchild and its
+parent's later sibling bind the same view distinguishes traversal
+orders. The published frames enter the Rust map required by the CLI.
+
+For tree.rs the K wire index stays intact through the builder lifetime.
+A five-word query header selects a parent and arm, a slot owner, or
+an Each region. K uses a lower bound on child pairs, retains declaration
+order for the slot suffix and indexes the per-node region column.
+Rust converts the returned rows to the caller's enums. It no longer
+creates the children and slot HashMaps or an Each vector. Values for
+local scopes and the operations consumed by the style kernel still
+belong to Rust. The source rows stay partial.
+
+### Float comparison
+
+The added 8 by 8 grid covers both zeros, both infinities, a NaN, both
+signs of the smallest subnormal and the largest finite positive value.
+It exercises f32 dimensions, viewport basis, leaf sizes, viewport and
+frame sizes for lint, root font size and the f64 clock and viewport
+fields. A single-field numeric record may differ only in a NaN payload,
+with the option and record tags checked exactly. A raw number used as
+an opaque request argument retains its bits.
+
+At generated round 2 the input `060000000000807f00000080` was an
+infinite percentage with a negative-zero pixel term. Rust returned
+NaN for the pixel term. CalcTable::insert in layout/api/src/style.rs
+reserves infinite fractions for comparison expressions. Four new
+fixed cases failed before the K change (1,745/1,749 on the three-arm
+run at 83a8705051). Both infinities now publish a NaN pixel term and
+retain the signed fraction. The adjacent finite extremes still keep
+their pixel bits. The calc_infinite mutation removes that rule.
+
+### Mutation runs by compiler
+
+* On 335a4d45 the eight new or edited files were walk, view_index,
+  catalog, fragments, dimension, members, memo and text_leaf. I used kmutate
+  with seed 2 and 40 changes per file. The command in each private
+  copy was `./oracle/audit.sh`. Of [320 trials](oracle/update6-seeds.tsv),
+  309 failed immediately. [Rechecking all 11 survivors](oracle/update6-recheck.tsv)
+  refused nine more. A bounded arena test checks the first insertion,
+  a full index, lookup in an empty index and the exact largest count
+  before multiplication. An empty resource name at the end of the
+  query covers the four-byte equality. The remaining two equivalent
+  fragment bounds are explained in [the table](mutation-survivors.tsv).
+* For the other 16 implementation files I retained the [91ed8193
+  campaign](oracle/response-seeds.tsv) and its [rechecks](oracle/response-recheck.tsv).
+  Excluding walk and dimension leaves 640 changes, 609 refused on
+  first run, 22 on Wasm recheck, one on the native size test and eight
+  equivalent. These historical figures have their original compiler
+  pin. The native size test also runs on every new whole check.
+
+### Measuring text leaves
+
+The kernel interface names ks_monospace_measure. Searching the actual
+implementation found the usable ks_pt_measure under properties_text.
+I replaced all three Monospace calls and both Paragraph constructors
+in the adapted layout file. The [six vendored files](vendor/mono) match
+kernel/style/properties_text/mono.lsrk, its vendor/kernel/schema files
+common, enums, text and types, and vendor/num/utf8.lsrk under kernel/style.
+The join drops the export marker for the internal measure helper and
+selects the schema and validation declarations it uses. The same
+base/text copy matches snapshots 006 and 007 byte for byte.
+
+The solver lends known dimensions. The K function uses the resolved
+font size, raw line-height tag and payload, letter spacing, clamp, trim
+and edge, whitespace and wrapping fields. It supplies the three default
+monospace factors, applies the textarea default, computes the effective
+line height and builds a single run. Min-content, max-content and offered
+width share scratch. The final leaf metric conversion stays in K. The
+caller gives one mark and one advance per UTF-8 byte. A small fixed
+array would put a new length limit on a Rust string.
+
+The 96 added fixed cases and seeded native generator compare the entire
+44-byte leaf record against the pinned TextLeaf implementation. The
+float grid sends each size, spacing and height extreme through both
+authored height tags. Tests include all five whitespace policies,
+forced breaks, a zero-width space, empty runs and multibyte scalars.
+The named text_leaf mutation reverses the order of offers. The Wasm
+check also supplies invalid tags, invalid UTF-8 and short scratch.
+All 40 text_leaf mutations were refused on the first run.
+
+The remaining dependency for leaf creation is the inherited font size.
+The same computed-row provider resolves direction for box lowering.
+The minimal layout caller now asks for that provider.
+
+### Full verification after text measurement
+
+The final run used 0469dec303 with documentation and an isolated
+arena caller added during the run. I compared the installed files to
+a separate scratch installation byte for byte. Of 1,421 original lines
+in mod.rs, 1,047 remain. The corresponding counts are 487 of 631 for
+layout.rs and 245 of 419 for tree.rs. These counts include unchanged
+tests, documentation and Rust-owned integration code.
+
+The native generator checked 46,001,152 answers for 26 entries, of
+which 1,000,128 exercised text. The 2,166 Rust cases and 75 K guards
+passed all three arms. The optimized Wasm module replayed all 2,166
+cases. Each optimized build had 1,192 approvals out of 2,002 sites.
+Every skipped entry and all 37 named mutations failed a comparison.
+The eight changed files have 318 refusals and two equivalent changes.
+The [per-file record](oracle/mutation-files.tsv) links both campaigns.
+
+The [complete suites](evidence.json) used the same pinned fixture
+tree and unchanged test modules. Stock contract passed 2,275, failed
+116 and ignored four. The adapter passed 2,276, failed 115 and ignored
+four. Both passed 19 exact-agent-mcp tests. The common 115 failures
+were present in both baseline runs too. The six scoped messages matched
+after normalizing thread IDs. Forma's breaking write exceeded the 10 ms
+budget in stock (10.511451 ms) and passed with the adapter. Growth
+passed in both runs. The full command still returns 1.
+
+I ran `./check.sh bench` after the suites. The [nine paired
+samples](oracle/update6-bench.csv) have median elapsed times of
+5,254,598 ns in Rust and 56,089,177 ns in K over 100,000 MIDI shape
+checks. Packing precedes timing. The Rust allocator counted zero
+bytes in both loops. The K call borrows 441 input bytes and 256 output
+bytes. This result measures one diagnostic path only.
+
+## Adoption of the shared bake modules
+
+I merged 3dfd1fda9d and started with the 1,421-line session file. The
+group stages the lead's current shared.lsrk and seven modules alongside
+the entry. The compiler checks the imports on both targets. No group
+copy of a shared declaration is needed. A mutation sandbox locates
+these modules with BAKE_CLI, set by the campaign and recheck scripts.
+
+The session transfer contains a 48-byte header, 16 bytes per resource
+and 12 bytes per derive. The first two words are status and next
+resource. The remaining fields in order are viewport dimensions,
+epoch and offset as f64, font bits and the resource count. Resource
+and derive words follow the shared field order. K restores the typed
+arenas, updates them, and returns a replacement transfer. The host
+keeps one loan per living typed value and executable. Reset and save
+are K operations. A failed refresh retains earlier writes and the
+previous derive results. Successful completion clears derives.
+The index of the next provider request comes from cli_refresh_fact.
+
+For the frame stack, K restores the shared frames and cells from
+28-byte events. Tags 0 through 3 push a frame. Tags 4 through 6 set a
+slot, argument code or precomputed argument value on the top frame.
+Map IDs come from the frame position. Popping or selecting a prefix
+removes its suffix before a sibling can reuse an ID. The adapter holds
+typed Code and Value loans behind handles. It does not keep a second
+binding map. cli_bake_dispatch handles slots, properties and derives.
+Only the supplied live prefix is visible to an argument evaluation.
+The old memo, slot and scope byte entry points retain their original
+regression suites. Live evaluation now uses the shared operation path.
+
+### Layout frames
+
+The fragment walk now carries the imported CliLayoutFrame inside each
+pending position. cli_layout_child adds converted offsets. A mapped
+visit calls cli_view_frame_set in depth-first order so the last visit
+wins. The frame transfer is merged into the published table by K.
+Both the session getter and fit_content_height ask cli_view_frame_get
+for a view, including the zero box on a miss. Rust lends initialized
+bytes and the solver's raw child edges. The adapted session and layout
+job no longer keep a Rust frame map.
+
+### Tree builder and publication
+
+The adapter packs a node ID on entry to emit_node. cli_view_site_add
+returns the allocated view ID. It calls cli_builder_alloc internally.
+There is no subsequent sites.insert. Attached roots go to
+cli_builder_root. The dense sites, ordered roots and view frames share
+one opaque transfer with three counts. On publication the session's
+previous table stays live while cli_builder_publish consumes the
+kernel result. Success publishes the staged rows with an empty frame
+table. Failure returns the previous table. The Rust probe forces a
+kernel refusal with a negative document font and checks retention
+against the original project method, including the old journal.
+The 29 entry points rejected 29 skips and 29 changed results in a
+short native run. All four inline test cases passed in the adapted
+scratch copy. No shared module or pinned Rust file changed.
+
+### Applying the kernel graph
+
+The style provider now exports a tree batch. Staging its unchanged
+`tree` module in vendor/style_api.lsrk lets K apply the fresh batch,
+reject unknown destinations, select the ordered root set, commit child
+lists and route payloads by operation ordinal. The probe compares the
+result with the Rust tree after apply, including duplicate roots, empty
+batches, both missing-ID messages and the full u32 ID range. Bake assigns
+each node a fresh view ID. The conversion relies on this invariant and
+does not support replacements of existing views across sessions.
+The typed Rust consumer still needs a StyleTree. Its private storage can
+only be constructed through apply. The adapter reconstructs that input
+from K's answer. It retains typed property and patch values by handle.
+Root-font installation is a separate missing provider.
+
+### Counter exhaustion and compiler update
+
+After merging e8e8008207 I checked the unchanged lead instructions
+and read compiler update 7. The driver invokes laser test once per
+entry. It requires successful exit and the exact native count for
+the valid suite. For each named change it requires a failing exit,
+a parity summary and a named failing test. No multi-entry invocation
+or empty entry is involved. The update's small fixed arrays do not
+replace the arbitrary-size graph, text and resource loans.
+
+The projection initially rebound a local slice to select old frames.
+LSR1013 led to scalar offsets over the whole loan. I moved serialization
+to cli_projection_write after a repeated Lean cutpoint failure. Details
+and the attempted code are in [BLOCKERS.md](BLOCKERS.md).
+
+A serialized table cannot contain enough u32 sites to reach the final
+reserved view ID. [The exhaustion probe](oracle/site_refusal.py)
+sets the local counter to that ID just before the shared allocation in
+a scratch copy. The real allocator returns zero. The guard returns -1
+to the caller. Removing it incorrectly returns 16 bytes of success.
+Neither the shared allocator nor the pinned Rust source is modified.
+
+### Mutation coverage after the merge
+
+Only session, live, projection, fragments and batch changed in K.
+I ran kmutate on those five files with seed 2 and
+`--run './oracle/audit.sh'`. Of [200 changes](oracle/seams-seeds.tsv),
+184 were refused initially, with no timeouts. The log lacks column
+numbers. [The recheck](oracle/seams-recheck.tsv) exercised all 21
+possible locations for the 16 remaining changes. All four comparisons
+on live line 87 now fail a row or bound lookup. The private graph
+test rejects inconsistent roots, child spans and payload slots.
+Short destination and child scratch cases exercise the ABI. Together
+these checks caught ten more seeded changes. One further refusal
+comes from the [separate allocation probe](oracle/site_refusal.py)
+described above. Its Wasm result is included in the projection row's
+recheck count. The other five changes preserve results on the admitted
+domain. For session line 95 one of three positions is equivalent,
+so I counted that change as equivalent.
+
+[Per-file counts](oracle/mutation-files.tsv) identify the exact source
+hash and compiler for each campaign. Seven unchanged files on 335a4d45
+account for 280 refusals. The 16 files on 91ed8193 retain 632 refusals
+and eight equivalent changes. The current 28-file total is 1,107
+refusals and 13 equivalent changes out of 1,120. Earlier historical
+reasons remain in [the explanations](mutation-survivors.tsv).
+The superseded fragments bounds are in the prior revision of that
+table. A refusal count includes compiler and run-time failures.

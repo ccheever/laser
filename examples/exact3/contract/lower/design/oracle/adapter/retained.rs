@@ -22,27 +22,93 @@ pub(super) fn scan(
     }
     let typing = typing();
     let views = crate::native_typed::declarations(cx);
+    fn packet(views: &std::collections::BTreeMap<String, crate::DeclaredView>) -> Vec<u8> {
+        fn count(buf: &mut Vec<u8>, n: usize) {
+            buf.extend(u32::try_from(n).unwrap().to_le_bytes());
+        }
+        fn text(buf: &mut Vec<u8>, s: &str) {
+            count(buf, s.len());
+            buf.extend(s.as_bytes());
+        }
+        let mut bytes = Vec::new();
+        for (name, v) in views {
+            text(&mut bytes, name);
+            text(&mut bytes, &v.extension);
+            count(&mut bytes, v.props.len());
+            for (key, value) in &v.props {
+                text(&mut bytes, key);
+                text(&mut bytes, value);
+            }
+            count(&mut bytes, v.required.len());
+            for key in &v.required {
+                text(&mut bytes, key);
+            }
+            count(&mut bytes, v.events.len());
+            for (key, args) in &v.events {
+                text(&mut bytes, key);
+                count(&mut bytes, args.len());
+                for arg in args {
+                    text(&mut bytes, arg);
+                }
+            }
+        }
+        bytes
+    }
     let keys = cx.design_scan.as_ref().map(|s| {
         [
             u32::from(s.declared != *declared),
-            u32::from(s.views != views),
-            u32::from(s.carried_rows != carried_rows),
+            u32::from(
+                !s.views
+                    .values()
+                    .map(|v| &v.defaults)
+                    .eq(views.values().map(|v| &v.defaults)),
+            ),
             0,
-            0,
+            1,
+            1,
         ]
     });
-    let action = crate::ffi::cl_theme_retained_scan(
-        cx.keep_design_scan,
+    let prior = cx
+        .design_scan
+        .as_ref()
+        .map_or_else(Vec::new, |s| packet(&s.views));
+    let old = cx
+        .design_scan
+        .as_ref()
+        .map_or(&[][..], |s| s.carried_rows.as_slice());
+    let (ids, _) =
+        super::design_packet::keys(old.iter().chain(carried_rows).map(|a| (a.name.as_str(), 0)));
+    let mut previous = Vec::new();
+    let mut live = Vec::new();
+    for (i, a) in old.iter().enumerate() {
+        previous.extend([ids[i], 0, u32::from(a.written), 0]);
+    }
+    for (i, a) in carried_rows.iter().enumerate() {
+        let other = old.get(i);
+        live.extend([
+            ids[old.len() + i],
+            u32::from(other.map(|r| r.span) != Some(a.span)),
+            u32::from(a.written),
+            u32::from(other.map(|r| &r.value) != Some(&a.value)),
+        ]);
+    }
+    let mut capture = [0; 3];
+    let action = crate::ffi::cl_theme_retained_inputs(
+        0,
+        file.design.as_ref().map_or(u32::MAX, |d| d.source_id),
         cx.stops_at_refusal(),
-        0,
-        0,
-        0,
         keys.as_ref().map_or(&[], |x| &x[..]),
+        &prior,
+        &packet(&views),
+        &previous,
+        &live,
+        &mut vec![0; old.len() * 4],
+        &mut capture,
     )
     .unwrap();
     assert_ne!(action, u32::MAX);
     let offer = cx.design_scan.take();
-    let scan = if action & 2 != 0 {
+    let scan = if capture[0] == 1 {
         offer.unwrap()
     } else {
         let mut read = Read::of(cx, file, root, declared, &typing, declaration_arms);
@@ -55,8 +121,10 @@ pub(super) fn scan(
             rows,
         }
     };
-    if action & 8 != 0 {
+    if capture[1] != 0 {
         cx.rows = scan.rows.clone();
+    }
+    if capture[2] != 0 {
         cx.left = scan.read.left.clone();
     }
     let said = scan.read.bind(design);

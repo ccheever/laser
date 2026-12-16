@@ -1,6 +1,7 @@
-vendor/base/006/text.lsrk
+vendor/base/007/text.lsrk
 decode.lsrk
 fallback.lsrk
 engine.lsrk
 session.lsrk
 packet.lsrk
+apple.lsrk

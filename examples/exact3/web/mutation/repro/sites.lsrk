@@ -1,0 +1,4 @@
+from "types.lsrk" import WebCensus
+
+pub fn web_mutation_site_count(census: WebCensus) -> u32:
+	return census.sites.len

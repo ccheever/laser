@@ -24,6 +24,7 @@
     ],
     "fonts.rs": [
       "cl_assets_bundled_arm",
+      "cl_assets_family_values",
       "cl_assets_find",
       "cl_assets_font_error",
       "cl_assets_font_step",
@@ -180,6 +181,7 @@
       "cl_assets_append_refused",
       "cl_assets_dir",
       "cl_assets_duplicate",
+      "cl_assets_family_values",
       "cl_assets_icon_commit",
       "cl_assets_manifest",
       "cl_assets_missing",

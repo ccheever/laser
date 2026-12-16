@@ -8,6 +8,20 @@ layout and the group split. Only the lead updates the aggregate files.
 
 ## Running
 
+[SEAMS.tsv](SEAMS.tsv) ranks shared work by the size of waiting rows.
+[EXPORTS.md](EXPORTS.md) gives the stable K contracts and
+[NEEDS.md](NEEDS.md) lists the missing operations from other crates.
+Run `./check.sh shared` for direct sibling imports, the frozen records,
+the joined native and Wasm builds and the joined Wasm callback probe.
+This mode does not run the Rust suites. `./check.sh adapter` adds them.
+
+For the [CLI exports](EXPORTS.md#contractcli), run
+`python3 -B oracle/cli.py "$OUTPUT" --check` with a fresh output directory.
+This also checks that the names, imports and base records work together
+in one consumer. The shared check runs the same consumer with Rust
+answers for plan, row and resolver operations. Omit `--check` to
+emit only the K siblings.
+
 Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE pointing to the chosen tools, scratch
 locations and pinned Exact3 root. Use Python 3, Node, Clang, GNU time and
@@ -419,7 +433,7 @@ using it to describe the current integration.
 The check discovers group drivers in [manifest order](GROUPS.tsv),
 runs each one, tests imported record calls on native and Wasm,
 and builds a single library for the adapter. The four foundation modules,
-the four modules in [tags](tags/README.md), the eight partial
+the four modules in [tags](tags/README.md), the eight
 [styles](styles/README.md) modules and the [values](values/README.md),
 [locales](locales/README.md), [sites](sites/README.md), [expressions](expressions/README.md),
 [sources](sources/README.md), [termination](term/README.md),

@@ -58,23 +58,45 @@ fn diagnostic(code: u32, tag: &str, a: &Attr, reason: &str) -> LowerError {
 }
 
 fn motion(value: &str) -> bool {
-    use exact_motion::{Property, TimingFunction, TransitionProperty, Transitions};
-    let Ok(ts) = Transitions::parse(value) else {
-        return false;
-    };
-    let first = ts.0.first();
-    crate::cl_ffi::cl_dataset_motion(
-        ts.0.len().try_into().unwrap(),
-        first.is_some_and(|t| t.property == TransitionProperty::Property(Property::BoxShadow)),
-        first.is_some_and(|t| matches!(t.timing, TimingFunction::Easing(_))),
-    )
-    .unwrap()
+    let mut scratch = vec![0.; 99 + 2 * value.len()];
+    crate::cl_ffi::cl_dataset_transition(value.as_bytes(), &mut scratch).unwrap()
+}
+
+fn gesture(value: &str, reason: &mut String) -> bool {
+    let s = value.as_bytes();
+    let n = (crate::cl_ffi::motion_dsl_capacity(s).unwrap() >> 32) as usize;
+    let mut clauses = vec![0.; 121 * n.min(256)];
+    let mut edges = vec![0.; 5 * n];
+    let mut dst = [0; 1024];
+    let len = crate::cl_ffi::cl_dataset_gesture(s, &mut clauses, &mut edges, &mut dst).unwrap();
+    *reason = std::str::from_utf8(&dst[..len as usize])
+        .unwrap()
+        .to_owned();
+    len == 0
+}
+
+fn shadow(value: &str) -> bool {
+    use exact_kernel_style::style::{Color, ColorValue};
+    let mut answers = Vec::new();
+    let mut range = [0; 2];
+    loop {
+        match crate::cl_ffi::cl_dataset_shadow(value.as_bytes(), &answers, &mut range).unwrap() {
+            0 => return true,
+            1 => return false,
+            3 => {
+                let s = &value[range[0] as usize..range[1] as usize];
+                let accepted =
+                    ColorValue::parse_light_dark(s).is_some() || Color::parse(s).is_some();
+                answers.push(accepted as u8);
+            }
+            _ => panic!("invalid shadow projection"),
+        }
+    }
 }
 
 /// Validate the text using the K property reader and provider projections.
 pub fn part_value(property: &str, value: &str) -> bool {
-    let shadow =
-        property == "box-shadow" && exact_kernel_style::style::BoxShadows::check(value).is_ok();
+    let shadow = property == "box-shadow" && shadow(value);
     let transition = property == "transition" && motion(value);
     crate::cl_ffi::cl_dataset_part_value(property.as_bytes(), value.as_bytes(), shadow, transition)
         .unwrap()
@@ -121,13 +143,7 @@ impl Lowerer<'_> {
                 colors[i] = self.check_part_colors(property, a, scope).err();
                 colors[i].is_none()
             } else if a.name == "gesture" {
-                match exact_motion::gesture::parse_gesture_dsl(value) {
-                    Ok(_) => true,
-                    Err(e) => {
-                        reasons[i] = e.to_string();
-                        false
-                    }
-                }
+                gesture(value, &mut reasons[i])
             } else {
                 let property = PAINT_PARTS.iter().find(|p| p.0 == a.name).unwrap().2;
                 part_value(property, value)
@@ -168,19 +184,26 @@ impl Lowerer<'_> {
         let words: Vec<u32> = (0..u32::try_from(attrs.len()).unwrap()).collect();
         let mut keys = vec![0; text.len() + 64 * attrs.len()];
         let mut order = vec![0; 3 * words.len()];
-        let mut replies = vec![0; words.len()];
+
         let mut meta = [0; 4];
         let mut asm = Asm::new();
         let mut depth = locals;
         let mut at = Span::default();
-        loop {
-            let status = crate::cl_ffi::cl_dataset_bindings(
-                &text, &rows, &words, &replies, &mut keys, &mut order, &mut meta,
-            )
-            .unwrap();
-            if status == 0 {
-                break;
-            }
+        let mut status = crate::cl_ffi::cl_dataset_bindings(
+            &text,
+            &rows,
+            &words,
+            &[],
+            &mut keys,
+            &mut order,
+            &mut meta,
+        )
+        .unwrap();
+        while status != 0 {
+            assert!(
+                matches!(status, 1 | 3),
+                "invalid bindings projection {status}"
+            );
             let i = meta[2] as usize;
             let a = attrs[i];
             match status {
@@ -200,7 +223,7 @@ impl Lowerer<'_> {
                 Ty::Option(t) => (t, 5),
                 t => (t, 0),
             };
-            replies[i] = match inner {
+            let reply = match inner {
                 Ty::String => delta + 1,
                 Ty::Enum(_) => delta + 2,
                 Ty::Number => delta + 3,
@@ -208,13 +231,27 @@ impl Lowerer<'_> {
                 Ty::Unknown => delta + 5,
                 _ => 11,
             };
+            status = crate::cl_ffi::cl_dataset_binding_resume(&order, reply, &mut meta).unwrap();
         }
         asm.native_props(crate::expr::members(meta[0] as usize, at)?);
-        bindings.push(crate::prop_row(
-            PropId::Dataset,
-            self.b.code(asm),
-            meta[1] != 0,
-        ));
+        let code = self.b.code(asm);
+        let mut row = [0; 5];
+        assert!(
+            crate::cl_ffi::cl_dataset_publish(code.offset, code.len, meta[1], 4, &mut row).unwrap()
+        );
+        bindings.push(BindingsRow {
+            kind: match row[0] {
+                0 => exact_plan::BindingKind::Prop,
+                1 => exact_plan::BindingKind::Style,
+                _ => panic!("bad binding kind"),
+            },
+            id: u16::try_from(row[1]).unwrap(),
+            expr: exact_plan::Code {
+                offset: row[2],
+                len: row[3],
+            },
+            written: row[4] != 0,
+        });
         Ok(())
     }
 }

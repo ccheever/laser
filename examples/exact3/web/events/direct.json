@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rung1": {},
   "rung2": {
     "direct": {
@@ -15,7 +15,43 @@
         "shortcuts.publish",
         "tooltip.from_manifest",
         "tooltip.publish"
-      ]
+      ],
+      "observed": {
+        "shortcuts.read": [
+          "web_events_policy",
+          "web_events_shortcuts_used"
+        ],
+        "shortcuts.publish": [
+          "web_events_chords"
+        ],
+        "shortcuts.refusal": [
+          "web_events_policy"
+        ],
+        "tooltip.from_manifest": [
+          "web_events_policy"
+        ],
+        "tooltip.publish": [
+          "web_events_tooltip_part"
+        ],
+        "tooltip.refusal": [
+          "web_events_policy"
+        ],
+        "press_haptic.install": [
+          "web_events_install"
+        ],
+        "press_haptic.publish": [
+          "web_events_haptic"
+        ],
+        "press_haptic.marker": [
+          "web_events_attribute",
+          "web_events_cues",
+          "web_events_effect"
+        ],
+        "press_rows.press_rows": [
+          "web_events_press_map"
+        ]
+      },
+      "original_rejected": "missing K call press_haptic.install web_events_install"
     }
   },
   "rung3": {},
@@ -23,6 +59,7 @@
     "rustc --version",
     "cargo test --offline --locked -p exact-static-web --lib --no-run --jobs 1 --message-format=json-render-diagnostics",
     "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=rust.install $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=press_rows.press_rows $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=press_haptic.install $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=press_haptic.marker $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
@@ -33,6 +70,6 @@
     "env EVENT_BYPASS=tooltip.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::routes --nocapture"
   ],
-  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
+  "source_sha256": "6eb621d7fe7b6bc9ba0e6c1ce10a2a4896ad69b739faeb12238e3e75f863ee93",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

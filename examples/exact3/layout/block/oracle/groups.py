@@ -9,7 +9,7 @@ import re
 import shutil
 import tempfile
 
-from run import base_snapshot, join, laser, length_math, production, run, tmp, units
+from run import base_snapshot, join, laser, laser_tests, length_math, production, run, tmp, units
 
 
 def assigned():
@@ -72,7 +72,7 @@ def schema():
              "\tlet v=LbBandEdges(left: 3,right: 4)",
              "\treturn lb_band_pack(v)==12884901892"]
     (directory/"check.lsrk").write_text("\n".join(tests)+"\n")
-    result = json.loads(run(laser,"test","check.lsrk","--json",cwd=directory))
+    result = laser_tests("check.lsrk", cwd=directory)
     assert result["passed"]==1 and result["failed"]==0 and len(result["arms"])==3
     wasm = directory/"check.wasm"
     w = json.loads(run(laser,"build","check.lsrk","--target=wasm32","--release","--lean","-o",wasm,"--json",cwd=directory))
@@ -80,6 +80,23 @@ def schema():
     run("node","oracle/schema.mjs",wasm)
     return dict(imported_records=len(names), roundtrips=len(echoes), sha256=digest,
                 passed=result["passed"], arms=result["arms"], wasm_bytes=wasm.stat().st_size)
+
+
+def dispatch():
+    files = ["shared/alignment.lsrk", "shared/test.lsrk", "shared/test.mjs"]
+    result = laser_tests(files[1])
+    assert result["passed"] == 1 and result["failed"] == 0
+    assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
+    report = {key: result[key] for key in ("arms", "passed", "failed")}
+    report["inputs"] = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in files}
+    for mode, extra in (("release", []), ("forced", ["--force-all-checks"])):
+        path = tmp / ("dispatch-" + mode + ".wasm")
+        r = json.loads(run(laser, "build", files[1], "--target=wasm32", "--release", "--lean",
+                           *extra, "-o", path, "--json"))
+        assert r["ok"]
+        run("node", files[2], path)
+        report[mode] = {key: r[key] for key in ("lean_approved", "lean_total", "checks_emitted", "wasm_bytes")}
+    return report
 
 
 def production_paths(folder):
@@ -179,7 +196,7 @@ def combined(check_groups=False):
         folder = Path("vendor/layout/api")/part
         sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
                     if name and not name.startswith("vendor/")]
-    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk","vendor/layout/api/work.lsrk","vendor/layout/api/journal.lsrk","vendor/layout/api/roots.lsrk","vendor/layout/api/shaping.lsrk"]
+    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk","vendor/layout/api/work.lsrk","vendor/layout/api/journal.lsrk","vendor/layout/api/roots.lsrk","vendor/layout/api/shaping.lsrk","vendor/layout/api/cold.lsrk"]
     sources += ["vendor/text/tables/"+name+".lsrk" for name in
                 ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
     sources += ["vendor/text/engine/shared.lsrk"]
@@ -193,7 +210,7 @@ def combined(check_groups=False):
         folder = Path("vendor/text/engine")/group
         sources += [str(folder/name.strip()) for name in (folder/"join.txt").read_text().splitlines()
                     if name.strip() and not name.startswith("#")]
-    sources.append("shared.lsrk")
+    sources.extend(["shared.lsrk","shared/alignment.lsrk"])
     included = {}
     checked,failures = check_writers(groups) if check_groups else ({},[])
     for name in ["bands", *groups]:

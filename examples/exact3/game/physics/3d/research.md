@@ -433,3 +433,86 @@ removed, agrees with the stock run. See commit/integration.json.
 The two default save failures persist independently of this seed.
 The release allocation control also shows why the extra debug failure
 should be reported with its build profile. See solver/allocation.json.
+
+## Shared body ownership on update 6
+
+A numeric row preserves entity generation, the working axes tag and
+binary64 momentum without exposing the frozen private sum or declaring
+another provider's pose. The direct three-arm module test and wasm32
+both accept a borrowed arena. The public functions edit an existing
+row by checked slot or append a new id. Flattening the release library
+exposes every public function to Wasm. Hide the arena operations only
+at that boundary. The original sibling modules keep their visibility.
+
+The initial kmutate pass refused 76 of 79 edits in shared/body.lsrk.
+Calling with 32 columns, mode 3 and slot equal to length distinguished
+all three widened preconditions. The typed export returns status 4 on
+each unmodified call. Returning an out-of-bounds status after entering
+the function also fails the test. The conversion pass initially refused
+11 of 24 edits. Reading the shared row before translating back and
+checking the translated flags against motion snapshots rejected eleven
+more. Two equivalent changes are explained in bodies/mutation-survivors.tsv.
+
+## Placed frames and the ordinary pair walk
+
+The mesh store stays borrowed just long enough to read its cluster count.
+The cursor holds only a width, next ordinal and exclusive end, so freeing
+the loan cannot invalidate later iterator calls. Two maximum u32 counts
+fit in a u64 product. Direct checks cover that final pair, zero columns,
+a stopped cursor and all combinations of the plan flags. A named predicate
+implements each plan and a stored tag selects it. The indexed fields
+implementation still uses its external Index reader in mesh_windows.rs.
+
+Of 74 automatic edits across geometry, part_walk and ordinary, 66 were
+caught immediately. Reading the placed ordinal and probing non-mesh
+placement with an empty store reject two further edits. The other six
+are documented in shared/mutation-survivors.tsv and
+terrain/mutation-survivors.tsv. No trial timed out.
+
+## Provider refresh after the Geometry join
+
+At 549c1a092f the seven providers supply 324 K files. The refresh changed
+or added 47. The closure selects the physics-core PC_IEEE_ZERO declaration
+with pc_contact_bias and keeps its upstream value. The batch guard and
+level clearing come from the same provider. The new game/data GDReader
+carries a u64 absolute offset. The mesh and geometry decoders start with
+the provider's gd_reader, so neither exporter needs a duplicate layout.
+These changes invalidate earlier source digests wherever the selected
+reader, contact bias or batching code appears.
+
+## Temporary storage for contacts
+
+An Arena on update 6 accepts element reads and writes but has no
+as_mut_slice method for borrowing its initialized prefix. The minimal
+reproducer is recorded in the lane blockers. The release join
+specializes the existing K contact functions for arena arguments,
+replaces two prefix lengths explicitly and preserves the slice versions
+for direct comparison. The adapter neither allocates nor grows the
+three buffers in the owned entries. The side, travel and test controls
+still cross the boundary. A future persistent tick owner can reuse
+capacity within one call.
+
+The first two mutation runs on the retry loop were interrupted. Replacing
+the entire growth test with false also removed the call and a refusal
+looped indefinitely. Those runs contribute no rejections. The revised
+loop has at most 32 attempts. Eight records, successive doublings up to
+2^28 and a final clamp fit in 27 growths. The shape that exposed the
+problem is still in the replay. An arena growth can also replace the
+Wasm memory buffer. The module check reloads the result view after the
+call. This fixed a detached view that previously returned undefined.
+
+The first geometry adapter fault run stopped when a substituted front
+normal broke the selection of a folded fixture. The observer now takes
+the cluster of the first saved input triangle from the topology.
+Unchanged vectors and the full fault list passed after that correction.
+
+## Contact capacity guard checks
+
+Run `./check.sh contact-limits` to reproduce the additional 48 Wasm
+calls. They seal a unit triangle in K and probe a rounded contact, a mesh
+contact and a source contact with zero budget and on both sides of the
+maximum. Three independent variants of each kernel narrow or widen the
+precondition. Eight changes have distinct observable outcomes. The wider
+ordinary limit is also checked inside p3_scratch_create. On an invalid
+call the output must retain its sentinel. The two mesh paths must accept
+the precise maximum without materializing a maximum-size buffer.

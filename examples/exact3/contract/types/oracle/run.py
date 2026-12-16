@@ -44,7 +44,25 @@ stage = report
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
+def completed_test(output, path, cwd, reject):
+    # A compile error or timeout is never evidence against a mutant.
+    # Each caller requests exactly one file, even for a negative test.
+    result=json.loads(output)
+    assert result["test_report_version"]==2 and result["entry_errors"]==0
+    entry,=result["entries"]
+    assert (cwd/entry["path"]).resolve()==(cwd/path).resolve(),entry["path"]
+    assert entry["status"]=="complete",entry.get("error")
+    tests=entry["tests"]
+    assert tests and all(t["status"] in ("passed","failed") for t in tests)
+    passed=sum(t["status"]=="passed" for t in tests)
+    assert (passed,len(tests)-passed)==(result["passed"],result["failed"])
+    assert result["ok"]==(not reject) and (passed!=len(tests))==reject
+
 def run(*args, cwd=work, reject=False):
+    is_test=args[:2]==(laser,"test")
+    if is_test:
+        assert len(args)==4 and args[3]=="--json",args
+        args=(*args,"--native-timeout-ms","3600000")
     cmd = shlex.join(list(map(str, args)))
     info = (f"(cd {cwd} && {cmd})").replace(str(work), "$WORK").replace(laser,"$LASER")
     for path, key in [(root, "."), (rust, "$RUST_TREE"), (target.parent, "$CARGO_TARGET_DIR")]:
@@ -55,6 +73,12 @@ def run(*args, cwd=work, reject=False):
         (work/"failure.log").write_text(info+"\n"+p.stdout)
         print(cmd[:130], p.stdout[-1350:])
         raise RuntimeError(f"unexpected exit {p.returncode}")
+    if is_test:
+        try:
+            completed_test(p.stdout,Path(args[2]),Path(cwd),reject)
+        except Exception:
+            (work/"failure.log").write_text(info+"\n"+p.stdout)
+            raise
     return p.stdout
 
 REFERENCE=("contract-types","contract-syntax","exact-plan","exact-num","exact-route","exact-stdlib")
@@ -136,7 +160,7 @@ def step(name):
     return stage
 
 def stage_sources():
-    for p in [Path("shared.lsrk"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
+    for p in [Path("shared.lsrk"),*assembly.production("shared"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
         (work/p.name).write_text(pieces.source(p))
     (work/"abi").mkdir()
 
@@ -152,11 +176,50 @@ def build_only():
     build_native()
     assembly.join(sys.modules[__name__])
 
-def check():
+def stage_test(test):
+    # The shared handle schema lives at the crate root. Stage the
+    # exact file beside its new readers without creating a second copy
+    # in the checkout or changing the original import layout.
+    directory=work/"siblings"
+    if not directory.exists():
+        shutil.copytree(root/"shared",directory)
+        shutil.copy(root/"shared.lsrk",directory)
+        for filename in ("document.lsrk","occurrences.lsrk"):
+            path=root/"vendor/contract/syntax/shared"/filename
+            shutil.copy(path,directory/filename)
+            report.setdefault("syntax_inputs",{})[str(path.relative_to(root))]=sha(path)
+    return directory/test.name
+
+def check(joined_only=False):
     ctx=sys.modules[__name__]
     report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
     assembly.join(ctx)
     assembly.replay_joined(ctx)
+    runner=root/"oracle/surface.js"
+    trace=root/"oracle/diagnostics.tsv"
+    direct=json.loads(run("node",runner,"ct.wasm",trace))
+    assert direct["visits"]==27 and direct["sites"]==22 and direct["answers"]==337
+    report["joined_surface"]={**direct,"runner":sha(runner),"trace":sha(trace)}
+    print("Joined Wasm surface visits",direct["visits"],"answers",direct["answers"])
+    for test in sorted(Path("shared").glob("test_*.lsrk")):
+        checks=step(test.stem)
+        checks["sha256"]=sha(test)
+        path=stage_test(test)
+        native=json.loads(run(laser,"test",path,"--json"))
+        assert native["ok"] and native["passed"]>0
+        assert set(native["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+        checks.update(arms=native["arms"],passed=native["passed"])
+        checks["native"]=verify(path)
+        checks["wasm32"]=verify(path,"--target=wasm32")
+        run(laser,"build",path,"--lean","--release","--target=wasm32","-o",test.stem+".wasm")
+        assert int(run("node",root/"oracle/wasm.js",test.stem+".wasm"))==native["passed"]
+        print(test.stem,"both targets",native["passed"])
+    import short_loan
+    loans=step("short_loans")
+    for module in short_loan.PROBES:
+        loans[module]=short_loan.check(ctx,module)
+    import type_faults
+    type_faults.check(ctx)
     probe=step("schema_imports")
     probe.update(schema.probe(ctx))
     print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")
@@ -164,6 +227,14 @@ def check():
     report["rustc_version"]=run("rustc","--version",cwd=rust).strip()
     assert report["rustc_version"].startswith("rustc 1.100.1 "),report["rustc_version"]
     build_reference()
+    if joined_only:
+        import combined
+        report["entry"]="./check.sh joined"
+        combined.check(ctx)
+        assert sha(Path(laser))==report["compiler_sha256"]
+        if pin_file.is_file(): assert pin_file.read_text().strip()==pin
+        (work/"joined-evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     stage_sources()
     r = step("rung2")
     test = (src/"url.rs").read_text().split("    #[test]\n")[1].rsplit("}",1)[0]
@@ -218,8 +289,8 @@ def check():
     joined += re.sub(r"(?m)^from .*\n","",code)+"\n"+tests
     (work/"wasm.lsrk").write_text(joined)
     w.update(verify("wasm.lsrk","--target=wasm32"))
-    run(laser,"build","wasm.lsrk","--lean","--release","--target=wasm32","-o","ct.wasm")
-    w["passed"]=int(run("node",root/"oracle/wasm.js","ct.wasm"))
+    run(laser,"build","wasm.lsrk","--lean","--release","--target=wasm32","-o","url.wasm")
+    w["passed"]=int(run("node",root/"oracle/wasm.js","url.wasm"))
     assert w["passed"]==verdict["passed"]
     print("Wasm",w["passed"])
     assert Path("oracle/url.tsv").read_text()==vectors
@@ -282,6 +353,7 @@ def bench():
     import frame_check
     frame_check.harvest(src,work)
     link = ["--extern",f"ct_ffi={work}/libct_ffi.rlib"]
+    link.extend(["--extern",external("contract_syntax")])
     compile_rust("bench",*link)
     summarize("mixed-url-admission",run("./bench"))
     summarize("frame-find-64",run("./bench","frame"))
@@ -393,6 +465,7 @@ def integrated_bench(joined=False,only=None):
             else:summarize("joined-"+mode,out,64)
 
     joined_probe("facts",lib,args)
+    joined_probe("holes",lib,args)
 
 def joined_probe(group,lib,args):
     name=group+"_probe"
@@ -424,6 +497,7 @@ if __name__=="__main__":
     elif not os.environ.get("RUST_TREE"): raise SystemExit("set RUST_TREE for differential and integrated tests")
     elif sys.argv[1:]==["bench"]: bench()
     elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
-    elif sys.argv[1:]==["bench-joined","facts"]: integrated_bench(True,"facts")
+    elif sys.argv[1:] in (["bench-joined","facts"],["bench-joined","holes"]): integrated_bench(True,sys.argv[2])
+    elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [bench|bench-joined [facts]|build]")
+    else: raise SystemExit("usage: ./check.sh [joined|bench|bench-joined [facts|holes]|build]")

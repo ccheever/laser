@@ -1,0 +1,57 @@
+// Replace VulkanProvider callback state. Dispatch stored API, instance, physical device and device calls and reject foreign adapter identities.
+pub record GvProviderCall:
+	ticket: u64
+	loader: u64
+	instance: u64
+	physical: u64
+	device: u64
+	ceiling: u32
+	version: u32
+	extensions: u32
+	fences: u32
+	operation: u32
+
+pub fn gv_provider_find(rows: Arena[GvProviderCall], ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.ticket==ticket: return i
+	return rows.len
+
+pub fn gv_provider_store(edit rows: Arena[GvProviderCall], item: GvProviderCall) -> bool:
+	facets fuel
+	requires item.operation<4
+	let i=gv_provider_find(rows:, ticket: item.ticket)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+sum GvProviderOperation:
+	Version
+	Instance
+	Physical
+	Device
+
+fn gv_provider_operation(tag: u32) -> GvProviderOperation:
+	if tag==0: return GvProviderOperation.Version
+	if tag==1: return GvProviderOperation.Instance
+	if tag==2: return GvProviderOperation.Physical
+	return GvProviderOperation.Device
+
+pub fn gv_provider_accept(edit row: GvProviderCall, value: u64, member: bool) -> bool:
+	let op=gv_provider_operation(row.operation)
+	match op:
+		GvProviderOperation.Version:
+			if value<4198400 or value>as_u64(row.ceiling): return false
+			row.version=as_u32(value)
+			return true
+		GvProviderOperation.Instance:
+			row.instance=value
+			return true
+		GvProviderOperation.Physical:
+			if not member: return false
+			row.physical=value
+			return true
+		GvProviderOperation.Device:
+			row.device=value
+			return true

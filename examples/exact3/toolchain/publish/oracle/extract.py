@@ -10,7 +10,7 @@ def extract(src):
     ledger=read('ledger')
     floor=read('trust_ledger')
     q=read('qualification')
-    s=body(p,'refusal')+body(p,'parse_positive_canonical_u64')+body(p,'parse_freshness')
+    s=body(p,'refusal')+body(p,'io')+body(p,'parse_positive_canonical_u64')+body(p,'parse_freshness')
     s+=body(ledger[ledger.index('fn next_sequence(sequence:'):],'next_sequence')+body(read('backup'),'domain_channel_sha256')+body(q,'hex')
     s+=q[q.index('#[derive(Clone, Copy'):q.index('#[derive(Deserialize)]')]
     s+=q[q.index('#[derive(Deserialize)]\nstruct Command'):q.index('fn hex(')]
@@ -79,6 +79,19 @@ use crate::{xtc,driver as xtc_publish};
         s=p.read_text()
         s=s[s.index('pub(super) enum Held'):]
         (work/(name+'_stage.rs')).write_text(prefix+s.replace('crate::xtc_publish::','xtc_publish::'))
+
+    # Only the extra control executable path uses these call-site edits.
+    text=(work/'port_stage.rs').read_text()
+    for label,call,skip,wrong in [
+        ('step','xtc::xtc_publish_stage(action, event, job[1], value, job).unwrap()','0','answer ^ 1'),
+        ('name','xtc::xtc_publish_name(&id, &mut name).unwrap()','true','{name[0] ^= 1; answer}'),
+        ('text','xtc::xtc_stage_text(tag, &mut bytes).unwrap()','7','{bytes[0] ^= 1; answer}'),
+    ]:
+        assert text.count(call)==1,call
+        branch='match std::env::var("XTC_STAGE_CONTROL").unwrap().as_str() {'
+        branch+='"skip-'+label+'" => '+skip+', "replace-'+label+'" => { let answer='+call+'; '+wrong+' }, _ => '+call+' }'
+        text=text.replace(call,branch)
+    (work/'fault_stage.rs').write_text(text)
 
 def backup_source(src):
     # Preserve both receipt formats and the exact diagnostics. Only

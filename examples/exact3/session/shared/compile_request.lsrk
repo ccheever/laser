@@ -1,0 +1,43 @@
+// The caller supplies canonical path and text handles. Entries are
+// (path, text) pairs in encounter order, with the edited path last.
+// The request words are opcode, entry, edited path, design, pair count.
+fn ses_plan_plain(entry, path, design, count: u32, edit op: Slice[u32]) -> bool:
+	op[0]=1
+	op[1]=entry
+	op[2]=path
+	op[3]=0
+	op[4]=count
+	return true
+
+fn ses_plan_mapped(entry, path, design, count: u32, edit op: Slice[u32]) -> bool:
+	op[0]=2
+	op[1]=entry
+	op[2]=path
+	op[3]=design
+	op[4]=count
+	return true
+
+fn ses_overlay_request(entry, path, after, design: u32, held: Slice[u32], edit dst: Slice[u32], edit op: Slice[u32], compiler: fn(entry: u32, path: u32, design: u32, count: u32, edit op: Slice[u32]) -> bool) -> bool:
+	facets fuel
+	if held.len%2!=0 or op.len<5 or dst.len<2: return false
+	var pos: u32=0
+	for i in 0..<held.len/2:
+		if held[i*2]==path: continue
+		if pos>dst.len-2: return false
+		dst[pos]=held[i*2]
+		dst[pos+1]=held[i*2+1]
+		pos+=2
+	if pos>dst.len-2: return false
+	dst[pos]=path
+	dst[pos+1]=after
+	return compiler(entry:,path:,design:,count: pos/2+1,edit op:)
+
+pub fn ses_compile_plain(entry, path, after: u32, held: Slice[u32], edit dst: Slice[u32], edit op: Slice[u32]) -> bool:
+	requires entry!=0 and path!=0 and after!=0
+	facets fuel
+	return ses_overlay_request(entry:,path:,after:,design: 0,held:,edit dst:,edit op:,compiler: ses_plan_plain)
+
+pub fn ses_compile_mapped(entry, path, after, design: u32, held: Slice[u32], edit dst: Slice[u32], edit op: Slice[u32]) -> bool:
+	requires entry!=0 and path!=0 and after!=0
+	facets fuel
+	return ses_overlay_request(entry:,path:,after:,design:,held:,edit dst:,edit op:,compiler: ses_plan_mapped)
