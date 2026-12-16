@@ -7,12 +7,13 @@ src=root/'transport'
 oracle=src/'oracle'
 sys.path.insert(0,str(root/'oracle'))
 from assembly import assemble
+from focus import families, reachable
 from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','differential','mutate','replay','bench','native','controls','integration')
-if mode in ('mutate','bench','native','controls','integration'):
+assert mode in ('fast','quick','build','harvest','full','differential','mutate','replay','bench','native','controls','integration')
+if mode in ('fast','quick','mutate','bench','native','controls','integration'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
     (work/'tmp').mkdir()
@@ -46,6 +47,15 @@ def harvest():
     for name in ('main.rs','parents.rs','driver.rs','attempt.rs','settings.rs','roots.rs','bundle.rs','pem.rs','errors.rs','archives.rs','routes.rs','clock.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
+    if mode=='quick':
+        group=sys.argv[2]
+        case={'pem':'pem::cases(); bundle::cases();', 'route':'routes::cases(); clock::cases();',
+              'archives':'archives::cases(); records();'}[group]
+        entry=work/'main.rs'
+        entry.write_text(entry.read_text().replace('        fixed()','        '+case))
+        # The production generator always runs a million per entry.
+        generated=work/'generated.rs'
+        generated.write_text(re.sub(r'\b1_000_000\b','10_000',generated.read_text()))
     if mode=='controls':
         from transport_impact import instrument
         names=instrument(work/'xtc.rs',src)
@@ -65,16 +75,25 @@ def harvest():
         return
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
     assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem','remaining','root_path']
+    if mode=='quick':
+        assert all(r['ok']+r['refused']==10_000 for r in results)
+        selected={'pem':['pem','bundle'], 'archives':['archives','record'], 'route':['route','ca','deadline']}[group]
+        got=run(2,[exe]).encode()
+        stock=b''.join(row for row in (oracle/'vectors.jsonl').read_bytes().splitlines(True) if json.loads(row)[0] in selected)
+        assert got==stock, (len(got),len(stock))
+        print(group,len(stock.splitlines()),'fixed, 10000 draws per generated family',flush=True)
+        return
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated transport comparisons',flush=True)
     return run(2,[exe]).encode()
 
-def trial(rows,only=None):
-    tests=[(1,'test_xtc_transport_private')] if only in (None,1) else []
+def trial(rows,only=None,selected=None):
+    tests=[(1,'test_xtc_transport_private')] if selected is None and only in (None,1) else []
     body='\n'+(oracle/'replay.lsrk').read_text()
     for i,row in enumerate(rows):
         if only is not None and only!=i+2:continue
+        if selected and row[0] not in selected:continue
         name=f'test_transport_{i}'
         body+=f'\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n\t{check_case(row)}\n'
         tests.append((i+2,name))
@@ -100,7 +119,7 @@ def check():
         from integration import joined
         joined(root,target,report,run,sha)
         return
-    if mode not in ('mutate','replay'):
+    if mode not in ('fast','mutate','replay'):
         version=run(1,[laser,'--version']).strip()
         assert 'git='+report['compiler'] in version,version
         report['laser']=version
@@ -110,7 +129,7 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('transport Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
-        if mode=='bench':return harvest()
+        if mode in ('bench','quick'):return harvest()
         if mode=='controls':
             report['rungs']['2']['impact']=harvest()
             return
@@ -146,6 +165,13 @@ def check():
         print('transport omitted and changed answers detected',count,flush=True)
     raw=(oracle/'vectors.jsonl').read_bytes()
     rows=[json.loads(line) for line in raw.splitlines()]
+    if mode=='fast':
+        selected=families[sys.argv[2]]
+        cases=[r for r in rows if r[0] in selected]
+        assert cases
+        wasm(reachable(source+trial(cases,selected=selected)))
+        print('Wasm',sys.argv[2],len(cases),'vectors',flush=True)
+        return
     body=trial(rows)
     if mode=='mutate':
         wasm(source+body)

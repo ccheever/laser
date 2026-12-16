@@ -127,7 +127,7 @@
  ["if n!=5 or pos<11","if n!=6 or pos<11"],
  ["if line[i]==32: continue","if line[i]==33: continue"],
  ["if kind!=0:\n\t\t\t\tlet status=xtc_pem_decode","if kind==1:\n\t\t\t\tlet status=xtc_pem_decode"],
- ["info[at]=as_u64(written)","info[at]=as_u64(0)"],
+ ["rank:,start: written,length:","rank:,start: 0,length:"],
  ["b\"illegal section start: [\"","b\"invalid section start: [\""],
  ["b\"it holds no PEM certificate\"","b\"it holds no certificate\""],
  ["b\"InvalidCharacter(\"","b\"InvalidChar(\""],

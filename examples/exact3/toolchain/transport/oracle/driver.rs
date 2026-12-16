@@ -822,11 +822,26 @@ pub(crate) fn map_error(err: &ureq::Error, label: &str, unavailable: &'static st
     )
 }
 
-pub(crate) fn certificates(s: &[u8]) -> std::result::Result<Vec<Vec<u8>>, String> {
+pub(crate) struct Certificates {
+    der: Vec<u8>,
+    spans: Vec<xtc::XtcSpan>,
+}
+
+impl Certificates {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &[u8]> {
+        self.spans.iter().map(|row| {
+            let start = row.start as usize;
+            &self.der[start..start + row.length as usize]
+        })
+    }
+}
+
+pub(crate) fn certificates(s: &[u8]) -> std::result::Result<Certificates, String> {
     let mut scratch = vec![0; s.len()];
     let mut der = vec![0; s.len()];
-    let mut meta = vec![0; 3 + 2 * (s.len() / 53)];
-    let tag = xtc::xtc_pem_certificates(s, &mut scratch, &mut der, &mut meta).unwrap();
+    let mut meta = [0; 3];
+    let mut spans = vec![xtc::XtcSpan::default(); s.len() / 53];
+    let tag = xtc::xtc_pem_certificates(s, &mut scratch, &mut der, &mut spans, &mut meta).unwrap();
     if tag != 0 {
         let mut text = vec![0; 128 + 5 * s.len()];
         let len = xtc::xtc_pem_error(tag, s, &meta, &mut text).unwrap();
@@ -834,12 +849,8 @@ pub(crate) fn certificates(s: &[u8]) -> std::result::Result<Vec<Vec<u8>>, String
         text.truncate(len as usize);
         return Err(String::from_utf8(text).unwrap());
     }
-    Ok((0..meta[0] as usize)
-        .map(|i| {
-            let pos = meta[3 + 2 * i] as usize;
-            der[pos..pos + meta[4 + 2 * i] as usize].to_vec()
-        })
-        .collect())
+    spans.truncate(meta[0] as usize);
+    Ok(Certificates { der, spans })
 }
 
 pub(crate) fn bundle<R: Read>(
@@ -848,7 +859,7 @@ pub(crate) fn bundle<R: Read>(
     mut open: impl FnMut() -> std::result::Result<R, String>,
     mut clock: impl FnMut() -> Result<std::time::Duration>,
     mut sleep: impl FnMut(std::time::Duration),
-) -> Result<Vec<Vec<u8>>> {
+) -> Result<Certificates> {
     let mut data = Vec::new();
     let mut file = None;
     let mut der = None;
