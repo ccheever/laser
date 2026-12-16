@@ -89,6 +89,12 @@ with RUST_TREE and EXACT3_BASE unset, produced all 12 static libraries
 and binding files. The obsolete focused.json snapshot of the shorter
 pre-audit adapter run has been retired.
 
+The read-only group rerun used a fresh work directory. It verified
+all 12 archived samples, ran 368 tests per arm, recorded the binding
+checks and all four million-input comparisons, and finished with
+an empty failure list and no rung-3 steps. The full check separately
+records its actual Cargo steps, including nonzero exits.
+
 The five to_json record conversions now send keys and strings to K
 in UTF-8 pages of at most 8 MiB. A u64 cursor tracks the logical input.
 K determines the result layout and key names. The adapter reassembles
