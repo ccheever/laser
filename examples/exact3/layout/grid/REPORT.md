@@ -169,7 +169,9 @@ tests, issues and references. The second timed out in references.
 Running all four commands separately passed seven budget categories,
 22 validation cases, issue formatting and 2,371 references across
 337 documents in 66,378 files. The reference scan reported zero
-errors and zero unchecked entries.
+errors and zero unchecked entries. With the combined run finished,
+the unchanged `npm run check` on fbe2497af3 passed in 40.61 seconds.
+It reported the same counts.
 
 The individual interface captures remain on 335a4d45. The
 [post-merge run](oracle/seam-runs/adopted.json) and the combined
