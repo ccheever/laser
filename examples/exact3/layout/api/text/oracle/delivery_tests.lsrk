@@ -1,0 +1,82 @@
+pub fn test_la_text_delivery() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u32, 25]=fixed_new()
+	var flags: FixedArray[u8, 8]=fixed_new()
+	let text=b"abcde"
+	v[14]=4
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=0: return false
+	v[0]=8
+	v[14]=3
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=0: return false
+	v[14]=4
+	v[4]=5
+	v[5]=12
+	v[6]=0x80000000
+	v[13]=0x3f800000
+	for rtl in 0..<2:
+		v[1]=0
+		v[2]=5
+		v[8]=rtl
+		v[15]=0
+		let first=la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+		if first!=23 or dst[0]!=12 or dst[1]!=0x80000000 or dst[2]!=4: return false
+		if dst[3]!=97+rtl*4 or dst[4]!=0x3f800000 or dst[7]!=rtl*4: return false
+		if v[1]!=4-rtl*4 or v[2]!=5-rtl*4: return false
+		if v[15]!=1 or la_text_wide(lo: v[11], hi: v[12])!=la_text_digest(text).hash: return false
+		let last=la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+		if last!=8 or dst[3]!=101-rtl*4 or v[1]!=v[2]: return false
+	v[1]=0
+	v[2]=5
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice().take_mut(7))!=0: return false
+	if v[1]!=0 or v[2]!=5: return false
+	v[13]=0xff800005
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=23: return false
+	if dst[4]!=0xff800005 or v[2]!=1: return false
+	v[13]=0
+	v[6]=0xbf800000
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=8: return false
+	if dst[1]!=0xbf800000 or v[2]!=0: return false
+	v[2]=6
+	return la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())==0
+
+pub fn test_la_text_small_window() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u32, 5]=fixed_new()
+	var flags: FixedArray[u8, 1]=fixed_new()
+	v[0]=8
+	v[14]=4
+	let bad=la_text_shape_window(edit v: v.as_mut_slice(), text: b"\xff", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+	if bad!=0 or v[15]!=0: return false
+	let empty=la_text_shape_window(edit v: v.as_mut_slice(), text: b"", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+	if empty!=3 or v[15]!=1 or dst[2]!=0: return false
+	// A continuation consumes the caller's initialized digest unchanged.
+	v[11]=33
+	v[12]=19
+	let next=la_text_shape_window(edit v: v.as_mut_slice(), text: b"", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+	if next!=3 or v[11]!=33 or v[12]!=19: return false
+	v[2]=1
+	dst[3]=11
+	dst[4]=12
+	let refused=la_text_shape_window(edit v: v.as_mut_slice(), text: b"", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+	return refused==0 and v[1]==0 and v[2]==1
+
+pub fn test_la_text_bad_reply() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 3]=fixed_new()
+	slots[0]=1
+	slots[2]=1
+	var words: FixedArray[u32, 5]=fixed_new()
+	var flags: FixedArray[u8, 2]=fixed_new()
+	let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: 1), hash: 97)
+	let r=LaRange(start: 0, end: 1)
+	let input=LaShapeInput(paragraph: p, target: r, context: r, font: la_font_id(2), features: 0, level: 0, script: 0, lang: 0, metric_revision: 0)
+	let ticket=LaShapeTicket(session: 2, generation: 1, job_id: 0, node: LaNodeKey(index: 0, generation: 0), epoch: 0, run_index: 0)
+	var post=la_post_new(session: 2, generation: 1, job: 0, requested: 1, start: 0)
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	if not la_shape_issue(edit post:, edit rows:, ticket:, input:, index: 0, edit slots: slots.as_mut_slice(), store: b"a"): return false
+	if not la_post_seal(edit post:, rows:, remaining: false): return false
+	let n=la_text_deliver(post:, edit rows:, ticket:, slots: slots.as_slice(), text: b"a", em: 0x7f800000, edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice())
+	if n!=0 or rows.at(0).stage!=2 or rows.at(0).answer.failure!=2: return false
+	return la_shape_dispose(edit rows:, session: 2, generation: 1, id: 0, edit slots: slots.as_mut_slice())==2 and slots[0]==1

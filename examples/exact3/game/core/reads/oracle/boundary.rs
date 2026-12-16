@@ -44,8 +44,16 @@ fn boundary(w: &Read, owner: Entity, missing: Entity, stale: Entity) {
     let instance = w.world_instance();
     writeln!(out, "{instance:?} {}", instance == &instance.clone()).unwrap();
     let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
+    // Preserve the actual panic site before the general test logger normalizes it.
+    let site = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let record = site.clone();
+    std::panic::set_hook(Box::new(move |panic| {
+        if let Some(at) = panic.location() {
+            *record.lock().unwrap() = format!("{}:{}:{}", at.file(), at.line(), at.column());
+        }
+    }));
     for e in [owner, missing, stale] {
+        site.lock().unwrap().clear();
         match catch_unwind(AssertUnwindSafe(|| w.require::<Value>(e).0)) {
             Ok(value) => writeln!(out, "require {value}").unwrap(),
             Err(panic) => {
@@ -54,7 +62,7 @@ fn boundary(w: &Read, owner: Entity, missing: Entity, stale: Entity) {
                     .map(String::as_str)
                     .or_else(|| panic.downcast_ref::<&str>().copied())
                     .unwrap();
-                writeln!(out, "refused {text}").unwrap();
+                writeln!(out, "refused {text} at {}", site.lock().unwrap()).unwrap();
             }
         }
     }
@@ -139,6 +147,50 @@ fn boundary(w: &Read, owner: Entity, missing: Entity, stale: Entity) {
                 e.generation,
                 r.reads.borrow().other,
                 r.outside.borrow().other
+            )
+            .unwrap();
+        }
+    }
+    {
+        use crate::read::{Recorder, Recording};
+        let r = Recorder {
+            world: w.world,
+            wake: Default::default(),
+            active: true.into(),
+            owner: Some(missing).into(),
+            reads: Default::default(),
+            outside: Default::default(),
+            faults: 0,
+            aborted: false.into(),
+        };
+        let observed = Read {
+            recorder: Some(&r),
+            ..*w
+        };
+        drop(observed.query::<&Value>().with::<Filter>().iter());
+        writeln!(
+            out,
+            "query {missing} {:?} {:?}",
+            r.reads.borrow().words().collect::<Vec<_>>(),
+            r.reads.borrow().other
+        )
+        .unwrap();
+        exact_game_store::ReadObserver::column(&r, w.world.schema.columns[0].id);
+        writeln!(out, "first column {:?}", r.reads.borrow().other).unwrap();
+        for unwind in [false, true, false, true] {
+            r.active.set(true);
+            let result = catch_unwind(AssertUnwindSafe(|| {
+                let _scope = Recording(&r);
+                if unwind {
+                    panic!("unwind a recording");
+                }
+            }));
+            assert_eq!(result.is_err(), unwind);
+            writeln!(
+                out,
+                "finish {unwind} {} {}",
+                r.active.get(),
+                r.aborted.get()
             )
             .unwrap();
         }

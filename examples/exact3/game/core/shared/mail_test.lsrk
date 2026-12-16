@@ -1,0 +1,215 @@
+from "mail_ops.lsrk" import GcTick, GcEntity, GcSpan, GcMessage, GcCueKey, GcCue
+from "mail.lsrk" import GcOutboxImage, GcMailReader, GcMailLoan, GcMailCut, gc_mail_empty, gc_mail_capture, gc_mail_borrow, gc_mail_return, gc_mail_clear, gc_mail_cut, gc_mail_read
+
+fn gc_mail_sample(state: GcOutboxImage, edit tickets: Arena[GcMailReader], loan: GcMailLoan, edit messages: Arena[GcMessage], edit cues: Arena[GcCue], edit topics: Arena[u8], edit effects: Arena[u8], cue: bool, first, count: u32, at: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	requires state.messages<=messages.len
+	requires state.cues<=cues.len
+	var data: FixedArray[u8, 320]=fixed_new()
+	var rows: FixedArray[u32, 16]=fixed_new()
+	let n=gc_mail_read(state:, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue:, first:, count:, edit dst: data.as_mut_slice(), edit offsets: rows.as_mut_slice())
+	if n>320 or count>16: return false
+	var order: u64=0
+	var hash: u64=0
+	for i in 0..<count: order=order*%257+%as_u64(rows[i])
+	for i in 0..<as_u32(n): hash=hash*%257+%as_u64(data[i])
+	dst[at]=as_u64(count)
+	dst[at+1]=n
+	dst[at+2]=order
+	dst[at+3]=hash
+	return true
+
+@export_abi
+pub fn gc_mail_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=1716 or dst.len!=102: return false
+	var messages: Arena[GcMessage]=arena_new(0)
+	var cues: Arena[GcCue]=arena_new(0)
+	var topics: Arena[u8]=arena_new(0)
+	var effects: Arena[u8]=arena_new(0)
+	var tickets: Arena[GcMailReader]=arena_new(0)
+	var state=gc_mail_empty(history: 91)
+	var m: FixedArray[u8, 320]=fixed_new()
+	var c: FixedArray[u8, 320]=fixed_new()
+	var mr: FixedArray[u32, 16]=fixed_new()
+	var cr: FixedArray[u32, 16]=fixed_new()
+	var pos: u32=0
+	for i in 0..<6:
+		if pos>1710: return false
+		let at=i*17
+		let confirmed=src[pos]
+		let digest=src[pos+1]
+		let a=as_u32(src[pos+2])
+		let b=as_u32(src[pos+3])
+		let x=as_u32(src[pos+4])
+		let y=as_u32(src[pos+5])
+		pos+=6
+		if a>16 or b>16 or x>320 or y>320: return false
+		if a+b+x+y>src.len-pos: return false
+		for j in 0..<a: mr[j]=as_u32(src[pos+j])
+		pos+=a
+		for j in 0..<b: cr[j]=as_u32(src[pos+j])
+		pos+=b
+		for j in 0..<x: m[j]=as_u8(src[pos+j])
+		pos+=x
+		for j in 0..<y: c[j]=as_u8(src[pos+j])
+		pos+=y
+		if not gc_mail_capture(edit state:, edit messages:, edit cues:, edit topics:, edit effects:, history: 91, digest:, m: m.as_slice().take(x), c: c.as_slice().take(y), mr: mr.as_slice().take(a), cr: cr.as_slice().take(b)): return false
+		if state.messages>messages.len or state.cues>cues.len: return false
+		var one=gc_mail_borrow(edit state:, edit tickets:, history: 91)
+		var two=gc_mail_borrow(edit state:, edit tickets:, history: 91)
+		if state.readers!=2 or state.messages>messages.len or state.cues>cues.len: return false
+		let part=gc_mail_cut(state:, edit tickets:, loan: one, edit messages:, edit cues:, confirmed:)
+		if not part.ready or part.messages>a or part.cues>b: return false
+		dst[at]=state.digest
+		if not gc_mail_sample(state:, edit tickets:, loan: one, edit messages:, edit cues:, edit topics:, edit effects:, cue: false, first: 0, count: part.messages, at: at+1, edit dst:): return false
+		if not gc_mail_sample(state:, edit tickets:, loan: one, edit messages:, edit cues:, edit topics:, edit effects:, cue: true, first: 0, count: part.cues, at: at+5, edit dst:): return false
+		if not gc_mail_return(edit state:, edit tickets:, edit loan: one): return false
+		if gc_mail_clear(edit state:, history: 91): return false
+		if state.messages>messages.len or state.cues>cues.len: return false
+		if not gc_mail_sample(state:, edit tickets:, loan: two, edit messages:, edit cues:, edit topics:, edit effects:, cue: false, first: part.messages, count: a-part.messages, at: at+9, edit dst:): return false
+		if not gc_mail_sample(state:, edit tickets:, loan: two, edit messages:, edit cues:, edit topics:, edit effects:, cue: true, first: part.cues, count: b-part.cues, at: at+13, edit dst:): return false
+		if not gc_mail_return(edit state:, edit tickets:, edit loan: two): return false
+		if not gc_mail_clear(edit state:, history: 91): return false
+	return pos==src.len and state.generation==6 and state.digest==0 and state.readers==0
+
+@export_abi
+pub fn test_gc_mail_loan() -> bool:
+	var tickets: Arena[GcMailReader]=arena_new(0)
+	var state=gc_mail_empty(history: 3)
+	if gc_mail_borrow(edit state:, edit tickets:, history: 3).active: return false
+	if gc_mail_clear(edit state:, history: 3): return false
+	state.ready=true
+	state.generation=1
+	if gc_mail_borrow(edit state:, edit tickets:, history: 5).active: return false
+	var loan=gc_mail_borrow(edit state:, edit tickets:, history: 3)
+	if not loan.active or state.readers!=1: return false
+	var peer=gc_mail_borrow(edit state:, edit tickets:, history: 3)
+	if not peer.active or state.readers!=2 or peer.slot==loan.slot: return false
+	var invalid=loan
+	invalid.history=42
+	if gc_mail_return(edit state:, edit tickets:, edit loan: invalid): return false
+	invalid=loan
+	invalid.serial=0
+	if gc_mail_return(edit state:, edit tickets:, edit loan: invalid): return false
+	var old=loan
+	if not gc_mail_return(edit state:, edit tickets:, edit loan: loan) or loan.active: return false
+	if gc_mail_return(edit state:, edit tickets:, edit loan: old): return false
+	invalid=old
+	invalid.serial=0
+	if gc_mail_return(edit state:, edit tickets:, edit loan: invalid): return false
+	var next=gc_mail_borrow(edit state:, edit tickets:, history: 3)
+	if not next.active or next.slot!=old.slot or next.serial==old.serial or state.readers!=2: return false
+	if gc_mail_return(edit state:, edit tickets:, edit loan: old): return false
+	if not gc_mail_return(edit state:, edit tickets:, edit loan: peer): return false
+	if not gc_mail_return(edit state:, edit tickets:, edit loan: next): return false
+	if gc_mail_clear(edit state:, history: 5): return false
+	if not gc_mail_clear(edit state:, history: 3): return false
+	state.ready=true
+	state.generation=2
+	var current=gc_mail_borrow(edit state:, edit tickets:, history: 3)
+	if gc_mail_return(edit state:, edit tickets:, edit loan: old): return false
+	if gc_mail_return(edit state:, edit tickets:, edit loan: loan): return false
+	old.generation=2
+	old.history=4
+	if gc_mail_return(edit state:, edit tickets:, edit loan: old): return false
+	if not gc_mail_return(edit state:, edit tickets:, edit loan: current): return false
+	var short: Arena[GcMailReader]=arena_new(1)
+	var other=gc_mail_empty(history: 4)
+	other.ready=true
+	if gc_mail_borrow(edit state: other, edit tickets: short, history: 4).active or other.readers!=0: return false
+	state.serial=18446744073709551615
+	return not gc_mail_borrow(edit state:, edit tickets:, history: 3).active
+
+@export_abi
+pub fn test_gc_mail_invalid() -> bool:
+	var tickets: Arena[GcMailReader]=arena_new(0)
+	var state=gc_mail_empty(history: 3)
+	var messages: Arena[GcMessage]=arena_new(4096)
+	var cues: Arena[GcCue]=arena_new(4096)
+	var topics: Arena[u8]=arena_new(4096)
+	var effects: Arena[u8]=arena_new(4096)
+	var m: FixedArray[u8, 17]=fixed_new()
+	var c: FixedArray[u8, 33]=fixed_new()
+	var mr: FixedArray[u32, 1]=fixed_new()
+	var cr: FixedArray[u32, 1]=fixed_new()
+	var bad: FixedArray[u8, 1]=fixed_new()
+	for i in 0..<13:
+		var x: u32=16
+		var y: u32=25
+		m[8]=0
+		m[12]=0
+		c[16]=0
+		c[21]=0
+		mr[0]=0
+		cr[0]=0
+		if i==0: x=15
+		if i==1: y=24
+		if i==2: mr[0]=1
+		if i==3: cr[0]=1
+		if i==4: m[8]=1
+		if i==5: m[12]=1
+		if i==6: c[16]=2
+		if i==7: c[16]=1
+		if i==8: c[21]=1
+		if i==9: y=26
+		if i==10:
+			m[8]=1
+			m[12]=255
+			x=17
+		if i==11: state.generation=18446744073709551615
+		if i==12: state.generation=0
+		let ok=gc_mail_capture(edit state:, edit messages:, edit cues:, edit topics:, edit effects:, history: 3, digest: 12, m: m.as_slice().take(x), c: c.as_slice().take(y), mr: mr.as_slice(), cr: cr.as_slice())
+		if ok!=(i==12) or state.ready!=ok: return false
+	if state.messages!=1 or state.messages>messages.len or state.cues!=1 or state.cues>cues.len: return false
+	var loan=gc_mail_borrow(edit state:, edit tickets:, history: 3)
+	if state.messages>messages.len or state.cues>cues.len: return false
+	let short=gc_mail_read(state:, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue: false, first: 0, count: 1, edit dst: bad.as_mut_slice(), edit offsets: mr.as_mut_slice())
+	if short!=18446744073709551615: return false
+	let over=gc_mail_read(state:, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue: true, first: 1, count: 1, edit dst: c.as_mut_slice(), edit offsets: cr.as_mut_slice())
+	if over!=18446744073709551615: return false
+	return gc_mail_return(edit state:, edit tickets:, edit loan: loan)
+
+@export_abi
+pub fn test_gc_mail_retry() -> bool:
+	var tickets: Arena[GcMailReader]=arena_new(0)
+	var state=gc_mail_empty(history: 4)
+	var messages: Arena[GcMessage]=arena_new(4096)
+	var cues: Arena[GcCue]=arena_new(4096)
+	var topics: Arena[u8]=arena_new(4096)
+	var effects: Arena[u8]=arena_new(4096)
+	var mt: Arena[GcMessage]=arena_new(1)
+	var ct: Arena[GcCue]=arena_new(1)
+	var tiny: Arena[u8]=arena_new(1)
+	var m: FixedArray[u8, 16]=fixed_new()
+	var c: FixedArray[u8, 25]=fixed_new()
+	var mr: FixedArray[u32, 1]=fixed_new()
+	var cr: FixedArray[u32, 1]=fixed_new()
+	if gc_mail_capture(edit state:, edit messages:, edit cues:, edit topics:, edit effects:, history: 3, digest: 12, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice()): return false
+	if gc_mail_capture(edit state:, edit messages:, edit cues:, edit topics: tiny, edit effects:, history: 4, digest: 12, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice()): return false
+	if gc_mail_capture(edit state:, edit messages:, edit cues:, edit topics:, edit effects: tiny, history: 4, digest: 12, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice()): return false
+	if gc_mail_capture(edit state:, edit messages: mt, edit cues:, edit topics:, edit effects:, history: 4, digest: 12, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice()): return false
+	if gc_mail_capture(edit state:, edit messages:, edit cues: ct, edit topics:, edit effects:, history: 4, digest: 12, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice()): return false
+	if state.ready or state.generation!=0 or state.digest!=0 or state.messages!=0 or state.cues!=0: return false
+	if not gc_mail_capture(edit state:, edit messages:, edit cues:, edit topics:, edit effects:, history: 4, digest: 12, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice()): return false
+	if gc_mail_capture(edit state:, edit messages:, edit cues:, edit topics:, edit effects:, history: 4, digest: 13, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice()): return false
+	var loan=gc_mail_borrow(edit state:, edit tickets:, history: 4)
+	if state.generation!=1 or state.digest!=12 or state.messages>messages.len or state.cues>cues.len: return false
+	let bad: u64=18446744073709551615
+	if gc_mail_read(state:, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue: true, first: 0, count: 1, edit dst: c.as_mut_slice(), edit offsets: cr.as_mut_slice().take_mut(0))!=bad: return false
+	if gc_mail_read(state:, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue: true, first: 0, count: 1, edit dst: c.as_mut_slice(), edit offsets: cr.as_mut_slice())!=25: return false
+	if gc_mail_read(state:, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue: false, first: 2, count: 0, edit dst: m.as_mut_slice(), edit offsets: mr.as_mut_slice())!=bad: return false
+	if not gc_mail_return(edit state:, edit tickets:, edit loan: loan): return false
+	if state.messages>messages.len or state.cues>cues.len: return false
+	if gc_mail_cut(state:, edit tickets:, loan:, edit messages:, edit cues:, confirmed: 12).ready: return false
+	if gc_mail_read(state:, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue: false, first: 0, count: 1, edit dst: m.as_mut_slice(), edit offsets: mr.as_mut_slice())!=bad: return false
+	if not gc_mail_clear(edit state:, history: 4): return false
+	if state.messages!=0 or state.cues!=0 or state.digest!=0 or state.generation!=1: return false
+	var last: FixedArray[u8, 33]=fixed_new()
+	last[16]=1
+	last[17]=98
+	m[0]=23
+	if not gc_mail_capture(edit state:, edit messages:, edit cues:, edit topics:, edit effects:, history: 4, digest: 23, m: m.as_slice(), c: last.as_slice(), mr: mr.as_slice(), cr: cr.as_slice()): return false
+	if topics.len!=16 or effects.len!=33 or messages.len!=1 or cues.len!=1: return false
+	if topics.at(0)!=23 or effects.at(17)!=98: return false
+	return cues.at(0).key.has_source and cues.at(0).key.source.index==98 and messages.at(0).tick.value==23

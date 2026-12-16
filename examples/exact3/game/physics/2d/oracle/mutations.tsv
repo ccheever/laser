@@ -169,3 +169,6 @@ if a.part0!=b.part0: return a.part0<b.part0	if false: return a.part0<b.part0	arr
 if a.part1!=b.part1: return a.part1<b.part1	if false: return a.part1<b.part1	arrange	53
 if a.entity!=b.entity: return a.entity<b.entity	if false: return a.entity<b.entity	arrange	54
 return a.generation<b.generation	return a.generation>b.generation	arrange	55
+ieee_zero and rate==zero and vn==zero	false	capture	22 45
+f32_to_bits(rate)|f32_to_bits(vn)	f32_to_bits(rate)&f32_to_bits(vn)	capture	22 45
+src.arm>zero	src.arm>=zero	pass	32 33

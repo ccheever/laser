@@ -1,31 +1,7 @@
 include!(concat!(env!("CC_WORK"), "/abi/library.rs"));
 fn main() {
     history();
-    let values = [
-        f64::NAN,
-        f64::INFINITY,
-        f64::NEG_INFINITY,
-        0.0,
-        -0.0,
-        1.0,
-        -2.0,
-    ];
-    let mut compared = 0;
-    for x in values {
-        for y in values {
-            let ratio = cc_ratio(x, y).unwrap();
-            let diff = cc_calibration_value(0, 0., 0., x, y, 0).unwrap();
-            for (got, want) in [(ratio, y / x), (diff, x - y)] {
-                if want.is_nan() {
-                    assert!(got.is_nan(), "expected NaN for {x:?}, {y:?}, got {got:?}");
-                } else {
-                    assert_eq!(got.to_bits(), want.to_bits(), "operands {x:?}, {y:?}");
-                }
-                compared += 1;
-            }
-        }
-    }
-    println!("floating result comparisons {compared}");
+    floats();
     let mut errors = 0;
     for s in [
         "{\u{a0}a: 1, b:\u{a0}2}",
@@ -135,3 +111,5 @@ fn history() {
         log.len()
     );
 }
+
+include!("floats.rs");

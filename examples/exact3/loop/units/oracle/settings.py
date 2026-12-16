@@ -130,7 +130,7 @@ def faults(run,laser,path):
         if stem=='command': text=text[:text.index('fn lo_units_allowed')]
         if stem=='budget': text=text[:text.index('fn lo_units_command_cmp')]
         parts.extend(s for s in text.splitlines(True) if not s.startswith('from '))
-    source='from "text.lsrk" import base_scalar, base_whitespace\nfrom "schedule.lsrk" import lo_schedule_defaults, lo_schedule_early_name\n'+''.join(parts)
+    source='from "base.lsrk" import base_scalar, base_whitespace\nfrom "schedule.lsrk" import lo_schedule_defaults, lo_schedule_early_name\n'+''.join(parts)
     changes={
         'reserved': ('names:, text:, reserved:): return ((as_u64(i)+1)<<32)|1','names:, text:, reserved:): return ((as_u64(i)+1)<<32)|2'),
         'tool': ('slots: cells): return 3','slots: cells): return 5'),

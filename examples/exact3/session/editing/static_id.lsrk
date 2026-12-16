@@ -1,0 +1,21 @@
+from "cli_shared.lsrk" import CliUseFrame
+
+// A static ID is a borrowed UTF-8 loan into heap. Return its start
+// below size plus one, zero for a dynamic result and all ones on
+// short scratch. An empty literal and a missing value stay distinct.
+@export_abi
+pub fn ses_edit_static_id(p: Slice[u32], bytes: Slice[u8], node, call: u32, edit view: Slice[u32], edit steps: Slice[u64], edit words: Slice[u32], edit heap: Slice[u8]) -> u64:
+	facets fuel
+	let size=cli_use_views_resolve(p:,node:,call:,edit dst: view)
+	if size== -1: return 18446744073709551615
+	if size<=0: return 0
+	let code=cli_resolved_node_test_id(p:,bytes:,view: view.take(as_u32(size)),edit steps:,edit mem: words,edit h: heap)
+	return ses_edit_static_loan(code:,heap:)
+
+fn ses_edit_static_loan(code: u64, heap: Slice[u8]) -> u64:
+	if code==0 or code==18446744073709551615: return code
+	let start=as_u32(code)
+	let n=as_u32(code>>32)
+	if n<5 or start>heap.len or n>heap.len-start: return 0
+	if heap.read_u32_le(start+1)!=n-5: return 0
+	return (as_u64(n-4)<<32)|as_u64(start+5)

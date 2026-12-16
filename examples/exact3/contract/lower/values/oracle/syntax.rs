@@ -135,6 +135,16 @@ fn style_cases(buf: &mut String) {
     for family in crate::shorthands::PAIRS {
         record(&family);
     }
+    // Four rows that match no family must scan all ten and stop there;
+    // three and five rows take neither table.
+    for family in box_sides::FAMILIES {
+        let mut reversed = family;
+        reversed.reverse();
+        record(&reversed);
+        record(&family[..3]);
+        record(&[family[0], family[1], family[2], family[3], family[0]]);
+    }
+    record(&[StyleId::Width, StyleId::Height, StyleId::Animation, StyleId::Display]);
     for row in [
         StyleId::Animation,
         StyleId::ContentVisibility,

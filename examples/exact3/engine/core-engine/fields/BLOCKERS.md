@@ -72,8 +72,8 @@ The contract error is reproduced by the unmodified Cargo command
 above, before any test can call K. A minimal K program cannot exhibit
 either the missing Rust field or the absent Lake executable.
 
-The earlier combined assembly and coverage problems cleared by
-aa1a78cb3. No shared declaration edit is required.
+The earlier assembly and coverage problems cleared by aa1a78cb3.
+A new assembly conflict is described below.
 
 ## Friction continued
 
@@ -112,7 +112,7 @@ remaining nine targets were run separately and passed.
 
 ## Slice length and structured Markdown
 
-On Laser 335a4d45 a native Slice still represents the element count
+On Laser 3214567e a native Slice still represents the element count
 with a u32. The compiler generates this check even for a function
 that returns only the length.
 
@@ -143,3 +143,18 @@ the limit probe nor the comparison allocates such a document.
 Full coverage of those sizes also needs a paged pieces reader or
 wider indexes in the shared Markdown implementation. No fallback
 to the Rust reader is used.
+
+
+## Combined engine assembly on 03cc742837
+
+The lead assembly of all groups stopped with
+`ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk`.
+The public record and snapshot owner have the same name. This lane
+cannot rename either one. I recorded the conflict in NOTES.md for the
+lead. The 95-part fields subset verified and passed its tests. The
+error happens in the assembler before invoking Laser. To reproduce
+from the core-engine directory, run the following command.
+
+```bash
+PYTHONPATH=oracle python3 -B -c 'import combined; combined.assemble(combined.manifest(), [])'
+```

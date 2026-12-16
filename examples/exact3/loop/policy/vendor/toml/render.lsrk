@@ -1,0 +1,272 @@
+from "diagnostic.lsrk" import base_toml_write
+from "number.lsrk" import base_digits, base_display
+
+fn bw_char(edit dst: Slice[u8], at: u32, c: u8) -> u32:
+	if at<dst.len: dst[at]=c
+	if at==4294967295: return at
+	return at+1
+
+fn bw_style(v: Slice[u8], key: bool) -> u32:
+	var bare=key and v.len>0
+	var escape=false
+	var control=false
+	var newline=false
+	var single: u32=0
+	var double: u32=0
+	var singles: u32=0
+	var doubles: u32=0
+	for j in 0..<v.len:
+		let c=v[j]
+		if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): bare=false
+		if c==39:
+			single+=1
+			if single>singles: singles=single
+		else: single=0
+		if c==34:
+			double+=1
+			if double>doubles: doubles=double
+		else: double=0
+		if c==92: escape=true
+		if c==10: newline=true
+		else if c!=9 and (c<32 or c==127): control=true
+	if bare: return 0
+	if not control and not newline:
+		if not escape and doubles==0: return 1
+		if singles==0: return 2
+	if key: return 1
+	var style: u32=1
+	if newline: style=3
+	if not control:
+		if not escape and doubles<=2: style=3
+		else if singles<=2: style=4
+	if newline: style+=4
+	return style
+
+fn bw_delim(edit dst: Slice[u8], at, style: u32) -> u32:
+	if style==1: return bw_char(edit dst:, at:, c: 34)
+	if style==2: return bw_char(edit dst:, at:, c: 39)
+	if style==3: return base_toml_write(edit dst:, at:, src: b"\x22\x22\x22")
+	return base_toml_write(edit dst:, at:, src: b"'''")
+
+fn bw_string(edit dst: Slice[u8], at: u32, v: Slice[u8], key: bool) -> u32:
+	let raw=bw_style(v:, key:)
+	if raw==0: return base_toml_write(edit dst:, at:, src: v)
+	var style=raw
+	if raw>4: style-=4
+	var i=bw_delim(edit dst:, at:, style:)
+	if raw>4: i=bw_char(edit dst:, at: i, c: 10)
+	if style==2 or style==4:
+		i=base_toml_write(edit dst:, at: i, src: v)
+	else:
+		let hex=b"0123456789ABCDEF"
+		var quotes: u32=0
+		for j in 0..<v.len:
+			let c=v[j]
+			if c==34: quotes+=1
+			else: quotes=0
+			if c==34 and (style==1 or quotes>2):
+				i=base_toml_write(edit dst:, at: i, src: b"\\\x22")
+				quotes=0
+			else if c==92: i=base_toml_write(edit dst:, at: i, src: b"\\\\")
+			else if c==8: i=base_toml_write(edit dst:, at: i, src: b"\\b")
+			else if c==9: i=base_toml_write(edit dst:, at: i, src: b"\\t")
+			else if c==10 and style==1: i=base_toml_write(edit dst:, at: i, src: b"\\n")
+			else if c==12: i=base_toml_write(edit dst:, at: i, src: b"\\f")
+			else if c==13: i=base_toml_write(edit dst:, at: i, src: b"\\r")
+			else if (c<32 and c!=10) or c==127:
+				i=base_toml_write(edit dst:, at: i, src: b"\\u00")
+				i=bw_char(edit dst:, at: i, c: hex[as_u32(c)>>4])
+				i=bw_char(edit dst:, at: i, c: hex[as_u32(c)&15])
+			else: i=bw_char(edit dst:, at: i, c:)
+	return bw_delim(edit dst:, at: i, style:)
+
+fn bw_pair(edit dst: Slice[u8], at, value: u32) -> u32:
+	let i=bw_char(edit dst:, at:, c: 48+as_u8(value/10))
+	return bw_char(edit dst:, at: i, c: 48+as_u8(value%10))
+
+fn bw_calendar(edit dst: Slice[u8], at: u32, e: Slice[u32], n: u32) -> u32:
+	facets fuel
+	var i=at
+	let date=e[n+7]
+	let time=e[n+8]
+	if e[n]!=11:
+		i=bw_pair(edit dst:, at: i, value: (date>>16)/100)
+		i=bw_pair(edit dst:, at: i, value: (date>>16)%100)
+		i=bw_char(edit dst:, at: i, c: 45)
+		i=bw_pair(edit dst:, at: i, value: (date>>8)&255)
+		i=bw_char(edit dst:, at: i, c: 45)
+		i=bw_pair(edit dst:, at: i, value: date&255)
+		if e[n]==10: return i
+		i=bw_char(edit dst:, at: i, c: 84)
+	i=bw_pair(edit dst:, at: i, value: time&31)
+	i=bw_char(edit dst:, at: i, c: 58)
+	i=bw_pair(edit dst:, at: i, value: (time>>5)&63)
+	let second=(time>>11)&127
+	if second!=0:
+		i=bw_char(edit dst:, at: i, c: 58)
+		i=bw_pair(edit dst:, at: i, value: second-1)
+	if e[n+9]!=0:
+		var ns=e[n+9]-1
+		i=bw_char(edit dst:, at: i, c: 46)
+		var divisor: u32=100000000
+		while divisor!=0:
+			i=bw_char(edit dst:, at: i, c: 48+as_u8(ns/divisor))
+			ns=ns%divisor
+			if ns==0: break
+			divisor=divisor/10
+	if (time>>30)==1: return bw_char(edit dst:, at: i, c: 90)
+	if (time>>30)==2:
+		var offset=(time>>18)&4095
+		if offset<1440:
+			i=bw_char(edit dst:, at: i, c: 45)
+			offset=1440-offset
+		else:
+			i=bw_char(edit dst:, at: i, c: 43)
+			offset-=1440
+		i=bw_pair(edit dst:, at: i, value: offset/60)
+		i=bw_char(edit dst:, at: i, c: 58)
+		i=bw_pair(edit dst:, at: i, value: offset%60)
+	return i
+
+fn bw_scalar(edit dst: Slice[u8], at: u32, e: Slice[u32], t: Slice[u8], n: u32) -> u32:
+	facets fuel
+	let tag=e[n]
+	if tag==14: return bw_string(edit dst:, at:, v: t.tail(e[n+5]).take(e[n+7]), key: false)
+	if tag>=10: return bw_calendar(edit dst:, at:, e:, n:)
+	if tag==9:
+		if e[n+8]==0: return base_toml_write(edit dst:, at:, src: b"false")
+		return base_toml_write(edit dst:, at:, src: b"true")
+	let bits=as_u64(e[n+8])|(as_u64(e[n+9])<<32)
+	var buf: FixedArray[u8, 350]=fixed_new()
+	if tag==7:
+		let len=base_digits(bits:, is_signed: true, edit dst: buf.as_mut_slice())
+		return base_toml_write(edit dst:, at:, src: buf.as_slice().take(as_u32(len)))
+	if (bits&0x7fffffffffffffff)>0x7ff0000000000000: return base_toml_write(edit dst:, at:, src: b"nan")
+	let len=as_u32(base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice()))
+	let end=base_toml_write(edit dst:, at:, src: buf.as_slice().take(len))
+	if buf[len-1]==102: return end
+	for j in 0..<len:
+		if buf[j]==46: return end
+	return base_toml_write(edit dst:, at: end, src: b".0")
+
+fn bw_key(edit dst: Slice[u8], at: u32, e: Slice[u32], t: Slice[u8], n: u32) -> u32:
+	let i=bw_string(edit dst:, at:, v: t.tail(e[n+2]).take(e[n+4]), key: true)
+	return base_toml_write(edit dst:, at: i, src: b" = ")
+
+fn bw_value(edit dst: Slice[u8], at: u32, e: Slice[u32], t: Slice[u8], root: u32) -> u32:
+	facets fuel
+	var i=at
+	var n=root
+	while true:
+		if n!=root and e[e[n+1]]<=4: i=bw_key(edit dst:, at: i, e:, t:, n:)
+		if e[n]>6: i=bw_scalar(edit dst:, at: i, e:, t:, n:)
+		else:
+			if e[n]<=4:
+				i=bw_char(edit dst:, at: i, c: 123)
+				if e[n+10]!=0: i=bw_char(edit dst:, at: i, c: 32)
+			else: i=bw_char(edit dst:, at: i, c: 91)
+			if e[n+10]!=0:
+				n=e[n+10]
+				continue
+			if e[n]<=4: i=bw_char(edit dst:, at: i, c: 125)
+			else: i=bw_char(edit dst:, at: i, c: 93)
+		while n!=root and e[n+11]==0:
+			n=e[n+1]
+			if e[n]<=4: i=base_toml_write(edit dst:, at: i, src: b" }")
+			else: i=bw_char(edit dst:, at: i, c: 93)
+		if n==root: break
+		i=base_toml_write(edit dst:, at: i, src: b", ")
+		n=e[n+11]
+	return i
+
+fn bw_section(e: Slice[u32], n: u32) -> bool:
+	facets fuel
+	if e[n]<=4: return true
+	if e[n]>6 or e[n+10]==0: return false
+	var child=e[n+10]
+	while child!=0:
+		if e[child]>4: return false
+		child=e[child+11]
+	return true
+
+// Count path components, then place them from right to left in the
+// caller's output. Array elements share the enclosing array's key.
+fn bw_path(edit dst: Slice[u8], at: u32, e: Slice[u32], t: Slice[u8], root, node: u32) -> u32:
+	facets fuel
+	var end=at
+	for pass in 0..<2:
+		var n=node
+		var dot=false
+		var i=end
+		while n!=root:
+			if e[e[n+1]]<=4:
+				let v=t.tail(e[n+2]).take(e[n+4])
+				let size=bw_string(edit dst: dst.take_mut(0), at: 0, v:, key: true)
+				if pass==0:
+					if dot: end+=1
+					end+=size
+				else:
+					if dot:
+						i-=1
+						let sep=bw_char(edit dst:, at: i, c: 46)
+					i-=size
+					let key=bw_string(edit dst:, at: i, v:, key: true)
+				dot=true
+			n=e[n+1]
+	return end
+
+fn bw_table(edit dst: Slice[u8], at: u32, e: Slice[u32], t: Slice[u8], root, n: u32) -> u32:
+	facets fuel
+	var i=at
+	let array=n!=root and e[e[n+1]]>4
+	var header=array or e[n+10]==0
+	var child=e[n+10]
+	while child!=0:
+		if not bw_section(e:, n: child):
+			header=true
+			break
+		child=e[child+11]
+	if n!=root and header:
+		if i!=0: i=bw_char(edit dst:, at: i, c: 10)
+		i=bw_char(edit dst:, at: i, c: 91)
+		if array: i=bw_char(edit dst:, at: i, c: 91)
+		i=bw_path(edit dst:, at: i, e:, t:, root:, node: n)
+		if array: i=bw_char(edit dst:, at: i, c: 93)
+		i=base_toml_write(edit dst:, at: i, src: b"]\n")
+	while child!=0:
+		if not bw_section(e:, n: child):
+			i=bw_key(edit dst:, at: i, e:, t:, n: child)
+			i=bw_value(edit dst:, at: i, e:, t:, root: child)
+			i=bw_char(edit dst:, at: i, c: 10)
+		child=e[child+11]
+	return i
+
+@export_abi
+pub fn base_toml_render(events: Slice[u32], text: Slice[u8], node: u32, document: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if node>=events.len or events.len-node<16: return -1
+	if not document: return as_i64(bw_value(edit dst:, at: 0, e: events, t: text, root: node))
+	let tag=events[node]
+	if tag>4:
+		if tag>=10 and tag<=13:
+			let a=base_toml_write(edit dst:, at: 0, src: b"\x22$__toml_private_datetime\x22 = \x22")
+			let b=bw_calendar(edit dst:, at: a, e: events, n: node)
+			return as_i64(base_toml_write(edit dst:, at: b, src: b"\x22\n"))
+		if tag==7: return -as_i64(base_toml_write(edit dst:, at: 0, src: b"unsupported i64 type"))
+		if tag==8: return -as_i64(base_toml_write(edit dst:, at: 0, src: b"unsupported f64 type"))
+		if tag==9: return -as_i64(base_toml_write(edit dst:, at: 0, src: b"unsupported bool type"))
+		if tag==14: return -as_i64(base_toml_write(edit dst:, at: 0, src: b"unsupported str type"))
+		return -as_i64(base_toml_write(edit dst:, at: 0, src: b"unsupported array type"))
+	var i: u32=0
+	var n=node
+	while true:
+		if bw_section(e: events, n:):
+			if events[n]<=4: i=bw_table(edit dst:, at: i, e: events, t: text, root: node, n:)
+			if events[n+10]!=0:
+				n=events[n+10]
+				continue
+		while n!=node and events[n+11]==0: n=events[n+1]
+		if n==node: break
+		n=events[n+11]
+	return as_i64(i)

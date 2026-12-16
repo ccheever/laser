@@ -1,0 +1,189 @@
+from "cli_app.lsrk" import ClCliApp
+from "types.lsrk" import ClCaptureSites
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_edit, ct_checked_create, ct_checked_seal, ct_checked_release
+from "document.lsrk" import CsAstSpan
+from "cli_sites.lsrk" import ClCliSites, ClCliLink, cl_cli_sites_begin, cl_cli_sites_link, cl_cli_sites_lookup
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_begin, cl_cli_plan_reply, cl_cli_plan_finish
+from "cli_result.lsrk" import ClCliBuild, cl_cli_build_eval, cl_cli_build_begin, cl_cli_build_reply, cl_cli_build_admit, cl_cli_build_encode, cl_cli_build_publish, cl_cli_result_find
+from "records.lsrk" import PlanCode, PlanBytes, PlanBuilder, PlanHeader, PlanStrings, PlanError, PlanCodeError, PlanTable, PlanText, PlanSession
+from "builder.lsrk" import plan_codec_empty_header, plan_builder_empty, plan_builder_new, plan_strings_new, plan_builder_theme_entry, plan_builder_query_param
+
+fn cl_fixture_job(kind: u32) -> ClPlanLowering:
+  facets fuel
+  var flags: u32=3
+  if kind>=2: flags=0
+  var job=cl_cli_plan_begin(generation: 17, checked: 5, wrapper: kind==1, flags:)
+  for i in 0..<12:
+    let phase=job.phase
+    if phase>=13: break
+    var value: u32=0
+    if phase==8: value=4294967295
+    if not cl_cli_plan_reply(edit state: job, generation: 17, phase:, ok: true, value:): break
+  return job
+
+pub fn test_cl_cli_result_input() -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  var dst: Arena[u8]=arena_new(0)
+  let job=cl_fixture_job(kind: 1)
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 6, authored: 3, expanded: 4, types: 2): return false
+  let open=cl_cli_build_begin(job:, checked: 5, revision: 6, builder: 8, kind: 1, stop: 0, terminal: false, file: file.as_slice(), dst:)
+  if open.app.phase!=0 or not ct_checked_seal(edit file: file.as_mut_slice(), generation: 6): return false
+  for i in 0..<5:
+    let state=cl_cli_build_begin(job:, checked: 5+as_u32(i==0), revision: 6+as_u32(i==1), builder: 8, kind: 1+as_u32(i==2), stop: 0, terminal: i==3, file: file.as_slice(), dst:)
+    if (state.app.phase==1)!=(i==4): return false
+  return true
+
+// Modes 1..4 exercise builder refusal, region mismatch, a late outer
+// refusal and a released input. Mode 5 is the allocation fault probe.
+pub fn cl_fixture_result(kind, mode: u32, terminal: bool) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let bad: u64=0xffffffffffffffff
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 6, authored: 3, expanded: 4, types: 2): return false
+  var entries: FixedArray[u32,9]=fixed_new()
+  let fact=CtCheckedExpr(occurrence: 7, scope: 0, ty: 1, purity: 1, external: 0, expanded: 0, span: 2, kind: none, index: none)
+  if not ct_checked_edit(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), generation: 6, row: fact): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 6): return false
+  var job=cl_fixture_job(kind:)
+  var dst: Arena[u8]=arena_new(0)
+  if not dst.push(91): return false
+  var state=cl_cli_build_begin(job:, checked: 5, revision: 6, builder: 8, kind:, stop: 0, terminal:, file: file.as_slice(), dst:)
+  if state.input.file!=3 or state.first!=1: return false
+  if kind<2:
+    if state.app.phase!=1: return false
+    if cl_cli_build_reply(edit state:, edit job:, generation: 18, builder: 8, phase: 1, ok: true, errors: false): return false
+    if cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 7, phase: 1, ok: true, errors: false): return false
+    for i in 0..<36:
+      let phase=state.app.phase
+      if phase==37: break
+      if not cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase:, ok: true, errors: false): return false
+    if cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 37, ok: true, errors: false): return false
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var header=plan_codec_empty_header()
+  var b=plan_builder_empty()
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 11, compiler_identity: 97): return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var labels: Arena[u8]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var pending: Arena[PlanText]=arena_new(0)
+  var targets: Arena[u64]=arena_new(0)
+  var saved: Arena[u8]=arena_new(0)
+  var strings: FixedArray[u8,256]=fixed_new()
+  var raw: FixedArray[u8,16]=fixed_new()
+  var instructions: FixedArray[u8,16]=fixed_new()
+  var scratch: FixedArray[u32,256]=fixed_new()
+  if plan_builder_theme_entry(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, name: b"accent", role: b"", value: b"#fedcba")!=0: return false
+  if b.delayed!=1 or pool.count!=2: return false
+  if not plan_builder_query_param(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"q"): return false
+  if kind>=2:
+    if not cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 10, ok: true, errors: false): return false
+    if cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 11, ok: true, errors: false): return false
+    var rows: FixedArray[u32,5]=fixed_new()
+    rows[0]=3
+    rows[3]=1
+    var sides: FixedArray[u32,4]=fixed_new()
+    sides[0]=7
+    sides[1]=none
+    sides[2]=7
+    sides[3]=none
+    if mode==6:
+      sides[1]=84
+      sides[2]=none
+    var rhs: FixedArray[u32,1]=fixed_new()
+    rhs[0]=as_u32(kind==2)
+    var tmp: FixedArray[u8,16]=fixed_new()
+    var bodies: Arena[PlanText]=arena_new(0)
+    var links: Arena[u32]=arena_new(0)
+    var ranges: Arena[PlanCode]=arena_new(0)
+    var items: FixedArray[u32,3]=fixed_new()
+    var errors: FixedArray[u32,1]=fixed_new()
+    let n=cl_cli_build_eval(edit state:, edit job:, generation: 17, builder: 8, file: file.as_slice(), entries: entries.as_slice(), rows: rows.as_slice(), edges: rows.as_slice().take(0), has_rhs: rhs.as_slice(), sides: sides.as_slice(), locale: kind==2, format_ready: false, edit tmp: tmp.as_mut_slice(), edit code:, edit bodies:, edit links:, edit ranges:, edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice())
+    if mode==6: return n==1 and errors[0]==84 and ranges.len==0 and state.app.phase==0 and job.phase==14 and job.refused==1
+    if n!=0 or code.len==0 or code.at(code.len-1)!=40 or bodies.len!=1: return false
+    if items[0]!=0 or items[1]!=0 or ranges.at(0).offset!=0 or ranges.at(0).len!=code.len: return false
+    if kind==2:
+      if state.app.phase!=35 or ranges.len!=2 or items[2]!=1 or ranges.at(1).offset!=0: return false
+      if not cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 35, ok: true, errors: false): return false
+    else if items[2]!=none or ranges.len!=1: return false
+    if state.app.phase!=37: return false
+  if mode==1: header.router=1
+  let status=cl_cli_build_admit(edit state:, edit job:, generation: 17, builder: 8, edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header:, labels:, bytes:, code:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if not b.finished or b.delayed!=0 or pool.count!=4 or not strings.as_slice().eq_at(spans.at(3).offset,b"#fedcba"): return false
+  if mode==1: return status==1 and state.error.tag!=0 and job.phase==14 and job.refused==1 and state.app.phase==0 and dst.len==1
+  if status!=0 or state.error.tag!=0 or state.app.plan!=1: return false
+  if kind<2 and not cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 38, ok: true, errors: false): return false
+  if cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 39, ok: true, errors: false): return false
+  if not labels.push(72): return false
+  for i in 0..<2:
+    var n: u32=1
+    if i==1: n=256
+    let result=cl_cli_build_encode(edit state:, edit job:, generation: 17, builder: 8, header:, tables:, cells:, spans:, edit labels:, text:, bytes:, code:, edit strings: strings.as_mut_slice().take_mut(n), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit dst:)
+    if i==0 or mode==5:
+      if result!=2 or state.app.phase!=39 or state.length!=0 or labels.len!=1 or labels.at(0)!=72 or dst.len!=1 or dst.at(0)!=91: return false
+      if mode==5 and i==1: return true
+    else if result!=0: return false
+  if state.length+1!=dst.len or dst.len<42 or dst.at(0)!=91: return false
+  if dst.at(1)!=69 or dst.at(2)!=88 or dst.at(3)!=80 or dst.at(4)!=76 or dst.at(17)!=11: return false
+  if kind>=2:
+    if (dst.at(29)&16)!=0 or labels.len!=1 or state.app.phase!=41: return false
+  else if terminal:
+    if dst.at(30)!=8 or dst.at(34)!=116 or dst.at(41)!=108: return false
+  else:
+    if dst.at(30)!=3 or dst.at(34)!=103 or dst.at(35)!=117 or dst.at(36)!=105: return false
+  if kind<2 and not cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 40, ok: true, errors: false): return false
+  if cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 41, ok: true, errors: false): return false
+  var lease=cl_cli_sites_begin(generation: 17, sites: 9, sources: 2, count: 2, design: 1, capture: ClCaptureSites(tag: 6, payload: 1))
+  var links: Arena[ClCliLink]=arena_new(0)
+  var source: Arena[CsAstSpan]=arena_new(0)
+  if not source.push(CsAstSpan(line: 5, col: 2, end_col: 7, source_id: 1, occurrence: 8)): return false
+  if not cl_cli_sites_link(edit lease:, generation: 17, spans: source, edit links:, kind: 10, id: 64, span: 0, end: 0): return false
+  var why: FixedArray[u8,256]=fixed_new()
+  if mode==4 and not ct_checked_release(edit file: file.as_mut_slice(), generation: 6): return false
+  let refusal=cl_cli_build_publish(edit state:, edit job:, generation: 17, builder: 8, file: file.as_slice(), dst:, edit lease:, owners: as_u64(mode==2), edit why: why.as_mut_slice())
+  if cl_cli_result_find(state:, job:, generation: 17, dst:)!=bad: return false
+  if mode==4: return refusal==none and lease.plan==none and job.phase==13
+  if mode==2: return refusal>0 and refusal<none and lease.plan==none and job.phase==14 and job.refused==1
+  if refusal!=0 or state.app.phase!=42 or job.pending!=1 or job.phase!=14: return false
+  if kind!=0:
+    if lease.plan!=none or state.sites!=none: return false
+  else:
+    if state.sites!=9 or cl_cli_sites_lookup(lease:, generation: 17, plan: 1, links:, kind: 10, id: 64, source: 1)!=0: return false
+  var errors: FixedArray[u32,9]=fixed_new()
+  var order: FixedArray[u32,1]=fixed_new()
+  let count=as_u32(mode==3)
+  if cl_cli_plan_finish(edit state: job, generation: 17, data: b"", errors: errors.as_slice().take(count*9), assets: 0, edit order: order.as_mut_slice())!=count: return false
+  let found=cl_cli_result_find(state:, job:, generation: 17, dst:)
+  if mode==3: return found==bad and job.phase==16
+  return found==0x100000000+as_u64(state.length) and cl_cli_result_find(state:, job:, generation: 18, dst:)==bad
+
+pub fn test_cl_cli_result_mapped_app() -> bool:
+  facets fuel
+  return cl_fixture_result(kind: 0, mode: 0, terminal: true)
+
+pub fn test_cl_cli_result_wrapper() -> bool:
+  facets fuel
+  return cl_fixture_result(kind: 1, mode: 0, terminal: false)
+
+pub fn test_cl_cli_result_assertions() -> bool:
+  facets fuel
+  return cl_fixture_result(kind: 2, mode: 0, terminal: false)
+
+pub fn test_cl_cli_result_pages() -> bool:
+  facets fuel
+  return cl_fixture_result(kind: 3, mode: 0, terminal: false)
+
+pub fn test_cl_cli_result_refusals() -> bool:
+  facets fuel
+  if not cl_fixture_result(kind: 2, mode: 6, terminal: false): return false
+  for i in 1..<5:
+    if not cl_fixture_result(kind: 0, mode: i, terminal: false): return false
+  return true

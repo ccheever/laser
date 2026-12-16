@@ -65,7 +65,7 @@ headers and a variable-length walk would avoid these extra helpers.
 
 ## Remaining production dependency
 
-**contract/lower/src/expr.rs** is partial at rung 2. The ten published
+**contract/lower/src/expr.rs** is partial at rung 2. The published
 interfaces cover storage and operations on projected inputs. None
 supplies a live checked lowering job for a general expression.
 
@@ -74,7 +74,10 @@ supplies a live checked lowering job for a general expression.
   text, paths and origin. The function document is the authored fns
   list. The expanded and rewritten bodies are still Rust loans.
 * Lines 503–749 still borrow the file-function expansion, checked
-  parameter and result types, lexical parent and live Plan assembler.
+  parameter and result types, lexical parent and open writer. K now
+  patches and interns completed expressions in the projected code pool.
+  The general visitor still selects instructions and places labels while
+  lowering children. The builder stores live in Rust between calls.
   K assigns local slots and resolves ordinary names from raw frames.
   A persistent checked environment would avoid projecting all frames
   anew for every identifier.

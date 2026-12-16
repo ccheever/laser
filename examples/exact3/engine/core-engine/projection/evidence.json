@@ -7,59 +7,81 @@
     "rustc --version",
     "rustc --edition=2021 stock.rs -o stock_order",
     "./stock_order",
+    "$LASER build $TMPDIR/ledger.lsrk --owner CeProjectionEpoch --symbol-prefix ce_projection_epoch_ --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libledger.a",
     "$LASER verify $TMPDIR/projection.lsrk --lean --target=native64 --json",
     "$LASER build $TMPDIR/projection.lsrk --owner CeProjectionSizes --lean --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libprojection.a",
     "$LASER verify $TMPDIR/projection.lsrk --lean --target=wasm32 --json",
     "$LASER build $TMPDIR/projection.lsrk --lean --target=wasm32 --release -o $TMPDIR/projection.wasm",
-    "rustc --edition=2021 -Awarnings -O generated.rs -L abi -lstatic=projection -o generated",
+    "rustc --edition=2021 -Awarnings -O generated.rs -L abi -lstatic=projection -lstatic=ledger -o generated",
     "./generated",
-    "$LASER test $TMPDIR/gaps_test.lsrk",
+    "$LASER test $TMPDIR/media_test.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/media_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/media_test.wasm",
+    "node oracle/wasm.js $TMPDIR/media_test.wasm",
+    "$LASER test $TMPDIR/media_test.lsrk",
+    "$LASER test $TMPDIR/media_test.lsrk",
+    "$LASER test $TMPDIR/built_test.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/built_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/built_test.wasm",
+    "node oracle/wasm.js $TMPDIR/built_test.wasm",
+    "$LASER test $TMPDIR/built_test.lsrk",
+    "$LASER test $TMPDIR/built_test.lsrk",
+    "$LASER test $TMPDIR/visits_test.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/visits_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/visits_test.wasm",
+    "node oracle/wasm.js $TMPDIR/visits_test.wasm",
+    "$LASER test $TMPDIR/visits_test.lsrk",
+    "$LASER test $TMPDIR/visits_test.lsrk",
+    "$LASER test $TMPDIR/visits_test.lsrk",
+    "$LASER test $TMPDIR/ledger_test.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/ledger_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/ledger_test.wasm",
+    "node oracle/wasm.js $TMPDIR/ledger_test.wasm",
+    "$LASER test $TMPDIR/ledger_test.lsrk",
+    "$LASER test $TMPDIR/ledger_test.lsrk",
+    "$LASER test $TMPDIR/gaps_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/gaps_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/gaps_test.wasm",
     "node oracle/wasm.js $TMPDIR/gaps_test.wasm",
     "$LASER test $TMPDIR/gaps_test.lsrk",
     "$LASER test $TMPDIR/gaps_test.lsrk",
     "$LASER test $TMPDIR/gaps_test.lsrk",
-    "$LASER test $TMPDIR/candidate_test.lsrk",
+    "$LASER test $TMPDIR/candidate_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/candidate_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/candidate_test.wasm",
     "node oracle/wasm.js $TMPDIR/candidate_test.wasm",
     "$LASER test $TMPDIR/candidate_test.lsrk",
     "$LASER test $TMPDIR/candidate_test.lsrk",
     "$LASER test $TMPDIR/candidate_test.lsrk",
-    "$LASER test $TMPDIR/companion_test.lsrk",
+    "$LASER test $TMPDIR/companion_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/companion_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/companion_test.wasm",
     "node oracle/wasm.js $TMPDIR/companion_test.wasm",
     "$LASER test $TMPDIR/companion_test.lsrk",
     "$LASER test $TMPDIR/companion_test.lsrk",
     "$LASER test $TMPDIR/companion_test.lsrk",
-    "$LASER test $TMPDIR/walk_test.lsrk",
+    "$LASER test $TMPDIR/walk_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/walk_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/walk_test.wasm",
     "node oracle/wasm.js $TMPDIR/walk_test.wasm",
     "$LASER test $TMPDIR/walk_test.lsrk",
     "$LASER test $TMPDIR/walk_test.lsrk",
     "$LASER test $TMPDIR/walk_test.lsrk",
-    "$LASER test $TMPDIR/structure_test.lsrk",
+    "$LASER test $TMPDIR/structure_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/structure_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/structure_test.wasm",
     "node oracle/wasm.js $TMPDIR/structure_test.wasm",
     "$LASER test $TMPDIR/structure_test.lsrk",
     "$LASER test $TMPDIR/structure_test.lsrk",
     "$LASER test $TMPDIR/structure_test.lsrk",
     "$LASER test $TMPDIR/structure_test.lsrk",
-    "$LASER test $TMPDIR/order_test.lsrk",
+    "$LASER test $TMPDIR/order_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/order_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/order_test.wasm",
     "node oracle/wasm.js $TMPDIR/order_test.wasm",
     "$LASER test $TMPDIR/order_test.lsrk",
     "$LASER test $TMPDIR/order_test.lsrk",
-    "$LASER test $TMPDIR/publication_test.lsrk",
+    "$LASER test $TMPDIR/publication_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/publication_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/publication_test.wasm",
     "node oracle/wasm.js $TMPDIR/publication_test.wasm",
     "$LASER test $TMPDIR/publication_test.lsrk",
-    "$LASER test $TMPDIR/intrinsics_test.lsrk",
+    "$LASER test $TMPDIR/intrinsics_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/intrinsics_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/intrinsics_test.wasm",
     "node oracle/wasm.js $TMPDIR/intrinsics_test.wasm",
     "$LASER test $TMPDIR/intrinsics_test.lsrk",
     "$LASER test $TMPDIR/intrinsics_test.lsrk",
     "$LASER test $TMPDIR/intrinsics_test.lsrk",
-    "$LASER test $TMPDIR/image_sizes_test.lsrk",
+    "$LASER test $TMPDIR/image_sizes_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/image_sizes_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/image_sizes_test.wasm",
     "node oracle/wasm.js $TMPDIR/image_sizes_test.wasm",
     "$LASER test $TMPDIR/image_sizes_test.lsrk",
@@ -70,15 +92,48 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 476,
-        "residual": 430
+        "approved": 683,
+        "residual": 583
       },
       "wasm32": {
-        "approved": 476,
-        "residual": 430
+        "approved": 683,
+        "residual": 583
       }
     },
     "2": {
+      "media": {
+        "tests_per_arm": 1,
+        "wasm": 1,
+        "rejected": [
+          "reader",
+          "child"
+        ]
+      },
+      "built": {
+        "tests_per_arm": 14,
+        "wasm": 14,
+        "rejected": [
+          "first",
+          "changed_key"
+        ]
+      },
+      "visits": {
+        "tests_per_arm": 2,
+        "wasm": 2,
+        "rejected": [
+          "url",
+          "pushed",
+          "install"
+        ]
+      },
+      "ledger": {
+        "tests_per_arm": 1,
+        "wasm": 1,
+        "rejected": [
+          "accept",
+          "base"
+        ]
+      },
       "gaps": {
         "tests_per_arm": 2,
         "wasm": 2,
@@ -205,6 +260,27 @@
           "bypassed": "publication"
         },
         {
+          "command": "cargo test --offline --locked -p exact-core-engine --test native_views",
+          "exit": 101,
+          "passed": 0,
+          "ignored": 0,
+          "bypassed": "epoch"
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib routing_tests::",
+          "exit": 101,
+          "passed": 21,
+          "ignored": 0,
+          "bypassed": "routing"
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-core-engine --test wave2_image_sizes",
+          "exit": 101,
+          "passed": 0,
+          "ignored": 0,
+          "bypassed": "reader"
+        },
+        {
           "command": "cargo test --offline --locked -p exact-core-engine --test wave2_image_sizes",
           "exit": 101,
           "passed": 1,
@@ -235,6 +311,8 @@
       ]
     }
   },
+  "epoch_cases": 16384,
+  "visit_cases": 16384,
   "owner_operations": 100000,
   "float_cases_per_entry": 1000000,
   "generated_reorders": 16384,

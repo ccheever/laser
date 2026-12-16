@@ -78,8 +78,8 @@ pub fn test_web_records_bad_inputs() -> bool:
 	var size: FixedArray[u32,1]=fixed_new()
 	if web_records_inputs(raw: b"x",assets: b"",prev: b"",has_prev: false,had_wasm: false,old_wasm: b"",has_wasm: false,wasm: b"",edit changes: changes.as_mut_slice(),edit length: size.as_mut_slice(),edit dst: buf.as_mut_slice())!=-3: return false
 	if web_records_inputs(raw: b"",assets: b"",prev: b"",has_prev: false,had_wasm: false,old_wasm: b"",has_wasm: false,wasm: b"",edit changes: changes.as_mut_slice().take_mut(1),edit length: size.as_mut_slice(),edit dst: buf.as_mut_slice())!=-1: return false
-	let raw=b"\x01\x00\x00\x00b\x00\x01\x00\x00\x00B"
-	let assets=b"\x01\x00\x00\x00a\x02\x01\x00\x00\x00A\x01\x00\x00\x00b\x02\x01\x00\x00\x00C\x01\x00\x00\x00c\x02\x01\x00\x00\x00D"
+	let raw=b"\x01\x00\x00\x00b\x01\x00\x00\x00B"
+	let assets=b"\x01\x00\x00\x00a\x01\x00\x00\x00A\x01\x00\x00\x00b\x01\x00\x00\x00C\x01\x00\x00\x00c\x01\x00\x00\x00D"
 	let expected=b"{\"a\":{\"binary\":\"A\"},\"b\":{\"text\":\"B\"},\"c\":{\"binary\":\"D\"}}"
 	let n=web_records_inputs(raw:,assets:,prev: b"",has_prev: false,had_wasm: false,old_wasm: b"",has_wasm: false,wasm: b"",edit changes: changes.as_mut_slice(),edit length: size.as_mut_slice(),edit dst: buf.as_mut_slice())
 	return n==as_i64(expected.len) and buf.as_slice().eq_at(0,expected)
@@ -91,8 +91,8 @@ pub fn test_web_records_bad_inputs_pool() -> bool:
 	var pool: Arena[u8]=arena_new(2)
 	var full: Arena[u8]=arena_new(1)
 	if web_records_save(edit pool: full,data: b"aa"): return false
-	if web_records_map(src: b"\x00\x00\x00\x00\x00\x02\x00\x00\x00",mode: 0,edit rows:): return false
-	if web_records_map(src: b"\x00\x00\x00\x00\x02\x01\x00\x00\x00\xff",mode: 2,edit rows:): return false
+	if web_records_map(src: b"\x00\x00\x00\x00\x00\x02\x00\x00\x00",edit rows:): return false
+	if web_records_map(src: b"\x00\x00\x00\x00\x02\x01\x00\x00\x00\xff",edit rows:): return false
 	let key=WebSpan(start: 0,count: 3)
 	let value=WebSpan(start: 3,count: 1)
 	let row=WebRecordsInput(key:,value:,kind: 0)
@@ -334,7 +334,8 @@ pub fn test_web_records_why_sequences() -> bool:
 	let s=b"[1,\"\",{\"x\":[\"a\",0,2,1,1]}]"
 	if web_why(s:,element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())<=0 or st[0]!=0: return false
 	if not b.as_slice().eq_at(0,b"{\"file\":\"a\",\"start\":0,\"end\":2,\"line\":1,\"column\":1}"): return false
-	if web_why(s: b"[1,\"\",{},1]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())!=-3: return false
+	if web_why(s: b"[1,\"\",{},1]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())!=39 or st[0]!=5: return false
+	if not b.as_slice().eq_at(0,b"trailing characters at line 1 column 10"): return false
 	return web_why(s: b"[1,\"\",{\"x\":[\"a\",0,2,1]}]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())==-3
 
 @export_abi
@@ -407,3 +408,152 @@ pub fn test_web_records_diagnostic_capacity() -> bool:
 	if web_records_catalog(tag: 0,title: false,edit dst: buf.as_mut_slice().take_mut(19))!=19: return false
 	if not buf.as_slice().eq_at(0,b"web.static-required"): return false
 	return web_records_catalog(tag: 0,title: false,edit dst: buf.as_mut_slice())==19
+
+@export_abi
+pub fn test_web_records_fixture_guards() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	if web_records_filename(key: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_inline(html: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_ceiling(file: b"\xff",brotli: false,found: false,value: 0,limit: 0,edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_filename(key: b"/", edit dst: buf.as_mut_slice().take_mut(7))!=-1: return false
+	if web_records_filename(key: b"/", edit dst: buf.as_mut_slice().take_mut(8))!=8: return false
+	if web_records_inline(html: b"<script>a</script>",edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	return web_records_ceiling(file: b"x",brotli: true,found: false,value: 0,limit: 0,edit dst: buf.as_mut_slice())==-1
+
+@export_abi
+pub fn test_web_records_reader_guards_duplicate() -> bool:
+	facets no_gc, fuel
+	let s=b"{\"name\":1,\"other\":2,\"na\\u006de\":3}"
+	var cursor: u32=0
+	var rows: Arena[WebRecordsToken]=arena_new(0)
+	if web_records_parse(s:,edit rows:,edit cursor:)!=0: return false
+	if web_records_get(s:,t: rows,obj: 1,key: b"name")!=0: return false
+	return web_records_get(s:,t: rows,obj: 1,key: b"other")==5
+
+@export_abi
+pub fn test_web_records_table_bounds() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,12]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	let result=b"{\"version\":0,\"inputs_sha256\":\"\",\"elements\":{}}"
+	if web_records_table(version: 0,hash: b"",text: b"",rows: rows.as_slice().take(0),edit dst: buf.as_mut_slice())!=as_i64(result.len): return false
+	if not buf.as_slice().eq_at(0,result): return false
+	if web_records_table(version: 0,hash: b"",text: b"",rows: rows.as_slice().take(0),edit dst: buf.as_mut_slice().take_mut(result.len-1))!=-1: return false
+	if web_records_table(version: 0,hash: b"\xff",text: b"",rows: rows.as_slice().take(0),edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_table(version: 0,hash: b"",text: b"x",rows: rows.as_slice().take(0),edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_table(version: 0,hash: b"",text: b"",rows: rows.as_slice().take(5),edit dst: buf.as_mut_slice())!=-3: return false
+	rows[1]=1
+	if web_records_table(version: 0,hash: b"",text: b"x",rows: rows.as_slice(),edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_table(version: 0,hash: b"",text: b"\xff",rows: rows.as_slice().take(6),edit dst: buf.as_mut_slice())!=-2: return false
+	rows[0]=1
+	if web_records_table(version: 0,hash: b"",text: b"\xff",rows: rows.as_slice().take(6),edit dst: buf.as_mut_slice())!=-2: return false
+	rows[0]=2
+	if web_records_table(version: 0,hash: b"",text: b"xx",rows: rows.as_slice().take(6),edit dst: buf.as_mut_slice())!=-3: return false
+	rows[0]=0
+	rows[1]=4294967296
+	return web_records_table(version: 0,hash: b"",text: b"",rows: rows.as_slice().take(6),edit dst: buf.as_mut_slice())==-3
+
+@export_abi
+pub fn test_web_records_plan_bounds() -> bool:
+	facets no_gc, fuel
+	var n: FixedArray[u32,9]=fixed_new()
+	var r: FixedArray[u32,11]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,10]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	let none=4294967295
+	n[1]=none
+	n[2]=none
+	n[5]=2
+	b[0]=1
+	b[1]=166
+	b[5]=1
+	b[6]=57
+	r[1]=none
+	r[2]=none
+	r[9]=1
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=65: return false
+	if not buf.as_slice().eq_at(0,b"{\"box_shadow\":\"box-shadow\",\"press_haptic\":\"--exact-press-haptic\"}"): return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	b[5]=0
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=39: return false
+	if not buf.as_slice().eq_at(0,b"{\"press_haptic\":\"--exact-press-haptic\"}"): return false
+	b[0]=0
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=2: return false
+	if not buf.as_slice().eq_at(0,b"{}"): return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 1,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: none,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice().take(0),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice().take(9),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[4]=2
+	n[5]=0
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=2: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice().take(6),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[4]=0
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice().take(6),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[5]=2
+	n[4]=1
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[4]=3
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[4]=0
+	n[1]=0
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[1]=1
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[1]=none
+	n[2]=1
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[2]=0
+	a[0]=1
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	a[0]=0
+	r[2]=0
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	r[2]=none
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=2: return false
+	if not buf.as_slice().eq_at(0,b"{}"): return false
+	return true
+
+@export_abi
+pub fn test_web_records_inputs_shared() -> bool:
+	facets no_gc, fuel
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[WebRecordsInput]=arena_new(0)
+	let broken=b"\x01\x00\x00\x00\xff\x00\x00\x00\x00"
+	if web_records_merge(raw: broken,assets: b"",edit pool:,edit rows:)!=-3: return false
+	if web_records_merge(raw: b"",assets: broken,edit pool:,edit rows:)!=-3: return false
+	if web_records_merge(raw: b"",assets: b"x",edit pool:,edit rows:)!=-3: return false
+	if web_records_merge(raw: b"",assets: b"\x00\x00\x00\x00\x01\x00\x00\x00\xff",edit pool:,edit rows:)!=-3: return false
+	let raw=b"\x01\x00\x00\x00b\x01\x00\x00\x00X\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00b\x01\x00\x00\x00Y"
+	let assets=b"\x01\x00\x00\x00b\x01\x00\x00\x00Q"
+	var buf: FixedArray[u8,128]=fixed_new()
+	var changes: FixedArray[u8,8]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	let answer=b"{\"a\":{\"text\":\"\"},\"b\":{\"text\":\"Y\"}}"
+	let n=web_records_inputs(raw:,assets:,prev: b"",has_prev: false,had_wasm: false,old_wasm: b"",has_wasm: false,wasm: b"",edit changes: changes.as_mut_slice(),edit length: size.as_mut_slice(),edit dst: buf.as_mut_slice())
+	if n!=as_i64(answer.len) or not buf.as_slice().eq_at(0,answer): return false
+	var tight: Arena[u8]=arena_new(1)
+	if web_records_merge(raw: b"",assets:,edit pool: tight,edit rows:)!=-1: return false
+	var short: Arena[u8]=arena_new(1)
+	return web_records_merge(raw:,assets: b"",edit pool: short,edit rows:)== -1
+
+@export_abi
+pub fn test_web_records_inputs_prior() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[WebRecordsInput]=arena_new(0)
+	var other: Arena[WebRecordsInput]=arena_new(0)
+	// A declared value without its byte cannot become an empty string.
+	if web_records_map(src: b"\x00\x00\x00\x00\x01\x01\x00\x00\x00",edit rows:): return false
+	if web_records_map(src: b"\x01\x00\x00\x00a\x01\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00\x00",edit rows: other): return false
+	var buf: FixedArray[u8,16]=fixed_new()
+	var changes: FixedArray[u8,96]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	if web_records_inputs(raw: b"",assets: b"",prev: b"",has_prev: true,had_wasm: true,old_wasm: b"x",has_wasm: true,wasm: b"x",edit changes: changes.as_mut_slice(),edit length: size.as_mut_slice(),edit dst: buf.as_mut_slice())!=2: return false
+	if size[0]!=2 or not changes.as_slice().eq_at(0,b"[]"): return false
+	if web_records_inputs(raw: b"",assets: b"",prev: b"",has_prev: true,had_wasm: true,old_wasm: b"x",has_wasm: true,wasm: b"y",edit changes: changes.as_mut_slice(),edit length: size.as_mut_slice(),edit dst: buf.as_mut_slice())!=2: return false
+	let changed=b"[{\"file\":\"app_data_wasm_sha256\",\"range\":null}]"
+	return size[0]==changed.len and changes.as_slice().eq_at(0,changed)

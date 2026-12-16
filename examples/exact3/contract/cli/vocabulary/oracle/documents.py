@@ -46,12 +46,19 @@ def check(root,work,rust,run,report):
     rows=[line.split('\t') for line in vectors.splitlines()]
     report['guide_inputs']=dict(Counter(r[0] for r in rows),blocks=sum(int(r[2]) for r in rows if r[0] in ('recipe','doc')),
                                 retired_matches={r[1]:int(r[2]) for r in rows if r[0]=='retired' and int(r[2])})
+    assembled=run(2,'./docs_oracle','assemble')
+    assert assembled==(oracle/'assembly.tsv').read_text()
+    count,body=assembled.strip().split('\t')
+    report['guide_inputs']['assembled_routes']=int(count)
+    app=bytes.fromhex(body).decode()
     code=source(root,work,rust,vectors)
+    code+=f'\nconst CLI_V_NAV_EXPECTED: Slice[u8]={lit(app)}\nconst CLI_V_NAV_ROUTES: u32={count}\n'
+    code+=(oracle/'navigation.lsrk').read_text()
     (work/'docs_tests.lsrk').write_text(code)
     laser=os.environ['LASER']
     run(1,laser,'build','docs_tests.lsrk','--release','--lean','--static-lib','libdocs_tests.a')
     run(2,laser,'test','docs_tests.lsrk','--pilot-fuel','500000000')
-    for old,new in [('if end>pos and src[pos]==35','if end>pos and src[pos]!=35'),('marker=pos+12','marker=pos+11'),('b"ExactModule", start:', 'b"ExactModules", start:')]:
+    for old,new in [('0..<(depth+2)','0..<(depth+1)'),('depth>skip or','depth<skip or'),('if end>pos and src[pos]==35','if end>pos and src[pos]!=35'),('marker=pos+12','marker=pos+11'),('b"ExactModule", start:', 'b"ExactModules", start:')]:
         assert code.count(old)==1
         (work/'docs_fault.lsrk').write_text(code.replace(old,new))
         run(2,laser,'test','docs_fault.lsrk','--pilot-fuel','500000000',mutant=True)

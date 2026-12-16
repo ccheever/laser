@@ -1,0 +1,18 @@
+// Inputs contain exact f64 bit patterns. Quiet selection is a request
+// for no interval, the session's window range, or an unbounded interval.
+fn ce_check_scroll(data: Slice[u8]) -> bool:
+	if data.len%40!=0 or data.len==0: return false
+	for i in 0..<data.len/40:
+		let at=i*40
+		let tag=as_u32(data.read_u64_le(at))
+		let a=data.read_u64_le(at+8)
+		let old=data.read_u64_le(at+16)
+		let limit=data.read_u64_le(at+24)
+		let expected=data.read_u64_le(at+32)
+		if tag==4:
+			let query=ce_scroll_quiet_interval(scroll:a!=0,handler:old!=0,windows:(limit&1)!=0,position:(limit&2)!=0)
+			if as_u64(query)!=expected: return false
+		else:
+			let next=ce_input_motion(tag:,amount:f64_from_bits(a),old:f64_from_bits(old),limit:f64_from_bits(limit))
+			if f64_to_bits(next)!=expected: return false
+	return true

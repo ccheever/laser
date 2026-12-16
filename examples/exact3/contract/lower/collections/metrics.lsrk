@@ -1,0 +1,85 @@
+from "api.lsrk" import KsStyleValue, KsStyleLink, KsScaleResult, ks_style_value_new, ks_style_value_set, ks_style_validate, ks_scale_column, ks_scale_lookup, ks_scale_evaluate
+
+// Column ordinals belong to scale::COLUMNS. Skip hosts outside this
+// profile before consulting theme entries or producing diagnostics.
+@export_abi
+pub fn cl_col_column(column: u32, terminal: bool, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if column>=5 or dst.len<8: return CL_NONE
+  if terminal!=(column==4): return 0
+  return as_u32(ks_scale_column(column:, edit dst:))
+
+// No cell, pixels (including radius.full), or terminal cells.
+@export_abi
+pub fn cl_col_scale(name: Slice[u8], column: u32, edit number: Slice[f64]) -> u32:
+  facets fuel
+  if number.len==0 or column>=5: return CL_NONE
+  let unit=ks_scale_lookup(name:, column:, edit number:)
+  if unit==CL_NONE: return 0
+  // All terminal cells use ch, including the zero radius cells
+  // which ks_scale_lookup currently marks as pixels.
+  if column==4: return 2
+  return 1
+
+fn cl_col_word_char(c: u8) -> bool:
+  return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+
+// Return the next whole scale word's byte range in this suffix.
+// An empty result is distinct from a word at the first byte.
+@export_abi
+pub fn cl_col_token(text: Slice[u8], column: u32) -> u64:
+  facets fuel
+  var number: FixedArray[f64,1]=fixed_new()
+  var i: u32=0
+  while i<text.len:
+    if cl_col_word_char(text[i]):
+      let start=i
+      i+=1
+      while i<text.len and cl_col_word_char(text[i]):
+        i+=1
+      if ks_scale_lookup(name: text.take(i).tail(start), column:, edit number: number.as_mut_slice())!=CL_NONE:
+        return (as_u64(i)<<32)|as_u64(start)
+    else:
+      i+=1
+  return 0
+
+// A replacement containing top-level whitespace needs parentheses
+// when it becomes one operand of a product. The provider lends trim().
+@export_abi
+pub fn cl_col_group(text: Slice[u8]) -> bool:
+  facets fuel
+  var depth: u32=0
+  var i: u32=0
+  while i<text.len:
+    let ch=base_scalar(s: text, at: i)
+    let c=as_u32(ch)
+    if c==CL_NONE: return false
+    if c==40: depth+=1
+    if c==41 and depth!=0: depth-=1
+    if depth==0 and base_whitespace(c): return true
+    i=as_u32(ch>>32)
+  return false
+
+// Reserve zero for failure, including a saturated calc. Preserve both
+// signs of a successful zero in the low word.
+@export_abi
+pub fn cl_col_fold(text: Slice[u8], column: u32, substituted: bool) -> u64:
+  facets fuel
+  // Do not look up an unresolved name a second time after substitution.
+  if substituted and cl_col_token(text:, column:)!=0: return 0
+  let value=ks_scale_evaluate(expr: text, column:)
+  if value.status!=0: return 0
+  return 4294967296|as_u64(value.bits)
+
+// The synchronous loan has just one text slot. Return the computed
+// points, or request the original codec for unresolved and relative
+// values. The caller retains the authored value and source location.
+@export_abi
+pub fn cl_col_style(id, tag: u32, bits: u64, text: Slice[u8], x, y: u32) -> u64:
+  facets fuel
+  var value=ks_style_value_new()
+  if not ks_style_value_set(edit value:, tag:, bits:, text: 0, x:, y:): return 0
+  var motion: FixedArray[f64,1305]=fixed_new()
+  let result=ks_style_validate(id:, value:, text:, linked: false, edit motion: motion.as_mut_slice())
+  if result.status!=0 or result.tag!=1: return 0
+  return 4294967296|as_u64(result.a)

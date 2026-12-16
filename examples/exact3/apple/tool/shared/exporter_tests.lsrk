@@ -1,0 +1,34 @@
+from "resident_export.lsrk" import AtResidentExport, at_export_new, at_export_take, at_export_finish, at_export_path
+
+@export_abi
+pub fn test_at_export_once() -> bool:
+	let missing: u32=4294967295
+	let last: u32=4294967294
+	var call=at_export_new(generation: 4294967303, archive: last, destination: 3, reported: true, fresh: false, fixture: false)
+	if call.provider!=0 or call.phase!=0 or call.error!=0 or call.fresh or at_export_path(call:)!=missing: return false
+	if at_export_finish(edit call:, generation: 4294967303, archive: last, destination: 3, error: 0): return false
+	if at_export_take(edit call:)!=1 or call.phase!=1: return false
+	if at_export_take(edit call:)!=0: return false
+	if at_export_finish(edit call:, generation: 7, archive: last, destination: 3, error: 0): return false
+	if at_export_finish(edit call:, generation: 4294967303, archive: 2, destination: 3, error: 0): return false
+	if at_export_finish(edit call:, generation: 4294967303, archive: last, destination: 4, error: 0): return false
+	if not at_export_finish(edit call:, generation: 4294967303, archive: last, destination: 3, error: 0): return false
+	if at_export_finish(edit call:, generation: 4294967303, archive: last, destination: 3, error: 9): return false
+	return call.phase==2 and at_export_path(call:)==3 and not call.fresh
+
+@export_abi
+pub fn test_at_export_error() -> bool:
+	let missing: u32=4294967295
+	let last: u32=4294967294
+	var unreported=at_export_new(generation: 1, archive: 0, destination: missing, reported: false, fresh: false, fixture: true)
+	if unreported.phase!=4 or at_export_take(edit call: unreported)!=0: return false
+	let unnamed=at_export_new(generation: 1, archive: 0, destination: missing, reported: true, fresh: true, fixture: false)
+	if unnamed.phase!=5: return false
+	var call=at_export_new(generation: 1, archive: 0, destination: last, reported: true, fresh: true, fixture: true)
+	if call.provider!=1 or not call.fresh: return false
+	var invalid=call
+	invalid.provider=2
+	if at_export_take(edit call: invalid)!=0 or invalid.phase!=0: return false
+	if at_export_take(edit call:)!=2: return false
+	if not at_export_finish(edit call:, generation: 1, archive: 0, destination: last, error: 5): return false
+	return call.phase==3 and call.error==5 and at_export_path(call:)==missing

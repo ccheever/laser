@@ -31,7 +31,7 @@
         "command": "$LASER verify sem.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2917,
+        "approved": 2919,
         "residual": 925
       },
       {
@@ -216,6 +216,32 @@
         "command": "node $SRC/oracle/wasm.js",
         "cwd": "$WORK",
         "exit": 0
+      },
+      {
+        "command": "$LASER test plan_opstest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "report_version": 2,
+        "entry": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 7
+      },
+      {
+        "command": "$LASER test projectiontest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "report_version": 2,
+        "entry": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 1
       },
       {
         "command": "$LASER test publicationtest.lsrk --json",
@@ -889,8 +915,35 @@
   "wasm": 534,
   "wasm_arena": 2,
   "shared_modules": {
-    "approved": 2853,
-    "residual": 937
+    "approved": 4957,
+    "residual": 1809
+  },
+  "shared_plan_mutation": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "plan_ops.lsrk": "b9ebbb3647bda71aa83f55cb712369dfecbdba981672579729fd6c0913710945",
+      "guard_plan_ops.lsrk": "f6e0accd81c4791b9a5f52a2a3f87a52b36f1677bd51f5a1c67f10fe79a6c4b7"
+    },
+    "sha256": "d88514834610e0aafeaab2772aa2039b16c9efd88ff795468d9c7adbd50d93c2",
+    "sampled": 40,
+    "refused": 38,
+    "equivalent": 2
+  },
+  "shared_plan_skips": {
+    "plan_pool = PlanStrings(id: 0, epoch: 0, pooled: 0, count: 0)": 1,
+    "plan_str = PlanText(offset: 0, len: 0, lent: true)": 1,
+    "plan_edit_add_hatch = true": 1,
+    "plan_edit_add_hatch = false": 1,
+    "plan_edit_add_view = true": 2,
+    "plan_edit_add_view = false": 2,
+    "plan_edit_module_substitute = true": 3,
+    "plan_edit_module_substitute = false": 3,
+    "plan_edit_tool_face = true": 4,
+    "plan_edit_tool_face = false": 4,
+    "plan_view_by_tag = 0": 6,
+    "plan_view_by_tag = 4294967295": 6,
+    "plan_packages_by_extension = true": 6,
+    "plan_packages_by_extension = false": 6
   },
   "diagnostics": 45,
   "diagnostics_sha256": "12953f14c2eaea58b004534972775d18537a7df8ce6e048eebba95e4af95acdf",
@@ -944,6 +997,36 @@
     "paths": "dd1eda4eb124391b104de91ce9e5eaf929e4e1f48a1e56e0e1a239a9b19bbf7d"
   },
   "bypass_rejected": {
+    "stock_add_hatch": {
+      "driver": "probes",
+      "called_k": true,
+      "stock_answer_rejected": true
+    },
+    "stock_add_view": {
+      "driver": "probes",
+      "called_k": true,
+      "stock_answer_rejected": true
+    },
+    "stock_set_module_substitute": {
+      "driver": "probes",
+      "called_k": true,
+      "stock_answer_rejected": true
+    },
+    "stock_set_tool_face": {
+      "driver": "probes",
+      "called_k": true,
+      "stock_answer_rejected": true
+    },
+    "stock_view_named": {
+      "driver": "probes",
+      "called_k": true,
+      "stock_answer_rejected": true
+    },
+    "stock_package_extensions": {
+      "driver": "probes",
+      "called_k": true,
+      "stock_answer_rejected": true
+    },
     "plan_account_field": {
       "driver": "replay_sources",
       "exit": 0,
@@ -994,12 +1077,22 @@
       "exit": 0,
       "output_changed": true
     },
+    "plan_semantics_apply": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
     "plan_semantics_at": {
       "driver": "probes",
       "exit": 101,
       "output_changed": true
     },
     "plan_semantics_call": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_catalog": {
       "driver": "probes",
       "exit": 0,
       "output_changed": true
@@ -1024,11 +1117,6 @@
       "exit": 0,
       "output_changed": true
     },
-    "plan_semantics_edit": {
-      "driver": "probes",
-      "exit": 0,
-      "output_changed": true
-    },
     "plan_semantics_icon": {
       "driver": "probes",
       "exit": 101,
@@ -1046,7 +1134,7 @@
     },
     "plan_semantics_redecode": {
       "driver": "probes",
-      "exit": -6,
+      "exit": 101,
       "output_changed": true
     },
     "plan_semantics_source": {
@@ -1065,8 +1153,51 @@
       "failed": "font_sources_are_portable_local_relative_paths"
     }
   },
-  "extra_output_lines": 102,
-  "extra_sha256": "56248087a793ce7cf38318c2748a9940983994fd1e4e6f254bd76534e4b11441",
+  "extra_output_lines": 231,
+  "extra_sha256": "1b94f8a472e9be54dda1586dbf518518187f22867178c4d31812d0585afb2aa3",
+  "wasm_shared": {
+    "components": 178,
+    "tests": [
+      "test_plan_edits_0",
+      "test_plan_edits_1",
+      "test_plan_edits_2",
+      "test_plan_edits_3",
+      "test_plan_edits_4",
+      "test_plan_edits_5",
+      "test_plan_edits_6",
+      "test_plan_edits_7",
+      "test_plan_semantics_retry",
+      "test_plan_semantics_design_shared",
+      "test_plan_redecode_0",
+      "test_plan_redecode_1",
+      "test_plan_redecode_2",
+      "test_plan_redecode_3",
+      "test_plan_redecode_4",
+      "test_plan_redecode_5",
+      "test_plan_repack_limits",
+      "test_plan_edit_buffers",
+      "test_plan_edit_indices",
+      "test_plan_dirty_repack",
+      "test_plan_design_limits",
+      "test_plan_lookup_limits",
+      "test_plan_package_refusals",
+      "test_plan_extra_event_instruction",
+      "test_plan_full_width_hold",
+      "test_plan_static_range",
+      "test_plan_publication_mix",
+      "test_plan_publication_capacity",
+      "test_plan_publication_bounds",
+      "test_plan_publication_bad_replacement",
+      "test_plan_shared_hatch",
+      "test_plan_shared_view",
+      "test_plan_shared_replace_3",
+      "test_plan_shared_replace_4",
+      "test_plan_shared_refusal",
+      "test_plan_shared_catalog",
+      "test_plan_shared_lent_prefix",
+      "test_plan_short_projection"
+    ]
+  },
   "kmutate_receipt": {
     "files": {
       "paths.lsrk": {
@@ -1179,43 +1310,8 @@
       "status": "partial",
       "rung": "3",
       "k_paths": "paths.lsrk sources.lsrk topology.lsrk base.lsrk validate.lsrk lookups.lsrk edits.lsrk design.lsrk diagnostics.lsrk redecode.lsrk publication.lsrk",
-      "notes": "K imports shared typed tables and owns edits plus encode-through-redecode and design selection and pool assembly. Rust publishes Plan and Cow and retains public growable row vectors required by callers."
+      "notes": "K imports Plan records and operations for four edits and view and package lookup. K owns design selection and pool assembly and redecode. Rust publishes Plan and Cow and the public growable vectors that callers can retain."
     }
   ],
-  "mutations_rejected": 49,
-  "wasm_shared": {
-    "components": 178,
-    "tests": [
-      "test_plan_edits_0",
-      "test_plan_edits_1",
-      "test_plan_edits_2",
-      "test_plan_edits_3",
-      "test_plan_edits_4",
-      "test_plan_edits_5",
-      "test_plan_edits_6",
-      "test_plan_edits_7",
-      "test_plan_semantics_retry",
-      "test_plan_semantics_design_shared",
-      "test_plan_redecode_0",
-      "test_plan_redecode_1",
-      "test_plan_redecode_2",
-      "test_plan_redecode_3",
-      "test_plan_redecode_4",
-      "test_plan_redecode_5",
-      "test_plan_repack_limits",
-      "test_plan_edit_buffers",
-      "test_plan_edit_indices",
-      "test_plan_dirty_repack",
-      "test_plan_design_limits",
-      "test_plan_lookup_limits",
-      "test_plan_package_refusals",
-      "test_plan_extra_event_instruction",
-      "test_plan_full_width_hold",
-      "test_plan_static_range",
-      "test_plan_publication_mix",
-      "test_plan_publication_capacity",
-      "test_plan_publication_bounds",
-      "test_plan_publication_bad_replacement"
-    ]
-  }
+  "mutations_rejected": 49
 }

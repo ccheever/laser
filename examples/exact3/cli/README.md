@@ -15,7 +15,7 @@ Envelope, Diagnostic and Id retain the op and diag layouts.
 
 | Rust public path | K counterpart | Sole owner |
 |---|---|---|
-| VERSION, grammar, operation | XCLI_VERSION, grammar, operation | Catalog publishes immutable data and borrows rows by offset |
+| VERSION, grammar, operation | build metadata, XCLI_GRAMMAR, xcli_operation | Catalog publishes immutable data and borrows rows by offset |
 | table::{HOSTS, GLOBAL_FLAGS, GLOBAL_REFUSALS, BUDGET, OPERATIONS} | XcliGrammar.hosts, global_flags, global_refusals, budget, ops | Catalog freezes the ordered lists and dispatch ordinals |
 | spec::{Budget, FlagSpec, ArgSpec, TargetSpec, OpSpec} | XcliBudget, XcliFlag, XcliArg, XcliTarget, XcliOp | Grammar holds texts and optional XcliBounds |
 | spec::ArgKind::{String, Path, Integer}, word | XcliArg.kind, word family 0 | Spec maps zero-based tags to immutable bytes |
@@ -31,7 +31,7 @@ Envelope, Diagnostic and Id retain the op and diag layouts.
 | parse::{refusal, help_fix, nearest, unknown_verb, parse} | refusal, help_fix, nearest, unknown_verb, parse | Parser owns edit distance, flags, args, request or ordered diagnostics |
 | ops::{target_at, session_unavailable} | target_at, session_unavailable | Parser selects the last target and produces a typed non-Unix refusal |
 | build_why::{revision, why} | revision, why | Release owns pin selection and build or session routing |
-| run, run_os, main | run, run_os, main | Process owns decoded arguments, clock, dispatch and receipt |
+| run, run_os, main | xcli_os_args, xcli_invoke, xcli_receipt_input, xcli_finish | Process owns decoded arguments, clock, dispatch and receipt |
 | public_location, internal, panic_record | public_location, internal, panic_record | Process owns path masking and diagnostic construction, host supplies panic payload |
 | build_signing_unavailable | signing_unavailable | Release owns host diagnostic |
 | output_failed, emit, render::envelope | output_failed, emit, render | Process owns stream, rendering, retry and exit. Host writes and flushes |
@@ -51,10 +51,19 @@ scaffolding and receive no port credit.
 
 ## Implemented sections
 
+The [feedback group](feedback/README.md) owns redaction and URL filtering.
+
+The [launch group](launch/README.md) controls startup, sibling tools, static web
+and the resident session. Launch adapters live in the scratch binary. The
+library lends the same generated bindings to both entry points.
+
+The [process group](process/README.md) owns terminal envelope rendering,
+including the receipt input and diagnostic tree. K also constructs the panic and stream failure records. K controls printing through flush and failure. K now schedules invocation and projects the receipt, verdict and next commands. Rust lends handles and constructs the public types.
+
 The lead ports spec.rs, help.rs and reference.rs in manual/, and
 parse.rs and ops/mod.rs in [parse/](parse/README.md). [Catalog](catalog/README.md) covers version, help, operation listing, both schemas, diagnostic explanation and table generation.
 [Fix](fix/README.md) projects decided items into rows, counts, artifacts,
-JSON, text, next commands and findings. K bounds the records input, selects findings and producer arguments, decodes typed arrays,
+JSON, text, next commands and findings. K bounds the records input, selects findings and producer arguments, decodes typed arrays, normalizes alternate forms, reports field errors,
 orders nested edits, groups aliases, checks metadata and plans edits.
 K controls sibling creation,
 write progress, the final revision check and cleanup. [Admission](admission/README.md)
@@ -132,13 +141,16 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,606 | 319 |
-| parse | 1,495 | 350 |
+| Root | 1,683 | 319 |
+| parse | 1,495 | 352 |
 | catalog | 1,193 | 276 |
-| fix | 3,157 | 1,128 |
+| fix | 4,244 | 1,256 |
 | admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
-| Shared tests and driver | 881 | 0 |
+| process | 1,710 | 710 |
+| launch | 1,329 | 543 |
+| feedback | 1,513 | 579 |
+| Shared tests and driver | 1,190 | 0 |
 
 The module
 schema provider supplies another 313 lines of borrowed adapter code.

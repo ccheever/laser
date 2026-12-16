@@ -6,11 +6,48 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+In src/save/adopt.rs DecodeError and flat Fragment arguments now use
+shared diagnostics. The public Rust AdoptRefusal stores only the reason
+and identity flags. Its input has no site or scope field, so the adapter
+retains the inspect or load site and passes an empty path. Please expose
+a typed content failure with the original site, path and immutable notes
+for nested receipts. The private development sentence still requires
+Rust Display. The provider does not supply a const-callable label for
+AdoptOutcome::as_str. The existing E0015 reproduction still applies.
+
+In src/save.rs the six closed bodies use shared capability, capwire and
+boundary. Please publish a stable factory key and a typed word or empty
+state loan on each registered capability. A name cannot authorize an
+Any downcast. The adapter still calls the game's save and load for
+private state and invokes the real hook to deliver the observed tick
+and preserve its private log, write guard and unwind effects. Open games
+also need a typed failure result and cleanup on an interrupted callback.
+
+The Store journal now owns initialized scalar row bytes, staged values
+and private page versions. Please expose the allocator's live entity and
+generation checks, one typed install into the pending World and a
+retire operation for compound values with destructors. The adapter
+still receives canonical bytes from Column and hands the committed
+bytes to decode_column. An invalid or custom codec needs that typed
+reader's original diagnostic. No native page enters K.
+
+For Data the graph supplies flat record plans and typed scalar resource
+events. Please expose a typed construction and release binding per
+registered field including custom decoders, lazy defaults, and a way to
+transfer ownership of compound resources and attach their failure site.
+The existing callbacks materialize Rust objects on the far side of the
+wire. The shared graph alone cannot build those objects.
+
 For save/migration.rs the active shape now comes from the matching
 closed registration. Keep the saved shape, step sequence and registered
 game defaults separate. A complete migration still needs K storage of
 the typed migration definitions, dispatch of each registered transform,
-an evolving Data shape graph and a typed column rewrite sink.
+a typed column rewrite sink and lazy default evaluation. The graph
+now decides flat evolution and converts flat integer and boolean values
+including tag permutations and retirements. The typed callback still
+owns a missing default, custom or compound representation and errors
+from a game step. Please supply the typed step and default dispatch
+with per-row failure ownership so these paths can commit together.
 
 The new save.rs consumer imports registration, rebuild, pending and
 argwire. The following pieces still require provider changes.

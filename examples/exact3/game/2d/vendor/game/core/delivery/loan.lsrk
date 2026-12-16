@@ -1,0 +1,7 @@
+// A short loan still validates the entire LZ block. Only GC_BLOCK_FULL
+// on a valid section authorizes a second, exact-size allocation.
+@export_abi
+pub fn gc_delivery_loan(src: Slice[u8], decode, retry: bool) -> u32:
+	let need=gc_section_capacity(src:, decode:)
+	if decode and not retry and need>1048576: return 1048576
+	return need

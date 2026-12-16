@@ -69,3 +69,40 @@ Keep the check that each name resolves. No type change is necessary.
 I checked the diagnosis by removing only the redundant import from
 the scratch join of four groups. The same laser check then succeeded
 on 10 modules with zero diagnostics. The shared joiner is unchanged.
+
+## For the lead
+
+At 03cc742837 the joiner resolves a name already defined by a joined
+group. This addresses the earlier images.lsrk request. Keep the shared
+plan view and code layout. Projection uses shared/plan_view.lsrk,
+shared/adapter/plan_view.rs and the active group's resource input and
+instruction walkers. The local webactive.lsrk module name stages those
+two symbols for standalone builds. Include active and shared in the
+projection join alongside nodes and its imports.
+
+The plan rows and the slot, resource and argument spans requested above
+are available. The missing input is the booted engine generation. Please
+provide the owner of project_static_snapshot_at and a loan tied to that
+same generation for view_sites_all, active_regions, head, properties,
+journal, event targets and frames. Paths need ordered steps with region
+ID and optional wide arm ordinal, preserving row steps. Do not replace
+an absent arm with ordinal zero. The plan-analysis owner also needs to
+accept ordered Code spans and HandlersId rows for Reads::of_codes.
+Projection now supplies both without Rust traversing the plan.
+
+Transaction supplies structural keys, activation and shape payloads and
+flag union. A handle still needs its opaque payloads and page edits
+replayed against that generation. The shared file map does not boot
+the plan or publish its settled products.
+
+### Integration at aa4e82d684
+
+The complete assembly raises ten conflicts both with and without
+projection. Nine are route declarations in bindings' core-eval vendor
+and the routing and regions snapshots. The other is web_split_stack
+in split/selector.lsrk and history/route_split_cold.lsrk. Please align
+the route vendor sources and qualify the two private stack helpers.
+The smaller join of embed, chunks, sanitize, facts, images, active,
+nodes and projection automatically picks up shared. Its 16,833 lines
+contain exactly one definition each of web_projection_painted,
+web_active_walk, web_view_valid and web_assets_url_for.

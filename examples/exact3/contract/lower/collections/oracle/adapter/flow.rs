@@ -4,7 +4,21 @@ fn is_virtual_list(tag:&str,attrs:&[Attr])->bool{
     k::cl_col_virtual(tag=="list",&words(attrs)).unwrap()
 }
 pub(super) fn row_list(attrs:&[Attr])->bool{k::cl_row_list(&words(attrs)).unwrap()}
-fn literal<'a>(attrs:&'a[Attr],name:&str)->Option<&'a Attr>{attrs.iter().find(|a|a.name==name)}
+pub(super) fn collection_attribute<'a>(attrs: &'a [Attr], name: &str, last: bool) -> Option<&'a Attr> {
+    let ids = super::origin::symbols(
+        attrs.iter().map(|a| Some(a.name.as_str())).chain([Some(name)]),
+    );
+    let index = k::cl_col_attribute(&ids, last).unwrap();
+    assert!(index > 0 && index as usize <= ids.len());
+    attrs.get(index as usize - 1)
+}
+fn literal<'a>(attrs: &'a [Attr], name: &str) -> Option<&'a Attr> {
+    collection_attribute(attrs, name, false)
+}
+pub(super) fn numeric_literal(value: &Expr) -> Option<f64> {
+    let [kind, lo, hi] = collection_document::literal(1, value);
+    (kind == 3).then(|| f64::from_bits(u64::from(lo) | (u64::from(hi) << 32)))
+}
 fn string(a:&Attr)->Option<&str>{if let Expr::Str(s,_)=&a.value{Some(s)}else{None}}
 
 pub(super) fn check_reveal(view:&[Node],args:&[Option<&Expr>])->Result<(),LowerError>{

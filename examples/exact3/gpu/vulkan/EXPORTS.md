@@ -19,7 +19,9 @@ None of the arena functions is a host ABI.
 
 A published seam is available to its consumers. Only an adopted seam
 has an end-to-end replacement in a coverage row. Waiting line counts
-overlap and describe the original inventory.
+overlap and describe the original inventory. The joined graph uses
+native_result and provider in complete rows. It also consumes context
+and adapter in partial rows. The partial uses remain marked published.
 
 ## [native_result](shared/native_result.lsrk)
 

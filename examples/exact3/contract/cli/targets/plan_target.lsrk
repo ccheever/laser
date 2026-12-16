@@ -1,0 +1,134 @@
+// An admission attempt has two phases. Both walk the same immutable
+// module loan. The first publishes lookup keys. The second requires one
+// reply per key in exactly that order, including absent declarations.
+record CliTargetKey:
+	package: u32
+	slice: u32
+	separator: u32
+	end: u32
+	index: u32
+
+fn cli_targets_equal_bytes(s: Slice[u8], a,b,n: u32) -> bool:
+	return s.eq_at(a,s.tail(b).take(n))
+
+fn cli_targets_contains(s: Slice[u8], keys: Arena[CliTargetKey], key: CliTargetKey, whole: bool) -> bool:
+	for i in 0..<keys.len:
+		let other=keys.at(i)
+		if not ms_equal(s:,a: key.package,b: other.package): continue
+		let size=key.end-key.separator
+		if other.end-other.separator!=size: continue
+		if not cli_targets_equal_bytes(s:,a: key.separator,b: other.separator,n: size): continue
+		if whole: return true
+		let width=key.separator-key.slice
+		if other.separator-other.slice==width and cli_targets_equal_bytes(s:,a: key.slice,b: other.slice,n: width): return true
+	return false
+
+fn cli_targets_reason(s: Slice[u8], key: CliTargetKey, decl, target: u32) -> u32:
+	let slices=cli_pf_key(s:,obj: decl,key: b"slices")
+	if cli_pf_tag(s,slices)!=7: return MS_NONE
+	let width=key.separator-key.slice
+	var pair=cli_pf_first(s,slices)
+	while pair!=MS_NONE:
+		if ms_is(s:,p: cli_pf_first(s,pair),text: s.tail(key.slice).take(width)):
+			let reasons=cli_pf_key(s:,obj: cli_pf_second(s,pair),key: b"targetRefusals")
+			return cli_pf_get(s:,obj: reasons,key: target)
+		pair=cli_pf_next(s:,list: slices,item: pair)
+	return MS_NONE
+
+fn cli_targets_report(s: Slice[u8],key: CliTargetKey, target, reason: u32, whole: bool,edit dst: Slice[u8],edit n: u32,edit rows: Arena[CliCompileError],batch: CliDiagnosticBatch) -> bool:
+	let phase=n
+	if not cli_pf_out(edit dst:,edit n:,text: b"use"): return false
+	let id=n
+	let unavailable=reason==MS_NONE
+	if unavailable:
+		if not cli_pf_out(edit dst:,edit n:,text: b"contract-use-standard-unavailable"): return false
+	else:
+		if not cli_pf_out(edit dst:,edit n:,text: b"contract-module-target-unsupported"): return false
+	let message=n
+	if not cli_pf_start(edit dst:,edit n:): return false
+	if unavailable and not ms_put(edit dst:,edit n:,v: b"cannot verify "): return false
+	if not ms_put(edit dst:,edit n:,v: b"`"): return false
+	if not ms_write(edit dst:,edit n:,s:,p: key.package): return false
+	if unavailable:
+		if not ms_put(edit dst:,edit n:,v: b"`'s compiled declaration; restore it or rebuild from source"): return false
+	else:
+		if not whole:
+			if not ms_put(edit dst:,edit n:,v: b"` slice `"): return false
+			if not ms_put(edit dst:,edit n:,v: s.tail(key.slice).take(key.separator-key.slice)): return false
+		if not ms_put(edit dst:,edit n:,v: b"` is not supported on `"): return false
+		if not ms_write(edit dst:,edit n:,s:,p: target): return false
+		if not ms_put(edit dst:,edit n:,v: b"`: "): return false
+		if not ms_write(edit dst:,edit n:,s:,p: reason): return false
+	if not cli_pf_end(edit dst:,start: message,n:): return false
+	// The deferred span is a module index into the caller's location
+	// table. Its lease must last through diagnostic materialization.
+	let row=cli_diagnostic(phase:,id:,message:,span: key.index,file: MS_NONE,related: 0)
+	return cli_diagnostic_push(edit rows:,batch:,row:)
+
+fn cli_targets_word(edit dst: Slice[u8],edit n: u32,value: u32) -> bool:
+	if dst.len-n<4: return false
+	for i in 0..<4:
+		dst[n+i]=as_u8((value>>(i*8))&255)
+	n+=4
+	return true
+
+fn cli_targets_publish(rows: Arena[CliCompileError],batch: CliDiagnosticBatch,edit dst: Slice[u8],edit n: u32) -> bool:
+	var words: FixedArray[u32,6]=fixed_new()
+	for i in 0..<rows.len:
+		if not cli_diagnostic_write(rows:,batch:,index: i,edit dst: words.as_mut_slice()): return false
+		for j in 0..<6:
+			if not cli_targets_word(edit dst:,edit n:,value: words[j]): return false
+	return cli_targets_word(edit dst:,edit n:,value: rows.len)
+
+@export_abi
+pub fn cli_module_targets_check_plan_target(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let target=cli_pf_first(s,0)
+	let modules=cli_pf_second(s,0)
+	let replies=cli_pf_field(s:,p: 0,i: 2)
+	if cli_pf_tag(s,target)!=1 or cli_pf_tag(s,modules)!=6: return -2
+	let lookup=replies==MS_NONE
+	if not lookup and cli_pf_tag(s,replies)!=6: return -2
+	var reply=cli_pf_first(s,replies)
+	var seen: Arena[CliTargetKey]=arena_new(0)
+	var reported: Arena[CliTargetKey]=arena_new(0)
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,MS_NONE)
+	var n: u32=0
+	var index: u32=0
+	var p=cli_pf_first(s,modules)
+	while p!=MS_NONE:
+		let package=cli_pf_first(s,p)
+		let request=cli_pf_second(s,p)
+		if cli_pf_tag(s,package)!=1 or cli_pf_tag(s,request)!=1: return -2
+		let split=cli_targets_schema(s,request)
+		p=cli_pf_next(s:,list: modules,item: p)
+		index+=1
+		if split==MS_NONE: continue
+		let key=CliTargetKey(package: package,slice: request+12,separator: split,end: ms_next(s,request),index: index-1)
+		if cli_targets_contains(s:,keys: seen,key:,whole: false): continue
+		if not seen.push(key): return -1
+		if lookup:
+			if not cli_pf_write(edit dst:,edit n:,s:,p: package): return -1
+			if not cli_pf_out(edit dst:,edit n:,text: s.tail(split+1).take(key.end-split-1)): return -1
+			continue
+		if reply==MS_NONE: return -2
+		let decl=reply
+		reply=cli_pf_next(s:,list: replies,item: reply)
+		var whole=true
+		var why=MS_NONE
+		let kind=cli_pf_key(s:,obj: decl,key: b"kind")
+		if ms_is(s:,p: kind,text: b"module-schema") and ms_equal(s:,a: package,b: cli_pf_key(s:,obj: decl,key: b"name")):
+			let reasons=cli_pf_key(s:,obj: decl,key: b"targetRefusals")
+			why=cli_pf_get(s:,obj: reasons,key: target)
+			if cli_pf_tag(s,why)!=1:
+				why=cli_targets_reason(s:,key:,decl:,target:)
+				if cli_pf_tag(s,why)!=1: continue
+				whole=false
+		if whole:
+			if cli_targets_contains(s:,keys: reported,key:,whole: true): continue
+			if not reported.push(key): return -1
+		if not cli_targets_report(s:,key:,target:,reason: why,whole:,edit dst:,edit n:,edit rows:,batch:): return -1
+	if reply!=MS_NONE: return -2
+	if not lookup and not cli_targets_publish(rows:,batch:,edit dst:,edit n:): return -1
+	return as_i64(n)

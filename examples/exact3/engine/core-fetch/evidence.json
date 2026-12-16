@@ -8,15 +8,15 @@
     "files": 12
   },
   "vendored": {
-    "base_snapshot": "006",
+    "base_snapshot": "007",
     "base_files": 7,
-    "other_files": 55
+    "other_files": 42
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "audited_declarations": [
-    992,
+    993,
     259
   ],
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -25,9 +25,9 @@
   "rung1": {
     "main": {
       "command": "laser build fetch.lsrk --release --lean --emit-abi abi --static-lib libfetch.a",
-      "approved": 2082,
+      "approved": 2085,
       "sites": 4157,
-      "residual": 2075,
+      "residual": 2072,
       "sha256": "96f61b65b900595d3ad03480b4a5352d7c024840ddad10368cc1021d6380620e"
     },
     "diagnostic": {
@@ -39,16 +39,16 @@
     },
     "replay": {
       "command": "laser build replay.lsrk --release --lean --emit-abi testabi --static-lib libreplay.a",
-      "approved": 2126,
+      "approved": 2129,
       "sites": 4244,
-      "residual": 2118,
+      "residual": 2115,
       "sha256": "3bef66d56c4169b782b982b0da56f1f7366fd107b8a3242434c3fad2237969de"
     },
     "portable": {
       "command": "laser build fetch.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o fetch.wasm",
-      "approved": 2082,
+      "approved": 2085,
       "sites": 4157,
-      "residual": 2075
+      "residual": 2072
     },
     "diagnostic_wasm": {
       "command": "laser build diagnose.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o diagnose.wasm",
@@ -187,9 +187,23 @@
           "variables"
         ]
       },
+      "corrupted_k_output": {
+        "decode": "difference",
+        "reply": "difference",
+        "bound": "difference",
+        "flat": "difference",
+        "mapped": "difference",
+        "listed": "difference",
+        "page": "difference",
+        "failure": "difference",
+        "paged": "difference",
+        "spelled": "difference",
+        "normalize": "difference",
+        "request": "difference"
+      },
       "audited": {
         "command": "oracle/generated.py audited via ./check.sh",
-        "regressions": 99,
+        "regressions": 105,
         "grammar": {
           "seed": "0x2545f4914f6cdd1d",
           "per_entry": 1000000,
@@ -228,7 +242,7 @@
     "urls": 138,
     "three": {
       "command": "laser test three.lsrk",
-      "passed": 628
+      "passed": 629
     },
     "messages": {
       "command": "laser test messages.lsrk --target=native64",
@@ -242,7 +256,7 @@
     "capacity_retry": 1,
     "float_probes": 1,
     "vendor_tests": 2,
-    "portable_probes": 47,
+    "portable_probes": 48,
     "native_probes": 7,
     "native": {
       "command": "rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin",
@@ -250,9 +264,9 @@
     },
     "wasm": {
       "command": "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm && node oracle/wasm.js .",
-      "approved": 2126,
+      "approved": 2129,
       "sites": 4244,
-      "residual": 2118,
+      "residual": 2115,
       "passed": 464
     },
     "mutations": {
@@ -304,10 +318,22 @@
     "kmutate": {
       "command": "oracle/mutate.sh",
       "seed": 1,
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "sampled": 440,
       "refused": 424,
-      "equivalent": 16
+      "equivalent": 16,
+      "compilers": {
+        "bound.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "failure.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "fields.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "library.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "link.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "listed.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "paged.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "request.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "select.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "types.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "url.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+      }
     }
   },
   "rung3": {

@@ -1,0 +1,27 @@
+{
+  "note": {
+    "command": [
+      "kmutate",
+      "note.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix note.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --dev --lean && node wasm.cjs replay.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": [],
+    "inputs_sha256": "cf26d54312f3114cdbb32e6c27e42a4650252930f7b91eacf1139e6d38d367d8",
+    "refused": 40,
+    "seeded": 40
+  }
+}

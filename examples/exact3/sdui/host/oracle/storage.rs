@@ -41,10 +41,14 @@ fn check_slot_storage() {
             expected.insert(key, v);
         }
         let mut idx = [0; 8];
-        let status = k::sh_patches(&held.rows, old, &[4; 8], &held.data, &mut idx).unwrap();
+        let mut applied = bridge::Slots { rows: vec![0; held.rows.len()], data: vec![0; held.data.len()] };
+        let patch = k::sh_apply(&held.rows, old, &[4; 8], &held.data, &mut idx, &mut applied.rows, &mut applied.data).unwrap();
+        let status = patch.status;
         assert_eq!(status, (dirty as u32) << 8, "patch {i} seed {start:#x} {batch:?}");
         let mut out = bridge::Slots { rows: vec![0; held.rows.len()], data: vec![0; held.data.len()] };
         let size = k::sh_stage_slots(&held.rows, old, &idx, &held.data, &mut out.rows, &mut out.data).unwrap();
+        assert_eq!((patch.words,patch.bytes), (size as u32,(size>>32) as u32));
+        assert_eq!((applied.rows,applied.data), (out.rows.clone(),out.data.clone()));
         assert_ne!(size, u64::MAX, "store {i} seed {start:#x} {batch:?}");
         out.rows.truncate(size as u32 as usize);
         out.data.truncate((size >> 32) as usize);
@@ -54,6 +58,25 @@ fn check_slot_storage() {
         assert_eq!(out.data.len(), live);
         held = out;
         slots += 1;
+
+        // Wire images preserve every bit, including signed zero and NaN
+        // payloads. Include the IEEE boundary values independently of the
+        // random batch so the original seed stream stays unchanged.
+        let mut original = bridge::Slots::default();
+        for v in &values { original.push(0,v).unwrap(); }
+        let scalar = [-0.,0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),f64::from_bits(start)][i%7];
+        original.push(0,&ScalarValue::Number(scalar)).unwrap();
+        let mut state = vec![start];
+        for r in original.rows.chunks_exact(3) { state.extend_from_slice(&r[1..]); }
+        state.extend([1,1,0]); // calculated value and an empty series
+        let mut words = vec![0;state.len()];
+        let mut data = vec![0;original.data.len()];
+        let mut rows = vec![u64::MAX;original.rows.len()];
+        let snap = k::sh_checkpoint((rows.len()/3) as u32,&state,&original.data,&mut words,&mut data,&mut rows).unwrap();
+        assert_eq!((snap.err,snap.words as usize,snap.bytes as usize),(0,state.len(),original.data.len()));
+        assert_eq!(words,state);
+        assert_eq!(data,original.data);
+        assert_eq!(rows,original.rows);
 
         let mut after = values.clone();
         if i % 3 == 1 { after.reverse(); }
@@ -85,5 +108,31 @@ fn check_slot_storage() {
         if let Some(v) = queued.as_ref() { assert_eq!(&bytes[..v.len()], v); }
         events += 1;
     }
+    println!("graph checkpoint images {changes}");
     println!("staged slot batches {slots}, cell comparisons {changes}, event operations {events} seed 0x50175eed");
+}
+
+fn check_loans() {
+    use k::LaserError::ContractViolation;
+    let mut checks=0;
+    for (words,bytes) in [(4,4),(5,4),(4,5)] {
+        let mut h=k::ShHistory{words,bytes,capacity:0};
+        let mut tape=[0;4];
+        let mut data=[0;4];
+        let r=k::sh_publish(&mut h,&[],&[],&mut tape,&mut data);
+        if words==4 && bytes==4 { assert_eq!(r,Ok(3)); }
+        else {
+            assert_eq!(r,Err(ContractViolation));
+            assert_eq!(k::sh_export(h,&tape,&data,false,0,&mut [0;128]),Err(ContractViolation));
+            checks+=1;
+        }
+        checks+=1;
+    }
+    assert_eq!(k::sh_receive(2,1,2,0,0,0,&mut k::ShPush::default(),&mut [0;14]),Err(ContractViolation));
+    checks+=1;
+    assert_eq!(k::sh_apply(&[],0,&[4],&[],&mut [],&mut [],&mut []),Err(ContractViolation));
+    checks+=1;
+    assert_eq!(k::sh_checkpoint(1,&[0;3],&[],&mut [0;3],&mut [],&mut [0;2]),Err(ContractViolation));
+    checks+=1;
+    println!("host ABI loan checks {checks}");
 }

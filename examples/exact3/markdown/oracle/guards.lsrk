@@ -541,3 +541,56 @@ pub fn test_md_cached_host_floor() -> bool:
 	if md_gfm(i: MD_TEXT, b: MD_TEXT+8, edit w: buf.as_mut_slice())!=0: return false
 	buf[MD_CFLOOR]=MD_TEXT+8
 	return md_gfm(i: MD_TEXT, b: MD_TEXT+8, edit w: buf.as_mut_slice())==MD_TEXT+8
+
+pub fn test_md_parts() -> bool:
+	facets no_gc, fuel
+	if md_name(name: b"toggleTask")!=16 or md_name(name: b"toggleTasks")!=0: return false
+	if md_name(name: b"heading")!=6 or md_name(name: b"")!=0: return false
+	if md_argument(state: md_name(name: b"bold"), first: 1, last: 1, data: b"-")!=1: return false
+	let h=md_argument(state: 6, first: 1, last: 0, data: b"+000")
+	if h!=6: return false
+	if md_argument(state: h, first: 0, last: 1, data: b"+1")!=0: return false
+	if md_argument(state: h, first: 0, last: 1, data: b"0")!=0: return false
+	if md_argument(state: h, first: 0, last: 1, data: b"7")!=0: return false
+	if md_argument(state: h, first: 0, last: 1, data: b"6")!=1542: return false
+	if md_argument(state: 262, first: 0, last: 1, data: b"0")!=0: return false
+	if md_argument(state: 6, first: 1, last: 1, data: b"0+1")!=0: return false
+	if md_argument(state: 6, first: 1, last: 1, data: b"-1")!=0: return false
+	if md_argument(state: 6, first: 1, last: 1, data: b"")!=0: return false
+	return md_argument(state: 6, first: 1, last: 1, data: b"1")==262
+
+pub fn test_md_part_escape() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,8]=fixed_new()
+	if md_json_part(first: 1, last: 1, data: b"", edit dst: b.as_mut_slice())!=2: return false
+	if b[0]!=34 or b[1]!=34: return false
+	if md_json_part(first: 1, last: 0, data: b" ", edit dst: b.as_mut_slice())!=2: return false
+	if b[0]!=34 or b[1]!=32: return false
+	if md_json_part(first: 0, last: 1, data: b"\n", edit dst: b.as_mut_slice())!=3: return false
+	if b[0]!=92 or b[1]!=110 or b[2]!=34: return false
+	if md_json_part(first: 0, last: 0, data: b"\"", edit dst: b.as_mut_slice())!=2: return false
+	if b[0]!=92 or b[1]!=34: return false
+	if md_json_part(first: 0, last: 0, data: b"\\", edit dst: b.as_mut_slice())!=2: return false
+	if b[0]!=92 or b[1]!=92: return false
+	if md_json_part(first: 1, last: 1, data: b"\x1f", edit dst: b.as_mut_slice())!=8: return false
+	if b[0]!=34 or b[1]!=92 or b[2]!=117 or b[3]!=48 or b[4]!=48 or b[5]!=49 or b[6]!=102 or b[7]!=34: return false
+	var short: FixedArray[u8,7]=fixed_new()
+	return md_json_part(first: 1, last: 1, data: b"1", edit dst: short.as_mut_slice())==4294967295
+
+pub fn test_md_path_parts() -> bool:
+	facets no_gc, fuel
+	let p=md_path(state: 0, data: b"a.W")
+	let q=md_path(state: p, data: b"eBM?x")
+	if md_path(state: q, data: b"x")!=q or md_suffix(state: q)!=1: return false
+	if md_suffix(state: md_path(state: 0, data: b".mp4#x"))!=1: return false
+	if md_suffix(state: md_path(state: 0, data: b".m4v"))!=1: return false
+	if md_suffix(state: md_path(state: 0, data: b".moV"))!=1: return false
+	if md_suffix(state: md_path(state: 0, data: b".movx"))!=0: return false
+	if md_suffix(state: md_path(state: 0, data: b".foo"))!=0: return false
+	if md_path(state: 0x10000000000, data: b".mp4")!=0x10000000000: return false
+	if md_path(state: 0xffffffffff, data: b"a")!=0xffffffff61: return false
+	var buf: FixedArray[u64,4]=fixed_new()
+	if md_stage(data: b"a\nb", edit dst: buf.as_mut_slice())!=1: return false
+	if md_stage(data: b"abcde", edit dst: buf.as_mut_slice())!=0x100000000: return false
+	if md_stage(data: b"x\n\n!", edit dst: buf.as_mut_slice())!=2: return false
+	return buf[0]==120 and buf[1]==10 and buf[2]==10 and buf[3]==33

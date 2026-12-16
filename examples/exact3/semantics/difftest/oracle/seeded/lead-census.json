@@ -1,0 +1,89 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "check.sh": "a024ded288ef16e33794f5cbf95dd9b3bee3821b04558a0656e9dd63860c4d64",
+      "lead/census.lsrk": "73a8eb6b3e82527f92fb5c9e1ac09ec5b08b685140f7f199a1e9062c51526730",
+      "oracle/assemble.py": "09f6bdb2197562c9163d30aa759374e32e9dd9faf57f19f738d3ed4b21d5b18c",
+      "oracle/census.json": "af7b4b67b5e5e167d3cd71e689958845b4ce18ee8c7e2666813f0a0b330a5674",
+      "oracle/census_edges.lsrk": "fd0892520326b5ff8abd80529a3d862557785b8325f1baa72d8027453c75a9dd",
+      "oracle/check.py": "eb6bef5f735a4652ec2520e6f0246a11eff378da928ae6e42d6f0a61e8d54123",
+      "oracle/replay.py": "3640ebfb7e4e1e55a5f34b5686d07766f964d9298eedc4bfc0c2ca79d47fb2ff",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+    },
+    "staged": {
+      "census_test.lsrk": "bdf26cca8a85dc832629a84cec2b4d61ab8496edf14fb7d22ef2d814710ba470",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared.lsrk": "39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5"
+    },
+    "faults": [
+      [
+        "word: b\"Trap\")",
+        "word: b\"Trapped\")"
+      ],
+      [
+        "if cmp==0:",
+        "if cmp==1:"
+      ],
+      [
+        "c<=90",
+        "c<90"
+      ],
+      [
+        "if text.eq_at(r+2,reason):",
+        "if true:"
+      ],
+      [
+        "totals.len>=7",
+        "totals.len>7"
+      ],
+      [
+        "if base_validate(text.tail(offset).take(end-offset))!=as_u64(end-offset):",
+        "if false:"
+      ],
+      [
+        "if commits>1:",
+        "if commits>0:"
+      ],
+      [
+        "if omitted: totals[9]+=1",
+        "if omitted: totals[9]+=2"
+      ],
+      [
+        "if not ran and dt_census_attributed",
+        "if ran and dt_census_attributed"
+      ],
+      [
+        "if cls!=5 and cls!=6",
+        "if cls!=5 and cls!=4"
+      ],
+      [
+        "totals[6]==0",
+        "totals[6]!=0"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_reasons status=0 result=5",
+    "laser_test_dt_census_1 status=0 result=13",
+    "laser_test_dt_reasons status=0 result=95",
+    "laser_test_dt_census_11 status=0 result=1",
+    "laser_test_dt_census_short_retry status=0 result=12",
+    "laser_test_dt_census_short_retry status=0 result=14",
+    "laser_test_dt_census_0 status=0 result=11",
+    "laser_test_dt_census_2 status=0 result=12",
+    "laser_test_dt_census_0 status=0 result=22",
+    "laser_test_dt_census_0 status=0 result=1",
+    "laser_test_dt_census_0 status=0 result=2"
+  ],
+  "sha256": "69c4703bc1879cfb071c36d64b225f88c00b1101f19f872002ba6c8c06dad067",
+  "launcher_update": {
+    "revision": "3fa04f96f6",
+    "previous_check_sha256": "1c5422ede2a2c74c83afabc94426c6d0a7d7c6ef0c7f36a23f78e654680450aa",
+    "previous_receipt_sha256": "56448cef43f6d8a51ccc3eec8364687ade8838b3b3ef9fa68e546db77cf899e3",
+    "reason": "Only the separate build branch was added. The replay and fault commands are unchanged."
+  }
+}

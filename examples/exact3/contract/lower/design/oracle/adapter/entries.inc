@@ -1,3 +1,7 @@
+        // One ordinal per admitted entry, including synthetic and non-role slots.
+        let overrides:Vec<_>=entries.iter().map(|e| e.role.as_deref().unwrap_or("")).collect();
+        cx.roles.extend(super::design_packet::role_rows(2,&overrides).into_iter()
+            .map(|(i,name)|(name,entries[i].span)));
         let mut text=Vec::new();
         for e in &entries {
             text.push((e.name.as_str(),0));

@@ -1,6 +1,7 @@
     fn inspect_mounts(&self,mode:u32,sites:&[u64])->Vec<SelectionMount>{
         let Some(dev)=self.inspect.dev.as_ref() else {return Vec::new()};
-        let Some(session)=self.session.as_ref() else {return Vec::new()};
+        if self.shell.session==0 {return Vec::new()}
+        let session=self.session.as_ref().unwrap();
         let core=session.core();
         let reader=session.reader();
         let pack=|id:exact_core::SlotId| (u64::from(id.generation)<<32)|u64::from(id.slot);
