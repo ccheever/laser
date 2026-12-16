@@ -127,6 +127,8 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Two requested catalogue entry points are tracked separately at the catalogue.rs weight (1,439 lines). `at_catalogue_manifest` supplies the workspace projection to catalogue_metadata_tests.rs (949 lines). `at_catalogue_host_artifacts` selects all three outputs for device_inputs_tests.rs (1,154 lines), using the existing AtHostInputs layout. Both tests are still at rung 0 and are excluded from partial-line totals. Publication and replay are separate steps.
+
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/open_store.lsrk`, `AtStore` from `types.lsrk` and `AtStoreTicket` from `shared/store_rows.lsrk`. Under the publication lock, use `at_open_store_new` to choose reuse, bypass or a new open. Select the job count before `at_open_store_take`. Use `at_open_store_finish` with the machine or fixture result. An unavailable store preserves the warning and falls back to local builds without forcing private publication.
 
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/catalogue_rows.lsrk` and `AtInputs` from `types.lsrk`. In `load_recipes`, retain the ordered `AtCatalogueEntry` range from `shared/entry.lsrk` and the published `at_inputs_publish` slot. Call `at_catalogue_new` and `at_catalogue_rows_put` with the digest, directory and scratch IDs. Use `at_catalogue_entry` for ordered work and `at_catalogue_read` before each verifier to gate the next request. Return the directory only on 0.
@@ -313,6 +315,8 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+Two requested catalogue entry points are tracked separately at the catalogue.rs weight (1,439 lines). `at_catalogue_manifest` supplies the workspace projection to catalogue_metadata_tests.rs (949 lines). `at_catalogue_host_artifacts` selects all three outputs for device_inputs_tests.rs (1,154 lines), using the existing AtHostInputs layout. Both tests are still at rung 0 and are excluded from partial-line totals. Publication and replay are separate steps.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/discovery_bytes.lsrk` and `AtSpan` from `types.lsrk`. In `at_catalogue_seal`’s producer and settings, lend separate span and byte storage for each ID space. Append wrapper, host and digest bytes with `at_discovery_bytes_add`. For the digest table append settings first, then the resolved digest. Read a checked slot with `at_discovery_bytes_find` and borrow the returned row’s span. Keep initialized prefixes on growth. Release each job with `at_discovery_bytes_release` and use a new generation for reuse.
 

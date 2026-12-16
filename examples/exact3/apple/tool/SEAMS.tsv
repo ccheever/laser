@@ -47,9 +47,11 @@ prebuilt::Building	object	apple/tool/src/build/catalogue.rs	1439	adopted
 catalogue_store::lock(File)	storage	apple/tool/src/build/catalogue.rs	1439	adopted
 catalogue::Catalogue	object	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::publish(open_store)	callback	apple/tool/src/build/catalogue.rs	1439	published
+catalogue::root_manifest_input(workspace)	object	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::publish_with_compiler(compile)	callback	apple/tool/src/build/catalogue.rs	1439	open
 catalogue_audit::check_compiler_inputs(covers)	callback	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::cargo_messages(Value)	payload	apple/tool/src/build/catalogue.rs	1439	open
+catalogue::host_artifacts(outputs)	payload	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::ResidentInputs	object	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::ResidentInputs::hold(waiting)	callback	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::compile_resident_with(export)	callback	apple/tool/src/build/catalogue.rs	1439	open

@@ -1254,3 +1254,10 @@ Published `catalogue_inputs::Snapshot::files(slice)` for the same 1,487-line cat
 ## Discovery byte storage
 
 Published `catalogue_inputs::Inputs::bytes` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 67 mutations refused. The combined `./check.sh targets` joined 398 files on native and wasm32, with 14152 Lean approvals and 7994 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## New catalogue consumer requests
+
+The input writer identified two test blockers that depend on catalogue.rs.
+I added the root workspace projection and the three-stream artifact reader
+to SEAMS.tsv. The test files total 2,103 lines. Their writer has not
+credited either file. They remain untouched in the aggregate.
