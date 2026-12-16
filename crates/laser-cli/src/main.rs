@@ -16,6 +16,8 @@
 
 mod bridge;
 mod inline_import;
+mod native_bundle;
+mod prove_asm;
 mod project;
 mod build_cmd;
 mod owner_cmd;
@@ -83,6 +85,17 @@ fn main() {
     if args[0] == "run" && let Some(end) = options.iter().position(|v| v == "--") {
         options = &options[..end];
     }
+    let proof_request = options.iter().any(|s| s.starts_with("--prove-asm"));
+    if proof_request {
+        if args[0] != "build" {
+            eprintln!("--prove-asm is a build option");
+            process::exit(2);
+        }
+        if let Err(e) = owner_cmd::validate_experiment(options, "--prove-asm") {
+            eprintln!("{e}");
+            process::exit(2);
+        }
+    }
     if options.iter().any(|s| s.starts_with("--join-beam")) {
         process::exit(join::command(&args[0], options));
     }
@@ -132,7 +145,9 @@ fn main() {
         eprintln!("--k-modules selects every K root for check or build of a directory");
         process::exit(2);
     }
-    let experiment = if thin_lto::requested(options) {
+    let experiment = if proof_request {
+        None // Proof-mode options, including inlining, were checked before dispatch.
+    } else if thin_lto::requested(options) {
         Some("--thin-lto")
     } else if options.iter().any(|s| s.starts_with("--prefix-out") || s.starts_with("--guard-range")) {
         Some("--prefix-output")
@@ -216,6 +231,7 @@ fn print_help() {
            laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
            laser build <file.lsrk> --release --inline-record <function> [--asm|--check-asm] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental record hint)\n\
+           laser build <file.lsrk> --release --prove-asm [--inline-record <function>] --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--json] (experimental Lean model, native Arm64)\n\
            laser build <entry.lsrk> --release --inline-record <import> --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--lean] [--json] (experimental checked import)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\

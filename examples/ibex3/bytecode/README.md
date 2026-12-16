@@ -279,3 +279,38 @@ consumers and compares each result with Rust. The
 [assessment](../../../llp/0046.022-inline-imported-records.rfc.md#assessment)
 includes the regressions on repeat streams and the different starting
 point for a caller with decoded rows.
+
+## Selecting proved words
+
+Repeat the two link orders on the 3b2d0647 checkout. Use the same
+tools as above and the [model build](../../direct/README.md#checking-a-selection-during-the-build)
+prerequisites. The compiler does not install a replacement in Ibex.
+
+```sh
+python3 -B cache_trial.py /path/to/3b2d0647 --selection > /tmp/words.log
+python3 -B cache_trial.py /path/to/3b2d0647 --selection --reverse > /tmp/words-r.log
+python3 -B -c 'from placement_summary import report; report("cache", 44)' \
+  3b2d0647-normal=/tmp/words.log 3b2d0647-reverse=/tmp/words-r.log
+python3 -B scan.py /path/to/3b2d0647 --bench --selection > /tmp/scan.log
+python3 -B scan.py /path/to/3b2d0647 --bench --selection --reverse > /tmp/scan-r.log
+python3 -B placement_summary.py --scan \
+  3b2d0647-normal=/tmp/scan.log 3b2d0647-reverse=/tmp/scan-r.log
+```
+
+The [property comparison](selection.csv) uses `same` and `selected`
+for portable and explicit versions of the identical merged helper.
+`allsame` and `allwords` repeat them with runtime checks forced.
+All four keep the five original allocation certificates. `modular`
+uses the actual two-module files with the imported hint. Other labels
+have the meanings given above. The driver checks every field of the
+decoded rows and the full consumer result. It also inspects all three
+linked instruction sites before collecting times.
+
+For [the scanner](selection-scan.csv), `direct` and `narrow` use
+`--prove-asm` and `scalar` uses the portable bodies with Lean. These
+three request `no_alloc` on the walk. For `direct` the left side is
+the engine's Rust implementation. `kernel` uses the already integrated
+K routine as the left side. The `neon` comparison is against the
+handwritten intrinsic Rust loop. These are trials on stored strings
+and synthetic lengths. See [the assessment](../../../llp/0046.023-check-selected-words.rfc.md#workloads)
+for scope and limitations.

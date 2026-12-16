@@ -10,6 +10,74 @@ use crate::{
 use laser_ir::{IrFunction, IrModule};
 use std::path::Path;
 
+/// @ref LLP 0046.023#revision — exact witness replay is mandatory
+/// for *all* modules used for checked instruction selection. Unrelated
+/// APIs cannot construct a checked selection from an unbound mask.
+pub struct BoundModule<'a> {
+    module: &'a IrModule,
+    mask: LeanCheckMask,
+    witness: String,
+    verdict: String,
+}
+
+impl<'a> BoundModule<'a> {
+    pub fn check(
+        module: &'a mut IrModule,
+        bin: &Path,
+        file: &Path,
+        ir_hash: &str,
+        spec_hash: &str,
+    ) -> Result<Self, String> {
+        use crate::lean_mask::{LeanInput, bound_mask};
+        if module.has_errors() {
+            return Err("cannot verify an invalid module".into());
+        }
+        let (witness, total_sites, table) =
+            build_module_lsrw_with_diags(module, ir_hash, spec_hash);
+        std::fs::write(file, &witness).map_err(|e| e.to_string())?;
+        let input = LeanInput {
+            path: file.into(),
+            witness,
+            total_sites,
+        };
+        let (mask, witness, verdict) = bound_mask(module, bin, input)?;
+        let failures = strict_failures(module, &mask);
+        if !failures.is_empty() {
+            return Err(format!(
+                "Lean certification failed: {}",
+                failures[0].message()
+            ));
+        }
+        // Certification and cutpoints do not include postconditions.
+        // Require every source clause, even in an unselected helper.
+        for f in &module.functions {
+            if !f.ensures.is_empty() {
+                check_coverage(&table, &mask, f.id.0, f.ensures.len())
+                    .map_err(|(_, e)| format!("{} failed ensures: {e}", f.name))?;
+            }
+        }
+        Ok(Self {
+            module,
+            mask,
+            witness,
+            verdict,
+        })
+    }
+    pub fn witness(&self) -> &str {
+        &self.witness
+    }
+    pub fn verdict(&self) -> &str {
+        &self.verdict
+    }
+
+    pub fn module(&self) -> &IrModule {
+        self.module
+    }
+    pub fn mask(&self) -> &LeanCheckMask {
+        &self.mask
+    }
+}
+
 pub struct CheckedModule<'a> {
     module: &'a IrModule,
     table: WitnessDiagTable,

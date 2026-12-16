@@ -943,6 +943,42 @@ identify the actual code, data and check decisions behind the public
 interface. The [measurements](0046.022-inline-imported-records.rfc.md#assessment)
 also rule out generalizing the application result to repeat streams.
 
+## Keeping source checks when selecting instructions
+
+[observed] At e51da3c2 the [property walk](0046.021-inline-with-registers.rfc.md#code-review-and-assessment)
+needed its certificates removed to use a three-instruction helper.
+The assembly path forced all 51 runtime checks, while the equivalent
+portable build eliminated 15. The ordinary [two-module control](0046.022-inline-imported-records.rfc.md#assessment)
+took about 0.96 times equivalent Rust on both apps. A separate
+[Lean proof](0046.019-machine-equivalence.rfc.md) already covers
+all three selected results under the word model. It has no bearing
+on what a later build selects. A Clang 22 probe on Apple Arm64
+using `.inst 0xd3400d2a` in a register block produced the expected
+`ubfx x10, x9, #0, #4` word.
+
+[inferred] Tie both checks to the same build and emit the numeric
+words that the model consumed. This can separate the costs of the
+instruction choice and verification policy. The author should be
+able to keep ordinary checks and portable bodies throughout the
+experiment. Direct control still needs an honest distinction between
+checking a model, observing a linked caller and proving its behavior.
+See [checking selected words](0046.023-check-selected-words.rfc.md).
+
+[observed] The [checked build](0046.023-check-selected-words.rfc.md#cost-and-disposition)
+now proves the selected computation against portable K under the
+Arm64 model and carries ordinary check decisions into its caller.
+In both Ibex app sets the selected property walk took 19–20% less
+time with those decisions than with every runtime check forced.
+With the same decisions the selected walk still took 17–18% longer
+than the portable helper. The ASCII result also depended on input
+length. The opt-in proof added about 0.8 seconds to the property
+build. The two ordinary CLI timing intervals included parity.
+
+[inferred] Keep the checked build as a tool for experiments. Withdraw
+both replacements as general performance recommendations. The next
+test should make the hot caller's actual outputs explicit and measure
+how much work can disappear when some results are unused.
+
 ## Remaining work
 
 [inferred] The performance ceiling is still open. The next string decision
@@ -962,7 +998,7 @@ other fixed architectures and formal equivalence of final code.
 
 ## Validation record
 
-[observed] On 2026-12-16 the workspace executed 570 passing tests and
+[observed] On 2026-12-16 the earlier workspace run passed 570 tests and
 ignored seven. An earlier overlapping run failed two tests involving
 the build fingerprint and a native timeout. Both passed on the stable
 full rerun. The seven direct-control regression tests are in

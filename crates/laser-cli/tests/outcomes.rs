@@ -51,6 +51,9 @@ mod direct;
 mod record_control;
 #[path = "outcomes/inline_import.rs"]
 mod inline_import;
+#[cfg(all(target_arch="aarch64",any(target_os="macos",target_os="linux")))]
+#[path = "outcomes/selected_words.rs"]
+mod selected_words;
 #[path = "outcomes/vx.rs"]
 mod vx;
 #[path = "outcomes/roots.rs"]

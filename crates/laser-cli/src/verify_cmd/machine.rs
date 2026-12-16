@@ -1,6 +1,5 @@
 //! @ref LLP 0046.003#revision — validate the module through native
 //! selection. A source query has no executable to inspect.
-mod portable;
 
 use laser_emit_c::{EmitOptions, emit_assembly};
 use laser_syntax::compact::lower_with_asm;
@@ -40,7 +39,7 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         _ => None,
     };
     let packet = if proof {
-        portable::packet(f, read, row)?
+        laser_emit_c::machine_packet(f, read, row)?
     } else {
         String::new()
     };

@@ -184,7 +184,7 @@ def run(engine, work, check, imports=None, reverse=False):
     shutil.copy(HERE / "cache_trial.rs", work / "main.rs")
     cmd = ["cargo", "+1.99.1", "build", "--release", "--offline", "--quiet"]
     if imports:
-        cmd.extend(["--features", "imports"])
+        cmd.extend(["--features", imports.__name__])
     exe = work / "target/release/compare"
     subprocess.run(cmd, cwd=work, check=True)
     subprocess.run([exe, "check", *apps], check=True)
@@ -202,11 +202,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("ibex", type=Path)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--imports", action="store_true")
+    trial = parser.add_mutually_exclusive_group()
+    trial.add_argument("--imports", action="store_true")
+    trial.add_argument("--selection", action="store_true")
     parser.add_argument("--reverse", action="store_true")
     args = parser.parse_args()
     imports = None
     if args.imports:
         import imports
+    elif args.selection:
+        import selection as imports
     with tempfile.TemporaryDirectory() as tmp:
         run(args.ibex.resolve(), Path(tmp), args.check, imports, args.reverse)

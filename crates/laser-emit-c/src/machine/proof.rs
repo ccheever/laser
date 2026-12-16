@@ -1,0 +1,260 @@
+//! @ref LLP 0046.023#revision — run both verifiers on a single
+//! snapshot. Only this module can construct the token for word emission.
+use super::{portable, validate};
+use laser_ir::{IrModule, IrStmt};
+use laser_syntax::compact::AsmVariant;
+use laser_verify::BoundModule;
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::process::Command;
+
+const MODEL: &str = include_str!("../../../../lean/LaserCheck/LaserCheck/MachineResult.lean");
+const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
+const CLAIM: &str = r#"
+namespace Laser.Machine
+def claim (p : Program) : Prop :=
+  match portable p, machine p with
+  | some k, some a => ∀ w : Nat → BitVec 64, k.map (eval w) = a.map (eval w)
+  | _, _ => False
+
+theorem asClaim (p : Program) : Equivalent p ↔ claim p := by
+  unfold Equivalent claim
+  cases portable p <;> cases machine p <;> rfl
+"#;
+
+const PROOF: &str = r#"
+set_option maxRecDepth 4096 in
+set_option linter.unusedSimpArgs false in
+theorem result@INDEX@_@TAG@ : claim packet@INDEX@ := by
+  apply (asClaim _).mp
+  decode_closed
+  simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, Rel.test, Op.apply, top, larger_lt, peak_lt]
+  all_goals try (intros; rfl)
+  all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
+  all_goals simp [highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
+    BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm,
+    BitVec.add_comm, BitVec.mul_comm]
+  all_goals intros; rfl
+#print axioms result@INDEX@_@TAG@
+"#;
+
+pub struct Selection {
+    pub function: String,
+    pub words: Vec<u32>,
+    pub guarded_sites: Vec<u32>,
+    pub bytes: u8,
+    pub outputs: Vec<usize>,
+}
+
+pub struct Proved<'a> {
+    module: &'a IrModule,
+    variants: &'a [AsmVariant],
+    script: String,
+    reports: String,
+    selections: Vec<Selection>,
+}
+
+impl<'a> Proved<'a> {
+    pub fn check(
+        module: &'a BoundModule<'_>,
+        variants: &'a [AsmVariant],
+        file: &Path,
+        source_digest: &str,
+        digest: fn(&[u8]) -> String,
+    ) -> Result<Self, String> {
+        let module = module.module();
+        if !(1..=32).contains(&variants.len())
+            || !module.imported_fns.is_empty()
+            || !module.imported_roms.is_empty()
+            || !module.externs.is_empty()
+            || module.functions.iter().any(|f| {
+                f.certify
+                    != laser_ir::CertifySet {
+                        no_alloc: f.certify.no_alloc,
+                        ..Default::default()
+                    }
+            })
+        {
+            return Err("expected a standalone module with 1–32 Arm64 fixed bodies and only no_alloc certificates".into());
+        }
+        let valid = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
+        if !valid(source_digest) {
+            return Err("invalid selection identity".into());
+        }
+        let version = PIN
+            .trim()
+            .strip_prefix("leanprover/lean4:v")
+            .ok_or("unknown Lean pin")?;
+        let mut script = format!(
+            "{MODEL}\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{CLAIM}"
+        );
+        let mut names = BTreeSet::new();
+        let mut selections = Vec::new();
+        for (i, variant) in variants.iter().enumerate() {
+            let name = variant.function();
+            let leaf = variant
+                .fixed()
+                .ok_or("expected fixed or block instructions")?;
+            if variant.arch() != "arm64" || !names.insert(name) {
+                return Err("expected one Arm64 machine body per selection".into());
+            }
+            let f = module
+                .functions
+                .iter()
+                .find(|f| f.name == name)
+                .ok_or("unknown selection")?;
+            let row = validate(module, f, variant, leaf)?;
+            let bytes = leaf.read_bytes();
+            let k = portable::extract(f, bytes, row).map_err(|e| format!("{name}: {e}"))?;
+            let inputs = leaf.input_registers();
+            let outputs = match row {
+                Some(row) => row
+                    .fields
+                    .iter()
+                    .map(|field| {
+                        leaf.field_register(&field.name)
+                            .ok_or("missing result register")
+                    })
+                    .collect::<Result<Vec<_>, _>>()?,
+                None => leaf.output_registers().to_vec(),
+            };
+            let guarded_sites = f
+                .body
+                .iter()
+                .filter_map(|s| match s {
+                    IrStmt::SliceReadLe { site_id, .. } => Some(*site_id),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            if guarded_sites.len() * 8 != usize::from(bytes)
+                || guarded_sites != laser_ir::site_ids::function_site_ids(f)
+            {
+                return Err(format!("{name}: displaced checks differ from prefix reads"));
+            }
+            let (mut x, mut v) = (0u32, 0u32);
+            for reg in leaf.writes() {
+                let (mask, index, bound) = if let Some(n) = reg.strip_prefix('x') {
+                    (&mut x, n, 16)
+                } else {
+                    (&mut v, reg.strip_prefix('v').ok_or("unknown clobber")?, 8)
+                };
+                let n = index
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|n| *n < bound)
+                    .ok_or("bad register")?;
+                *mask |= 1 << n;
+            }
+            let words = leaf.code().iter().map(|item| item.1).collect::<Vec<_>>();
+            // Only typed values and closed tags enter Lean. Neither source
+            // identifiers nor user-provided assembly text become proof code.
+            script.push_str(&format!(
+                "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {outputs:?}, {bytes}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
+                k.results.len(),leaf.reads_flags(),leaf.writes_flags(),!leaf.block(),k.lean(),k.results));
+            script.push_str(&PROOF.replace("@INDEX@", &i.to_string()));
+            selections.push(Selection {
+                function: name.into(),
+                words,
+                guarded_sites,
+                bytes,
+                outputs,
+            });
+        }
+        script.push_str("\nend Laser.Machine\n");
+        let tag = digest(script.as_bytes());
+        if !valid(&tag) {
+            return Err("invalid proof identity".into());
+        }
+        let script = script.replace("@TAG@", &tag);
+        let reports = run(&script, file)?;
+        axioms(&reports, &tag, variants.len())?;
+        Ok(Self {
+            module,
+            variants,
+            script,
+            reports,
+            selections,
+        })
+    }
+
+    pub(crate) fn inputs(&self) -> (&IrModule, &[AsmVariant]) {
+        (self.module, self.variants)
+    }
+    pub fn script(&self) -> &str {
+        &self.script
+    }
+    pub fn reports(&self) -> &str {
+        &self.reports
+    }
+    pub fn selections(&self) -> &[Selection] {
+        &self.selections
+    }
+}
+
+fn axioms(report: &str, tag: &str, count: usize) -> Result<(), String> {
+    // Lean may wrap a long list after a comma. Every other byte of the
+    // declaration name, count, order and result format must match.
+    let text = report.replace(",\n ", ", ");
+    let mut lines = text.lines();
+    for i in 0..count {
+        let name = format!("'Laser.Machine.result{i}_{tag}' ");
+        let suffix = lines
+            .next()
+            .and_then(|line| line.strip_prefix(&name))
+            .ok_or("missing or stale machine proof report")?;
+        if suffix == "does not depend on any axioms" {
+            continue;
+        }
+        let list = suffix
+            .strip_prefix("depends on axioms: [")
+            .and_then(|s| s.strip_suffix(']'))
+            .ok_or("unrecognized machine proof report")?;
+        let mut used = BTreeSet::new();
+        for a in list.split(", ") {
+            if !matches!(a, "propext" | "Classical.choice" | "Quot.sound") || !used.insert(a) {
+                return Err("unexpected axiom in machine proof".into());
+            }
+        }
+    }
+    if lines.next().is_some() {
+        return Err("extra machine proof report".into());
+    }
+    Ok(())
+}
+
+fn run(src: &str, file: &Path) -> Result<String, String> {
+    use std::io::{Seek, Write};
+    let io = |e: std::io::Error| e.to_string();
+    let mut input = std::fs::File::options()
+        .create_new(true)
+        .read(true)
+        .write(true)
+        .open(file)
+        .map_err(io)?;
+    input.write_all(src.as_bytes()).map_err(io)?;
+    input.rewind().map_err(io)?;
+    let mut command = Command::new("lean");
+    command
+        .env("ELAN_TOOLCHAIN", PIN.trim())
+        .args(["-M", "2048", "-DwarningAsError=true", "--stdin"])
+        .stdin(input);
+    laser_verify::lean_mask::bounded_replay(&mut command, &file.with_extension("report"), 65536, 45)
+        .map_err(|e| format!("Lean did not prove the selected computation: {e}"))
+}
+
+#[test]
+fn axiom_reports_identify_every_statement() {
+    let good =
+        "'Laser.Machine.result0_ab' depends on axioms: [propext,\n Classical.choice, Quot.sound]\n";
+    assert!(axioms(good, "ab", 1).is_ok());
+    for s in [
+        "".into(),
+        good.repeat(2),
+        good.replace("ab'", "ba'"),
+        good.replace("Quot.sound", "sorryAx"),
+        good.replace("propext", "Quot.sound"),
+    ] {
+        assert!(axioms(&s, "ab", 1).is_err(), "{s}");
+    }
+    assert!(axioms(good, "ab", 2).is_err());
+}

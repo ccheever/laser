@@ -211,6 +211,18 @@ pub fn lower_mapped(src: &str) -> Result<(String, Vec<AsmVariant>, SourceMap)> {
     Ok((beam.text, variants, map))
 }
 
+/// @ref LLP 0046.023#revision — test the same parsed rows that
+/// trigger owner expansion. Never drop an alternative in translation.
+pub fn lower_selection(src: &str) -> Result<(String, Vec<AsmVariant>)> {
+    let rows = program_lines(src)?;
+    if rows.iter().any(|r| r.tokens.first() == Some(&"owner")) {
+        return Err("--prove-asm excludes owners".into());
+    }
+    let mut map = SourceMap::new(src, &rows);
+    let (beam, variants) = translate(rows, &mut map)?;
+    Ok((beam.text, variants))
+}
+
 /// @ref LLP 0043.039.000#revision — a single ordinary K input, without
 /// private owner expansion or competing target-specific implementations.
 pub fn lower_join_input(src: &str) -> Result<(String, crate::FileAst, SourceMap)> {

@@ -8,13 +8,72 @@ const WORD: Ty = Ty::Scalar(ScalarTy::U64);
 const LIMIT: usize = 256;
 type Result<T> = std::result::Result<T, &'static str>;
 
+// Closed operation tags are chosen by the extractor, never by source text.
+// One set of indices feeds both the public query and the model.
+struct Node {
+    tag: &'static str,
+    op: Option<&'static str>,
+    args: Vec<u64>,
+}
+
+impl Node {
+    fn new(tag: &'static str, args: &[u64]) -> Self {
+        Self {
+            tag,
+            op: None,
+            args: args.to_vec(),
+        }
+    }
+    fn operation(tag: &'static str, op: &'static str, args: &[usize]) -> Self {
+        Self {
+            tag,
+            op: Some(op),
+            args: args.iter().map(|&i| i as u64).collect(),
+        }
+    }
+    fn json(&self) -> String {
+        let mut fields = vec![format!("{:?}", self.tag)];
+        if let Some(op) = self.op {
+            fields.push(format!("{op:?}"));
+        }
+        fields.extend(self.args.iter().map(u64::to_string));
+        format!("[{}]", fields.join(","))
+    }
+    fn lean(&self) -> String {
+        let mut fields = vec![format!(".{}", self.tag)];
+        if let Some(op) = self.op {
+            fields.push(format!(".{op}"));
+        }
+        fields.extend(self.args.iter().map(u64::to_string));
+        fields.join(" ")
+    }
+}
+
+pub(super) struct Computation {
+    nodes: Vec<Node>,
+    pub(super) results: Vec<usize>,
+}
+
+impl Computation {
+    pub(super) fn lean(&self) -> String {
+        format!(
+            "[{}]",
+            self.nodes
+                .iter()
+                .map(Node::lean)
+                .collect::<Vec<_>>()
+                .join(",")
+        )
+    }
+}
+
 struct Body {
-    nodes: Vec<String>,
+    nodes: Vec<Node>,
     locals: Vec<Option<usize>>,
 }
 
 impl Body {
-    fn push(&mut self, node: String) -> Result<usize> {
+    fn push(&mut self, node: Node) -> Result<usize> {
         let id = self.nodes.len();
         if id >= LIMIT {
             return Err("machine proof input exceeds 256 nodes");
@@ -35,7 +94,7 @@ impl Body {
         }
         match value {
             PureExpr::Int(n, ..) if u64::try_from(*n).is_ok() => {
-                self.push(format!(r#"["lit",{n}]"#))
+                self.push(Node::new("lit", &[*n as u64]))
             }
             PureExpr::Local(id, ..) => self
                 .locals
@@ -50,7 +109,7 @@ impl Body {
                         return Err("expected constant shift");
                     };
                     let tag = if *op == Shl { "left" } else { "right" };
-                    return self.push(format!(r#"["{tag}",{x},{k}]"#));
+                    return self.push(Node::new(tag, &[x as u64, k as u64]));
                 }
                 let tag = match op {
                     WrapAdd => "add",
@@ -62,7 +121,7 @@ impl Body {
                     _ => return Err("unsupported machine proof operator"),
                 };
                 let y = self.expr(rhs)?;
-                self.push(format!(r#"["binary","{tag}",{x},{y}]"#))
+                self.push(Node::operation("binary", tag, &[x, y]))
             }
             _ => Err("unsupported machine proof value"),
         }
@@ -102,20 +161,19 @@ impl Body {
             let y = self.expr(rhs)?;
             let yes = self.result(then_body)?;
             let no = self.result(else_body)?;
-            self.push(format!(r#"["select","{tag}",{x},{y},{yes},{no}]"#))
+            self.push(Node::operation("select", tag, &[x, y, yes, no]))
         } else {
             self.result(std::slice::from_ref(exit))
         }
     }
 }
 
-// The caller validates both native modes before asking for the packet.
 // The syntax checker accepts a wider set than this proof translation.
-pub(super) fn packet(
+pub(super) fn extract(
     f: &IrFunction,
     bytes: u8,
     row: Option<&laser_ir::RecordDef>,
-) -> Result<String> {
+) -> Result<Computation> {
     let param = if bytes == 0 {
         WORD
     } else {
@@ -137,7 +195,7 @@ pub(super) fn packet(
     };
     if bytes == 0 {
         for (n, &id) in f.params.iter().enumerate() {
-            let arg = body.push(format!(r#"["arg",{n}]"#))?;
+            let arg = body.push(Node::new("arg", &[n as u64]))?;
             body.bind(id, arg)?;
         }
     }
@@ -161,7 +219,7 @@ pub(super) fn packet(
                 && offset + 8 <= i128::from(bytes) =>
             {
                 offset += 8;
-                (*dst, body.push(format!(r#"["read",{i}]"#))?)
+                (*dst, body.push(Node::new("read", &[*i as u64]))?)
             }
             _ => {
                 return Err("machine proof requires straight-line u64 bindings and a final result");
@@ -175,7 +233,6 @@ pub(super) fn packet(
     if offset != i128::from(bytes) {
         return Err("incomplete machine proof view");
     }
-    let params = vec![if bytes == 0 { "u64" } else { "Slice[u8]" }; f.params.len()];
     if let Some(row) = row {
         let IrStmt::Return {
             value: Some(PureExpr::RecordLit { record, fields, .. }),
@@ -194,6 +251,24 @@ pub(super) fn packet(
             .iter()
             .map(|v| body.expr(v))
             .collect::<Result<Vec<_>>>()?;
+        Ok(Computation {
+            nodes: body.nodes,
+            results,
+        })
+    } else {
+        let result = body.finish(exit)?;
+        Ok(Computation {
+            nodes: body.nodes,
+            results: vec![result],
+        })
+    }
+}
+
+pub fn packet(f: &IrFunction, bytes: u8, row: Option<&laser_ir::RecordDef>) -> Result<String> {
+    let params = vec![if bytes == 0 { "u64" } else { "Slice[u8]" }; f.params.len()];
+    let Computation { nodes, results } = extract(f, bytes, row)?;
+    let encoded = nodes.iter().map(Node::json).collect::<Vec<_>>().join(",");
+    if let Some(row) = row {
         let names = row
             .fields
             .iter()
@@ -202,12 +277,12 @@ pub(super) fn packet(
         let ty = &row.name;
         return Ok(format!(
             r#","proof_input":{{"version":2,"params":{params:?},"returns":"{ty}","u64_fields":{names:?},"nodes":[{}],"results":{results:?}}}"#,
-            body.nodes.join(",")
+            encoded
         ));
     }
-    let result = body.finish(exit)?;
+    let result = results[0];
     Ok(format!(
         r#","proof_input":{{"version":1,"params":{params:?},"returns":"u64","nodes":[{}],"result":{result}}}"#,
-        body.nodes.join(",")
+        encoded
     ))
 }

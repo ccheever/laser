@@ -230,8 +230,26 @@ pub fn emit_assembly_with_record(
     variants: &[AsmVariant],
     arch: &str,
     check: bool,
-    mut opts: EmitOptions,
+    opts: EmitOptions,
     record: Option<&str>,
+) -> Result<EmittedBundle, String> {
+    render(m, variants, arch, check, opts, record, None)
+}
+
+/// @ref LLP 0046.023#revision — callers cannot supply replacements,
+/// change the IR or reuse an old verdict for another set of variants.
+pub fn emit_proved_assembly(
+    proof: &crate::ProvedAssembly<'_>,
+    opts: EmitOptions,
+    record: Option<&str>,
+) -> Result<EmittedBundle, String> {
+    let (m, variants) = proof.inputs();
+    render(m, variants, "arm64", false, opts, record, Some(proof))
+}
+
+fn render(
+    m: &IrModule, variants: &[AsmVariant], arch: &str, check: bool,
+    mut opts: EmitOptions, record: Option<&str>, proof: Option<&crate::ProvedAssembly<'_>>,
 ) -> Result<EmittedBundle, String> {
     let target = match arch {
         "arm64" => "__aarch64__",
@@ -254,7 +272,7 @@ pub fn emit_assembly_with_record(
     {
         return Err("use a standalone native module without loop specialization or audit".into());
     }
-    if m.functions
+    if proof.is_none() && m.functions
         .iter()
         .any(|f| f.certify != CertifySet::default())
     {
@@ -288,7 +306,7 @@ pub fn emit_assembly_with_record(
             if m.functions.iter().any(|g| g.name == reserved) {
                 return Err("fixed symbol collision".into());
             }
-            crate::machine::render(f, leaf, row, reference, &opts.symbol_prefix)
+            crate::machine::render(f, leaf, row, reference, &opts.symbol_prefix, proof.is_some())
         } else {
             native(f, v, reference, &opts.symbol_prefix)
         };
@@ -304,10 +322,14 @@ pub fn emit_assembly_with_record(
             return Err(format!("{} has no {arch} alternative", v.function()));
         }
     }
-    opts.force_all_checks = true;
+    opts.force_all_checks |= proof.is_none();
     let mut e = CEmitter::new(m, opts);
     let mode = if check { "differential" } else { "trusted" };
-    let notice = format!("// Laser K {mode} assembly for {arch}, outside portable verification.\n");
+    let notice = if proof.is_some() {
+        "// Laser K Arm64. Lean checked portable IR and modeled instruction results. ABI, code generation and final binary remain trusted.\n".into()
+    } else {
+        format!("// Laser K {mode} assembly for {arch}, outside portable verification.\n")
+    };
     e.asm_bodies = native_bodies;
     write!(
         e.c,

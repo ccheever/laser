@@ -219,3 +219,45 @@ The assembly build forces runtime checks, rejects certificates and
 does not reuse portable verification. The [Ibex trial](../ibex3/bytecode/cache_trial.py)
 tests a dynamic caller, including a wrong value in an unused field.
 Keep the portable certified build for the property cache walk.
+
+## Checking a selection during the build
+
+On an Arm64 macOS or Linux host, try this from the repository root
+with the Lean checker built, `lean` for the pinned toolchain on PATH,
+Clang and Rust 2024. Use a fresh directory for every build.
+
+```sh
+target/release/laser build examples/direct/results.lsrk --release --prove-asm \
+  --emit-abi out --static-lib out/libresults.a --json
+(cd lean/LaserCheck && lean -DwarningAsError=true ../../out/selection.lean)
+lean/LaserCheck/.lake/build/bin/laser-lean-check --check-batch out/portable.lsrw
+```
+
+The first command checks portable K and proves equality of every
+selected result under the [machine model](../../lean/LaserCheck/LaserCheck/MachineResult.lean).
+The next commands repeat those checks independently. Compare the Lean
+axiom lines with `axiom_report` in `out/selection.json`. The batch
+checker echoes `portable.lsrw`, a newline, and `portable.json`, in
+that order. The JSON report identifies the source, portable witness,
+mask, C, model script and archive by BLAKE3. Keep the original K file.
+
+Use one to 32 fixed Arm64 leaves or blocks from the proof fragment in
+a standalone module. A loop or an unmodeled instruction can still be
+legal in the other modes. Here a failed or unsupported proof stops
+the build. The only supported certificate request in this mode is
+`certify no_alloc`. Leave it in place. `--inline-record` can name
+an ordinary surrounding function. `--force-all-checks` keeps its
+runtime checks. The selected instruction sequence always keeps its
+prefix guard for byte reads. `checks_emitted` and `checks_elided`
+describe ordinary code. `guarded_sites` lists the source read checks
+covered by each prefix guard, even when all checks are forced.
+
+The compiler emits the checked words directly. The model assumes
+the specified register inputs and valid immutable reads. It checks
+the selected calculation, including every result and the register
+effects. The caller, ABI, register binding, wrapper, emitter, CPU
+and final executable still require independent evidence. See
+[LLP 0046.023](../../llp/0046.023-check-selected-words.rfc.md) and
+run `python3 -B examples/direct/register_results.py` and
+`python3 -B examples/direct/placement.py` for the Darwin Arm64 linked
+tests. They compare outputs with Rust at three optimization levels.

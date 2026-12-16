@@ -31,6 +31,13 @@ pub fn collect_module_site_ids(module: &IrModule) -> Vec<u32> {
     out
 }
 
+/// Intrinsic sites attributed to one selected function, in IR order.
+pub fn function_site_ids(f: &IrFunction) -> Vec<u32> {
+    let mut out = Vec::new();
+    collect_stmts(&f.body, &mut out);
+    out
+}
+
 fn assign_expr(e: &mut PureExpr, next_site: &mut u32) {
     match e {
         PureExpr::Cast { expr, .. } => assign_expr(expr, next_site),

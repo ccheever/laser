@@ -306,6 +306,77 @@ pub fn run_lean_batch(bin: &Path, inputs: &[LeanInput]) -> Result<Vec<LeanCheckM
     parse_batch(&checker_stdout(cmd)?, inputs)
 }
 
+/// @ref LLP 0046.023#revision — fresh regular files avoid waiting for
+/// inherited pipe handles after a launcher exits. Only stop the process
+/// created here. The caller owns the temporary tree and every file in it.
+pub fn bounded_replay(
+    cmd: &mut Command,
+    output: &Path,
+    limit: u64,
+    seconds: u64,
+) -> Result<String, String> {
+    use std::io::{Read, Seek};
+    use std::time::{Duration, Instant};
+    let io = |e: std::io::Error| e.to_string();
+    let mut file = std::fs::File::options()
+        .create_new(true)
+        .read(true)
+        .write(true)
+        .open(output)
+        .map_err(io)?;
+    cmd.stdout(file.try_clone().map_err(io)?)
+        .stderr(file.try_clone().map_err(io)?);
+    let start = Instant::now();
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("could not start Lean: {e}"))?;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None)
+                if start.elapsed() < Duration::from_secs(seconds)
+                    && file.metadata().is_ok_and(|m| m.len() <= limit) =>
+            {
+                std::thread::sleep(Duration::from_millis(5))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("Lean replay stopped or exceeded time or output limit".into());
+            }
+        }
+    };
+    file.rewind().map_err(io)?;
+    let mut text = String::new();
+    file.take(limit + 1).read_to_string(&mut text).map_err(io)?;
+    if !status.success() || text.len() as u64 > limit {
+        return Err(format!(
+            "Lean replay failed ({status}): {}",
+            text.chars().take(1200).collect::<String>()
+        ));
+    }
+    Ok(text)
+}
+
+pub(crate) fn bound_mask(
+    module: &mut IrModule,
+    bin: &Path,
+    input: LeanInput,
+) -> Result<(LeanCheckMask, String, String), String> {
+    let mut cmd = Command::new(bin);
+    cmd.arg("--check-batch")
+        .arg(&input.path)
+        .stdin(std::process::Stdio::null());
+    let limit = input.witness.len() as u64 * 2 + (1 << 20);
+    let reply = bounded_replay(&mut cmd, &input.path.with_extension("reply"), limit, 12)?;
+    let mask = parse_batch(&reply, std::slice::from_ref(&input))?
+        .pop()
+        .ok_or("missing mask")?;
+    apply_sites(module, &mask)?;
+    let json = reply[input.witness.len() + 1..].to_owned();
+    Ok((mask, input.witness, json))
+}
+
 fn parse_batch(mut reply: &str, inputs: &[LeanInput]) -> Result<Vec<LeanCheckMask>, String> {
     let mut masks = Vec::with_capacity(inputs.len());
     for (idx, input) in inputs.iter().enumerate() {

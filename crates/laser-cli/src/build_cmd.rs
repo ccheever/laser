@@ -207,6 +207,17 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         .find(|w| w[0] == "--static-lib")
         .map(|w| PathBuf::from(&w[1]));
 
+    if args.iter().any(|a| a == "--prove-asm") {
+        let Some(bin) = lean_bin.as_deref() else {
+            eprintln!("--prove-asm requires Lean");
+            return 2;
+        };
+        return match crate::prove_asm::build(args, Path::new(path), &symbol_prefix, bin, json) {
+            Ok(()) => 0,
+            Err(e) => { eprintln!("--prove-asm: {e}"); 1 }
+        };
+    }
+
     if let Some(name) = args.windows(2).find(|a| a[0] == "--inline-record")
         && file_has_imports(Path::new(path))
     {

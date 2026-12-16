@@ -21,7 +21,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
             "--inline-export" => return Err("--inline-export is not supported".into()),
             "--release" | "--lean" | "--json" | "--force-all-checks" => a.as_str(),
             "--asm" | "--check-asm" if flag == "--inline-record" => a.as_str(),
-            "--inline-record" if flag == a => {
+            "--inline-record" if flag == a || flag == "--prove-asm" => {
                 it.next().filter(|name| is_valid_symbol_prefix(name))
                     .ok_or("--inline-record requires a function name")?;
                 "--inline-record"
@@ -61,8 +61,8 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
     if files != 1 || ![flag, "--release", "--emit-abi"].iter().all(|k| seen.contains(k)) {
         return Err(format!("use build <file.lsrk> --release {flag} --emit-abi DIR"));
     }
-    if flag == "--thin-lto" && !seen.contains("--static-lib") {
-        return Err("--thin-lto requires --static-lib DIR/libNAME.a".into());
+    if matches!(flag, "--thin-lto" | "--prove-asm") && !seen.contains("--static-lib") {
+        return Err(format!("{flag} requires --static-lib DIR/libNAME.a"));
     }
     Ok(())
 }

@@ -1,5 +1,7 @@
 //! @ref LLP 0046.002#implementation — a separate validator for the fixed
 //! leaf. No inferred compatibility with the old template grammar.
+pub(super) mod portable;
+pub(super) mod proof;
 use crate::{assembly::NativeBody, names::c_field};
 use laser_ir::*;
 use laser_syntax::{
@@ -288,6 +290,7 @@ pub(super) fn render(
     row: Option<&RecordDef>,
     reference: Option<String>,
     pfx: &str,
+    literal_words: bool,
 ) -> NativeBody {
     let symbol = format!("{pfx}__k_fixed_{}", f.name);
     let view = leaf.read_bytes() != 0;
@@ -302,7 +305,9 @@ pub(super) fn render(
     let text = leaf
         .code()
         .iter()
-        .map(|(s, _)| s.as_str())
+        .map(|(s, word)| {
+            if literal_words { format!(".inst 0x{word:08x}") } else { s.clone() }
+        })
         .collect::<Vec<_>>()
         .join("\\n\\t");
     // A single basic asm statement owns the return. The public ABI still

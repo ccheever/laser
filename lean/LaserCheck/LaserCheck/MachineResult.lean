@@ -306,6 +306,8 @@ def machine (p : Program) : Option (List Value) := do
     s := {s with base := p.registers.head?}
   let mut code := p.code
   if p.leaf then
+    -- @ref LLP 0046.023#revision — leaves enter via the scalar ABI.
+    guard (p.registers == List.range p.registers.length)
     guard (p.outputs == [0])
     guard (code.getLast? == some 0xd65f03c0)
     code := code.dropLast

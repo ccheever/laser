@@ -39,10 +39,15 @@ def run(work, mode):
     src.write_text(body)
     requests = inspect(src)
     flag = "--asm" if mode == "trusted" else "--check-asm"
+    if mode == "proved":
+        work = work / "bundle"
+        flag = "--prove-asm"
     archive = work / "libplacement.a"
     report = json.loads(output(LASER, "build", src, "--release", flag, "--emit-abi", work,
                                "--static-lib", archive, "--json"))
-    if set(report["assembly"]["functions"]) != set(SITES.values()):
+    selected = ({s["function"] for s in report["assembly"]["selections"]} if mode == "proved"
+                else set(report["assembly"]["functions"]))
+    if selected != set(SITES.values()):
         raise ValueError("unexpected native selection")
     shutil.copyfile(HERE / "placement_oracle.rs", work / "main.rs")
     exe = work / "run"
@@ -57,7 +62,7 @@ def run(work, mode):
         exported = set(re.findall(r"\b_laser_(\w+)$", output("nm", "-gU", exe), re.M))
         if set(SITES.values()) & exported or not set(SITES) <= exported:
             raise ValueError(f"unexpected public boundary: {exported}")
-        linked(exe, requests, trusted=mode == "trusted" and level == "release")
+        linked(exe, requests, trusted=mode in ("trusted", "proved") and level == "release")
         subprocess.run([exe, mode], check=True)
 
 
@@ -65,6 +70,6 @@ if __name__ == "__main__":
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         raise SystemExit("requires Darwin arm64 and LLVM tools")
     subprocess.run([LASER, "test", HERE / "placement.lsrk"], check=True)
-    for selection in ("trusted", "differential", "wrong"):
+    for selection in ("trusted", "differential", "wrong", "proved"):
         with tempfile.TemporaryDirectory(prefix="laser-placement-") as wd:
             run(Path(wd), selection)

@@ -1,0 +1,182 @@
+//! @ref LLP 0046.023#revision — independently check portable K and
+//! every selected word sequence before opening the output bundle.
+use crate::{
+    jstr,
+    native_bundle::{Bundle, io, write},
+};
+use laser_emit_c::{
+    EmitOptions, ProvedAssembly, cc_driver, emit_proved_assembly, is_valid_symbol_prefix,
+};
+use laser_sunfish::{SunfishCache, blake3_hex};
+use laser_syntax::compact::{has_native_import, lower_selection};
+use laser_verify::BoundModule;
+use std::{fs, path::Path, process::Command, time::Instant};
+
+pub(crate) fn build(
+    args: &[String],
+    path: &Path,
+    prefix: &str,
+    lean: &Path,
+    json: bool,
+) -> Result<(), String> {
+    if !cfg!(all(
+        target_arch = "aarch64",
+        any(target_os = "macos", target_os = "linux")
+    )) {
+        return Err("expected a native Arm64 host on macOS or Linux".into());
+    }
+    let start = Instant::now();
+    let module = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| *s != "laser_rt" && is_valid_symbol_prefix(s))
+        .ok_or("expected a named K module")?;
+    let value = |flag: &str| {
+        args.windows(2)
+            .find(|pair| pair[0] == flag)
+            .map(|pair| pair[1].as_str())
+    };
+    let record = value("--inline-record");
+    let force = args.iter().any(|a| a == "--force-all-checks");
+    let stage = Bundle::new(
+        value("--emit-abi").map(Path::new),
+        value("--static-lib").map(Path::new),
+    )?;
+    let src = fs::read_to_string(path).map_err(io)?;
+    if has_native_import(&src) {
+        return Err("expected standalone K without imports".into());
+    }
+    let source = blake3_hex(src.as_bytes());
+    let (beam, variants) = lower_selection(&src)?;
+    let mut m = laser_ir::elaborate_k(module, &beam, &[], None).0;
+    if m.has_errors() {
+        return Err(m
+            .diagnostics
+            .iter()
+            .map(|d| format!("{} {}", d.code, d.message))
+            .collect::<Vec<_>>()
+            .join("\n"));
+    }
+    if !m.functions.iter().any(|f| f.export_abi) {
+        return Err("expected an exported entry".into());
+    }
+    let ir = SunfishCache::compute_normalized_ir_hash(&m, &[]);
+    let spec = if m.pointer_width.is_some() {
+        blake3_hex(&SunfishCache::compute_lsri_bytes(&m))
+    } else {
+        blake3_hex(beam.as_bytes())
+    };
+    let witness = stage.temp("portable.lsrw");
+    let verified = BoundModule::check(&mut m, lean, &witness, &ir, &spec)?;
+    let mask = verified.mask();
+    let proof_start = Instant::now();
+    let proof = ProvedAssembly::check(
+        &verified,
+        &variants,
+        &stage.temp("check.lean"),
+        &source,
+        blake3_hex,
+    )?;
+    let proof_ms = proof_start.elapsed().as_secs_f64() * 1000.;
+    let opts = EmitOptions {
+        force_all_checks: force,
+        external_rt_h: true,
+        symbol_prefix: prefix.into(),
+        ..Default::default()
+    };
+    let bundle = emit_proved_assembly(&proof, opts, record)?;
+    let file = |ext: &str| stage.out.join(format!("{module}.{ext}"));
+    write(&file("c"), &bundle.c_source)?;
+    write(&file("h"), &bundle.c_header)?;
+    write(&file("rs"), &bundle.rust_ffi)?;
+    write(&stage.out.join("selection.lean"), proof.script())?;
+    let object = stage.temp(&format!("{module}.o"));
+    cc_driver::compile_staged_object(&file("c"), &object)?;
+    let check = Command::new("rustc")
+        .args([
+            "--edition=2024",
+            "--crate-name",
+            "laser_selection",
+            "--crate-type=lib",
+            "--emit=metadata",
+        ])
+        .arg(file("rs"))
+        .arg("-o")
+        .arg(stage.temp("checked.rmeta"))
+        .output()
+        .map_err(io)?;
+    if !check.status.success() {
+        return Err(format!(
+            "Rust binding failed: {}",
+            String::from_utf8_lossy(&check.stderr)
+        ));
+    }
+    stage.pack(&[object])?;
+    let archive = blake3_hex(&fs::read(&stage.archive).map_err(io)?);
+    let script = blake3_hex(proof.script().as_bytes());
+    let c = blake3_hex(bundle.c_source.as_bytes());
+    if fs::read(witness).map_err(io)? != verified.witness().as_bytes() {
+        return Err("portable witness changed during verification".into());
+    }
+    write(&stage.out.join("portable.lsrw"), verified.witness())?;
+    write(&stage.out.join("portable.json"), verified.verdict())?;
+    let witness = blake3_hex(verified.witness().as_bytes());
+    let verdict = blake3_hex(verified.verdict().as_bytes());
+    let functions=proof.selections().iter().map(|f|{
+        let words=f.words.iter().map(|word|format!("\"0x{word:08x}\"")).collect::<Vec<_>>().join(",");
+        format!(r#"{{"function":{},"words":[{words}],"output_registers":{:?},"prefix_bytes":{},"guarded_sites":{:?}}}"#,
+            jstr(&f.function),f.outputs,f.bytes,f.guarded_sites)
+    }).collect::<Vec<_>>().join(",");
+    let hints = record.into_iter().collect::<Vec<_>>();
+    let report = format!(
+        concat!(
+            "{{\"module\":{},\"verification_mode\":\"lean4+machine-model\",",
+            "\"lean_ir\":{{\"approved\":{},\"total\":{}}},\"trusted_inline_record_hints\":{:?},",
+            "\"assembly\":{{\"target\":\"arm64\",\"mode\":\"model_equivalence\",\"selections\":[{}]}},",
+            "\"caller_verified\":false,\"linked_verified\":false,\"force_all_checks\":{},",
+            "\"checks_emitted\":{},\"checks_elided\":{},\"prefix_guards\":{},",
+            "\"source_blake3\":\"{}\",\"ir_blake3\":\"{}\",\"witness_blake3\":\"{}\",",
+            "\"mask_blake3\":\"{}\",\"displaced_prefix_sites\":{},",
+            "\"theorems_blake3\":\"{}\",\"c_blake3\":\"{}\",\"archive_blake3\":\"{}\",",
+            "\"axiom_report\":{},\"proof_ms\":{:.3},\"elapsed_ms\":{:.3}}}"
+        ),
+        jstr(module),
+        mask.approved_sites,
+        mask.total_sites,
+        hints,
+        functions,
+        force,
+        bundle.checks_emitted,
+        bundle.checks_elided,
+        proof.selections().iter().filter(|s| s.bytes > 0).count(),
+        source,
+        ir,
+        witness,
+        verdict,
+        proof
+            .selections()
+            .iter()
+            .map(|s| s.guarded_sites.len())
+            .sum::<usize>(),
+        script,
+        c,
+        archive,
+        jstr(proof.reports()),
+        proof_ms,
+        start.elapsed().as_secs_f64() * 1000.
+    );
+    write(&stage.out.join("selection.json"), &report)?;
+    if fs::read(path).map_err(io)? != src.as_bytes() {
+        return Err("source changed during machine proof".into());
+    }
+    stage.publish()?;
+    if json {
+        println!("{report}");
+    } else {
+        println!(
+            "Checked portable K and {} Arm64 model results. Inspect the linked caller separately.",
+            proof.selections().len()
+        );
+    }
+    Ok(())
+}

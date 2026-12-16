@@ -1,5 +1,6 @@
 """Check linked Arm64 register results against Rust, K and the model."""
 import copy
+import json
 import re
 import shutil
 import subprocess
@@ -64,8 +65,19 @@ def run(d, mode):
         controls(requests["parts"])
         stress(d)
     flag = "--asm" if mode == "trusted" else "--check-asm"
-    subprocess.run([LASER, "build", path, "--release", flag, "--emit-abi", d,
-                    "--static-lib", d / "libresults.a", "--json"], stdout=subprocess.PIPE, check=True)
+    if mode == "proved":
+        d = d / "bundle"
+        flag = "--prove-asm"
+    report = json.loads(subprocess.check_output(
+        [LASER, "build", path, "--release", flag, "--emit-abi", d,
+         "--static-lib", d / "libresults.a", "--json"]))
+    if mode == "proved":
+        require(json.loads((d / "selection.json").read_text()) == report, "wrong release metadata")
+        require({s["function"]: s["words"] for s in report["assembly"]["selections"]} ==
+                {fn: words(p) for fn, p in requests.items()}, "selected words changed")
+        replay = subprocess.check_output(["lean", "-DwarningAsError=true", d / "selection.lean"],
+                                         cwd=HERE.parents[1] / "lean/LaserCheck", text=True)
+        require(replay == report["axiom_report"], "proof replay differed")
     shutil.copyfile(HERE / "results_oracle.rs", d / "main.rs")
     exe = d / "run"
     levels = ["release", "-O0", "-O2"]
@@ -92,6 +104,6 @@ def run(d, mode):
 
 if __name__ == "__main__":
     subprocess.run([LASER, "test", HERE / "results.lsrk"], check=True)
-    for job in ("trusted", "checked", "wrong"):
+    for job in ("trusted", "checked", "wrong", "proved"):
         with tempfile.TemporaryDirectory(prefix="laser-results-") as wd:
             run(Path(wd), job)

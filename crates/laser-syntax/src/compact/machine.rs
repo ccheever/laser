@@ -121,7 +121,8 @@ impl State {
     }
 
     // @ref LLP 0046.009#proposal — every admitted form emits exactly one
-    // word. The assembler sees the typed spelling, never the expected word.
+    // word. Ordinary assembly uses that spelling. Only the checked
+    // selection in LLP 0046.023 emits the modeled encoding directly.
     fn step(&mut self, text: &str) -> Result<(String, u32)> {
         let (op, tail) = text
             .split_once(' ')

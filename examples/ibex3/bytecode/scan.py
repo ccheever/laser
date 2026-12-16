@@ -35,7 +35,7 @@ def engine(root):
     return result
 
 
-def build(work):
+def build(work, checked_words):
     vector = (DIRECT / "ascii.lsrk").read_text()
     direct = (DIRECT / "windows.lsrk").read_text()
     narrow = direct[:direct.index("fn high64")] + direct[direct.index("@export_abi"):]
@@ -49,17 +49,34 @@ def build(work):
             ("direct", direct, "--asm"), ("replay", direct, "--check-asm"),
             ("bad", bad, "--check-asm")]:
         src = work / f"{name}.lsrk"
+        # @ref LLP 0046.023#revision — keep the same reference and certificate.
+        if checked_words and name in ("direct", "narrow", "scalar"):
+            body = body.replace("  facets no_gc, fuel", "  facets no_gc, fuel\n  certify no_alloc")
+            if body.count("certify no_alloc") != 1:
+                raise ValueError("review scanner allocation request")
+            flag = "--lean" if name == "scalar" else "--prove-asm"
         src.write_text(body)
         archive = work / f"lib{name}.a"
+        d = work / name if flag == "--prove-asm" else work
         start = time.perf_counter_ns()
         report = json.loads(subprocess.check_output([
             LASER, "build", src, "--release", flag, "--symbol-prefix", name + "_",
-            "--static-lib", archive, "--emit-abi", work, "--json"]))
-        if name == "portable":
+            "--static-lib", d / archive.name, "--emit-abi", d, "--json"]))
+        if flag == "--prove-asm":
+            sel = report["assembly"]
+            expected = ["high16"] if name == "narrow" else ["high16", "high64"]
+            if (sel["mode"] != "model_equivalence" or report["prefix_guards"] != len(expected)
+                    or [s["function"] for s in sel["selections"]] != expected
+                    or report["linked_verified"] or report["caller_verified"]):
+                raise ValueError("unexpected scanner model evidence")
+            (d / archive.name).rename(archive)
+            (d / f"{name}.rs").rename(work / f"{name}.rs")
+            print("proof", name, report["proof_ms"], report["lean_ir"], flush=True)
+        elif name == "portable":
             if (report["checks_emitted"] or report["verification_mode"] != "lean4"
                     or report["lean_total"] != report["lean_approved"] or not report["lean_total"]):
                 raise ValueError("missing portable verification")
-        elif report["checks_elided"]:
+        elif report["checks_elided"] and not (checked_words and name == "scalar"):
             raise ValueError(f"unexpected removal of checks for {name}")
         if flag in ("--asm", "--check-asm"):
             selection = report["assembly"]
@@ -113,7 +130,9 @@ def run(args, work):
         output = work / f"{name}.ibc"
         subprocess.run([libs["ibex3c"], root/f"bench/apps/{name}.tsx", "-o", output], check=True)
         apps.append(output)
-    names = list(build(work))
+    names = list(build(work, args.selection))
+    if args.reverse:
+        names.reverse()
     for f in ("scan.rs", "pairs.rs"):
         shutil.copyfile(HERE / f, work / f)
     exe = work / "scanner"
@@ -153,6 +172,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("ibex", type=Path)
     p.add_argument("--bench", action="store_true")
-    p.add_argument("--prove", action="store_true")
+    checks = p.add_mutually_exclusive_group()
+    checks.add_argument("--prove", action="store_true")
+    checks.add_argument("--selection", action="store_true")
+    p.add_argument("--reverse", action="store_true")
     with tempfile.TemporaryDirectory(prefix="laser-scan-") as wd:
         run(p.parse_args(), Path(wd))

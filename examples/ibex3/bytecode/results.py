@@ -6,13 +6,14 @@ from pathlib import Path
 DIRECT = Path(__file__).resolve().parents[2] / "direct"
 
 
-def prepare(source, work, mode):
+def prepare(source, work, mode, keep_certificates=False):
     # @ref LLP 0046.020#revision — same table, callers, layout and checks.
     text = source.read_text()
     cert = "  certify no_alloc\n"
     if text.count(cert) != 4:
         raise ValueError("decoder changed")
-    text = text.replace(cert, "")
+    if not keep_certificates:
+        text = text.replace(cert, "")
     early = not mode.startswith("late")
     sample = (DIRECT / "results.lsrk").read_text()
     sample = sample[sample.index("record Parts:"):sample.index("@export_abi")]

@@ -198,15 +198,28 @@ fn full_rows(code: &[u8], expected: &[DecodedInst]) {
     verify!(called);
     verify!(placed);
     verify!(replay);
+    #[cfg(feature = "selection")]
+    {
+        verify!(same);
+        verify!(allsame);
+        verify!(selected);
+        verify!(allwords);
+    }
 }
 
 #[cfg(feature = "imports")]
 mod imports;
+#[cfg(feature = "selection")]
+mod selection;
+#[cfg(feature = "selection")]
+use selection::{allsame, allwords, same, selected};
 
 fn check(code: &[u8]) {
     let want = shipping(code);
     #[cfg(feature = "imports")]
     imports::verify(code, want);
+    #[cfg(feature = "selection")]
+    selection::verify(code, want);
     for result in [
         typed(code),
         direct_rust(code),
@@ -336,7 +349,9 @@ fn run(action: &str, name: &str, codes: &[&[u8]]) {
     }
     #[cfg(feature = "imports")]
     imports::measure(action, name, codes, &ready);
-    #[cfg(not(feature = "imports"))]
+    #[cfg(feature = "selection")]
+    selection::measure(action, name, codes, &ready);
+    #[cfg(not(any(feature = "imports", feature = "selection")))]
     baseline(action, name, codes, &ready);
 }
 
