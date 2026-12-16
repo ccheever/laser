@@ -23,16 +23,18 @@ one too high.
 
 ### Checks on 3214567e
 
-The check exited 1 only at the dependent suite, where the adapter and
+The run recorded in evidence.json is at the merge of origin/port/exact3
+aa4e82d684 (base copies equal snapshot 007, the new newest). The check
+exited 1 only at the dependent suite, where the adapter and
 stock both report 114 passed, 6 failed, 16 ignored with the same
 failures. Lean certified 3,106 of 6,344 sites on each target. All 432
 vectors matched in Wasm, in native code, at each vector's smallest
 workspace, and in `laser test` across Native -O3, ASan/UBSan and Pilot
 (469/469 with the private tests). 25/25 seeded mutations were refused.
-The generated differential ran three shards this time. It covered
-1,000,004 property certifications, 1,000,002 requires_discharged,
-1,000,128 certificate documents and 1,000,032 linear systems, with 0
-differences. 184/184 public vectors matched through the adapter. With
+The generated differential ran in two shards. It covered 1,000,002
+property certifications, 1,000,000 requires_discharged, 1,000,064
+certificate documents and 1,000,000 linear systems (98,936 Rust
+panics), with 0 differences. 184/184 public vectors matched through the adapter. With
 K skipped, 2 of the 3 crate tests fail, and public vectors differ on
 every request op (all of ops 0 and 3, 6 of the 10 op-1 vectors).
 

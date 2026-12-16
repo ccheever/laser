@@ -22,7 +22,9 @@ one too high.
 
 ### Checks on 3214567e
 
-The check exited 1 only at the dependent suite. There the adapter and
+The run recorded in evidence.json is at the merge of origin/port/exact3
+aa4e82d684 (base copies equal snapshot 007, the new newest). The check
+exited 1 only at the dependent suite. There the adapter and
 stock both report 114 passed, 6 failed, 16 ignored, with the same
 failures. All other results:
 
@@ -32,8 +34,8 @@ failures. All other results:
 - `laser test` passed 424/424 with the private tests, across Native -O3,
   ASan/UBSan and Pilot.
 - The seeded mutations were refused, 36/36.
-- The generated differential compared 1,000,192 plans in two shards
-  (399,004 of them Rust panics) with 0 differences.
+- The generated differential compared 1,000,448 plans in four shards
+  (399,266 of them Rust panics) with 0 differences.
 - The public comparison matched 399/399 vectors through the adapter.
 - With K skipped, the crate test fails and every request op differs.
 
