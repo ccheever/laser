@@ -18,8 +18,15 @@ and two test files are partial. See [coverage.csv](coverage.csv).
 
 ## Verification
 
-The full rerun with Laser 3214567e is in progress. The prior default
-run on 335a4d45 passed. See [evidence-335a.json](evidence-335a.json).
+The full scoped check passed on Laser 3214567e and 335a4d45.
+See [evidence.json](evidence.json) and [evidence-335a.json](evidence-335a.json).
+The K source, linked graph and vector hashes matched across runs.
+
+| Lean on 3214567e | Approved | Residual |
+| --- | ---: | ---: |
+| Packages release | 1,303 | 796 |
+| Packages and symbols | 1,845 | 1,091 |
+| Wasm test module | 5,880 | 863 |
 
 * All four targets passed 357 Rust comparisons and seven private checks
   apiece. The targets were optimized native, ASan with UBSan, Pilot
@@ -31,7 +38,7 @@ run on 335a4d45 passed. See [evidence-335a.json](evidence-335a.json).
   timeouts earn no credit. See oracle/mutations.tsv, mutation-survivors.tsv
   and [research.md](research.md).
 * The adapter audit checked eight unchanged Rust test files or modules
-  and 27 forwarding names. The prior linked run passed 16 original tool
+  and 27 forwarding names. Each linked run passed 16 original tool
   tests (8 unit, 5 Swift, 2 native views and 1 input link), two extra
   probes and 128 active exact-macos tests. The dependent ignored 77.
   These 146 passes exclude all supplemental runs below.
@@ -51,13 +58,17 @@ run on 335a4d45 passed. See [evidence-335a.json](evidence-335a.json).
   unchanged assertion in ratchets_tests.rs:119 reported “Swift has
   23066 lines, ceiling 23000; reduce its source” on both the Rust
   reference bodies and linked build. The assertion failed identically
-  again on 3214567e. See tool-evidence.json and the ratchet results. No budget or Swift file changed.
+  again on 3214567e. See tool-evidence.json and the ratchet results.
+  No budget or Swift file changed.
 * Three additional AppKit tests passed with the existing pinned
   TypeScript tools, covering a cold route, provider edits and a release
   worker. The signed PDF application wrote “stale” where “visible”
   was expected at host/macos/tests/ibex.rs:440. The earlier two
   missing-tool failures are in appkit-initial.json. The isolated Rust
-  comparison is running.
+  reference passed the same three cases and failed the same PDF
+  assertion with the same value. Both runs exited 101. Compare
+  [stock-evidence.json](stock-evidence.json) and
+  [appkit-evidence.json](appkit-evidence.json).
 
 ## Shared checks and cost
 

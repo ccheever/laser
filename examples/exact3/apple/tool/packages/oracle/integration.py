@@ -108,7 +108,7 @@ def launch(command,name):
                 **dict(zip(['passed','failed','ignored'],[sum(map(int,col)) for col in zip(*counts)] if counts else [0]*3)))
     minimum={'library':10,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)
     if r.returncode or not counts or totals['passed']<minimum:
-        totals['output']=text[-3000:].replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')
+        totals['output']=text.replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')[-3000:]
         totals['exit']=r.returncode or 1
     print(totals,flush=True)
     return totals

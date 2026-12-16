@@ -422,3 +422,30 @@ baseline.json for the 17 paired samples. This shared machine had
 concurrent builds. These measurements leave a clear reserved Rust
 gap and an unresolved shipping comparison. They measure neither
 integrated cost nor process memory. Retain Rust.
+
+## Isolated control and integration result
+
+[observed] The isolated Rust run passed the same three additional
+AppKit cases and failed the PDF view assertion at the same line
+with “stale” instead of “visible”. See stock-evidence.json. The
+tool and host Rust sources matched the pinned tree. The host test
+source digest is in that file. Each run used a separate Cargo target
+with the same existing TypeScript tools. Both exited 101.
+
+[inferred] The failure reproduces without the K adapter. The
+observation does not identify the cause or settle app parity. Keep
+the UI assertion and the original Swift budget in place.
+
+[observed] The 3214567e scoped check completed with 146 linked
+passes. Lean approvals and residual sites were 1,303 and 796 for
+packages, 1,845 and 1,091 with symbols, 5,880 and 863 for the Wasm
+test module. Each gained two approvals with identical source and
+vector digests. The 335a4d45 evidence remains alongside the new
+results for the additional product runs.
+
+[inferred] The next useful comparison requires the shared build
+owner and the live plan and schema handoffs described in NOTES.md
+and ../NEEDS.md. Keep the five source rows partial until K owns
+the remaining state, effects and failure paths. The two incomplete
+test rows require isolated simulator access. No crate-wide rung 3
+or adoption claim follows from the scoped tests.
