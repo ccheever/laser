@@ -1,0 +1,24 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 6,
+    "residual": 0
+  },
+  "tests": 1,
+  "commands": [
+    "cargo build --offline --locked -p exact-game-sky --message-format=json",
+    "rustc --edition=2021 -O oracle/main.rs -o $OUT/reference -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-3d/31f7cec5c0a440ad/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-asset/ac03a3c44ada2edb/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-clips/f3439b4ba8e8e72a/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-clips-indexed/b74c857bc80f66b1/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-post/f58183abac63e29d/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-render-core/80a7e541817c087f/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-gpu-device/d1073aaedcf3168c/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/exact-gpu-manifest/aae8b9da5a0f509a/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/libm/d7f30915411924e9/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/quote/5d0491ce451299ca/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_sky=/Users/ccheever/k-port/lanes/game-guide-and2/scratch/target/debug/libexact_game_sky.rlib",
+    "$OUT/reference",
+    "$LASER --version",
+    "rustc --version",
+    "$LASER verify $OUT/sky.lsrk --lean",
+    "$LASER test $OUT/suite.lsrk --json"
+  ],
+  "refused": [
+    "v[3]<=0.0 => v[3]<0.0"
+  ]
+}
