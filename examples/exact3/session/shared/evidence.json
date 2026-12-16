@@ -1,6 +1,12 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "inputs": {
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
     "app_startup.lsrk": "4496bf5b462b34eb85d187593cb1440cb1af33b6504f413b7b0afcb042434333",
     "ask_count.lsrk": "e626735b2e84bf019d19e3edd6d093ef9eef8de2d7d5a44473bf05c77059ea56",
@@ -10,6 +16,7 @@
     "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
     "candidate.lsrk": "eb2e54e99f158c8696f63b6739aa9ba302ca72686d01143b88bef40973ed722a",
     "carrying.lsrk": "51b9a6c9bf4f3d73e828b2c6f47e0438ad4b53c828fb699f6579afd1b7e4baf4",
+    "cli_outcome.lsrk": "b25414d5ff2d620d93979e99c03433c6b1c1266ee92ea4b0f2fade55bf8508a9",
     "client_log.lsrk": "4c19d80bcd25b5c5a96b8a7c43e4e84e09d9c9cb85fbff67661873a56d7082b0",
     "compile_request.lsrk": "b39637ae1d3db611dbc0578efdd5babc2a2188bc18951cece638f920a4439f0b",
     "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
@@ -116,20 +123,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 55,
+  "passed": 59,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "69af9845fc515b828c6a3d1f79d87855e3db60ecedac06e0f482b40ca2b5eaad",
+  "consumer": "f2b1b9f2c8c0c96c8e1d78abc242ba3484f73158e93e37b5f52cfbe1aec07f0c",
   "native64": {
-    "approved": 259,
-    "residual": 53
+    "approved": 301,
+    "residual": 65
   },
   "wasm32": {
-    "approved": 259,
-    "residual": 53
+    "approved": 301,
+    "residual": 65
   },
-  "wasm": 55
+  "wasm": 59
 }

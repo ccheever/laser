@@ -7,3 +7,5 @@ compiled.lsrk	27	guard to false	If the starting index is at or above the length 
 targets.lsrk	32	guard to false	The subsequent half-open scan starts at the same cursor. With no remaining entries it performs no accesses and returns zero either way.
 target_name.lsrk	27	< to <=	The only two width functions return 1 through 4 or -1 through -3. No selected function returns zero.
 image_projection.lsrk	71	< to <=	Eight words hold only the observation header. With that length a zero count fails and any positive count exceeds the available pairs. Both paths return zero before any write.
+cli_outcome.lsrk	77	or to and	The list starts at a checked JSON array after base_accept. No error token occurs before its matching end event. Both conditions stop at that event when the depth becomes zero.
+cli_outcome.lsrk	174	> to >=	If first equals used the remaining capacity is zero. Every unsigned input ordinal already fails the following bound on used minus first.

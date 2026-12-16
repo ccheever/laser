@@ -12,6 +12,11 @@ sys.path.append(str(Path(__file__).resolve().parents[1]/"oracle"))
 from replay_result import complete
 
 
+def base_files(root):
+    # The outcome reader is the first shared provider that needs JSON.
+    return sorted((root.parent/"cli/vendor/base").glob("*.lsrk"))
+
+
 def providers(root):
     for f in sorted(root.glob("*.lsrk")):
         yield f,re.findall(r"^pub (?:record|fn) (\w+)",f.read_text(),re.M)
@@ -40,13 +45,16 @@ def tests(root):
 def run(dest,mode):
     root=Path.cwd()
     report=dict(compiler_pin=os.environ["K_PIN"],inputs={})
+    for f in base_files(root):
+        shutil.copyfile(f,dest/f.name)
+        report["inputs"][f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
     for f,_ in providers(root):
         shutil.copyfile(f,dest/f.name)
         report["inputs"][f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
     frozen=root.parent/"types.lsrk"
     shutil.copyfile(frozen,dest/frozen.name)
     report["inputs"][frozen.name]=hashlib.sha256(frozen.read_bytes()).hexdigest()
-    name=sys.argv[2]+".lsrk" if mode=="one" else None
+    name=sys.argv[2]+".lsrk" if mode in ("one","fast") else None
     content=(root/"tests"/name).read_text() if name else tests(root)
     body=imports(root,content,name)+content
     (dest/"consumer.lsrk").write_text(body)
@@ -56,6 +64,11 @@ def run(dest,mode):
             print((p.stdout+p.stderr)[:2000])
             raise SystemExit(1)
         return p.stdout
+    if mode=="fast":
+        laser("build","consumer.lsrk","--release","--target=wasm32","-o","consumer.wasm")
+        count=int(subprocess.check_output(["node","../checks/oracle/wasm.js",dest/"consumer.wasm"]))
+        assert count==body.count("pub fn test_")>0
+        return
     result=complete(json.loads(laser("test","consumer.lsrk","--json")),"consumer.lsrk")
     assert result["ok"] and not result["fuel_exhausted"]
     assert result["passed"]==body.count("pub fn test_")
