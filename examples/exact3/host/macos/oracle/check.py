@@ -13,6 +13,7 @@ import tempfile
 from replay import tests
 from vendor import policy, verify_dependencies, bytecode_dependencies
 from bench import bench
+from samples import check_samples
 from portable import audit_source, wasm
 from integrate import integration, baseline
 
@@ -279,6 +280,7 @@ def main():
     evidence["reference_failures"]=baseline(rust,scratch)
     evidence['rung3']=integrated()
     evidence['rung2']['recorded_sweeps']=sweep_summary()
+    evidence['rung2']['sweep_compilers']=check_samples()
     evidence['rung3_passed']=not failed(evidence['rung3'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if not evidence['rung3_passed']: raise SystemExit(1)

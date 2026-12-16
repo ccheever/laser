@@ -4,6 +4,7 @@ from collections import Counter
 import csv, json, sys, os
 from faults import missing_returns
 from vendor import verify_dependencies
+from samples import check_samples
 
 
 def table(file,sep=','):
@@ -70,12 +71,16 @@ def audit():
     notes=table('mutation-survivors.tsv','\t')
     assert Counter(survivors)==Counter((r['file'],r['line']) for r in notes)
     print(len(counts),'implementation files',sum(totals.values()),totals)
+    compilers=check_samples()
+    print('sweep compilers',Counter(compilers.values()))
     if '--refresh-sweeps' in sys.argv:
         # Only refresh separately recorded kmutate data after the sweeps
         # finish. All test statuses, pins and other measurements stay intact.
         e['rung2']['recorded_sweeps']=counts
+        e['rung2']['sweep_compilers']=compilers
         evidence.write_text(json.dumps(e,indent=2)+'\n')
     assert e['rung2']['recorded_sweeps']==counts
+    assert e['rung2']['sweep_compilers']==compilers
 
 
 if __name__=='__main__':audit()
