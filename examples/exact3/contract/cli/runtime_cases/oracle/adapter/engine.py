@@ -1,4 +1,4 @@
-"""Install only the three exercised dispatch, command and action hooks."""
+"""Install viewport, dispatch, command and named-row hooks."""
 from pathlib import Path
 
 def install(root):
@@ -44,3 +44,35 @@ def install(root):
             .unwrap().checked_sub(1).map(exact_plan::ActionsId)
             .ok_or_else(|| format!("unknown action {name}"))?;
 '''+source[end:])
+
+    path=src/'viewport.rs'
+    source=path.read_text()
+    start=source.index('\n',source.index('pub(super) fn sample(v: Viewport)'))
+    end=source.index('\n}',start)
+    path.write_text(source[:start]+'''
+    let mut dst = [0u32;3];
+    match runtime_engine::ce_sample(v.width.to_bits(),v.height.to_bits(),v.font.to_bits(),&mut dst).unwrap() {
+        0 => Ok(Some((Constraints::new(dst[0] as _, dst[1] as _),
+                      BodyFont::from_points(f32::from_bits(dst[2])).unwrap()))),
+        1 => Ok(None),
+        2 => Err(LayoutRefusalKey::FontRange),
+        _ => unreachable!(),
+    }'''+source[end:])
+
+    path=root/'engine/core-plan/src/state/hooks.rs'
+    source=path.read_text()
+    for field in ['slot','derive']:
+        start=source.index('        let (index, _)',source.index('pub fn '+field+'_by_name('))
+        end=source.index('        self.'+field+'(',start)
+        source=source[:start]+'''        let mut pool = Vec::new();
+        let mut rows = Vec::new();
+        for row in self.plan.FIELDs.iter() {
+            let text = self.plan.str(row.name);
+            rows.extend([u32::from(row.owner.is_some()), pool.len().try_into().unwrap(),
+                         text.len().try_into().unwrap()]);
+            pool.extend_from_slice(text.as_bytes());
+        }
+        let index = runtime_engine::ce_snapshot_named(&rows,&pool,name.as_bytes(),true)
+            .unwrap().checked_sub(1)?;
+'''.replace('FIELD',field)+source[end:]
+    path.write_text(source)

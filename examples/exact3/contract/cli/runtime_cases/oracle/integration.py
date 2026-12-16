@@ -20,6 +20,15 @@ def results(work,stage,opts):
         tests=re.findall(pattern,part,re.M)
         result[pkg]=dict(passed=sum(s=='ok' for n,s in tests),ignored=sum(s=='ignored' for n,s in tests),
                          failed=sorted(n for n,s in tests if s=='FAILED'))
+    logs=log+'\n'+retry
+    failures=[]
+    for target in re.split(r'^ +Running ',logs,flags=re.M):
+        details=re.search(r'^---- (.*?) stdout ----\n([\s\S]+?)(?=\n---- |\nfailures:|\Z)',target,re.M)
+        if details:
+            lines=details[2].replace(str(work),'$WORK').strip().splitlines()
+            failures.append([details[1],*[line[:260] for line in lines[:8]]])
+    result['failure_samples']=failures
+    result['stack_output']=re.findall(r'^.*(?:overflowed its stack|fatal runtime error: stack overflow).*$',logs,re.M)[:2]
     print(stage,{k:(v['passed'],len(v['failed']),v['ignored']) for k,v in result.items() if isinstance(v,dict)},result['aborts'],flush=True)
     assert result['exact-agent-mcp']['passed'] and result['contract']['passed']
     return result
@@ -56,7 +65,7 @@ def focused(work,opts,run,names):
         outputs+=selected
         groups[binary]=selected
     seen=sorted(p.name for p in hits.iterdir())
-    assert {'ce_dispatch_node_event','ce_dev_style_snapshot_map_back','ce_drain_session_commands','ce_snapshot_named',
+    assert {'ce_sample','ce_dispatch_node_event','ce_dev_style_snapshot_map_back','ce_drain_session_commands','ce_snapshot_named',
             'cs_lex','cs_steps_parse','ct_checks_cycles','cli_runtime_compile','cli_runtime_lookup','cli_loc_selections',
             'cli_tests_json','cli_source_map_selection_table','cli_proof_render'}<=set(seen),seen
     return artifacts,dict(cases=sorted(outputs),bindings=seen,_bins=bins,_groups=groups)

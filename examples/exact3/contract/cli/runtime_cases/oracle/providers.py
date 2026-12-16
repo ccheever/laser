@@ -17,6 +17,9 @@ def check_vendor():
         assert f.read_bytes()==(Path('../../types')/folder/f.name).read_bytes(), f
     for f in Path('vendor/engine').glob('*.lsrk'):
         assert f.read_bytes()==(Path('../../../engine/core-engine/snapshot')/f.name).read_bytes()
+    for f in Path('vendor/core').rglob('*.lsrk'):
+        assert f.read_bytes()==(Path('../../../engine/core')/f.relative_to('vendor/core')).read_bytes()
+    assert Path('vendor/viewport/sample.lsrk').read_bytes()==Path('../../../engine/core-engine/viewport/sample.lsrk').read_bytes()
     return snap.name
 
 def syntax(steps):
@@ -42,7 +45,7 @@ def syntax(steps):
 def prepare(work,run,report):
     report['snapshot']=check_vendor()
     (work/'syntax.lsrk').write_text(syntax(True))
-    (work/'engine.lsrk').write_text('\n'.join((Path('vendor/engine')/f).read_text() for f in ['harness.lsrk','snapshot.lsrk']))
+    engine(work)
     for f in Path('vendor/base').glob('*.lsrk'): shutil.copy(f,work)
     src='from "text.lsrk" import base_compare\nfrom "number.lsrk" import base_display\n'
     for name in ['support','args','cycles']:
@@ -69,3 +72,10 @@ def local(work):
     shutil.copy('scene.lsrk',work)
     shutil.copy('vendor/base/text.lsrk',work)
     (work/'lookup.lsrk').write_text('from "text.lsrk" import base_validate\n'+Path('lookup.lsrk').read_text())
+
+
+def engine(work):
+    modules=['engine/harness','engine/snapshot','core/geometry/env','core/fonts/range','viewport/sample']
+    types=Path('vendor/core/types.lsrk').read_text().splitlines()
+    bounds,=(line for line in types if line.startswith('const CORE_OUT_OF_BOUNDS:'))
+    (work/'engine.lsrk').write_text(bounds+'\n'+'\n'.join(Path('vendor/'+name+'.lsrk').read_text() for name in modules))

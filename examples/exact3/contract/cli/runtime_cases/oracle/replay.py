@@ -36,13 +36,29 @@ def device(src,root,pool,edges,rows,cells,want):
 def table(plan_size,size,digest,version,offset,document,original,expected):
     return [f'return cli_runtime_selection(table: {lit(original)}, document: {lit(document)}, expected: {lit(expected)})']
 
-def act(names,key,idx,args):
+def named(key,val,names,idx,roots=True):
     raw=[]
     pool=bytearray()
-    for name in names:
-        raw.extend([0,len(pool),len(name.encode())])
+    for owned,name in names:
+        raw.extend([int(owned),len(pool),len(name.encode())])
         pool.extend(name.encode())
-    return [f'return cli_runtime_action(raw: {pack(raw)}, pool: {lit(pool)}, key: {lit(key)})=={idx+1 if idx!=None else 0}']
+    return [f'return cli_runtime_action(raw: {pack(raw)}, pool: {lit(pool)}, key: {lit(key)}, roots: {str(roots).lower()})=={idx+1 if idx!=None else 0}']
+
+def act(names,key,idx,args):
+    return named(key,args,[(False,n) for n in names],idx,False)
+
+def sample(width,height,font,expected):
+    w,h,f=struct.unpack('<III',struct.pack('<fff',width,height,font))
+    a,b,body,original=expected
+    assert f==original
+    return [f'return cli_runtime_viewport(width:{w},height:{h},font:{f},w:{a},h:{b},body:{body})']
+
+def boot(url,width,height,font,actions,expected):
+    return sample(width,height,font,expected)
+
+def drain(commands):
+    assert commands
+    return ['return ce_drain_session_commands(true)==1']
 
 def dispatch(view,node,kind,payload,error,pairs):
     assert error is None
@@ -50,11 +66,13 @@ def dispatch(view,node,kind,payload,error,pairs):
 
 def cases(trace,scene,groups):
     tests={'scene':'','lookup':'','cycles':'','projection':'','selection':'','engine':''}
+    engine={'act':act,'dispatch':dispatch,'boot':boot,'viewport':sample,'slot':named,'derive':named,'drain':drain}
+    handlers=dict(scene=scene,lookup=lookup,graph=graph,device=device,table=table,**engine)
     for i,line in enumerate(trace.splitlines()):
         name,(kind,*args)=json.loads(line)
-        if kind not in ('scene','lookup','graph','device','table','act','dispatch'):continue
-        fn={'scene':scene,'lookup':lookup,'graph':graph,'device':device,'table':table,'act':act,'dispatch':dispatch}[kind]
-        group={'graph':'cycles','device':'projection','table':'selection','act':'engine','dispatch':'engine'}.get(kind,kind)
+        if kind not in handlers:continue
+        fn=handlers[kind]
+        group='engine' if kind in engine else dict(graph='cycles',device='projection',table='selection').get(kind,kind)
         if groups and group not in groups: continue
         tests[group]+=test(f'{kind}_{i}',fn(*args))
     return tests

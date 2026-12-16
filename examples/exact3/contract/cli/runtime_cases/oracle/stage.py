@@ -15,6 +15,8 @@ def stage(work,cli):
     assert kernel.count(old)==1
     kernel=kernel.replace(old,Path("oracle/lookup.rs").read_text())
     (work/"support/test_kernel.rs").write_text(kernel)
+    with (work/"capture.rs").open('a') as f:
+        f.write(Path("oracle/sample.rs").read_text())
     names=[]
     for path in ("behavior.rs","it/calls.rs","it/calls/values.rs","it/fns.rs","it/function_graph.rs",
                  "behavior/conditional_attribute_selection.rs","behavior/duo_lab.rs"):
@@ -64,15 +66,18 @@ def runner(tests,work):
         crate::record(serde_json::json!(["drain",result.iter().map(|c| (&c.name,format!("{:?}",c.args))).collect::<Vec<_>>()]));
         result'''+source[end:]
     start=source.index('        self.viewport.width = width;')
-    source=source[:start]+'''        crate::record(serde_json::json!(["viewport",width,height,self.root_font_size]));
+    source=source[:start]+'''        crate::record(serde_json::json!(["viewport",width,height,self.root_font_size,crate::capture::sample(width as f32,height as f32,self.root_font_size)]));
 '''+source[start:]
     start=source.index('        let mut engine = from_plan_viewport')
-    source=source[:start]+'''        crate::record(serde_json::json!(["boot",url,vp.width,vp.height,vp.font,plan.actions.len()]));
+    source=source[:start]+'''        crate::record(serde_json::json!(["boot",url,vp.width,vp.height,vp.font,plan.actions.len(),crate::capture::sample(vp.width,vp.height,vp.font)]));
 '''+source[start:]
     for field in ('slot','derive'):
         old=f'        self.engine.{field}_by_name(name)'
         assert old in source
         source=source.replace(old,'''        let value='''+old.strip()+''';
-        crate::record(serde_json::json!(["'''+field+'''",name,format!("{value:?}")]));
-        value''')
+        let rows: Vec<_> = self.plan().FIELDs.iter()
+            .map(|r| (r.owner.is_some(), self.plan().str(r.name))).collect();
+        let pos = rows.iter().position(|(owned,s)| !owned && *s == name);
+        crate::record(serde_json::json!(["FIELD",name,format!("{value:?}"),rows,pos]));
+        value'''.replace('FIELD',field))
     (work/'support/core_runner.rs').write_text(source)

@@ -141,6 +141,18 @@ def bench():
     return result
 
 def save():
+    r=report.get('replay')
+    if r:
+        report['rungs']={
+            '1':{'native_lean_builds':sum('lean_total' in row and not name.startswith('wasm_')
+                 for name,row in report.items() if isinstance(row,dict))},
+            '2':{'rust_tests':report['rust_cases'],'observations':sum(report['observations'].values()),
+                 'per_arm':sum(row['passed'] for row in r.values()),'wasm':sum(row['wasm'] for row in r.values()),
+                 'mutations':sum(row['tried'] for row in report['mutations'].values()),
+                 'refused':sum(row['refused'] for row in report['mutations'].values())},
+            '3':{'passed':report.get('integration',{}).get('rung3_passed',False),
+                 'gate':'stock and adapted suites must both pass for rung 3'}
+        }
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def integrated():
