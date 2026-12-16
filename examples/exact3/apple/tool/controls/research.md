@@ -63,3 +63,27 @@ typedef and in a callback parameter. Matching the complete pointer
 declarator fixed the ambiguity. All six entries then changed on the
 mutated library. Replacing each result in turn with the recorded Rust
 answer after calling K was detected in all six cases.
+
+## Platform boundaries
+
+The extra date probe sends all nine sync sites in DatePickerHarness.swift
+through datePickerFace emitted by K. It also checks the positive and
+negative type predicate and the chosen metatype. The original day,
+time, state and event assertions run under all three original TZ values.
+The portable K functions emit Swift source. Date interpretation,
+the mock picker and the concrete Swift implementation remain Swift.
+
+The textarea probe links each K-selected class declaration with the
+original Swift harness, both with canvas field events and without them.
+Clang warned about the macOS 27.2 sysroot. Running
+`xcrun vtool -show-build` on fixed5, fixed6, growing5 and growing6
+reported IOSSIMULATOR and minos 16.0 on all four. No keyboard,
+composition, readonly or mutation outcome follows from a successful link.
+The unmodified S2 harness can borrow another job's booted simulator.
+The ignored gestures test asks Xcode for eight jobs and creates device
+state outside the lane. Keep both rows at zero.
+
+The first repository gate ended with
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` All four components then passed
+separately, including 22 cap regressions and 2,305 references in 337 LLPs.

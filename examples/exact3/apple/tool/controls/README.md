@@ -71,3 +71,14 @@ adds 44 lines for gesture fixtures, 18 for platform output and 42 for
 the negative adapter probe. Local Python orchestration totals 543 lines.
 These counts exclude generated bindings. None of this scaffolding
 counts toward ported Rust lines.
+
+### Integration limits
+
+The stock Swift line-count failure is an explicit comparison control.
+A successful group gate requires an exact match on that diagnostic and
+failure name, or success on both sides. The other selected suites must
+pass. The unrelated library test that calls terminate(1) is excluded.
+The ignored gesture XCTest requires simulator state outside the lane,
+and the standalone S2 test can adopt an existing booted device. Neither
+device test enters the totals. See [research](research.md) for the
+supplemental Swift checks and the limits of their evidence.
