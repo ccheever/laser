@@ -1539,3 +1539,39 @@ to stage host_ops.lsrk. The production join uses the group sources.
   tag bounds. List events have no output node. The attributes retain
   original span IDs, including duplicates. Pass the resulting prefixes,
   tag expression words and span coordinates to cl_style_hosts_undrawn.
+
+## Collection origin job
+
+Use shared/origin_job.lsrk with types.lsrk and the unmodified
+contract/types/shared/checked.lsrk. For an isolated import use
+`stage_origin_job(work, service_source())` from oracle/shared.py.
+The production join uses collections directly.
+
+1. Open a ClOriginJob with cl_origin_open after selecting a single
+   declaration. Use the same sealed CtFileLease, builder, origin
+   handle and private tables through the last completion. Use
+   4294967295 for an absent partition, callback or subject ID.
+2. cl_origin_prepare takes the collections read and sorted write
+   tables, one subject ID per write, and the original statement events
+   and span words. Lend 2n+1 read index words, three stack words per
+   nesting level, exactly 3+2w slot words for w writes, nine work
+   counters, drafts and at least four bucket words. Failure leaves
+   the job unpublished. On code 1 use slots[0] for the refusal span.
+   On success use slots[1] for Add and job.named for the outcome count.
+3. cl_origin_named returns the write ordinal above the interned result
+   name in first-use order. The all-ones value means missing. Keep both
+   slot planes with the sealed tables. cl_origin_read writes the subject
+   instructions. cl_origin_draft returns the type ID below a fresh bit.
+   On u64 maximum minus one keep drafts, double the bucket count and
+   retry with a fresh zeroed index. On maximum discard the attempt.
+   Drop the job on a failed append to the builder.
+4. Call cl_origin_finalize with the generation, builder, serial and
+   completion 4294967295. Status 3 lends the same private Plan to the
+   pending callback exactly once. Complete with zero for success or a
+   nonzero error handle. A cancellation during a loan also waits for
+   this reply. Status 1 publishes job.refusal, 4 discards the job and
+   5 rejects a stale or repeated request. Only zero admits the header.
+5. cl_origin_header consumes the six window words and the order and
+   authority selection once. Lend eight output bytes and nine work
+   counters. Use the result with Plan's checked CollectionPlan operation
+   when published. No encoded account is available from the header alone.

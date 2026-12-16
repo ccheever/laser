@@ -1,0 +1,123 @@
+from "types.lsrk" import ClCollectionOrigin, ClOriginState
+from "checked.lsrk" import CtFileLease
+from "origin_job_ops.lsrk" import cl_col_read_index, cl_origin_has_write, cl_origin_subject, cl_declare_origin, cl_col_draft, cl_col_finalize, cl_origin_encode
+
+// The entry owner lends a sealed checked file and one private builder.
+// Keep the read and write tables immutable and the slots, drafts and
+// their indexes private to this origin until collection publication.
+pub record ClOriginJob:
+  checked: CtFileLease
+  builder: u32
+  origin: ClCollectionOrigin
+  state: ClOriginState
+  partition: u32
+  prepared: u32
+  reads: u32
+  writes: u32
+  named: u32
+  used: u32
+  phase: u64
+  serial: u64
+  pending: u32
+  refusal: u32
+
+pub fn cl_origin_open(checked: CtFileLease, builder, handle, declaration, partition, callback, reads, writes, drafts: u32) -> ClOriginJob:
+  requires builder<4294967295 and handle<4294967295 and declaration<4294967295
+  let none: u32=4294967295
+  let state=ClOriginState(decl: declaration, paging: none, writes:, reads:, outcomes: none, statuses: none, types: none, entities: none, region: none, pitch: none, drafts:, sites: none, action: 0)
+  let origin=ClCollectionOrigin(state: handle, finalize_account: callback)
+  return ClOriginJob(checked:, builder:, origin:, state:, partition:, prepared: 0, reads: 0, writes: 0, named: 0, used: 0, phase: 0, serial: 0, pending: none, refusal: none)
+
+fn cl_origin_live(job: ClOriginJob, checked: CtFileLease, builder: u32) -> bool:
+  if checked.status!=2 or job.checked.status!=2 or checked.generation!=job.checked.generation: return false
+  if job.checked.file!=checked.file or job.checked.expanded!=checked.expanded or job.checked.types!=checked.types: return false
+  return builder==job.builder and job.phase==0
+
+// Each six-word write carries its Span, operation and named bit. Use
+// the same ordering as cl_origin_has_write. Refuse duplicates before
+// publishing any association. The original name IDs stay in subjects.
+pub fn cl_origin_prepare(edit job: ClOriginJob, checked: CtFileLease, builder, outcomes: u32, reads, writes, subjects, events, spans: Slice[u32], edit index: Slice[u32], edit stack: Slice[u32], edit slots: Slice[u32], edit drafts: Slice[u32], edit buckets: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if not cl_origin_live(job:, checked:, builder:) or job.prepared!=0: return 5
+  if job.state.reads==none or job.state.writes==none or job.state.drafts==none or outcomes==none: return 5
+  if writes.len%6!=0 or writes.len/6!=subjects.len or slots.len!=3+2*subjects.len: return 5
+  if drafts.len==0 or buckets.len<4: return 2
+  for i in 0..<subjects.len:
+    let p=i*6
+    if writes[p+4]>3 or writes[p+5]!=as_u32(subjects[i]!=none): return 5
+    if cl_origin_has_write(table: writes, at: writes.tail(p))!=i: return 5
+  if not cl_col_read_index(reads:, edit index:): return 5
+  let result=cl_declare_origin(events:, spans:, writes:, edit stack:, edit slots:, edit work:)
+  if result!=0: return result
+  drafts[0]=0
+  for i in 0..<buckets.len: buckets[i]=0
+  job.reads=reads.len
+  job.writes=subjects.len
+  job.named=slots[2]
+  job.state.outcomes=outcomes
+  job.prepared=1
+  return 0
+
+// Visit first uses in write_bound order. The high word identifies
+// the write and the low word its interned result name, including ID 0.
+pub fn cl_origin_named(job: ClOriginJob, checked: CtFileLease, builder, ordinal: u32, subjects, slots: Slice[u32]) -> u64:
+  let bad: u64=0xffffffffffffffff
+  if not cl_origin_live(job:, checked:, builder:) or ordinal>=job.named: return bad
+  if subjects.len!=job.writes or slots.len!=3+2*job.writes or slots[2]!=job.named: return bad
+  let id=slots[3+job.writes+ordinal]
+  if id>=subjects.len or slots[3+id]!=ordinal or subjects[id]==4294967295: return bad
+  return as_u64(id)<<32|as_u64(subjects[id])
+
+pub fn cl_origin_read(job: ClOriginJob, checked: CtFileLease, builder: u32, reads, index, at: Slice[u32], edit code: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_origin_live(job:, checked:, builder:) or job.prepared!=1 or reads.len!=job.reads: return 5
+  return cl_origin_subject(reads:, index:, at:, edit code:)
+
+// A miss reserves the proposed type in this builder. Keep the draft
+// prefix on a growth request and lend a fresh larger zeroed index.
+// A failed type append discards the private builder and this whole job.
+pub fn cl_origin_draft(edit job: ClOriginJob, checked: CtFileLease, builder, next: u32, numbers: Slice[u32], edit drafts: Slice[u32], edit buckets: Slice[u32]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  if not cl_origin_live(job:, checked:, builder:) or job.prepared!=1 or next==4294967295: return bad
+  if drafts.len==0 or drafts[0]!=job.used: return bad
+  let result=cl_col_draft(numbers:, next:, edit cache: drafts, edit index: buckets)
+  if result<0xfffffffffffffffe: job.used=drafts[0]
+  return result
+
+// Take the named FinalizeAccount operation once, before encoding.
+// On status 3, pending, builder, partition and serial identify the loan.
+// 0 is ready, 1 preserves the first LowerError, 4 discards after the
+// matching reply, 5 rejects a stale or repeated request. No host poll.
+pub fn cl_origin_finalize(edit job: ClOriginJob, generation, builder: u32, serial: u64, cancel: bool, completion: u32) -> u32:
+  let none: u32=4294967295
+  if job.prepared!=1 or job.checked.generation!=generation or job.builder!=builder: return 5
+  var state: FixedArray[u64,3]=fixed_new()
+  state[0]=job.phase
+  state[1]=as_u64(generation)
+  state[2]=job.serial
+  let status=cl_col_finalize(edit job: state.as_mut_slice(), generation: as_u64(generation), serial:, account: job.partition!=none, installed: job.origin.finalize_account!=none, cancel:, completion:)
+  if status==5: return status
+  if status==3 and job.phase==0:
+    job.pending=job.origin.finalize_account
+    job.origin.finalize_account=none
+  if status!=3: job.pending=none
+  if status==1: job.refusal=completion
+  job.phase=state[0]
+  job.serial=state[2]
+  return status
+
+// Only the matching private plan may supply the window and order.
+// Publish this header once. The Plan owner consumes it with the
+// admitted paging, served part and sealed partition.
+pub fn cl_origin_header(edit job: ClOriginJob, generation, builder: u32, window: Slice[u32], key, field: u32, served, ordered, descending: bool, edit dst: Slice[u8], edit work: Slice[u64]) -> u32:
+  facets fuel
+  if job.phase!=2 or job.checked.generation!=generation or job.builder!=builder: return 5
+  let status=cl_origin_encode(state: window, key:, field:, served:, ordered:, descending:, account: job.partition!=4294967295, edit dst:, edit work:)
+  if status==0:
+    job.state.region=window[0]
+    job.state.action=window[4]
+    job.state.paging=window[5]
+    job.phase=6
+  return status

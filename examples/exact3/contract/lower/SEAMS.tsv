@@ -63,9 +63,9 @@ collection diagnostic arguments	payload	contract/lower/src/collection.rs	912	pub
 Lowerer element targets and control roles	payload	contract/lower/src/attrs.rs,contract/lower/src/handlers.rs	862	published
 Lowerer layout and style host traversal	callback	contract/lower/src/anatomy/slot.rs,contract/lower/src/style_hosts.rs	818	published
 Folded state source choices	storage	contract/lower/src/states.rs	807	published
-FinalizeAccount	callback	contract/lower/src/origin.rs	781	open
-OriginState reads writes and draft type cache	storage	contract/lower/src/origin.rs	781	open
-origin::write_bound named	callback	contract/lower/src/origin.rs	781	open
+FinalizeAccount	callback	contract/lower/src/origin.rs	781	published
+OriginState reads writes and draft type cache	storage	contract/lower/src/origin.rs	781	published
+origin::write_bound named	callback	contract/lower/src/origin.rs	781	published
 CollectionPlan	payload	contract/lower/src/origin.rs	781	open
 Lowerer dataset plan writers	callback	contract/lower/src/dataset.rs	761	open
 Style property and motion parser	callback	contract/lower/src/dataset.rs	761	open

@@ -1,0 +1,34 @@
+from "types.lsrk" import ClCollectionOrigin, ClOriginState
+from "checked.lsrk" import CtFileLease
+from "origin_job.lsrk" import ClOriginJob, cl_origin_open, cl_origin_prepare
+
+fn cl_test_origin(builder, handle, declaration: u32) -> ClOriginJob:
+  let checked=CtFileLease(generation: 4, status: 2, file: 2, expanded: 3, types: 8, expressions: 0, refusals: 0)
+  return cl_origin_open(checked:, builder:, handle:, declaration:, partition: 9, callback: 10, reads: 11, writes: 12, drafts: 13)
+
+@export_abi
+pub fn cl_origin_job_guard(op, value: u32) -> bool:
+  var builder: u32=0
+  var handle: u32=0
+  var declaration: u32=0
+  if op==0: builder=value
+  if op==1: handle=value
+  if op==2: declaration=value
+  let job=cl_test_origin(builder:, handle:, declaration:)
+  return job.prepared==0 and job.phase==0
+
+@export_abi
+pub fn cl_origin_job_capacity() -> bool:
+  facets fuel
+  var job=cl_test_origin(builder: 1, handle: 2, declaration: 3)
+  let checked=job.checked
+  var input: FixedArray[u32,1]=fixed_new()
+  let empty=input.as_slice().take(0)
+  var index: FixedArray[u32,1]=fixed_new()
+  var stack: FixedArray[u32,1]=fixed_new()
+  var slots: FixedArray[u32,3]=fixed_new()
+  var drafts: FixedArray[u32,1]=fixed_new()
+  var buckets: FixedArray[u32,4]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  let result=cl_origin_prepare(edit job:, checked:, builder: 1, outcomes: 18, reads: empty, writes: empty, subjects: empty, events: empty, spans: empty, edit index: index.as_mut_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: buckets.as_mut_slice().take_mut(3), edit work: work.as_mut_slice())
+  return result==2 and job.prepared==0

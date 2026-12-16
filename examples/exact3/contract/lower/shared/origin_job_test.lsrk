@@ -1,0 +1,154 @@
+from "types.lsrk" import ClCollectionOrigin, ClOriginState
+from "checked.lsrk" import CtFileLease, ct_checked_create, ct_checked_seal, ct_checked_find
+from "origin_job.lsrk" import ClOriginJob, cl_origin_open, cl_origin_prepare, cl_origin_read, cl_origin_named, cl_origin_draft, cl_origin_finalize, cl_origin_header
+
+fn cl_origin_sample(partition: u32) -> ClOriginJob:
+  var file: FixedArray[u32,7]=fixed_new()
+  let opened=ct_checked_create(edit file: file.as_mut_slice(), generation: 7, authored: 8, expanded: 9, types: 10)
+  let sealed=ct_checked_seal(edit file: file.as_mut_slice(), generation: 7)
+  let checked=ct_checked_find(file: file.as_slice(), generation: 7)
+  return cl_origin_open(checked:, builder: 11, handle: 12, declaration: 13, partition:, callback: 14, reads: 15, writes: 16, drafts: 17)
+
+fn cl_origin_empty(edit job: ClOriginJob) -> bool:
+  facets fuel
+  var input: FixedArray[u32,1]=fixed_new()
+  let empty=input.as_slice().take(0)
+  var index: FixedArray[u32,1]=fixed_new()
+  var stack: FixedArray[u32,1]=fixed_new()
+  var slots: FixedArray[u32,3]=fixed_new()
+  var drafts: FixedArray[u32,1]=fixed_new()
+  var buckets: FixedArray[u32,4]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  let checked=job.checked
+  return cl_origin_prepare(edit job:, checked:, builder: 11, outcomes: 18, reads: empty, writes: empty, subjects: empty, events: empty, spans: empty, edit index: index.as_mut_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit work: work.as_mut_slice())==0
+
+pub fn test_cl_origin_order() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let bad: u64=0xffffffffffffffff
+  var job=cl_origin_sample(partition: none)
+  if job.checked.status!=2 or job.origin.state!=12 or job.state.decl!=13 or job.state.reads!=15 or job.state.writes!=16 or job.state.drafts!=17: return false
+  let checked=job.checked
+  var index: FixedArray[u32,5]=fixed_new()
+  var stack: FixedArray[u32,3]=fixed_new()
+  var slots: FixedArray[u32,7]=fixed_new()
+  var drafts: FixedArray[u32,8]=fixed_new()
+  var buckets: FixedArray[u32,4]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  var spans: FixedArray[u32,8]=fixed_new()
+  spans[1]=7
+  spans[5]=12
+  var writes: FixedArray[u32,12]=fixed_new()
+  writes[1]=7
+  writes[5]=1
+  writes[7]=12
+  writes[10]=3
+  writes[11]=1
+  var subjects: FixedArray[u32,2]=fixed_new()
+  subjects[0]=24
+  var events: FixedArray[u32,8]=fixed_new()
+  events[2]=6
+  events[3]=1
+  events[4]=6
+  events[6]=6
+  events[7]=1
+  drafts[0]=3
+  buckets[3]=9
+  if cl_origin_prepare(edit job:, checked:, builder: 11, outcomes: 18, reads: spans.as_slice(), writes: writes.as_slice(), subjects: subjects.as_slice(), events: events.as_slice(), spans: spans.as_slice(), edit index: index.as_mut_slice(), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  if job.named!=2 or job.state.outcomes!=18 or work[2]!=3 or slots[1]!=1 or drafts[0]!=0 or buckets[3]!=0: return false
+  if cl_origin_empty(edit job:): return false
+  if cl_origin_named(job:, checked:, builder: 11, ordinal: 0, subjects: subjects.as_slice(), slots: slots.as_slice())!=0x100000000: return false
+  if cl_origin_named(job:, checked:, builder: 11, ordinal: 1, subjects: subjects.as_slice(), slots: slots.as_slice())!=24: return false
+  if cl_origin_named(job:, checked:, builder: 11, ordinal: 2, subjects: subjects.as_slice(), slots: slots.as_slice())!=bad: return false
+  slots[4]=1
+  if cl_origin_named(job:, checked:, builder: 11, ordinal: 0, subjects: subjects.as_slice(), slots: slots.as_slice())!=bad: return false
+  var code: FixedArray[u8,5]=fixed_new()
+  if cl_origin_read(job:, checked:, builder: 11, reads: spans.as_slice(), index: index.as_slice(), at: spans.as_slice().tail(4), edit code: code.as_mut_slice())!=1 or code[0]!=14: return false
+  for i in 0..<7:
+    var stale=checked
+    var builder: u32=11
+    var size: u32=8
+    if i==0: stale.status=1
+    if i==1: stale.generation=8
+    if i==2: stale.file=7
+    if i==3: stale.expanded=7
+    if i==4: stale.types=7
+    if i==5: builder=10
+    if i==6: size=4
+    if cl_origin_read(job:, checked: stale, builder:, reads: spans.as_slice().take(size), index: index.as_slice(), at: spans.as_slice().take(4), edit code: code.as_mut_slice())!=5: return false
+  return true
+
+pub fn test_cl_origin_types() -> bool:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  var job=cl_origin_sample(partition: 19)
+  let checked=job.checked
+  var drafts: FixedArray[u32,9]=fixed_new()
+  var buckets: FixedArray[u32,4]=fixed_new()
+  var grown: FixedArray[u32,8]=fixed_new()
+  var numbers: FixedArray[u32,2]=fixed_new()
+  numbers[0]=3
+  numbers[1]=1
+  if cl_origin_draft(edit job:, checked:, builder: 11, next: 2, numbers: numbers.as_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: buckets.as_mut_slice())!=bad: return false
+  if not cl_origin_empty(edit job:): return false
+  for i in 0..<5:
+    var builder: u32=11
+    var next: u32=4
+    var want=bad
+    if i==0: builder=12
+    if i==1: next=4294967295
+    if i==2: want=0x100000004
+    if i==3:
+      next=5
+      want=4
+    if i==4:
+      numbers[1]=2
+      next=5
+      want=0xfffffffffffffffe
+    if cl_origin_draft(edit job:, checked:, builder:, next:, numbers: numbers.as_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: buckets.as_mut_slice())!=want: return false
+  if job.used!=4 or cl_origin_draft(edit job:, checked:, builder: 11, next: 5, numbers: numbers.as_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: grown.as_mut_slice())!=0x100000005: return false
+  if job.used!=8 or drafts[0]!=8: return false
+  drafts[0]=0
+  return cl_origin_draft(edit job:, checked:, builder: 11, next: 6, numbers: numbers.as_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: grown.as_mut_slice())==bad
+
+pub fn test_cl_origin_completion() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var window: FixedArray[u32,6]=fixed_new()
+  window[0]=22
+  window[1]=1
+  window[4]=23
+  window[5]=24
+  var dst: FixedArray[u8,8]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  for i in 0..<5:
+    var job=cl_origin_sample(partition: 19)
+    if i==0: job.partition=none
+    if i==1: job.origin.finalize_account=none
+    if cl_origin_finalize(edit job:, generation: 7, builder: 11, serial: 42, cancel: false, completion: none)!=5: return false
+    if not cl_origin_empty(edit job:): return false
+    let status=cl_origin_finalize(edit job:, generation: 7, builder: 11, serial: 42, cancel: false, completion: none)
+    if i>=2:
+      if status!=3 or job.pending!=14 or job.origin.finalize_account!=none or job.serial!=42: return false
+      if cl_origin_finalize(edit job:, generation: 7, builder: 11, serial: 41, cancel: false, completion: 0)!=5: return false
+      if cl_origin_finalize(edit job:, generation: 8, builder: 11, serial: 42, cancel: false, completion: 0)!=5: return false
+      if cl_origin_finalize(edit job:, generation: 7, builder: 12, serial: 42, cancel: false, completion: 0)!=5: return false
+      var reply: u32=0
+      if i==3: reply=27
+      if i==4:
+        if cl_origin_finalize(edit job:, generation: 7, builder: 11, serial: 42, cancel: true, completion: none)!=3 or job.pending!=14: return false
+      let code=cl_origin_finalize(edit job:, generation: 7, builder: 11, serial: 42, cancel: false, completion: reply)
+      if job.pending!=none: return false
+      if i==2 and code!=0: return false
+      if i==3 and (code!=1 or job.refusal!=27): return false
+      if i==4 and code!=4: return false
+    else if status!=0: return false
+    if cl_origin_finalize(edit job:, generation: 7, builder: 11, serial: 42, cancel: false, completion: 0)!=5: return false
+    let result=cl_origin_header(edit job:, generation: 7, builder: 11, window: window.as_slice(), key: 1, field: 1, served: true, ordered: false, descending: false, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+    if i>=3:
+      if result!=5: return false
+    else:
+      if result!=0 or job.phase!=6 or job.state.region!=22 or job.state.action!=23 or job.state.paging!=24: return false
+      if dst[0]!=2 or (i==0 and dst[1]!=1) or (i>0 and dst[1]!=2): return false
+      if cl_origin_header(edit job:, generation: 7, builder: 11, window: window.as_slice(), key: 1, field: 1, served: true, ordered: false, descending: false, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=5: return false
+  return work[8]==3

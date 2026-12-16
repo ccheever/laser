@@ -65,6 +65,13 @@ def service_source():
     return import_records(assemble()[0])
 
 
+def stage_origin_job(work,source):
+    roots=['cl_col_read_index','cl_origin_has_write','cl_origin_subject','cl_declare_origin',
+           'cl_col_draft','cl_col_finalize','cl_origin_encode']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    (work/'origin_job_ops.lsrk').write_text(body)
+
+
 def stage_host_rows(work,source):
     roots=['cl_control_roles_all','cl_icons_described','cl_assets_origin','cl_put','cl_text']
     body=reachable(source,roots).replace('@export_abi\n','')
@@ -289,7 +296,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -331,6 +338,7 @@ def shared_checks(run, src, work, laser):
     stage_file_tokens(work,source)
     stage_element_scope(work,source)
     stage_host_rows(work,source)
+    stage_origin_job(work,source)
     stage_style_check(src,work)
     stage_anatomy(src,work)
     stage_roles(src,work)

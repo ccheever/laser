@@ -2534,3 +2534,24 @@ standalone SVG primitive. Keep the existing placement path and
 cl_filter_class for the slot pass. Its last-definition and surviving
 rules differ from the host lint, which visits all declarations.
 The checked current and previous tuple results still need Folding.
+
+## Origin callbacks and private storage at 31a620780c
+
+### collections and entry
+
+Import ClOriginJob and the cl_origin_open, cl_origin_prepare,
+cl_origin_named, cl_origin_read, cl_origin_draft, cl_origin_finalize
+and cl_origin_header operations in shared/origin_job.lsrk. See
+EXPORTS.md for the two sibling imports, buffers and reply rules.
+The six-word write order and read, statement, span, slot and draft
+formats are unchanged. Supply interned result names alongside writes.
+
+The service binds the frozen ClCollectionOrigin and ClOriginState
+to a sealed CtFileLease, one builder and the active table handles.
+Use it in place of initializing the Rust origin vectors, collecting
+write_bound names separately and constructing a fresh finalize
+array with constant generation and serial. On status 3 lend the
+same builder to the operation in job.pending. A reply is required
+even after cancellation. Complete before cl_origin_header. This
+does not supply the missing CollectionPlan operation, the authored
+expression producer or an implementation of the caller's callback.
