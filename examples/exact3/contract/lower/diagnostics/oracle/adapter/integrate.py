@@ -113,4 +113,32 @@ def integration(work,run,stage):
         results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,calls=Counter(trace.read_bytes()))
         print(name,results[name],flush=True)
     del os.environ['CD_TRACE']
+    install_entries(src)
+    results["supplement"]=check_entries(ref,work,run)
     return results
+
+def install_entries(src):
+    shutil.copyfile(here/'entries.rs',src/'warnings/audit.rs')
+    with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod audit;\n')
+
+def check_entries(ref,work,run,original=False):
+    key='original-entries' if original else 'integrated-entries'
+    case='warnings::audit::entries'
+    trace=work/(key+'.trace')
+    trace.unlink(missing_ok=True)
+    if not original:os.environ['CD_TRACE']=str(trace)
+    log=run(key,['cargo','test','--offline','--locked','-p','contract-lower','--lib',case],ref)
+    assert case+' ... ok' in log
+    if original:return
+    del os.environ['CD_TRACE']
+    calls=Counter(trace.read_bytes())
+    binary=re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
+    skips=[8,9,10,11,12,20,21,22,23,25]
+    assert set(skips)<=set(calls),calls
+    for op in skips:
+        os.environ['CD_BYPASS']=str(op)
+        log=run('skip-integrated-'+str(op),[binary,'--exact',case],ref,fail=True)
+        assert case+' ... FAILED' in log,log
+    del os.environ['CD_BYPASS']
+    print('integrated entry skips refused',skips,flush=True)
+    return dict(test=case,calls=calls,skips=skips)

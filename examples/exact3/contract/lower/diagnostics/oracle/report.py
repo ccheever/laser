@@ -10,6 +10,7 @@ def verify(work,laser,name,log,expected=()):
     assert report['test_report_version']==2 and report['entry_errors']==0
     assert set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     entry,=report['entries']
+    assert entry['path']==name,entry['path']
     assert entry['status']=='complete' and not entry['error'],entry.get('error')
     assert not report['fuel_exhausted'] and not entry['fuel_exhausted']
     tests=entry['tests']

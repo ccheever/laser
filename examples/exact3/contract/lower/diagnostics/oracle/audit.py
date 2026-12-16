@@ -17,7 +17,7 @@ def refuse(group, work):
         shutil.copytree(group,copy)
         env=dict(os.environ,CD_LOWER=str(group.parent),CD_TRIAL='audit')
         def check():
-            return subprocess.run([sys.executable,'-B','oracle/check.py','probe'],cwd=copy,env=env)
+            return subprocess.run([sys.executable,'-B','oracle/probe.py'],cwd=copy,env=env)
         check().check_returncode()
         for name,(stem,before,after) in changes.items():
             path=copy/(stem+'.lsrk')

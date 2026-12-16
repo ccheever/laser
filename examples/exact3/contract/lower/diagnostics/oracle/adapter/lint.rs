@@ -212,7 +212,10 @@ fn shown(message: &str, params: &[crate::params::ParamToken]) -> String {
             bytes.truncate(n as usize);
             return String::from_utf8(bytes).unwrap();
         }
-        bytes.resize(bytes.len().checked_mul(2).unwrap(), 0);
+        bytes.resize(
+            capacity(bytes.len()).expect("parameter output capacity exhausted"),
+            0,
+        );
     }
 }
 pub(crate) fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
