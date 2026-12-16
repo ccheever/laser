@@ -20,4 +20,5 @@ python3 -B ledger/oracle/run.py "$@"
 if [[ ${1:-full} == full ]]; then
     python3 -B ledger/oracle/offline.py record
     python3 -B ledger/oracle/integration.py
+    python3 -B ledger/oracle/guard.py record
 fi
