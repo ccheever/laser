@@ -1414,6 +1414,12 @@ consumer imports the records it uses, including nested fields. See
 adapter and independent group checks can still use their own single
 source harnesses.
 
+The module build includes [the live jobs consumers](jobs/CONSUMERS)
+alongside [the jobs entry](jobs/SOURCES). The loader combines their
+imports before emitting function bodies and stages the transitive
+dependencies from shared/. Single-file callers of production("jobs")
+continue to receive the original SOURCES manifest.
+
 Use `./check.sh build` for the joined build with no Rust tree.
 `./check.sh joined` also runs the all-group three-arm tests from the
 checked-in stock inputs. Its combined.json records groups_checked as
@@ -1557,7 +1563,7 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 2436 |
+| oracle/*.py excluding bench.py | 2442 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2619 |
 | oracle/adapter sources | 1775 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |

@@ -1794,3 +1794,27 @@ which imports k::owned::host::Session. The graph binding needs the
 owned module installed by text/oracle/gate.py as well. Rust reported
 E0433 at lines.rs line 91 and E0599 at line 364. Please rerun the
 graph overlay with both peer dependencies installed.
+
+### Transaction audit and live jobs consumers on 3214567e
+
+txn/oracle/check.py line 73 adds jobs/oracle/adapter/exports.lsrk
+after loading jobs/SOURCES. The independent job adapter now calls 14
+functions outside that manifest. The archived full run stopped in
+txn/oracle/loans.py line 69 with the following missing calls.
+
+- driver.lsrk supplies la_live_begin, la_live_default, la_live_finish,
+  la_live_inline, la_live_return, la_live_select and la_live_unwind.
+- lifecycle.lsrk supplies la_live_diff.
+- view.lsrk supplies la_live_changed, la_live_overlay_put,
+  la_live_overlay_view and la_live_view.
+- nested.lsrk and text_frame.lsrk supply la_nested_invoke and
+  la_text_invoke.
+
+Include all six entries in jobs/CONSUMERS with loans.join, including
+storage.lsrk for the internal calls. Keep the existing staging step.
+A scratch lead join with all six and the actual jobs adapter exports
+passed the symbol check and native64 Lean (8,163/14,385). The lead
+module loader now coalesces the imports and includes these consumers.
+The flat manifest stays unchanged. This supersedes the earlier guidance
+to keep the consumers separate from the module build. The independent
+transaction check has its own source list and still needs that update.

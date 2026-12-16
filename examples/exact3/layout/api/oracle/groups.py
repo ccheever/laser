@@ -66,6 +66,12 @@ def production(group, *, with_owners=False):
             paths.append(folder/"provider.lsrk")
     if with_owners and group=="observe" and folder/"saved.lsrk" not in paths:
         paths.append(folder/"saved.lsrk")
+    if with_owners and group=="jobs":
+        # The adapter calls live-frame operations from these six clients.
+        # link() merges the import headers before emitting any bodies.
+        for file in (folder/"CONSUMERS").read_text().split():
+            if folder/file not in paths:
+                paths.append(folder/file)
     if with_owners and group=="txn":
         owners=folder/"owners"
         for file in (owners/"SOURCES").read_text().split():
