@@ -7,26 +7,23 @@ owners/SOURCES. The flat SOURCES stays usable in the frozen API join.
 For the module build stage the sibling files unchanged, as in oracle/loans.py.
 Include journal.lsrk for the job, slot and session checks.
 
-The live Rust tests use the lead's AcceptedRoots and HeldCounts bridges
-on the same job. All four dirty writes go through la_saved_dirty. The
-adapter currently lends one bookmark at a time. It keeps the ordered
-overlay index. Patch capture uses la_patch_snapshot and posting uses
-la_patch_publish. The fragment hold and typed vector still cross the
-TxnUndo boundary. The standalone operations exercise the actual
-page, cache, memo, tree, style, leaf and counted-link owners.
+The transaction join imports shared/fields.lsrk without changing its
+records. The generated LaFieldSave and LaRemovedSave live in the actual
+undo entries. Capture and discard share the tree group's session directory,
+heap and leaf provider. The jobs group also supplies its ordered overlay
+index. Rust lends a typed node, ordinal words and at most 64 child keys.
+K allocates the row and child journal, transfers the slot, records the
+parent epoch and ordinal and moves each child's link and epoch. The
+original held views stay in the producer's heap until displaced or retired.
 
-To remove those conversions the job needs to lend the *same* page
-handles and arenas across calls, including the bookmark overlay token,
-cache clock and graph holds, the isolated pair and both patch handles.
-The published operations take Arena parameters. The Rust job bridge
-cannot pass those arenas through its generated slice ABI. It currently
-exposes the accepted-root triple via core/accepted.lsrk, separate from
-the shared page slots. A persistent K job entry must resolve those
-handles on both sides of suspension. Also needed are NodeFieldsSnapshot
-and RemovedNode, the journal payload for TxnUndo and Chunked, the
-CalcValue owner and the leaf provider's retained source IDs. The
-typed solver and pending tree/ancestor work still belong to the host.
-No completion claim is made for a temporary ABI loan.
+A full incremental.rs row still needs a published TxnUndo and Chunked<T>
+owner that can keep the generated tickets, graph holds, cache observations,
+typed patch chains and saved root triples across suspension. The current
+stack holds those variants in Rust. CalcTable still needs general CalcValue
+interning. The job needs persistent access to the same cache clock,
+memo slots, bookmark and patch handles as the other groups. The producer
+uses Rust typed views and solver callbacks. Individual record loans cannot
+replace the missing persistent job and undo storage.
 
 ### src/incremental/rollback.rs
 

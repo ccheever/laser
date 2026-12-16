@@ -43,10 +43,14 @@ paid-by-use test builds all three adapted examples through Cargo.
 Three files remain partial. For incremental.rs, K owns the tree journal,
 calculation lookup and ordinary insertion, chunk growth and retention, capture and dirty policies,
 removal, patch and retirement walks, frame priority and handoff. The
-integrated job stack uses the jobs group's ten-word descriptors. The live
+integrated job stack uses the jobs group's frame records. The live
 job now uses the lead's K accepted-root and ancestor-count tables.
 K marks the dirty range at all four edit sites and snapshots and
-publishes patch chains. Rust still lends the typed bookmark, overlay,
+publishes patch chains. The tree session supplies live slot and heap
+loans and the measured leaf undo table. K holds LaFieldSave and
+LaRemovedSave, checks the tree and generation, journals child epochs
+and ordinals in bounded batches and retires completed entries. Rust
+still lends the typed node, style and source views, bookmark,
 cache, memo and chain payloads and invokes the solver. The direct K fixture uses the fixed and measured
 factories. The standalone check in repro/live_session.lsrk demonstrates
 why a slot cannot identify the solver outside its session. Rust still
@@ -110,7 +114,8 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   For the shared module update, the unchanged fifteen-file sample is
   retained at its original pin in oracle/mutation-history.json. Source
   and original replay file hashes guard reuse. The report distinguishes
-  those files from the new sweep.
+  those files from the new sweep. oracle/owner-history.json records
+  the unchanged review and answer samples with their test hashes.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output. The frame tests use their
   own entry because lists and frames both define la_child_empty.

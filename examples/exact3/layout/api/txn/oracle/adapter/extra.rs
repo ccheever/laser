@@ -19,6 +19,52 @@ fn txn_runtime_observations() {
         println!("TXN escalation {}",job.tree.epoch(parent)==job.tree.turn());
         assert!(job.rollback_txn(&mut Budget::new(8)).is_some());
     }
+    for commit in [false, true] {
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let first=tree.insert(Some(parent),BoxStyle::default());
+        let removed=tree.insert(Some(parent),BoxStyle::default());
+        let last=tree.insert(Some(parent),BoxStyle::default());
+        let children: Vec<_>=(0..129).map(|_|tree.insert(Some(removed),BoxStyle::default())).collect();
+        tree.set_text(first,"original".into());
+        tree.set_paragraph_limit(first,core::num::NonZeroU32::new(3));
+        tree.set_epoch(first,Epoch(41));
+        tree.set_epoch(parent,Epoch(57));
+        let old_style=tree.style_epoch(first);
+        let prior=tree.epoch(children[0]);
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        job.begin_txn();
+        job.txn_set_paragraph_limit(first,None);
+        job.txn_set_text(first,"replacement".into());
+        job.txn_remove_begin(removed);
+        for end in [64,128,129] {
+            assert_eq!(job.txn_remove_step(),end==129);
+            for (i,&child) in children.iter().enumerate() {
+                assert_eq!(job.tree.parent(child),(i>=end).then_some(removed));
+                assert_eq!(job.tree.epoch(child),if i<end {job.tree.turn()} else {prior});
+            }
+        }
+        if commit {
+            while !job.commit_txn(&mut Budget::new(2)) {}
+            assert_eq!(job.tree.children(parent),&[first,last]);
+            assert_eq!(job.tree.text(first),"replacement");
+            assert_eq!(job.tree.paragraph_limit(first),None);
+        } else {
+            while job.rollback_txn(&mut Budget::new(2)).is_none() {}
+            assert_eq!(job.tree.children(parent),&[first,removed,last]);
+            assert_eq!(job.tree.epoch(parent),Epoch(57));
+            assert_eq!(job.tree.epoch(first),Epoch(41));
+            assert_eq!(job.tree.style_epoch(first),old_style);
+            assert_eq!(job.tree.text(first),"original");
+            assert_eq!(job.tree.paragraph_limit(first).unwrap().get(),3);
+            for (i,&child) in children.iter().enumerate() {
+                assert_eq!(job.tree.parent(child),Some(removed));
+                assert_eq!(job.tree.child_index(child),Some(i));
+                assert_eq!(job.tree.epoch(child),prior);
+            }
+        }
+    }
     {
         let mut tree=SimpleTree::default();
         let parent=tree.insert(None,BoxStyle::default());

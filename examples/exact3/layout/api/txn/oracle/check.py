@@ -65,7 +65,7 @@ for g in ("lengths","text","lists","tree","graph","scene","views","leaf","observ
     for f in (API/g/"SOURCES").read_text().split():
         path=API/g/f
         if path.name=="text.lsrk" and "vendor" in path.parts and any(p.read_bytes()==path.read_bytes() for p in paths if p.name=="text.lsrk"): continue
-        paths.append(path)
+        if path!=API/"tree/portable.lsrk": paths.append(path)
 paths.extend(map(Path,Path("SOURCES").read_text().split()))
 paths.extend([API/"projection.lsrk",API/"boundary.lsrk",API/"journal.lsrk"])
 src=work/"txn.lsrk"
@@ -81,6 +81,11 @@ owner_tests=[Path("oracle")/p for p in owners]
 answers=Path("owners/answers.lsrk")
 answer_tests=Path("oracle")/answers
 answer_replay=loans.join("",[answers,answer_tests])
+# The jobs driver imports frames.la_child_empty. Qualify only the
+# unrelated private child-list constructor in the disposable flat join.
+code=code.replace("la_child_empty(", "la_txn_placed_empty(")
+consumers=[API/"jobs"/f for f in (API/"jobs/CONSUMERS").read_text().split()]
+code=loans.join(code,[API/"tree/session.lsrk",API/"tree/provider.lsrk",*consumers])
 test_code=loans.join(code,[p for p in owners if p!=answers])
 code=loans.join(code,owners)
 from root_cases import root_cases

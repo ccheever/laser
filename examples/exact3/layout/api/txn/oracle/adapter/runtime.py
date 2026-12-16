@@ -20,7 +20,7 @@ def instrument(work):
             text=p.read_text()
             ignored=re.findall(r"let\s+_\s*=\s*txn_k::(la_txn_\w+)\(",text)
             assert not ignored,(p.name,"discarded K result",ignored)
-            names.update(re.findall(r"txn_k::(la_txn_\w+|la_lengths_\w+|la_tree_project_admission|la_accepted_change|la_accepted_read|la_counter_change|la_table_read)\(",text))
+            names.update(re.findall(r"txn_k::(la_txn_\w+|la_lengths_\w+|la_tree_\w+|la_accepted_change|la_accepted_read|la_counter_change|la_table_read)\(",text))
     expected=set(Path(__file__).with_name("entries.txt").read_text().split())
     assert names==expected,names^expected
     source=(out/"txn.rs").read_text()
