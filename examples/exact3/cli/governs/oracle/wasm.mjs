@@ -18,6 +18,14 @@ function layout(){
     mem=Buffer.from(k.memory.buffer)
 }
 layout()
+// Doubling keeps each loan's contents at its start, zero beyond, as the
+// adapter's `Vec::resize` does: the workspace a trace's op 15 published
+// survives a later command's growth.
+function grow(){
+    const old=offsets.map((o,i)=>Buffer.from(mem.subarray(data(o),data(o)+BASE[i]*scale*WIDTH[i])))
+    scale*=2; layout()
+    old.forEach((x,i)=>{mem.fill(0,data(offsets[i]),data(offsets[i])+BASE[i]*scale*WIDTH[i]); x.copy(mem,data(offsets[i]))})
+}
 function loan(index,offset,n,data) {
     const desc=base+index*8, start=base+128+offset
     assert(!data || data.length<=n)
@@ -72,7 +80,7 @@ function host(files,op,path){
     throw Error("unhandled request "+op)
 }
 function step(cmd,rc,input) {
-    if(input.length>BASE[0]*scale){scale*=2;layout()}
+    while(input.length>BASE[0]*scale)grow()
     const n0=BASE.map(n=>n*scale)
     const result=k.laser_gv_step(cmd,rc,loan(0,offsets[0],n0[0],input),loan(1,offsets[1],n0[1]),
         loan(2,offsets[2],n0[2]),loan(3,offsets[3],n0[3]),loan(4,offsets[4],n0[4]),ret)
@@ -124,7 +132,7 @@ for(const line of fs.readFileSync("oracle/vectors.jsonl","utf8").trim().split("\
                     if(op<0){
                         // Short storage: grow, and replay this command from
                         // its first step (requests are reads).
-                        scale*=2; layout(); trace.length=start
+                        grow(); trace.length=start
                         cmd=Number(command.text); rc=0; input=bytes(stringify(x)); continue
                     }
                     assert(trace.length<4000)

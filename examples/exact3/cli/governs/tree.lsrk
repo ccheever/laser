@@ -55,8 +55,10 @@ fn gv_root(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage
 	var path=t[f+2]
 	if stage!=0:
 		if rc!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: path))
-		if dg_len(a: path)==0 or gv_eq(b:, a: path, x: b"/"): return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
-		path=gv_parent(b:, path:)
+		// `Path::ancestors`: the next is the parent, and there is none after
+		// a root or an empty path.
+		path=gv_path_parent(b:, a: path)
+		if path==~0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
 		t[f+2]=path
 	let name=gv_path_join(edit p:, edit b:, a: path, z: gv_str(edit p:, edit b:, v: b"llp"))
 	return gv_ask(edit t:, f:, stage: 1, op: 3, path: name)

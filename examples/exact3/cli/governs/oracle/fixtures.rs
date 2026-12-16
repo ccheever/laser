@@ -86,7 +86,7 @@ impl Fixture {
             let tests:Vec<_>=t.tests.iter().map(|v|json!({"name":v.name,"ignored":v.ignored})).collect();
             json!({"kind":format!("{:?}",t.kind).to_lowercase(),"name":t.name,"harness":t.harness,"tests":tests})
         }).collect();
-        self.emit(12, json!(""), json!(data));
+        self.emit(12, json!("/repo"), json!(data));
     }
     /// `discover::targets` where the manifest may be refused.
     fn targets_or_error(&self) {

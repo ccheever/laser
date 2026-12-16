@@ -27,7 +27,7 @@ def repository(repo, s, env, build, evidence):
     data=subprocess.check_output(cmd,cwd=repo,env=env,text=True)
     evidence["commands"].append(dict(cmd=" ".join(cmd),build=build,exit=0))
     libs=[row["filenames"][0] for row in map(json.loads,data.splitlines())
-          if row["reason"]=="compiler-artifact" and row["filenames"][0].endswith((".rlib",".so"))]
+          if row["reason"]=="compiler-artifact" and row["filenames"][0].endswith((".rlib",".so",".dylib"))]
     crate=next(path for path in libs if Path(path).name.startswith("libexact_governs"))
     program=s/"repository"
     flags=["-L",s]

@@ -73,7 +73,7 @@ def harvest(bench):
     raw = run("cargo", "build", "--release", "--offline", "--locked", "--message-format=json", "-p", "exact-governs", cwd=rust)
     libs = LIBS
     for row in map(json.loads, raw.splitlines()):
-        if row['reason'] == 'compiler-artifact' and row['filenames'][0].endswith(('.rlib', '.so')):
+        if row['reason'] == 'compiler-artifact' and row['filenames'][0].endswith(('.rlib', '.so', '.dylib')):
             libs[row['target']['name']] = row['filenames'][0]
     flags = ["--edition=2021", "-O", "-Cpanic=abort"]
     for path in sorted(set(Path(x).parent for x in libs.values())):
@@ -90,7 +90,9 @@ def harvest(bench):
     run("rustc", build / "harvest.rs", *flags, "-o", s / "oracle", cwd=rust)
     if bench:
         return
-    data = run(s / "oracle")
+    # Records that share an index give the same op 100 vectors; each is kept
+    # once, in first-seen order (lines split at \n only: U+2028 is text).
+    data = "\n".join(dict.fromkeys(run(s / "oracle").split("\n")[:-1])) + "\n"
     committed = Path("oracle/vectors.jsonl").read_text()
     e["vectors_equal_committed"] = data == committed
     if data != committed:

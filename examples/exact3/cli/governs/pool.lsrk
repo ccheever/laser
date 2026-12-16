@@ -79,7 +79,7 @@ fn gv_trim_end(b: Slice[u8], a: u64) -> u64:
 		i=j
 	return gv_view(lo: as_u32(a), hi: i)
 
-fn gv_trim(b: Slice[u8], a: u64) -> u64:
+fn gv_trim_start(b: Slice[u8], a: u64) -> u64:
 	facets no_gc, fuel
 	var i=as_u32(a)
 	let hi=gv_end(a:)
@@ -87,7 +87,11 @@ fn gv_trim(b: Slice[u8], a: u64) -> u64:
 		let n=gv_ws(b:, i:, hi:)
 		if n==0: break
 		i+=n
-	return gv_trim_end(b:, a: gv_view(lo: i, hi:))
+	return gv_view(lo: i, hi:)
+
+fn gv_trim(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	return gv_trim_end(b:, a: gv_trim_start(b:, a:))
 
 fn gv_append(edit p: DgState, edit b: Slice[u8], a: u64) -> bool:
 	facets no_gc, fuel

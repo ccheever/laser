@@ -67,7 +67,11 @@ fn gv_calendar(edit p: DgState, edit b: Slice[u8], e: Slice[u32], n: u32) -> u64
 
 // Parse TOML 1.1 via vendor/base/toml/reader.lsrk and project into the node pool.
 // On a syntax error t[18] holds the view of the toml crate's message.
-fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], s: Slice[u8], lazy: bool) -> u32:
+// `mode` is the type serde deserializes the document into: 0 a typed
+// struct, 1 `toml::Table`, 2 `toml::Value`. A struct converts numbers only
+// where its fields ask (gv_conversion); a table or value visits everything
+// (gv_private).
+fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], s: Slice[u8], mode: u32) -> u32:
 	facets no_gc, fuel
 	if b.len<p.used or b.len-p.used<s.len:
 		p.err=1
@@ -77,11 +81,11 @@ fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slic
 	if parsed==bt_full or ev.len<4:
 		p.err=1
 		return 0
-	// A number that does not convert fails only where serde visits it when
-	// the target is a typed struct (`lazy`); the reader then still publishes
-	// the whole sorted tree, each such number an event of kind 15.
+	// A number that does not convert fails only where serde visits it; the
+	// reader then still publishes the whole sorted tree, each such number an
+	// event of kind 15.
 	let late=parsed<0 and (ev[0]==17 or ev[0]==18)
-	if parsed<0 and not (lazy and late):
+	if parsed<0 and not late:
 		// The toml crate's own message for the first error, as `e.message()` gives it.
 		let n=base_toml_diagnostic(s:, events: ev, full: false, edit dst: b.tail_mut(base))
 		if n>b.len-base:
@@ -178,7 +182,81 @@ fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slic
 			if cur_ev==0: break
 			cur_ev=ev[cur_ev+11]
 	if p.err!=0: return 0
+	if mode!=0:
+		let why=gv_private(edit p:, edit t:, edit b:, root:, value: mode==2)
+		if p.err!=0: return 0
+		if why!=0:
+			t[18]=why
+			p.err=2
+			return 0
 	return root
+
+// What `toml::Value`'s visitor makes of a parsed document, in serde's
+// visiting order (sorted keys, array order): the first error, or zero.
+// A number that does not convert fails as the reader reported it, a u64
+// beyond i64 as `u64 value was too large`. A table whose first key is
+// `$__toml_private_datetime` is a datetime: its value must be a string
+// `toml_datetime` parses, and the table becomes that datetime, its other
+// keys unvisited. The root is such a table only for a `Value` (`value`); a
+// `toml::Table` root is a map of values.
+fn gv_private(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], root: u32, value: bool) -> u64:
+	facets no_gc, fuel
+	var n=root
+	while p.err==0:
+		var down=true
+		let tag=t[n+14]
+		if tag==15:
+			if t[n+13]==1: return gv_str(edit p:, edit b:, v: b"u64 value was too large")
+			return t[n+15]
+		if tag>=10 and tag<=13: down=false
+		let first=gv_first(t:, n:)
+		if down and t[n]==4 and first!=0 and (n!=root or value) and gv_eq(b:, a: t[first+1], x: b"$__toml_private_datetime"):
+			down=false
+			let why=gv_datetime_key(edit p:, edit t:, edit b:, n:, v: first)
+			if why!=0: return why
+		if down and first!=0:
+			n=first
+			continue
+		while n!=root and gv_next(t:, n:)==0:
+			n=as_u32(t[n+6])
+		if n==root: return 0
+		n=gv_next(t:, n:)
+	return 0
+
+// `DatetimeFromString` on the value `v` of table `n`'s private key. When it
+// parses, the table keeps only that key, its value the datetime's display.
+fn gv_datetime_key(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, v: u32) -> u64:
+	facets no_gc, fuel
+	let want=b"string containing a datetime"
+	if t[v+14]==15: return gv_conversion(edit p:, t:, edit b:, node: v, want:)
+	if t[v]!=1 or t[v+14]!=14: return gv_invalid_type(edit p:, t:, edit b:, node: v, want:)
+	var e: FixedArray[u32, 16]=fixed_new()
+	let tag=gv_datetime_read(b:, a: t[v+2], edit e: e.as_mut_slice())
+	if tag<10 or tag>13:
+		let lo=p.used
+		let end=bd_message(code: tag, token: b"", edit dst: b.tail_mut(lo), at: 0)
+		if end>b.len-lo:
+			p.err=1
+			return 0
+		p.used=lo+end
+		return gv_view(lo:, hi: p.used)
+	e[0]=tag
+	let shown=gv_calendar(edit p:, edit b:, e: e.as_slice(), n: 0)
+	t[v+2]=shown
+	t[v+5]=0
+	t[n+4]=as_u64(v)
+	t[n+14]=as_u64(tag)
+	return 0
+
+// toml_datetime's `FromStr`: the tag (10 to 13) with the fields in `e`,
+// or the base reader's error code.
+fn gv_datetime_read(b: Slice[u8], a: u64, edit e: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let text=b.tail(as_u32(a)).take(dg_len(a:))
+	let tag=bt_datetime(s: text)
+	if tag==0: return bt_date_code(s: text)
+	let ok=bt_calendar(s: text, edit e:, node: 0, tag:)
+	return tag
 
 fn gv_malformed(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, file: u64, msg: u64) -> u32:
 	facets no_gc, fuel
@@ -324,6 +402,20 @@ fn gv_unconverted(t: Slice[u64], n: u32) -> u64:
 fn gv_copy_error(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], item: u32) -> u64:
 	facets no_gc, fuel
 	if t[item+14]==15: return gv_conversion(edit p:, t:, edit b:, node: item, want: b"struct Copy")
+	if t[item]==3:
+		// The derive's `visit_seq`: the fields in declaration order; a
+		// missing one is an invalid length, and later elements are not read.
+		var j=gv_first(t:, n: item)
+		for i in 0..<5:
+			if j==0: return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"invalid length "), z: gv_dec(edit p:, edit b:, n: i)), z: gv_str(edit p:, edit b:, v: b", expected struct Copy with 5 elements"))
+			if i==4:
+				if t[j+14]==15: return gv_conversion(edit p:, t:, edit b:, node: j, want: b"a boolean")
+				if t[j]!=6: return gv_invalid_type(edit p:, t:, edit b:, node: j, want: b"a boolean")
+			else:
+				if t[j+14]==15: return gv_conversion(edit p:, t:, edit b:, node: j, want: b"a string")
+				if t[j]!=1: return gv_invalid_type(edit p:, t:, edit b:, node: j, want: b"a string")
+			j=gv_next(t:, n: j)
+		return 0
 	if t[item]!=4: return gv_invalid_type(edit p:, t:, edit b:, node: item, want: b"struct Copy")
 	var j=gv_first(t:, n: item)
 	while j!=0:
@@ -390,7 +482,7 @@ fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Sl
 		let err=gv_read_error(edit p:, edit b:, s:, rc:, what: gv_str(edit p:, edit b:, v: b"a copy record"))
 		if err!=0: let wrote203=gv_malformed(edit p:, edit t:, edit b:, list: errors, file:, msg: err)
 		else:
-			let parsed=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: true)
+			let parsed=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, mode: 0)
 			let items=gv_get(t:, b:, n: parsed, key: b"copy")
 			var why: u64=0
 			if parsed==0: why=gv_parse_error(edit p:, t:)
@@ -413,12 +505,24 @@ fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Sl
 				var row=gv_first(t:, n: items)
 				while row!=0 and p.err==0:
 					let obj=gv_node(edit p:, edit t:, parent: list, kind: 4, val: 0)
-					let wrote220=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"path")
-					let wrote221=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"from")
-					let wrote222=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"oracle")
-					let wrote223=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"check")
-					let wrote224=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"gate")
-					let wrote225=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"file", a: file)
+					if t[row]==3:
+						var x=gv_first(t:, n: row)
+						let wrote216=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"path"))
+						x=gv_next(t:, n: x)
+						let wrote217=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"from"))
+						x=gv_next(t:, n: x)
+						let wrote218=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"oracle"))
+						x=gv_next(t:, n: x)
+						let wrote219=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"check"))
+						x=gv_next(t:, n: x)
+						let wrote220=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"gate"))
+					else:
+						let wrote221=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"path")
+						let wrote222=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"from")
+						let wrote223=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"oracle")
+						let wrote224=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"check")
+						let wrote225=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"gate")
+					let wrote226=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"file", a: file)
 					row=gv_next(t:, n: row)
 	var i=as_u32(t[f+9])
 	while i!=0:
@@ -469,7 +573,7 @@ fn gv_owner(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Sli
 	else:
 		var err=gv_read_error(edit p:, edit b:, s:, rc:, what: gv_str(edit p:, edit b:, v: b"the ownership map"))
 		if err==0:
-			let tree=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: false)
+			let tree=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, mode: 2)
 			if tree==0: err=gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the ownership map does not parse: "), z: gv_parse_error(edit p:, t:))
 			else:
 				let best=gv_best_owner(edit p:, edit t:, b:, tree:, path: t[f+2])
