@@ -305,7 +305,7 @@ fn gn_notice(kind:u32,text:&str)->String{
     pressed: gn::GnKeys,''')
     body('window.rs','            keys: vec![],','            seed,','''            keys: vec![],
             pressed: gn::GnKeys::default(),''')
-    body('window.rs','        self.keys.retain(', '        self.forward(Event::Key(code, down))','''        let room=self.pressed.used as usize+4+code.len();
+    body('window.rs','        self.keys.retain(', '        self.forward(Event::Key(code, down))','''        let room=(self.pressed.used as usize+4+code.len()).min(u32::MAX as usize);
         if self.keys.len()<room {self.keys.resize(room,0);}
         assert!(gn::gn_key(&mut self.pressed,&mut self.keys,code.as_bytes(),down).unwrap());''')
     body('window.rs','        for code in self.keys.clone()', '        for &button in PointerButton::ALL', '''        loop {
