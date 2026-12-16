@@ -62,7 +62,7 @@ def harvest():
     assert raw==vectors.read_text(),'Oracle output changed'
     info['vectors']=len(raw.splitlines())
     from levels import collect
-    (work/'snapshot_libs.json').write_text(json.dumps({k:str(libs[k]) for k in ['sha2','exact_plan_kernel_helpers']}))
+    (work/'snapshot_libs.json').write_text(json.dumps({k:str(libs[k]) for k in ['sha2', 'exact_plan_kernel_helpers', 'libc']}))
     info["designs"]=collect(rust,work,oracle,libs,args,run,mode)
 
 def literal(b):

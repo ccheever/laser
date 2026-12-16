@@ -84,20 +84,22 @@
     "3": [
       {
         "command": "python3 -Bu oracle/integrate.py",
-        "exit": 0,
+        "exit": 1,
         "detail": "oracle/integration.json",
-        "sha256": "66b2c4d8c09216049d2f72745c71ce5f086a4289617a4f1844e90ded50eb7d63",
+        "sha256": "bd08e07e3ca8fa294db4b15237263bc3fe3b1991131c571e6805ac4cc28b4bef",
         "rung3": false,
         "only_stock": [],
-        "only_adapted": [],
+        "only_adapted": [
+          "compile_cost"
+        ],
         "runs": [
           {
             "stage": "stock",
             "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
             "exit": 101,
             "contract": {
-              "passed": 2273,
-              "failed": 118,
+              "passed": 2274,
+              "failed": 117,
               "ignored": 2
             },
             "exact-agent-mcp": {
@@ -112,8 +114,7 @@
             ],
             "recovered": 516,
             "output": [
-              "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (6202719) has overflowed its stack",
+              "thread '<unknown>' (6327514) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -121,9 +122,9 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (6206452) has overflowed its stack",
+              "thread '<unknown>' (6335834) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
-              "error: 7 targets failed:"
+              "error: 6 targets failed:"
             ]
           },
           {
@@ -148,7 +149,7 @@
             "recovered": 516,
             "output": [
               "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (6243086) has overflowed its stack",
+              "thread '<unknown>' (6375622) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -156,7 +157,7 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (6249712) has overflowed its stack",
+              "thread '<unknown>' (6385854) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: 7 targets failed:"
             ]
@@ -208,83 +209,315 @@
         [
           2,
           1,
-          false
+          false,
+          0
         ],
         [
           0,
           1,
-          true
+          true,
+          0
         ]
       ],
       "forma_package_params::a_package_icon_params_svg_is_a_source": [
         [
           4,
           0,
-          false
+          false,
+          0
         ],
         [
           4,
           0,
-          false
+          false,
+          0
         ],
         [
           4,
           0,
-          false
+          false,
+          0
         ]
       ],
       "forma_package_params::a_package_params_default_names_its_packages_own": [
         [
           2,
           1,
-          false
+          false,
+          0
         ],
         [
           2,
           1,
-          false
+          false,
+          0
         ],
         [
           3,
           0,
-          false
+          false,
+          0
         ],
         [
           2,
           0,
-          false
+          false,
+          0
         ]
       ],
       "forma_package_params::a_package_params_written_alias_is_judged_as_written": [
         [
           2,
           1,
-          false
+          false,
+          0
         ],
         [
           2,
           1,
-          false
+          false,
+          0
         ],
         [
           2,
           0,
-          false
+          false,
+          0
         ]
       ],
       "forma_package_params::an_ambiguous_short_name_sets_no_package_param": [
         [
           3,
           3,
-          false
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_batchs_dial_readers_take_no_authored_name": [
+        [
+          2,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_batchs_dial_readers_take_no_icons_name": [
+        [
+          2,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_components_url_prop_keeps_dotted_param_text": [
+        [
+          0,
+          0,
+          false,
+          3
+        ],
+        [
+          0,
+          0,
+          false,
+          3
+        ]
+      ],
+      "forma_params_scope::a_param_is_a_rows_value_and_what_a_row_computes_from_it_is_refused": [
+        [
+          2,
+          0,
+          false,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          2,
+          0,
+          false,
+          0
+        ],
+        [
+          2,
+          0,
+          false,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_param_is_refused_by_its_whole_token_not_a_prefix": [
+        [
+          2,
+          1,
+          false,
+          0
+        ],
+        [
+          2,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_param_named_where_no_component_owns_it_is_refused_and_one_passed_is_the_childs": [
+        [
+          1,
+          0,
+          false,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ]
+      ],
+      "forma_params_scope::a_row_cannot_write_a_params_internal_token_name": [
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ]
+      ],
+      "forma_params_scope::a_style_owned_in_its_file_and_applied_from_another_is_shared": [
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_value_reading_a_param_through_a_token_is_checked_against_the_design": [
+        [
+          2,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::many_ranged_params_naming_a_token_build_in_moments": [
+        [
+          5000,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::many_ranged_params_reading_a_dial_build_in_moments": [
+        [
+          1500,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::many_ranged_params_set_by_the_design_build_in_moments": [
+        [
+          1500,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::ranges_and_every_refusal_name_the_param_in_full": [
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          2,
+          false,
+          0
         ]
       ]
     },
-    "snapshots": 13,
+    "snapshots": 45,
     "columns": [
       "parameters",
       "diagnostics",
-      "load_failed"
+      "load_failed",
+      "plan_strings"
     ]
   },
   "controls": {

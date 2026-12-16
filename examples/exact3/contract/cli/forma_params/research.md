@@ -235,3 +235,17 @@ repeated folded names and two parameter rows with the same spelling and
 distinct token IDs. An empty message and an empty resolved file distinguish
 zero bytes written from an error. Rust still builds JSON from the returned
 ordinals, calls the providers and renders numeric and CSS values.
+
+The scope replay includes strings from successful in-memory plans. This
+covers the URL fixture, which has no parameter declarations or diagnostic.
+Every parameter is checked for its group. For the three large range tests
+the replay also checks hiding for all 8,000 tokens and the complete failure
+messages. It skips per-token walk reconstruction on those three fixtures.
+The timer stops before any supplemental replay begins.
+
+The scope comparison added compile_cost on the adapted build. Stock
+reported 2,274 passes and 117 failures. The Notes app took 34,361,342
+instructions against a ceiling of 33,762,858. Running the adapted test
+again with FP_TRACE enabled yielded 34,025,145 and no completed call
+into this group's K bindings. This does not establish the cause.
+The failure stays in the evidence for that commit.

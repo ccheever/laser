@@ -6,5 +6,5 @@ contract/cli/tests/it/forma_levels.rs,685,test,replayed,2,oracle/levels.lsrk,All
 contract/cli/tests/it/forma_native_params.rs,580,test,untouched,0,,11/12 cases entered K. Other cases need compiler or tooling providers
 contract/cli/tests/it/forma_package_params.rs,896,test,replayed,2,components.lsrk answers.lsrk params.lsrk,12 direct K traces. 5 more cases replay 13 package snapshots including compiler refusals via oracle/snapshots.rs
 contract/cli/tests/it/forma_params.rs,274,test,untouched,0,,2/5 cases entered K. Other cases need compiler or tooling providers
-contract/cli/tests/it/forma_params_scope.rs,623,test,untouched,0,,2/15 cases entered K. Other cases need compiler or tooling providers
+contract/cli/tests/it/forma_params_scope.rs,623,test,replayed,2,components.lsrk answers.lsrk params.lsrk words.lsrk,2 direct K traces. 13 cases replay 32 fixtures with grouping and diagnostics or plan strings. Timed cases replay after measurement
 contract/cli/tests/it/forma_params_tools.rs,543,test,untouched,0,,10/14 cases entered K. Other cases need compiler or tooling providers

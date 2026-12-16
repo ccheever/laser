@@ -7,10 +7,19 @@ mod k {
 }
 
 fn snapshot(path: &Path, errors: &[contract::CompileError]) {
+    let design = path.with_extension("forma");
+    inspect(path, errors, &design, 0)
+}
+fn inspect(path: &Path, errors: &[contract::CompileError], source: &Path, plan_strings: usize) {
     let app = forma_params::params_of(path);
-    let text = std::fs::read_to_string(path.with_extension("forma")).ok();
+    let text = std::fs::read_to_string(source).ok();
     let vocab = contract_lower::forma_vocab();
-    let d = level_api::Designs::read("app.forma", text.as_deref(), &app, &vocab);
+    let d = level_api::Designs::read(
+        source.file_name().unwrap().to_str().unwrap(),
+        text.as_deref(),
+        &app,
+        &vocab,
+    );
     let mut data = loans::Packet::pack(&d);
     let mut groups = vec![0; app.tokens.len()];
     let mut shorts = groups.clone();
@@ -26,6 +35,15 @@ fn snapshot(path: &Path, errors: &[contract::CompileError]) {
                 seen.len() - 1
             });
         assert_eq!(groups[i] as usize, g);
+        if app.tokens.len() > 128 {
+            let mut ir = serde_json::json!({"tokens":[{"name":q.token}]});
+            forma_params::hide(&mut ir);
+            assert_eq!(
+                k::cli_hide(q.token.as_bytes()).unwrap(),
+                ir["tokens"].as_array().unwrap().is_empty()
+            );
+            continue;
+        }
         let id = data.param(q);
         for (op, expected) in [(1, d.reaches(q)), (2, d.levels(q))] {
             let size = loop {
@@ -88,18 +106,47 @@ fn snapshot(path: &Path, errors: &[contract::CompileError]) {
         .unwrap();
     writeln!(
         file,
-        "{}\t{}\t{}\t{}",
+        "{}\t{}\t{}\t{}\t{}",
         std::thread::current().name().unwrap(),
         app.tokens.len(),
         errors.len(),
-        app.failed
+        app.failed,
+        plan_strings
     )
     .unwrap();
 }
 
+fn memory(src: &str, errors: &[contract::CompileError], strings: usize) {
+    let dir = std::env::temp_dir().join(format!("inline-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("app.contract");
+    std::fs::write(&path, src).unwrap();
+    inspect(&path, errors, &path.with_extension("forma"), strings);
+}
 mod hook {
     pub use contract::*;
     use std::path::Path;
+    pub fn compile(src: &str) -> Result<exact_plan::Plan, CompileError> {
+        let result = contract::compile(src);
+        let mut strings = 0;
+        if let Ok(plan) = &result {
+            for s in plan.strings.iter() {
+                strings += 1;
+                for key in ["param", "param.example.com", s] {
+                    assert_eq!(
+                        super::k::cli_names(s.as_bytes(), key.as_bytes()).unwrap(),
+                        contract::forma_uses::names(s, key)
+                    );
+                }
+            }
+        }
+        super::memory(
+            src,
+            result.as_ref().err().map_or(&[], std::slice::from_ref),
+            strings,
+        );
+        result
+    }
     pub fn compile_path(path: &Path) -> Result<exact_plan::Plan, CompileError> {
         let result = contract::compile_path(path);
         super::snapshot(
