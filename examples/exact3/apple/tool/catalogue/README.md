@@ -15,7 +15,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_path, at_catalogue_resident_text | One attempt owns its candidate directory and compiler request. |
 | CARGO_CONFIG_LOG | AT_CATALOGUE_CONFIG_LOG | The catalogue defines the log name once. |
 | ResidentInputs, marker, verify | AtResidentInputs, at_resident_hold, at_resident_reopen, at_resident_release | A resident retains the lock until verification finishes and the caller releases it. |
-| ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_reads_open, at_reads_watch, at_reads_read, at_reads_freeze, at_reads_unchanged, at_reads_configured | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
+| ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_reads_open, at_reads_watch, at_catalogue_read_action, at_reads_freeze, at_catalogue_unchanged, at_catalogue_key_path and at_catalogue_key_lookup | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
 | host_commands, host_recipes, prepare_host, host_artifacts | at_catalogue_host_commands, at_catalogue_host_recipes, at_prebuild_host, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
 | DeviceWrapper, read, publish | AtDeviceWrapper, at_wrapper_bytes, at_wrapper_digest, at_catalogue_wrapper_step | The job owns input bytes, path and digest through rename or cleanup. |
 | requires_mac, prepare, read, prepare_host, device_cargo on a non-Unix target | at_catalogue_remote | K returns the environment failure for all entries without altering arguments or requesting a process. |
@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,173 Rust reference and probe lines, 1,368 Rust adapter lines and 3,831 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,251 Rust reference and probe lines, 1,474 Rust adapter lines and 4,041 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -244,3 +244,9 @@ The reference uses a private directory, the original publish_wrapper body and lo
 The per-key lock survives the export. K calls for the blocking wait only when a nonblocking attempt sees contention. Under the archive lock it consumes the previous verification marker or discards intermediates that lack one. It then asks for the command, configuration paths, freshness receipt and private export in order. The job transfers the input lock and loaded paths to the caller on success. Verification requests a marker before the handle closes. Rust lends descriptors and invokes the requested OS operations and callbacks.
 
 Run the wrapper and complete_module sections of the root audit to check the resident adapter. The original device tests exercise cold, warm and abandoned builds, edits undone before verification, publication refusal and waiting across two caches.
+
+## Watched input checks
+
+The reader classifies Cargo configuration files, distinguishes an external Cargo home from a watched workspace ancestor, and requests either chain tracking or retention of the exact bytes. The directory check runs before the file snapshot. The first error or change ends verification. To compare loaded files, K asks for canonicalization of the parent alone. It retains the original path on failure. The adapter lends present paths as a packed byte array and word offsets. K compares Unix components and stops on the first missing path. The diagnostic uses the original spelling.
+
+The reads and complete_module sections of the root audit exercise the original directory swap, temporary configuration and refused resident build cases. The packed table must fit u32 byte offsets.

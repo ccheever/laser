@@ -627,3 +627,7 @@ The existing-file path must check symlink metadata before opening a snapshot. Th
 ### Input locks and verification
 
 An archive lock protects the export only. A second lock must stay alive until the caller finishes checking the source and configuration. Consuming a marker before running the command prevents a later reuse after a failed attempt. The two-cache test waited until the original holder released its inputs. The refusal test also restored the original bytes and mtime. On retry it obtained a clean archive. The test's own early-marker seed reproduced the stale reuse.
+
+### Loaded configurations
+
+A prefix match incorrectly accepts a loaded directory when only a descendant was present. It also freezes a nested configuration under an external home when the file's immediate parent differs. Two mutation survivors exposed missing tests for these cases. A private check now covers both. Parent canonicalization can succeed on a symlink alias even though the final component is no longer present. Resolving the entire path would lose this distinction. The current packed array scans the present inputs for each loaded path.

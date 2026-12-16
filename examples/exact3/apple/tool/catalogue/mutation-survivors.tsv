@@ -68,3 +68,13 @@ catalogue/resident.lsrk	17	1	2	Both nonzero lock errors select the same failure.
 catalogue/resident.lsrk	24	0	1	Reopen reads only lock validity and the marker result. The temporary directory slot never escapes.
 catalogue/resident.lsrk	24	0	1	Reopen never reads the temporary configuration slot.
 catalogue/resident.lsrk	24	0	1	Either lock token is live because only the all-ones sentinel denotes a released lock.
+catalogue/read_policy.lsrk	4	>	>=	Both callers have already found a component. The path cannot be empty.
+catalogue/read_policy.lsrk	4	0	1	A rooted path with a component has at least two bytes. Raising the length threshold from zero to one never changes the root adjustment.
+catalogue/read_policy.lsrk	11	not leaf.normal	false	An absent, dot or parent component can match neither config name nor the release suffix. The action remains zero.
+catalogue/read_policy.lsrk	19	true	false	Starting at the grandparent leaves at most three significant components. Matching all three components of the release path consumes that entire suffix.
+catalogue/read_policy.lsrk	20	4294967295	4294967294	Home identity is compared only with slot zero or one. Neither sentinel can equal a parent slot.
+catalogue/read_policy.lsrk	22	0	1	The action does not consult the temporary snapshot ID.
+catalogue/read_policy.lsrk	22	0	1	The directory watch ID is never inspected by the action.
+catalogue/read_policy.lsrk	22	0	1	The temporary config journal ID is never read by classification.
+catalogue/read_policy.lsrk	23	0	1	Either value records an ancestor because only the all-ones sentinel denotes absence.
+catalogue/read_policy.lsrk	24	1	2	Neither nonmatching slot equals zero or the absent home sentinel.

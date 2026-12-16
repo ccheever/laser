@@ -602,5 +602,34 @@
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "6ab0916d2a9555e74e2a3c684e2d0a769ec77efccfc48112928e8f46eea65bcb",
     "comparisons": 20
+  },
+  "read_policy.lsrk": {
+    "seeded": 165,
+    "refused": 155,
+    "equivalent": 10,
+    "source_sha256": "036505abcc69b42c3ac92dd19f14fcd973bea71b6b1b6cdd5fa9529a547ac8f6",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../shared/read_files.lsrk": "c4f53378b70c6f496aff207e8f5c6231a2d4eb96f05a26ac5479e811d5cc557a",
+      "../catalogue_inputs/loader.lsrk": "bf55cdd6be80b622d4731b0abe206086a4f3e768e39bd43afe092546e318097a",
+      "arguments.lsrk": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "87dc2f293103e4a716139c3c21158a87f9a24095d0c192b8bf0253f260989f91",
+    "comparisons": 112
   }
 }
