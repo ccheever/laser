@@ -2252,3 +2252,27 @@ tests passed native O3, ASan plus UBSan, Pilot and Node Wasm.
 Disabling detach failed 13. Three bounds and error priority changes
 survived the first sweep. The additional stale-slot cases refused
 all 40 changes on the fast stage.
+
+## Immutable field storage and comparison ownership
+
+The K field pool uses first fit over stable, nonmoving descriptors.
+Each advance crosses an occupied range. One descriptor must be free
+at entry, so the table length bounds the search. A zero reference
+count leaves the occupied range reserved until its nested comparison
+holds are retired. A failed acquisition unwinds the earlier holds
+before any payload word changes. The interner and child table remain
+exclusive across retirement. Kept color owners are independent.
+
+Native accepted the original loop. Lean rejected the Wasm cutpoint in
+ks_row_payload_create and then in the test client. Separating rollback,
+field copy checks and the per-step count checks preserved the guards.
+The original Wasm failure is recorded in the lane's BLOCKERS.md.
+
+Eight traces of forty edits compare K counts with Rust Arc snapshots
+of the pinned comparison table. Three additional tests check missing
+or repeated identities, bad indices, late release and exact capacities.
+All 11 tests passed native O3, ASan plus UBSan, Pilot and Node Wasm.
+Retiring a live payload failed nine cases. Of six initial survivors,
+the added index checks caught three. The other three are equivalent
+under the documented exclusive index contract. See mutation-survivors.tsv
+under shared for each proof.

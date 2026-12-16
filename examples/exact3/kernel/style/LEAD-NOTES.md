@@ -612,6 +612,11 @@ Select `hold_rows` for K-owned blocks of child handles. Use
 `ks_typed_rows_bind` to share a block or retire its last hold.
 Use separate tables for ordinary, cold, rare and animation rows.
 See [child holds](EXPORTS.md#shared-blocks-of-typed-child-handles).
+Include `block_pool` and `byte_keys` for field storage. Create the
+new stream with `ks_row_payload_create`, install its index and release
+the temporary child hold. `ks_row_payload_retire` releases the nested
+comparison IDs after the last child hold drops. See the [storage
+contract](EXPORTS.md#child-field-storage) for pending spans and lock scope.
 For with_rows pin the host Arc, detach the edited block, acquire all
 replacement children and stage kept colors and relative handles before
 changing either mask. Roll back the staged holds on failure. Keep

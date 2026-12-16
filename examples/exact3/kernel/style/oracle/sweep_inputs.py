@@ -22,7 +22,7 @@ def toolchain():
 def inputs(key,api,client):
     scripts=[Path('shared/vendor.py'),Path('shared/oracle/check_module.py'),
              Path('shared/oracle/clients.py'),Path('oracle/wasm.mjs')]
-    if key in {'validation','wide_values','grid_wire','gradient_ramp','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','entry_parsers'}:
+    if key in {'validation','wide_values','grid_wire','gradient_ramp','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','entry_parsers'}:
         scripts.append(Path('shared/oracle/isolated.py'))
     if key=='geometry':
         scripts.append(Path('shared/oracle/svg_api.py'))

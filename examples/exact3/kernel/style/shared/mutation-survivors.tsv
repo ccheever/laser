@@ -37,3 +37,6 @@ linked/build_files.lsrk	10	9 becomes 10	Only the ten keys 0 through 9 have names
 linked/build_files.lsrk	12	< becomes <=	All paths and diagnostics have nonempty names. The path function returns a positive byte count or a negative refusal. Zero never reaches this comparison.
 linked/build_files.lsrk	12	0 becomes 1	No valid path has zero bytes. All negative retry sizes remain below one.
 linked/equivalence.lsrk	57	> becomes >=	At a slice end the next guard has zero words remaining, below 63. Both return all ones before any read or write. All other offsets take the same path.
+linked/block_pool.lsrk	48	> becomes >=	The only new offset is the end of the pool. This branch runs only for positive counts, so the zero remaining capacity rejects it in either form.
+linked/block_pool.lsrk	63	> becomes >=	At the pool end any nonempty descriptor fails the count check. A zero count feeds an empty slice to ks_typed_fields_valid which returns false. Neither case writes.
+linked/block_pool.lsrk	82	false becomes true	Under the exclusive interner lock preflight checks every nonzero ID, matched slot and the full multiplicity of its releases. Each release has a live hold. Finalization occurs only after the final use of that ID and preserves other IDs. Status zero is unreachable on a valid index.

@@ -1210,3 +1210,26 @@ edit, and `ks_row_child_release` to drop that reference. A zero count
 makes a slot unavailable for reads until its payload owner reuses it.
 Keep the comparison and color owners pinned until the payload retires.
 The block functions never observe direct mutations through a host Arc.
+
+## Child field storage
+
+Select `block_pool`, `hold_rows` and `equivalence` together. For payloads
+with comparison fields also include `byte_keys` and use its live ID table.
+Initialize the KsRows descriptors to zero and keep the field pool fixed
+while any span is occupied. Serialize edits to both tables.
+
+`ks_row_payload_create` validates the field stream, reserves an unused
+descriptor and a contiguous span, pins each retained comparison and
+copies the fields. Its result is a child slot with one strong hold,
+or 0xffffffff for invalid input, a missing identity or short space.
+A failed pin rolls back every earlier pin. Use `ks_row_payload_view`
+to borrow the span while holding a reference. A zero count rejects
+a stale or released handle.
+
+Acquire before sharing and drop the previous hold after replacement.
+Call `ks_row_payload_retire` on descriptors with zero references and
+nonzero length. It checks all nested holds, releases the comparisons,
+unlinks the last one when necessary and clears the descriptor. A
+pending descriptor remains reserved, even at zero references. Drop
+external color keeps separately. Only reuse a handle after retirement
+and after all outstanding reads have ended.
