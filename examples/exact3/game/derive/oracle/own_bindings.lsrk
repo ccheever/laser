@@ -19,6 +19,10 @@ pub fn test_path_table() -> bool:
 		if (x.column.code==3)!=(i==9): return false
 		if x.column.category!=gdr_class(paths[i].section): return false
 	if output[4].track!=1 or output[5].track!=4294967295 or output[7].track!=0: return false
+	paths[6]=paths[5]
+	if gdr_bind(paths: paths.as_slice(), text:, edit output: output.as_mut_slice())!=0: return false
+	if output[5].column.tracked!=0 or output[6].column.code!=2: return false
+	paths[6]=paths[4]
 	for i in 0..<6:
 		var start: u32=0
 		var size: u32=1
