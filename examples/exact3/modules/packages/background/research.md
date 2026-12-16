@@ -423,39 +423,80 @@ the integrated runs. A provisional Cargo build was stopped during compilation
 to stay within the lane's process limit. A smaller linked probe reproduced
 all 170 vectors including the changed panic payloads.
 
+### Native publication
+
+[observed] The same field protocol now covers HeadlessWakeBudget,
+AccountSchedule and all three WakeOutcome variants. The discriminant
+request rejects unknown variants and selects the external variant index.
+The caller's generic trait methods still read or write scalar values.
+The door and background error tags only need ABI projections.
+
+[observed] bg_history selects the byte range for a new publication and the
+row range for each borrow. A Rust slice of String and WakeOutcome requires
+stable addresses until the next exclusive operation. The returned boxed
+slice is an immutable output, inaccessible to the next K transition.
+There is no lazy lookup or invalidation. This costs a second representation
+of the published history and projects it again on each new revision.
+Growing flat snapshots retain the previously reported quadratic cost.
+
 ### Latest checks
 
-[observed] The joined module verifies 137 functions. Lean approved
-1,067 of 1,449 sites with 382 runtime checks. Each arm passed
-484 cases, comprising 170 Rust vectors, 26 private tests and
+[observed] The joined module verifies 138 functions. Lean approved
+1,080 of 1,463 sites with 383 runtime checks. Each arm passed
+486 cases, comprising 170 Rust vectors, 28 private tests and
 288 platform-source comparisons. Wasm replayed 170 vectors.
-Across 8 byte-input entries the release run compared
-10,008,576 results with Rust, including 2,224,128 public type
+Across 9 byte-input entries the release run compared
+14,456,832 results with Rust, including 5,560,320 public type
 round trips or full errors. Each type receives one generated input per
 Unicode scalar. Additional identifier checks cover all byte tags, indices
 through u64::MAX and ignored values nested up to 4,096 levels.
 No public parameter accepts a float.
 
-[observed] The regular check refused all 158 targeted edits. The
+[observed] The regular check refused all 165 targeted edits. The
 [automatic ledger](oracle/update7-automatic.tsv) retains 230 samples from
 9d7587d8 for lib, redirect, schema, wire, door and native. Their K and
-individual witnesses stayed unchanged. The remaining 80 samples were
+individual witnesses stayed unchanged. The remaining 106 samples were
 run on 3214567e. The reducer first reported `40 seeded, 38 refused,
 0 timed out, 2 SURVIVED`. Both changed the nested temporary capacity
 check. A six-byte loan traps in the mutant that deletes the guard.
 A seven-byte exact fit refuses the mutant that changes > to >=.
 The codec reported `40 seeded, 39 refused, 0 timed out, 1 SURVIVED`.
 Its final delimiter cursor skips equality on all descriptors.
-The combined 310 rows comprise 296 rejections including regression
+The history sample refused all 26 available edits.
+The combined 336 rows comprise 322 rejections including regression
 tests, 13 [equivalents](mutation-survivors.tsv) and the previously
 recorded stalled cursor. These samples overlap the targeted checks.
 
 [observed] The adapter passed 5 size checks. The untouched package and
 registry suites passed 9 and 41 tests, with 23 registry ignores.
-The instrumented run observed 72 K bodies and 11 direct bindings.
+The instrumented run observed 73 K bodies and 12 direct bindings.
 It detected every independently skipped body and binding, the substituted
-Rust validator and 2 independently skipped codec paths. The
-trace requires reads and writes for 2 concrete payloads. The
+Rust validator and 8 independently skipped codec paths. The
+trace requires reads and writes for 7 concrete payloads. The
 1,500-registration host required 1,502 bg_native calls and
 0 retries. The count excludes separate history projections.
 No claim covers the macOS-only Swift execution or typecheck.
+
+[observed] The [paired samples](oracle/update7-baseline.json) measure 500,000
+registration validations per arm on the shared machine. Across seven
+pairs the median time and peak RSS were 29.90 ms and 2,524 KiB for Rust
+and 27.18 ms and 2,524 KiB for K. Every arm returned 18,100,000 message
+bytes. This stateless benchmark excludes the larger native snapshots.
+
+[observed] All four repository checks passed separately. The scan passed all
+seven budget categories. All 22 cap regressions and issue formatting
+passed. The reference checker reported `ref-check: ok — 337 LLP docs, 2305 refs in 60877 files, 0 errors, 0 unchecked`.
+The combined npm gate reported `Gate exceeded its 60-second budget.`
+Timed-out runs took 60.60s, 60.05s, 60.07s, 62.87s. The combined time budget remains unmet on this machine.
+A retry used an empty Git template directory for throwaway test repositories.
+
+[observed] The growing-host diagnostic separately timed 1,500 registrations with
+no wake history. The reference took 1.17 ms and the traced adapter took
+457.98 ms. The trace includes 1,501 direct bg_history calls for construction
+and publication alongside the earlier count of bg_native calls.
+This single debug sample includes binding logging. It illustrates the cost
+of rescanning and rewriting flat snapshots. It cannot isolate logging,
+history publication and schedule rebuilding costs.
+
+The last gate retry also disabled Git fsync only for its temporary
+fixture repositories. The checks and time budget were unchanged.

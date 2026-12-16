@@ -1,9 +1,11 @@
 // Host for arbitrary caller-provided serde implementations. K issues the
 // field requests and owns the cursor. These slots hold borrowed Rust values
 // or in-progress outputs of the caller's generic deserializer.
+use super::native::{AccountSchedule, HeadlessWakeBudget, WakeOutcome};
 use super::{k, SyncRegistration, TaskConstraints};
 use serde::de::{DeserializeSeed, Error, IgnoredAny, MapAccess, SeqAccess, Visitor};
-use serde::ser::SerializeStruct;
+use serde::de::{EnumAccess, Unexpected, VariantAccess};
+use serde::ser::{SerializeStruct, SerializeStructVariant};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
 
@@ -31,16 +33,29 @@ impl<'de, const ID: u32> DeserializeSeed<'de> for Cursor<ID> {
 impl<'de, const ID: u32> Visitor<'de> for Cursor<ID> {
     type Value = u32;
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str("field identifier")
+        f.write_str(if ID == 5 {
+            "variant identifier"
+        } else {
+            "field identifier"
+        })
     }
     fn visit_bytes<E: Error>(self, key: &[u8]) -> Result<u32, E> {
-        Ok(self.request(2, 0, key))
+        match self.request(2, 0, key) {
+            10 => Err(E::unknown_variant(&String::from_utf8_lossy(key), VARIANTS)),
+            reply => Ok(reply),
+        }
     }
     fn visit_str<E: Error>(self, key: &str) -> Result<u32, E> {
         self.visit_bytes(key.as_bytes())
     }
     fn visit_u64<E: Error>(self, index: u64) -> Result<u32, E> {
-        Ok(self.request(3, index, &[]))
+        match self.request(3, index, &[]) {
+            10 => Err(E::invalid_value(
+                Unexpected::Unsigned(index),
+                &"variant index 0 <= i < 3",
+            )),
+            reply => Ok(reply),
+        }
     }
 }
 
@@ -109,6 +124,48 @@ macro_rules! record {
                         8 => return out.end(),
                         _ => unreachable!(),
                     }
+                }
+            }
+        }
+    };
+}
+macro_rules! variants {
+    ($($tag:literal => $name:ident($id:literal, $expected:literal, $short:literal, $($i:literal => $field:ident),+))+) => {
+        const VARIANTS: &[&str] = &[$(stringify!($name)),+];
+        $(reader!($id, WakeOutcome, WakeOutcome::$name, $expected, $short, $($i => $field),+);)+
+        impl<'de> Visitor<'de> for Read<5> {
+            type Value = WakeOutcome;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("enum WakeOutcome")
+            }
+            fn visit_enum<A: EnumAccess<'de>>(self, input: A) -> Result<WakeOutcome, A::Error> {
+                let (action, variant) = input.variant_seed(Cursor::<5>(0))?;
+                match action {
+                    $($tag => variant.struct_variant(Read::<$id>::FIELDS, Read::<$id>),)+
+                    _ => unreachable!(),
+                }
+            }
+        }
+        impl<'de> Deserialize<'de> for WakeOutcome {
+            fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                d.deserialize_enum("WakeOutcome", VARIANTS, Read::<5>)
+            }
+        }
+        impl Serialize for WakeOutcome {
+            fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                match self {
+                    $(Self::$name { $($field),+ } => {
+                        let index=Cursor::<5>(0).request(2, 0, stringify!($name).as_bytes()).checked_sub(1).unwrap();
+                        let mut c = Cursor::<$id>(0);
+                        let mut out = s.serialize_struct_variant("WakeOutcome", index, VARIANTS[index as usize], c.count())?;
+                        loop {
+                            match c.next() {
+                                $($i => out.serialize_field(stringify!($field), $field)?,)+
+                                8 => return out.end(),
+                                _ => unreachable!(),
+                            }
+                        }
+                    },)+
                 }
             }
         }

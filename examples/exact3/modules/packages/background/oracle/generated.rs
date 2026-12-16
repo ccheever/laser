@@ -238,6 +238,27 @@ fn main() {
         let m = k::bg_native(updated, br#"["ids"]"#, &mut tmp, &mut dst, &mut ids).unwrap();
         compare("active ids", &cmd, m, &ids, &wire(&host.active_task_ids()));
 
+        // Exercise publication and borrowing independently of the shape of
+        // the other snapshot fields. Use the real host's history as oracle.
+        for _ in 0..(seed & 3) {
+            let _ = host.run_headless_wake(
+                &text,
+                (seed >> 4) as usize,
+                ms,
+                (seed & 8 == 0).then_some(3),
+            );
+        }
+        let history = host.wake_history();
+        let state = wire(&json!([7,1,[25000,64],false,{(text.clone()):seed},history,{},[]]));
+        let span = k::bg_history(&state, false).unwrap();
+        let borrowed = k::bg_history(&state, true).unwrap();
+        assert_eq!(borrowed, history.len() as u64, "{state:?}");
+        assert_eq!(
+            &state[(span >> 32) as usize..span as u32 as usize],
+            wire(&json!(history)),
+            "{state:?}"
+        );
+
         // Drop the external door's diagnostic history between batches.
         if count > 0 && count % 1024 == 0 {
             door = fresh_door();
@@ -307,6 +328,6 @@ fn main() {
     println!(
         "{}",
         json!({"bg_settled_reply":count,"bg_validate":count,"bg_ids":count,"bg_step":count,
-        "bg_codec":codecs,"bg_native":count,"bg_door":count,"bg_redirect":count})
+        "bg_history":count,"bg_codec":codecs,"bg_native":count,"bg_door":count,"bg_redirect":count})
     );
 }

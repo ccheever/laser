@@ -2,7 +2,7 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
-  "source_sha256": "3267e7996d25cb1dfea448296b9c953504acf4d538114fe9edad95fb37bf3587",
+  "source_sha256": "61b8d6a91acb7b45e5fb20de21ccf2a4aaa9fd395c3b055f5f432cfe8448c212",
   "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
@@ -20,9 +20,9 @@
         "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
       }
     },
-    "functions": 137,
-    "approved": 1067,
-    "residual": 382
+    "functions": 138,
+    "approved": 1080,
+    "residual": 383
   },
   "rung2": {
     "commands": [
@@ -44,12 +44,13 @@
     "vectors": 170,
     "vector_sha256": "42e5136b9da9fd7c5559dbbd93e9706f4a68b060e5c3ee004aafa6a800f096ff",
     "host_commands": 346,
-    "private": 26,
+    "private": 28,
     "source_searches": 288,
-    "passed_per_arm": 484,
+    "passed_per_arm": 486,
     "generated": {
-      "bg_codec": 2224128,
+      "bg_codec": 5560320,
       "bg_door": 1112064,
+      "bg_history": 1112064,
       "bg_ids": 1112064,
       "bg_native": 1112064,
       "bg_redirect": 1112064,
@@ -59,7 +60,7 @@
     },
     "debug_table_sha256": "7538088e0e36a9958611bf17842b51b241c1834d4f83ee227310826b6876fc98",
     "wasm_vectors": 170,
-    "refused_mutations": 158
+    "refused_mutations": 165
   },
   "rung3": {
     "commands": [
@@ -84,10 +85,16 @@
     },
     "limit_tests": 5,
     "adapter_vectors": 170,
-    "codec_roundtrips": 2,
+    "codec_roundtrips": 7,
     "skipped_shapes_refused": [
       1,
-      2
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
     ],
     "functions_hit": [
       "bg_admitted",
@@ -126,6 +133,7 @@
       "bg_get",
       "bg_granted",
       "bg_held",
+      "bg_history",
       "bg_hop",
       "bg_ids",
       "bg_initial",
@@ -167,6 +175,7 @@
       "bg_codec",
       "bg_default",
       "bg_door",
+      "bg_history",
       "bg_ids",
       "bg_initial",
       "bg_native",
@@ -180,6 +189,7 @@
       "bg_codec",
       "bg_default",
       "bg_door",
+      "bg_history",
       "bg_ids",
       "bg_initial",
       "bg_native",
@@ -193,6 +203,7 @@
       "bg_codec",
       "bg_default",
       "bg_door",
+      "bg_history",
       "bg_ids",
       "bg_initial",
       "bg_native",

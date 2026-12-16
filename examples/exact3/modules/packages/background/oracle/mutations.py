@@ -160,8 +160,15 @@ seeds=[
 ('fields','ordinal==as_u64(slot)','as_u32(ordinal)==slot',194),
 ('fields','return 9','return 8',194),
 ('codec','shape==1','shape==2',193),
-('update','n>tmp.len','false',195),
-('update','n>tmp.len','n>=tmp.len',195),
+('history','i: 5','i: 4',195),
+('history','rows+=1','rows+=2',195),
+('history','not lend','lend',195),
+('codec','action==9','action==8',196),
+('codec','return action&255','return action',196),
+('codec','shape==6','shape==7',196),
+('codec','shape==8','shape==7',196),
+('update','n>tmp.len','false',197),
+('update','n>tmp.len','n>=tmp.len',197),
 ]
 
 def mutation_group(src,tests,start,end):

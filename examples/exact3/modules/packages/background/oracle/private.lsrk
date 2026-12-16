@@ -223,6 +223,29 @@ pub fn test_bg_codec_map() -> bool:
 	if bg_codec(shape: 2, event: 4, seen: 5, ordinal: 0, key: b"")!=34: return false
 	return bg_codec(shape: 2, event: 4, seen: 7, ordinal: 0, key: b"")==8
 
+pub fn test_bg_history_loan() -> bool:
+	facets fuel
+	let s=b"[7,1,[1,2],false,{},[[\"a\",{}],[\"b\",{}]],{},[]]"
+	let span=bg_history(s:, lend: false)
+	if (span>>32)!=20 or as_u32(span)!=39: return false
+	if bg_history(s:, lend: true)!=2: return false
+	if bg_history(s: b"[7,1,[1,2],false,{},[],{},[]]", lend: true)!=0: return false
+	if bg_history(s: b"[7,1,[1,2],false,{},0,{},[]]", lend: false)!=0xffffffffffffffff: return false
+	return bg_history(s: b"[]", lend: true)==0xffffffffffffffff
+
+pub fn test_bg_codec_variants() -> bool:
+	facets fuel
+	if bg_codec(shape: 3, event: 0, seen: 0, ordinal: 0, key: b"")!=66: return false
+	if bg_codec(shape: 4, event: 2, seen: 0, ordinal: 0, key: b"registration")!=514: return false
+	if bg_codec(shape: 5, event: 2, seen: 0, ordinal: 0, key: b"Drained")!=1: return false
+	if bg_codec(shape: 5, event: 3, seen: 0, ordinal: 1, key: b"")!=2: return false
+	if bg_codec(shape: 5, event: 2, seen: 0, ordinal: 0, key: b"BudgetExhausted")!=3: return false
+	if bg_codec(shape: 5, event: 3, seen: 0, ordinal: 3, key: b"")!=10: return false
+	if bg_codec(shape: 5, event: 2, seen: 0, ordinal: 0, key: b"unknown")!=10: return false
+	if bg_codec(shape: 6, event: 1, seen: 1, ordinal: 0, key: b"")!=8: return false
+	if bg_codec(shape: 7, event: 2, seen: 0, ordinal: 0, key: b"interrupted_items")!=1027: return false
+	return bg_codec(shape: 8, event: 4, seen: 1, ordinal: 0, key: b"")==34
+
 pub fn test_bg_update_exact_fit() -> bool:
 	facets fuel
 	var short: FixedArray[u8, 6]=fixed_new()

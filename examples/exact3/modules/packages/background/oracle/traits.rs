@@ -48,6 +48,45 @@ pub fn compare(ch: char, seed: u64, ms: u64) -> u64 {
     };
     compare_type!(input, SyncRegistration);
     count += 1;
+    let budget = match (seed >> 12) & 7 {
+        0 => format!(r#"{{"max_items":{seed},"max_duration_ms":{ms}}}"#),
+        1 => format!(r#"{{"max_duration_ms":{seed},"max_duration_ms":{ms}}}"#),
+        2 => format!("[{seed},18446744073709551616]"),
+        3 => format!("[{seed}]"),
+        4 => format!(r#"{{"max_items":{seed}}}"#),
+        _ => format!("[{ms},{seed}]"),
+    };
+    compare_type!(budget, native::HeadlessWakeBudget);
+    count += 1;
+    let account = match (seed >> 16) & 7 {
+        0 => format!(r#"{{"registration":{registration},"x":1,"account_id":{text}}}"#),
+        1 => format!(r#"{{"account_id":{text},"account_id":false}}"#),
+        2 => format!("[{text},{input}]"),
+        3 => format!("[{text}]"),
+        4 => format!(r#"{{"account_id":{text}}}"#),
+        _ => format!("[{text},{registration}]"),
+    };
+    compare_type!(account, native::AccountSchedule);
+    count += 1;
+    let outcome = match (seed >> 20) & 15 {
+        0 => format!(r#"{{{text}:{{}}}}"#),
+        1 => format!(r#"{{"Unknown":{{"reason":{text}}}}}"#),
+        2 => format!(r#"{{"Drained":{{"drained_count":{seed},"drained_count":0}}}}"#),
+        3 => r#"{"Drained":[]}"#.into(),
+        4 => format!(r#"{{"Unknown":[{text},{ms}]}}"#),
+        5 => format!(r#"{{"BudgetExhausted":[{seed}]}}"#),
+        6 => format!(r#"{{"BudgetExhausted":{{"remaining_items":{seed}}}}}"#),
+        7 => format!(r#"{{"Drained":[{seed}]}}"#),
+        8 => format!(r#"{{"Unknown":[{text},{ms},{seed}]}}"#),
+        9 => format!(r#"{{"BudgetExhausted":[{seed},{ms}]}}"#),
+        10 | 11 => format!(
+            r#"{{"Unknown":{{"drained_before_stop":{ms},"interrupted_items":{seed},"reason":{text}}}}}"#
+        ),
+        12 | 13 => format!(r#"{{"Drained":{{"drained_count":{seed}}}}}"#),
+        _ => format!(r#"{{"BudgetExhausted":{{"remaining_items":{seed},"drained_count":{ms}}}}}"#),
+    };
+    compare_type!(outcome, native::WakeOutcome);
+    count += 1;
     count
 }
 

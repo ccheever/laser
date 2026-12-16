@@ -269,43 +269,69 @@ reducer.lsrk	167	1	==	!=	refused	refused	if p==BG_FULL-1: return p	3214567e49a7c
 reducer.lsrk	167	1	p==BG_FULL-1	false	refused	refused	if p==BG_FULL-1: return p	3214567e49a7c269f30b969994aa3e2fde1541a2
 reducer.lsrk	181	1	not	(removed)	refused	refused	if done<s.len and not ok:	3214567e49a7c269f30b969994aa3e2fde1541a2
 reducer.lsrk	185	1	ok	true	refused	refused	if ok:	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	16	1	<	<=	SURVIVED	equivalent	while p<names.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	16	1	p<names.len	false	refused	refused	while p<names.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	18	1	!=	==	refused	refused	let used=(seen&bit)!=0	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	19	1	and	or	refused	refused	let by_name=event==2 and gr_eq(a: key, b: names.tail(p).take(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	19	1	==	!=	refused	refused	let by_name=event==2 and gr_eq(a: key, b: names.tail(p).take(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	20	1	==	!=	refused	refused	let by_index=event==3 and ordinal==as_u64(slot)	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	20	1	==	!=	refused	refused	let by_index=event==3 and ordinal==as_u64(slot)	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	20	1	and	or	refused	refused	let by_index=event==3 and ordinal==as_u64(slot)	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	22	1	event==4 and not used	true	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	22	1	not	(removed)	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	22	1	event==4 and not used	false	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	22	1	==	!=	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	22	1	and	or	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	23	1	by_name or by_index or (event==1 and not used)	true	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	23	1	and	or	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	23	1	not	(removed)	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	23	1	or	and	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	23	1	or	and	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	23	1	by_name or by_index or (event==1 and not used)	false	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	23	1	==	!=	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	24	1	used	true	refused	refused	if used: return 16+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	24	1	used	false	refused	refused	if used: return 16+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	28	1	event==0	false	refused	refused	if event==0: return 64+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	28	1	==	!=	refused	refused	if event==0: return 64+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	28	1	event==0	true	refused	refused	if event==0: return 64+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	29	1	==	!=	refused	refused	if event==1 or event==4: return 8	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	29	1	or	and	refused	refused	if event==1 or event==4: return 8	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	29	1	event==1 or event==4	true	refused	refused	if event==1 or event==4: return 8	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	29	1	event==1 or event==4	false	refused	refused	if event==1 or event==4: return 8	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	29	1	==	!=	refused	refused	if event==1 or event==4: return 8	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	30	1	==	!=	refused	refused	if event==2 or event==3: return 9	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	30	1	or	and	refused	refused	if event==2 or event==3: return 9	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	30	1	event==2 or event==3	true	refused	refused	if event==2 or event==3: return 9	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	30	1	event==2 or event==3	false	refused	refused	if event==2 or event==3: return 9	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	36	1	shape==1	false	refused	refused	if shape==1: return bg_fields(names: BG_FIELDS_1, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	36	1	shape==1	true	refused	refused	if shape==1: return bg_fields(names: BG_FIELDS_1, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	36	1	==	!=	refused	refused	if shape==1: return bg_fields(names: BG_FIELDS_1, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	37	1	==	!=	refused	refused	if shape==2: return bg_fields(names: BG_FIELDS_2, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	37	1	shape==2	true	refused	refused	if shape==2: return bg_fields(names: BG_FIELDS_2, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
-codec.lsrk	37	1	shape==2	false	refused	refused	if shape==2: return bg_fields(names: BG_FIELDS_2, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	23	1	<	<=	SURVIVED	equivalent	while p<names.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	25	1	!=	==	refused	refused	let used=(seen&bit)!=0	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	26	1	and	or	refused	refused	let by_name=event==2 and gr_eq(a: key, b: names.tail(p).take(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	27	1	==	!=	refused	refused	let by_index=event==3 and ordinal==as_u64(slot)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	27	1	and	or	refused	refused	let by_index=event==3 and ordinal==as_u64(slot)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	29	1	event==4 and not used	true	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	29	1	not	(removed)	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	29	1	==	!=	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	29	1	and	or	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	29	1	event==4 and not used	false	refused	refused	if event==4 and not used: return 32+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	30	1	or	and	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	30	1	by_name or by_index or (event==1 and not used)	false	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	30	1	or	and	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	30	1	by_name or by_index or (event==1 and not used)	true	refused	refused	if by_name or by_index or (event==1 and not used):	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	31	1	used	false	refused	refused	if used: return 16+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	35	1	==	!=	refused	refused	if event==0: return 64+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	35	1	event==0	false	refused	refused	if event==0: return 64+slot	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	36	1	event==1 or event==4	true	refused	refused	if event==1 or event==4: return 8	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	37	1	==	!=	refused	refused	if event==2 or event==3: return 9	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	37	1	event==2 or event==3	false	refused	refused	if event==2 or event==3: return 9	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	37	1	event==2 or event==3	true	refused	refused	if event==2 or event==3: return 9	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	43	1	==	!=	refused	refused	if shape==1: return bg_fields(names: BG_FIELDS_1, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	43	1	shape==1	false	refused	refused	if shape==1: return bg_fields(names: BG_FIELDS_1, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	43	1	shape==1	true	refused	refused	if shape==1: return bg_fields(names: BG_FIELDS_1, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	44	1	==	!=	refused	refused	if shape==2: return bg_fields(names: BG_FIELDS_2, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	44	1	shape==2	false	refused	refused	if shape==2: return bg_fields(names: BG_FIELDS_2, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	44	1	shape==2	true	refused	refused	if shape==2: return bg_fields(names: BG_FIELDS_2, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	45	1	shape==3	false	refused	refused	if shape==3: return bg_fields(names: BG_FIELDS_3, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	45	1	==	!=	refused	refused	if shape==3: return bg_fields(names: BG_FIELDS_3, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	46	1	shape==4	true	refused	refused	if shape==4: return bg_fields(names: BG_FIELDS_4, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	49	1	==	!=	refused	refused	if shape==5:	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	51	1	==	!=	refused	refused	if action==9: return 10	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	51	1	action==9	false	refused	refused	if action==9: return 10	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	53	1	shape==6	true	refused	refused	if shape==6: return bg_fields(names: BG_FIELDS_6, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	54	1	shape==7	false	refused	refused	if shape==7: return bg_fields(names: BG_FIELDS_7, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	54	1	==	!=	refused	refused	if shape==7: return bg_fields(names: BG_FIELDS_7, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	54	1	shape==7	true	refused	refused	if shape==7: return bg_fields(names: BG_FIELDS_7, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	55	1	shape==8	false	refused	refused	if shape==8: return bg_fields(names: BG_FIELDS_8, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	55	1	==	!=	refused	refused	if shape==8: return bg_fields(names: BG_FIELDS_8, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+codec.lsrk	55	1	shape==8	true	refused	refused	if shape==8: return bg_fields(names: BG_FIELDS_8, event:, seen:, ordinal:, key:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	7	3	5	4	refused	refused	let first=bg_arg(a: s, i: 5)	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	7	3	5	6	refused	refused	let first=bg_arg(a: s, i: 5)	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	1	first>=s.len or s[first]!=91	true	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	1	first>=s.len or s[first]!=91	false	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	1	or	and	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	1	!=	==	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	1	>=	>	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	3	91	90	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	3	0xffffffffffffffff	0x10000000000000000	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	3	0xffffffffffffffff	0xfffffffffffffffe	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	8	3	91	92	refused	refused	if first>=s.len or s[first]!=91: return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	9	1	not	(removed)	refused	refused	if not lend: return bg_pair(n: first, m: bg_end(s:, start: first))	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	9	1	not lend	false	refused	refused	if not lend: return bg_pair(n: first, m: bg_end(s:, start: first))	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	9	1	not lend	true	refused	refused	if not lend: return bg_pair(n: first, m: bg_end(s:, start: first))	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	10	2	+	-	refused	refused	var at=first+1	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	10	3	1	2	refused	refused	var at=first+1	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	10	3	1	0	refused	refused	var at=first+1	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	11	3	0	1	refused	refused	var rows: u32=0	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	12	1	at<s.len and s[at]==91	false	refused	refused	while at<s.len and s[at]==91:	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	12	1	==	!=	refused	refused	while at<s.len and s[at]==91:	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	12	1	<	<=	refused	refused	while at<s.len and s[at]==91:	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	12	1	and	or	refused	refused	while at<s.len and s[at]==91:	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	12	3	91	92	refused	refused	while at<s.len and s[at]==91:	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	12	3	91	90	refused	refused	while at<s.len and s[at]==91:	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	13	3	1	0	refused	refused	rows+=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+history.lsrk	13	3	1	2	refused	refused	rows+=1	3214567e49a7c269f30b969994aa3e2fde1541a2

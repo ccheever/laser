@@ -8,14 +8,22 @@ def bridge(dst, tmp):
     for module in ('lib.rs','native.rs','limits.rs','codec.rs'):
         shutil.copyfile('oracle/adapter/'+module, dst/('mod.rs' if module=='lib.rs' and dst.name=='bridge' else module))
     shutil.copyfile(tmp/'abi/background.rs',dst/'background.rs')
-    names = ['TaskConstraints','SyncRegistration']
+    fields = {int(i): names.split(',') for i,names in re.findall(
+        r'const BG_FIELDS_(\d+): Slice\[u8\]=b"([^"]+)"', Path('codec.lsrk').read_text())}
     with (dst/'fields.rs').open('w') as out:
-        for i,name in enumerate(names,1):
-            fields=re.search(rf'const BG_FIELDS_{i}: Slice\[u8\]=b"([^"]+)"',Path('codec.lsrk').read_text())[1].split(',')
-            slots=', '.join(f'{j} => {field}' for j,field in enumerate(fields,1))
-            expected=f'struct {name}'
-            short=f'{expected} with {len(fields)} elements'
-            print(f'record!({i}, {name}, "{expected}", "{short}", {slots});',file=out)
+        def slots(i):
+            return ', '.join(f'{j} => {field}' for j,field in enumerate(fields[i],1))
+        for i,name in enumerate(['TaskConstraints','SyncRegistration','HeadlessWakeBudget','AccountSchedule'],1):
+            expected = f'struct {name}'
+            short = f'{expected} with {len(fields[i])} elements'
+            print(f'record!({i}, {name}, "{expected}", "{short}", {slots(i)});',file=out)
+        print('variants! {',file=out)
+        for i,name in enumerate(fields[5],6):
+            expected=f'struct variant WakeOutcome::{name}'
+            size=len(fields[i])
+            short=f'{expected} with {size} element'+('s' if size!=1 else '')
+            print(f'    {i-5} => {name}({i}, "{expected}", "{short}", {slots(i)})',file=out)
+        print('}',file=out)
 
 def workspace(rust, tree):
     # Mirror Cargo's relative paths. The package and manifests are private

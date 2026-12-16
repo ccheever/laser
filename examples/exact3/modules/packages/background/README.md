@@ -1,7 +1,8 @@
 # exact-pkg-background
 
 The port targets Exact3 fa6a2bcc. See [coverage](coverage.csv) and the
-[audit response](AUDIT-RESPONSE.md) for current results.
+[latest results](research.md#latest-checks). The [audit response](AUDIT-RESPONSE.md)
+records the earlier review.
 The Rust edge lends compact UTF-8 buffers and projects typed values. K decides
 what to store, discard, publish or return to the caller. Every edit builds an
 unpublished successor. On capacity refusal the caller can retry from the same
@@ -24,14 +25,14 @@ the backing storage after the last borrow.
 | registered_sync_ids | bg_ids | K projects durable task keys and intervals |
 | native::DoorCallOutcome (Settled, Queued), Woken | settlement and waiter tags, ordered request and lease pairs | door grants leases, K routes wakes |
 | WEB_DECLARED_REFUSAL | BG_WEB | read-only |
-| HeadlessWakeBudget (max_duration_ms, max_items), Default | budget pair, bg_default | K host |
-| WakeOutcome (Drained, Unknown, BudgetExhausted) | tagged counts and interruption reason, bg_wake | K history |
-| AccountSchedule (account_id, registration) | account and registration row | K schedule map |
+| HeadlessWakeBudget (max_duration_ms, max_items), Default | bg_codec, budget pair, bg_default | K host |
+| WakeOutcome (Drained, Unknown, BudgetExhausted) | bg_codec, tagged counts and interruption reason, bg_wake | K history |
+| AccountSchedule (account_id, registration) | bg_codec, account and registration row | K schedule map |
 | NativeBackgroundHost, new | bg_native, bg_new | K session snapshot |
 | session_id, generation, is_destroyed | session, generation and destroyed projections | K session |
 | scoped_task_id | bg_scoped | caller receives formatted string |
 | register_sync, unregister_sync, cancel_account_schedules | bg_schedule | K updates or filters by exact account |
-| active_task_ids, wake_history | ordered keys and history projections | K session, Rust caches borrowed history view |
+| active_task_ids, wake_history | ordered keys and bg_history | K session, host lends the selected slice |
 | run_headless_wake | bg_wake | K charges item and elapsed budgets before appending one outcome |
 | call_through_door | bg_call | K requests admission, queues or runs and asks for delivery |
 | drain_woken, take_resumed | bg_drain, resumed projection and reset | K consumes FIFO and routes foreign grants |
@@ -54,7 +55,7 @@ Use the pinned Rust tree as RUST_TREE. Run from this directory. The reference
 and adapter builds use separate phases of a scratch workspace. Run
 `./check.sh build` with RUST_TREE unset to verify and compile only K.
 [The join](oracle/module.py) reads `order` and the committed providers.
-It needs no Rust source. The production K files total 1,147 lines excluding
+It needs no Rust source. The production K files total 1,180 lines excluding
 vendor, including the generated debug table. The linked providers come
 from base snapshot 007 and grants/text. The original implementation totals
 910 physical lines.
@@ -85,8 +86,8 @@ those same descriptors to Rust field slots before compiling the adapter.
 The caller can supply an arbitrary Serializer or Deserializer. The bridge
 performs the requested trait calls, supplies typed output slots and passes
 through the caller's primitive conversions and errors. This covers
-TaskConstraints and SyncRegistration. The three native types still use
-derived Rust traits.
+TaskConstraints, SyncRegistration, HeadlessWakeBudget, AccountSchedule
+and all three WakeOutcome payloads. K also chooses their discriminants.
 The public traits also accept sequences, reordered maps and unknown keys.
 The generated run compares bytes and error strings against the original
 Rust types and checks each public type separately. The integration trace
@@ -106,7 +107,10 @@ transition on short output, keeping any external completion for the retry.
 `bg_settled_reply` converts the retained outcome into the door's reply.
 The caller's ModuleDoor and coordinator own leases. K handles cancellations,
 foreign grants, scheduling, resumed outcomes and teardown. Rust supplies
-backing buffers and a lazy typed view for the borrowed history signature.
+backing buffers. Each new revision publishes a boxed output slice at the
+byte range K selects. It exists to lend stable Rust String and WakeOutcome
+addresses. Each borrow uses the live row range from K. Transitions never
+read this slice. Reprojecting history costs extra time and linear space.
 
 The adapter sizes the initial loans using the lengths of the snapshot,
 command and completion plus 256 bytes. It saturates at the largest supported
@@ -138,14 +142,14 @@ call. The ordinary integration tests use the original release library.
 The full check regenerates [the Unicode runs](debug_table.lsrk) from Rust
 string Debug and compares the committed bytes. [The generator](oracle/generated.rs)
 also checks the release K library against the original Rust package for
-every Unicode scalar. It exercises all eight byte-input entries with seed
+every Unicode scalar. It exercises all nine byte-input entries with seed
 0xc0ffee, including control characters, nested values and redirect refusals.
 It checks single-byte URL tails and malformed UTF-8 separately. The three
 remaining exports take only an output buffer.
 
-The adapter in `oracle/adapter` is 582 lines including its build script.
-The oracle and benchmark use 1,431 Rust lines. The drivers use 792 Python
-and 62 JavaScript lines. The 233 private K test lines, generated bindings,
+The adapter in `oracle/adapter` is 653 lines including its build script.
+The oracle and benchmark use 1,505 Rust lines. The drivers use 809 Python
+and 62 JavaScript lines. The 256 private K test lines, generated bindings,
 vectors, dependency snapshots and scaffolding are excluded from port totals.
 The [evidence](evidence.json) lists commands and counts. The [study](research.md)
 describes the limits of the comparison.
@@ -158,7 +162,7 @@ separate automatic sample, use the same environment as above with TMPDIR
 in scratch. Run this in the package directory with kmutate on PATH.
 
 ```sh
-for file in lib.lsrk redirect.lsrk schema.lsrk wire.lsrk reducer.lsrk native.lsrk door.lsrk codec.lsrk
+for file in lib.lsrk redirect.lsrk schema.lsrk wire.lsrk reducer.lsrk native.lsrk door.lsrk codec.lsrk history.lsrk
 do
   kmutate "$file" --root . --seed 1 --jobs 2 --timeout 160 \
     --run 'python3 -B oracle/faults.py' --out "$TMPDIR/$file.tsv"
@@ -177,3 +181,8 @@ accepted edits. The sample covers up to forty faults per file.
 audit follow-up. The targeted and automatic sets overlap. The generated
 debug table has no function bodies. The full check regenerates and compares
 it, then tests its behavior on every Unicode scalar.
+
+[The update 7 ledger](oracle/update7-automatic.tsv) lists the compiler
+pin and disposition for each retained or refreshed sample. It covers
+the original six unchanged files plus reducer, codec and history.
+The two reducer capacity regressions are part of the main check.

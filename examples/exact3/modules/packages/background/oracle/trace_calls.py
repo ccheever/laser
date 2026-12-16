@@ -94,13 +94,15 @@ def trace(tmp, tree, src, run, cargo, vectors, rust, pkg, scale_cmd, scale_refer
     # Demand a direct K call for each public read and write, even when
     # nested types would still reach the same entry via another shape.
     probes = re.findall(r'(?ms)^READ (\d+)\n(.*?)^WRITE \1\n(.*?)^END \1$',log)
-    assert [int(p[0]) for p in probes]==[1,2]
+    assert [int(p[0]) for p in probes]==[1,2,3,4,6,7,8]
     for shape,read,write in probes:
         assert f'CODEC {shape} 2\n' in read and f'CODEC {shape} 4\n' in read
         assert f'CODEC {shape} 0\n' in write and f'CODEC {shape} 1\n' in write
 
+        if int(shape)>5:
+            assert 'CODEC 5 2' in read and 'CODEC 5 2' in write
     skipped_shapes = []
-    for shape,_,_ in probes:
+    for shape in map(str,range(1,9)):
         proc = subprocess.run(['../debug/examples/bg_vectors'],cwd=tmp,text=True,
             capture_output=True,env=dict(os.environ,BG_SKIP_SHAPE=shape),timeout=60)
         assert f'CODEC {shape} ' in proc.stderr and (proc.returncode or proc.stdout != vectors)
