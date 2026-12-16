@@ -4,7 +4,12 @@ from overlay_tools import binding, replace, section, controls
 
 def overlay(tree):
     p=tree/"metal/src/validate.rs"
-    section(p,"fn is_transient(", "pub(super) fn texture_descriptor(", binding("validation"))
+    section(p, "        let entry = |name: &str, stage|", "        let vertex = entry(",
+            Path("validation/oracle/adapter/stage.rs").read_text())
+    for anchor,end in [("entries.iter().any(|entry| entry.binding", ',\n                    "shader binding too small'),
+                       ("entries.iter().any(|entry| {", ',\n                    "compute shader binding too small')]:
+        section(p,anchor,end,"sufficient(entries,binding,minimum)")
+    section(p,"fn is_transient(", "pub(super) fn texture_descriptor(", binding("validation")+binding("preflight")+Path("validation/oracle/adapter/minimum.rs").read_text())
     section(p,"        !is_transient(d)\n            || (d.usage", '        "transient texture descriptor',
             "        gm_validation::gm_validation_texture(d.usage.0, 0, levels, d.layers, false, false).unwrap(),")
     for kind in ("Color","Depth"):
@@ -24,6 +29,8 @@ def overlay(tree):
 
 def bypass(tree,cargo,run):
     return controls(tree,cargo,run,"validation",[
+        ("validate.rs", "            let held = variant.stage(name.as_bytes(), stage);", '            return Err("skipped entry".to_string());', "lib", "seeded_baked_shader_registration_and_pipeline_reflection"),
+        ("validate.rs", "    entries.iter().any(|entry| {", "    return true;", "lib", "changed_draw_state_refuses_before_publication"),
         ("validate.rs", "        let (fmt, size) = self.indexed", "        return Ok(());", "lib", "seeded_direct_draw_ranges_exceed_bound_slices"),
         ("validate.rs", "        let [a,b,c]=self.max_threads;", "        return Ok(BindingSizes::new());", "compute_parity", "seeded_metal_compute_preflight_refusals_and_zero_partial_mutation"),
         ("validate.rs", "    require(\n        gm_validation::gm_validation_texture", "    return Ok(());", "lib", "seeded_transient_texture_descriptor_and_pass_uses"),

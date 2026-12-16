@@ -92,7 +92,8 @@ else:
 if mode=="build": sys.exit()
 root=Path(os.environ["RUST_TREE"])/"gpu/metal"
 (work/"original.rs").write_text(spec.source(root))
-shutil.copyfile("oracle/reference.rs",work/"reference.rs")
+for source in Path("oracle").glob("*.rs"):
+    shutil.copyfile(source, work/source.name)
 run(["rustc","--edition=2024","-O",*getattr(spec,"flags",[]),work/"reference.rs","-L",work,"-lstatic=candidate",
      "-o",work/"reference"],"rustc.log")
 observed=run([work/"reference"],"observed")

@@ -1,3 +1,49 @@
+gm_stage(held: true, vertex: false, reflected: false)==0
+gm_stage(held: false, vertex: false, reflected: true)==3
+gm_stage(held: false, vertex: false, reflected: false)==3
+gm_stage(held: true, vertex: true, reflected: false)==0
+gm_stage(held: false, vertex: true, reflected: true)==2
+gm_stage(held: false, vertex: true, reflected: false)==1
+gm_minimum(binding: 0, actual: 0, minimum: 0, size: 0, buffer: false)==false
+gm_minimum(binding: 0, actual: 0, minimum: 0, size: 0, buffer: true)==true
+gm_minimum(binding: 0, actual: 4294967295, minimum: 0, size: 0, buffer: false)==false
+gm_minimum(binding: 0, actual: 4294967295, minimum: 0, size: 0, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 0, size: 0, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 0, size: 0, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 0, size: 0, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 0, size: 0, buffer: true)==true
+gm_minimum(binding: 0, actual: 0, minimum: 1, size: 0, buffer: false)==false
+gm_minimum(binding: 0, actual: 0, minimum: 1, size: 0, buffer: true)==false
+gm_minimum(binding: 0, actual: 4294967295, minimum: 1, size: 0, buffer: false)==false
+gm_minimum(binding: 0, actual: 4294967295, minimum: 1, size: 0, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 1, size: 0, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 1, size: 0, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 1, size: 0, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 1, size: 0, buffer: true)==false
+gm_minimum(binding: 0, actual: 0, minimum: 1, size: 2, buffer: false)==false
+gm_minimum(binding: 0, actual: 0, minimum: 1, size: 2, buffer: true)==true
+gm_minimum(binding: 0, actual: 4294967295, minimum: 1, size: 2, buffer: false)==false
+gm_minimum(binding: 0, actual: 4294967295, minimum: 1, size: 2, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 1, size: 2, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 1, size: 2, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 1, size: 2, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 1, size: 2, buffer: true)==true
+gm_minimum(binding: 0, actual: 0, minimum: 18446744073709551615, size: 18446744073709551615, buffer: false)==false
+gm_minimum(binding: 0, actual: 0, minimum: 18446744073709551615, size: 18446744073709551615, buffer: true)==true
+gm_minimum(binding: 0, actual: 4294967295, minimum: 18446744073709551615, size: 18446744073709551615, buffer: false)==false
+gm_minimum(binding: 0, actual: 4294967295, minimum: 18446744073709551615, size: 18446744073709551615, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 18446744073709551615, size: 18446744073709551615, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 18446744073709551615, size: 18446744073709551615, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 18446744073709551615, size: 18446744073709551615, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 18446744073709551615, size: 18446744073709551615, buffer: true)==true
+gm_minimum(binding: 0, actual: 0, minimum: 18446744073709551615, size: 18446744073709551614, buffer: false)==false
+gm_minimum(binding: 0, actual: 0, minimum: 18446744073709551615, size: 18446744073709551614, buffer: true)==false
+gm_minimum(binding: 0, actual: 4294967295, minimum: 18446744073709551615, size: 18446744073709551614, buffer: false)==false
+gm_minimum(binding: 0, actual: 4294967295, minimum: 18446744073709551615, size: 18446744073709551614, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 18446744073709551615, size: 18446744073709551614, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 0, minimum: 18446744073709551615, size: 18446744073709551614, buffer: true)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 18446744073709551615, size: 18446744073709551614, buffer: false)==false
+gm_minimum(binding: 4294967295, actual: 4294967295, minimum: 18446744073709551615, size: 18446744073709551614, buffer: true)==false
 gm_validation_texture(usage: 0, op: 0, levels: 0, layers: 0, clear: false, discard: false)==true
 gm_validation_texture(usage: 0, op: 1, levels: 0, layers: 0, clear: false, discard: true)==true
 gm_validation_texture(usage: 0, op: 0, levels: 1, layers: 0, clear: false, discard: false)==true
