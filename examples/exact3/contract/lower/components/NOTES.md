@@ -7,6 +7,25 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Checked names and shapes for components.rs
+
+file_names.lsrk builds the shared ClComponentName arena once for the
+successful checked order. It resolves package prefixes independently
+from exact exports and returns anatomy flags, declaration ordinals and
+contextual spellings. The adapter retains the returned spelling with
+each prepared definition. The anatomy lane owns platform and export
+checks. Entry would need to lend one canonical spelling table and
+ClComponentName arena across anatomy and declaration to share that
+allocation. The native entry supplies separate calls.
+
+shape_runs.lsrk uses cl_shape_classes on canonical ct_ty_intern IDs
+within one checked generation. Ordered children, enum spellings,
+action arities and carriers are part of those IDs. Keep the type
+table and its edges in one lease when supplying compound expressions.
+Typing, selective expansion, checked bodies and live Plan and site
+writes still need the producers below. No new fields are needed on
+ClComponentName or the type equality interface.
+
 ### Plan, Design and Folding for components.rs
 
 The lint consumer receives the checked FormaDesign and FormaFolding

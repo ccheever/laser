@@ -208,6 +208,49 @@ fn case(i: u32, random: u32, tag: &[u8], name: &[u8]) {
         }
         .def_name(s)
     });
+    let mut text = b"liblib/C".to_vec();
+    text.extend(name);
+    let mut meta = [0; 4];
+    let mut handle = [0; 2];
+    let named = cl_components_file_names(
+        1,
+        &text,
+        &[3, 8, text.len() as u32],
+        &[0],
+        if capture { &[1] } else { &[] },
+        &[0, NONE, 0, 2, 1, flags & 3],
+        &[2, ctx],
+        &mut meta,
+        &mut handle,
+        &mut dst,
+    )
+    .unwrap();
+    assert_eq!(
+        (named != NONE).then(|| &dst[..named as usize]),
+        expected.as_deref().map(str::as_bytes)
+    );
+    if named != NONE {
+        let bits = if capture { 1 + 2 * (flags & 1) } else { 0 };
+        assert_eq!(meta, [NONE, 0, 0, bits + 2 * (flags & 2)]);
+        assert_eq!(handle, [1, named]);
+    }
+    let mut rows = [0; 12];
+    let fact = random % 2;
+    assert_eq!(
+        cl_components_shapes(
+            1,
+            &[1, 2, 0, 3, 0, 0, 0, 4, 0, 0, 0],
+            &[0, 1, 1, 1],
+            &[0, fact, 0, fact],
+            &[1, 2, 4, 4],
+            &mut [0; 4],
+            &mut [0; 4],
+            &mut rows
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(rows, [0, 0, 1, fact, fact, 1, 2, NONE, 0, 3, NONE, 0]);
     let n = cl_components_def_name(name, ctx, &mut dst).unwrap();
     assert_eq!(
         (n != NONE).then(|| &dst[..n as usize]),

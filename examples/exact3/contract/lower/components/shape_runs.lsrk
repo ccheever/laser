@@ -1,0 +1,33 @@
+from "equality.lsrk" import cl_shape_classes
+from "inferred.lsrk" import CtInferred, ct_ty_find
+
+// Each root is an ordinal into the postorder checked constructor facts.
+// A canonical type ID covers all children, ordered members and carriers
+// within this generation. Group those tokens by exclusive signature end.
+// A row returns its first equal signature plus the checked ID and flags
+// of its representative when it contains exactly one type.
+@export_abi
+pub fn cl_components_shapes(generation: u32, types, facts, roots, ends: Slice[u32], edit tokens, edit classes, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+  if tokens.len<roots.len or dst.len/3<ends.len: return 2
+  for i in 0..<roots.len:
+    let root=roots[i]
+    if root>=facts.len/2: return 5
+    let value=ct_ty_find(types:,generation:,ty: facts[root*2])
+    if value.status!=2: return 5
+    tokens[i]=value.ty
+  let status=cl_shape_classes(tokens: tokens.take(roots.len),ends:,edit classes:)
+  if status!=0: return status
+  var start: u32=0
+  for i in 0..<ends.len:
+    let id=classes[i]
+    dst[3*i]=id
+    dst[3*i+1]=CL_NONE
+    dst[3*i+2]=0
+    if ends[i]-start==1:
+      let slot=ends[id]-1
+      dst[3*i+1]=tokens[slot]
+      dst[3*i+2]=facts[2*roots[slot]+1]
+    start=ends[i]
+  return 0

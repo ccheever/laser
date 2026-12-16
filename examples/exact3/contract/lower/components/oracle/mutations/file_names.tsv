@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+file_names.lsrk	11	1	!=	==	refused	7	if components.len%3!=0 or requests.len%2!=0: return CL_NONE
+file_names.lsrk	11	1	!=	==	refused	3	if components.len%3!=0 or requests.len%2!=0: return CL_NONE
+file_names.lsrk	11	1	components.len%3!=0 or requests.len%2!=0	false	refused	3	if components.len%3!=0 or requests.len%2!=0: return CL_NONE
+file_names.lsrk	11	1	components.len%3!=0 or requests.len%2!=0	true	refused	0	if components.len%3!=0 or requests.len%2!=0: return CL_NONE
+file_names.lsrk	11	1	or	and	refused	0	if components.len%3!=0 or requests.len%2!=0: return CL_NONE
+file_names.lsrk	13	1	<	<=	refused	1	if metadata.len/2<count or definitions.len<requests.len: return CL_NONE
+file_names.lsrk	13	1	or	and	refused	1	if metadata.len/2<count or definitions.len<requests.len: return CL_NONE
+file_names.lsrk	13	1	<	<=	refused	1	if metadata.len/2<count or definitions.len<requests.len: return CL_NONE
+file_names.lsrk	13	1	metadata.len/2<count or definitions.len<requests.len	true	refused	1	if metadata.len/2<count or definitions.len<requests.len: return CL_NONE
+file_names.lsrk	13	1	metadata.len/2<count or definitions.len<requests.len	false	refused	3	if metadata.len/2<count or definitions.len<requests.len: return CL_NONE
+file_names.lsrk	16	1	<	<=	refused	0	for i in 0..<ends.len:
+file_names.lsrk	17	1	not latest.push(CL_NONE)	true	refused	3	if not latest.push(CL_NONE): return CL_NONE
+file_names.lsrk	17	1	not	(removed)	refused	4	if not latest.push(CL_NONE): return CL_NONE
+file_names.lsrk	17	1	not latest.push(CL_NONE)	false	refused	0	if not latest.push(CL_NONE): return CL_NONE
+file_names.lsrk	18	1	<	<=	refused	0	for i in 0..<count:
+file_names.lsrk	20	2	+	-	refused	0	let bits=components[3*i+2]
+file_names.lsrk	21	1	name>=ends.len or bits>3	true	refused	1	if name>=ends.len or bits>3: return CL_NONE
+file_names.lsrk	21	1	or	and	refused	8	if name>=ends.len or bits>3: return CL_NONE
+file_names.lsrk	21	1	name>=ends.len or bits>3	false	refused	6	if name>=ends.len or bits>3: return CL_NONE
+file_names.lsrk	21	1	>	>=	refused	0	if name>=ends.len or bits>3: return CL_NONE
+file_names.lsrk	21	1	>=	>	refused	1	if name>=ends.len or bits>3: return CL_NONE
+file_names.lsrk	22	1	!=	==	refused	0	let id=cl_component_names_add(edit rows:,generation:,name:,identity: components[3*i+1],slot: (bits&1)!=0,parts: (bits&2)!=0,text:,ends:,packages:,exports:)
+file_names.lsrk	22	1	!=	==	refused	0	let id=cl_component_names_add(edit rows:,generation:,name:,identity: components[3*i+1],slot: (bits&1)!=0,parts: (bits&2)!=0,text:,ends:,packages:,exports:)
+file_names.lsrk	23	1	id!=i	false	refused	3	if id!=i: return CL_NONE
+file_names.lsrk	23	1	!=	==	refused	3	if id!=i: return CL_NONE
+file_names.lsrk	23	1	id!=i	true	refused	0	if id!=i: return CL_NONE
+file_names.lsrk	25	2	+	-	refused	0	metadata[2*i+1]=rows.at(id).flags
+file_names.lsrk	26	1	i!=0	true	refused	1	if i!=0: latest[name]=id
+file_names.lsrk	26	1	!=	==	refused	0	if i!=0: latest[name]=id
+file_names.lsrk	26	1	i!=0	false	refused	0	if i!=0: latest[name]=id
+file_names.lsrk	28	1	<	<=	refused	0	for j in 0..<requests.len/2:
+file_names.lsrk	31	1	>=	>	refused	6	if name>=ends.len: return CL_NONE
+file_names.lsrk	31	1	name>=ends.len	false	refused	3	if name>=ends.len: return CL_NONE
+file_names.lsrk	31	1	name>=ends.len	true	refused	5	if name>=ends.len: return CL_NONE
+file_names.lsrk	33	1	component!=CL_NONE	true	refused	5	if component!=CL_NONE:
+file_names.lsrk	33	1	component!=CL_NONE	false	refused	4	if component!=CL_NONE:
+file_names.lsrk	33	1	!=	==	refused	1	if component!=CL_NONE:
+file_names.lsrk	35	1	n==CL_NONE	false	refused	5	if n==CL_NONE: return CL_NONE
+file_names.lsrk	35	1	==	!=	refused	0	if n==CL_NONE: return CL_NONE
+file_names.lsrk	35	1	n==CL_NONE	true	refused	1	if n==CL_NONE: return CL_NONE

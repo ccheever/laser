@@ -3,6 +3,8 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('shapes','dst[3*i]=id','dst[3*i]=i','root_shapes',''),
+    ('file_names','if i!=0: latest','if i==0: latest','file_spelling',''),
     ('sharing_reach','return distance+1','return distance','owner_chain',''),
     ('sharing_publish','return status','return 0','thunk_commits',''),
     ('sharing_dispatch','return job.action','return 0','region_commits',''),
