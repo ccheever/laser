@@ -1,0 +1,109 @@
+from "enginework.lsrk" import GcEngineKey, GcPhysicsWorkspace, GcPhysicsLoan, GcPhysicsRegistration, gc_enginework_new, gc_enginework_list, gc_enginework_register, gc_enginework_owns, gc_enginework_name, gc_enginework_idle, gc_enginework_take, gc_enginework_live, gc_enginework_return, gc_enginework_retire
+
+@export_abi
+pub fn gc_enginework_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=12 or dst.len!=96: return false
+	for i in 0..<4:
+		let world=as_u64(i)+13
+		let list=src[3*i]
+		let mesh=src[3*i+1]!=0
+		let rolling=src[3*i+2]!=0
+		var windows: u64=0
+		if mesh: windows=73
+		var work=GcPhysicsWorkspace(derived: 11, buffers: 33, solver: 53, windows:, extra: 7, rebuild: true)
+		var reg=gc_enginework_new()
+		if not gc_enginework_register(edit reg:, world:, list:, rolling:, edit work:): return false
+		if work.derived!=0 or work.windows!=0: return false
+		if not gc_enginework_owns(key: reg.spatial, world:, list:): return false
+		if gc_enginework_owns(key: reg.mesh, world:, list: 0): return false
+		if (reg.mesh.world==world)!=mesh or reg.mesh.list!=0: return false
+		if mesh and gc_enginework_name(reg:, mesh: true)!=7618641149799159152: return false
+		if not mesh and gc_enginework_name(reg:, mesh: true)!=0: return false
+		for j in 0..<4:
+			var loan=gc_enginework_idle()
+			let taken=gc_enginework_take(edit reg:, world:, initialized: j!=0, edit loan:)
+			if taken:
+				if loan.rolling!=rolling or loan.work.extra!=0 or loan.work.windows!=windows: return false
+				if not gc_enginework_live(reg:, loan:) or reg.work.derived!=0: return false
+				if not gc_enginework_return(edit reg:, edit loan:, accepted: true, revision: as_u64(j)): return false
+			let at=i*24+j*6
+			dst[at]=reg.spatial.list
+			dst[at+1]=as_u64(reg.columns)
+			dst[at+2]=as_u64(reg.resources)
+			dst[at+3]=gc_enginework_name(reg:, mesh: false)
+			dst[at+4]=as_u64(taken)
+			dst[at+5]=as_u64(not reg.busy and reg.work.derived==11 and reg.work.buffers==33 and reg.work.solver==53 and reg.work.windows==windows)
+		if not gc_enginework_retire(edit reg:, world:, edit work:): return false
+		if reg.registered or work.rebuild or work.solver!=53 or work.windows!=windows: return false
+	return true
+
+pub fn test_gc_enginework_lifetime() -> bool:
+	var work=GcPhysicsWorkspace(derived: 1, buffers: 2, solver: 3, windows: 4, extra: 9, rebuild: true)
+	var reg=gc_enginework_new()
+	let list=gc_enginework_list()
+	if list!=8061944226067953418 or reg.registered or reg.busy or reg.issued!=0 or reg.accepted!=0: return false
+	if gc_enginework_name(reg:, mesh: false)!=0 or reg.columns!=0 or reg.resources!=0: return false
+	if reg.spatial.world!=0 or reg.spatial.owns or reg.spatial.list!=0: return false
+	if gc_enginework_register(edit reg:, world: 0, list:, rolling: true, edit work:): return false
+	if gc_enginework_register(edit reg:, world: 8, list: 9, rolling: true, edit work:): return false
+	var copy=work
+	if not gc_enginework_register(edit reg:, world: 8, list:, rolling: true, edit work:): return false
+	if work.extra!=0 or work.solver!=0 or work.buffers!=0 or not work.rebuild: return false
+	if gc_enginework_register(edit reg:, world: 8, list:, rolling: true, edit work: copy): return false
+	if gc_enginework_owns(key: reg.spatial, world: 9, list:): return false
+	if gc_enginework_owns(key: reg.spatial, world: 8, list: 2): return false
+	if not gc_enginework_owns(key: reg.spatial, world: 8, list:): return false
+	if gc_enginework_owns(key: reg.mesh, world: 8, list: 0): return false
+	var loan=gc_enginework_idle()
+	var other=gc_enginework_idle()
+	if loan.world!=0 or loan.ticket!=0 or loan.rolling: return false
+	if gc_enginework_take(edit reg:, world: 9, initialized: true, edit loan:): return false
+	if not gc_enginework_take(edit reg:, world: 8, initialized: true, edit loan:): return false
+	if not loan.rolling or loan.ticket!=1 or loan.work.extra!=0 or loan.work.windows!=4: return false
+	if gc_enginework_take(edit reg:, world: 8, initialized: true, edit loan: other): return false
+	if gc_enginework_retire(edit reg:, world: 8, edit work:): return false
+	other=loan
+	other.world=9
+	if gc_enginework_return(edit reg:, edit loan: other, accepted: true, revision: 1): return false
+	other=loan
+	loan.work.extra=6
+	if not gc_enginework_return(edit reg:, edit loan:, accepted: false, revision: 1): return false
+	if reg.busy or not reg.work.rebuild or reg.work.extra!=6 or reg.accepted!=0 or loan.ticket!=0: return false
+	if gc_enginework_return(edit reg:, edit loan: other, accepted: true, revision: 1): return false
+	if gc_enginework_take(edit reg:, world: 8, initialized: true, edit loan: other): return false
+	if not gc_enginework_take(edit reg:, world: 8, initialized: true, edit loan:): return false
+	if gc_enginework_live(reg:, loan: other) or loan.ticket!=2 or loan.work.extra!=0: return false
+	if not gc_enginework_return(edit reg:, edit loan:, accepted: true, revision: 7): return false
+	if reg.accepted!=7 or reg.work.rebuild: return false
+	if gc_enginework_retire(edit reg:, world: 9, edit work:): return false
+	if gc_enginework_retire(edit reg:, world: 8, edit work: copy): return false
+	if not gc_enginework_retire(edit reg:, world: 8, edit work:): return false
+	return not reg.registered and work.derived==1 and work.buffers==2 and work.windows==4 and not work.rebuild
+
+pub fn test_gc_enginework_boundaries() -> bool:
+	var work=GcPhysicsWorkspace(derived: 1, buffers: 2, solver: 3, windows: 0, extra: 0, rebuild: true)
+	var reg=gc_enginework_new()
+	let list=gc_enginework_list()
+	var loan=gc_enginework_idle()
+	if gc_enginework_take(edit reg:, world: 0, initialized: true, edit loan:): return false
+	var empty=loan.work
+	if gc_enginework_retire(edit reg:, world: 0, edit work: empty): return false
+	for i in 0..<3:
+		var bad=work
+		if i==0: bad.derived=0
+		if i==1: bad.buffers=0
+		if i==2: bad.solver=0
+		if gc_enginework_register(edit reg:, world: 1, list:, rolling: false, edit work: bad): return false
+	if not gc_enginework_register(edit reg:, world: 1, list:, rolling: false, edit work:): return false
+	if reg.mesh.world!=0 or gc_enginework_name(reg:, mesh: true)!=0: return false
+	if gc_enginework_take(edit reg:, world: 1, initialized: false, edit loan:): return false
+	reg.issued=18446744073709551615
+	if gc_enginework_take(edit reg:, world: 1, initialized: true, edit loan:): return false
+	for i in 0..<4:
+		var bad=work
+		if i==0: bad.derived=1
+		if i==1: bad.buffers=1
+		if i==2: bad.solver=1
+		if i==3: bad.windows=1
+		if gc_enginework_retire(edit reg:, world: 1, edit work: bad): return false
+	return gc_enginework_retire(edit reg:, world: 1, edit work:)

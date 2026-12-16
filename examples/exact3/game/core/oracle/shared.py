@@ -96,6 +96,10 @@ def internal(path):
                 assert (directory.parent/"world/staged.lsrk").is_file()
             elif dependency == "resourceedit_ops.lsrk":
                 assert (directory.parent/"world/access.lsrk").is_file()
+            elif dependency == "resbind_ops.lsrk":
+                assert (directory.parent/"world/directory.lsrk").is_file()
+            elif dependency == "spatial_ops.lsrk":
+                assert (directory.parent/"pose/frame.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -107,7 +111,7 @@ def internal(path):
             else:
                 assert dependency in (directory / 'join').read_text().splitlines()
             source = source.replace(line, '')
-    if path.name in ('shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk', 'fields.lsrk', 'sort.lsrk'):
+    if path.name in ('migrate.lsrk', 'shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk', 'fields.lsrk', 'sort.lsrk'):
         source = data_module(path, source)
     if path.name in ('gdr_fields.lsrk', 'gdr_codec.lsrk'):
         # The derive owner also vendors private Data operations. Limit
@@ -137,6 +141,8 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     The root join reads the full manifest separately.
     """
     excluded = set()
+    # Standalone groups omit the Pose math and World digest prelude.
+    excluded.add("spatial.lsrk")
     if not content or not saves:
         excluded.add("loadcontent.lsrk")
         excluded.add("initialised.lsrk")
@@ -160,6 +166,8 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
         excluded.add("worldbatch.lsrk")
     if not world or not history or not wire:
         excluded.add("resourceedit.lsrk")
+    if not world:
+        excluded.add("resbind.lsrk")
     if not pages or not world:
         excluded.add("pagehash.lsrk")
     if not loadhooks or not wire:
@@ -181,6 +189,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
         excluded.add("anchors.lsrk")
     if not looks:
         excluded.add("pubshape.lsrk")
+        excluded.add("pubvalue.lsrk")
         excluded.add("track.lsrk")
         excluded.add('projection.lsrk')
     if not content:

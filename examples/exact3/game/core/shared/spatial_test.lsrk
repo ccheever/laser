@@ -1,0 +1,249 @@
+from "spatial_ops.lsrk" import GcEntity, GcVec3, GcQuat, GcPose, GcTransform, GcPoseMathV3, GcPoseAffine, GcPoseFrame, gc_pose_frame_identity
+from "spatial.lsrk" import GcSpatialWorld, GcSpatialNode, GcSpatialCell, GcSpatialImage, gc_spatial_new, gc_spatial_empty, gc_spatial_live, gc_spatial_begin, gc_spatial_entity, gc_spatial_set, gc_spatial_parent, gc_spatial_propagate, gc_spatial_node, gc_spatial_write, gc_spatial_borrow, gc_spatial_finish
+
+fn gc_spatial_key(e: GcEntity) -> u64:
+	return (as_u64(e.index)<<32)|as_u64(e.generation)
+
+fn gc_spatial_id(word: u64) -> GcEntity:
+	return GcEntity(index: as_u32(word>>32), generation: as_u32(word))
+
+fn gc_spatial_float(v: u64) -> f32:
+	return f32_from_bits(as_u32(v))
+
+fn gc_spatial_transform(src: Slice[u64]) -> GcTransform:
+	let translation=GcVec3(x: gc_spatial_float(src[0]), y: gc_spatial_float(src[1]), z: gc_spatial_float(src[2]))
+	let rotation=GcQuat(x: gc_spatial_float(src[3]), y: gc_spatial_float(src[4]), z: gc_spatial_float(src[5]), w: gc_spatial_float(src[6]))
+	let scale=GcVec3(x: gc_spatial_float(src[7]), y: gc_spatial_float(src[8]), z: gc_spatial_float(src[9]))
+	return GcTransform(pose: GcPose(translation:, rotation:, scale:))
+
+fn gc_spatial_stage(edit w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], edit slots: Arena[GcSpatialCell], edit bytes: Arena[u8], src: Slice[u64], frame: u32) -> bool:
+	facets fuel
+	var wire: FixedArray[u8,5]=fixed_new()
+	for i in 0..<3:
+		let e=gc_spatial_id(src[i])
+		if frame==0:
+			if not gc_spatial_entity(w:, edit image:, edit rows:, e:, alive: true): return false
+		let local=gc_spatial_transform(src.tail(7+10*i))
+		if not gc_spatial_set(w:, edit image:, edit rows:, e:, local:, posed: true): return false
+		if i!=0:
+			var parent=gc_spatial_id(src[0])
+			if i==2 and src[6]==0: parent=gc_spatial_id(src[1])
+			if not gc_spatial_parent(w:, edit image:, edit rows:, e:, parent:, linked: true): return false
+		if frame==0 or i==1:
+			var word=as_u64(i)+2
+			if i==1: word=src[3]
+			for k in 0..<4: wire[k+1]=as_u8(word>>(8*k))
+			if not gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 4, kind: 0, present: true, wire: wire.as_slice().tail(1), digest: 0): return false
+	wire[0]=1
+	for k in 0..<4: wire[k+1]=as_u8(src[4]>>(8*k))
+	if not gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e: gc_spatial_id(0), id: 4, kind: 1, present: true, wire: wire.as_slice(), digest: 0): return false
+	if gc_spatial_finish(edit w:, image:, revision: 6, accept: true): return false
+	var stack: Arena[u32]=arena_new(0)
+	if not gc_spatial_propagate(w:, edit image:, edit rows:, edit stack:): return false
+	return gc_spatial_finish(edit w:, image:, revision: as_u64(frame)+1, accept: src[5]!=0)
+
+fn gc_spatial_weight(bytes: Arena[u8], at: u32) -> u64:
+	var n: u64=0
+	for i in 0..<4: n=n|(as_u64(bytes.at(at+i))<<(8*i))
+	return n
+
+fn gc_spatial_observe(w: GcSpatialWorld, image: GcSpatialImage, rows: Arena[GcSpatialNode], slots: Arena[GcSpatialCell], bytes: Arena[u8], src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<3:
+		let e=gc_spatial_id(src[i])
+		var node=rows.at(0)
+		if not gc_spatial_node(w:, image:, rows:, e:, edit dst: node): return false
+		let weight=gc_spatial_borrow(w:, image:, rows:, slots:, e:, id: 4, resource: false)
+		if not weight.present or weight.kind!=0 or weight.size!=4: return false
+		let p=node.frame.pose
+		let at=13*i
+		dst[at]=gc_spatial_key(node.entity)
+		dst[at+1]=18446744073709551615
+		if node.linked: dst[at+1]=gc_spatial_key(node.parent)
+		dst[at+2]=gc_spatial_weight(bytes:, at: weight.start)
+		dst[at+3]=as_u64(f32_to_bits(p.translation.x))
+		dst[at+4]=as_u64(f32_to_bits(p.translation.y))
+		dst[at+5]=as_u64(f32_to_bits(p.translation.z))
+		dst[at+6]=as_u64(f32_to_bits(p.rotation.x))
+		dst[at+7]=as_u64(f32_to_bits(p.rotation.y))
+		dst[at+8]=as_u64(f32_to_bits(p.rotation.z))
+		dst[at+9]=as_u64(f32_to_bits(p.rotation.w))
+		dst[at+10]=as_u64(f32_to_bits(p.scale.x))
+		dst[at+11]=as_u64(f32_to_bits(p.scale.y))
+		dst[at+12]=as_u64(f32_to_bits(p.scale.z))
+	let resource=gc_spatial_borrow(w:, image:, rows:, slots:, e: gc_spatial_id(0), id: 4, resource: true)
+	if not resource.present or resource.kind!=1 or resource.size!=5: return false
+	dst[39]=gc_spatial_weight(bytes:, at: resource.start+1)
+	dst[40]=resource.digest
+	return true
+
+@export_abi
+pub fn gc_spatial_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=185 or dst.len!=205: return false
+	var w=gc_spatial_new(owner: 11, revision: 0)
+	var a=gc_spatial_empty(11)
+	var b=gc_spatial_empty(11)
+	var left: Arena[GcSpatialNode]=arena_new(0)
+	var right: Arena[GcSpatialNode]=arena_new(0)
+	var lslots: Arena[GcSpatialCell]=arena_new(0)
+	var rslots: Arena[GcSpatialCell]=arena_new(0)
+	var ldata: Arena[u8]=arena_new(0)
+	var rdata: Arena[u8]=arena_new(0)
+	var use_left=true
+	for i in 0..<5:
+		let part=src.tail(i*37)
+		if use_left:
+			if not gc_spatial_begin(edit w:, src: a, nodes: left, cells: lslots, data: ldata, edit dst: b, edit rows: right, edit slots: rslots, edit bytes: rdata): return false
+			if not gc_spatial_stage(edit w:, edit image: b, edit rows: right, edit slots: rslots, edit bytes: rdata, src: part, frame: i): return false
+		else:
+			if not gc_spatial_begin(edit w:, src: b, nodes: right, cells: rslots, data: rdata, edit dst: a, edit rows: left, edit slots: lslots, edit bytes: ldata): return false
+			if not gc_spatial_stage(edit w:, edit image: a, edit rows: left, edit slots: lslots, edit bytes: ldata, src: part, frame: i): return false
+		if part[5]!=0: use_left=not use_left
+		if use_left:
+			if not gc_spatial_observe(w:, image: a, rows: left, slots: lslots, bytes: ldata, src: part, edit dst: dst.tail_mut(41*i)): return false
+		else:
+			if not gc_spatial_observe(w:, image: b, rows: right, slots: rslots, bytes: rdata, src: part, edit dst: dst.tail_mut(41*i)): return false
+	return w.current==6 and w.revision==5 and not w.open
+
+@export_abi
+pub fn test_gc_spatial_generation() -> bool:
+	facets fuel
+	var w=gc_spatial_new(owner: 11, revision: 6)
+	var a=gc_spatial_empty(11)
+	var b=gc_spatial_empty(12)
+	var nodes: Arena[GcSpatialNode]=arena_new(0)
+	var rows: Arena[GcSpatialNode]=arena_new(0)
+	var cells: Arena[GcSpatialCell]=arena_new(0)
+	var slots: Arena[GcSpatialCell]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var stack: Arena[u32]=arena_new(0)
+	if gc_spatial_live(w:, image: b): return false
+	if not gc_spatial_begin(edit w:, src: a, nodes:, cells:, data:, edit dst: b, edit rows:, edit slots:, edit bytes:): return false
+	if gc_spatial_begin(edit w:, src: a, nodes:, cells:, data:, edit dst: b, edit rows:, edit slots:, edit bytes:): return false
+	let parent=GcEntity(index: 3, generation: 1)
+	let e=GcEntity(index: 0, generation: 0)
+	let other=GcEntity(index: 3, generation: 2)
+	if gc_spatial_entity(w:, edit image: a, edit rows:, e:, alive: true): return false
+	if gc_spatial_entity(w:, edit image: b, edit rows:, e: gc_spatial_id(18446744073709551615), alive: true): return false
+	if not gc_spatial_entity(w:, edit image: b, edit rows:, e: parent, alive: true): return false
+	if gc_spatial_entity(w:, edit image: b, edit rows:, e: other, alive: false): return false
+	var short=b
+	short.nodes=3
+	if gc_spatial_set(w:, edit image: short, edit rows:, e: parent, local: GcTransform(pose: gc_pose_frame_identity().pose), posed: true): return false
+	short.nodes=5
+	if gc_spatial_set(w:, edit image: short, edit rows:, e: gc_spatial_id(17179869184), local: GcTransform(pose: gc_pose_frame_identity().pose), posed: true): return false
+	if gc_spatial_entity(w:, edit image: short, edit rows:, e: gc_spatial_id(21474836480), alive: true): return false
+	if not gc_spatial_entity(w:, edit image: b, edit rows:, e:, alive: true): return false
+	if gc_spatial_entity(w:, edit image: b, edit rows:, e:, alive: true): return false
+	if gc_spatial_parent(w:, edit image: b, edit rows:, e:, parent: other, linked: true): return false
+	if not gc_spatial_parent(w:, edit image: b, edit rows:, e:, parent:, linked: true): return false
+	if gc_spatial_parent(w:, edit image: b, edit rows:, e: parent, parent: e, linked: true): return false
+	if gc_spatial_parent(w:, edit image: b, edit rows:, e:, parent: e, linked: true): return false
+	var pose=gc_pose_frame_identity().pose
+	pose.translation.x=5.0
+	if not gc_spatial_set(w:, edit image: b, edit rows:, e: parent, local: GcTransform(pose:), posed: true): return false
+	if not gc_spatial_propagate(w:, edit image: b, edit rows:, edit stack:): return false
+	if rows.at(0).frame.pose.translation.x!=5.0: return false
+	var tiny: Arena[u32]=arena_new(1)
+	if gc_spatial_propagate(w:, edit image: b, edit rows:, edit stack: tiny): return false
+	if b.ready: return false
+	if not gc_spatial_propagate(w:, edit image: b, edit rows:, edit stack:): return false
+	var stale=rows.at(0)
+	var foreign=w
+	foreign.owner=22
+	if gc_spatial_node(w: foreign, image: b, rows:, e:, edit dst: stale): return false
+	if not gc_spatial_entity(w:, edit image: b, edit rows:, e: parent, alive: false): return false
+	if gc_spatial_entity(w:, edit image: b, edit rows:, e: parent, alive: true): return false
+	if not gc_spatial_entity(w:, edit image: b, edit rows:, e: other, alive: true): return false
+	if gc_spatial_set(w:, edit image: b, edit rows:, e: parent, local: GcTransform(pose:), posed: true): return false
+	if not gc_spatial_propagate(w:, edit image: b, edit rows:, edit stack:): return false
+	var node=rows.at(0)
+	if gc_spatial_node(w:, image: b, rows:, e: parent, edit dst: node): return false
+	if not gc_spatial_node(w:, image: b, rows:, e:, edit dst: node): return false
+	if node.linked or node.frame.pose.translation.x!=0.0: return false
+	if gc_spatial_finish(edit w:, image: b, revision: 5, accept: true): return false
+	if not gc_spatial_finish(edit w:, image: b, revision: 6, accept: true): return false
+	if gc_spatial_finish(edit w:, image: b, revision: 9, accept: true): return false
+	return gc_spatial_live(w:, image: b) and not gc_spatial_live(w:, image: a)
+
+@export_abi
+pub fn test_gc_spatial_refuse() -> bool:
+	facets fuel
+	var w=gc_spatial_new(owner: 1, revision: 7)
+	var image=gc_spatial_empty(1)
+	var rows: Arena[GcSpatialNode]=arena_new(0)
+	var slots: Arena[GcSpatialCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let e=gc_spatial_id(0)
+	if gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 8, kind: 2, present: true, wire: b"x", digest: 89): return false
+	w.open=true
+	w.issued=2
+	image.ticket=2
+	if gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 8, kind: 0, present: true, wire: b"x", digest: 0): return false
+	if gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 8, kind: 3, present: true, wire: b"x", digest: 0): return false
+	if gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 8, kind: 1, present: true, wire: b"", digest: 0): return false
+	if gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 8, kind: 1, present: false, wire: b"\x00x", digest: 0): return false
+	if gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 8, kind: 1, present: true, wire: b"\x00", digest: 0): return false
+	if not gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 8, kind: 2, present: true, wire: b"x", digest: 89): return false
+	if gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 8, kind: 1, present: true, wire: b"\x01", digest: 0): return false
+	if not gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 9, kind: 1, present: false, wire: b"\x00", digest: 0): return false
+	if gc_spatial_write(w:, edit image:, rows:, edit slots:, edit bytes:, e:, id: 12, kind: 2, present: false, wire: b"x", digest: 89): return false
+	let hit=gc_spatial_borrow(w:, image:, rows:, slots:, e:, id: 8, resource: true)
+	if not hit.present or hit.digest!=89 or hit.size!=1: return false
+	let absent=gc_spatial_borrow(w:, image:, rows:, slots:, e:, id: 9, resource: true)
+	if absent.present or absent.kind!=1 or absent.digest==0: return false
+	if gc_spatial_borrow(w:, image:, rows:, slots:, e:, id: 7, resource: true).kind!=4294967295: return false
+	if not gc_spatial_finish(edit w:, image:, revision: 99, accept: false): return false
+	if gc_spatial_borrow(w:, image:, rows:, slots:, e:, id: 8, resource: true).present: return false
+	return w.current==1 and w.revision==7 and not w.open
+
+fn gc_spatial_short(problem: u32) -> bool:
+	facets fuel
+	var w=gc_spatial_new(owner: 1, revision: 1)
+	w.issued=2
+	w.open=true
+	var src=gc_spatial_empty(1)
+	src.ticket=2
+	var dst=gc_spatial_empty(1)
+	var nodes: Arena[GcSpatialNode]=arena_new(0)
+	var rows: Arena[GcSpatialNode]=arena_new(0)
+	var cells: Arena[GcSpatialCell]=arena_new(0)
+	var slots: Arena[GcSpatialCell]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var tiny: Arena[u8]=arena_new(1)
+	var small: Arena[GcSpatialNode]=arena_new(1)
+	let e=gc_spatial_id(0)
+	if not gc_spatial_entity(w:, edit image: src, edit rows: nodes, e:, alive: true): return false
+	if not gc_spatial_write(w:, edit image: src, rows: nodes, edit slots: cells, edit bytes: data, e:, id: 8, kind: 0, present: true, wire: b"abcd", digest: 0): return false
+	src.ready=true
+	if not gc_spatial_finish(edit w:, image: src, revision: 1, accept: true): return false
+	if problem==0: src.nodes=2
+	if problem==1: src.count=2
+	if problem==2: src.used=5
+	if problem==3 or problem==4:
+		var cell=cells.at(0)
+		if problem==3: cell.start=5
+		else: cell.size=5
+		cells[0]=cell
+	if problem<5: return not gc_spatial_begin(edit w:, src:, nodes:, cells:, data:, edit dst:, edit rows:, edit slots:, edit bytes:)
+	if problem==5: return not gc_spatial_begin(edit w:, src:, nodes:, cells:, data:, edit dst:, edit rows: small, edit slots:, edit bytes:)
+	if problem==6: return not gc_spatial_begin(edit w:, src:, nodes:, cells:, data:, edit dst:, edit rows:, edit slots:, edit bytes: tiny)
+	if not gc_spatial_begin(edit w:, src:, nodes:, cells:, data:, edit dst:, edit rows:, edit slots:, edit bytes:): return false
+	if problem==7:
+		var fresh=gc_spatial_empty(1)
+		fresh.ticket=w.issued
+		if gc_spatial_write(w:, edit image: fresh, rows:, edit slots:, edit bytes: tiny, e:, id: 3, kind: 2, present: true, wire: b"long", digest: 7): return false
+		return fresh.used==0 and fresh.count==0
+	dst.nodes=0
+	if not gc_spatial_entity(w:, edit image: dst, edit rows:, e: gc_spatial_id(2), alive: true): return false
+	return rows.len==1 and rows.at(0).entity.generation==2
+
+@export_abi
+pub fn test_gc_spatial_capacity() -> bool:
+	facets fuel
+	for i in 0..<9:
+		if not gc_spatial_short(i): return false
+	return true

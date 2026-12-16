@@ -1,0 +1,94 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool, gc_payload_empty, gc_payload_find, gc_payload_put, gc_payload_share, gc_payload_release
+from "pubshape.lsrk" import GcPublicationType, GcPublicationDirectory
+
+// The registration owns the static names, types and callbacks. Values
+// and refusals last until the last current, log or proof claim goes.
+pub record GcPublicationBank:
+	game: u64
+	names: u32
+	types: u32
+	serial: u64
+	pool: GcPayloadPool
+
+pub record GcPublicationFault:
+	actual: u32
+	limit: u32
+	unit_code: u32
+
+pub record GcPublicationClaim:
+	root: GcPayload
+	path: GcPayload
+	binding: GcPublicationType
+	declaration: u32
+	fault: GcPublicationFault
+
+pub fn gc_pubvalue_bank(game: u64, directory: GcPublicationDirectory, capacity: u32) -> GcPublicationBank:
+	var owner=game
+	if not directory.sealed or directory.names>directory.count: owner=0
+	return GcPublicationBank(game: owner, names: directory.names, types: directory.count, serial: 0, pool: gc_payload_pool(capacity))
+
+// Advance before trimming the log. At the maximum there is no next
+// serial and the last presentation stays readable.
+pub fn gc_pubvalue_next(edit bank: GcPublicationBank) -> bool:
+	if bank.game==0 or bank.serial==18446744073709551615: return false
+	bank.serial+=1
+	return true
+
+fn gc_pubvalue_empty() -> GcPublicationClaim:
+	let binding=GcPublicationType(name: 0, shape: 0, node: 0, codec: 0)
+	let fault=GcPublicationFault(actual: 0, limit: 0, unit_code: 0)
+	return GcPublicationClaim(root: gc_payload_empty(0), path: gc_payload_empty(0), binding:, declaration: 0, fault:)
+
+// Zero denotes a refused allocation. Path is empty for no refusal.
+// Born belongs to the projection record, outside the immutable data.
+pub fn gc_pubvalue_put(edit bank: GcPublicationBank, edit rows: Arena[GcPublicationClaim], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], types: Slice[GcPublicationType], declaration: u32, value, path: Slice[u8], fault: GcPublicationFault) -> u64:
+	facets fuel
+	requires bank.pool.used<=bank.pool.limit
+	requires bank.pool.used<=bytes.len
+	if bank.game==0 or declaration>=bank.types or bank.types>types.len: return 0
+	let binding=types[declaration]
+	if binding.name>=bank.names or binding.codec==0 or fault.unit_code>3: return 0
+	if path.len==0 and (fault.actual!=0 or fault.limit!=0 or fault.unit_code!=0): return 0
+	var pool=bank.pool
+	var root=gc_payload_empty(bank.game)
+	var detail=gc_payload_empty(bank.game)
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return 0
+	for i in rows.len..<(root.slot+1):
+		if not rows.push(gc_pubvalue_empty()):
+			let dropped=gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:)
+			return 0
+	if path.len!=0:
+		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: detail, value: path):
+			let dropped=gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:)
+			return 0
+	bank.pool=pool
+	rows[root.slot]=GcPublicationClaim(root:, path: detail, binding:, declaration:, fault:)
+	return (as_u64(root.generation)<<32)|as_u64(root.slot)
+
+pub fn gc_pubvalue_borrow(bank: GcPublicationBank, edit rows: Arena[GcPublicationClaim], edit cells: Arena[GcPayloadCell], game, key: u64) -> GcPublicationClaim:
+	let slot=as_u32(key&4294967295)
+	if game==0 or game!=bank.game or slot>=rows.len: return gc_pubvalue_empty()
+	let row=rows.at(slot)
+	if row.root.kind!=game or as_u64(row.root.generation)!=(key>>32): return gc_pubvalue_empty()
+	if gc_payload_find(edit cells:, root: row.root).claims==0: return gc_pubvalue_empty()
+	return row
+
+pub fn gc_pubvalue_hold(bank: GcPublicationBank, edit rows: Arena[GcPublicationClaim], edit cells: Arena[GcPayloadCell], game, key: u64) -> bool:
+	let row=gc_pubvalue_borrow(bank:, edit rows:, edit cells:, game:, key:)
+	if row.root.generation==0: return false
+	var copy=gc_payload_empty(game)
+	return gc_payload_share(edit cells:, source: row.root, edit dst: copy)
+
+pub fn gc_pubvalue_drop(edit bank: GcPublicationBank, edit rows: Arena[GcPublicationClaim], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], game, key: u64) -> bool:
+	facets fuel
+	requires bank.pool.used<=bytes.len
+	var pool=bank.pool
+	let row=gc_pubvalue_borrow(bank:, edit rows:, edit cells:, game:, key:)
+	if row.root.generation==0: return false
+	var path=row.path
+	var root=row.root
+	if gc_payload_find(edit cells:, root: root).claims==1:
+		if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: path): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+	bank.pool=pool
+	return true

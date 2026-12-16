@@ -1,0 +1,191 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_find, gc_payload_read
+from "pubshape.lsrk" import GcPublicationType, GcPublicationDirectory
+from "pubvalue.lsrk" import GcPublicationBank, GcPublicationClaim, GcPublicationFault, gc_pubvalue_bank, gc_pubvalue_next, gc_pubvalue_put, gc_pubvalue_borrow, gc_pubvalue_hold, gc_pubvalue_drop
+from "projection.lsrk" import GcProjection, GcProjectionValue, GcProjectionCell, gc_projection_new, gc_projection_begin, gc_projection_prepare, gc_projection_record, gc_projection_reserve, gc_projection_publish
+
+fn gc_pubvalue_hash(data: Slice[u8]) -> u64:
+	var h: u64=0
+	for i in 0..<data.len: h=h*%257+%as_u64(data[i])
+	return h
+
+fn gc_pubvalue_show(bank: GcPublicationBank, edit rows: Arena[GcPublicationClaim], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], key, born: u64, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let row=gc_pubvalue_borrow(bank:, edit rows:, edit cells:, game: 71, key:)
+	if row.root.generation==0: return false
+	var raw: FixedArray[u8,272]=fixed_new()
+	let n=gc_payload_find(edit cells:, root: row.root).size
+	if n>272: return false
+	if not gc_payload_read(edit cells:, edit bytes:, root: row.root, edit dst: raw.as_mut_slice().take_mut(n)): return false
+	for i in 0..<9: dst[i]=0
+	if row.binding.name==0: dst[0]=gc_pubvalue_hash(b"position")
+	if row.binding.name==1: dst[0]=gc_pubvalue_hash(b"switch")
+	if row.binding.name==2: dst[0]=gc_pubvalue_hash(b"late")
+	if row.binding.name==3: dst[0]=gc_pubvalue_hash(b"items")
+	dst[1]=born
+	dst[2]=as_u64(n)
+	dst[3]=gc_pubvalue_hash(raw.as_slice().take(n))
+	if row.path.generation!=0:
+		let m=gc_payload_find(edit cells:, root: row.path).size
+		if m==0 or m>272: return false
+		if not gc_payload_read(edit cells:, edit bytes:, root: row.path, edit dst: raw.as_mut_slice().take_mut(m)): return false
+		dst[4]=1
+		dst[5]=gc_pubvalue_hash(raw.as_slice().take(m))
+		dst[6]=as_u64(row.fault.actual)
+		dst[7]=as_u64(row.fault.limit)
+		dst[8]=as_u64(row.fault.unit_code)
+	return true
+
+fn gc_pubvalue_insert(edit bank: GcPublicationBank, edit rows: Arena[GcPublicationClaim], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], types: Slice[GcPublicationType], src: Slice[u64], edit pos: u32) -> u64:
+	facets fuel
+	requires bank.pool.used<=bank.pool.limit
+	requires bank.pool.used<=bytes.len
+	if pos>src.len or src.len-pos<6: return 0
+	let declaration=as_u32(src[pos])
+	let n=as_u32(src[pos+1])
+	if n>272 or n>src.len-pos-6: return 0
+	var raw: FixedArray[u8,272]=fixed_new()
+	for i in 0..<n: raw[i]=as_u8(src[pos+2+i])
+	let m=as_u32(src[pos+2+n])
+	if m>16 or m>src.len-pos-6-n: return 0
+	var path: FixedArray[u8,16]=fixed_new()
+	for i in 0..<m: path[i]=as_u8(src[pos+3+n+i])
+	pos+=6+n+m
+	let fault=GcPublicationFault(actual: as_u32(src[pos-3]), limit: as_u32(src[pos-2]), unit_code: as_u32(src[pos-1]))
+	return gc_pubvalue_put(edit bank:, edit rows:, edit cells:, edit bytes:, types:, declaration:, value: raw.as_slice().take(n), path: path.as_slice().take(m), fault:)
+
+@export_abi
+pub fn gc_pubvalue_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=383 or dst.len!=108: return false
+	var bank=gc_pubvalue_bank(game: 71, directory: GcPublicationDirectory(names: 4, count: 5, sealed: true), capacity: 400)
+	var rows: Arena[GcPublicationClaim]=arena_new(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var types: FixedArray[GcPublicationType,5]=fixed_new()
+	for i in 0..<5:
+		var name=i
+		if i>=2: name=i-1
+		types[i]=GcPublicationType(name:, shape: i, node: i, codec: i+1)
+	var projection=gc_projection_new(look: 99, names: 4)
+	var work: Arena[GcProjectionCell]=arena_new(0)
+	var keys: FixedArray[u64,6]=fixed_new()
+	var born: FixedArray[u64,6]=fixed_new()
+	var pos: u32=0
+	for i in 0..<6:
+		let key=gc_pubvalue_insert(edit bank:, edit rows:, edit cells:, edit bytes:, types: types.as_slice(), src:, edit pos:)
+		if key==0: return false
+		keys[i]=key
+		let row=gc_pubvalue_borrow(bank:, edit rows:, edit cells:, game: 71, key:)
+		if row.declaration>=5 or row.binding.codec!=row.declaration+1 or row.binding.shape!=row.declaration or row.binding.node!=row.declaration: return false
+		if i<4:
+			let slot=as_u64(i%2)
+			if slot==0:
+				if not gc_pubvalue_next(edit bank:): return false
+				if not gc_projection_begin(edit p: projection, edit cells: work, serial: bank.serial): return false
+				gc_projection_prepare(edit p: projection)
+				for k in 0..<2:
+					if not gc_projection_record(edit p: projection, edit cells: work, look: 99, slot: as_u64(k), removed: 4294967295): return false
+				if not gc_projection_reserve(edit p: projection, edit cells: work): return false
+			let current=GcProjectionValue(name: row.binding.name, value: key, born: 0)
+			if not gc_projection_publish(edit p: projection, edit cells: work, slot:, current:): return false
+			let change=work.at(i).log
+			if change.value!=key: return false
+			born[i]=change.born
+		if not gc_pubvalue_show(bank:, edit rows:, edit cells:, edit bytes:, key:, born: born[i], edit dst: dst.tail_mut(9*i)): return false
+		if not gc_pubvalue_hold(bank:, edit rows:, edit cells:, game: 71, key:): return false
+	if pos!=src.len: return false
+	for i in 0..<6:
+		if not gc_pubvalue_drop(edit bank:, edit rows:, edit cells:, edit bytes:, game: 71, key: keys[i]): return false
+	for i in 0..<6:
+		let key=keys[5-i]
+		if not gc_pubvalue_show(bank:, edit rows:, edit cells:, edit bytes:, key:, born: born[5-i], edit dst: dst.tail_mut(54+9*i)): return false
+		if not gc_pubvalue_drop(edit bank:, edit rows:, edit cells:, edit bytes:, game: 71, key:): return false
+		if gc_pubvalue_hold(bank:, edit rows:, edit cells:, game: 71, key:): return false
+	return bank.pool.used==0
+
+@export_abi
+pub fn test_gc_pubvalue_serial() -> bool:
+	var directory=GcPublicationDirectory(names: 1, count: 1, sealed: false)
+	var bank=gc_pubvalue_bank(game: 71, directory:, capacity: 17)
+	if gc_pubvalue_next(edit bank:): return false
+	directory.sealed=true
+	directory.names=2
+	bank=gc_pubvalue_bank(game: 71, directory:, capacity: 17)
+	if gc_pubvalue_next(edit bank:): return false
+	directory.count=3
+	bank=gc_pubvalue_bank(game: 71, directory:, capacity: 17)
+	if bank.game!=71 or bank.names!=2 or bank.types!=3 or bank.serial!=0 or bank.pool.limit!=17: return false
+	bank.serial=18446744073709551614
+	if not gc_pubvalue_next(edit bank:): return false
+	if gc_pubvalue_next(edit bank:): return false
+	return bank.serial==18446744073709551615
+
+fn gc_pubvalue_case(i: u32) -> bool:
+	facets fuel
+	var directory=GcPublicationDirectory(names: 1, count: 1, sealed: true)
+	var bank=gc_pubvalue_bank(game: 71, directory:, capacity: 7)
+	var rows: Arena[GcPublicationClaim]=arena_new(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var types: FixedArray[GcPublicationType,1]=fixed_new()
+	types[0]=GcPublicationType(name: 0, shape: 7, node: 1, codec: 5)
+	var fault=GcPublicationFault(actual: 4, limit: 3, unit_code: 1)
+	var size: u32=3
+	var declaration: u32=0
+	if i==0: bank.game=0
+	if i==1: declaration=1
+	if i==2: bank.types=2
+	if i==3: types[0].name=1
+	if i==4: types[0].codec=0
+	if i==5: fault.unit_code=4
+	if i==6: bank.pool.limit=3
+	if i==7: bank.pool.limit=6
+	if i>=8 and i<11:
+		size=0
+		fault=GcPublicationFault(actual: 0, limit: 0, unit_code: 0)
+		if i==8: fault.actual=1
+		if i==9: fault.limit=1
+		if i==10: fault.unit_code=3
+	let bad=b"bad"
+	let key=gc_pubvalue_put(edit bank:, edit rows:, edit cells:, edit bytes:, types: types.as_slice(), declaration:, value: b"abcd", path: bad.take(size), fault:)
+	if i<11: return key==0 and bank.pool.used==0
+	if key==0 or bank.pool.used!=7: return false
+	var foreign=bank
+	foreign.game=73
+	if gc_pubvalue_hold(bank: foreign, edit rows:, edit cells:, game: 71, key:): return false
+	if gc_pubvalue_hold(bank: foreign, edit rows:, edit cells:, game: 73, key:): return false
+	if gc_pubvalue_borrow(bank:, edit rows:, edit cells:, game: 71, key: 0).root.generation!=0: return false
+	if gc_pubvalue_hold(bank:, edit rows:, edit cells:, game: 0, key:): return false
+	if gc_pubvalue_hold(bank:, edit rows:, edit cells:, game: 70, key:): return false
+	if gc_pubvalue_hold(bank:, edit rows:, edit cells:, game: 71, key: key+1): return false
+	if gc_pubvalue_drop(edit bank:, edit rows:, edit cells:, edit bytes:, game: 70, key:): return false
+	if not gc_pubvalue_drop(edit bank:, edit rows:, edit cells:, edit bytes:, game: 71, key:): return false
+	if gc_pubvalue_drop(edit bank:, edit rows:, edit cells:, edit bytes:, game: 71, key:): return false
+	if gc_pubvalue_borrow(bank:, edit rows:, edit cells:, game: 71, key:).root.generation!=0: return false
+	let newer=gc_pubvalue_put(edit bank:, edit rows:, edit cells:, edit bytes:, types: types.as_slice(), declaration:, value: b"abcd", path: b"bad", fault:)
+	if newer==0 or newer==key: return false
+	if gc_pubvalue_hold(bank:, edit rows:, edit cells:, game: 71, key:): return false
+	if not gc_pubvalue_drop(edit bank:, edit rows:, edit cells:, edit bytes:, game: 71, key: newer): return false
+	return bank.pool.used==0
+
+@export_abi
+pub fn test_gc_pubvalue_owner() -> bool:
+	facets fuel
+	for i in 0..<12:
+		if not gc_pubvalue_case(i): return false
+	return true
+
+@export_abi
+pub fn test_gc_pubvalue_exhausted() -> bool:
+	facets fuel
+	let directory=GcPublicationDirectory(names: 1, count: 1, sealed: true)
+	var bank=gc_pubvalue_bank(game: 71, directory:, capacity: 7)
+	var rows: Arena[GcPublicationClaim]=arena_new(1)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var types: FixedArray[GcPublicationType,1]=fixed_new()
+	types[0]=GcPublicationType(name: 0, shape: 7, node: 1, codec: 5)
+	let fault=GcPublicationFault(actual: 4, limit: 3, unit_code: 1)
+	if gc_pubvalue_put(edit bank:, edit rows:, edit cells:, edit bytes:, types: types.as_slice(), declaration: 0, value: b"abcd", path: b"bad", fault:)!=0: return false
+	if bank.pool.used!=0 or rows.len!=0 or cells.len!=1: return false
+	return cells.at(0).claims==0

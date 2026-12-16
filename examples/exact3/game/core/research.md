@@ -4059,3 +4059,146 @@ The first sweep exposed missing initial-state and end-index
 checks in the driver. After adding them, 39 mutations were
 refused. The remaining edit tests two invariants already ensured
 by the pool contract and each successful payload write.
+
+## Resource registration across four compiled lists
+
+The driver compiles the original resource declarations in data.rs,
+content_initialisers.rs, content.rs and edges.rs. It checks each
+ResourceEntry against the typed LIST, INDEX and ID before exporting
+the registration. The K table validates list order, slot and
+schema identity, rejects incomplete lists and permits lookup only
+after sealing. The original Blob declarations have identical element
+width but distinct field forms and distinct IDs. The new Ledger
+binding has a named u32 vector and its original throwing destructor.
+The K comparison includes the declared shape bytes, field names and
+tags, About children, units and defaults, short and full names,
+typed list position and disposal classification. None of these five
+declares a default or a field unit. A future declaration that does
+so needs its own registered metadata and operation.
+
+All three tests passed on native O3, ASan/UBSan, Pilot and
+Wasm. The two builds each have 613 of 1,402 sites approved
+by Lean and 789 residual. Both targets matched 225 observations.
+The first sweep exposed missing checks for an unknown body with
+Ledger's ID, a short registered prefix and an inconsistent shape
+ID. New tests reject these cases. The second sweep rejected
+all 40 faults without a timeout. The native controls caught
+both a skipped call and a replaced result.
+
+## Integration game registration by concrete type
+
+The suite driver builds tests/games/mod.rs with its original
+crate name and package namespace. It instantiates twelve Game
+implementations and Drift itself. The type and associated Args
+names supply independent identifiers through Game Data FNV-1a.
+It records the registration's tick rate, the ordered list IDs,
+column, look, resource and cue counts and the operation keys
+for setup, tick, presentation and view. A separate K test checks
+Narrow's 64 rows and the 512 row default from registry.rs. This
+width is private in the Rust registration. Equal list contents
+allow different arguments, capabilities and callbacks. The K
+catalog uses a closed set of type names and leaves each callback
+implementation to the matching game.
+
+Two tests passed on native O3, ASan/UBSan, Pilot and Wasm.
+The compiled comparisons matched 429 results on native and
+Wasm with 282 of 438 sites approved by Lean on each and 156
+residual. Both native controls were rejected. The first sweep
+found a missing test for a truncated list extent and a redundant
+assignment in Ship dispatch. After adding that boundary and
+making the branches exclusive, the second sweep rejected 39 of
+40 faults with no timeouts. The sole survivor replaces the final
+version guard with true. The enclosing interval and prior branches
+already constrain the remaining version to nine.
+
+## Physics World image and propagation
+
+The game uses the original Door capability to call the real
+engine::resource_digest. It creates a three-entity chain and
+updates a component column, ordinary resource and root transform.
+The five rounds include a nonuniform scale with a rotated child,
+a refused candidate and a reparented leaf. The K implementation
+uses the same pose and affine math as Core. The oracle compares
+the index and generation, parent, component, ten admitted pose
+words and the resource value and digest on every round. A separate
+test covers a child stored before its parent, an absent local
+transform, slot reuse, cycle refusal and uncommitted writes.
+The imported pose sibling is checked against its source projection.
+
+All three native test modes and Wasm passed three tests. Both
+targets matched 205 Rust observations and Lean approved 467 of
+583 obligations per target. The two bypasses failed as intended.
+The first two sweeps rejected 28 then 39 faults. Added explicit
+bounds checks for a shorter arena, ticket validation, refusal
+and reuse tests. The final sweep rejected all 40 faults.
+
+## Publication values and refusals
+
+The Rust Hud fixture switches a declaration between F32x4 and
+U32x4 with the same bytes. The harness keeps four projections
+over two presentations, drops the simulation and observes the
+retained values. Further cases exercise a late u64::MAX and a
+sequence that exceeds the limit of 256 by one. K claims share
+the root, hold the refusal detail for its lifetime and release
+the proof copies in reverse order.
+
+Three tests passed on the three native arms and Wasm. Each
+target matched 108 Rust observations. Lean approved 948 of
+2,003 obligations. Both bypasses failed as intended. A check
+against a foreign game improved the sweep from 38 to 39 of
+40 rejections. The remaining last-claim equivalence is in
+shared/mutation-survivors.tsv.
+
+## Typed save steps and default writers
+
+The harness invokes Rust Migration::rewrite on 80 cases. They
+include the V1 to V3 Speed route through V2, filtered narrowing
+and the two flag input. The Plant, Action Cast and Inner shapes
+supply real default writers. K checks input and result sizes
+and reports overflow before any destination write.
+
+Two tests passed on all three native arms and Wasm, matching
+575 Rust observations on each target. Lean approved 275 of 444
+obligations. Both bypasses failed as intended. Unknown operation
+numbers, exact u32::MAX narrowing and an exact-size default
+destination increased the sweep from 37 to 40 rejections out of 40.
+
+The 09:41 merge at 5f299217b5 also split Game Data's shape
+migration into its own sibling. Core vendors it with the updated
+shape, field, value and sort sources and each supplied test.
+The provider comparison passes. Nine downstream sweep receipts
+need fresh runs against these inputs.
+
+## Revision windows for spatial repairs
+
+A live Rust World runs ten rounds over eight slots through the
+fixture's EngineKey. The harness observes marks.marked, changed
+and entity for a weight and a target column. It includes a removal
+from a live entity, despawns, generation reuse and attempts which
+keep the older revision. The K directory consumes the marks and
+component presence, resolves superseded targets and iterates in
+index order. The expected edits use the engine's changed iterator
+and the actual marked set. Direct controls cover stale cursors,
+reopening over a new store and retained repair input.
+
+Two tests passed on all three native arms and Wasm. Each target
+matched 240 Rust observations and Lean approved 23 of 39 sites.
+The skip and replace controls failed as intended. The first
+sweep rejected 36 of 40 faults. Additional invalid carry, stale
+ticket and retry checks raised this to 39 of 40. Assigning the
+current extent to itself at equality has no effect.
+
+## Physics workspace retention
+
+The reference game registers ordinary, rolling and both mesh
+window variants through exact-game-physics-3d. Each runs before
+initialization and three times after it. The comparison observes
+the actual spatial list, column and resource counts, capability
+name, step status and capability identity across all four calls.
+K checks the retained arena handles for the identity observation.
+The direct tests add foreign and stale tickets, duplicate take
+and return, refusal after take, retirement and serial exhaustion.
+
+Two tests passed on all three native arms and Wasm. Each target
+matched 96 Rust observations. Lean approved 23 of 36 sites.
+Both bypass controls and all 40 seeded faults were rejected.

@@ -15,9 +15,17 @@ with (core / 'SEAMS.tsv').open() as stream:
 assert len({r['seam'] for r in seams}) == len(seams)
 assert seams == sorted(seams, key=lambda r: (-int(r['lines waiting']), r['seam']))
 # Consumer requests have a separate denominator. Their rows are owned by
-# render-core and never change Core's aggregate coverage.
+# the corresponding consumer and never change Core's aggregate coverage.
 with (core.parent / 'render-core/inventory.csv').open() as stream:
     external = {r['rust_path']: int(r['rust_lines']) for r in csv.DictReader(stream)}
+clients = {path: 'render-core' for path in external}
+for inventory in (core.parent/'physics/3d').glob('*/coverage.csv'):
+    with inventory.open() as stream:
+        for record in csv.DictReader(stream):
+            path = record['rust_path']
+            assert path.startswith('game/physics/3d/') and path not in external
+            external[path] = int(record['rust_lines'])
+            clients[path] = 'physics/3d'
 consumers = set()
 provided = set()
 covered = set()
@@ -31,6 +39,7 @@ for row in seams:
     if row['seam'].startswith('game_core::'):
         assert not set(paths) - external.keys(), row['seam']
         assert sum(external[path] for path in paths) == int(row['lines waiting']), row['seam']
+        assert len({clients[path] for path in paths}) == 1
         consumers.update(paths)
         if row['state'] == 'published':
             provided.update(paths)
@@ -45,16 +54,20 @@ local = [r for r in seams if not r['seam'].startswith('game_core::')]
 print(len(local), 'Core seams across', len(covered), 'partial rows and', sum(pending.values()), 'lines')
 print(sum(row['state'] == 'published' for row in local), 'published providers for',
       len(published), 'distinct waiting rows and', sum(pending[path] for path in published), 'lines')
-print(len(seams)-len(local), 'render-core requests covering', len(consumers), 'paths,',
-      sum(external[path] for path in consumers), 'lines. Published for', len(provided),
-      'paths,', sum(external[path] for path in provided), 'lines')
+for client in sorted(set(clients.values())):
+    waiting = {p for p in consumers if clients[p] == client}
+    ready = waiting & provided
+    requests = sum(bool(set(row['rows waiting'].split(',')) & waiting) for row in seams)
+    print(requests, client, 'requests covering', len(waiting), 'paths,',
+          sum(external[path] for path in waiting), 'lines. Published for', len(ready),
+          'paths,', sum(external[path] for path in ready), 'lines')
 
 
 # The index points to public operations in the combined library.
 with (core/'GROUPS.tsv').open() as stream:
     owners = {p: g['group'] for g in csv.DictReader(stream, delimiter='\t')
               for p in g['paths'].split(',')}
-expected = {r['seam']: sorted({owners.get(p, 'render-core') for p in r['rows waiting'].split(',')})
+expected = {r['seam']: sorted({owners.get(p, clients.get(p)) for p in r['rows waiting'].split(',')})
             for r in seams if r['state']=='published'}
 ops = {}
 for name in (core/'shared/join').read_text().splitlines():

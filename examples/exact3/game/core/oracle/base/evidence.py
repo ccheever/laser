@@ -214,6 +214,24 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('enginework', 2, 'words', 96, 'enginework observations')
+    assert digest(g/'oracle/base/enginework-input.txt') == digest('enginework-input.txt')
+    verify_trace('activity', 2, 'words', 240, 'activity observations')
+    assert digest(g/'oracle/base/activity-input.txt') == digest('activity-input.txt')
+    verify_trace('stepbind', 2, 'words', 575, 'stepbind observations')
+    assert digest(g/'oracle/base/stepbind-input.txt') == digest('stepbind-input.txt')
+    verify_trace('pubvalue', 3, 'words', 108, 'pubvalue observations')
+    assert digest(g/'oracle/base/pubvalue-input.txt') == digest('pubvalue-input.txt')
+    from spatial_provider import source as spatial_source
+    assert Path('shared/spatial_ops.lsrk').read_text() == spatial_source(g)
+    verify_trace('spatial', 3, 'words', 205, 'spatial observations')
+    assert digest(g/'oracle/base/spatial-input.txt') == digest('spatial-input.txt')
+    verify_trace('gamecatalog', 2, 'words', 429, 'gamecatalog observations')
+    assert digest(g/'oracle/base/gamecatalog-input.txt') == digest('gamecatalog-input.txt')
+    verify_trace('resbind', 3, 'words', 225, 'resbind observations')
+    assert digest(g/'oracle/base/resbind-input.txt') == digest('resbind-input.txt')
+    from resbind_provider import source as resbind_source
+    assert Path('shared/resbind_ops.lsrk').read_text() == resbind_source(g)
     verify_trace('resourceedit', 3, 'words', 735, 'resourceedit observations')
     assert digest(g/'oracle/base/resourceedit-input.txt') == digest('resourceedit-input.txt')
     from resourceedit_provider import source as resourceedit_source
@@ -369,8 +387,8 @@ def shared_checks():
     for provider, minimum in [('kind', 4), ('banks', 4), ('versions', 3), ('detached', 4),
                               ('fetch', 3), ('effective', 2), ('meter', 3)]:
         assert reports[provider]['three_arm'] >= minimum
-    for provider, minimum in [('shapes', 8), ('values', 6), ('diagnostics', 3),
-                              ('fields', 3), ('sort', 4)]:
+    for provider, minimum in [('shapes', 8), ('values', 7), ('diagnostics', 3),
+                              ('fields', 4), ('sort', 4), ('migrate', 3)]:
         assert reports[provider]['three_arm'] >= minimum
     assert reports['loan']['three_arm'] >= 3
     assert reports['slot']['three_arm'] >= 4

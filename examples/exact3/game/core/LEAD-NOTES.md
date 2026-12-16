@@ -4342,3 +4342,87 @@ Arbitrary game factories, typed mutable slots, bake callbacks
 and equality with side effects stay bound to the producer.
 The owner banks, pins and publication point are shared with
 Frames. Keep detached staging independent until commit.
+
+## Tree interpolation replay after the Game Math tie change
+
+### Tree
+
+The combined run at 4fbbad378b reached tree/oracle/run.py line
+57 and stopped before the two Lean checks. I repeated the vendor
+comparison at 657af75642. There is one mismatch.
+
+    AssertionError: tree/vendor/game/math/shader_fns.lsrk
+    tree/vendor/game/math/shader_fns.lsrk ../math/shader_fns.lsrk differ: byte 565, line 19
+
+Refresh that file verbatim from game/math/shader_fns.lsrk. Keep
+the byte comparison and rerun Tree with the updated dependency.
+I tried this in a scratch copy. Both versions of math_cases.between
+produce the same 3,805 bytes across the three interpolation paths.
+The changed min and max tie handling lies outside those paths.
+
+### Schema, Content, History, Saves and World
+
+Use gc_resbind_add and gc_resbind_seal in shared/resbind.lsrk
+for resource registration. Call gc_resbind_find with the full
+schema and list key before selecting a reader or resolving an
+About child. gc_resbind_shape and gc_resbind_about distinguish
+the two Blob declarations and Ledger from the earlier three
+bindings. The table carries the content bit, page callback
+ordinal and disposal behavior for each slot. See [the body
+numbers](EXPORTS.md#registration-by-list-and-local-resource-ordinal).
+Keep the concrete Ledger destructor on its original path. This
+publication covers the five declarations listed there.
+
+### Integration, History, Schema and World
+
+Use gc_gamecatalog_register and gc_gamecatalog_list from
+shared/gamecatalog.lsrk for the twelve concrete suite games
+and Drift. See [the catalog](EXPORTS.md#integration-game-registration)
+for type paths and operation keys. Pass the game key from
+the compiled declaration. Keep the numeric fixture ordinals
+local to Integration. Each entry supplies the concrete Args
+key and separate setup, tick, present and view keys. Resolve
+these against the registered operations, including defaults.
+Narrow sets 64 rows per page. The remaining games use 512.
+Keep the permutation binding with the order trial. No setup
+or tick result is implied by a successful lookup.
+
+### Physics 3D and World
+
+Use shared/spatial.lsrk with shared/spatial_ops.lsrk for the
+generation-checked component, parent and resource loans. Keep one
+spare image per World. Propagate on the candidate and call
+gc_spatial_finish on every outcome. The accepted image carries the
+new revision. A rejected candidate cannot advance it. The full
+[World contract](EXPORTS.md#world-entity-and-transform-for-gamephysics3d)
+includes the ordinary and sealed resource digest conventions.
+
+### Looks, Frames, Views and History
+
+shared/pubvalue.lsrk retains the declaration, encoded value and
+refusal path for a published name. Hold the key for each additional
+owner including a proof copy. The game and generation checks remain
+in force after the simulation releases its own claim.
+
+### Saves, Archives and Integration
+
+shared/stepbind.lsrk resolves typed migration bodies 3 through 7
+and the derived default writers exercised by save_evolution_017.
+The operation keys in gc_paths_add stay stable. Check the returned
+code before committing bytes or advancing to the next step.
+
+### Physics 3D and World
+
+Use shared/activity.lsrk for the revision window, deleted slots
+and targeted rows. Reopening takes the repaired store baseline.
+Reapply saved edits separately. A failed attempt retains them for
+the next ticket. [Marks](EXPORTS.md#revision-and-enginemarks-for-gamephysics3d)
+lists the cursor, identity and release rules.
+
+### Physics 3D registration
+
+Use shared/enginework.lsrk for the spatial and optional window
+capabilities. A successful take empties the registration until
+return. Include the return in each failure continuation. The
+physics code owns the solver and window arenas, their contents,
+and destruction after retirement.

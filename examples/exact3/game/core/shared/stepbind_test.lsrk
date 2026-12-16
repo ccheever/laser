@@ -1,0 +1,92 @@
+from "data_shape.lsrk" import gd_fnv1a
+from "stepbind.lsrk" import GcTypedResult, GcTypedStep, gc_stepbind_step, gc_stepbind_speed, gc_stepbind_apply, gc_stepbind_default
+
+@export_abi
+pub fn gc_stepbind_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=249 or dst.len!=575: return false
+	var raw: FixedArray[u8,8]=fixed_new()
+	var result: FixedArray[u8,8]=fixed_new()
+	for i in 0..<80:
+		let body=as_u32(src[3*i])
+		let step=gc_stepbind_step(body)
+		let n=as_u32(src[3*i+2])
+		if n>8: return false
+		for k in 0..<8:
+			raw[k]=as_u8(src[3*i+1]>>(8*k))
+			result[k]=0
+		let r=gc_stepbind_apply(step:, id: step.id, src: raw.as_slice().take(n), edit dst: result.as_mut_slice())
+		let p=i*7
+		dst[p]=step.id
+		dst[p+1]=step.id
+		dst[p+2]=as_u64(r.code)
+		dst[p+3]=as_u64(r.read)
+		dst[p+4]=as_u64(r.at)
+		dst[p+5]=as_u64(r.written)
+		dst[p+6]=result.as_slice().read_u64_le(0)
+	for i in 0..<3:
+		let id=src[240+3*i]
+		let variant=as_u32(src[241+3*i])
+		let tag=as_u32(src[242+3*i])
+		for j in 0..<4: result[j]=255
+		let n=gc_stepbind_default(id:, variant:, tag:, edit dst: result.as_mut_slice())
+		let p=560+5*i
+		dst[p]=id
+		dst[p+1]=as_u64(variant)
+		dst[p+2]=as_u64(tag)
+		dst[p+3]=as_u64(n)
+		dst[p+4]=as_u64(result.as_slice().read_u32_le(0))
+	return true
+
+pub fn test_gc_stepbind_chained() -> bool:
+	facets no_gc, fuel
+	let id=gc_stepbind_step(6).id
+	var mid: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let first=gc_stepbind_speed(logic: 101, content: 1, id:, index: 0)
+	let second=gc_stepbind_speed(logic: 101, content: 1, id:, index: 1)
+	if first!=6 or second!=7: return false
+	if gc_stepbind_speed(logic: 102, content: 1, id:, index: 0)!=7: return false
+	if gc_stepbind_speed(logic: 102, content: 1, id:, index: 1)!=0: return false
+	if gc_stepbind_speed(logic: 101, content: 1, id:, index: 2)!=0: return false
+	if gc_stepbind_speed(logic: 101, content: 2, id:, index: 0)!=0: return false
+	if gc_stepbind_speed(logic: 101, content: 1, id: 0, index: 0)!=0: return false
+	if gc_stepbind_speed(logic: 103, content: 1, id:, index: 0)!=0: return false
+	let a=gc_stepbind_apply(step: gc_stepbind_step(first), id:, src: b"\x02\x00\x00\x00", edit dst: mid.as_mut_slice())
+	if a.code!=1 or a.written!=8 or mid.as_slice().read_u64_le(0)!=120: return false
+	let b=gc_stepbind_apply(step: gc_stepbind_step(second), id:, src: mid.as_slice(), edit dst: dst.as_mut_slice())
+	return b.code==1 and b.written==8 and dst.as_slice().read_u64_le(0)==2000
+
+pub fn test_gc_stepbind_refusals() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if gc_stepbind_step(8).body!=0: return false
+	let narrowed=gc_stepbind_apply(step: gc_stepbind_step(4), id: 0, src: b"\xff\xff\xff\xff\x00\x00\x00\x00", edit dst: dst.as_mut_slice())
+	if narrowed.code!=1 or dst.as_slice().read_u32_le(0)!=4294967295: return false
+	let id4=gd_fnv1a(b"llp1183_017.Plant")
+	if gc_stepbind_default(id: id4, variant: 4294967295, tag: 4, edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	dst[0]=255
+	for i in 0..<5:
+		var step=gc_stepbind_step(6)
+		var id=step.id
+		if i==0: step.body=0
+		if i==1: step.id=0
+		if i==2: id=0
+		if i==3: step.input=8
+		if i==4: step.output=4
+		let r=gc_stepbind_apply(step:, id:, src: b"abcd", edit dst: dst.as_mut_slice())
+		if r.code!=0 or r.read!=0 or r.written!=0 or r.at!=0: return false
+	let tiny=gc_stepbind_apply(step: gc_stepbind_step(3), id: 0, src: b"abcd", edit dst: dst.as_mut_slice().take_mut(7))
+	if tiny.code!=6 or tiny.read!=0 or tiny.written!=0: return false
+	if gc_stepbind_default(id: 0, variant: 1, tag: 2, edit dst: dst.as_mut_slice())!=0: return false
+	let plant=gd_fnv1a(b"llp1183_017.Plant")
+	let inner=gd_fnv1a(b"llp1183_017.Inner")
+	let action=gd_fnv1a(b"llp1183_017.Action")
+	if gc_stepbind_default(id: plant, variant: 4294967295, tag: 4, edit dst: dst.as_mut_slice().take_mut(3))!=0: return false
+	if gc_stepbind_default(id: plant, variant: 1, tag: 4, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_stepbind_default(id: plant, variant: 4294967295, tag: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_stepbind_default(id: inner, variant: 4294967295, tag: 4, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_stepbind_default(id: action, variant: 0, tag: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_stepbind_default(id: action, variant: 1, tag: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_stepbind_default(id: action, variant: 4294967295, tag: 2, edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==255

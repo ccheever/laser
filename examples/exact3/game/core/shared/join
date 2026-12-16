@@ -31,6 +31,7 @@ fetch.lsrk
 effective.lsrk
 meter.lsrk
 records.lsrk
+migrate.lsrk
 shapes.lsrk
 values.lsrk
 diagnostics.lsrk
@@ -96,3 +97,10 @@ adopted.lsrk
 stagebatch.lsrk
 worldbatch.lsrk
 resourceedit.lsrk
+resbind.lsrk
+gamecatalog.lsrk
+spatial.lsrk
+pubvalue.lsrk
+stepbind.lsrk
+activity.lsrk
+enginework.lsrk

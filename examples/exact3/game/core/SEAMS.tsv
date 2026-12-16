@@ -1,17 +1,18 @@
 seam	kind	rows waiting	lines waiting	state
+game_core::World, Entity, Transform	object	game/physics/3d/src/authored.rs,game/physics/3d/src/broadphase.rs,game/physics/3d/src/ccd.rs,game/physics/3d/src/ccd/search.rs,game/physics/3d/src/commit.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/solver.rs,game/physics/3d/src/source_geometry.rs,game/physics/3d/src/step.rs	6969	published
 looks::Buffer<L> / Erased	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs,game/core/src/view.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	6725	published
-registry::resource body directory	map	game/core/src/authoring.rs,game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/data.rs,game/core/tests/edges.rs	6322	open
+registry::resource body directory	map	game/core/src/authoring.rs,game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/data.rs,game/core/tests/edges.rs	6322	published
 sim::Calls.registration / args_shape	callback	game/core/src/authoring.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs,game/core/tests/games/mod.rs,game/core/tests/slice.rs	6131	published
 game_core::Owner	payload	game/render-core/src/order.rs,game/render-core/src/poses.rs,game/render-core/src/producer/sync.rs,game/render-core/src/records.rs,game/render-core/src/records/seams.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/pose_map.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/report.rs,game/render-core/src/rows.rs,game/render-core/src/spatial.rs,game/render-core/src/spatial/store.rs	6010	published
 game/data::Shape / About / Wire	object	game/core/src/authoring.rs,game/core/src/hier.rs,game/core/src/publish.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/data.rs,game/core/tests/declarations.rs	5588	published
 game/data::Data::encode / decode	callback	game/core/src/diff.rs,game/core/src/hier.rs,game/core/src/lib.rs,game/core/src/look_rows.rs,game/core/src/outbox.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/src/watch.rs,game/core/tests/data.rs	5557	published
 sim::Calls.present / view	callback	game/core/src/present.rs,game/core/src/sim.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs,game/core/tests/slice.rs	5478	published
 looks::LookValue::boxed / empty / clear	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/view.rs,game/core/tests/poison.rs	5320	published
-sim::integration game catalog	callback	game/core/src/lib.rs,game/core/src/order.rs,game/core/src/registry.rs,game/core/src/sim.rs,game/core/tests/edges.rs,game/core/tests/games/mod.rs,game/core/tests/slice.rs	5168	open
+sim::integration game catalog	callback	game/core/src/lib.rs,game/core/src/order.rs,game/core/src/registry.rs,game/core/src/sim.rs,game/core/tests/edges.rs,game/core/tests/games/mod.rs,game/core/tests/slice.rs	5168	published
 looks::LookValue::same	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/present_prepare.rs,game/core/src/view.rs,game/core/tests/poison.rs	5162	published
 resources::Slot.value / AnyResource	payload	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/src/watch.rs,game/core/src/world.rs,game/core/tests/edges.rs	5070	published
 sim::Calls.setup / tick	callback	game/core/src/content.rs,game/core/src/order.rs,game/core/src/sim.rs,game/core/tests/edges.rs,game/core/tests/games/mod.rs,game/core/tests/poison.rs,game/core/tests/slice.rs	4935	published
-publish::retained name and value table	storage	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	4791	open
+publish::retained name and value table	storage	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	4791	published
 looks::Declaration / Resolved	storage	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	4522	published
 sim::QueuedArgs / Args	payload	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs,game/core/tests/poison.rs	4437	published
 input::Pending borrowed directory	storage	game/core/src/checkpoints.rs,game/core/src/input.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs,game/core/src/why.rs	4364	published
@@ -20,7 +21,7 @@ game/store::PreparedMap<K,V>	map	game/core/src/looks.rs,game/core/src/present.rs
 input::Pending / InputEvent	storage	game/core/src/input.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	4057	published
 game_core::Sim	object	game/render-core/src/frame.rs,game/render-core/src/frame/report.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/report.rs	3967	published
 game_core::Camera	payload	game/render-core/src/buffers.rs,game/render-core/src/frame.rs,game/render-core/src/frame/report.rs,game/render-core/src/pixel.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs	3966	published
-save::typed step directory	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/edges.rs	3938	open
+save::typed step directory	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/edges.rs	3938	published
 registry::ColumnEntry.rebuild	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	3892	published
 sim::DecodeArgs / EncodeArgs	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/data.rs,game/core/tests/edges.rs	3842	published
 present::read scene loan	callback	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	3801	open
@@ -59,6 +60,7 @@ present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,
 input::borrowed actions	storage	game/core/src/input.rs,game/core/src/save.rs	2170	open
 input::borrowed anchors	storage	game/core/src/input.rs,game/core/src/save.rs	2170	open
 input::contacts::Anchors	storage	game/core/src/input.rs,game/core/src/save.rs	2170	published
+game_core::Revision, engine::Marks	object	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	published
 view::RigSlot	callback	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/src/warn.rs,game/core/tests/poison.rs	2149	published
 present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs	2085	published
 present::Run declaration index	map	game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/tests/present_fixes.rs	2082	published
@@ -72,6 +74,7 @@ game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/pre
 paged::typed block bindings	storage	game/core/src/diff.rs,game/core/src/paged.rs,game/core/src/paged_index.rs	1656	published
 sim::Calls.look_bake	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/sim.rs	1642	published
 content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	published
+game_core::Registration, EngineKey, Capability	callback	game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1580	published
 staged::saved row decoder	callback	game/core/src/registry.rs,game/core/src/staged.rs,game/core/src/world.rs	1545	published
 content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
 content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
@@ -88,6 +91,7 @@ looks::TrackValue	callback	game/core/src/looks.rs	1222	published
 view::AnchorRevision	object	game/core/src/view.rs	1218	published
 publish::shape directory	map	game/core/src/authoring.rs,game/core/src/publish.rs	1169	published
 why::running owner and marks	object	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/why.rs	1137	open
+game_core::PagedMap<EntityKey, ()>	map	game/physics/3d/src/broadphase.rs	1092	open
 watch::write site and ranges	storage	game/core/src/resources.rs,game/core/src/watch.rs,game/core/src/world.rs	1083	open
 paged_index::Node<K> tickets	map	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published
 paged_index::Ord comparisons	callback	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published

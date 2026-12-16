@@ -1,0 +1,109 @@
+// Each registration belongs to one World lifetime. The spatial key
+// owns one component list. The optional mesh capability owns none.
+pub record GcEngineKey:
+	world: u64
+	list: u64
+	owns: bool
+
+pub record GcPhysicsWorkspace:
+	derived: u64
+	buffers: u64
+	solver: u64
+	windows: u64
+	extra: u32
+	rebuild: bool
+
+pub record GcPhysicsRegistration:
+	columns: u32
+	resources: u32
+	spatial: GcEngineKey
+	mesh: GcEngineKey
+	rolling: bool
+	registered: bool
+	issued: u64
+	busy: bool
+	accepted: u64
+	work: GcPhysicsWorkspace
+
+pub record GcPhysicsLoan:
+	world: u64
+	ticket: u64
+	rolling: bool
+	work: GcPhysicsWorkspace
+
+fn gc_enginework_empty() -> GcPhysicsWorkspace:
+	return GcPhysicsWorkspace(derived: 0, buffers: 0, solver: 0, windows: 0, extra: 0, rebuild: true)
+
+pub fn gc_enginework_new() -> GcPhysicsRegistration:
+	let key=GcEngineKey(world: 0, list: 0, owns: false)
+	return GcPhysicsRegistration(columns: 0, resources: 0, spatial: key, mesh: key, rolling: false, registered: false, issued: 0, busy: false, accepted: 0, work: gc_enginework_empty())
+
+fn gc_enginework_hash(name: Slice[u8]) -> u64:
+	var h: u64=14695981039346656037
+	for i in 0..<name.len: h=(h^as_u64(name[i]))*%1099511628211
+	return h
+
+pub fn gc_enginework_list() -> u64:
+	return gc_enginework_hash(b"exact-game-physics-core::exact_game_physics_core::registration::spatial")
+
+// The caller moves its K roots into the registration. A zero window
+// handle selects the ordinary kernel. Scratch survives unsuccessful steps.
+pub fn gc_enginework_register(edit reg: GcPhysicsRegistration, world, list: u64, rolling: bool, edit work: GcPhysicsWorkspace) -> bool:
+	if reg.registered or world==0 or work.derived==0 or work.buffers==0 or work.solver==0: return false
+	if list!=gc_enginework_list(): return false
+	reg.columns=6
+	reg.resources=3
+	reg.spatial=GcEngineKey(world:, list:, owns: true)
+	var mesh: u64=0
+	if work.windows!=0: mesh=world
+	reg.mesh=GcEngineKey(world: mesh, list: 0, owns: false)
+	reg.rolling=rolling
+	reg.registered=true
+	reg.work=work
+	work=gc_enginework_empty()
+	return true
+
+pub fn gc_enginework_owns(key: GcEngineKey, world, list: u64) -> bool:
+	return key.owns and world!=0 and key.world==world and key.list==list
+
+pub fn gc_enginework_name(reg: GcPhysicsRegistration, mesh: bool) -> u64:
+	if not reg.registered: return 0
+	if mesh and reg.mesh.world==0: return 0
+	if mesh: return gc_enginework_hash(b"physics-mesh-windows")
+	return gc_enginework_hash(b"physics-3d")
+
+pub fn gc_enginework_idle() -> GcPhysicsLoan:
+	return GcPhysicsLoan(world: 0, ticket: 0, rolling: false, work: gc_enginework_empty())
+
+pub fn gc_enginework_take(edit reg: GcPhysicsRegistration, world: u64, initialized: bool, edit loan: GcPhysicsLoan) -> bool:
+	if not initialized or not reg.registered or reg.busy or loan.ticket!=0: return false
+	if world!=reg.spatial.world or reg.issued==18446744073709551615: return false
+	reg.issued+=1
+	reg.busy=true
+	var work=reg.work
+	work.extra=0
+	loan=GcPhysicsLoan(world:, ticket: reg.issued, rolling: reg.rolling, work:)
+	reg.work=gc_enginework_empty()
+	return true
+
+pub fn gc_enginework_live(reg: GcPhysicsRegistration, loan: GcPhysicsLoan) -> bool:
+	return reg.busy and loan.world==reg.spatial.world and loan.ticket==reg.issued
+
+// Finish every successful take exactly once, including refusal or
+// unwinding. Invalid loans leave the real borrow untouched.
+pub fn gc_enginework_return(edit reg: GcPhysicsRegistration, edit loan: GcPhysicsLoan, accepted: bool, revision: u64) -> bool:
+	if not gc_enginework_live(reg:, loan:): return false
+	var work=loan.work
+	work.rebuild=not accepted
+	reg.work=work
+	reg.busy=false
+	if accepted: reg.accepted=revision
+	loan=gc_enginework_idle()
+	return true
+
+pub fn gc_enginework_retire(edit reg: GcPhysicsRegistration, world: u64, edit work: GcPhysicsWorkspace) -> bool:
+	if reg.busy or not reg.registered or world!=reg.spatial.world: return false
+	if work.derived!=0 or work.buffers!=0 or work.solver!=0 or work.windows!=0: return false
+	work=reg.work
+	reg=gc_enginework_new()
+	return true

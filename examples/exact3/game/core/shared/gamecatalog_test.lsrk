@@ -1,0 +1,83 @@
+from "data_shape.lsrk" import gd_fnv1a
+from "registration.lsrk" import GcRegisteredList
+from "gamecatalog.lsrk" import GcCatalogGame, GcCatalogList, gc_gamecatalog_empty, gc_gamecatalog_register, gc_gamecatalog_list
+
+fn gc_gamecatalog_blank() -> GcCatalogList:
+	return GcCatalogList(list: GcRegisteredList(id: 0, columns: 0, looks: 0, resources: 0), cues: 0)
+
+@export_abi
+pub fn gc_gamecatalog_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=13 or dst.len!=429: return false
+	for i in 0..<429: dst[i]=0
+	for i in 0..<13:
+		var reg=gc_gamecatalog_empty()
+		if not gc_gamecatalog_register(game: src[i], edit reg:): return false
+		var width: u32=512
+		if src[i]==gd_fnv1a(b"suite::games::Narrow"): width=64
+		if reg.page_rows!=width: return false
+		let at=i*33
+		dst[at]=reg.game
+		dst[at+1]=reg.args
+		dst[at+2]=as_u64(reg.hz)
+		dst[at+3]=as_u64(reg.count)
+		dst[at+4]=reg.setup
+		dst[at+5]=reg.tick
+		dst[at+6]=reg.present
+		dst[at+7]=reg.view
+		if reg.count>5: return false
+		for j in 0..<reg.count:
+			var row=gc_gamecatalog_blank()
+			if not gc_gamecatalog_list(reg:, index: j, edit row:): return false
+			let p=at+8+j*5
+			dst[p]=row.list.id
+			dst[p+1]=as_u64(row.list.columns)
+			dst[p+2]=as_u64(row.list.looks)
+			dst[p+3]=as_u64(row.list.resources)
+			dst[p+4]=as_u64(row.cues)
+		var fresh=gc_gamecatalog_blank()
+		if gc_gamecatalog_list(reg:, index: reg.count, edit row: fresh): return false
+		if fresh.list.id!=0: return false
+	return true
+
+pub fn test_gc_gamecatalog_equal_lists() -> bool:
+	facets no_gc, fuel
+	var a=gc_gamecatalog_empty()
+	var b=gc_gamecatalog_empty()
+	if not gc_gamecatalog_register(game: gd_fnv1a(b"suite::games::Narrow"), edit reg: a): return false
+	if not gc_gamecatalog_register(game: gd_fnv1a(b"exact_game_drift::Drift"), edit reg: b): return false
+	if a.page_rows!=64 or b.page_rows!=512 or a.count!=5 or a.count!=b.count: return false
+	if a.game==b.game or a.args!=b.args or a.setup==b.setup or a.tick==b.tick or a.present==b.present or a.view==b.view: return false
+	for i in 0..<5:
+		var x=gc_gamecatalog_blank()
+		var y=gc_gamecatalog_blank()
+		if not gc_gamecatalog_list(reg: a, index: i, edit row: x): return false
+		if not gc_gamecatalog_list(reg: b, index: i, edit row: y): return false
+		if x.list.id!=y.list.id or x.cues!=y.cues: return false
+	return true
+
+pub fn test_gc_gamecatalog_limits() -> bool:
+	facets no_gc, fuel
+	var reg=gc_gamecatalog_empty()
+	if reg.game!=0 or reg.args!=0 or reg.count!=0 or reg.hz!=0 or reg.page_rows!=0: return false
+	if reg.setup!=0 or reg.tick!=0 or reg.present!=0 or reg.view!=0: return false
+	let orbit=gd_fnv1a(b"suite::games::Orbit")
+	if not gc_gamecatalog_register(game: orbit, edit reg:): return false
+	for i in 0..<13:
+		if gc_gamecatalog_register(game: as_u64(i), edit reg:): return false
+	if reg.game!=orbit or reg.count!=1: return false
+	var row=gc_gamecatalog_blank()
+	if not gc_gamecatalog_list(reg:, index: 0, edit row:): return false
+	let first=row.list.id
+	if gc_gamecatalog_list(reg:, index: 1, edit row:): return false
+	reg.count=0
+	if gc_gamecatalog_list(reg:, index: 0, edit row:): return false
+	reg.count=6
+	if gc_gamecatalog_list(reg:, index: 1, edit row:): return false
+	reg.game=0
+	if gc_gamecatalog_list(reg:, index: 0, edit row:): return false
+	reg.game=gd_fnv1a(b"suite::games::first::Ship")
+	if gc_gamecatalog_list(reg:, index: 2, edit row:): return false
+	reg.game=gd_fnv1a(b"suite::games::Opened")
+	if gc_gamecatalog_list(reg:, index: 5, edit row:): return false
+	return row.list.id==first and first!=0

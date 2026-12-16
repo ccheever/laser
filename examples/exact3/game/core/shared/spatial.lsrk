@@ -1,0 +1,262 @@
+from "spatial_ops.lsrk" import GcEntity, GcVec3, GcQuat, GcPose, GcTransform, GcPoseMathV3, GcPoseAffine, GcPoseFrame, gc_pose_frame_identity, gc_pose_frame_child, gc_resource_digest
+
+// Each World keeps two images. The owner pins an image's three
+// arenas while borrowing it. A rejected step never edits the live
+// directory. Its ticket is not recycled even on a retry.
+pub record GcSpatialWorld:
+	owner: u64
+	issued: u64
+	current: u64
+	revision: u64
+	open: bool
+
+pub record GcSpatialImage:
+	owner: u64
+	ticket: u64
+	nodes: u32
+	count: u32
+	used: u32
+	ready: bool
+
+pub record GcSpatialNode:
+	entity: GcEntity
+	live: bool
+	parent: GcEntity
+	linked: bool
+	local: GcTransform
+	posed: bool
+	frame: GcPoseFrame
+	visit: u32
+
+// Kind 0 is a component, 1 an ordinary resource, 2 a resource
+// with its own sealed or paged digest. The latter two have no entity.
+pub record GcSpatialCell:
+	entity: GcEntity
+	id: u64
+	kind: u32
+	start: u32
+	size: u32
+	digest: u64
+	present: bool
+
+pub fn gc_spatial_new(owner, revision: u64) -> GcSpatialWorld:
+	return GcSpatialWorld(owner:, issued: 1, current: 1, revision:, open: false)
+
+pub fn gc_spatial_empty(owner: u64) -> GcSpatialImage:
+	return GcSpatialImage(owner:, ticket: 1, nodes: 0, count: 0, used: 0, ready: true)
+
+pub fn gc_spatial_live(w: GcSpatialWorld, image: GcSpatialImage) -> bool:
+	return w.owner!=0 and w.owner==image.owner and w.current==image.ticket
+
+fn gc_spatial_writer(w: GcSpatialWorld, image: GcSpatialImage) -> bool:
+	return w.open and w.owner==image.owner and w.issued==image.ticket
+
+fn gc_spatial_find(image: GcSpatialImage, rows: Arena[GcSpatialNode], e: GcEntity) -> bool:
+	if e.index>=image.nodes or e.index>=rows.len: return false
+	let node=rows.at(e.index)
+	return node.live and node.entity.generation==e.generation
+
+// Copy a committed image into spare storage. Repack the reachable
+// bytes, dropping the prior step's superseded component values.
+pub fn gc_spatial_begin(edit w: GcSpatialWorld, src: GcSpatialImage, nodes: Arena[GcSpatialNode], cells: Arena[GcSpatialCell], data: Arena[u8], edit dst: GcSpatialImage, edit rows: Arena[GcSpatialNode], edit slots: Arena[GcSpatialCell], edit bytes: Arena[u8]) -> bool:
+	facets fuel
+	if w.open or w.issued==18446744073709551615 or not gc_spatial_live(w:, image: src): return false
+	if src.nodes>nodes.len or src.count>cells.len or src.used>data.len: return false
+	var next=gc_spatial_empty(w.owner)
+	next.nodes=src.nodes
+	for i in 0..<src.nodes:
+		let row=nodes.at(i)
+		if i<rows.len: rows[i]=row
+		else if not rows.push(row): return false
+	for i in 0..<src.count:
+		var cell=cells.at(i)
+		if cell.kind==0 and (not cell.present or not gc_spatial_find(image: src, rows: nodes, e: cell.entity)): continue
+		if cell.start>src.used or cell.size>src.used-cell.start or cell.size>4294967295-next.used: return false
+		for j in 0..<cell.size:
+			let b=data.at(cell.start+j)
+			if next.used<bytes.len: bytes[next.used]=b
+			else if not bytes.push(b): return false
+			next.used+=1
+		cell.start=next.used-cell.size
+		if next.count<slots.len: slots[next.count]=cell
+		else if not slots.push(cell): return false
+		next.count+=1
+	w.issued+=1
+	w.open=true
+	next.ticket=w.issued
+	dst=next
+	return true
+
+pub fn gc_spatial_entity(w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], e: GcEntity, alive: bool) -> bool:
+	facets fuel
+	if not gc_spatial_writer(w:, image:) or image.nodes>rows.len or e.index==4294967295: return false
+	let frame=gc_pose_frame_identity()
+	let blank=GcSpatialNode(entity: e, live: false, parent: e, linked: false, local: GcTransform(pose: frame.pose), posed: false, frame:, visit: 0)
+	if alive:
+		if e.index<image.nodes:
+			let old=rows.at(e.index)
+			if old.live or (old.entity.index==e.index and old.entity.generation==e.generation): return false
+		if e.index>=image.nodes:
+			for i in image.nodes..<(e.index+1):
+				if i<rows.len: rows[i]=blank
+				else if not rows.push(blank): return false
+			image.nodes=e.index+1
+		var node=blank
+		node.live=true
+		rows[e.index]=node
+	else:
+		if not gc_spatial_find(image:, rows:, e:): return false
+		rows[e.index]=blank
+		for i in 0..<image.nodes:
+			var child=rows.at(i)
+			if child.live and child.linked and child.parent.index==e.index:
+				child.linked=false
+				rows[i]=child
+	image.ready=false
+	return true
+
+pub fn gc_spatial_set(w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], e: GcEntity, local: GcTransform, posed: bool) -> bool:
+	if not gc_spatial_writer(w:, image:) or not gc_spatial_find(image:, rows:, e:): return false
+	var row=rows.at(e.index)
+	row.local=local
+	row.posed=posed
+	rows[e.index]=row
+	image.ready=false
+	return true
+
+pub fn gc_spatial_parent(w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], e, parent: GcEntity, linked: bool) -> bool:
+	facets fuel
+	if not gc_spatial_writer(w:, image:) or not gc_spatial_find(image:, rows:, e:): return false
+	if linked:
+		var at=parent
+		for i in 0..<image.nodes:
+			if not gc_spatial_find(image:, rows:, e: at) or at.index==e.index: return false
+			let above=rows.at(at.index)
+			if not above.linked: break
+			at=above.parent
+			if i+1==image.nodes: return false
+	var row=rows.at(e.index)
+	row.parent=parent
+	row.linked=linked
+	rows[e.index]=row
+	image.ready=false
+	return true
+
+fn gc_spatial_reset(count: u32, edit rows: Arena[GcSpatialNode]) -> unit:
+	facets fuel
+	for i in 0..<count:
+		var row=rows.at(i)
+		row.visit=0
+		rows[i]=row
+
+fn gc_spatial_compose(n: u32, edit rows: Arena[GcSpatialNode], stack: Arena[u32]) -> bool:
+	facets fuel
+	var frame=gc_pose_frame_identity()
+	if n>0:
+		let top=rows.at(stack.at(n-1))
+		if top.linked: frame=rows.at(top.parent.index).frame
+	for j in 0..<n:
+		let slot=stack.at(n-1-j)
+		var node=rows.at(slot)
+		frame=gc_pose_frame_child(parent: frame, local: node.local.pose, present: node.posed, root: not node.linked, faults: 0)
+		node.frame=frame
+		node.visit=2
+		rows[slot]=node
+	return true
+
+fn gc_spatial_branch(image: GcSpatialImage, edit rows: Arena[GcSpatialNode], edit stack: Arena[u32], i: u32) -> bool:
+	facets fuel
+	var n: u32=0
+	var at=i
+	for j in 0..<image.nodes:
+		var row=rows.at(at)
+		if row.visit==2:
+			break
+		if row.visit==1: return false
+		row.visit=1
+		rows[at]=row
+		if n<stack.len: stack[n]=at
+		else if not stack.push(at): return false
+		n+=1
+		if not row.linked: break
+		if not gc_spatial_find(image:, rows:, e: row.parent) or j+1==image.nodes: return false
+		at=row.parent.index
+	return gc_spatial_compose(n:, edit rows:, stack:)
+
+// Resolve each edge once using the caller's stack. A missing local
+// transform passes on the parent's frame, including an affine shear.
+pub fn gc_spatial_propagate(w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], edit stack: Arena[u32]) -> bool:
+	facets fuel
+	if not gc_spatial_writer(w:, image:) or image.nodes>rows.len: return false
+	image.ready=false
+	gc_spatial_reset(count: image.nodes, edit rows:)
+	for i in 0..<image.nodes:
+		let start=rows.at(i)
+		if not start.live or start.visit==2: continue
+		if not gc_spatial_branch(image:, edit rows:, edit stack:, i:): return false
+	image.ready=true
+	return true
+
+pub fn gc_spatial_node(w: GcSpatialWorld, image: GcSpatialImage, rows: Arena[GcSpatialNode], e: GcEntity, edit dst: GcSpatialNode) -> bool:
+	if not gc_spatial_live(w:, image:) and not gc_spatial_writer(w:, image:): return false
+	if not image.ready or not gc_spatial_find(image:, rows:, e:): return false
+	dst=rows.at(e.index)
+	return true
+
+fn gc_spatial_index(image: GcSpatialImage, slots: Arena[GcSpatialCell], e: GcEntity, id: u64, resource: bool) -> u32:
+	facets fuel
+	for i in 0..<image.count:
+		let cell=slots.at(i)
+		if cell.id!=id or (cell.kind!=0)!=resource: continue
+		if resource or (cell.entity.index==e.index and cell.entity.generation==e.generation): return i
+	return image.count
+
+// The caller binds id to its registered column codec. An ordinary
+// resource carries its canonical presence byte ahead of the encoding.
+// A paged or sealed provider supplies its registered digest directly.
+pub fn gc_spatial_write(w: GcSpatialWorld, edit image: GcSpatialImage, rows: Arena[GcSpatialNode], edit slots: Arena[GcSpatialCell], edit bytes: Arena[u8], e: GcEntity, id: u64, kind: u32, present: bool, wire: Slice[u8], digest: u64) -> bool:
+	facets fuel
+	if not gc_spatial_writer(w:, image:) or image.count>slots.len or image.used>bytes.len: return false
+	if kind>2 or wire.len>4294967295-image.used: return false
+	if kind==0 and not gc_spatial_find(image:, rows:, e:): return false
+	if kind==1:
+		if wire.len==0 or wire[0]!=as_u8(present): return false
+		if not present and wire.len!=1: return false
+	else if not present and wire.len!=0: return false
+	let index=gc_spatial_index(image:, slots:, e:, id:, resource: kind!=0)
+	if index<image.count and slots.at(index).kind!=kind: return false
+	var hash: u64=0
+	if kind==1: hash=gc_resource_digest(wire)
+	if kind==2: hash=digest
+	let cell=GcSpatialCell(entity: e, id:, kind:, start: image.used, size: wire.len, digest: hash, present:)
+	for i in 0..<wire.len:
+		let pos=image.used+i
+		if pos<bytes.len: bytes[pos]=wire[i]
+		else if not bytes.push(wire[i]): return false
+	if index<slots.len: slots[index]=cell
+	else if not slots.push(cell): return false
+	if index==image.count: image.count+=1
+	image.used+=wire.len
+	return true
+
+// A missing binding has kind u32::MAX. An unset registered resource
+// still has a digest. The returned range expires at the next write.
+pub fn gc_spatial_borrow(w: GcSpatialWorld, image: GcSpatialImage, rows: Arena[GcSpatialNode], slots: Arena[GcSpatialCell], e: GcEntity, id: u64, resource: bool) -> GcSpatialCell:
+	facets fuel
+	let none=GcSpatialCell(entity: e, id:, kind: 4294967295, start: 0, size: 0, digest: 0, present: false)
+	if not gc_spatial_live(w:, image:) and not gc_spatial_writer(w:, image:): return none
+	if image.count>slots.len or (not resource and not gc_spatial_find(image:, rows:, e:)): return none
+	let index=gc_spatial_index(image:, slots:, e:, id:, resource:)
+	if index>=image.count: return none
+	let cell=slots.at(index)
+	if cell.start>image.used or cell.size>image.used-cell.start: return none
+	return cell
+
+pub fn gc_spatial_finish(edit w: GcSpatialWorld, image: GcSpatialImage, revision: u64, accept: bool) -> bool:
+	if not gc_spatial_writer(w:, image:): return false
+	if accept:
+		if not image.ready or revision<w.revision: return false
+		w.current=image.ticket
+		w.revision=revision
+	w.open=false
+	return true

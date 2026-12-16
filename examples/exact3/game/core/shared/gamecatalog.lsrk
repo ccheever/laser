@@ -1,0 +1,78 @@
+from "data_shape.lsrk" import gd_fnv1a, gd_fnv
+from "registration.lsrk" import GcRegisteredList
+
+// An immutable registration uses the concrete type, never the ordinal
+// in a fixture or the identity of a list shared by multiple games.
+pub record GcCatalogGame:
+	game: u64
+	args: u64
+	hz: u32
+	page_rows: u32
+	count: u32
+	setup: u64
+	tick: u64
+	present: u64
+	view: u64
+
+pub record GcCatalogList:
+	list: GcRegisteredList
+	cues: u32
+
+pub fn gc_gamecatalog_empty() -> GcCatalogGame:
+	return GcCatalogGame(game: 0, args: 0, hz: 0, page_rows: 0, count: 0, setup: 0, tick: 0, present: 0, view: 0)
+
+fn gc_gamecatalog_version(game: u64) -> u32:
+	if game==gd_fnv1a(b"suite::games::Counted"): return 1
+	if game==gd_fnv1a(b"suite::games::Opened"): return 2
+	if game==gd_fnv1a(b"suite::games::Leaky"): return 3
+	if game==gd_fnv1a(b"suite::games::Narrow"): return 4
+	if game==gd_fnv1a(b"suite::games::Bell"): return 5
+	if game==gd_fnv1a(b"suite::games::first::Ship"): return 6
+	if game==gd_fnv1a(b"suite::games::second::Ship"): return 7
+	if game==gd_fnv1a(b"suite::games::strict::Ship"): return 8
+	if game==gd_fnv1a(b"suite::games::other::Ship"): return 9
+	if game==gd_fnv1a(b"suite::games::slow::Tuned"): return 10
+	if game==gd_fnv1a(b"suite::games::fast::Tuned"): return 11
+	if game==gd_fnv1a(b"suite::games::Orbit"): return 12
+	if game==gd_fnv1a(b"exact_game_drift::Drift"): return 13
+	return 0
+
+pub fn gc_gamecatalog_register(game: u64, edit reg: GcCatalogGame) -> bool:
+	let v=gc_gamecatalog_version(game)
+	if v==0: return false
+	var args=gd_fnv1a(b"exact_game_drift::Args")
+	if v>=5 and v<=9: args=gd_fnv1a(b"()")
+	if v==10: args=gd_fnv1a(b"suite::games::slow::Tuning")
+	if v==11: args=gd_fnv1a(b"suite::games::fast::Tuning")
+	var count: u32=5
+	if v>=6 and v<=9: count=2
+	if v==12: count=1
+	var page_rows: u32=512
+	if v==4: page_rows=64
+	reg=GcCatalogGame(game:, args:, hz: 60, page_rows:, count:, setup: gd_fnv(h: game, data: b"::setup"), tick: gd_fnv(h: game, data: b"::tick"), present: gd_fnv(h: game, data: b"::present"), view: gd_fnv(h: game, data: b"::view"))
+	return true
+
+fn gc_gamecatalog_row(name: Slice[u8], columns, looks, resources, cues: u32) -> GcCatalogList:
+	let list=GcRegisteredList(id: gd_fnv1a(name), columns:, looks:, resources:)
+	return GcCatalogList(list:, cues:)
+
+pub fn gc_gamecatalog_list(reg: GcCatalogGame, index: u32, edit row: GcCatalogList) -> bool:
+	if index>=reg.count: return false
+	let v=gc_gamecatalog_version(reg.game)
+	if v==0: return false
+	if index==0:
+		row=gc_gamecatalog_row(name: b"exact-game-core::exact_game_core::pose", columns: 5, looks: 0, resources: 0, cues: 0)
+		return true
+	if v==12: return false
+	if v>=6 and v<=9:
+		if index!=1: return false
+		if v==6: row=gc_gamecatalog_row(name: b"exact-game-core::suite::games::first", columns: 1, looks: 0, resources: 0, cues: 0)
+		else if v==7: row=gc_gamecatalog_row(name: b"exact-game-core::suite::games::second", columns: 1, looks: 0, resources: 0, cues: 0)
+		else if v==8: row=gc_gamecatalog_row(name: b"exact-game-core::suite::games::strict", columns: 1, looks: 0, resources: 0, cues: 0)
+		else if v==9: row=gc_gamecatalog_row(name: b"exact-game-core::suite::games::other", columns: 1, looks: 0, resources: 0, cues: 0)
+		return true
+	if index==1: row=gc_gamecatalog_row(name: b"exact-game-drift::exact_game_drift", columns: 3, looks: 2, resources: 1, cues: 1)
+	else if index==2: row=gc_gamecatalog_row(name: b"exact-game-2d::exact_game_2d", columns: 0, looks: 4, resources: 0, cues: 0)
+	else if index==3: row=gc_gamecatalog_row(name: b"exact-game-mesh::exact_game_mesh", columns: 0, looks: 2, resources: 0, cues: 0)
+	else if index==4: row=gc_gamecatalog_row(name: b"exact-game-render-core::exact_game_render_core::looks", columns: 0, looks: 1, resources: 0, cues: 0)
+	return index<=4

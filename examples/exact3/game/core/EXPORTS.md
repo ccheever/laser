@@ -6,6 +6,20 @@ production manifest is [shared/join](shared/join). Files ending in
 `_test.lsrk` are independent consumers. Changes to a published field
 layout require a new record name.
 
+## Renderer imports
+
+| Rust type | Vendor files in shared/ | Lines waiting |
+| --- | --- | ---: |
+| [Owner](#owner-for-gamerender-core) | owner.lsrk, instance.lsrk, payload.lsrk | 6,010 |
+| [Sim](#sim-read-transaction-for-gamerender-core) | simread.lsrk | 3,967 |
+| [Camera](#camera-for-gamerender-core) | camera.lsrk | 3,966 |
+| [LookChange](#lookchange-and-looks-row-for-gamerender-core) | change.lsrk, simread.lsrk, owner.lsrk, instance.lsrk, payload.lsrk, look_buffer.lsrk, boxes.lsrk, typed.lsrk | 3,137 |
+
+These four interfaces use the original declarations checked in
+[renderer.tsv](oracle/renderer.tsv). Keep the instance claim live
+while borrowing its scoped owner. See each linked section for
+construction, validation and retirement.
+
 ## Immutable look values
 
 [shared/look_buffer.lsrk](shared/look_buffer.lsrk) holds lossless one-word
@@ -1915,3 +1929,199 @@ A shared value must detach even when the new bits equal the old
 ones. A failed detach leaves the stamp set and the shared value
 unchanged. Close the ticket with gc_edit_end, including on failure.
 A still-shared value requires a fresh ticket before retry.
+
+## Registration by list and local resource ordinal
+
+Import shared/resbind.lsrk and the operations projected by
+oracle/base/resbind_provider.py with records, shapes and resourceinfo.
+Start an empty GcResourceBodyRow arena and a GcResourceTable with
+gc_resbind_new and a nonzero schema identity. Register in physical
+slot order. Each compiled declaration supplies a GcResourceSpec
+with the list identity, local ordinal, resource ID and body.
+Give gc_resbind_add the complete count for that list and the
+registration's content slots and paged resource IDs. Reserve
+enough space for the whole list. A refusal leaves the table
+prefix in place. gc_resbind_seal rejects an incomplete final list.
+
+The trusted registration chooses the body. gc_resbind_find checks
+the schema, list, local ordinal, slot and id before returning that
+body. Zero means no match. Retain the table with the schema and
+its captured Worlds. The returned body selects gc_resbind_shape
+and gc_resbind_about. Keep separate shape and metadata storage for
+each graph. The name offsets in About refer to its types stream.
+
+| Body | Declaration | Value |
+|---|---|---|
+| 1 | Table | rows of f32 |
+| 2 | content-lifecycle.Blob | positional byte vector |
+| 3 | Seen | positional byte |
+| 4 | content-test.Blob | named byte vector |
+| 5 | Ledger | named u32 vector with fallible destruction |
+
+Only the first three can be passed directly to resourcewire.
+The other two have their own registration and metadata. Keep
+the concrete decode, default and disposal actions tied to the
+registered body. A returned key does not change the type of a
+Rust allocation.
+
+## Integration game registration
+
+Import GcCatalogGame, GcCatalogList, gc_gamecatalog_empty,
+gc_gamecatalog_register and gc_gamecatalog_list from
+shared/gamecatalog.lsrk alongside registration and data_shape.
+The key is gd_fnv1a of the concrete type name in the suite
+build, for example b"suite::games::Narrow". Supply a fresh
+registration and retain it with the game. Registration leaves
+the destination unchanged on an unknown key. The entry gives
+the concrete argument key, tick rate, page width, list count
+and four operation keys. Lookup by zero-based index yields the
+shared GcRegisteredList and cue count. Missing entries leave
+the destination unchanged.
+
+Keys select the closed set below. Keep the fully qualified
+names with the compiled bodies. For each of setup, tick,
+present and view, bind the key for the concrete type name
+followed by two colon characters and the operation name.
+A default implementation still has a per-game dispatch key.
+These keys belong to this build. Do not write them to a save
+or treat them as Data shape IDs.
+
+| Concrete type prefix | Types |
+|---|---|
+| suite::games | Counted, Opened, Leaky, Narrow, Bell, Orbit |
+| suite::games | first::Ship, second::Ship, strict::Ship, other::Ship |
+| suite::games | slow::Tuned, fast::Tuned |
+| exact_game_drift | Drift |
+
+The setup, tick, present and view implementations remain
+separate. Order trial permutations stay with the order driver.
+
+## World, Entity and Transform for game/physics/3d
+
+Vendor [spatial.lsrk](shared/spatial.lsrk) and
+[spatial_ops.lsrk](shared/spatial_ops.lsrk) together. See
+[spatial_test.lsrk](shared/spatial_test.lsrk) for the transitive
+record imports. The latter sibling projects Core's actual Entity,
+Transform, pose composition, affine shear and resource digest code.
+GcEntity holds index and generation as two u32 fields in that order.
+GcTransform holds the local GcPose. A GcPoseFrame keeps the derived
+pose and, for shear, a separate affine matrix.
+
+1. Give gc_spatial_new a nonzero World identity and initial revision.
+   Create the first image with gc_spatial_empty. Each image owns a
+   separate node, cell and byte arena. Keep one published image and
+   one spare. Use gc_spatial_begin to copy the published rows and
+   compact the reachable bytes into the spare. The returned ticket
+   belongs to that World. Do not mix the arenas of the two images.
+2. Feed gc_spatial_entity the Store's actual allocation or removal
+   including its generation. On reuse, remove the old generation first.
+   Use gc_spatial_parent to change a link and gc_spatial_set to set
+   or remove a local transform. A refused cycle leaves the link alone.
+   Call gc_spatial_propagate with a separate stack before reading
+   derived poses or accepting a changed hierarchy. gc_spatial_node
+   validates both the ticket and generation before lending a row.
+   Read parent only when linked and local only when posed.
+3. gc_spatial_write copies a registered column's bytes with kind 0.
+   Use the same type ID and entity with gc_spatial_borrow. Its start
+   and size index the image's byte arena until the next edit. Borrow
+   with resource true for World resources. Kind 1 takes the canonical
+   presence byte and encoded value, and computes the engine digest.
+   Kind 2 takes sealed or paged bytes and their registered digest.
+   Kind u32::MAX is a miss. An unset ordinary resource still has a
+   digest. Keep the concrete component and resource codecs with their
+   registration.
+4. gc_spatial_finish with accept false discards the candidate ticket.
+   Acceptance checks propagation and the revision before switching
+   the live ticket. Exchange the owned images only on acceptance.
+   End all borrows before reusing a spare. gc_spatial_live tests the
+   current image. An old ticket cannot commit a second time.
+
+This is the World image for a spatial step. The game still supplies
+its registered column codecs and the allocator's keys. The physics
+consumer owns gathering solver rows and routing accepted writes back
+to its simulation.
+
+## Retained publication values
+
+Vendor [pubvalue.lsrk](shared/pubvalue.lsrk) with pubshape.lsrk
+and payload.lsrk and their imports. Pass a sealed directory and
+nonzero game identity to gc_pubvalue_bank. Retain the declaration
+table for the bank lifetime. Allocate separate arenas for claims,
+payload cells and bytes. Use gc_pubvalue_next before a presentation
+and gc_pubvalue_put with a declaration index, encoded data and
+optional refusal path. A zero result is a refusal.
+
+Keep the resulting key and its game together. Each current entry,
+log entry or proof after the initial claim calls gc_pubvalue_hold.
+Use gc_pubvalue_borrow and resolve the returned payload roots at
+read time. Generation zero is a miss. Do not retain byte offsets
+across a release. Drop each claim once with gc_pubvalue_drop. The
+last claim releases the path and the value. The projection owns
+the born serial and the registration supplies each named codec.
+
+## Typed save migration directory
+
+Vendor [stepbind.lsrk](shared/stepbind.lsrk) with data_shape.lsrk.
+gc_stepbind_step resolves a registered operation number to its
+type ID and encoded widths. Operations 3 and 4 widen and filter
+unsigned integers. Operation 5 checks two Fields flags. Operations
+6 and 7 convert Speed from seconds to ticks and ticks to milliseconds.
+gc_stepbind_speed indexes the flattened route to version 3.
+
+Pass gc_stepbind_apply the binding, ID and one source and destination
+slice. Code 1 wrote a row, 2 filtered it, 3 reached End, 4 rejected
+a boolean, 5 caught checked overflow and 6 needs more output space.
+Code zero refuses a binding mismatch. Use read and at for the consumed
+prefix and failure position. The caller checks trailing bytes.
+gc_stepbind_default selects an admitted derived field writer by
+shape, variant and field tag. Keep additional game codecs and steps
+with their registration.
+
+## Revision and engine::Marks for game/physics/3d
+
+Vendor [activity.lsrk](shared/activity.lsrk) alone. Keep a
+GcPhysicsMarks and one GcPhysicsEdit arena per index. Use a
+nonzero store lifetime with gc_activity_new. gc_activity_begin
+bounds the scan by owner, revision and slot extent. Zero means
+refusal. Supply revisions strictly after since and no later than
+through. gc_activity_mark ignores earlier marks. Give it the
+slot's current generation, liveness and component presence even
+for a removed row. Feed hierarchy and joint expansions with
+gc_activity_carry after the game's equality checks.
+
+Initialize GcPhysicsCursor with the issued ticket and next zero.
+gc_activity_next visits ascending slot indices, ending at u32::MAX.
+Kind 1 is an edit, 2 a removal or death and 3 a target without
+an edit. Use alive to distinguish a removed component from a dead
+entity. A targeted row cannot overwrite an outstanding edit.
+
+Call gc_activity_finish with the final store revision on success.
+Refusal keeps the candidates and original baseline for a retry.
+gc_activity_reopen replaces the baseline after repair, including
+a changed store lifetime on fork or load. Supply the saved Owed
+set with gc_activity_carry during the next scan. A failed repair
+sets rebuild. The game owns type-specific unchanged tests, joint
+expansion and the initial full index build.
+
+## Registration, EngineKey and Capability for game/physics/3d
+
+Vendor [enginework.lsrk](shared/enginework.lsrk) alone. Allocate
+the derived index, body buffers and solver roots in K and supply
+nonzero handles in GcPhysicsWorkspace. A nonzero windows handle
+adds the mesh-window capability. Use a fresh nonzero World lifetime
+for each registration. Do not reuse a retired identity. Initialize
+with gc_enginework_new and call gc_enginework_register with the
+spatial list from gc_enginework_list, the rolling flag and the
+workspace. Success moves the roots into the registration. Use
+gc_enginework_owns for column access. The mesh key owns no list.
+
+Start with gc_enginework_idle. gc_enginework_take requires an
+initialized kernel and moves the workspace out for one step. Do
+not copy the resulting loan. Test the World and ticket with
+gc_enginework_live. Pair every successful take with exactly one
+gc_enginework_return, including refusal, cancellation and unwind
+paths. Return false in the accepted argument on failure. This keeps
+the workspace for a rebuild and preserves the accepted revision.
+After the last step use gc_enginework_retire with an empty workspace
+and release the returned roots in their owning arenas. Core never
+dereferences a physics solver root.

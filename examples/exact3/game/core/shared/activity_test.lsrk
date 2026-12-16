@@ -1,0 +1,86 @@
+from "activity.lsrk" import GcPhysicsMarks, GcPhysicsEdit, GcPhysicsCursor, gc_activity_new, gc_activity_reopen, gc_activity_begin, gc_activity_mark, gc_activity_carry, gc_activity_next, gc_activity_finish
+
+@export_abi
+pub fn gc_activity_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=410 or dst.len!=240: return false
+	var marks=gc_activity_new(owner: 11, revision: 0)
+	var rows: Arena[GcPhysicsEdit]=arena_new(0)
+	for i in 0..<240: dst[i]=0
+	for frame in 0..<10:
+		let revision=as_u64(frame)+1
+		let ticket=gc_activity_begin(edit marks:, edit rows:, owner: 11, through: revision, width: 8)
+		if ticket!=revision: return false
+		for i in 0..<8:
+			let index=7-i
+			let at=frame*41+1+index*5
+			if not gc_activity_mark(marks:, edit rows:, ticket:, revision:, index:, generation: as_u32(src[at]), alive: src[at+1]!=0, present: src[at+2]!=0, edited: src[at+3]!=0, targeted: src[at+4]!=0): return false
+		var cursor=GcPhysicsCursor(ticket:, next: 0)
+		var result=GcPhysicsEdit(generation: 0, alive: false, kind: 0)
+		for j in 0..<9:
+			let before=cursor.next
+			let index=gc_activity_next(marks:, rows:, edit cursor:, edit result:)
+			if index==4294967295: break
+			if index<before or index>=8: return false
+			let at=frame*24+index*3
+			dst[at]=as_u64(result.kind)
+			dst[at+1]=as_u64(result.generation)
+			dst[at+2]=as_u64(result.alive)
+		let accepted=src[41*frame]!=0
+		if not gc_activity_finish(edit marks:, ticket:, revision:, accepted:): return false
+		if marks.rebuild==accepted: return false
+	return marks.since==10 and not marks.open
+
+pub fn test_gc_activity_retry() -> bool:
+	facets fuel
+	var m=gc_activity_new(owner: 71, revision: 5)
+	var rows: Arena[GcPhysicsEdit]=arena_new(0)
+	let ticket=gc_activity_begin(edit marks: m, edit rows:, owner: 71, through: 7, width: 4)
+	if ticket!=1: return false
+	if not gc_activity_mark(marks: m, edit rows:, ticket:, revision: 5, index: 1, generation: 1, alive: true, present: true, edited: true, targeted: false): return false
+	if not gc_activity_carry(marks: m, edit rows:, ticket:, index: 2, generation: 3, alive: true, kind: 1): return false
+	if not gc_activity_finish(edit marks: m, ticket:, revision: 7, accepted: false): return false
+	if m.since!=5 or m.through!=7 or not m.rebuild: return false
+	let retry=gc_activity_begin(edit marks: m, edit rows:, owner: 71, through: 7, width: 2)
+	if retry!=2 or m.width!=4: return false
+	if not gc_activity_carry(marks: m, edit rows:, ticket: retry, index: 2, generation: 3, alive: true, kind: 3): return false
+	var cursor=GcPhysicsCursor(ticket: retry, next: 0)
+	var result=GcPhysicsEdit(generation: 0, alive: false, kind: 0)
+	if gc_activity_next(marks: m, rows:, edit cursor:, edit result:)!=2: return false
+	if result.kind!=1 or result.generation!=3: return false
+	if gc_activity_finish(edit marks: m, ticket:, revision: 8, accepted: true): return false
+	if gc_activity_finish(edit marks: m, ticket: retry, revision: 6, accepted: true): return false
+	if not gc_activity_finish(edit marks: m, ticket: retry, revision: 8, accepted: true): return false
+	if not gc_activity_reopen(edit marks: m, owner: 80, revision: 2, repaired: false): return false
+	if m.width!=0 or m.since!=2 or m.through!=2 or m.owner!=80 or not m.rebuild: return false
+	if gc_activity_begin(edit marks: m, edit rows:, owner: 71, through: 9, width: 1)!=0: return false
+	if gc_activity_begin(edit marks: m, edit rows:, owner: 80, through: 2, width: 4)!=3: return false
+	if gc_activity_next(marks: m, rows:, edit cursor:, edit result:)!=4294967295: return false
+	cursor=GcPhysicsCursor(ticket: 3, next: 0)
+	return gc_activity_next(marks: m, rows:, edit cursor:, edit result:)==4294967295
+
+pub fn test_gc_activity_refusal() -> bool:
+	facets fuel
+	var m=gc_activity_new(owner: 71, revision: 5)
+	var rows: Arena[GcPhysicsEdit]=arena_new(0)
+	if gc_activity_finish(edit marks: m, ticket: 0, revision: 5, accepted: true): return false
+	if gc_activity_reopen(edit marks: m, owner: 0, revision: 1, repaired: true): return false
+	if gc_activity_begin(edit marks: m, edit rows:, owner: 71, through: 4, width: 1)!=0: return false
+	if gc_activity_begin(edit marks: m, edit rows:, owner: 71, through: 7, width: 1)!=1: return false
+	if rows.at(0).alive or rows.at(0).kind!=0 or rows.at(0).generation!=0: return false
+	var short=m
+	short.width=0
+	if gc_activity_carry(marks: short, edit rows:, ticket: 1, index: 0, generation: 1, alive: true, kind: 1): return false
+	short.width=2
+	if gc_activity_carry(marks: short, edit rows:, ticket: 1, index: 1, generation: 1, alive: true, kind: 1): return false
+	short.open=false
+	if gc_activity_carry(marks: short, edit rows:, ticket: 1, index: 0, generation: 1, alive: true, kind: 1): return false
+	if gc_activity_begin(edit marks: m, edit rows:, owner: 71, through: 7, width: 1)!=0: return false
+	if gc_activity_reopen(edit marks: m, owner: 71, revision: 7, repaired: true): return false
+	if gc_activity_mark(marks: m, edit rows:, ticket: 1, revision: 8, index: 0, generation: 1, alive: true, present: true, edited: true, targeted: true): return false
+	if gc_activity_carry(marks: m, edit rows:, ticket: 1, index: 1, generation: 0, alive: true, kind: 1): return false
+	if gc_activity_carry(marks: m, edit rows:, ticket: 1, index: 0, generation: 0, alive: false, kind: 1): return false
+	if gc_activity_carry(marks: m, edit rows:, ticket: 1, index: 0, generation: 0, alive: true, kind: 0): return false
+	if gc_activity_carry(marks: m, edit rows:, ticket: 1, index: 0, generation: 0, alive: true, kind: 4): return false
+	if gc_activity_carry(marks: m, edit rows:, ticket: 2, index: 0, generation: 0, alive: true, kind: 2): return false
+	return gc_activity_finish(edit marks: m, ticket: 1, revision: 7, accepted: true)
