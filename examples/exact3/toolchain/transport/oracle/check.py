@@ -11,8 +11,8 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay')
-if mode=='mutate':
+assert mode in ('build','harvest','full','mutate','replay','bench')
+if mode in ('mutate','bench'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
 laser=os.environ['LASER']
@@ -48,6 +48,11 @@ def harvest():
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
     exe=target/'release/xtc-transport-oracle'
+    if mode=='bench':
+        from label_bench import pairs
+        print('SemVer labels, 1000000 calls, elapsed ns and peak process bytes',flush=True)
+        pairs(exe)
+        return
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
     assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem','remaining']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
@@ -82,20 +87,27 @@ if(failed)throw Error('transport assertion '+failed)
 
 def check():
     if mode not in ('mutate','replay'):
+        version=run(1,[laser,'--version']).strip()
+        assert 'git='+report['compiler'] in version,version
+        report['laser']=version
         run(1,[laser,'verify','xtc.lsrk','--lean'])
         log=run(1,[laser,'build','xtc.lsrk','--release','--lean','--static-lib','libtransport.a','--emit-abi','.'])
         a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('transport Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
-        run(2,[root/'shared/commit/check.sh'])
-        report['commit_sha256']=sha((root/'shared/commit/evidence.json').read_bytes())
-        run(2,[root/'shared/deadline/check.sh'])
-        report['deadline_sha256']=sha((root/'shared/deadline/evidence.json').read_bytes())
-        run(2,[root/'shared/origin/check.sh'])
-        report['origin_sha256']=sha((root/'shared/origin/evidence.json').read_bytes())
-        run(2,[root/'shared/archive/check.sh'])
-        report['archive_sha256']=sha((root/'shared/archive/evidence.json').read_bytes())
+        if mode=='bench':return harvest()
+        # The shared probes write receipts next to their sources.
+        # Run unchanged copies without publishing into another group.
+        with tempfile.TemporaryDirectory(dir=work/'tmp') as temp:
+            mirror=Path(temp)
+            shutil.copyfile(root/'types.lsrk',mirror/'types.lsrk')
+            (mirror/'oracle').symlink_to(root/'oracle',target_is_directory=True)
+            for suite in ('commit','deadline','origin','archive'):
+                folder=mirror/'shared'/suite
+                shutil.copytree(root/'shared'/suite,folder)
+                run(2,['./shared/'+suite+'/check.sh'],directory=mirror)
+                report[suite+'_sha256']=sha((folder/'evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)
@@ -110,8 +122,10 @@ def check():
     counts=report['rungs']['2']
     counts.update(vectors=len(rows),private_tests=1,sha256=sha(raw))
     (work/'cases.lsrk').write_text(source+body)
-    log=run(2,[laser,'test','cases.lsrk'])
-    assert f'{len(rows)+1}/{len(rows)+1} passed' in log,log[-500:]
+    log=run(2,[laser,'test','cases.lsrk','--json','--native-timeout-ms','3600000'])
+    result=json.JSONDecoder().raw_decode(log.lstrip())[0]
+    assert result['ok'] and result['passed']==len(rows)+1,log[-500:]
+    assert [(e['path'],e['status']) for e in result['entries']]==[('cases.lsrk','complete')]
     counts['three_arm']=len(rows)
     print('transport three arms',len(rows),'and one private protocol test',flush=True)
     if shutil.which('node') and shutil.which('wasm-ld'):

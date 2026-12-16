@@ -305,7 +305,30 @@ fn fixed() {
 }
 
 mod generated;
+fn bench(arm: &str) {
+    use std::{hint::black_box, time::Instant};
+    let labels = [
+        "1.2.3", "0.0.0-dev+linux.1", "01.2.3", "1.0.0-",
+        "1.2.3+meta", "v1.0.0", "1.2.3-abc.0", "1.2.3+🚀",
+    ];
+    let mut accepted = 0u64;
+    let start = Instant::now();
+    for s in labels.iter().cycle().take(1_000_000) {
+        let label = black_box(*s);
+        let ok = if arm == "k" {
+            xtc::xtc_release_is_valid_semver_label(label.as_bytes()).unwrap()
+        } else {
+            release::is_valid_semver_label(label)
+        };
+        accepted += u64::from(black_box(ok));
+    }
+    println!("{} {accepted}", start.elapsed().as_nanos());
+}
+
 fn main() {
+    if let Some(arm @ ("rust" | "k" | "control")) = std::env::args().nth(1).as_deref() {
+        return bench(arm);
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         generated::run()
     } else {
