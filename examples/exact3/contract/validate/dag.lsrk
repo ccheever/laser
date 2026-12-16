@@ -1,22 +1,57 @@
 // Handles point at immutable nodes. Word 4 of a node carries its public ID.
-// The cons chain is also the insertion log for the borrowed Rust node view.
+// The public arena (vl_arena) also keeps an index from ID to handle: h[6]
+// its address, h[20] its capacity. Plan validation never looks an ID up
+// and keeps no index (capacity 0). Shared nodes are chained from h[21]
+// hash buckets at h[8]; word 6 of a node keeps its hash, word 7 the chain.
 fn vl_new(edit h: Slice[u32],sharing: u32) -> u32:
 	facets no_gc, fuel
 	h[4]=sharing
 	h[5]=0
 	h[6]=0
+	h[20]=0
 	h[7]=0
 	h[18]=0
+	h[21]=257
 	h[8]=vl_alloc(edit h:, n: 257)
 	return 0
 
+// Rust interns in a HashMap. Past two nodes a bucket, move every chain to
+// a table of 2n+1 buckets, so a lookup stays short as the arena grows.
+fn vl_rehash(edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let size=2*h[21]+1
+	let table=vl_alloc(edit h:, n: size)
+	if h[2]!=0: return false
+	let count=h[21]
+	for b in 0..<count:
+		var p=h[h[8]+b]
+		while p!=0:
+			let next=h[p+7]
+			let at=table+h[p+6]%size
+			h[p+7]=h[at]
+			h[at]=p
+			p=next
+	h[8]=table
+	h[21]=size
+	return true
+
+// Take a shared node out of its chain.
+fn vl_unlink(edit h: Slice[u32],a: u32) -> u32:
+	facets no_gc, fuel
+	let at=h[8]+h[a+6]%h[21]
+	if h[at]==a:
+		h[at]=h[a+7]
+		return 0
+	var p=h[at]
+	while p!=0 and h[p+7]!=a:
+		p=h[p+7]
+	if p!=0: h[p+7]=h[a+7]
+	return 0
+
+// The handle of a built node, id < h[7]. Only the public arena reaches it.
 fn vl_node(h: Slice[u32],id: u32) -> u32:
 	facets no_gc, fuel
-	var p=h[6]
-	while p!=0:
-		if h[p+4]==id: return p
-		p=h[p+6]
-	return 0
+	return h[h[6]+id]
 
 // A public NodeId is a usize. Built nodes have IDs below their count, so
 // below 2^32. A reference to any other ID is a stub with tag 4294967295,
@@ -91,15 +126,23 @@ fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
 		h[args+1+i]=child
 		hash=hash*%31+%h[child+4]
 		if weight<1000000: weight+=h[child+5]
-	let bucket=h[8]+hash%257
 	if h[4]!=0:
-		var p=h[bucket]
+		var p=h[h[8]+hash%h[21]]
 		while p!=0:
 			if h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args):
 				if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
 			p=h[p+7]
 		weight=1
+		if h[7]>=2*h[21] and not vl_rehash(edit h:): return 0
 	if weight>1000000: weight=1000000
+	if h[20]!=0 and h[7]==h[20]:
+		// A full index moves to one twice its size.
+		let grown=vl_alloc(edit h:, n: 2*h[20])
+		if h[2]!=0: return 0
+		for i in 0..<h[7]:
+			h[grown+i]=h[h[6]+i]
+		h[6]=grown
+		h[20]=2*h[20]
 	let a=vl_alloc(edit h:, n: 8)
 	if h[2]!=0: return 0
 	h[a]=tag
@@ -108,11 +151,12 @@ fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
 	h[a+3]=args
 	h[a+4]=h[7]
 	h[a+5]=weight
-	h[a+6]=h[6]
+	h[a+6]=hash
 	if h[4]!=0:
+		let bucket=h[8]+hash%h[21]
 		h[a+7]=h[bucket]
 		h[bucket]=a
-	h[6]=a
+	if h[20]!=0: h[h[6]+h[7]]=a
 	h[7]+=1
 	// created is a public usize: += 1 when shared, saturating and capped
 	// at ten million when not. Rust panics after the push on overflow.

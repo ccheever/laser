@@ -1,0 +1,175 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify port.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build port.lsrk --release --lean --emit-abi native",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -ffp-contract=off -c native/port.c -o port.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libport.a port.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libaaudio.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg target_os=\"android\" host.rs -L . -lstatic=port -o probe",
+      "exit": 0
+    },
+    {
+      "command": "./probe",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0,
+      "passed": 52,
+      "failed": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $ROOT/oracle/wasm.js",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test fault0.lsrk --json",
+      "exit": 1,
+      "passed": 51,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault1.lsrk --json",
+      "exit": 1,
+      "passed": 46,
+      "failed": 6
+    },
+    {
+      "command": "$LASER test fault2.lsrk --json",
+      "exit": 1,
+      "passed": 51,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault3.lsrk --json",
+      "exit": 1,
+      "passed": 51,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault4.lsrk --json",
+      "exit": 1,
+      "passed": 44,
+      "failed": 8
+    },
+    {
+      "command": "$LASER test fault5.lsrk --json",
+      "exit": 1,
+      "passed": 51,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault6.lsrk --json",
+      "exit": 1,
+      "passed": 51,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault7.lsrk --json",
+      "exit": 1,
+      "passed": 51,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault8.lsrk --json",
+      "exit": 1,
+      "passed": 51,
+      "failed": 1
+    },
+    {
+      "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o adapter",
+      "exit": 0
+    },
+    {
+      "command": "./adapter",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o skip",
+      "exit": 0
+    },
+    {
+      "command": "./skip",
+      "exit": 0
+    }
+  ],
+  "fields": "44d9b033b7ac61f0284f9b7a8502ca8609d5cc040994874c1aea82cd95b456da",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "86f08c7e90aed645af4ac45fa0acee68431d78430432aa2e5352bd83b4605c9a",
+  "lean": {
+    "approved": 114,
+    "residual": 29
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "property_inputs": 1000000,
+  "vectors": "4fc6dd07ed1fa728b6790d81faf125b451cf20a389632b449de67a3d3bab988f",
+  "three_arm": 52,
+  "wasm": 52,
+  "mutations": 9,
+  "call_counts": {
+    "as_bridge": 20480,
+    "as_query": 1000000,
+    "as_drive": 28136,
+    "as_notify": 3,
+    "as_sdk": 1000000,
+    "as_step": 28136,
+    "as_config": 3611,
+    "as_pull": 7,
+    "as_wake": 5,
+    "as_control": 8577,
+    "as_error": 2700
+  },
+  "adapter_calls": [
+    "as_bridge",
+    "as_config",
+    "as_control",
+    "as_drive",
+    "as_error",
+    "as_notify",
+    "as_pull",
+    "as_query",
+    "as_sdk",
+    "as_step",
+    "as_wake"
+  ],
+  "bridge_cases": 4096,
+  "generated_streams": 4096,
+  "android": "Mock NDK only",
+  "adapter_traces": 14,
+  "bypass_detected": [
+    "as_bridge",
+    "as_control",
+    "as_query",
+    "as_sdk"
+  ]
+}

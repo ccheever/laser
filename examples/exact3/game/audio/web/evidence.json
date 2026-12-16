@@ -1,0 +1,403 @@
+{
+  "crate": "game/audio/web",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "$LASER build $WORK/web.lsrk --release --lean --emit-abi $WORK/abi",
+      0
+    ],
+    [
+      "llvm-ar rcs $WORK/libtinyweb.a $WORK/port.o",
+      0
+    ],
+    [
+      "$LASER build $WORK/web.lsrk --release --lean --target=wasm32 -o $WORK/web.wasm",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-audio-web -p exact-game-audio-player --lib --message-format=json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_audio_web=$CARGO_TARGET_DIR/debug/libexact_game_audio_web.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle --cfg plain -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_audio_web=$CARGO_TARGET_DIR/debug/libexact_game_audio_web.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "$LASER build $WORK/vectors.lsrk --release --lean --target=wasm32 -o $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000 --native-timeout-ms 3600000",
+      0
+    ],
+    [
+      "$LASER build $WORK/fault0.lsrk --release --lean --target=wasm32 -o $WORK/fault0.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault0.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault1.lsrk --release --lean --target=wasm32 -o $WORK/fault1.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault1.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault2.lsrk --release --lean --target=wasm32 -o $WORK/fault2.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault2.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault3.lsrk --release --lean --target=wasm32 -o $WORK/fault3.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault3.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault4.lsrk --release --lean --target=wasm32 -o $WORK/fault4.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault4.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault5.lsrk --release --lean --target=wasm32 -o $WORK/fault5.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault5.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault6.lsrk --release --lean --target=wasm32 -o $WORK/fault6.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault6.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault7.lsrk --release --lean --target=wasm32 -o $WORK/fault7.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault7.wasm",
+      1
+    ],
+    [
+      "cargo test --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-audio-web --lib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/adapter/lib.rs -o $WORK/libexact_game_audio_web.rlib --crate-type=rlib --crate-name exact_game_audio_web -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib -L native=$WORK -l static=tinyweb",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_audio_web=$WORK/libexact_game_audio_web.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle --cfg plain -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_audio_web=$WORK/libexact_game_audio_web.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/skip.rs -o $WORK/bypass/libexact_game_audio_web.rlib --crate-type=rlib --crate-name exact_game_audio_web -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib -L native=$WORK -l static=tinyweb",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_audio_web=$WORK/bypass/libexact_game_audio_web.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle --cfg plain -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_audio_web=$WORK/bypass/libexact_game_audio_web.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/width.rs -o $WORK/width -O -C debug-assertions=no -C overflow-checks=yes -L native=$WORK -l static=tinyweb",
+      0
+    ],
+    [
+      "$WORK/width yes",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/width.rs -o $WORK/width -O -C debug-assertions=yes -C overflow-checks=no -L native=$WORK -l static=tinyweb",
+      0
+    ],
+    [
+      "$WORK/width no",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-audio-web -p exact-game-audio-player --lib --message-format=json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/controls/lib.rs -o $WORK/controls/libexact_game_audio_web.rlib --crate-type=rlib --crate-name exact_game_audio_web -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib -L native=$WORK -l static=tinyweb",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/controls/oracle0 -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_audio_web=$WORK/controls/libexact_game_audio_web.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib",
+      0
+    ],
+    [
+      "TINY_SITE= $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_held_0 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_held_0 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_resize_1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_resize_1 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=choice_2 $WORK/controls/oracle0",
+      -6
+    ],
+    [
+      "TINY_SITE=choice_2 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_pause_3 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_pause_3 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_volume_4 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_volume_4 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_held_5 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_held_5 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_count_6 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_count_6 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_ledger_7 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_ledger_7 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_abi_len_8 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_abi_len_8 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/controls/oracle1 --cfg plain -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_audio_player=$CARGO_TARGET_DIR/debug/libexact_game_audio_player.rlib --extern exact_game_audio_web=$WORK/controls/libexact_game_audio_web.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib",
+      0
+    ],
+    [
+      "TINY_SITE= $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_held_0 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_held_0 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_resize_1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_resize_1 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=choice_2 $WORK/controls/oracle1",
+      -6
+    ],
+    [
+      "TINY_SITE=choice_2 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_pause_3 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_pause_3 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_volume_4 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_volume_4 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_held_5 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_held_5 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_count_6 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_count_6 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_ledger_7 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_ledger_7 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_abi_len_8 $WORK/controls/oracle1",
+      0
+    ],
+    [
+      "TINY_SITE=gaw_abi_len_8 TINY_RESTORE=1 $WORK/controls/oracle1",
+      0
+    ]
+  ],
+  "counts": {
+    "lean_approved": 6,
+    "sites": 8,
+    "residual": 2,
+    "vector_bytes": 62360,
+    "wasm": 14,
+    "laser_test": 14,
+    "refused_mutations": 8,
+    "adapter_replays": 2,
+    "adapter_bypass_refused": 1,
+    "width_checked_yes": 7,
+    "width_checked_no": 7,
+    "adapter_entries": 18,
+    "correct_answer_bypasses_refused": 18,
+    "rust_passed": 0,
+    "rust_ignored": 0
+  },
+  "tests": {
+    "exact-game-audio-web": {
+      "passed": 0,
+      "ignored": 0
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vector_sha256": "632ea542948c60b4b78425b3dfeb944e1e2cf164b23d2c6f80186dafac469a95",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "controlled_sites": [
+    "oracle0/gaw_held_0",
+    "oracle0/gaw_resize_1",
+    "oracle0/choice_2",
+    "oracle0/gaw_pause_3",
+    "oracle0/gaw_volume_4",
+    "oracle0/gaw_held_5",
+    "oracle0/gaw_count_6",
+    "oracle0/gaw_ledger_7",
+    "oracle0/gaw_abi_len_8",
+    "oracle1/gaw_held_0",
+    "oracle1/gaw_resize_1",
+    "oracle1/choice_2",
+    "oracle1/gaw_pause_3",
+    "oracle1/gaw_volume_4",
+    "oracle1/gaw_held_5",
+    "oracle1/gaw_count_6",
+    "oracle1/gaw_ledger_7",
+    "oracle1/gaw_abi_len_8"
+  ]
+}

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+debug_body.lsrk	5	3	0	1	refused	1	var pos=at_copy(edit dst:,pos: 0,value: b"[")
+debug_body.lsrk	6	3	3	4	SURVIVED	1	var digits: FixedArray[u8,3]=fixed_new()
+debug_body.lsrk	6	3	3	2	refused	1	var digits: FixedArray[u8,3]=fixed_new()
+debug_body.lsrk	7	1	<	<=	refused	0	for i in 0..<body.len:
+debug_body.lsrk	8	1	i!=0	false	refused	2	if i!=0: pos=at_copy(edit dst:,pos:,value: b",")
+debug_body.lsrk	8	1	!=	==	refused	2	if i!=0: pos=at_copy(edit dst:,pos:,value: b",")
+debug_body.lsrk	8	1	i!=0	true	refused	2	if i!=0: pos=at_copy(edit dst:,pos:,value: b",")
+debug_body.lsrk	8	3	0	1	refused	1	if i!=0: pos=at_copy(edit dst:,pos:,value: b",")
+debug_body.lsrk	9	1	false	true	refused	2	let n=base_padded(x: as_u64(body[i]),hex: false,upper: false,width: 0,at: 0,edit dst: digits.as_mut_slice())
+debug_body.lsrk	9	1	false	true	SURVIVED	2	let n=base_padded(x: as_u64(body[i]),hex: false,upper: false,width: 0,at: 0,edit dst: digits.as_mut_slice())
+debug_body.lsrk	9	3	0	1	SURVIVED	1	let n=base_padded(x: as_u64(body[i]),hex: false,upper: false,width: 0,at: 0,edit dst: digits.as_mut_slice())
+debug_body.lsrk	9	3	0	1	refused	1	let n=base_padded(x: as_u64(body[i]),hex: false,upper: false,width: 0,at: 0,edit dst: digits.as_mut_slice())

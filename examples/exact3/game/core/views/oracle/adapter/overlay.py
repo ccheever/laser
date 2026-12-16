@@ -21,6 +21,12 @@ mod layer {
     include!(concat!(env!("TMPDIR"), "/layer-tracked.rs"));
 }
 #[allow(unsafe_code, unused_imports, dead_code)]
+mod scene {
+    #[link(name = "scene", kind = "static")]
+    extern "C" {}
+    include!(concat!(env!("TMPDIR"), "/scene-tracked.rs"));
+}
+#[allow(unsafe_code, unused_imports, dead_code)]
 mod snapshot {
     #[link(name = "snapshot", kind = "static")]
     extern "C" {}
@@ -52,6 +58,20 @@ def sub(text,a,b):
 (src/'views_word.rs').write_text((here/'token.rs').read_text())
 with (src/'looks.rs').open('a') as f:
     f.write('\n'+(here/'layer.rs').read_text())
+    f.write("\n"+(here/"difference.rs").read_text())
+looks=src/'looks.rs'
+s=method(looks.read_text(),'pub fn ordered_ordinal(', 'ordinal.rs')
+looks.write_text(s)
+with (src/'sim.rs').open('a') as f:
+    f.write("""
+impl Sim {
+    #[doc(hidden)]
+    pub fn views_bind(&mut self, view: fn(&Read, &mut ViewTick)) {
+        self.calls.view = view;
+        self.calls.present = Self::views_scene_present;
+    }
+}
+""")
 from borrow import install
 install(dest/'game',here)
 p=src/'around.rs'
@@ -198,7 +218,7 @@ s=sub(s,'kept.tick = None;\n            kept.shot = None;', 'kept.forget_project
 s=sub(s,'self.view.kept.tick = None;\n        self.view.kept.shot = None;', 'self.view.kept.forget_projection(false);')
 s=sub(s,"self.ordered.wrapping_add(1)","crate::kv::gc_views_ordinal(self.ordered).unwrap()")
 s=sub(s,"std::mem::replace(&mut self.unfinished, true) && !keeps","crate::kv::gc_views_recover(std::mem::replace(&mut self.unfinished,true),keeps).unwrap()")
-s=sub(s,'    looks: Looks,','    looks: Looks,\n    layer: Option<crate::layer::host::Session>,')
+s=sub(s,'    looks: Looks,','    looks: Looks,\n    layer: Option<crate::layer::host::Session>,\n    scene: Option<crate::scene::host::Session>,\n    codec: Option<crate::looks::ViewsScalar>,')
 s=sub(s,'            self.rows.clear();','            self.rows.clear();\n            self.layer=None;')
 s=replace(s,'        let mut delta = Delta::default();','\n    }\n}', '''
         self.looks.begin(Vec::new());
@@ -207,14 +227,14 @@ s=replace(s,'        let mut delta = Delta::default();','\n    }\n}', '''
             layer.create(0).unwrap();
             layer
         });
-        let (keys,report)=self.looks.views_replace(layer,&self.rows,run.rows);
+        let (keys,report)=self.looks.views_replace(layer,self.codec.as_ref(),&self.rows,run.rows);
         self.rows=keys;
         self.unfinished=false;
         report''')
 s=sub(s,'{Delta, Looks, Owner, RowKey}', '{Looks, Owner, RowKey}')
 s=sub(s,'{Lifetime, Read, Revision, Settings, Sim, Tick}', '{Lifetime, Read, Settings, Sim, Tick}')
 assert s.split('mod reframing_tests {')[1]==p.read_text().split('mod reframing_tests {')[1]
-p.write_text(s)
+p.write_text(s+'\n'+(here/'scene.rs').read_text())
 for file in (dest/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes()==(reference/file.relative_to(dest)).read_bytes()

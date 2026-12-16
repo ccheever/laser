@@ -106,6 +106,7 @@ fn project<'a>(
     nodes: &'a [Node],
     coerced: &mut impl Iterator<Item = &'a Vec<Attr>>,
     cx: &Cx,
+    catalog: &Cx,
     inherited: &[(String, exact_forma::Kind)],
 ) {
     for node in nodes {
@@ -117,7 +118,7 @@ fn project<'a>(
             for (raw, a) in attrs.iter().zip(projected) {
                 let (checked, err) = state(a);
                 let mut flags = u32::from(native::leftover(tag, a));
-                flags |= u32::from(native::declared(cx, tag, a)) << 1;
+                flags |= u32::from(native::declared(catalog, tag, a)) << 1;
                 flags |= u32::from(native::refused(cx, tag, a).is_some()) << 2;
                 flags |= u32::from(dataset::paint_part(&a.name)) << 3;
                 flags |= u32::from(dataset::word(&a.name).is_some()) << 4;
@@ -151,7 +152,7 @@ fn project<'a>(
             for name in binds.iter() {
                 t.leaf(15, name, node.span(), 0, 0);
             }
-            project(t, list, coerced, cx, inherited);
+            project(t, list, coerced, cx, catalog, inherited);
             t.close();
         }
         t.close();
@@ -211,13 +212,20 @@ fn shown(message: &str, params: &[crate::params::ParamToken]) -> String {
             bytes.truncate(n as usize);
             return String::from_utf8(bytes).unwrap();
         }
-        bytes.resize(bytes.len().checked_mul(2).unwrap(), 0);
+        bytes.resize(
+            capacity(bytes.len()).expect("parameter output capacity exhausted"),
+            0,
+        );
     }
 }
-fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
+pub(crate) fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
     let mut cx = Cx::default();
+    let mut catalog = Cx::default();
     if let Some(v) = views {
-        cx.declared_views = v.clone();
+        catalog.declared_views = v.clone();
+        if matches!(op, 10 | 12) {
+            cx.declared_views = v.clone();
+        }
     }
     theme::bind_axes(&mut cx, file);
     let (_theme, inherited) = theme::lint_scope(&mut cx, file);
@@ -257,7 +265,7 @@ fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
             t.expr(&b.expr);
             t.close();
         }
-        project(&mut t, &c.view, &mut iter, &cx, &inherited);
+        project(&mut t, &c.view, &mut iter, &cx, &catalog, &inherited);
         t.close();
     }
     assert!(iter.next().is_none());

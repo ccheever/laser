@@ -5,7 +5,7 @@ relative to game/core in the Laser tree. The first three entries in the
 table use the lead's [base join](../base/join) in place. The
 [Delivery receipt](evidence.json) reruns these sources with the
 current compiler. Outbox is partial at rung 2. See
-the [audit response](AUDIT-RESPONSE.md) for the remaining Rust work.
+the [owner handoff](NOTES.md) for the remaining decoder boundary.
 Append the files in [join](join) once, in order.
 
 | Rust interface | K counterpart | Owner |
@@ -13,17 +13,44 @@ Append the files in [join](join) once, in order.
 | chance::CHANCE_ID, RollKey::words (Entity, u64, &str, custom), roll | GC_CHANCE_ID, GcRollKey, gc_roll_key_words_entity, gc_roll_key_words_u64, gc_roll_key_words_str, gc_roll_key_words, gc_roll | Pure address fold. World lends seed and tick. |
 | save::lz::MIN_BYTES, compress, decompress | GC_LZ_MIN_BYTES, gc_lz_compress, gc_lz_decompress, gc_delivery_loan | K caps the first decode loan at 1 MiB and validates before authorizing a larger retry. |
 | tests/roll_at Garden, Drawn, drawn and both laws | base/roll_at.lsrk | Garden owns draw rows until comparison. |
-| Message { tick, topic, payload }, Message::value | GcMessage, gc_message_value, gc_message_read | Outbox stores canonical bytes. The caller supplies a declaration or requests fields while decoding. |
+| Message { tick, topic, payload }, Message::value | GcMessage, gc_registered_write, gc_registered_read, gc_message_value, gc_message_read | Outbox stores canonical bytes. The caller supplies a declaration or requests fields while decoding. |
 | CueKind { id, name }, CueKind::named | GcCueKind, gc_cue_kind_named | The list retains name bytes. K admits UTF-8 and computes FNV-1a. |
-| CueKey { tick, kind, source, n }, Cue { key, payload }, Cue::value | GcCueKey, GcCue, gc_cue_value, gc_cue_read | Outbox assigns a per-tick, kind and optional entity ordinal. Payload lives with its key. |
+| CueKey { tick, kind, source, n }, Cue { key, payload }, Cue::value | GcCueKey, GcCue, gc_registered_write, gc_registered_read, gc_cue_value, gc_cue_read | Outbox assigns a per-tick, kind and optional entity ordinal. Payload lives with its key. |
 | Outbound::{Message,Cue,Replayed}, Policy::{Live,Staged,Replay} | GcOutbound, GcEmission, GcPolicy | History chooses policy and confirmation. The recipient owns transferred rows. |
 | Delivery::new, lifetime, through | GcDelivery, gc_delivery_new | Host holds the cursor. History issues lifetime stamps. |
-| Outbox::{default,message,cue,take,discard}, messages, cues, digest | GcOutbox, gc_outbox_new, gc_outbox_message, gc_outbox_cue, gc_outbox_take, gc_outbox_discard | Session owns two pending streams and one independent rolling digest. |
+| Outbox::{default,message,cue,take,discard}, messages, cues, digest | GcPending, GcOutbox, gc_outbox_new, gc_outbox_message, gc_outbox_cue, gc_outbox_take, gc_outbox_discard | Session owns two pending streams and one independent rolling digest. |
 | Counts::{next,slot,clone,eq} | gc_delivery_next, gc_delivery_slot, gc_outbox_snapshot, gc_outbox_equal | Derived probe table belongs to the cue stream. It is cold on clone and excluded from equality. |
+
+## Registered Data codecs
+
+The [Data entry](registered.lsrk) imports the lead's graph,
+cursor, events and writer. [Its builder](oracle/registered.py)
+links three published modules as siblings in scratch on the same
+filesystem. The ordinary join stays separate. The compiled entry
+uses tags 0 through 11 for bool, the integers, floats and String,
+then 12 for Message, 13 for CueKey and 14 for Cue. It validates
+UTF-8, assigns spans and carries the absolute position on errors.
+A standalone payload must finish exactly. A nested record consumes
+only its own bytes. The write call reports required capacity before
+changing a short destination.
+
+The scratch adapter selects a declared leaf or applies the registered
+record codec. Custom and composite decoders retain caller-defined
+construction and use the existing field callbacks. The original
+derive still provides declarations, evolved wire reads and seeded
+codec faults. See [the lead handoff](NOTES.md) for the open contract.
 
 ## Publication
 
-K allocates row and payload ranges in borrowed buffers. The caller must
+The native adapter holds one generated GcPending session in a RefCell.
+The owner retains two typed row arenas, their canonical byte arenas, a
+header and the cue probe table. Growth precedes publication. Debug
+probe counts and ordinals leave the cue call together. Cloning and
+loading create fresh sessions. A drain that leaves all cues in place
+preserves the warm table. A shorter cue prefix invalidates it.
+Arena capacity can stay at the high-water mark until the session drops.
+
+The portable entry points use loans. K allocates row and payload ranges in borrowed buffers. The caller must
 keep the buffers and their opaque header together. Grow physical storage
 on a capacity request and retry with the old header. No borrowed address
 persists. Cancel by dropping unpublished storage. Discard a trapped job
@@ -31,8 +58,10 @@ with unknown charge. Hand off only the two confirmed prefixes, then
 reclaim their ranges. Retain the digest across handoff and discard.
 Checkpoints retain both streams and the digest.
 
-The scratch adapter supplies backing storage, Rust interface types and
-the surrounding simulation. Rust calls T::decode with a reader
+The scratch adapter supplies temporary buffers for snapshot, equality,
+policy, loading and handoff. It copies the live prefixes for these
+operations. The surrounding simulation and public Rust types stay in
+the host. For open decoders Rust calls T::decode with a reader
 that gets its scalar bits, ranges, progress and errors from K. Rust
 chooses the field sequence and constructs the concrete T. K decodes
 list headers and projects admitted rows through gc_delivery_row. Rust
@@ -47,8 +76,10 @@ the projected GDReader and unchanged game/data codec and shape snapshots.
 The next two supply GDSeq and the game/data fixed container helpers.
 The combined core join takes the first three from base/data.join once.
 The remaining entries define kind admission, stream state, numbering,
-handoff, value access, policy, LZ loan sizing and typed field access in order. Native plain record
-imports cannot carry GcCueKey's optional source or a GcPolicy tag.
+handoff, value access, policy, LZ loan sizing and typed field access in order. The native
+owner is built separately by [owner.py](oracle/owner.py) with the
+lead's public record provider. It imports GcCueKey including its
+source flag. The policy sum stays in the ordinary join.
 
 A fresh gc_outbox_new header uses five empty loans. Each stream has a
 byte store and a u32 offset store. Cues have one additional u32 slot
@@ -114,12 +145,17 @@ Run from this directory or invoke the script
 by path. All scratch trees are created under CARGO_TARGET_DIR.
 
 * `./check.sh build` builds and verifies the join on native64 and wasm32
-  without an Exact3 checkout.
+  and builds the native owner without an Exact3 checkout.
 * `./check.sh` harvests test cases, runs the three K test arms, repeats
   the vectors on Wasm, rejects mutations and runs core and Drift in
   a disposable copy. It writes [evidence.json](evidence.json) on success.
   It also compares a million generated inputs per native decoder or
-  name entry, and requires the adapter probe to fail when each of its
+  name entry and one million mixed native operations against Rust's
+  private Outbox. The owner replays the same nine Rust histories on
+  all three native arms and Wasm. Six additional cases check storage,
+  allocation refusal and table boundaries. The extra allocation test
+  repeats two helpers with a failing push in a separate test copy.
+  The integration probe must fail when each of its
   K bindings is skipped in turn. Shared LZ calls are tested separately
   on compression and decompression. Two controls replace just one
   direction with the original Rust implementation. Each typed reader
@@ -130,15 +166,27 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
   The large vectors are rebuilt from the pin and identified by SHA-256.
 * `./check.sh bench` prints seven optimized pairs and a second Rust
   sample per pair. The runner records peak RSS from wait4 in KiB.
+* `bash oracle/record_bench.sh "$out"` takes a fresh output directory
+  from `./check.sh build` and compares public Message and Cue round
+  trips with and without the integrated adapter. See the [raw
+  pairs](oracle/record-bench.csv) and [assessment](research.md).
 * `bash oracle/sweep.sh "$CARGO_TARGET_DIR/sweep"` runs kmutate with
   its default 40-fault budget per implementation. It uses Lean Wasm
   for the portable tests and laser test for the Garden Arena.
   The full check also runs all five Garden cases on Wasm. Use the
   Update 4 compiler or newer for freestanding Arena support.
   The [survivor list](mutation-survivors.tsv) records equivalent edits.
-  The runner checks those explanations against the actual fault locations
-  and writes sweep.json in the requested output directory. See the
-  [audited totals](oracle/sweep.json) for the most recent run.
+  For the Update 7 subset run the following from this directory.
+  The [older receipt](oracle/sweep.json) preserves the previous pin.
+  The [new receipt](oracle/update7-sweep.json) replaces the counts
+  result and adds the owner. Each command uses the same scratch root.
+
+      bash oracle/sweep.sh "$CARGO_TARGET_DIR/sweep" delivery/{counts,pending}.lsrk
+      python3 oracle/audit.py "$CARGO_TARGET_DIR/sweep" delivery/{counts,pending}.lsrk
+
+  The [registered sweep](oracle/registered-sweep.json) covers the
+  new client alone. The check verifies its compiler pin and hashes
+  of the driver, vectors, shared modules and implementation. Pass delivery/registered.lsrk to both commands.
   The separate targeted mutations in check.sh require runtime failures.
 
 The separate names.rs bridge uses `RUSTC_BOOTSTRAP=gc_names` for one
@@ -149,10 +197,8 @@ feature settings. No tests or reference files are edited.
 
 ## Accounting
 
-The local production K occupies 711 lines including the two record
-projections. This excludes vendored sources and the lead base. The
-oracle has 2,191 lines outside the 964-line adapter. check.sh adds 66.
-These counts exclude generated bindings, CSV and JSON data and scratch
-copies. The shared base supplies a 152-line overlay and 57 lines of
-chance forwarding. Delivery replaces its LZ forwarding in the scratch
-tree. No scaffolding earns coverage.
+The group has 1,074 lines of production K, including the native owner,
+registered entry and two record projections. This excludes vendored sources and the
+lead base. The oracle has 3,118 lines outside the 1,420-line adapter.
+check.sh adds 74. These counts exclude generated bindings, CSV and JSON
+data and scratch copies. No scaffolding earns coverage.

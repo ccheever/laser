@@ -1,0 +1,52 @@
+// Reverse traversal wakes immediately after a closed step boundary.
+// Cross the ULP in time, after adding the iteration and the delay.
+fn motion_anim_next_up(x: f64) -> f64:
+	let bits=f64_to_bits(x)
+	if x!=x or bits==0x7ff0000000000000: return x
+	if x==0.0: return f64_from_bits(1)
+	if x<0.0: return f64_from_bits(bits-1)
+	return f64_from_bits(bits+1)
+
+@export_abi
+fn motion_animation_next_change(a: MotionAnimation, t: f64, track,curves: Slice[f64]) -> MotionNumber:
+	if a.paused or not motion_finite(t) or a.keyframes.item0.count==0: return motion_no_number()
+	let phase=motion_animation_phase(a:, t:)
+	if phase==2: return motion_no_number()
+	let end=motion_animation_end_time(a)
+	if phase==0: return motion_result(motion_nonnegative(motion_anim_min(a: a.delay, b: end)))
+	let overall=(t-a.delay)/a.duration
+	let iteration=motion_anim_floor(overall)
+	let forward=motion_anim_forward(direction: a.direction, iteration:)
+	let progress=motion_animation_directed_progress(a:, t:)
+	if not progress.present or track.len<16: return motion_no_number()
+	let n=track.len/8-1
+	var at=(n-1)*8
+	for i in 0..<n:
+		if track[8*i]<=progress.value and progress.value<track[8*i+8]:
+			at=8*i
+			break
+	let x=motion_anim_value(s: track, at: at+3)
+	let y=motion_anim_value(s: track, at: at+11)
+	let equal=x.x==y.x and x.y==y.y and x.z==y.z and x.w==y.w and x.oklab==y.oklab
+	let lo=track[at]
+	let hi=track[at+8]
+	let span=hi-lo
+	var edge=lo
+	if equal or span<=0.0:
+		if forward: edge=hi
+	else:
+		let c=motion_anim_curve(curves:, at: motion_anim_index(track[at+2]))
+		if c.kind!=6: return motion_result(t)
+		let local=(progress.value-lo)/span
+		let count=u32_to_f64(c.count)
+		var step=motion_anim_floor(local*count)
+		if forward: step=step+1.0
+		else if c.position==2: step=motion_anim_min(a: step, b: count-1.0)
+		edge=lo+motion_unit(step/count)*span
+	var simple=edge
+	if not forward: simple=1.0-edge
+	var boundary=a.delay+(iteration+simple)*a.duration
+	if not forward and edge>0.0: boundary=motion_anim_next_up(boundary)
+	let next=motion_anim_min(a: boundary, b: end)
+	if next>t: return motion_result(next)
+	return motion_result(motion_anim_next_up(t))

@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/value.lsrk	7	1	ordinal==CL_NONE	false	refused	7	if ordinal==CL_NONE: return 0
+editing/value.lsrk	11	1	table[pos+2]!=0	false	SURVIVED	40	if table[pos+2]!=0: return 0
+editing/value.lsrk	29	1	k>dst.len-n	true	refused	7	if k>dst.len-n: return -1
+editing/value.lsrk	46	1	row==28 or row==29 or (row>=43 and row<=46)	false	refused	7	if row==28 or row==29 or (row>=43 and row<=46): return true
+editing/value.lsrk	47	1	==	!=	refused	8	if row==64 or row==70 or row==94 or row==177 or row==223 or row==225 or row==227: return true
+editing/value.lsrk	47	1	or	and	SURVIVED	40	if row==64 or row==70 or row==94 or row==177 or row==223 or row==225 or row==227: return true
+editing/value.lsrk	48	1	or	and	SURVIVED	42	return row==62 or row==99 or row==104 or row==154 or row==158 or row==159 or row==164 or row==216
+editing/value.lsrk	48	1	==	!=	refused	8	return row==62 or row==99 or row==104 or row==154 or row==158 or row==159 or row==164 or row==216
+editing/value.lsrk	48	1	or	and	SURVIVED	41	return row==62 or row==99 or row==104 or row==154 or row==158 or row==159 or row==164 or row==216
+editing/value.lsrk	56	1	not	(removed)	refused	8	if rows.len==0 or not num_utf8(value): return -4
+editing/value.lsrk	58	1	ks_word(text: value,first: trimmed.first,end: trimmed.first+trimmed.count,pattern: b"unset")	true	refused	6	if ks_word(text: value,first: trimmed.first,end: trimmed.first+trimmed.count,pattern: b"unset"):
+editing/value.lsrk	66	1	==	!=	refused	7	if (codec==2 and not ses_edit_f32_text(row: rows[i])) or not (number or codec==8 or codec==9 or codec==18 or codec==27 or codec==28): string=false
+editing/value.lsrk	67	1	numeric	true	refused	8	if numeric:
+editing/value.lsrk	71	1	!=	==	SURVIVED	37	if value.len!=0 and value[0]==45: start=1
+editing/value.lsrk	74	1	>=	>	SURVIVED	39	if lex.status>=CS_RAW_FULL and lex.status<=CS_TEXT_FULL: return -2
+editing/value.lsrk	77	1	and	or	SURVIVED	39	if token.kind==CS_T_NUMBER and token.span.col==1 and as_u64(token.span.end_col)==as_u64(unsigned.len)+1:
+editing/value.lsrk	78	1	value.len>dst.len	true	refused	7	if value.len>dst.len: return -1
+editing/value.lsrk	79	1	<	<=	refused	1	for j in 0..<value.len: dst[j]=value[j]
+editing/value.lsrk	81	1	false	true	SURVIVED	42	return base_display(bits: bits[0],single: false,json: false,edit dst:)
+editing/value.lsrk	86	1	css==0	false	refused	7	if css==0: return -3

@@ -42,7 +42,7 @@ fn leaves(e: &Expr) -> (bool, Vec<&Expr>) {
     let mut input = vec![];
     let mut names = Tape::default();
     project(e, &mut values, &mut input, &mut names);
-    let mut size = values.len() * 5;
+    let mut size = values.len().saturating_mul(5).min(u32::MAX as usize);
     loop {
         let mut ids = vec![0; size];
         let n = k::cl_rows_leaf_order(
@@ -57,7 +57,11 @@ fn leaves(e: &Expr) -> (bool, Vec<&Expr>) {
         .unwrap();
         assert_ne!(n, u64::MAX);
         if n == u32::MAX as u64 {
-            size = size.checked_mul(2).unwrap();
+            assert!(
+                size < u32::MAX as usize,
+                "leaf projection exceeds ABI limit"
+            );
+            size = size.saturating_mul(2).min(u32::MAX as usize);
             continue;
         }
         return (
@@ -93,7 +97,11 @@ impl Packet {
         p.roots = word(touched.len());
         for t in &folded.tokens {
             p.push(&t.name);
-            for n in t.names.iter().chain(&t.bases) {
+            for n in &t.names {
+                p.push(n);
+            }
+            p.groups.push(word(p.ends.len()));
+            for n in &t.bases {
                 p.push(n);
             }
             p.groups.push(word(p.ends.len()));
@@ -280,7 +288,11 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
                 } else {
                     r.fonts.as_ref().unwrap()
                 };
-                match crate::fonts::font_use(cx, &f.declared.fonts, &f.attrs) {
+                match crate::fonts::font_uses(
+                    &f.attrs,
+                    |name| measure(cx, name),
+                    |name| declared(&f.declared.fonts, name),
+                ) {
                     Err(_) => unread = true,
                     Ok(u) if step == 9 => uses = u,
                     Ok(_) => {}
@@ -320,7 +332,7 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
                     value: component(a, i)?,
                     ..a.clone()
                 };
-                crate::values::check_style_value(
+                style_value(
                     cx,
                     &part,
                     &[*id],
@@ -333,11 +345,11 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
         }
         5 => {
             let (ty, t) = r.computed.as_ref().unwrap();
-            crate::values::check_style_value(cx, a, &ids, ty, &uses, &t.scope, &t.shapes)?;
+            style_value(cx, a, &ids, ty, &uses, &t.scope, &t.shapes)?;
         }
         6 | 7 => {
             let ty = if op == 6 { Ty::Number } else { Ty::String };
-            crate::values::check_style_value(cx, a, &ids, &ty, &uses, &scope, &shapes)?;
+            style_value(cx, a, &ids, &ty, &uses, &scope, &shapes)?;
         }
         _ => unreachable!(),
     }
@@ -360,30 +372,17 @@ fn provider(
         cx: LowerCx::default(),
     };
     let profiled = profiles(&mut sink, &mut d, &origin);
-    let mut synthetic: Vec<_> = exprs
-        .iter()
-        .map(|(s, b)| scan::Synthetic {
-            expr: s.clone(),
-            strict: *b,
-            span: Span::default(),
-        })
-        .collect();
     let fresh;
-    let folding = if k::cl_rows_refold(
-        folded.is_some(),
-        !synthetic.is_empty(),
-        !profiled.is_empty(),
-    )
-    .unwrap()
-    {
-        fresh = fold(&d, &mut synthetic, &mut |_, _| {})?;
-        &fresh
-    } else {
-        folded.unwrap()
-    };
+    let (folding, names) =
+        if k::cl_rows_refold(folded.is_some(), !exprs.is_empty(), !profiled.is_empty()).unwrap() {
+            let (f, names) = check_preview(&d, exprs)?;
+            fresh = f;
+            (&fresh, names)
+        } else {
+            (folded.unwrap(), Vec::new())
+        };
     sink.cx.shown = params.to_vec();
     sink.cx.params = params.to_vec();
-    let names = synthetic.into_iter().map(|s| s.expr).collect::<Vec<_>>();
     let (entries, _scope) = bind(&mut sink, folding, &names, &profiled, &origin);
     let dials = super::inherit::selected_dials(&entries, &sink.inherited);
     Some(
@@ -531,22 +530,12 @@ fn query(
         _ => return None,
     };
     assert_ne!(count, u32::MAX, "invalid failure projection");
-    Some(
-        dst[..count as usize * 2]
-            .chunks_exact(2)
-            .map(|item| {
-                let p = item[0] as usize * 7;
-                let r = places[p] as usize;
-                let row = Attr {
-                    span: spans[places[p + 1] as usize],
-                    ..rows[r].attr.clone()
-                };
-                let error = LowerError {
-                    span: spans[item[1] as usize],
-                    ..errors[r].clone().unwrap()
-                };
-                Broken { row, error }
-            })
-            .collect(),
-    )
+    Some(messages(
+        rows,
+        errors,
+        &places,
+        &spans,
+        &coords,
+        &dst[..count as usize * 2],
+    ))
 }

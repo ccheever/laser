@@ -226,6 +226,25 @@ fn vim_commit(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], pos,old:
 	m[15]=fresh
 	return true
 
+// Remove history entry i and its saved bytes, as Rust's pop does, and
+// refuse. Undo pops entry i=m[6]-1, so m[6] becomes i; redo pops entry
+// i=m[6], which stays. Later entries move down one place.
+fn vim_drop(edit m: Slice[u32], edit h: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	let t=16+10*i
+	let size=m[t+1]
+	let _=vim_gap(edit d: h, n: m[7], p: m[t+6], old: size, fresh: 0)
+	m[7]=m[7]-size
+	let stop=m[5]
+	for j in i+1..<stop:
+		let a=16+10*j
+		for k in 0..<10:
+			m[a-10+k]=m[a+k]
+		m[a-4]=m[a-4]-size
+	m[5]=stop-1
+	if m[6]>i: m[6]=i
+	return false
+
 fn vim_history(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tmp: Slice[u8], redo: bool, row,col: u32) -> bool:
 	facets no_gc, fuel
 	var i=m[6]
@@ -245,19 +264,20 @@ fn vim_history(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tm
 	else if tag==3:
 		let stop=vim_start(d:,n: m[0],r: line+m[t+9])
 		old=stop-first
-	// Rust applies the delta to its recorded row of the current public
-	// lines and panics when that row or byte range is missing or splits a
-	// character. Refuse exactly there, before changing anything.
+	// Rust pops the delta, then applies it to its recorded row of the
+	// current public lines and panics when that row or byte range is missing
+	// or splits a character, before any line changes. Drop the entry and
+	// refuse exactly there, so the state after the panic is Rust's.
 	let rows=m[1]
 	if tag==0 or tag==2:
-		if line>=rows: return false
+		if line>=rows: return vim_drop(edit m:, edit h:, i:)
 		let z=vim_endline(d:,n: m[0],start: first)
-		if m[t]>z-first or not vim_lead(c: d[p]): return false
-		if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
+		if m[t]>z-first or not vim_lead(c: d[p]): return vim_drop(edit m:, edit h:, i:)
+		if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
 	else if tag==1:
-		if rows<2 or line>rows-2: return false
+		if rows<2 or line>rows-2: return vim_drop(edit m:, edit h:, i:)
 	else if tag==3:
-		if line>rows or m[t+9]>rows-line: return false
+		if line>rows or m[t+9]>rows-line: return vim_drop(edit m:, edit h:, i:)
 	if p>m[0] or old>m[0]-p: return false
 	let offset=m[t+6]
 	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false

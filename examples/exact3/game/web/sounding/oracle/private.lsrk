@@ -1,0 +1,20 @@
+pub fn test_sound_edges() -> bool:
+	if sounding_setup(true)!=0 or sounding_setup(false)!=2: return false
+	if not sounding_panic(tick:0,panic_at:1) or sounding_panic(tick:0,panic_at:0): return false
+	if sounding_panic(tick:0,panic_at:2): return false
+	var p:FixedArray[f32,2]=fixed_new()
+	if sounding_tick(tick:0,gust:true,hum:false,edit position:p.as_mut_slice())!=24: return false
+	if sounding_tick(tick:60,gust:false,hum:true,edit position:p.as_mut_slice())!=0: return false
+	if sounding_tick(tick:240,gust:false,hum:false,edit position:p.as_mut_slice())!=8: return false
+	if sounding_tick(tick:420,gust:false,hum:false,edit position:p.as_mut_slice())!=0: return false
+	if sounding_tick(tick:0,gust:false,hum:false,edit position:p.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	if sounding_sample(480)!=65536: return false
+	var b:FixedArray[u8,1189]=fixed_new()
+	if sounding_bank(edit b:b.as_mut_slice())!=0: return false
+	if sounding_banked(hex:b"a-.B f",edit b:b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=171 or b[1]!=15: return false
+	return sounding_banked(hex:b"01F",edit b:b.as_mut_slice().take_mut(1))==0xffffffff
+
+pub fn test_sound_export_selection() -> bool:
+	if sounding_exports(1)!=5 or sounding_exports(2)!=7: return false
+	return sounding_exports(3)==0 and sounding_exports(0)==4

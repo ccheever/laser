@@ -1036,3 +1036,382 @@ pub fn test_web_events_numeric_key() -> bool:
 	if not web_events_table(data: b"\xff12345678", rows: row.as_slice()): return false
 	row[2]=2
 	return not web_events_table(data: b"x12345678", rows: row.as_slice())
+
+pub fn test_web_events_resources() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,14]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	var pages: FixedArray[u64,3]=fixed_new()
+	var tmp: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	rows[2]=1
+	rows[7]=1
+	rows[8]=1
+	rows[9]=1
+	args[0]=7
+	args[1]=8
+	pages[1]=9
+	pages[2]=10
+	if web_commands_resources(rows: rows.as_slice().take(13), args: args.as_slice(), pages: pages.as_slice(), edit scratch: tmp.as_mut_slice().take_mut(4), edit ranges: dst.as_mut_slice().take_mut(4), edit ends: ends.as_mut_slice().take_mut(2))!=-3: return false
+	if web_commands_resources(rows: rows.as_slice().take(14), args: args.as_slice(), pages: pages.as_slice(), edit scratch: tmp.as_mut_slice().take_mut(4), edit ranges: dst.as_mut_slice().take_mut(4), edit ends: ends.as_mut_slice().take_mut(1))!=-3: return false
+	if web_commands_resources(rows: rows.as_slice().take(14), args: args.as_slice(), pages: pages.as_slice(), edit scratch: tmp.as_mut_slice().take_mut(4), edit ranges: dst.as_mut_slice().take_mut(4), edit ends: ends.as_mut_slice().take_mut(0))!=-3: return false
+	if web_commands_resources(rows: rows.as_slice().take(14), args: args.as_slice(), pages: pages.as_slice(), edit scratch: tmp.as_mut_slice().take_mut(2), edit ranges: dst.as_mut_slice().take_mut(4), edit ends: ends.as_mut_slice().take_mut(2))!=-1: return false
+	if web_commands_resources(rows: rows.as_slice().take(14), args: args.as_slice(), pages: pages.as_slice(), edit scratch: tmp.as_mut_slice().take_mut(4), edit ranges: dst.as_mut_slice().take_mut(3), edit ends: ends.as_mut_slice().take_mut(2))!=-1: return false
+	if web_commands_resources(rows: rows.as_slice().take(14), args: args.as_slice(), pages: pages.as_slice(), edit scratch: tmp.as_mut_slice().take_mut(4), edit ranges: dst.as_mut_slice().take_mut(4), edit ends: ends.as_mut_slice().take_mut(2))!=4: return false
+	if ends[0]!=3 or ends[1]!=4: return false
+	return dst[0]==7 and dst[1]==9 and dst[2]==10 and dst[3]==8
+
+const WEB_EVENTS_TRIAL_DATA: Slice[u8]=b"\x23\x00\x00\x00\x00\x00\x00\x22\x02\x00\x00\x00\x07\x00\x00\x00\x00\x08\x00\x00\x00\x00\x23\x01\x00\x00\x00\x00\x00\x23\x02\x00\x00\x00\x00\x00\x06\x09\x00\x00\x00\x21\x1f\x23\x03\x00\x00\x00\x00\x00\x23\x04\x00\x00\x00\x00\x00\x23\x05\x00\x00\x00\x00\x00\x23\x06\x00\x00\x00\x00\x00\x23"
+const WEB_EVENTS_TRIAL_TEXT: Slice[u8]=b"showModalpreventDefaultfocuspostMessagecloseopenWindowother"
+const WEB_EVENTS_TRIAL_MODULES: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x01"
+
+pub fn test_web_events_active_walk() -> bool:
+	facets fuel
+	var stack: FixedArray[u64,12]=fixed_new()
+	var ops: FixedArray[u64,36]=fixed_new()
+	var roots: FixedArray[u64,2]=fixed_new()
+	var sync: FixedArray[u64,2]=fixed_new()
+	var derives: FixedArray[u64,1]=fixed_new()
+	var ranges: FixedArray[u64,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var strs: FixedArray[u32,14]=fixed_new()
+	strs[0]=0
+	strs[1]=9
+	strs[2]=9
+	strs[3]=14
+	strs[4]=23
+	strs[5]=5
+	strs[6]=28
+	strs[7]=11
+	strs[8]=39
+	strs[9]=5
+	strs[10]=44
+	strs[11]=10
+	strs[12]=54
+	strs[13]=5
+	derives[0]=7
+	ranges[0]=30064771077
+	ends[0]=1
+	sync[0]=124554051591
+	sync[1]=184683593735
+	roots[0]=51539607562
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=11: return false
+	roots[0]=7
+	roots[1]=30064771077
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=3: return false
+	roots[0]=51539607562
+	if web_commands_walk(query: 0, router: 0, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=3: return false
+	roots[0]=51539607562
+	if web_commands_walk(query: 0, router: 2, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=3: return false
+	roots[0]=176093659138
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=145: return false
+	roots[0]=184683593735
+	if web_commands_walk(query: 0, router: 3, worlds: 1, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=65536: return false
+	roots[0]=274877906951
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1025: return false
+	roots[0]=244813135879
+	roots[1]=214748364807
+	if web_commands_walk(query: 0, router: 0, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=16391: return false
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(0), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x3f", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=8: return false
+	roots[0]=7
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x06", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=32771: return false
+	roots[0]=7
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x00", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=32771: return false
+	roots[0]=30064771077
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x01", sync: sync.as_slice().take(2), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=32768: return false
+	roots[0]=30064771077
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x01\x01", sync: sync.as_slice().take(2), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=0: return false
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(0), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x00", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	roots[0]=51539607562
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(23))!=-1: return false
+	roots[0]=94489280519
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(1), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	roots[0]=124554051591
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(4), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	roots[0]=124554051591
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(2), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	roots[0]=124554051591
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(24), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	roots[0]=304942678017
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	roots[0]=51539607562
+	if web_commands_walk(query: 1, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"showModal", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	roots[0]=7
+	if web_commands_walk(query: 1, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"showModAl", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=0: return false
+	roots[0]=94489280519
+	if web_commands_walk(query: 2, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	roots[0]=7
+	if web_commands_walk(query: 2, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=0: return false
+	roots[0]=51539607562
+	roots[1]=30064771077
+	if web_commands_walk(query: 3, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	if ops[0]!=2: return false
+	roots[0]=51539607562
+	roots[1]=154618822661
+	if web_commands_walk(query: 4, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	if ops[0]!=9: return false
+	roots[0]=51539607562
+	if web_commands_walk(query: 5, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	roots[0]=51539607562
+	if web_commands_walk(query: 5, router: 2, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=0: return false
+	roots[0]=30064771077
+	if web_commands_walk(query: 5, router: 0, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=0: return false
+	roots[0]=304942678017
+	if web_commands_walk(query: 5, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	if web_commands_walk(query: 6, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(0), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	roots[0]=30064771077
+	roots[1]=124554051591
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=17: return false
+	roots[0]=30064771077
+	roots[1]=124554051591
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x00", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=32785: return false
+	roots[0]=7
+	roots[1]=94489280519
+	if web_commands_walk(query: 1, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"showModal", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	if web_commands_walk(query: 1, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"preventDefault", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	roots[0]=244813135879
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(0))!=-1: return false
+	sync[0]=304942678017
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(0), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x00", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	sync[0]=7
+	roots[0]=244813135879
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x00", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=16384: return false
+	ops[1]=34
+	ops[2]=2
+	ops[7]=35
+	ops[8]=2
+	if web_events_fold_ops(query: 0, router: 3, worlds: 0, gated: false, strs: strs.as_slice(), text: WEB_EVENTS_TRIAL_TEXT, modules: WEB_EVENTS_TRIAL_MODULES, name: b"", ops: ops.as_slice().take(12))!=17: return false
+	ops[1]=33
+	ops[2]=31
+	if web_events_fold_ops(query: 0, router: 0, worlds: 0, gated: true, strs: strs.as_slice(), text: b"", modules: b"", name: b"", ops: ops.as_slice().take(6))!=0: return false
+	ops[1]=35
+	ops[2]=0
+	strs[1]=0
+	return web_events_fold_ops(query: 1, router: 0, worlds: 0, gated: false, strs: strs.as_slice(), text: b"", modules: b"", name: b"", ops: ops.as_slice().take(6))==1
+
+pub fn test_web_events_view_rows() -> bool:
+	facets fuel
+	var h: FixedArray[u32,12]=fixed_new()
+	var a: FixedArray[u32,5]=fixed_new()
+	var inputs: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	h[0]=6
+	h[4]=9
+	h[8]=58
+	a[2]=2
+	h[7]=1
+	if not web_events_view_form(node_type: 3, text_input: 3, first: 0, count: 3, handlers: h.as_slice(), inputs: inputs.as_slice().take(0)): return false
+	if web_events_view_form(node_type: 3, text_input: 4, first: 0, count: 3, handlers: h.as_slice(), inputs: inputs.as_slice().take(0)): return false
+	if web_events_view_form(node_type: 3, text_input: 3, first: 0, count: 3, handlers: h.as_slice(), inputs: inputs.as_slice()): return false
+	if web_events_view_form(node_type: 3, text_input: 3, first: 4, count: 0, handlers: h.as_slice(), inputs: inputs.as_slice()): return false
+	if web_events_view_form(node_type: 3, text_input: 3, first: 1, count: 3, handlers: h.as_slice(), inputs: inputs.as_slice()): return false
+	if web_events_view_kinds(handlers: h.as_slice(), inputs: inputs.as_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if web_events_view_kinds(handlers: h.as_slice(), inputs: inputs.as_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=9 or dst[2]!=58: return false
+	if not web_events_view_record(handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), h: 1, key: 0): return false
+	if not web_events_view_record(handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), h: 2, key: 1): return false
+	h[11]=1
+	h[7]=2
+	if web_events_view_record(handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), h: 1, key: 0): return false
+	return not web_events_view_record(handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), h: 2, key: 1)
+
+const WEB_EVENTS_GESTURE_BYTES: Slice[u8]=b"\xff\x28\x02\x00\x00\x00\x00"
+pub fn test_web_events_view_pan() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var b: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,12]=fixed_new()
+	var a: FixedArray[u32,5]=fixed_new()
+	var inputs: FixedArray[u32,1]=fixed_new()
+	var s: FixedArray[u32,2]=fixed_new()
+	s[1]=13
+	nodes[5]=2
+	nodes[7]=2
+	nodes[14]=2
+	nodes[15]=1
+	h[0]=39
+	h[4]=2
+	h[8]=9
+	a[2]=1
+	b[1]=219
+	b[3]=7
+	b[6]=219
+	b[7]=1
+	b[8]=6
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, off: 0, size: 7): return false
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, off: 1, size: 7): return false
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, off: 8, size: 1): return false
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, off: 1, size: 5): return false
+	if not web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, site: 0): return false
+	if web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesturE", code: WEB_EVENTS_GESTURE_BYTES, site: 0): return false
+	if web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, site: 2): return false
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice().take(0), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=49: return false
+	b[5]=1
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice().take(0), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=113: return false
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=49: return false
+	b[5]=0
+	b[6]=218
+	nodes[7]=1
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice().take(0), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=112: return false
+	nodes[5]=3
+	if web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, site: 0): return false
+	nodes[4]=3
+	if web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, site: 0): return false
+	h[4]=1
+	h[0]=0
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=32: return false
+	h[4]=2
+	h[0]=34
+	return web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)==112
+
+const WEB_EVENTS_ID_LITERAL: Slice[u8]=b"\x02\x00\x00\x00\x00\x28"
+pub fn test_web_events_focus_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,16]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var s: FixedArray[u32,2]=fixed_new()
+	var a: FixedArray[u32,4]=fixed_new()
+	n[13]=1
+	b[1]=7
+	b[3]=6
+	s[1]=2
+	a[0]=0xffffffff
+	a[2]=0xffffffff
+	if not web_focus_has_id(nodes: n.as_slice(), bindings: b.as_slice(), site: 1, prop: 7): return false
+	if web_focus_has_id(nodes: n.as_slice(), bindings: b.as_slice(), site: 0, prop: 7): return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"go", aliases: a.as_slice(), names: b"", id: b"go", prop: 7, start: 0)!=2: return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"go", aliases: a.as_slice(), names: b"", id: b"Go", prop: 7, start: 1)!=-1: return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"go", prop: 7, start: 1)!=3: return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"go", prop: 7, start: 2)!=-1: return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice().take(3), names: b"", id: b"go", prop: 7, start: 0)!=-3: return false
+	a[0]=0
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"", prop: 7, start: 0)!=0: return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"", prop: 7, start: 0xffffffff)!=-1: return false
+	a[0]=1
+	a[1]=2
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"xgo", id: b"go", prop: 7, start: 0)!=0: return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"xgo", id: b"Go", prop: 7, start: 0)!=3: return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"xx", id: b"go", prop: 7, start: 0)!=-3: return false
+	return web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"go", prop: 7, start: 0)==-3
+
+const WEB_EVENTS_RANGE_BYTES: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x08\x40\x21\x39\x28\xff"
+pub fn test_web_events_focus_ancestry() -> bool:
+	facets fuel
+	var n: FixedArray[u32,16]=fixed_new()
+	var r: FixedArray[u32,20]=fixed_new()
+	var a: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	n[1]=0xffffffff
+	n[2]=1
+	n[9]=0
+	n[10]=0xffffffff
+	a[1]=1
+	a[2]=1
+	r[1]=0xffffffff
+	r[2]=0xffffffff
+	r[9]=1
+	r[11]=0xffffffff
+	r[12]=0
+	r[18]=1
+	r[19]=2
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), site: 1, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=1 or dst[1]!=0: return false
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), site: 1, edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), site: 2, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice().take(10), arms: a.as_slice(), site: 1, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice().take(1), site: 1, edit dst: dst.as_mut_slice())!=-3: return false
+	n[1]=2
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), site: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	n[1]=0
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), site: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), site: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 1, tag: 1, payload: 1)!=1: return false
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 2, tag: 1, payload: 0)!=1: return false
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 0, tag: 1, payload: 0)!=0: return false
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), site: 0xffffffff, edit dst: dst.as_mut_slice())!=-3: return false
+	r[19]=0
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 1, tag: 1, payload: 1)!=0: return false
+	r[19]=1
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 2, tag: 1, payload: 0)!=0: return false
+	r[19]=2
+	r[10]=2
+	r[15]=12
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: WEB_EVENTS_RANGE_BYTES, arm: 1, tag: 0, payload: 0)!=3: return false
+	r[15]=13
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: WEB_EVENTS_RANGE_BYTES, arm: 1, tag: 0, payload: 0)!=0xffffffff: return false
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 1, tag: 2, payload: 4)!=4: return false
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 1, tag: 0, payload: 0)!=0xffffffff: return false
+	r[14]=14
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: WEB_EVENTS_RANGE_BYTES, arm: 1, tag: 0, payload: 0)!=0xffffffff: return false
+	r[19]=3
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 1, tag: 2, payload: 4)!=0xffffffff: return false
+	r[18]=4
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 1, tag: 2, payload: 4)!=0xffffffff: return false
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 3, tag: 0, payload: 0)!=0xffffffff: return false
+	return web_focus_region(regions: r.as_slice().take(10), arms: a.as_slice(), code: b"", arm: 1, tag: 1, payload: 1)==0xffffffff
+
+pub fn test_web_events_destructive_sites() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var b: FixedArray[u32,15]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	nodes[5]=1
+	nodes[12]=1
+	nodes[13]=2
+	b[0]=1
+	b[1]=68
+	b[6]=67
+	b[11]=69
+	if web_events_ink_targets(nodes: nodes.as_slice(), bindings: b.as_slice(), edit dst: ids.as_mut_slice())!=0: return false
+	b[6]=68
+	b[11]=68
+	if web_events_ink_targets(nodes: nodes.as_slice(), bindings: b.as_slice(), edit dst: ids.as_mut_slice().take_mut(1))!=-1: return false
+	if web_events_ink_targets(nodes: nodes.as_slice(), bindings: b.as_slice(), edit dst: ids.as_mut_slice())!=1: return false
+	return ids[0]==0xffffffff and ids[1]==1
+
+pub fn test_web_events_ink_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,16]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,10]=fixed_new()
+	var s: FixedArray[u32,2]=fixed_new()
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	n[5]=1
+	n[9]=0xffffffff
+	n[10]=0
+	n[12]=1
+	n[13]=1
+	r[1]=0
+	r[2]=0xffffffff
+	b[1]=12
+	b[3]=6
+	s[1]=7
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 12, resume: 0, answer: b"")!=0: return false
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"groupEd", site: 1, style: 12, resume: 0, answer: b"")!=1: return false
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 13, resume: 0, answer: b"")!=1: return false
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 2, style: 12, resume: 0, answer: b"")!=-3: return false
+	s[1]=13
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"inset-grouped", site: 1, style: 12, resume: 0, answer: b"")!=0: return false
+	b[3]=5
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 12, resume: 0, answer: b"")!=2: return false
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 0, style: 12, resume: 1, answer: b"grouped")!=0: return false
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 0, style: 12, resume: 1, answer: b"plain")!=1: return false
+	b[5]=1
+	b[6]=75
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 12, resume: 0, answer: b"")!=0: return false
+	b[5]=0
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 12, resume: 0, answer: b"")!=2: return false
+	b[6]=281
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 12, resume: 0, answer: b"")!=0: return false
+	b[5]=1
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 12, resume: 0, answer: b"")!=2: return false
+	n[9]=2
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 12, resume: 0, answer: b"")!=-3: return false
+	n[9]=1
+	if web_events_ink_view(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: WEB_EVENTS_ID_LITERAL, text: b"grouped", site: 1, style: 12, resume: 0, answer: b"")!=-3: return false
+	return true

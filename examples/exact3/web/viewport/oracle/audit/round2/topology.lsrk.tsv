@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+topology.lsrk	10	1	i<2	true	refused	7	if i<2: return i+6
+topology.lsrk	25	1	field==9	false	refused	8	if field==9: p=web_viewport_put(edit dst:,p:,s: b"false")
+topology.lsrk	31	1	field==0	true	refused	6	if field==0:
+topology.lsrk	37	1	field==1	false	refused	8	if field==1:
+topology.lsrk	73	1	i==0	true	refused	7	if i==0:
+topology.lsrk	74	1	==	!=	refused	7	if op==10:
+topology.lsrk	85	1	op==11	false	refused	6	if op==11:
+topology.lsrk	90	1	op==10	true	refused	10	if op==10:
+topology.lsrk	99	1	==	!=	refused	9	if op==10:
+topology.lsrk	110	1	==	!=	refused	9	if op==11: p=web_viewport_put(edit dst:,p:,s: b"platformHorizontalViewportSegments.close();")
+topology.lsrk	111	1	op==12	false	refused	5	if op==12: p=web_viewport_put(edit dst:,p:,s: b"platformHorizontalViewportSegments.refresh();")
+topology.lsrk	138	1	row.len<6	true	refused	8	if row.len<6: return -3
+topology.lsrk	141	1	>	>=	refused	7	if op>5:
+topology.lsrk	141	1	op>5	false	refused	10	if op>5:
+topology.lsrk	147	1	==	!=	refused	9	if op==1: p=web_viewport_put(edit dst:,p:,s: b"<=")
+topology.lsrk	152	1	p<0	true	refused	9	if p<0: return p
+topology.lsrk	197	1	meta.len%6!=0	true	refused	6	if meta.len%6!=0: return -3
+topology.lsrk	200	1	!=	==	refused	8	let topology=(mask&63)!=0
+topology.lsrk	201	1	not resize and not topology and pointer==0	false	refused	9	if not resize and not topology and pointer==0: return 0
+topology.lsrk	201	1	not	(removed)	refused	9	if not resize and not topology and pointer==0: return 0
+topology.lsrk	203	1	resize or topology	true	refused	7	if resize or topology:
+topology.lsrk	207	1	<	<=	refused	1	for i in 0..<8:
+topology.lsrk	209	1	not web_viewport_has(mask:,field:)	true	refused	9	if not web_viewport_has(mask:,field:): continue
+topology.lsrk	215	1	topology	false	refused	9	if topology:
+topology.lsrk	247	1	not first	false	refused	8	if not first: p=web_viewport_put(edit dst:,p:,s: b"||")
+topology.lsrk	252	1	field==7	true	refused	9	if field==7: p=web_viewport_put(edit dst:,p:,s: b"844")
+topology.lsrk	254	1	field==1	true	refused	9	if field==1: p=web_viewport_put(edit dst:,p:,s: b"\"light\"")
+topology.lsrk	256	1	field==3	false	refused	10	if field==3: p=web_viewport_put(edit dst:,p:,s: b"\"continuous\"")
+topology.lsrk	256	1	field==3	true	refused	8	if field==3: p=web_viewport_put(edit dst:,p:,s: b"\"continuous\"")
+topology.lsrk	257	1	field==4 or field==5	false	refused	8	if field==4 or field==5: p=web_viewport_put(edit dst:,p:,s: b"1.0")
+topology.lsrk	257	1	field==4 or field==5	true	refused	9	if field==4 or field==5: p=web_viewport_put(edit dst:,p:,s: b"1.0")
+topology.lsrk	258	1	indirect	false	refused	10	else if indirect:
+topology.lsrk	260	1	not first	false	refused	9	if not first: p=web_viewport_put(edit dst:,p:,s: b"||")
+topology.lsrk	274	1	(row[5]&1)!=0	false	refused	10	if (row[5]&1)!=0: p=web_viewport_put(edit dst:,p:,s: b")!==true")
+topology.lsrk	276	1	!=	==	refused	8	if pointer!=0:
+topology.lsrk	277	1	not first	true	refused	7	if not first: p=web_viewport_put(edit dst:,p:,s: b"||")
+topology.lsrk	295	1	op==8 and id<6	true	refused	9	if op==8 and id<6: return web_viewport_sample(edit dst:,start: 0,field: id)
+topology.lsrk	296	1	op==9 and id<6	false	refused	8	if op==9 and id<6: return web_viewport_valid(edit dst:,start: 0,field: id,input: source)
+topology.lsrk	306	1	not document	true	refused	9	if not document: return 0
+topology.lsrk	307	1	painted	false	refused	8	if painted: return 2

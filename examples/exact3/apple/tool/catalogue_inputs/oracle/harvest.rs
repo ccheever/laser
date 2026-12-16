@@ -15,7 +15,8 @@ fn at_ci_reference() {
         }
         emit(json!(["recipe",sim,rows.len(),Vec::<String>::new()]));
     }
-    for (t,d,p) in [("","",""),("aarch64-apple-darwin","tmp/site space","probe"),("ios","rust-native","exact-apple-images")] {
+    for (t,d,p) in [("","",""),("aarch64-apple-darwin","tmp/site space","probe"),("ios","rust-native","exact-apple-images"),
+                   ("t\0u","d","p"),("t","d\0","p"),("t","d","\0")] {
         emit(json!(["archive",50,t,d,p,rust_archive_in(t,d,p)]));
         emit(json!(["archive",51,t,d,p,rust_archive_args(t,d,p)]));
     }

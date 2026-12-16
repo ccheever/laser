@@ -1,0 +1,78 @@
+// A list of names crosses as length-prefixed UTF-8. This preserves
+// empty items and embedded NUL without a second JSON parser in the caller.
+fn cli_pkg_names(edit d: Slice[u64], edit b: Slice[u8], values: u32) -> u32:
+	facets fuel
+	let mark=cli_m_mark(d:)
+	for i in 0..<cli_m_len(d:, id: values):
+		let id=cli_m_get(d:, id: values, i:)
+		let n=cli_m_len(d:, id:)
+		let at=cli_m_mark(d:)
+		if b.len-at<4:
+			d[3]=2
+			return CLI_M_NONE
+		b[at]=as_u8(n&255)
+		b[at+1]=as_u8((n>>8)&255)
+		b[at+2]=as_u8((n>>16)&255)
+		b[at+3]=as_u8(n>>24)
+		d[2]+=4
+		cli_m_copy(edit d:, edit b:, id:)
+		if d[3]!=0: return CLI_M_NONE
+	return cli_m_finish(edit d:, start: mark)
+
+// Result bytes are canonical JSON for schema rows, raw bytes for text and
+// diagnostic strings. The first result byte is 0 for a value, 1 for an
+// ordinary refusal. Never publish a partial message on capacity failure.
+@export_abi
+pub fn cli_package_query(op: u32, src, arg: Slice[u8], edit d: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if d.len<8 or dst.len==0: return -1
+	if base_validate(arg)!=as_u64(arg.len): return -2
+	let obj=cli_pkg_parse(src:, edit d:, edit b:)
+	if d[3]!=0: return -1
+	if obj==CLI_M_NONE and op!=2 and op!=3: return -2
+	d[4]=as_u64(CLI_M_NONE)
+	d[6]=1
+	var id=CLI_M_NONE
+	if op==0:
+		id=cli_agent_words(edit d:, edit b:, words: obj)
+	else if op==1:
+		id=cli_pkg_images(edit d:, edit b:, obj:)
+	else if op==2:
+		id=cli_dependencies(edit d:, b:, obj:)
+	else if op==3:
+		if cli_standard_with(d:, b:, obj:, tag: arg): id=cli_m_text(edit d:, edit b:, word: b"true")
+		else: id=cli_m_text(edit d:, edit b:, word: b"false")
+	else if op==4:
+		id=cli_group_members(edit d:, b:, obj:, group: arg)
+	else if op==5:
+		let names=cli_m_parse(edit d:, edit b:, src: arg)
+		if d[3]!=0: return -1
+		if cli_m_tag(d:, id: names)!=1: return -2
+		id=cli_groups(edit d:, edit b:, obj:, declared: names)
+	else if op==6:
+		id=cli_schema_read(edit d:, edit b:, obj:, digest: arg)
+	else if op==7 and cli_m_tag(d:, id: obj)==0:
+		id=cli_pkg_extension(edit d:, b:, package: obj)
+	else if op==8 and cli_m_tag(d:, id: obj)==1 and cli_m_len(d:, id: obj)==3:
+		id=cli_declaration_read(edit d:, edit b:, args: obj)
+	else if op==9 and cli_m_tag(d:, id: obj)==1 and cli_m_len(d:, id: obj)==3:
+		if cli_m_tag(d:, id: cli_m_get(d:, id: obj, i: 0))!=0: return -2
+		if cli_m_tag(d:, id: cli_m_get(d:, id: obj, i: 2))!=0: return -2
+		let old=cli_m_tag(d:, id: cli_m_get(d:, id: obj, i: 1))
+		if old!=0 and old!=7: return -2
+		id=cli_declared_with(edit d:, edit b:, args: obj)
+	else:
+		return -2
+	if d[3]!=0: return -1
+	var status: u8=0
+	if id==CLI_M_NONE:
+		status=as_u8(d[6])
+		id=as_u32(d[4])
+	else if op==2 or op==4:
+		id=cli_pkg_names(edit d:, edit b:, values: id)
+	else if cli_m_tag(d:, id: id)!=0:
+		id=cli_m_encode(edit d:, edit b:, root: id)
+	let n=cli_pkg_publish(d:, b:, id:, edit dst: dst.tail_mut(1))
+	if n<0: return n
+	dst[0]=status
+	return n+1

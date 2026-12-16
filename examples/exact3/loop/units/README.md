@@ -669,3 +669,59 @@ Evidence:
 `bash check.sh report` stages the joined module (oracle/stage.py) and
 replays the frozen vectors. It is the mutation oracle.
 
+
+## Table load on the shared steps
+
+load.lsrk exports the four steps of ../shared/unit_load.lsrk to the
+adapter: lo_units_load_entries, lo_units_load_keep, lo_units_load_unit
+and lo_units_load_message. oracle/load_adapter.rs replaces three Rust
+pieces of the unit table load:
+
+| Rust | K |
+|---|---|
+| the body of toml_files (entries, kind checks, TOML filter and the two refusals) | lo_units_load_entries, then the host's symlink_metadata per entry, then lo_units_load_keep and lo_units_load_message |
+| the unit name filter and its refusal in read_declarations | lo_units_load_unit and message 3 |
+| `{file}: disappeared` | message 4 |
+
+The host stats in K's entry order and stops at its first error other
+than NotFound, as toml_files does. K then checks the entries before
+it, so a kind refusal ahead of that error still comes first. The stock
+toml_files stays as lo_stock_toml_files for lo_load_contract. That
+contract compares the port with it on the real listing, on a scratch
+tree with a file root, directories, a link and missing entries, and on
+the name rule. `LOOP_UNIT_BYPASS=load` returns no files, and the
+contract and both reader tests must then fail.
+
+## Owner map on the shared steps
+
+owner.lsrk exports the two steps of ../shared/unit_owner.lsrk to the
+adapter: lo_units_owner_map and lo_units_owner_of. oracle/owner.py
+replaces the `owner_by_directory` HashMap of Units with LoOwnerMap
+(oracle/owner_adapter.rs). LoOwnerMap holds the package projection and
+the table K builds in load_with. Units::owner asks lo_units_owner_of for
+every lookup and counts the directories K reports as path_checks. The
+stock lookup is removed under the adapter. The generated comparison
+keeps the stock map and asks the same K steps through a sorted
+projection of it, so 1,000,000 lookups compare the published map with
+the stock one. `LOOP_UNIT_BYPASS=owner` skips the query and
+`LOOP_UNIT_BYPASS=dirs` empties the table; the contract must fail under
+each.
+
+lookup.lsrk still exports the earlier lo_units_dirs and lo_units_owner,
+which the harvested lookup vectors replay on wasm32. The adapter no
+longer calls them.
+## Requirements on the output table
+
+output.lsrk exports lo_units_missing, the `lo_output_missing` of
+../shared/process_output.lsrk. oracle/output.py replaces the body of
+Unit::missing_requirements: Rust still runs each requirement through
+the caller's closure and returns its first error, and
+oracle/output_adapter.rs projects each command and Output as a row of
+the shared table. K decides which runs failed, trims and cuts each log
+to its last 2,000 scalars and writes the message. The stock body stays
+as lo_stock_missing_requirements for the contract, which compares both
+over 604 fixed and seeded runs. `LOOP_UNIT_BYPASS=requirements` returns
+None instead of K's message; the contract and the unmodified
+tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
+must fail under it.
+

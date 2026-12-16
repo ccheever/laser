@@ -5,7 +5,7 @@ import sys
 
 src, dst = map(Path, sys.argv[1:])
 text = src.read_text()
-ops = {'dg_run': 'op', 'dg_compile': 'op', 'dg_in_text': '40'}
+ops = {'dg_queue': 'op', 'dg_run': 'op', 'dg_typed': 'op', 'dg_compile': 'op', 'dg_in_text': '40'}
 for fn, op in ops.items():
     pattern = rf'(let st = unsafe \{{ laser_{fn}\(.*\n    LaserError::from_status\(st\)\?;)'
     # Change the result of a real call in the test thread only. The adapter

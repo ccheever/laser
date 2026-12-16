@@ -1,0 +1,84 @@
+from "data_shape.lsrk" import gd_shape_encode, gd_fnv1a
+
+// List IDs identify the compiled list definitions. The core list must
+// be first. The game tag selects the same body as the setup provider.
+pub record GcRegisteredList:
+	id: u64
+	columns: u32
+	looks: u32
+	resources: u32
+
+pub record GcGameRegistration:
+	game: u32
+	hz: u32
+	page_rows: u32
+	count: u32
+
+sum GcRegistrationBody:
+	Scene
+	Field
+	Ordinary
+	Example
+	Unknown
+
+fn gc_registry_body(game: u32) -> GcRegistrationBody:
+	if game==0: return GcRegistrationBody.Scene
+	if game==1: return GcRegistrationBody.Field
+	if game==2: return GcRegistrationBody.Ordinary
+	if game==3: return GcRegistrationBody.Example
+	return GcRegistrationBody.Unknown
+
+pub fn gc_game_register_new(game: u32) -> GcGameRegistration:
+	return GcGameRegistration(game:, hz: 60, page_rows: 512, count: 0)
+
+// The caller supplies the compile-time crate and module name bytes
+// of the game's list. Keep the initialized prefix for a later retry.
+pub fn gc_game_register_bind(edit reg: GcGameRegistration, edit lists: Arena[GcRegisteredList], name: Slice[u8]) -> bool:
+	requires reg.count<=lists.len
+	if reg.count!=0: return false
+	var count: u32=2
+	let pose=GcRegisteredList(id: gd_fnv1a(b"exact-game-core::exact_game_core::pose"), columns: 5, looks: 0, resources: 0)
+	var game=GcRegisteredList(id: gd_fnv1a(name), columns: 0, looks: 0, resources: 0)
+	match gc_registry_body(reg.game):
+		GcRegistrationBody.Unknown: return false
+		GcRegistrationBody.Scene: count=1
+		GcRegistrationBody.Field:
+			game.columns=1
+			game.looks=1
+		GcRegistrationBody.Ordinary: game.resources=1
+		GcRegistrationBody.Example: game.resources=1
+	if count==2 and name.len==0: return false
+	if lists.len==0 and not lists.push(pose): return false
+	if count==2 and lists.len==1 and not lists.push(game): return false
+	lists[0]=pose
+	if count==2: lists[1]=game
+	reg.count=count
+	return true
+
+pub fn gc_game_register_list(reg: GcGameRegistration, edit lists: Arena[GcRegisteredList], index: u32, edit result: GcRegisteredList) -> bool:
+	requires reg.count<=lists.len
+	if index>=reg.count: return false
+	result=lists.at(index)
+	return true
+
+// Emit Game Data's preorder shape layout. Unit is an array of zero
+// bytes. Ordinary uses content-test.Args with one u32 at field tag 0.
+pub fn gc_game_register_shape(game: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	nodes[4]=8
+	match gc_registry_body(game):
+		GcRegistrationBody.Unknown: return 4294967295
+		GcRegistrationBody.Scene:
+			nodes[0]=13
+			nodes[4]=16
+			nodes[8]=1
+		GcRegistrationBody.Field: nodes[0]=3
+		GcRegistrationBody.Ordinary:
+			nodes[0]=15
+			nodes[1]=gd_fnv1a(b"content-test.Args")
+			nodes[2]=1
+			nodes[4]=16
+			nodes[8]=3
+		GcRegistrationBody.Example: nodes[0]=0
+	return gd_shape_encode(nodes: nodes.as_slice(), root: 0, edit dst:)

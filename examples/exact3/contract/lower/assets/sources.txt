@@ -10,9 +10,11 @@ vendor/svg/lower.lsrk
 vendor/svg/cascade.lsrk
 vendor/svg/attribute.lsrk
 vendor/svg/diagnostics.lsrk
+asset_document.lsrk
 font_axes.lsrk
 bundled.lsrk
 sounds.lsrk
+image_page.lsrk
 images.lsrk
 color_profile.lsrk
 confined.lsrk
@@ -20,8 +22,13 @@ svg_property.lsrk
 svg_notes.lsrk
 icon_svg.lsrk
 fonts.lsrk
+font_walk.lsrk
+font_tables.lsrk
 families.lsrk
 targets.lsrk
 roles.lsrk
 icons.lsrk
 publication.lsrk
+plan_fonts.lsrk
+plan_sounds.lsrk
+plan_profiles.lsrk

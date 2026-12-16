@@ -1,8 +1,8 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "arm64",
-  "archive_sha256": "823ff231ccc6ecd7266669f9baf1fab2e73f8218fc27de07d0174f04fdd597c3",
+  "archive_sha256": "38b461cf991dcdcd3d742329ad7934cf13b57970ea122d8b1983f4b18c3942a0",
   "command": [
     "cargo",
     "test",
@@ -26,6 +26,9 @@
   ],
   "ignored": 44,
   "filtered": 0,
+  "diagnostic": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again",
   "producer_cases": 293,
-  "diagnostic": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again"
+  "stock_exit": 101,
+  "matching_outcomes": 399,
+  "outcomes_sha256": "52ce4714edea3c38b6734de7e3f357376c533b0d11d47c7c95c932384f75fc14"
 }

@@ -18,7 +18,7 @@
                 match cmd {
                     1|6=>{
                         let input=&inputs[state[2] as usize];
-                        let event=InputEvent{at:Tick(start.0.wrapping_add(state[1])),player:input.player,kind:input.kind.clone()};
+                        let event=InputEvent{at:Tick(scenario_k::sc_resim_tick(start.0,state[1]).unwrap()),player:input.player,kind:input.kind.clone()};
                         self.sim.input(event.clone()).map_err(|e|e.to_string())?;
                         if cmd==1 {
                             uninterrupted.input(event).map_err(|e|e.to_string())?;

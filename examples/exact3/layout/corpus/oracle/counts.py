@@ -27,12 +27,12 @@ for g in [*groups, {'group': 'shared'}]:
         continue
     counts=Counter()
     for source in sources:
-        if source.suffix not in ['.sh','.js','.py','.rs','.lsrk']: continue
+        if source.suffix not in ['.sh','.js','.mjs','.py','.rs','.lsrk']: continue
         cat='scripts'
         if source.suffix=='.lsrk': cat='replay'
         if source.suffix=='.rs':
             cat='Rust oracle'
-            if source.stem.endswith('_adapter') or 'adapter' in source.parts or source.stem in ['adapter','legacy_adapter','solve','project','pack','ranges','tree','viewport','gutter']:
+            if source.stem.endswith('_adapter') or 'adapter' in source.parts or source.stem in ['adapter','legacy_adapter','solve','project','pack','ranges','tree','viewport','gutter','margins']:
                 cat='Rust bridge'
         counts[cat]+=len(source.read_bytes().splitlines())
     rows.append(f"| {name} | {counts['Rust bridge']:,} | {counts['Rust oracle']:,} | {counts['replay']:,} | {counts['scripts']:,} |")

@@ -1,0 +1,47 @@
+// A suspended request exposes one argument. Re-entry consumes the immutable
+// reply prefix in order, so an external callback is invoked exactly once.
+fn loc_request(edit a: Slice[u32], kind: u32, arg: u32) -> u32:
+  facets no_gc, fuel
+  if a[27]==0:
+    a[27]=kind
+    a[28]=arg
+  return 0
+
+fn loc_string_map(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let xs=loc_list(edit a: a)
+  let n=loc_read_count(edit a: a, s: s)
+  for i in 0..<n:
+    if loc_failed(a): return 0
+    let k=loc_read_text(edit a: a, s: s)
+    let value=loc_read_text(edit a: a, s: s)
+    let _=loc_put(edit a: a, xs: xs, k: k, v: value, tag: 0)
+  return xs
+
+fn loc_import_wire(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let w=loc_alloc(edit a: a, n: 4)
+  let _=loc_set(edit a: a, p: w, i: 0, v: loc_read_text(edit a: a, s: s))
+  let _=loc_set(edit a: a, p: w, i: 1, v: loc_string_map(edit a: a, s: s))
+  if loc_octet(edit a: a, s: s)==1:
+    let _=loc_set(edit a: a, p: w, i: 2, v: loc_read_text(edit a: a, s: s))
+  let _=loc_set(edit a: a, p: w, i: 3, v: loc_string_map(edit a: a, s: s))
+  return w
+
+fn loc_reply(edit a: Slice[u32], kind: u32, arg: u32) -> u32:
+  facets no_gc, fuel
+  let log=a[25]
+  if a[26]>=loc_len(a: a, s: log): return loc_request(edit a: a, kind: kind, arg: arg)
+  let saved=a[12]
+  a[12]=a[26]
+  var result: u32=0
+  if kind==1:
+    result=loc_import_wire(edit a: a, s: log)
+  else:
+    if kind==3:
+      result=loc_octet(edit a: a, s: log)
+    else:
+      result=loc_read_text(edit a: a, s: log)
+  a[26]=a[12]
+  a[12]=saved
+  return result

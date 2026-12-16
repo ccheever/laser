@@ -8,7 +8,10 @@ for file in "$@"; do
     n=${VIEWS_MAX:-40}
     cat ../types.lsrk > "$PRELUDE"
     case "$file" in
-        layer.lsrk|snapshot.lsrk) ;;
+        layer.lsrk|snapshot.lsrk|scene.lsrk) ;;
+        difference.lsrk)
+            while IFS= read -r part; do cat "../$part"; done < deps > "$PRELUDE"
+            ;;
         around.lsrk)
             n=200
             sed -n '/^record GcHistoryFrame:/,/^[[:space:]]*return GcHistoryFrame(/p' ../history/control.lsrk >> "$PRELUDE"

@@ -1,35 +1,36 @@
 {
   "base": {
-    "snapshot": "006",
+    "snapshot": "007",
     "sha256": {
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
-      "toml/reader.lsrk": "da237e78292719feff2f074816126f174a03efb14f1c4a0cdac336a51bbddfb4"
+      "toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7"
     }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
-  "lean_checker_sha256": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5",
+  "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+  "lean_checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ee_sessions/ee.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/ee_sessions/ee.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ee_sessions --static-lib $CARGO_TARGET_DIR/ee_sessions/libee.a"
     ],
+    "fields_sha256": "98ec4734ce76250e59628a29f701f40f132ae6f422a4ae6a80f99dbace61edc7",
     "audit": {
-      "declarations": 396,
+      "declarations": 439,
       "literal_needles": 8,
       "max_local_arrays_bytes": 22576,
       "wasm_stack_bytes": 4194304
     },
-    "approved": 2186,
-    "residual": 2196,
-    "source_sha256": "d5d79cee0ea5c0005585ef5bf953712e844d1aa925bcd8d19c9a2d123aa48b2a"
+    "approved": 2533,
+    "residual": 2388,
+    "source_sha256": "1731e35d48097d4993f0b20b193e5e426156d5c7f80516e3c92c53672995b8dc"
   },
   "oracle": {
     "commands": [
@@ -37,15 +38,18 @@
       "rustc --edition=2024 $CARGO_TARGET_DIR/ee_sessions/private.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib --extern exact_plan=$CARGO_TARGET_DIR/host-dev/build/exact-plan/987a82d30a0697e5/out/libexact_plan-987a82d30a0697e5.rlib --extern contract_syntax=$CARGO_TARGET_DIR/host-dev/build/contract-syntax/4b080c345711326c/out/libcontract_syntax-4b080c345711326c.rlib --extern contract_lower=$CARGO_TARGET_DIR/host-dev/build/contract-lower/76f1ac0332bf2ebf/out/libcontract_lower-76f1ac0332bf2ebf.rlib --extern contract_types=$CARGO_TARGET_DIR/host-dev/build/contract-types/0759ecf32a94b9b1/out/libcontract_types-0759ecf32a94b9b1.rlib --extern contract_analyze=$CARGO_TARGET_DIR/host-dev/build/contract-analyze/3e1bce6c80a150a6/out/libcontract_analyze-3e1bce6c80a150a6.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/host-dev/build/exact-core-engine/e9a7fb910a0e0ca4/out/libexact_core_engine-e9a7fb910a0e0ca4.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/host-dev/build/exact-engine-api/fbee179483824c4a/out/libexact_engine_api-fbee179483824c4a.rlib --extern exact_scene=$CARGO_TARGET_DIR/host-dev/build/exact-scene/65d5b34663f3241b/out/libexact_scene-65d5b34663f3241b.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/host-dev/build/exact-kernel-style/a6ad53f819a844e3/out/libexact_kernel_style-a6ad53f819a844e3.rlib --extern toml=$CARGO_TARGET_DIR/host-dev/build/toml/c456e93f861f1543/out/libtoml-c456e93f861f1543.rlib -o $CARGO_TARGET_DIR/ee_sessions/private",
       "rustc --edition=2024 ./oracle/main.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib -o $CARGO_TARGET_DIR/ee_sessions/main",
       "rustc --edition=2024 ./oracle/grammar.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib --extern exact_plan=$CARGO_TARGET_DIR/host-dev/build/exact-plan/987a82d30a0697e5/out/libexact_plan-987a82d30a0697e5.rlib --extern toml=$CARGO_TARGET_DIR/host-dev/build/toml/c456e93f861f1543/out/libtoml-c456e93f861f1543.rlib -O -L $CARGO_TARGET_DIR/ee_sessions -lstatic=ee -o $CARGO_TARGET_DIR/ee_sessions/grammar",
+      "rustc --edition=2021 -O ./oracle/debug_data.rs -o $CARGO_TARGET_DIR/ee_sessions/debug_data",
+      "$CARGO_TARGET_DIR/ee_sessions/debug_data",
       "$CARGO_TARGET_DIR/ee_sessions/main",
       "$CARGO_TARGET_DIR/ee_sessions/private",
       "$CARGO_TARGET_DIR/ee_sessions/grammar"
     ],
+    "debug_data_sha256": "05ec50d082776064753c899e128b519eb1286c96019228f5ef447b22460573cd",
     "public_cases": 93,
-    "edges": 24,
+    "edges": 37,
     "private_cases": 158,
     "misuse": 19,
-    "sha256": "3fbd459025b0d3208bcab4c0ac5225e168c70cff2414835a3598b1e98493628a",
+    "sha256": "342da2b70f9245ff35df089dd4f61ece703f0e0c28aef8167f809286cd5852c9",
     "grammar": {
       "seed": 1173233702,
       "cases_per_entry": 1000000,
@@ -56,7 +60,24 @@
   },
   "rung2": {
     "commands": [
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/vectors.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/vectors.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
@@ -543,8 +564,8 @@
         1
       ],
       [
-        "if base_validate(text)!=as_u64(text.len): return -1.0",
-        "if false: return -1.0",
+        "if base_validate(text)!=as_u64(text.len): return false\\n\\tvar count: u32=0",
+        "if false: return false\\n\\tvar count: u32=0",
         1
       ],
       [
@@ -676,15 +697,100 @@
         "if i+1<preview.len or op==1:",
         "if i+1<=preview.len or op==1:",
         1
+      ],
+      [
+        "if write: i=ee_rank",
+        "if not write: i=ee_rank",
+        1
+      ],
+      [
+        "if result>=3: verdict=result-3",
+        "if result>=3: verdict=result-2",
+        1
+      ],
+      [
+        "if not same: pos=ee_append",
+        "if same: pos=ee_append",
+        1
+      ],
+      [
+        "if code>=16: pos=ee_append",
+        "if code>21: pos=ee_append",
+        1
+      ],
+      [
+        "senders[n+1]=newest",
+        "senders[n+1]=0",
+        1
+      ],
+      [
+        "m[w+5]=waited[i]",
+        "m[w+5]=0",
+        1
+      ],
+      [
+        "m[link]=m[t]",
+        "m[link]=0",
+        1
+      ],
+      [
+        "m[r+5]=cursor[2*count+2]",
+        "m[r+5]=cursor[2*count+1]",
+        1
+      ],
+      [
+        "pairs[0]+=1",
+        "pairs[0]+=0",
+        1
+      ],
+      [
+        "turns: 0, old:, fresh: fresh.take(n)",
+        "turns: 2, old:, fresh: fresh.take(n)",
+        1
+      ],
+      [
+        "fields[2]=name+a",
+        "fields[2]=name",
+        1
+      ],
+      [
+        "if a>dst.len-name: return 1",
+        "if a<dst.len-name: return 1",
+        1
+      ],
+      [
+        "let end=start+6*as_u32(histories[p])",
+        "let end=start+5*as_u32(histories[p])",
+        1
+      ],
+      [
+        "if metrics.seen==0:",
+        "if metrics.seen!=0:",
+        1
+      ],
+      [
+        "metrics.baseline=size",
+        "metrics.baseline=0.0",
+        1
+      ],
+      [
+        "if failed:\\n\\t\\tp=ee_append",
+        "if not failed:\\n\\t\\tp=ee_append",
+        1
+      ],
+      [
+        "if app==2 and (occupied&64)!=0",
+        "if app==2 and (occupied&64)==0",
+        1
       ]
     ],
     "audit": {
-      "declarations": 697,
-      "literal_needles": 20,
+      "declarations": 753,
+      "literal_needles": 31,
       "max_local_arrays_bytes": 694336,
       "wasm_stack_bytes": 4194304
     },
-    "tests": 294,
+    "tests": 307,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -696,420 +802,464 @@
       "$LASER build $CARGO_TARGET_DIR/ee_sessions/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/ee_sessions/ee.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ee_sessions/ee.wasm"
     ],
-    "passed": 294
+    "passed": 307
   },
   "kmutate": {
     "command": "python3 oracle/sample.py run",
     "seed": 1,
     "per_file": 8,
-    "refused": 56,
-    "equivalent": 0,
-    "samples": [
-      {
-        "file": "bfs.lsrk",
-        "line": "26",
-        "was": "m.len<64 or obs.len<16",
-        "became": "true",
-        "result": "refused"
+    "refused": 55,
+    "equivalent": 1,
+    "files": {
+      "prepared": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "bd567e1d5389bd571b8a87f54aa2ea1131dc12be5492521798bd2e7dc2e739d6",
+        "samples": [
+          {
+            "file": "prepared.lsrk",
+            "line": "34",
+            "was": "at!=0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "38",
+            "was": "field==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "40",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "41",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "96",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "149",
+            "was": "n>dst.len",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "204",
+            "was": "histories.len==0 or histories[0]>as_u64((histories.len-1)/6)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "206",
+            "was": "p>=histories.len or histories[p]>as_u64((histories.len-p-1)/6)",
+            "became": "false",
+            "result": "refused"
+          }
+        ]
       },
-      {
-        "file": "bfs.lsrk",
-        "line": "43",
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
+      "data": {
+        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "sha256": "bf94de456a9cabb6c17d0ad3c89ff1055100d65a23e8226df842d273e588e869",
+        "samples": [
+          {
+            "file": "data.lsrk",
+            "line": "5",
+            "was": "app==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "6",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "7",
+            "was": "app==3",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "9",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "13",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "26",
+            "was": "field==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "33",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "34",
+            "was": "field==3",
+            "became": "false",
+            "result": "refused"
+          }
+        ]
       },
-      {
-        "file": "bfs.lsrk",
-        "line": "54",
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
+      "bfs": {
+        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "sha256": "7301568dae65e4db93fdc3bafca4b236953a3c739a20a9625329a052abf2a29d",
+        "samples": [
+          {
+            "file": "bfs.lsrk",
+            "line": "26",
+            "was": "m.len<64 or obs.len<16",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "43",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "54",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "89",
+            "was": "app!=0 and app!=7",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "89",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "89",
+            "was": "app!=0 and app!=7",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "91",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "98",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          }
+        ]
       },
-      {
-        "file": "bfs.lsrk",
-        "line": "89",
-        "was": "app!=0 and app!=7",
-        "became": "false",
-        "result": "refused"
+      "host": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "2b3a426beef68c744ce0c242eee6b7f790245ce32f3bf2fd3d83c754b6fac515",
+        "samples": [
+          {
+            "file": "host.lsrk",
+            "line": "22",
+            "was": "failed",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "98",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "100",
+            "was": "i64_to_f64(value)!=x",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "107",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "126",
+            "was": "text.len<6 or not text.eq_at(0, b\"timer:\")",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "153",
+            "was": "ee_node_cmp(r:, bytes:, a: p, b: c)>=0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "196",
+            "was": "p==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "253",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          }
+        ]
       },
-      {
-        "file": "bfs.lsrk",
-        "line": "89",
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
+      "fixture": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "8287f7f6b436a72d04e483f0b4eaa0acad4949057b4d3f97f71a6b17516c8db2",
+        "samples": [
+          {
+            "file": "fixture.lsrk",
+            "line": "17",
+            "was": "name[i]<48 or name[i]>57",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "58",
+            "was": "ee_control(name)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "109",
+            "was": "lifecycle",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "124",
+            "was": "done==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "126",
+            "was": "done==2",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "128",
+            "was": "done==4",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "138",
+            "was": "true",
+            "became": "false",
+            "result": "SURVIVED",
+            "reason": "The root phase compares ee_harness only with 1. An absent root yields 1 for either flag. With a root the flag chooses 0 or 2 and both continue to stage 1. The later element check uses the actual view."
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "138",
+            "was": "ee_harness(has_root:, element: true)==1",
+            "became": "false",
+            "result": "refused"
+          }
+        ]
       },
-      {
-        "file": "bfs.lsrk",
-        "line": "89",
-        "was": "app!=0 and app!=7",
-        "became": "true",
-        "result": "refused"
+      "subject": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "88337c1c40c26893129856082b41eebff0ba57f760cfbaa03b9ecd51a82256be",
+        "samples": [
+          {
+            "file": "subject.lsrk",
+            "line": "83",
+            "was": "op==12 and queued!=0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "104",
+            "was": "tag==15",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "169",
+            "was": "settled",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "327",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "356",
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "363",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "388",
+            "was": "last==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "462",
+            "was": "missing.len==0",
+            "became": "true",
+            "result": "refused"
+          }
+        ]
       },
-      {
-        "file": "bfs.lsrk",
-        "line": "91",
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
-      },
-      {
-        "file": "bfs.lsrk",
-        "line": "98",
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "48",
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "65",
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "98",
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "136",
-        "was": "action==0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "235",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "243",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "259",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "321",
-        "was": "m[p]==1",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "data.lsrk",
-        "line": "5",
-        "was": "app==1",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "data.lsrk",
-        "line": "6",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "data.lsrk",
-        "line": "7",
-        "was": "app==3",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "data.lsrk",
-        "line": "9",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "data.lsrk",
-        "line": "13",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "data.lsrk",
-        "line": "26",
-        "was": "field==0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "data.lsrk",
-        "line": "33",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "data.lsrk",
-        "line": "34",
-        "was": "field==3",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "fixture.lsrk",
-        "line": "10",
-        "was": "false",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "fixture.lsrk",
-        "line": "13",
-        "was": "pos==name.len",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "fixture.lsrk",
-        "line": "53",
-        "was": "ee_numbered(name)",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "fixture.lsrk",
-        "line": "60",
-        "was": "start!=names.len",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "fixture.lsrk",
-        "line": "110",
-        "was": "done==1",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "fixture.lsrk",
-        "line": "111",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "fixture.lsrk",
-        "line": "114",
-        "was": "done==5",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "fixture.lsrk",
-        "line": "114",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "6",
-        "was": ">",
-        "became": ">=",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "86",
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "99",
-        "was": "i64_to_f64(value)!=x",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "119",
-        "was": "or",
-        "became": "and",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "181",
-        "was": "or",
-        "became": "and",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "206",
-        "was": ">",
-        "became": ">=",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "249",
-        "was": "timer",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "253",
-        "was": "done==3",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "25",
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "31",
-        "was": "f==0 or (e[f]!=5 and e[f]!=6)",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "46",
-        "was": "row-i==1",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "74",
-        "was": "code==5",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "87",
-        "was": ">",
-        "became": ">=",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "96",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "99",
-        "was": "dst.len<2",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "129",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "subject.lsrk",
-        "line": "64",
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "file": "subject.lsrk",
-        "line": "92",
-        "was": "tag==2",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "subject.lsrk",
-        "line": "104",
-        "was": "tag==15",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "subject.lsrk",
-        "line": "139",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "subject.lsrk",
-        "line": "186",
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "file": "subject.lsrk",
-        "line": "342",
-        "was": "p<count",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "subject.lsrk",
-        "line": "342",
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
-      },
-      {
-        "file": "subject.lsrk",
-        "line": "357",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
+      "check": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "5b26d58ce85858f60abccc8735112d52af2f63245b271f3d9f2df8379ed029c4",
+        "samples": [
+          {
+            "file": "check.lsrk",
+            "line": "22",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "22",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "61",
+            "was": "op==0 and cmd[2]==5",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "317",
+            "was": "m[1]==1 or m[1]==2",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "384",
+            "was": "not ee_difference(expected:, actual:)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "500",
+            "was": "len==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "526",
+            "was": "not same",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "566",
+            "was": "channel==4",
+            "became": "false",
+            "result": "refused"
+          }
+        ]
       }
-    ]
+    }
   },
   "rung3": {
     "call_guard": {
       "returns": [
         "ee_action",
         "ee_activity",
+        "ee_apply_turn",
         "ee_bind",
-        "ee_call",
         "ee_cancelled",
         "ee_cannot_take",
         "ee_capability",
-        "ee_catalogue",
+        "ee_channels",
+        "ee_commit",
         "ee_config",
         "ee_config_field",
         "ee_configure",
@@ -1118,70 +1268,154 @@
         "ee_decode_schedule",
         "ee_delivery_request",
         "ee_dequeue",
+        "ee_dispatch",
         "ee_display",
-        "ee_drive",
         "ee_drop",
+        "ee_effect",
         "ee_end",
         "ee_expect",
         "ee_expect_new",
-        "ee_expected_text",
         "ee_finish_step",
         "ee_gate",
         "ee_grow_queue",
+        "ee_history",
         "ee_holds",
+        "ee_initial_slots",
         "ee_live",
         "ee_locate",
-        "ee_measure",
+        "ee_metrics",
         "ee_missing",
         "ee_mount",
         "ee_node",
         "ee_pending",
         "ee_policy",
+        "ee_policy_text",
         "ee_prepare",
         "ee_press",
+        "ee_problem",
         "ee_project",
+        "ee_publish",
         "ee_queue",
         "ee_reason",
         "ee_reference_gate",
+        "ee_reference_reason",
+        "ee_replay_row",
         "ee_reply",
-        "ee_report",
         "ee_revision",
+        "ee_schedule_span",
         "ee_schedules",
         "ee_serial",
         "ee_settle",
         "ee_sides",
-        "ee_slot",
-        "ee_source",
+        "ee_source_span",
         "ee_state",
-        "ee_state_key",
         "ee_store",
         "ee_subject",
         "ee_timer",
         "ee_timer_name",
-        "ee_turn",
+        "ee_write_effect",
         "model_session"
+      ],
+      "cargo": [
+        "ee_action",
+        "ee_activity",
+        "ee_apply_turn",
+        "ee_bind",
+        "ee_cancelled",
+        "ee_cannot_take",
+        "ee_capability",
+        "ee_channels",
+        "ee_commit",
+        "ee_config",
+        "ee_config_field",
+        "ee_configure",
+        "ee_content",
+        "ee_controls",
+        "ee_decode_schedule",
+        "ee_delivery_request",
+        "ee_dequeue",
+        "ee_dispatch",
+        "ee_display",
+        "ee_drop",
+        "ee_effect",
+        "ee_end",
+        "ee_expect",
+        "ee_expect_new",
+        "ee_finish_step",
+        "ee_gate",
+        "ee_grow_queue",
+        "ee_history",
+        "ee_holds",
+        "ee_initial_slots",
+        "ee_live",
+        "ee_locate",
+        "ee_metrics",
+        "ee_missing",
+        "ee_mount",
+        "ee_node",
+        "ee_pending",
+        "ee_prepare",
+        "ee_press",
+        "ee_problem",
+        "ee_project",
+        "ee_publish",
+        "ee_queue",
+        "ee_reason",
+        "ee_reference_gate",
+        "ee_reference_reason",
+        "ee_replay_row",
+        "ee_reply",
+        "ee_revision",
+        "ee_schedule_span",
+        "ee_schedules",
+        "ee_serial",
+        "ee_settle",
+        "ee_sides",
+        "ee_source_span",
+        "ee_state",
+        "ee_store",
+        "ee_subject",
+        "ee_timer",
+        "ee_timer_name",
+        "ee_write_effect",
+        "model_session"
+      ],
+      "public": [
+        "ee_config",
+        "ee_config_field",
+        "ee_decode_schedule",
+        "ee_policy",
+        "ee_policy_text",
+        "ee_prepare",
+        "ee_replay_row",
+        "ee_schedule_span",
+        "ee_schedules",
+        "ee_source_span"
       ],
       "rust_only_rejected": true,
       "omissions_rejected": [
         "ee_action",
+        "ee_apply_turn",
         "ee_bind",
-        "ee_call",
         "ee_capability",
-        "ee_catalogue",
+        "ee_channels",
+        "ee_commit",
         "ee_config",
         "ee_config_field",
         "ee_content",
         "ee_controls",
         "ee_decode_schedule",
         "ee_delivery_request",
+        "ee_dispatch",
         "ee_display",
-        "ee_drive",
+        "ee_effect",
         "ee_expect",
         "ee_expect_new",
-        "ee_expected_text",
         "ee_finish_step",
         "ee_gate",
-        "ee_measure",
+        "ee_history",
+        "ee_initial_slots",
+        "ee_metrics",
         "ee_mount",
         "ee_node",
         "ee_pending",
@@ -1189,23 +1423,29 @@
         "ee_prepare",
         "ee_press",
         "ee_project",
+        "ee_publish",
         "ee_queue",
         "ee_reason",
         "ee_reference_gate",
+        "ee_reference_reason",
+        "ee_replay_row",
         "ee_reply",
-        "ee_report",
         "ee_revision",
+        "ee_schedule_span",
         "ee_schedules",
         "ee_sides",
-        "ee_slot",
-        "ee_source",
+        "ee_source_span",
         "ee_state",
         "ee_store",
         "ee_subject",
         "ee_timer",
-        "ee_turn",
+        "ee_write_effect",
         "model_session"
       ]
+    },
+    "public_probe": {
+      "cases": 93,
+      "sha256": "0fe10a340d32786386219cf5b62f70ec5b308db5a9e754874eeb76dae399efa9"
     },
     "commands": [
       "python3 oracle/adapter/install.py",

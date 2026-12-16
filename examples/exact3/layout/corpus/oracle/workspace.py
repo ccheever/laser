@@ -86,9 +86,23 @@ def adapter():
             raw+=f'#[allow(dead_code,unused_imports)] mod {module} {{ include!(concat!(env!("LC_LIB"),"/{lib}.rs")); }}\n'.encode()
         put(root/name,raw)
     original=(RUST/'layout/corpus/src/generate.rs').read_text()
-    start=original.index('{',original.index('pub fn generate('))
-    end=original.index('\n}',start)
-    put(src/'generate.rs',(original[:start+1]+'\n    crate::lc_generator::generate(seed)'+original[end:]).encode())
+    for signature, body in [
+        ('pub fn generate(', 'crate::lc_generator::generate(seed)'),
+        ('pub fn minimum_admitted(', 'crate::lc::lc_generate_minimum(self as u32).unwrap() as usize'),
+        ('pub fn refusal(', 'crate::lc_generator::refusal(self)'),
+        ('pub fn for_seed(', 'crate::lc_generator::family(seed)'),
+        ('fn fmt(', 'output.write_str(&crate::lc_generator::family_text(*self))'),
+        ('pub fn strata(', 'crate::lc_generator::strata(self)'),
+        ('pub fn stratum(', 'crate::lc_generator::stratum(seed)'),
+        ('pub fn variety(', 'crate::lc_generator::variety(corpus,set)'),
+    ]:
+        i=original.index(signature)
+        indent=original[original.rfind('\n',0,i)+1:i]
+        assert not indent.strip() and original.count(signature)==1,signature
+        start=original.index('{',i)
+        end=original.index('\n'+indent+'}',start)
+        original=original[:start+1]+'\n'+indent+'    '+body+original[end:]
+    put(src/'generate.rs',original.encode())
     put(src/'lc_generator.rs',Path('generator/oracle/adapter.rs').read_bytes())
     put(src/'main.rs',(src/'main.rs').read_bytes()+b'\nmod lc_generator;\nuse lc as lc_gen;\n')
     import runpy
@@ -117,6 +131,9 @@ def suite(run, package, root, env=None):
     rows=re.search(rb'controls-paragraph-line-edges-differing.tsv is not .*?kept and gone: \d+ rows',log,re.S)
     diagnostic=rows.group().decode().splitlines() if rows else []
     failures=re.findall(r'^    ([a-z_]+::[a-z0-9_:]+)$',log.decode(errors='replace'),re.M)
+    failures.sort()
+    assert len(failures)==totals['failed'] and totals['passed']>0,(label,totals,failures)
+    assert code==(101 if failures else 0),(label,code,failures)
     pages=log.count(b'lc K page ')
     assert (pages>0)==bool(env), (label,pages)
     print(label,totals,'page calls',pages,flush=True)

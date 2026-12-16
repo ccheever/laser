@@ -20,7 +20,7 @@ The Rust control was 0.618 ms. Combined peak RSS was 12,296 KiB.
 baseline.json contains all seven raw triples. The shared machine and
 isolated helper make the comparison unsuitable as a whole-page estimate.
 
-The expressions group borrows base snapshot 006 validation unchanged.
+The expressions group borrows base snapshot 007 validation unchanged.
 Until the events group has a compatible K hook, web_expressions_hook
 implements the portion of events::replace_once this writer uses.
 The initial standalone replay uses exact Rust bodies with fixed flags.
@@ -42,7 +42,7 @@ The K join uses the unchanged num decimal and shortest digit implementations
 for ECMAScript output and exact-plan's operators, reader and literal formatter.
 Numeric records stay local. WebSpan comes from the lead's imported types.
 To preserve plan_utf8's no_alloc contract we join base_scalar and
-base_validate from snapshot 006 in the same translation unit.
+base_validate from snapshot 007 in the same translation unit.
 
 ## Reader and lexical scope
 
@@ -89,7 +89,7 @@ The field writer validates literal keys, handles option omission, emits
 native spreads and defers nonconstant checks to the same JS helper as
 Rust. Callers supply successfully admitted paint rules. We have local
 copies of the data-name predicates until projection exposes a compatible
-entry point. JSON and inline script escaping reuse base 006 scalar
+entry point. JSON and inline script escaping reuse base 007 scalar
 validation and escape routines. Constant folding decodes a string map,
 sorts by UTF-8 key and replaces duplicate values. The sorted array can
 move a quadratic number of entries. Malformed maps request live lowering.
@@ -298,3 +298,133 @@ line 663. Name matches alone cannot rule out a different cause. The
 failed exits and output excerpts remain in evidence.json and
 oracle/failures. The default check remains red. The repository gate
 timed out at 60 seconds. Its four checks passed individually.
+
+## Shared plan and active walk at 3214567e
+
+The binding predicate now walks the lead's shared plan. Its roots must
+include every matching binding in a visible node, including a repeated
+property. Returning only the first binding from a lookup would skip
+reads. Ancestor traversal checks each enclosing arm against its baked
+ordinal. The K recovery walk also includes region subjects and keys,
+derive bodies, handler bodies and their authored argument expressions.
+An exact status text binding is excluded. K expands resource argument
+ranges, gate and each expressions and both matching page spans. The
+adapter receives gate and status flags and calls the K turn writers.
+The shared walk returns reached ids in slot mode. The active owner
+continues to choose the initial seeds for that separate consumer.
+
+The group join needs the walk, its private web_active_index helper and
+its plan declarations. Pulling in active's entire account runtime also
+required commands and event hooks, so the group join selects the exact
+helper declaration from active/auth.lsrk. The view queries come from
+shared/plan_view.lsrk. No view type or walker is redeclared. The old
+web_dataset_walk operates on a distinct, already expanded format and is
+still checked against the reference. It no longer implements either
+dataset walk in the adapter.
+
+Returning an imported row count directly in a K loop bound failed
+Lean cutpoint checks. Local bounds, a helper to expand resource spans
+and a separate scan of the six-word instructions passed. Both release
+targets reported 1,518 approvals and 670 residual checks in isolation,
+6,997 approvals and 3,647 residual checks with the joined peers.
+The full check ran 2,723 standalone and 3,257 joined Wasm calls. All 1,240
+standalone tests passed on each arm. The joined test file ran 184 paint
+tests and lower's test_ce_order. The check requires every generated
+paint name and records the peer test separately.
+
+The reference harvest reproduced the 1,227 fixed vectors. One million
+cases per entry passed at 19 entries. This includes random plan root
+code, color property probes and the original gate rewrite differential.
+The plan generator concentrates on expression bytecode. Hand-built
+plans cover the other modes and invalid table and scratch boundaries.
+All 43 group exports and two provider calls failed their independent
+skip control. The field and program counters increment after checking
+JS or errors and every published CSS byte. The median 500-rewrite
+batch took 6.31 ms in K and 0.28 ms in Rust. Combined peak RSS was
+12,204 KiB on Linux. This timing measures retained rows, not plan walks.
+
+The first library run saw data-word in the unused private harvest
+module. The publisher test scans even unlinked Rust sources and
+correctly reported an unreserved marker. The diagnostic is in
+oracle/failures/harvest-marker.txt. The integration installer now
+removes the two harvest modules before compiling the adapter.
+
+The extracted Length("A") regression originally emitted runtime JS,
+dropping two CSS rules for a computed slider width. The reader now
+uses the stdlib owner's UTF-16 unit count for literal text and retains
+the numeric value in its stack entry. The original lower_checked and
+the joined program now agree on the JavaScript, rule count and both
+CSS byte strings for ASCII, an accented character and supplementary
+characters. The separate regression run confirms the two repaired
+cases on all three arms. Refresh still requires a transaction context.
+The general evaluator and layout interfaces remain open.
+
+### Mutation reruns and extra Wasm checks
+
+I retained the recorded results for 14 unchanged implementation files
+at 335a4d45 and reran the five affected files at 3214567e. The three
+complete files together account for 173 faults, of which 171 were
+refused. The partial files account for 228 samples. Scope, page, the
+expression reader and the new plan inputs have 42 samples each. The
+remaining twelve have five each. The combined ledger records 392
+refusals, nine equivalents and no timeouts. The manual hook change is
+listed separately and excluded from the count.
+
+The new scope and page checks caught all three audit mutations and
+all 84 sampled changes. For the plan, the only survivor accepts a
+zero-length handler expansion. The shared helper always writes the
+body before any arguments, so its shortest success has one word.
+
+Ten expression changes survived the first sample. The rerun rejected
+eight more with checks for exact buffer use, unequal arm locals, an
+untagged derive, helper and scalar bits, and packed output including
+a folded value. The two remaining changes affect zero-length results
+from writers that always emit a number or a disposition tag on success.
+The mutation build includes a private copy and packing test in
+oracle/reader_probe.lsrk. The joined program independently compares
+the resulting paint output against Rust.
+
+The supplementary ./check.sh wasm run used both full-check binaries
+with the extended tests. It passed 2,739 standalone and 3,277 joined
+calls. The artifact and probe hashes are in oracle/wasm-replay.json.
+
+### Joined dependencies after aa4e82d684
+
+The full run started with the integration branch at 03cc742837. While
+Cargo worked through the integration targets, the merge of aa4e82d684
+added lower/witness_map.lsrk and lower/witness_review.lsrk to lower's
+order. These are outside the standalone adapter's sources. I reran
+./check.sh combined in a separate target directory on the merged tree.
+The resulting combined.json is saved unchanged in
+[oracle/combined-aa4e82d684.json](oracle/combined-aa4e82d684.json).
+Both targets now report 7,021 approvals and 3,678 residual checks.
+Both release builds passed, as did the 185 tests on all three arms and
+3,277 Wasm calls on the new 742,656-byte module.
+
+### Full integration at 3214567e
+
+The full ./check.sh exited 1. All 21 focused tests reached K, with
+57,246 calls including retries. The trace includes 62 calls to
+web_dataset_plan, two to web_dataset_has_colors, twelve to
+web_dataset_turn and three to web_dataset_guard_runtime. The publisher
+marker test passed after removal of the private harvest modules.
+
+| Selection | Passed | Failed | Ignored |
+| --- | ---: | ---: | ---: |
+| Library | 451 | 4 | 117 |
+| All 86 integration targets | 581 | 47 | 133 |
+| Documentation | 1 | 0 | 0 |
+| exact-web-routes-check | 85 | 6 | 21 |
+
+The focused tests overlap the library. All ten mechanism tests passed.
+The failure names match the lead's stock logs except for the browser
+parse test. The unmodified Rust control in
+../timers/oracle/failures/stock-browser.txt has the same diagnostic at
+authored_data.rs line 663 for the absent rolldown/parseAst module. This
+comparison cannot establish the cause of every failure. The adapter
+still depends on Rust for general lowering. No rung 3 credit.
+
+The repository gate exceeded 60 seconds. All four component runs
+passed independently, including 22 cap tests and 2,371 references
+across 337 documents. [The check log](oracle/check-parts.txt) and
+[the generated evidence](evidence.json) retain the failing exits.

@@ -29,11 +29,13 @@ pub fn cl_warnings_states(t:Slice[u8],edit dst:Slice[u8]) -> u32:
   facets no_gc, fuel
   if not cl_wc_valid(t): return CL_WC_BAD
   var n:u32=0
-  var p=cl_wc_reverse(t:,p:0)
+  var stack:Arena[u32]=arena_new(0)
+  var p=cl_wc_reverse(t:,p:0,edit stack:)
   while p!=0 and n<CL_WC_FULL:
+    if p==CL_WC_BAD: return CL_WC_BAD
     if t[p+20]==1:
       cl_wc_state(t:,p:,state:b"disabled",reads:b"disabled",words:b"`disabled`",edit dst:,edit n:)
       cl_wc_state(t:,p:,state:b"checked",reads:b"checked aria-checked aria-selected aria-pressed",words:b"`checked` or `aria-checked` or `aria-selected` or `aria-pressed`",edit dst:,edit n:)
       cl_wc_state(t:,p:,state:b"active",reads:b"press",words:b"`press`",edit dst:,edit n:)
-    p=cl_wc_reverse(t:,p:)
+    p=cl_wc_reverse(t:,p:,edit stack:)
   return n

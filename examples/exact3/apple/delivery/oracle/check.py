@@ -47,6 +47,8 @@ def source():
             print(f.name,snap.name)
     joined='\n'.join(f.read_text() for f in files)
     tests=(root/'oracle/tests.lsrk').read_text()
+    for extra in sorted(root.glob('oracle/*_tests.lsrk')):
+        tests+='\n'+extra.read_text()
     vectors=(root/'oracle/vectors').read_text().splitlines()
     report['vectors']=len(vectors)
     for i,v in enumerate(vectors):
@@ -67,6 +69,10 @@ def build(s,tests):
     report['wasm']=wasm(s+tests)
     result=json.loads(run(laser,'test','replay.lsrk','--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==report['wasm']['tests'] and not result['fuel_exhausted']
+    assert result['test_report_version']==2 and not result['entry_errors']
+    entry,=result['entries']
+    assert entry['path']=='replay.lsrk' and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed'] and all(t['status']=='passed' for t in entry['tests'])
     report['laser_test']=result
     for line in (root/'oracle/faults').read_text().splitlines():
         orig,mut=line.split(' => ')
@@ -154,6 +160,8 @@ import integration
 from integration import observe, omit
 def save():
     import csv
+    pins=json.loads((root/'oracle/samples.json').read_text())
+    assert set(pins)=={p.name for p in root.glob('*.lsrk')}
     report['mutation_samples']={}
     for f in sorted(root.glob('*.lsrk')):
         table=root/'oracle'/(f.stem+'.tsv')
@@ -165,7 +173,12 @@ def save():
         if survivors:
             explanations=(root/'mutation-survivors.tsv').read_text()
             for r in survivors: assert r['file']+'\t'+r['line']+'\t' in explanations
-        report['mutation_samples'][f.name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
+        pin=pins[f.name]
+        inputs=[f,table,root/'oracle/vectors',root/'oracle/tests.lsrk']
+        extra=root/'oracle'/(f.stem+'_tests.lsrk')
+        if extra.exists(): inputs.append(extra)
+        assert pin['sha256']=={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},f
+        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
     report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
@@ -177,7 +190,7 @@ integration.install(work)
 compile_rs(root/'oracle/adapter/lib.rs','libmixed.rlib','exact_delivery','--crate-name','mixed','--crate-type','rlib')
 env['BINDINGS']=str(work/'port.rs')
 probe('exact_apple_delivery exact_delivery')
-controls('ad_open ad_step ad_file_error ad_handle ad_file ad_finish ad_error ad_clock del_prior'.split(),'exact_apple_delivery exact_delivery')
+controls('ad_publish ad_open ad_step ad_file_error ad_handle ad_file ad_finish ad_error ad_clock del_prior'.split(),'exact_apple_delivery exact_delivery')
 # A direct call to ad_open in probe.rs cannot stand in for an adapter call.
 # Keep each public route in a separate process and perturb its result.
 compile_rs(root/'oracle/open.rs','open_stock','exact_apple_delivery')
@@ -194,9 +207,10 @@ for entry in ('open','prior','bootstrap'):
     report['open_comparisons'][entry]=count
     (work/('open-'+entry+'.bin')).unlink()
 compile_rs(crate/'tests/delivery_host.rs','mixed_test','exact_delivery exact_apple_delivery ring sha2 tempfile serde_json','--test')
-report['integrated']=observe(work,report,'delivery','ad_open ad_step ad_finish ad_error ad_handle',lambda:tests('./mixed_test'))
+report['integrated']=observe(work,report,'delivery','ad_publish ad_open ad_step ad_finish ad_error ad_handle',lambda:tests('./mixed_test'))
 omit(report,run,'ad_open','./mixed_test','--exact','apple_c_abi_handles_null_and_empty_inputs_without_ub')
 omit(report,run,'ad_error','./mixed_test','--exact','apple_c_abi_handles_null_and_empty_inputs_without_ub')
+omit(report,run,'ad_publish','./mixed_test','--exact','apple_c_abi_handles_null_and_empty_inputs_without_ub')
 assert report['integrated'] and sorted(report['integrated'])==sorted(report['stock'])
 # Discover host-gated cases from the actual Rust source. Never use the
 # previous evidence's test count to decide which cases should have run.

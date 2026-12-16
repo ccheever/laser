@@ -286,8 +286,9 @@ fn main() {
     let symbols = symbol_batches(&mut random);
     let bodies = collection_bodies(&mut random);
     let modes = collection_tables(&mut random);
+    let attributes = attribute_positions(&mut random);
     println!(
-        "seed={SEED:x} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} attributes={attributes} fields={bodies} coercions={bodies} keys={bodies} lookups={bodies} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
 }
@@ -360,6 +361,54 @@ fn collection_bodies(random: &mut Stream) -> u32 {
     ];
     for i in 0..CASES {
         let v = random.draw(65535) as u32;
+        let tag = v % 13;
+        let mut types = [i + 1, 3, 0, tag, 0, 0, 0, 7, 0, 0, 0, 8 + i % 2, 1, 0, v];
+        if i % 2 == 0 {
+            types[14] = 0;
+        }
+        let expected_key = match tag {
+            0 | 4 => 2,
+            3 => 3,
+            5 => 4,
+            12 => 5,
+            _ => 6,
+        };
+        assert_eq!(k::cl_col_key(&types, i + 1, 2, true), Ok(expected_key));
+        let mut hit = [0; 3];
+        let loan = [i + 1, 2, 0, 1, v, 0, 1, 1, v + i % 2, 0, 0];
+        let mut field = [0; 3];
+        assert_eq!(
+            k::cl_col_shape(
+                i + 1,
+                4,
+                &[v, v + 1],
+                &[0, 1],
+                &loan,
+                &[v + i % 2],
+                &mut [0; 4],
+                &mut field
+            ),
+            Ok(2)
+        );
+        assert_eq!(field, [i % 2, 6 - i % 2, v + i % 2]);
+        assert_eq!(
+            k::cl_col_coerce(i + 1, 0, i + 1, 0, 1, &loan),
+            Ok(2 - i % 2)
+        );
+        let kind = 7 + v % 3;
+        assert_eq!(
+            k::cl_col_lookup(
+                i + 1,
+                v,
+                &[1, 1, i % 2, 2],
+                &[v, kind, 0, v + 1, 0, 0],
+                &mut [0; 15],
+                &mut [0; 8],
+                &mut hit
+            ),
+            Ok(1)
+        );
+        assert_eq!(hit, [kind, i % 2, 0]);
         let mut asm = Asm::new();
         let mut rows = Vec::new();
         let mut edges = Vec::new();
@@ -393,17 +442,79 @@ fn collection_bodies(random: &mut Stream) -> u32 {
         }
         let expected = asm.finish();
         let mut piece = [0; 16];
-        let size = k::cl_col_instruction(&rows[rows.len() - 5..], i, v + 1, 1, &mut piece).unwrap();
+        let size =
+            k::cl_col_instruction(&rows[rows.len() - 5..], i + 1, i, v + 1, 1, &mut piece).unwrap();
         let end = expected.len() - 1;
         let width = if i % 4 == 3 { 5 } else { end };
         assert_eq!(size as usize, width);
         assert_eq!(&piece[..width], &expected[end - width..end]);
         let mut dst = [0; 64];
-        let mut receipt = [0; 4];
-        let len = k::cl_col_body(&rows, &edges, i, v + 1, 1, &mut dst, &mut receipt).unwrap();
+        let mut receipt = [0; 8];
+        let len = k::cl_col_body(&rows, &edges, 1, i, v + 1, 1, &mut dst, &mut receipt).unwrap();
         assert_eq!(len as usize, expected.len(), "body {SEED:x} {i}");
         assert_eq!(&dst[..len as usize], expected, "body {SEED:x} {i}");
-        assert_eq!(k::cl_col_commit(&receipt, i, v, len), Ok(1));
+        let indexed = [0, len];
+        let parts = if i & 1 == 0 { &indexed[..] } else { &[] };
+        assert_eq!(
+            k::cl_col_commit(&mut receipt, 1, i, &expected, &expected, parts),
+            Ok(1)
+        );
+        assert_eq!(receipt[5], if parts.is_empty() { len } else { 0 });
+        assert_eq!(receipt[6], u32::MAX);
+
+        // A live writer can contain fixups from arbitrary expressions.
+        let mut writer = Asm::new();
+        let label = writer.label();
+        writer.jump(label);
+        let mut prefix = vec![0; 5];
+        let command = match i % 4 {
+            0 => {
+                writer.bind_local();
+                37
+            }
+            1 => {
+                writer.load_local(v as u16);
+                38 | (v << 8)
+            }
+            2 => {
+                writer.drop_local();
+                39
+            }
+            _ => {
+                writer.call(exact_plan::Stdlib::ToString);
+                33
+            }
+        };
+        let mut instruction = [0; 3];
+        let effect = k::cl_col_assemble(
+            command,
+            exact_plan::Stdlib::ToString as u32,
+            &mut instruction,
+        )
+        .unwrap();
+        assert_eq!(effect >> 32, u64::from(command == 37));
+        prefix.extend_from_slice(&instruction[..effect as u32 as usize]);
+        writer.place(label);
+        writer.record(exact_plan::TypesId(i));
+        let expected = writer.finish();
+        prefix[0] = expected[0];
+        let mut dst = [0; 16];
+        let n = expected.len() as u32;
+        let indexed = [0, n];
+        let parts = if i & 1 == 0 { &indexed[..] } else { &[] };
+        let encoded = k::cl_col_record(
+            i,
+            &prefix,
+            &[prefix.len() as u64 + 1],
+            &[1, 0],
+            &expected,
+            parts,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(encoded >> 32, n as u64);
+        assert_eq!(encoded as u32, if parts.is_empty() { n } else { 0 });
+        assert_eq!(&dst[..n as usize], expected);
     }
     CASES
 }
@@ -443,4 +554,27 @@ fn collection_tables(random: &mut Stream) -> u32 {
         assert_eq!(output, expected, "modes {SEED:x} {i}");
     }
     CASES
+}
+
+// Compare ordinary first-match lookup and origin's reverse scan on the
+// same namespace. The last symbol is the query, even for an empty slice.
+fn attribute_positions(random: &mut Stream) -> u32 {
+    let mut cases = 0;
+    for i in 0..CASES {
+        let n = random.draw(32);
+        let mut ids: Vec<_> = (0..n).map(|_| random.draw(7) as u32).collect();
+        let query = random.draw(9) as u32;
+        let first = ids.iter().position(|&id| id == query).unwrap_or(n);
+        let last = ids.iter().rposition(|&id| id == query).unwrap_or(n);
+        ids.push(query);
+        for (reverse, at) in [(false, first), (true, last)] {
+            assert_eq!(
+                k::cl_col_attribute(&ids, reverse),
+                Ok(at as u32 + 1),
+                "attribute {SEED:x} {i} {ids:?} reverse={reverse}"
+            );
+        }
+        cases += 1;
+    }
+    cases
 }

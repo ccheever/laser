@@ -1,0 +1,84 @@
+// Inputs are interned path IDs in Unix Path order. A nested callback
+// borrows a suffix, then leaves its unique paths in the parent's prefix.
+const CLI_SESSION_NONE: u32=4294967295
+
+@export_abi
+pub fn cli_compile_session_record_input_lookup(edit paths: Slice[u32], used, path: u32, active: bool) -> u32:
+	if not active: return used
+	if used>=paths.len: return CLI_SESSION_NONE
+	paths[used]=path
+	return used+1
+
+@export_abi
+pub fn cli_compile_session_observe_source_paths(edit paths: Slice[u32], start, used: u32) -> u32:
+	facets no_gc, fuel
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return cli_session_observe_paths(edit paths:, start:, used:, blob: b"", offsets: empty.as_slice().take(0))
+
+// Sift in a heap relative to start. A node below n/2 has a child,
+// so doubling its position is safe even near the u32 limit.
+fn cli_watch_sift(edit paths: Slice[u32], start, root, n: u32, blob: Slice[u8], offsets: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=root
+	let held=paths[start+i]
+	while i<n/2:
+		var child=i*2+1
+		if child+1<n and cli_session_id_order(blob:, offsets:, a: paths[start+child], b: paths[start+child+1])<0: child+=1
+		if cli_session_id_order(blob:, offsets:, a: held, b: paths[start+child])>=0: break
+		paths[start+i]=paths[start+child]
+		i=child
+	paths[start+i]=held
+	return true
+
+fn cli_watch_sort(edit paths: Slice[u32], start, n: u32, blob: Slice[u8], offsets: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	// Match the common sorted and descending traversals in a linear pass.
+	var up=true
+	var down=true
+	for i in 1..<n:
+		let cmp=cli_session_id_order(blob:, offsets:, a: paths[start+i-1], b: paths[start+i])
+		if cmp<0: down=false
+		if cmp>0: up=false
+		if not up and not down: break
+	if up: return true
+	if down:
+		for i in 0..<n/2:
+			let j=start+n-1-i
+			let v=paths[j]
+			paths[j]=paths[start+i]
+			paths[start+i]=v
+		return true
+	var i=n/2
+	while i>0:
+		i-=1
+		let _=cli_watch_sift(edit paths:, start:, root: i, n:, blob:, offsets:)
+	var left=n
+	while left>1:
+		left-=1
+		let v=paths[start+left]
+		paths[start+left]=paths[start]
+		paths[start]=v
+		let _=cli_watch_sift(edit paths:, start:, root: 0, n: left, blob:, offsets:)
+	return true
+
+// An empty offset loan denotes already interned, ordered path IDs.
+// Otherwise the IDs address the borrowed workspace byte strings.
+@export_abi
+pub fn cli_session_observe_paths(edit paths: Slice[u32], start, used: u32, blob: Slice[u8], offsets: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if start>used or used>paths.len: return CLI_SESSION_NONE
+	if offsets.len!=0:
+		for i in start..<used:
+			let id=paths[i]
+			if id>=offsets.len-1 or offsets[id]>offsets[id+1] or offsets[id+1]>blob.len: return CLI_SESSION_NONE
+	let _=cli_watch_sort(edit paths:, start:, n: used-start, blob:, offsets:)
+	var count=start
+	for i in start..<used:
+		let path=paths[i]
+		if count>start and cli_session_id_order(blob:, offsets:, a: paths[count-1], b: path)==0:
+			// Packed IDs increase with encounter order. Keep the first spelling.
+			if path<paths[count-1]: paths[count-1]=path
+			continue
+		paths[count]=path
+		count+=1
+	return count

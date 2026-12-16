@@ -18,21 +18,20 @@ fn marker_encode(value: &Complete) -> Vec<u8> {
             stamp.inode,
         ]);
     }
-    let hash = value.hash.as_bytes();
-    let manifest = value
-        .manifest_sha256
-        .as_deref()
-        .unwrap_or_default()
-        .as_bytes();
+    encode_table(value.hash.as_bytes(), value.manifest_sha256.as_deref(), value.archive_bytes, &names, &rows)
+}
+
+fn encode_table(hash: &[u8], digest: Option<&str>, archive: u64, names: &[u8], rows: &[u64]) -> Vec<u8> {
+    let manifest = digest.unwrap_or_default().as_bytes();
     let mut bytes =
-        vec![0; crate::xtc::xtc_marker_bound(hash, manifest, &names, &rows).unwrap() as usize];
+        vec![0; crate::xtc::xtc_marker_bound(hash, manifest, names, rows).unwrap().min(u32::MAX as u64) as usize];
     let n = crate::xtc::xtc_marker_encode(
         hash,
         manifest,
-        &names,
-        value.manifest_sha256.is_some(),
-        value.archive_bytes,
-        &rows,
+        names,
+        digest.is_some(),
+        archive,
+        rows,
         &mut bytes,
     )
     .unwrap();
@@ -40,7 +39,17 @@ fn marker_encode(value: &Complete) -> Vec<u8> {
     bytes.truncate(n as usize);
     bytes
 }
-fn marker_decode(source: &[u8]) -> Option<Complete> {
+// The K index owns row selection and order. The host lends raw capacity.
+type StampLoans = (Vec<u8>, Vec<u64>, Vec<u32>);
+fn pack_table((keys, rows, order): &StampLoans) -> (Vec<u8>, Vec<u64>) {
+    let mut names = vec![0; (keys.len() + 4 * order.len()).min(u32::MAX as usize)];
+    let mut stamps = vec![0; 8 * order.len()];
+    let n = crate::xtc::xtc_cache_pack(keys, rows, order, &mut names, &mut stamps).unwrap();
+    assert_ne!(n, u64::MAX);
+    names.truncate(n as usize);
+    (names, stamps)
+}
+fn marker_table(source: &[u8]) -> Option<([u64; 8], StampLoans)> {
     let slots =
         crate::xtc::xtc_marker_slots(u32::try_from(source.len()).unwrap()).unwrap() as usize;
     let mut rows = vec![0; slots * 10];
@@ -60,6 +69,11 @@ fn marker_decode(source: &[u8]) -> Option<Complete> {
     {
         return None;
     }
+    order.truncate(meta[7] as usize);
+    Some((meta, (buf, rows, order)))
+}
+fn marker_decode(source: &[u8]) -> Option<Complete> {
+    let (meta, (buf, rows, order)) = marker_table(source)?;
     let string = |p: u64, n: u64| {
         std::str::from_utf8(&buf[p as usize..(p + n) as usize])
             .unwrap()
@@ -69,9 +83,6 @@ fn marker_decode(source: &[u8]) -> Option<Complete> {
     for &idx in &order[..meta[7] as usize] {
         let v = &rows[idx as usize * 10..][..10];
         let key = string(v[0], v[1]);
-        if let Some(last) = files.keys().next_back() {
-            assert!(last < &key)
-        }
         let stamp = Stamp {
             bytes: v[2],
             mode: u32::try_from(v[3]).unwrap(),

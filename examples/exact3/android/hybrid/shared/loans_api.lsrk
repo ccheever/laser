@@ -1,0 +1,23 @@
+from "loans.lsrk" import AhVmLoan, ah_loan_create, ah_loan_find, ah_loan_reply
+
+fn ah_vm_store(edit st: Slice[u32],s: AhVmLoan) -> u32:
+	requires st.len>=5
+	st[0]=s.kind
+	st[1]=s.step
+	st[2]=s.size
+	st[3]=s.expected
+	st[4]=s.index
+	return ah_loan_find(s:)
+
+@export_abi
+pub fn ah_transfer_start(edit st: Slice[u32],tag: u32,present: bool,n: u64) -> u32:
+	if st.len<5 or tag>6: return 0
+	let s=ah_loan_create(kind:tag,present:,n:)
+	return ah_vm_store(edit st:,s:)
+
+@export_abi
+pub fn ah_transfer_complete(edit st: Slice[u32],op: u32,result: i32) -> u32:
+	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+	let _=ah_loan_reply(edit s:,op:,result:)
+	return ah_vm_store(edit st:,s:)

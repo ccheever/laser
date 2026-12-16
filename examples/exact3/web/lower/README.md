@@ -20,8 +20,8 @@ The joining rules are in [the group plan](../PLAN.md).
 | expr_alternatives::Evidence, choice, matches, concat, field, call, attach, item_alternatives | packed evidence, lower_choice, lower_matches, lower_concat, lower_field, lower_lift, lower_attach_entry, lower_item_js | One expansion owns a path, remaining leaves and intermediate choices |
 | expr_finite::concat_choices, Template::slot, join | lower_lift, lower_finite_lower, shape and slots, lower_template_slot, lower_template_join | Finite expressions own shapes and ordered interpolation slots |
 | DeriveFacts::compute, lazy_derive_entry, unfold_lazy_entry, finite_lower | derive flags, lower_derive_facts, lower_lazy_derive, owner-supplied unfold, lower_finite_lower | Facts owns published derive flags. Each visit owns its cache and path |
-| witness::canonical_artifact_bytes, canonical_artifact_digest | canonical_artifact_bytes, canonical_artifact_digest | Publication lends sorted files. The writer owns framing, hash state and result |
-| BodyWitness, LoweringWitness, build_witness_for_files, build_witness, validate_witness | BodyWitness, LoweringWitness, build_witness_for_files, build_witness, validate_witness | Lower produces ordered body and unknown lists. Publication retains the accepted witness. Validation discards its reconstruction |
+| witness::canonical_artifact_bytes, canonical_artifact_digest | lower_artifact, canonical_artifact_bytes, canonical_artifact_digest | K owns the shared WebFile index, byte arena, framing and hash state |
+| BodyWitness, LoweringWitness, build_witness_for_files, build_witness, validate_witness | BodyWitness, LoweringWitness, lower_publish, lower_review | Lower produces ordered body and unknown lists. Publication retains the accepted witness. Validation discards its reconstruction |
 
 Use `./check.sh` with the pinned environment and RUST_TREE pointing to
 the Exact3 checkout. Use `./check.sh bench` for alternating paired samples
@@ -32,7 +32,9 @@ The default check builds and verifies native and Wasm libraries, compares
 the Rust vectors, runs the three-arm replay and seeded faults, and runs
 the Cargo suites with the generated ABI. It then runs stock controls
 and the finite fixture comparison and sampled mutation audit. Integration failures give a nonzero
-exit. All Rust trees used for private tests or adapter edits are scratch
+exit. Use `./check.sh parity` after a full run to check every reported
+failure name against the lead and local stock controls. It includes nested
+test output and reports additions and omissions separately. All Rust trees used for private tests or adapter edits are scratch
 copies. The Rust pin, compiler pin and pinned toolchain come from
 EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN in the environment. Set LASER,
 LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR as for the parent
@@ -154,6 +156,23 @@ See [witness cases](oracle/witness_cases.lsrk) for an example. The caller
 owns both output buffers. Compare only accepted rows when validating
 a witness that permits unknown bodies.
 
+### Publication files and validation
+
+The adapter uses the lead's flat conversion from shared/adapter/file_map.rs.
+The standalone build stages shared/file_map.lsrk unchanged as a sibling
+module in scratch. The joiner locates the same module directly. K imports
+WebFile, web_files_load and web_files_count. web_lower_artifact builds a
+sorted map, keeps the last value for repeated paths and uses its ordered
+spans for both canonical writers. Each input length is four little-endian
+bytes. Each length in the canonical artifact is eight little-endian bytes.
+
+web_lower_review runs the digest, header and unknown-name checks first.
+It rebuilds the plan only when they pass. It rebases the accepted body's
+three spans into a common byte store before checking equality. It returns
+zero or the byte length of the first validation message. The Rust signature
+has a String error, so the result carries no catalogue or severity prefix.
+The user-facing serde implementations remain in Rust.
+
 ### Plan witness driver
 
 `web_lower_plan_witness` owns decoding, admission, action input synthesis,
@@ -180,9 +199,9 @@ indentation while leaving the upstream sources unchanged.
 
 ## Scaffolding
 
-Outside the adapter directory, oracle has 645 lines of Rust, 1,030
-of Python, 16 of Node and 941 of K tests and fixtures. The adapter
-directory adds 468 lines of Rust and 12 of Python. The integration
+Outside the adapter directory, oracle has 647 lines of Rust, 1,108
+of Python, 16 of Node and 1,003 of K tests and fixtures. The adapter
+directory adds 461 lines of Rust and 12 of Python. The integration
 driver includes the substitution snippets for the scratch tree.
 Counts exclude generated bindings, data, recorded logs and dependencies.
 None of this code counts toward Rust source coverage.

@@ -1,5 +1,5 @@
 from pathlib import Path
-from join import root, library, check_snapshots, stage_services
+from join import root, library, check_snapshots, stage_services, test_source
 import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 
 env = os.environ
@@ -64,7 +64,7 @@ def replay(raw,template=None):
         assert len(labels)==len(vals)
         args=', '.join(k.lstrip('_')+': '+(v if k.startswith('_') else lit(v)) for k,v in zip(labels,vals))
         cases[tag].append('  if not cl_params_test_'+tag+'('+args+'): return false\n')
-    body=template if template is not None else (oracle/'replay.lsrk').read_text()
+    body=template if template is not None else test_source()
     for tag,group in cases.items():
         for i in range(0,len(group),8):
             body+=f'\npub fn test_cl_params_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -178,13 +178,16 @@ if __name__=='__main__':
     modules.mkdir(exist_ok=True)
     stage_services(modules)
     passed,total_direct=test_file('imports','consumer.lsrk',cwd=modules)
+    kp,kt=test_file('linked','kernel.lsrk',cwd=modules)
+    passed+=kp
+    total_direct+=kt
     print(f'3-arm imports {passed}/{total_direct} passed',flush=True)
     evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved,
         sibling_tests=passed,imports_sha256={path.name:hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(modules.glob('*.lsrk'))})
     cmds=rust_commands
     evidence['generated']=run_generated()
-    template=(oracle/'replay.lsrk').read_text()
+    template=test_source()
     evidence['replay_sha256']=digest(template)
     tests,counts=replay(raw,template)
     passed,total=parity('parity',source+tests)
@@ -258,6 +261,20 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('return 0x100000000|as_u64(answer.bits)','return as_u64(answer.bits)'),
+        ('var list=ks_shadow_link(kind: tag-1', 'var list=ks_shadow_link(kind: 1'),
+        ('as_u32(ks_scale_column(column:,', 'as_u32(ks_scale_column(column: 0,'),
+        ('if n!=0: list=ks_shadow_link','if n==0: list=ks_shadow_link'),
+        ('ranges[4*i+2]=css','ranges[4*i+2]=name'),
+        ('kinds[i]=kind\n        n=n+1','kinds[i]=0\n        n=n+1'),
+        ('coords[start]=rows.read_u32_le(p+28)','coords[start]=0'),
+        ('if at==CL_NONE or slots[at]==0: return CL_NONE\n  return slots[at+3]', 'if at==CL_NONE or slots[at]==0: return CL_NONE\n  return CL_NONE'),
+        ('values[i]=p\n    p=rows.read_u32_le(p)','values[i]=0\n    p=rows.read_u32_le(p)'),
+        ('if cl_motion_is_row(name:):', 'if not cl_motion_is_row(name:):'),
+        ('if action==3: i=i+1','if action==2: i=i+1'),
+        ('if status==1:\n      if replacement==', 'if status==3:\n      if replacement=='),
+        ('if first: flags=flags|2','if first: flags=flags|1'),
+        ('params[n+1]=param.index','params[n+1]=0'),
         ('plan[index+2]=i','plan[index+2]=0'),
         ('job[5]=as_u32(row.designed)','job[5]=0'),
         ('style: style==1, mentions:', 'style: style==0, mentions:'),
@@ -269,7 +286,8 @@ if __name__=='__main__':
         mutations.append((before,after))
     assert len(groups)==len(mutations)
     failures=[]
-    for i,(before,after) in enumerate(mutations):
+    def run_fault(i):
+        before,after=mutations[i]
         assert before in source
         tag=groups[i]
         subset=''.join(line for line in raw.splitlines(True) if line.startswith(tag+'\t'))
@@ -281,6 +299,13 @@ if __name__=='__main__':
             failures.append(str(err))
             print(err,flush=True)
         print('seed',i,tag,'checked',flush=True)
+    # Each input, output and compiler report is named by the mutation.
+    # Keep two processes available for the concurrent Cargo adapter.
+    from concurrent.futures import ThreadPoolExecutor
+    workers=int(env.get('CL_PARAMS_TEST_JOBS','1'))
+    assert workers in (1,2)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(run_fault,range(len(mutations))))
     exports=re.findall(r'^pub fn (test_cl_\w+)\(',tests,re.M)
     assert len(exports)==total
     (work/'suite.lsrk').write_text(source+tests.replace('pub fn test_cl_','@export_abi\npub fn test_cl_'))

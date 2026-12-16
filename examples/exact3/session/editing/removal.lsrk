@@ -1,0 +1,31 @@
+// Each eight-word preorder row gives a full span, element/use kind,
+// end of the containing sibling list and an attribute range. A match
+// on another kind ends this list, then search resumes at the next
+// child list or parent's next sibling. The first matching element
+// or use owns the decision, even if it lacks the written property.
+// The returned node and attribute ordinals are both one-based.
+// Zero means absent. All-ones denotes an invalid projection.
+@export_abi
+pub fn ses_edit_remove(nodes, head, attrs: Slice[u32], names, property: Slice[u8]) -> u64:
+	facets fuel
+	if nodes.len%8!=0 or head.len!=4 or attrs.len%3!=0: return 18446744073709551615
+	var i: u32=0
+	while i<nodes.len/8:
+		let row=nodes.tail(i*8)
+		if not ses_edit_span_equal(row:,head:):
+			i+=1
+			continue
+		if row[4]==0:
+			if row[5]<=i or row[5]>nodes.len/8: return 18446744073709551615
+			i=row[5]
+			continue
+		if row[4]>2 or row[6]>attrs.len/3 or row[7]>attrs.len/3-row[6]: return 18446744073709551615
+		for j in 0..<row[7]:
+			let a=3*(row[6]+j)
+			if attrs[a]==0: continue
+			let start=attrs[a+1]
+			let n=attrs[a+2]
+			if start>names.len or n>names.len-start: return 18446744073709551615
+			if n==property.len and names.eq_at(start,property): return (as_u64(i+1)<<32)|as_u64(j+1)
+		return 0
+	return 0

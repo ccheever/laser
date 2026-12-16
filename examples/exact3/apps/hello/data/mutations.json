@@ -1,0 +1,28 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "laser test faults.lsrk --json",
+  "refused": 3,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "faults": [
+    [
+      "test_hd_4",
+      "dst[i]=s[i]",
+      "dst[i]=0"
+    ],
+    [
+      "test_hd_0",
+      "dst.len<s.len",
+      "dst.len<=s.len"
+    ],
+    [
+      "test_hd_capacity",
+      "return 2",
+      "return 1"
+    ]
+  ]
+}

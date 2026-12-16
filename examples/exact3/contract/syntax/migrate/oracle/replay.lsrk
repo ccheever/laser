@@ -1,0 +1,74 @@
+fn cs_mg_unpack(data: Slice[u8], edit dst: Slice[u32]) -> u32:
+  let n=data.len/4
+  for i in 0..<n: dst[i]=data.read_u32_le(i*4)
+  return n
+
+fn cs_mg_equal(data: Slice[u8], values: Slice[u32]) -> bool:
+  if data.len/4!=values.len: return false
+  for i in 0..<values.len:
+    if values[i]!=data.read_u32_le(4*i): return false
+  return true
+
+fn cs_mg_parse_case(src: Slice[u8], mode: u32, ids, lengths: Slice[u8], want: u32, kept: Slice[u8]) -> bool:
+  var ends: FixedArray[u32,64]=fixed_new()
+  var keep: FixedArray[u32,64]=fixed_new()
+  var state: FixedArray[u32,3]=fixed_new()
+  let m=cs_mg_unpack(data: lengths, edit dst: ends.as_mut_slice())
+  let op=cs_migrate(reply: 0, ids: b"", ends: ends.as_slice().take(0), src:, corrected: b"", edit state: state.as_mut_slice(), edit keep: keep.as_mut_slice())
+  if op!=1: return false
+  state[0]=mode
+  let got=cs_migrate(reply: op, ids:, ends: ends.as_slice().take(m), src:, corrected: b"", edit state: state.as_mut_slice(), edit keep: keep.as_mut_slice())
+  if got!=want or (got==2 and state[0]!=1): return false
+  return cs_mg_equal(data: kept, values: keep.as_slice().take(state[1]))
+
+fn cs_mg_apply_case(src, data, text, marks, want: Slice[u8]) -> bool:
+  var spans: FixedArray[u32,128]=fixed_new()
+  var trace: FixedArray[u32,128]=fixed_new()
+  var dst: FixedArray[u8,2048]=fixed_new()
+  let m=cs_mg_unpack(data:, edit dst: spans.as_mut_slice())
+  let n=cs_apply_edits(src:, spans: spans.as_slice().take(m), text:, visit: true, edit marks: trace.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if want.len!=n or not dst.as_slice().eq_at(0,want): return false
+  return cs_mg_equal(data: marks, values: trace.as_slice().take(marks.len/4))
+
+fn cs_mg_retired_case(src, data, text, rows, sorted: Slice[u8]) -> bool:
+  var spans: FixedArray[u32,128]=fixed_new()
+  var result_rows: FixedArray[u32,128]=fixed_new()
+  let m=cs_mg_unpack(data:, edit dst: spans.as_mut_slice())
+  let n=cs_retired_edits(src:, spans: spans.as_slice().take(m), text:, edit dst: result_rows.as_mut_slice())
+  if n!=rows.len/12: return false
+  var pos: u32=0
+  for i in 0..<n:
+    let j=i*4
+    if result_rows[j]!=rows.read_u32_le(12*i) or result_rows[j+1]!=rows.read_u32_le(12*i+4): return false
+    let size=rows.read_u32_le(12*i+8)
+    if result_rows[j+3]-result_rows[j+2]!=size or not text.eq_at(result_rows[j+2],sorted.tail(pos).take(size)): return false
+    pos+=size
+  return pos==sorted.len
+
+fn cs_mg_press_case(src, owners, attrs, positions, tokens, text, requests: Slice[u8], status: u32, span, want: Slice[u8]) -> bool:
+  var o: FixedArray[u32,512]=fixed_new()
+  var a: FixedArray[u32,512]=fixed_new()
+  var p: FixedArray[u32,128]=fixed_new()
+  var t: FixedArray[u32,2048]=fixed_new()
+  var info: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,2048]=fixed_new()
+  let no=cs_mg_unpack(data: owners, edit dst: o.as_mut_slice())
+  let na=cs_mg_unpack(data: attrs, edit dst: a.as_mut_slice())
+  let np=cs_mg_unpack(data: positions, edit dst: p.as_mut_slice())
+  let nt=cs_mg_unpack(data: tokens, edit dst: t.as_mut_slice())
+  let count=requests.len/4
+  for i in 0..<count:
+    let at=requests.read_u32_le(4*i)*7
+    t[at+5]=0
+    t[at+6]=0
+  for i in 0..<count:
+    let rc=cs_mg_press(src:, o: o.as_slice().take(no), a: a.as_slice().take(na), pos: p.as_slice().take(np), t: t.as_slice().take(nt), text:, edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if rc!=1 or info[0]!=requests.read_u32_le(4*i): return false
+    let at=info[0]*7
+    t[at+5]=tokens.read_u32_le(4*(at+5))
+    t[at+6]=tokens.read_u32_le(4*(at+6))
+  let got=cs_mg_press(src:, o: o.as_slice().take(no), a: a.as_slice().take(na), pos: p.as_slice().take(np), t: t.as_slice().take(nt), text:, edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if got!=status or info[0]!=want.len or not dst.as_slice().eq_at(0,want): return false
+  if got==0: return true
+  let at=info[1]
+  return a[at+2]==span.read_u32_le(0) and a[at+3]==span.read_u32_le(4) and a[at+4]==span.read_u32_le(8) and a[at+15]==span.read_u32_le(12)

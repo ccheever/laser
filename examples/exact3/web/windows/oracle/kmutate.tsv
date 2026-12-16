@@ -1,8 +1,10 @@
 file	line	class	was	became	result	seconds	source
 bytes.lsrk	21	1	p<0	false	refused	53	if p<0: return p
 cache.lsrk	60	1	site!=0xffffffff or arm!=0xffffffff	false	refused	29	while site!=0xffffffff or arm!=0xffffffff:
+cards.lsrk	89	1	!=	==	refused	82	if regions[p+1]!=parent or regions[p+2]!=arm or component[i]!=0: continue
 choices.lsrk	142	1	t.first>spans.len or t.count>spans.len-t.first	false	refused	46	if t.first>spans.len or t.count>spans.len-t.first: return -2
 cold.lsrk	7	1	not present	false	refused	27	if not present: height=960.0
+drag_view.lsrk	67	1	live[i]!=0	false	refused	55	if live[i]!=0: rows[p+3]=16|(live[i]&4)|(facts[i]&11)
 grouped.lsrk	75	1	site<pc or site>program.len or site%3!=0	false	refused	49	if site<pc or site>program.len or site%3!=0: return -2
 guards.lsrk	46	1	==	!=	refused	34	if (flags&2)==0: continue
 height_drag.lsrk	155	1	rows[at+2]==0	false	refused	40	if rows[at+2]==0: continue
@@ -10,6 +12,7 @@ height_style.lsrk	81	1	comma	true	refused	86	"if comma: p=web_windows_put(edit d
 index.lsrk	27	1	n<0	true	refused	38	if n<0: return -1
 lazy.lsrk	12	1	itemOnly	false	refused	33	if itemOnly: result=4
 lazy_runtime.lsrk	54	1	qualified	false	refused	49	if qualified:
+lazy_view.lsrk	11	1	arms[i]>=web_view_regions(regions)	true	refused	107	if arms[i]>=web_view_regions(regions): return -2
 literal.lsrk	7	1	value.len==0	true	refused	54	if value.len==0: return -1
 neutral.lsrk	205	1	"web_windows_eq(a: name, b: b""-exact-grouped-symbol-lead"")"	false	refused	63	"if web_windows_eq(a: name, b: b""-exact-grouped-symbol-lead""):"
 pitch.lsrk	91	1	==	!=	refused	46	if port==0 and not flex:
@@ -20,3 +23,4 @@ runtime.lsrk	62	1	kept	false	refused	38	if kept:
 selection.lsrk	30	1	!=	==	refused	50	return (mask&12)!=0
 sheet.lsrk	101	1	leading	true	refused	44	"if leading: p=web_windows_put(edit dst:, p:, s: b"" + 0.5225rem)"")"
 specialize.lsrk	127	1	start>owners.len or size>owners.len-start	false	refused	28	if start>owners.len or size>owners.len-start: return -2
+view.lsrk	139	1	count>rows.len/3	true	refused	58	if count>rows.len/3: return -1

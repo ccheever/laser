@@ -1,3 +1,5 @@
+from "types.lsrk" import KsDimension
+
 @export_abi
 fn ks_style_calc_narrow(bits: u64) -> u32:
 	let v=f64_from_bits(bits)
@@ -94,11 +96,17 @@ fn ks_calc_value(tree,ctx: Slice[u64],edit stack: Slice[u64]) -> bool:
 @export_abi
 fn ks_calc_sub_value(kind,p,x: u32,supplied: bool,basis: u64,edit dst: Slice[u64]) -> bool:
 	if dst.len==0 or kind>2: return false
-	let px=f32_to_f64(f32_from_bits(x))
+	var dimension=ks_dimension_new()
+	dimension.tag=kind+2
+	dimension.aBits=p
+	dimension.bBits=x
+	if kind==0: dimension.aBits=x
+	var px=f32_to_f64(f32_from_bits(dimension.bBits))
+	if dimension.tag==2: px=f32_to_f64(f32_from_bits(dimension.aBits))
 	var result=px
-	if kind!=0:
+	if dimension.tag!=2:
 		if not supplied: return false
-		result=f64_from_bits(basis)*f32_to_f64(f32_from_bits(p))/100.0
+		result=f64_from_bits(basis)*f32_to_f64(f32_from_bits(dimension.aBits))/100.0
 		if kind==2: result+=px
 	dst[0]=f64_to_bits(result)
 	return true

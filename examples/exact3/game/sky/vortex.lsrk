@@ -1,0 +1,10 @@
+@export_abi
+pub fn sky_vortex_validate(v: Slice[f32]) -> u32:
+	if v.len!=32: return 5
+	for i in 0..<32:
+		if (f32_to_bits(v[i])&0x7f800000)==0x7f800000: return 1
+	if v[31]>0.0:
+		if v[3]<=0.0: return 2
+		if v[4]<=0.0 or v[5]<=0.0: return 3
+		if v[11]<=0.0: return 4
+	return 0

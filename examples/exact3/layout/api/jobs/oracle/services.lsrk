@@ -1,0 +1,76 @@
+pub fn test_la_jobs_write_transfer() -> bool:
+	facets fuel
+	var token: FixedArray[u64, 3]=fixed_new()
+	if la_job_capture(session: 41, generation: 9, spare: 0, size: 6, writable: false, edit token: token.as_mut_slice())!=0: return false
+	if token[2]!=0: return false
+	if la_job_capture(session: 41, generation: 9, spare: 0, size: 6, writable: true, edit token: token.as_mut_slice())!=7: return false
+	if token[0]!=41 or token[1]!=9 or token[2]!=7: return false
+	if la_job_take_capture(session: 41, generation: 8, apply: true, edit token: token.as_mut_slice())!=0: return false
+	if la_job_take_capture(session: 40, generation: 9, apply: true, edit token: token.as_mut_slice())!=0: return false
+	if la_job_take_capture(session: 41, generation: 9, apply: true, edit token: token.as_mut_slice())!=7 or token[2]!=0 or token[0]!=1: return false
+	if la_job_take_capture(session: 41, generation: 9, apply: true, edit token: token.as_mut_slice())!=0: return false
+	if la_job_capture(session: 41, generation: 9, spare: 3, size: 6, writable: true, edit token: token.as_mut_slice())!=3 or token[2]!=3: return false
+	return la_job_take_capture(session: 41, generation: 9, apply: false, edit token: token.as_mut_slice())==3 and token[2]==0 and token[0]==0
+
+pub fn test_la_jobs_cache_slot_transfer() -> bool:
+	facets fuel
+	var h: FixedArray[u64, 1]=fixed_new()
+	if la_job_inline(session: 1, generation: 2, kind: 1, initialize: false, close: false, edit header: h.as_mut_slice())!=0: return false
+	if la_job_inline(session: 1, generation: 2, kind: 1, initialize: true, close: false, edit header: h.as_mut_slice())!=3 or h[0]!=1: return false
+	if la_job_inline(session: 1, generation: 2, kind: 2, initialize: true, close: false, edit header: h.as_mut_slice())!=2: return false
+	if la_job_inline(session: 1, generation: 2, kind: 2, initialize: false, close: false, edit header: h.as_mut_slice())!=0: return false
+	if la_job_inline(session: 1, generation: 2, kind: 1, initialize: true, close: false, edit header: h.as_mut_slice())!=1: return false
+	if la_job_inline(session: 1, generation: 2, kind: 2, initialize: false, close: true, edit header: h.as_mut_slice())!=0 or h[0]!=1: return false
+	if la_job_inline(session: 1, generation: 2, kind: 1, initialize: false, close: true, edit header: h.as_mut_slice())!=4 or h[0]!=0: return false
+	return la_job_inline(session: 1, generation: 2, kind: 1, initialize: false, close: true, edit header: h.as_mut_slice())==0
+
+pub fn test_la_jobs_settle_delivery() -> bool:
+	facets fuel
+	let ticket=LaShapeTicket(session: 10, generation: 7, job_id: 15, node: LaNodeKey(index: 5, generation: 3), epoch: 45, run_index: 4)
+	var key: FixedArray[u64, 12]=fixed_new()
+	key[2]=2
+	key[4]=2
+	var exhausted=ticket
+	exhausted.run_index=0xffffffff
+	if la_job_settle(ticket: exhausted, key: key.as_slice(), length: 0xffffffff, index: 0, glyphs: 0xffffffff, code: 0x100000000, valid: true)!=0: return false
+	for i in 0..<4:
+		var length: u64=2
+		var index: u64=7
+		var glyphs: u64=3
+		if i==1: length=0x100000000
+		if i==2: index=0xffffffff
+		if i==3: glyphs=0x100000000
+		if la_job_settle(ticket:, key: key.as_slice(), length:, index:, glyphs:, code: 0x100000001, valid: true)!=0: return false
+		if la_job_settle(ticket:, key: key.as_slice(), length:, index:, glyphs:, code: 0, valid: true)!=0: return false
+		if la_job_settle(ticket:, key: key.as_slice(), length:, index:, glyphs:, code: 0x100000000, valid: true)!=1: return false
+		if la_job_settle(ticket:, key: key.as_slice(), length:, index:, glyphs:, code: 0x100000000, valid: false)!=4: return false
+		for failure in 0..<3:
+			if la_job_settle(ticket:, key: key.as_slice(), length:, index:, glyphs:, code: 0x200000000+as_u64(failure), valid: false)!=2+failure: return false
+	return true
+
+pub fn test_la_jobs_frame_ownership() -> bool:
+	facets fuel
+	let ticket=LaShapeTicket(session: 10, generation: 7, job_id: 15, node: LaNodeKey(index: 5, generation: 3), epoch: 45, run_index: 4)
+	let text=LaSpan(start: 0, count: 5)
+	let range=LaRange(start: 0, end: 5)
+	let font=LaFontInstance(index: 1, size_bits: 0x41100000)
+	let input=LaShapeInput(paragraph: LaShapeParagraph(id: 5, text:, hash: 51), target: range, context: range, font:, features: 0, level: 0, script: 0, lang: 0, metric_revision: 1)
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	var post: LaPosting=la_post_new(session: 10, generation: 7, job: 15, requested: 2, start: 0)
+	if not la_post_add(edit post:, edit rows:, ticket:, input:, index: 0): return false
+	var second=ticket
+	second.run_index=6
+	if not la_post_add(edit post:, edit rows:, ticket: second, input:, index: 1): return false
+	if not la_post_seal(edit post:, rows:, remaining: false): return false
+	let success=LaShapeResult(ok: true, run: 0, failure: 0)
+	let run=la_post_empty(font)
+	if not la_post_receive(post:, edit rows:, ticket:, answer: success, run:): return false
+	if not la_post_receive(post:, edit rows:, ticket: second, answer: la_post_failed(1), run:): return false
+	if not la_post_finish(edit rows:, ticket:, id: 0, accepted: true): return false
+	if not la_post_finish(edit rows:, ticket: second, id: 1, accepted: false): return false
+	if la_job_transfer_reply(edit rows:, ticket:, id: 0)!=1: return false
+	if rows.at(0).stage!=2 or rows.at(0).holds!=1: return false
+	if la_job_transfer_reply(edit rows:, ticket: second, id: 1)!=3: return false
+	if rows.at(1).stage!=3 or rows.at(1).holds!=0: return false
+	if la_job_transfer_reply(edit rows:, ticket: second, id: 1)!=0: return false
+	return la_post_release(edit rows:, session: 10, generation: 7, id: 0)==2 and rows.at(0).stage==3

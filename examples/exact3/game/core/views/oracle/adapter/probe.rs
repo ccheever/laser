@@ -124,7 +124,9 @@ fn pages() {
 }
 
 thread_local! { static REFRAMES:std::cell::Cell<u32>=const{std::cell::Cell::new(0)}; }
+mod resize;
 fn probe() {
+    resize::run();
     pages();
     let mut sim = Sim::new::<Scene>((), 1, Identity::default()).unwrap();
     let mut v = View::new(
@@ -164,6 +166,10 @@ fn probe() {
         .instances::<Token>()
         .map(|(_, x)| x.0)
         .collect::<Vec<_>>();
+    for (owner, token) in v.looks().instances::<Token>() {
+        assert_eq!(owner.ordered_ordinal("post"),Some(token.0-1));
+        assert_eq!(owner.ordered_ordinal("past"),None);
+    }
     tokens.sort_unstable();
     assert_eq!(tokens, [1, 2]);
     #[cfg(not(reference))]
@@ -286,7 +292,7 @@ fn main() {
                 println!("{label}");
             }
         }
-        decisions();
+        if mask == 0 { decisions(); }
     });
     if result.is_err() {
         println!("behavior failed");

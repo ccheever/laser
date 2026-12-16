@@ -1,0 +1,86 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rung1": {
+    "command": "laser build derive.lsrk --lean --release --emit-abi abi --static-lib libgdr.a --json",
+    "lean": {
+      "ok": true,
+      "language": "k",
+      "roots": [
+        "derive.lsrk"
+      ],
+      "omitted": [],
+      "modules": 4,
+      "cache_hits": 4,
+      "opt": "-O3",
+      "verification_mode": "lean4",
+      "elapsed_ms": 795.205,
+      "checks_elided": 435,
+      "checks_emitted": 948,
+      "cache_bytes": 134011372,
+      "lean_approved": 860,
+      "lean_total": 1847,
+      "residual": 987
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --release --locked --offline -p exact-game-asset",
+      "python3 oracle/check.py",
+      "laser test suite.lsrk --json --pilot-fuel 200000000",
+      "laser build arm.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o arm.wasm",
+      "node oracle/wasm.mjs arm.wasm laser_test_"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "tests": 36,
+    "vectors": {
+      "tracks": 7,
+      "classified": 31,
+      "builds": 11,
+      "refusals": 41,
+      "declarations": 11
+    },
+    "record_vectors": {
+      "S": 10,
+      "V": 798,
+      "P": 5,
+      "E": 4
+    },
+    "stress": 1000778,
+    "wasm": 36,
+    "mutants_refused": [
+      "tracks",
+      "membership",
+      "list",
+      "assets",
+      "metadata",
+      "development",
+      "bake",
+      "layout",
+      "field action",
+      "codec",
+      "evolution"
+    ]
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-game-derive",
+      "cargo test --offline --locked -p exact-game-asset"
+    ],
+    "adapter": "oracle/adapter/overlay.py",
+    "counts": {
+      "derive": 6,
+      "derive_ignored": 1,
+      "asset": 60,
+      "asset_ignored": 2,
+      "DEADLINE_omission_refused": true,
+      "FIELDS_omission_refused": true
+    }
+  }
+}

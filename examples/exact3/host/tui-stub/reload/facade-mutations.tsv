@@ -1,0 +1,21 @@
+file	line	class	was	became	result
+facade.lsrk	16	2	+	-	refused
+facade.lsrk	17	1	end<=dst.len	true	refused
+facade.lsrk	17	1	<=	<	refused
+facade.lsrk	17	1	end<=dst.len	false	refused
+facade.lsrk	18	1	<	<=	refused
+facade.lsrk	18	2	+	-	refused
+facade.lsrk	24	3	0	1	refused
+facade.lsrk	25	1	dev and unix	false	refused
+facade.lsrk	25	1	dev and unix	true	refused
+facade.lsrk	25	1	and	or	refused
+facade.lsrk	27	1	dev	false	refused
+facade.lsrk	27	1	dev	true	refused
+facade.lsrk	30	1	and	or	refused
+facade.lsrk	30	1	builder and unix	true	refused
+facade.lsrk	30	1	builder and unix	false	refused
+facade.lsrk	33	1	dev and unix	false	refused
+facade.lsrk	33	1	dev and unix	true	refused
+facade.lsrk	33	1	and	or	refused
+facade.lsrk	35	1	dev	true	refused
+facade.lsrk	35	1	dev	false	refused

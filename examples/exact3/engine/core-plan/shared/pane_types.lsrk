@@ -1,0 +1,13 @@
+from "types.lsrk" import CpSavedPane
+
+// Slot keys are ordered by (slot, generation). The trailing modal
+// partition uses group numbers. A pane holds immutable style loans.
+pub record CpPaneRow:
+	key: u64
+	pane: CpSavedPane
+	modal: u64
+
+pub record CpPaneStyleState:
+	saved: u32
+	groups: u32
+	staging: bool

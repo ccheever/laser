@@ -8,25 +8,40 @@ adapter supplies the Rust types required by the unmodified callers.
 |---|---|---|
 | CannotTake { transition, lacks }, Clone, Debug, Eq, Ord, Display, Error | ee_reason, ee_cannot_take | K selects gate diagnostics and formats the refusal. Rust owns the strings and derived traits. A refusal preserves the subject. |
 | HostPolicy::{Discard, Keep}, parse, as_str, Copy, Clone, Debug, Eq | ee_policy, ee_policy_text | K selects the tag, spelling and error. Prepared stores the selection. Rust lends the static string. |
-| Prepared, Clone, compile, source, subject_id, plan, host, with_host | ee_prepare, ee_source, ee_config, ee_config_field, ee_compile_error | K owns fixture bytes, compiler stage and error selection, and configuration. Rust holds shared plans and lends static text. |
-| catalogue_replays | ee_findings, ee_catalogue, ee_decode_schedule | K traverses the TOML events, appends two stream cases and decodes schedules including checkpoint images and error text. Rust builds typed vectors and constructs private DurableState values from K output. |
-| schedules | ee_schedules | K builds the breadth-first frontier and emitted histories using the K model and alphabet. Caller grows memory and decodes successful output. |
-| Shipping, open | ee_measure | K counts scalar values for measurement. Rust selects the lifecycle, decodes the plan, joins text runs and opens the engine. |
+| Prepared, Clone, compile, source, subject_id, plan, host, with_host | ee_prepare, ee_source_span, ee_config, ee_config_field, ee_fixture_error | K owns fixture bytes, compiler stage and error selection, and configuration. Rust holds shared plans and lends static text. |
+| catalogue_replays | ee_findings, ee_catalogue, ee_replay_row, ee_decode_schedule | K traverses the TOML events, appends two stream cases and decodes schedules including checkpoint images and error text. Rust builds typed vectors and constructs private DurableState values from K output. |
+| schedules | ee_schedules, ee_schedule_span | K builds the breadth-first frontier and emitted histories using the K model and alphabet. Caller grows memory and decodes successful output. |
+| Shipping, open | ee_metrics, ee_measure | K streams runs, retains the first font size and computes width, baseline and height. Rust selects the lifecycle, decodes the plan and opens the engine. |
 | Harness, new | ee_controls, ee_mount, ee_mount_reason, ee_prepare | K requests each compilation and assembly stage and selects errors. Rust splices typed syntax nodes and retains the encoded plans. |
 | Harness::subject, clock_subject, subject_with | ee_subject | K selects clock and activity flags. The Rust subject borrows the harness and holds build and activity functions. |
-| Boundary and blanket impl | ee_drive, ee_display, ee_delivery_request | K indexes shown controls and orders delivery requests. Rust invokes Engine, Calls, Deadlines and ShownInputs and holds opaque capabilities. |
-| Subject, can_step, try_step | model_session, ee_gate, ee_drive, ee_queue, ee_pending, ee_bind, ee_end, ee_store, ee_turn, ee_project | K owns the model session, admission, both FIFOs, ticket and session indices, settlement, cancellation and release matching. Rust holds typed capabilities, projected observations and records. |
-| Subject::problems, cancelled_work, not_driven | ee_project, ee_cancelled, ee_drive | K selects outcomes. Rust retains last-step diagnostic strings and fills problem details. |
-| DoorSubject for Subject, step, observe, records, state_key | ee_drive, ee_project, ee_revision, ee_state_key | Rust clones typed results and provides command text. K computes revision and joins key bytes in admitted order. |
+| Boundary and blanket impl | ee_dispatch, ee_display, ee_delivery_request, ee_write_effect, ee_apply_turn | K indexes shown controls and orders delivery requests. Rust invokes Engine, Calls, Deadlines and ShownInputs and holds opaque capabilities. |
+| Subject, can_step, try_step | model_session, ee_gate, ee_dispatch, ee_publish, ee_queue, ee_pending, ee_bind, ee_end, ee_store, ee_turn, ee_project | K owns the model session, admission, both FIFOs, ticket and session indices, settlement, cancellation and release matching. K maintains senders and projected records. Rust holds typed capabilities and projected observations. |
+| Subject::problems, cancelled_work, not_driven | ee_project, ee_cancelled, ee_drive, ee_problem | K selects outcomes and formats missing ticket sets. Rust lends static not-driven messages and holds returned strings. |
+| DoorSubject for Subject, step, observe, records, state_key | ee_publish, ee_commit, ee_history, ee_revision, ee_state_key | K patches model rows, indexes the published records and renders keys in admitted order. Rust decodes the result. |
 | Harness::compare | model_session, ee_reference_gate, ee_expect, ee_sides, ee_finish_step | K runs a separate model session, projects expected effects and stops each side at its first refusal. Rust dispatches engine requests and supplies observations. |
-| Comparison { differences, reference_cannot_take, engine_cannot_take, not_driven, compared, blocked_steps }, Default, Debug | ee_compare, ee_expected_text, ee_call, ee_report | K counts blocked and compared steps, supplies expectations and stores ordered differences. Rust constructs the public values. |
-| Difference { kind, step, detail }, Debug | ee_difference, ee_compare, ee_report | Rust formats typed Debug inputs. K compares bytes, classifies verdicts and writes channel names, details and indices. |
+| Comparison { differences, reference_cannot_take, engine_cannot_take, not_driven, compared, blocked_steps }, Default, Debug | ee_compare, ee_expected_text, ee_call, ee_channels, ee_report | K counts blocked and compared steps, supplies expectations and stores ordered differences. Rust constructs the public values. |
+| Difference { kind, step, detail }, Debug | ee_difference, ee_compare, ee_report | K formats and compares all five channels and writes names, details and indices. Rust materializes public strings. |
 
 The host also uses K for action names, reply encoding, suspension, timer
 identity, selected content and slot decoding. Engine snapshots,
-turn traversal and typed effects are still Rust. The adapter replaces all
+capability extraction and turn traversal still use Rust. K owns the effect rows. The adapter replaces all
 five original module bodies in a scratch workspace. It still does substantial
 work. No source row claims complete ownership or integration.
+
+## Effect and history storage
+
+The host and comparison modules import EeEffect from fields.lsrk. The
+generated ABI lends typed arrays with a header and a separate byte buffer.
+Calls append in issue order. Writes use an upper-bound search so equal
+names keep their original turn order. The insertion moves the suffix
+and can cost linear time in the current step. On a short report buffer
+K restores both cursors before requesting more space. The fixture edit
+uses EeMetrics to accumulate text without a temporary joined string.
+
+The subject publishes into the K model session. It removes missing
+releases and patches waited verdicts before emitting a typed response.
+The publication index lets the tests project a turn without publishing
+it. The adapter reconstructs records from a scratch view on request.
 
 ## Storage
 
@@ -61,14 +76,15 @@ pointing at the pinned Rust tree, EXACT3_PIN, LASER, LASER_LEAN_CHECK,
 K_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR. LASER_PIN, when supplied,
 must match K_PIN. Use Rust 1.100.1 with its offline Cargo cache, Clang,
 wasm-ld, Python 3, kmutate and Node. The driver reads library locations
-from Cargo JSON. It checks shared files against base snapshot 006 and
+from Cargo JSON. It checks shared files against base snapshot 007 and
 its committed digests. A standalone export uses the digests alone.
 The K library consists of the files in oracle/order joined once,
-with imports resolved inside the graph. Its build needs
+with one import per shared type from fields.lsrk. The join also extracts the private numeric and Debug writer helpers named in oracle/join.py. Its build needs
 no Rust source. To prepare just this input, run the following at the
 crate root with a writable scratch directory in TMPDIR.
 
 ```sh
+cp fields.lsrk "$TMPDIR/"
 PYTHONPATH=oracle python3 -B -c 'import join; print(join.source(), end="")' > "$TMPDIR/ee.lsrk"
 "$LASER" verify "$TMPDIR/ee.lsrk" --lean --json
 ```
@@ -78,17 +94,19 @@ compare them with the snapshots, run three native arms and Wasm, seed
 faults and compare the two unfiltered Cargo runs. The Cargo tests run
 alongside the independent K checks. The test harness observes successful
 K calls in the generated Rust bindings. It rejects the original Rust
-implementation even if all answers agree. Logs go to
+implementation even if all answers agree. The same public harvester also
+runs against the compiled adapter and must reproduce the complete Rust
+snapshot. The direct HostPolicy parser is reached in that probe because
+K now selects the policy internally for the retained cases. Logs go to
 CARGO_TARGET_DIR/ee_sessions.
 The script writes evidence.json and exits nonzero for the census failures
-and missing dependent. Use `python3 oracle/sample.py run` for the separate
-kmutate sample or `./check.sh bench` for ten alternating pairs of 400,000
+and missing dependent. Use `python3 oracle/sample.py run` to sample changed implementation files. Each saved set is keyed by file and selected test digests, and records the compiler that ran it. Use `./check.sh bench` for ten alternating pairs of 400,000
 policy parses and combined peak RSS. `python3 repro/probe.py` checks for
 the five missing provider functions documented in research.md.
 
-The seven local K files total 1,550 lines. Oracle code adds 2,124 lines
+The eight local K files total 1,952 lines. Oracle code adds 2,539 lines
 excluding vector data and the 19-line check.sh. Adapter scaffolding adds
-2,329 lines including the shared packer and model decoders. The 33 lines
+2,440 lines including the shared packer and model decoders. The 33 lines
 of negative probes, the oracle, adapter and vendor tree earn no coverage.
 
 ## Audit coverage
@@ -96,17 +114,26 @@ of negative probes, the oracle, adapter and vendor tree earn no coverage.
 The seeded generator in oracle/grammar.rs runs one million cases per
 entry. It compares complete schedule results, errors and canonical
 checkpoint bytes, TOML finding fields, text measurements, controls,
-formatted output, state slots, serials and binary replies. NaNs compare
-by class. All other floating-point results compare by bits, including
+formatted output, state slots, serials and binary replies. The generated measurements include both zeros, both infinities, NaN
+and positive and negative subnormals. Arithmetic NaNs compare by class.
+Copied height and baseline are compared by bits, including NaNs. All other floating-point results compare by bits, including
 signed zero. oracle/edges.lsrk runs in the main three-arm replay and
 Wasm as well as the mutation subsets. See [the audit response](AUDIT-RESPONSE.md)
 for individual findings and [research.md](research.md) for limitations.
 
-On compiler 2f0700f0, Lean approved 2,186 sites and retained 2,196
-runtime checks. All 294 cases passed across three native arms and
-Wasm. All 103 targeted changes produced test failures. The independent
-sample refused 56 of 56, including two syntax rejections. The adapter
-and stock Cargo runs each passed 95, failed the same six census tests
-and ignored one reader test. There is no dependent in Cargo metadata.
-Five production files remain partial at rung 2. Five test files have
-complete native adapter input replay and fourteen have no such claim.
+## Results on 3214567e
+
+Lean approved 2,533 sites and retained 2,388 runtime checks. All 307
+cases passed in native O3, ASan/UBSan, Pilot and Wasm. The 120 targeted
+edits each caused a test failure. Of 56 sampled edits, 55 were refused
+and one was equivalent. The 16 samples on unchanged data.lsrk and
+bfs.lsrk retain pin 2f0700f0. Refused samples include build rejections.
+
+The adapter reproduced all 93 public Rust vectors. Cargo and the public
+probe reached 64 distinct K exports together. The call audit rejected
+each of 47 missing required return markers and the Rust-only substitution.
+The two Cargo runs each passed 95 tests, failed the same six census tests
+and ignored one reader test. Names, outcomes and diagnostics matched.
+Cargo found no workspace dependent. The integration gate exits 1.
+All five production files remain partial at rung 2. Five test files have
+full native adapter input replay and fourteen lack full replay.

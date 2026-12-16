@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	5	1	false	true	refused	22	if dst.len<64: return false
+manifest.lsrk	5	1	dst.len<64	false	refused	25	if dst.len<64: return false
+manifest.lsrk	5	1	<	<=	refused	27	if dst.len<64: return false
+manifest.lsrk	5	1	dst.len<64	true	refused	26	if dst.len<64: return false
+manifest.lsrk	8	1	true	false	refused	22	return true

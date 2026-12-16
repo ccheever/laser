@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-tokens.lsrk	16	1	cl_same(a: word,b: text.tail(k.start).take(k.length))	true	refused	12	if cl_same(a: word,b: text.tail(k.start).take(k.length)): return j
-tokens.lsrk	61	1	n>=dst.len	true	refused	10	if n>=dst.len: return CL_NONE
-tokens.lsrk	88	1	or	and	refused	10	if input.len==0 or input.len%4!=0 or nodes.len!=input.len: return 18446744073709551615
-tokens.lsrk	112	1	<	<=	refused	1	for i in 0..<prefix*2+1:
-tokens.lsrk	139	1	end<=start or end>ids.len	false	refused	10	if end<=start or end>ids.len: return CL_NONE
-tokens.lsrk	152	1	!=	==	refused	11	if roots>prefix or prefix>ends.len or meta.len%3!=0: return CL_NONE
-tokens.lsrk	153	1	or	and	refused	11	if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
-tokens.lsrk	156	1	not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:)	true	refused	10	if not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:): return CL_NONE
+tokens.lsrk	29	1	cl_dr_match(text:,r: piece,keys:,slots:,hit:)	true	refused	21	if cl_dr_match(text:,r: piece,keys:,slots:,hit:): return 1
+tokens.lsrk	45	1	<	<=	refused	2	for i in 0..<meta.len/3:
+tokens.lsrk	56	1	not	(removed)	refused	21	if not keep and (left or not stale or not fonts):
+tokens.lsrk	76	1	prefix>2147483647 or prefix>ids.len or prefix>hit.len	true	refused	21	if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
+tokens.lsrk	88	1	or	and	refused	14	if input.len==0 or input.len%4!=0 or nodes.len!=input.len: return 18446744073709551615
+tokens.lsrk	95	1	(tag==1 or tag==2) and (input[p+2]>=i or input[p+3]>=i)	false	refused	23	if (tag==1 or tag==2) and (input[p+2]>=i or input[p+3]>=i): return 18446744073709551615
+tokens.lsrk	120	1	not	(removed)	refused	23	if not keys.push(r): return false
+tokens.lsrk	142	1	used>=edges.len/2	false	refused	22	if used>=edges.len/2: return CL_NONE

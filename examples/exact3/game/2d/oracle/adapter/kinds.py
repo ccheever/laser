@@ -26,6 +26,19 @@ impl Extras for KindList''')
 ''' + body[body.index('    #[cfg(debug_assertions)]',body.index('fn set_pixel')):]
     s=s[:a]+body+s[b:]
     s=s.replace('let pipe = if key < sort::ALPHA_KEYS.start {','let pipe = if crate::g2::g2_draw(true,key).unwrap()==1 {')
+    start=s.index('        if self.fault(Fault2d::FullResort)')
+    s=s[:start]+'''
+        let mut quad=vec![0;48];
+        let mode=crate::g2::g2_registration(cfg!(debug_assertions),self.faults(),&mut quad).unwrap();
+        match mode&3 {
+            1=>r.poses(),
+            2=>r.pose_order(|sort,_|sort),
+            0=>r.pose_order_y(|sort,pose|sort::rekey_y(sort,pose.translation.y)),
+            _=>unreachable!(),
+        }
+''' +s[s.index('        let mut parts = shader::Parts',start):]
+    s=s.replace('if self.fault(Fault2d::BilinearPlacement) {','if mode&4!=0 {')
+    s=s[:s.index('        let mut quad = Vec::with_capacity(QUAD.len()')] + s[s.index('        let quad = r.geometry'):]
     path.write_text(s[:s.index('        pass.draw(Batch::new(opaque, quad)')]+'''
         for tag in crate::g2::g2_draw(false,0).unwrap().to_le_bytes() {
             match tag {

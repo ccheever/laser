@@ -8,3 +8,51 @@ pub fn test_web_hooks_finish_refuses() -> bool:
 	if web_hooks_finish(edit buf:, f: 0, drain: true, refused: b"true"): return false
 	if web_hooks_finish(edit buf:, f: 513, drain: false, refused: b"false"): return false
 	return web_hooks_finish(edit buf:, f: 0, drain: false, refused: b"false")
+
+pub fn test_web_hooks_exhaustion() -> bool:
+	facets fuel
+	for flags in 0..<8:
+		let dev=(flags&1)!=0
+		let platform=(flags&2)!=0
+		let drain=(flags&4)!=0
+		for i in 0..<4:
+			var mask: u64=0
+			if i==1: mask=513
+			if i==2: mask=513|WEB_HOOKS_PRESSES
+			if i==3: mask=513|WEB_HOOKS_ORDINARY
+			if not web_hooks_exhaust_boot(mask:, dev:, platform:, drain:): return false
+	for size in 1..<28:
+		if not web_hooks_exhaust_markup(size:): return false
+	return true
+
+fn web_hooks_exhaust_boot(mask: u64, dev, platform, drain: bool) -> bool:
+	facets fuel
+	var full: Arena[u8]=arena_new(0)
+	if not web_hooks_boot(edit buf: full, f: mask, dev:, platform:, drain:): return false
+	for size in 1..<full.len:
+		if not web_hooks_short_boot(size:, mask:, dev:, platform:, drain:): return false
+	return true
+
+fn web_hooks_short_boot(size: u32, mask: u64, dev, platform, drain: bool) -> bool:
+	facets fuel
+	var short: Arena[u8]=arena_new(size)
+	return not web_hooks_boot(edit buf: short, f: mask, dev:, platform:, drain:)
+
+fn web_hooks_exhaust_markup(size: u32) -> bool:
+	facets fuel
+	var tiny: Arena[u8]=arena_new(size)
+	return not web_hooks_markup(edit buf: tiny, f: 0, value: b"\na&<>\"'b")
+
+pub fn test_web_hooks_guards() -> bool:
+	facets fuel
+	var d: FixedArray[u8,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if web_control_emit(op: 0, f: 0, mode: 0, a: b"", b: b"\xff", ids: ids.as_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	if web_hooks_row_kind(needs: false, managed: false)!=0: return false
+	if web_hooks_row_kind(needs: true, managed: false)!=1: return false
+	if web_hooks_retain_focus(b"") or web_hooks_retain_focus(b"\x00\x01\x02\x04\x06"): return false
+	if not web_hooks_retain_focus(b"\x05") or not web_hooks_retain_focus(b"\x07"): return false
+	for f in 0..<64:
+		let expected=f==19 or f==35 or f==51
+		if web_hooks_readonly(field: (f&1)!=0, bound: (f&2)!=0, reads: (f&4)!=0, has_editable: (f&8)!=0, controlled: (f&16)!=0, windowed: (f&32)!=0)!=expected: return false
+	return true

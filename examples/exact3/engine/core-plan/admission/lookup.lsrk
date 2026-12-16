@@ -1,0 +1,62 @@
+fn cp_admission_is(text, word: Slice[u8]) -> bool:
+	return text.len==word.len and text.eq_at(0,word)
+
+// The product can admit metadata in addition to the chosen catalogue.
+// UIKit's viewport and its presentation scene have different predicates.
+fn cp_admission_metadata(key: Slice[u8], host, select, mask: u32, uikit, pages: bool) -> bool:
+	let appkit=host==2
+	let active=select&mask
+	if host!=0 and (mask&4)!=0 and cp_admission_is(text:key,word:b"command.copyText"): return true
+	if appkit or uikit:
+		if cp_admission_is(text:key,word:b"handlers.event.pan"): return true
+		if cp_admission_is(text:key,word:b"handlers.event.pancancel"): return true
+	if uikit and cp_admission_is(text:key,word:b"handlers.event.error"): return true
+	if appkit:
+		if cp_admission_is(text:key,word:b"handlers.event.pointerdown"): return true
+		if cp_admission_is(text:key,word:b"handlers.event.pointermove"): return true
+		if cp_admission_is(text:key,word:b"handlers.event.pointerup"): return true
+	if (active&4194304)!=0:
+		if (host==1 or appkit) and cp_admission_is(text:key,word:b"command.share"): return true
+		if (uikit or appkit) and cp_admission_is(text:key,word:b"command.scrollIntoView"): return true
+		if uikit:
+			if cp_admission_is(text:key,word:b"command.scrollBy"): return true
+			if cp_admission_is(text:key,word:b"command.openURL"): return true
+		if appkit and key.len>=8 and key.eq_at(0,b"command.") and cp_appkit_command(key.tail(8)): return true
+	if (active&1073741824)!=0 and cp_sets_root_font(key): return true
+	return cp_inspect_selected(select:,mask:,pages:) and cp_admission_is(text:key,word:b"table.resource_pages")
+
+// 1 asks the catalogue, 2 accepts its reply, 3 accepts metadata.
+// 4..7 ask terminal, list, theme and unread providers on successive misses.
+// A success from 4..6 transfers the provider's original Lower immediately.
+@export_abi
+pub fn cp_admission_lookup(key: Slice[u8], host, select, mask: u32, uikit, pages, terminal: bool, last, rule: u32) -> u32:
+	if host>3 or last>7: return 0
+	if last==0: return 1
+	if last==1:
+		if rule==1: return 2
+		if rule==2 and host==1: return 2
+		if rule==3 and (host==2 or uikit): return 2
+		if rule==4 and host==2: return 2
+		if cp_admission_metadata(key:,host:,select:,mask:,uikit:,pages:): return 3
+		if terminal: return 4
+	if last==1 or last==4:
+		if (select&mask&256)!=0: return 5
+	if last==1 or last==4 or last==5: return 6
+	if last==6:
+		if (select&mask&8388608)!=0 and cp_admission_is(text:key,word:b"style.visibility"): return 3
+		return 7
+	return 0
+
+// Preserve order while narrowing a general admission site to bindings.
+@export_abi
+pub fn cp_admission_binding_site(tag, primary, secondary: u32) -> u64:
+	if tag==4: return 4294967296|as_u64(primary)
+	if tag==5: return 4294967296|as_u64(secondary)
+	return 0
+
+// Hostless tools may select a remote presenter. The native product's
+// compilation target always wins over a table's recorded host.
+@export_abi
+pub fn cp_admission_host(native: bool, current, table: u32) -> u32:
+	if not native and table<4: return table
+	return current

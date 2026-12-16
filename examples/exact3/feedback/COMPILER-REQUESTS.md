@@ -1,22 +1,63 @@
 # Laser K compiler requests from the Exact3 port
 
-[Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
+[Compiler trial](#trial-on-compiler-ea114b5a) · [Seam census](#rust-seams-and-waiting-source-lines) · [Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
 
-## Status on compiler 335a4d45
+## Trial on compiler ea114b5a
 
-[observed] Compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` with its
-matching Lean checker. **32 fixed, 54 still open**, including partly fixed
-requests. Every open and partly fixed case was checked on this pin.
-[49](#49-verify-loops-that-share-a-function) and [50](#50-identify-the-compiler-used-for-an-audit)
-pass. [81](#81-specify-the-width-of-slice-indices-and-extents) is answered
-by the documented width rule. The five new requests start at
-[82](#82-lend-more-storage-between-modules).
+[observed] The fleet remains on `3214567e`. The [trial](UPDATE8-TRIAL.md)
+compares that pin with `ea114b5aa98ba1f8df6bd15910f314c2e783712d`.
+The [command pairs](update8/requests.tsv) give both diagnostics.
+The status counts below refer to the fleet pin.
 
-The 26 fixed rows in the original table retain the measurements from
-`9d7587d8`. For 46, 47 and 80 the baseline is `91ed8193`. The new run
-includes the standalone product cases, the ordinary storage build and
-the widening check. The joined layout measurement and compiler test
-in 46 and 47 retain the baseline results.
+**25. Both explicit targets and plain record results work.**
+[OwSnapshot](repro/25-owner-target.lsrk) and
+[OrHolder](repro/n25_owner_record_result.lsrk) build with `--owner`
+on native64 and wasm32 with `--lean`. Rust and Node callers read the
+record. A [record input](repro/25-owner-input.lsrk) still gives
+`expected a scalar or one of this owner's private messages (plain records are result-only)`.
+Split the input into scalars and reconstruct it inside the method.
+A [private message](repro/25-owner-message.lsrk) works on native64.
+Wasm gives `Wasm owner build: private owner messages require a native issuing session`.
+See the [file results and source joins](UPDATE8-TRIAL.md#owner-inputs).
+
+**17. Standalone scalar host calls work with runtime checks.**
+The [files example](repro/17-seam-files.lsrk) builds with `--host` on both targets.
+Wasm results must fit 32 bits. The [compressor](repro/17-seam-brotli.lsrk)
+gets `host operation: K line 2: host inputs must be integer or bool copies`.
+Record inputs and results, sibling imports and owners also fail.
+`laser test` and `verify` give `host operations need standalone check or build --host`.
+The [host controls](UPDATE8-TRIAL.md#host-calls) have no Pilot or Lean
+path. The port still needs tested calls on borrowed data in joined K.
+
+**15. Private functions can forward a named operation and accept a
+record argument.** [Forwarding](repro/15-forward.lsrk) and
+[record input](repro/15-input.lsrk) each pass all three test arms
+and a wasm32 call. A [public visitor](repro/15-seam-query.lsrk) still
+gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`.
+Caller-selected state, saved callbacks and returned functions remain
+outside the tested route. See the [individual cases](#15-operations-selected-at-runtime).
+
+[observed] **Compatibility risk in 87.** `lower-k` rejects unresolved
+calls on the trial. That catches the missing initializer and also
+[stops five joins](UPDATE8-TRIAL.md#what-builds) which supply standard
+functions after lowering.
+
+## Status on compiler 3214567e
+
+[observed] Compiler `3214567e49a7c269f30b969994aa3e2fde1541a2` with its
+matching Lean checker. **32 fixed, 57 still open**, including partly
+fixed cases. [87](#87-an-unresolved-initializer-after-lowering) returns
+success with the wrong byte on native and wasm32. The [seam census](#rust-seams-and-waiting-source-lines)
+uses this compiler for all six shapes.
+
+The run covers direct checks of the K entries, all guide examples,
+the private unsigned case in 14, local rows in 18, the Lean reductions,
+the lowered call in 87, [signed zero in 88](#88-match-rust-float-min-and-max-on-each-target)
+and [the cost of the test arms in 89](#89-run-one-test-arm-alone).
+Other results retain their measured pins.
+The 26 original fixed rows use `9d7587d8`. The joined layout measurement
+and compiler test in 46 and 47 use `91ed8193`. The remaining baseline
+is `335a4d45`, including the Clang and linker comparisons.
 
 [observed] The item numbers identify the inputs in [repro/](repro/) or the linked port directory.
 **Fixed** means the request is answered, including rejection of an
@@ -29,7 +70,7 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | # | Request | Status and evidence |
 |---|---|---|
 | 01 | Compare a variable needle with `eq_at` | **Fixed**. `01-needle-nonliteral.lsrk` gives `"passed":1,"failed":0`. The mixed file gives `[LSR0105] eq_at needle must be a byte slice` and `[LSR0106] expected eq_at(offset, needle) with two positional inputs`. Guard short windows. |
-| 02 | Diagnose missing callees | **Fixed**. ``[LSR0102] unknown K function `close` `` and ``[LSR0107] unknown method `starts_with` for this receiver``. |
+| 02 | Diagnose missing callees | **Fixed** for direct K checks. See 87 for lowered Beam. ``[LSR0102] unknown K function `close` `` and ``[LSR0107] unknown method `starts_with` for this receiver``. |
 | 03 | Round constant and literal arithmetic at `f32` precision | **Fixed**. `"passed":4,"failed":0`. Wasm gives `laser_test_fc_const status 0 result 1` and `laser_test_fc_literal status 0 result 1`. |
 | 04 | Protect the wasm stack | **Fixed**. `stack frame size (65552) exceeds limit (65536) in 'laser_sf_probe'`. The layout override gives `wasm32 requires --stack-first to protect static data`. |
 | 05 | Preserve signed slice elements and type arena bindings | **Changed**. `uint32_t laser_sk_first(LaserSliceI64 s, int64_t *out_ret);` and `status=0 first=-5 expected=-5`. The native [owner](repro/n25_signed_owner.lsrk) also reads and writes signed slices, including `i64::MIN`. The arena header takes `LaserArena * rows`. Rust has `// C only. No Rust ABI for ab_refresh.` Wasm says `Wasm Arena, Pool and Handle values must stay inside a call.` |
@@ -41,18 +82,18 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 11 | Build loops with computed bounds | **Fixed**. Both bound files give `7/7 CheckIr sites approved by Lean`, the index file `LEAN 3/3`. The `count+1` build succeeds with `1/4 CheckIr sites approved by Lean, 3 residual`. |
 | 12 | Lend initialized bytes of a local arena | **Fixed**. Both read and edit tests give `"passed":1,"failed":0`. Wasm gives `laser_test_al_view status 0 result 1` and `laser_test_mut status 0 result 1`. A borrowed parameter is outside this case and gets `[LSR1003] as_slice requires a local owner of type Arena[u8]`. |
 | 13 | Raise Pilot fuel and avoid repeated slice copies | **Fixed**. Default `"fuel_exhausted":1`. With `--pilot-fuel 200000000`, `"passed":1,"failed":0,"pilot_fuel":200000000,"fuel_exhausted":0`. Slice test `"elapsed_ms":269.675`. Both native builds pass. Wasm gives `laser_test_pf_large status 0 result 1` and, with a larger stack, `laser_test_pc_probe status 0 result 1`. |
-| 14 | Carry data in a sum | **Changed**. `check 14-sum-payload.lsrk: OK`. A private `i32` case with a match passes on all arms and wasm. This tests no public ABI. The `u32` case in `14-unsigned-payload.lsrk` gets `K line 2: expected a variant name or Variant(field: i32)`. |
-| 15 | Pass a function as a parameter | **Changed**. [A named predicate](examples/pred/app.lsrk) passes all three arms and wasm32. `15-wake.lsrk` gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. |
+| 14 | Carry data in a sum | **Changed**. Private `i32` and `u32` fields work. [The unsigned case](examples/width/app.lsrk) preserves 2³¹ and 2³²−1 on all three arms and wasm32. `14-wide-payload.lsrk` gives `K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)` for `u64`. |
+| 15 | Pass a function as a parameter | **Changed**. [A named predicate](examples/pred/app.lsrk) passes all three arms and wasm32. `15-wake.lsrk` gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. [Trial](#trial-on-compiler-ea114b5a) |
 | 16 | Declare a trait or generic record | **Open**. Both give `K line 2: expected fn or pub fn`. |
-| 17 | Call a host function | **Open**. `extern` gives `K line 2: expected fn or pub fn`. The assembly probe gives `native K build: K line 3: expected a named register or shift below 64, got #0x80`. |
-| 18 | Store arrays in records and owners, use typed rows | **Changed**. Both targets build the [private record](repro/18-array-record-field.lsrk) and [owner declaration](repro/18-array-owner-field.lsrk) as standalone files. `built queue owner AfQueue` with the native owner interface. `18-imported-array/app.lsrk` gives `[LSR1003] a local record array needs a locally declared row`. Local nested rows still get `[LSR1003] local record arrays require flat numeric fields`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
+| 17 | Call a host function | **Open**. `extern` gives `K line 2: expected fn or pub fn`. The assembly probe gives `native K build: K line 3: expected a named register or shift below 64, got #0x80`. [Trial](#trial-on-compiler-ea114b5a) |
+| 18 | Store arrays in records and owners, use typed rows | **Changed**. Both targets build the [private record](repro/18-array-record-field.lsrk), [owner declaration](repro/18-array-owner-field.lsrk) and [nested imported row edit](examples/local/app.lsrk). `18-flag-local.lsrk` gives `[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
 | 19 | Link checked `u64` multiplication | **Fixed**. `built 19-u64-multiply-wasm32 (wasm32 freestanding, -O3, 945 bytes`. `laser_mu_product status 0 result 63n` for 7 × 9. Maximum times two returns a nonzero status. |
 | 20 | Call for effects | **Changed**. `20-unit-call.lsrk` gives `"passed":1,"failed":0`. Discarding the original `bool` gives `[LSR0105] a call statement must return unit`. |
 | 21 | Match an integer | **Open**. `K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):` |
 | 22 | Assign `o.inner.x` | **Fixed**. `"passed":1,"failed":0` and `laser_test_ns_assign status 0 result 1`. |
 | 23 | Shift `u64` by `8*i` with `i: u32` | **Changed**. `"passed":1,"failed":0` and `laser_test_sh_byte status 0 result 1`. The masked count gives ``[LSR0105] binary operands have different integer types: `u64` and `u32` ``. |
 | 24 | Supply scalar operations on both targets | **Changed**. `laser_test_fm_mod status 0 result 1`. Floor, truncation and both population counts pass on all arms and wasm. ``[LSR0102] unknown K function `u32_to_f32` ``. |
-| 25 | Select an owner target and return a record | **Open**. Both targets with `--owner` give `--target requires check, verify, build or native test on a source file`. `native K build: only scalars and private messages may cross a persistent owner boundary`. |
+| 25 | Select an owner target and return a record | **Open**. Both targets with `--owner` give `--target requires check, verify, build or native test on a source file`. `native K build: only scalars and private messages may cross a persistent owner boundary`. [Trial](#trial-on-compiler-ea114b5a) |
 | 26 | Certify recursive traversal | **Open**. `"passed":1,"failed":0`, then `Lean cannot check this recursive call.` Wasm gives `error: wasm32 Lean certify gate failed (0/3 sites Lean-certified)`. |
 | 27 | Share an atomic counter | **Open**. ``[LSR0101] unknown type `AtomicU64` ``. |
 | 28 | Evaluate boolean bitwise OR in Pilot | **Fixed**. `"passed":1,"failed":0` and `laser_test_bo_either status 0 result 1`. |
@@ -77,17 +118,24 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 ## Still open, most wanted first
 
 [observed] Of 45 original items, 26 are fixed, 10 open and 9 changed
-with work remaining. Of 41 additional requests, 6 are fixed and 35
-still need work. The ranking includes all 54 unresolved requests.
+with work remaining. Of 44 additional requests, 6 are fixed and 38
+still need work. The ranking includes all 57 unresolved requests.
 
-[inferred] Rank by port directories with evidence of a workaround, then
-by reporting lanes, then by item number. A directory can count for more
-than one request. The ranking measures how widely the work is spread.
-It gives no weight to runtime cost or severity. For example,
-48 has a failing reproducer and no counted workaround.
+[inferred] Put [89](#89-run-one-test-arm-alone) first because every
+seeded fault can incur two native builds. Sweeps took 52% of port CPU
+in the 96-thread sample. The dashes mark a ranking based on CPU cost.
+Rank the other 56 requests by port directories with evidence of a
+workaround, then by reporting lanes, then by item number. A directory
+can count for more than one request. For example, 48 has a failing
+reproducer and no counted workaround.
 
 [observed] The `origin/port/exact3` snapshot is `b6a8643bd7602b7960bbbec98e671ae44aff42da`.
-The [directory counts](#directory-counts) give the inputs to each total.
+The [directory counts](#directory-counts) retain the workaround counts
+at that snapshot, including local arrays and payloads that now compile.
+Two requests use `03cc742837`. Item 87 counts the delivery scan for
+undefined calls after lowering. For 88 the signed-zero review supplies
+the reports for the five affected lanes. The separate census ranks
+the waiting source files at that revision.
 **Ports** counts a report together with the indicated source or build
 pattern in that directory. **Lanes** counts distinct lanes naming the
 problem or adaptation in their records, even without a matching pattern.
@@ -97,66 +145,216 @@ A source match alone cannot establish why the code has that shape.
 
 | Rank | Request | Ports | Lanes | Workaround counted |
 |---:|---|---:|---:|---|
-| 1 | **17** Call the host | 132 | 126 | K names for requests, replies, commands, actions, completions, resumptions or host operations. |
-| 2 | **16** Support traits and generics | 74 | 68 | Specializations with tag, kind, type ID, operation, token, payload, handle or action fields. |
-| 3 | **15** Pass runtime or captured operations | 45 | 46 | Reported open, stateful, retained or typed callbacks with K dispatch, request, callback, token, handle, slot or visitor names. |
-| 4 | **26** Prove recursion | 33 | 32 | K uses stacks, frames, depth, cursors or parent links. |
-| 5 | **38** Propagate panics | 30 | 27 | Host code raises, catches or resumes a panic, including in the oracle. |
-| 6 | **14** Generalize sum payloads | 29 | 29 | Tag, kind, variant or operation fields or tag helpers. |
-| 7 | **36** End named loans at last use | 29 | 29 | Shorter scopes or views via `if true`, `as_slice`, `take` or `tail`. |
-| 8 | **25** Build portable owners | 28 | 37 | A K `owner` plus a separate `--owner` invocation in a script. |
-| 9 | **40** Accept reordered labels or mixed indentation | 21 | 38 | Scripts expand tabs or K supplies ordered labels after a reported ordering problem. |
-| 10 | **10** Share records with borrowed data | 20 | 18 | Separate slices and spans, offsets, positions, indices or lengths where a record cannot keep the loan. |
-| 11 | **53** Parse shifts in comparisons | 19 | 17 | Parenthesized shifts or masks before comparisons. |
-| 12 | **60** Add 128-bit arithmetic | 17 | 17 | Narrower `u64` or `i64` arithmetic for wide values, including limb pairs. |
-| 13 | **51** Allow rooted slice results | 15 | 14 | Return or reuse positions and lengths, or reconstruct views with `tail` or `take`. |
-| 14 | **27** Provide atomic access | 14 | 14 | Rust atomic types, imports or `fetch_add` in the host or oracle. |
-| 15 | **78** Admit test-only root imports | 14 | 13 | Tooling handles `from … import` lines where the report identifies unused imports. |
-| 16 | **18** Use imported or nested local rows | 13 | 12 | Local record types, scalar storage or slab views in ports reporting array or row restrictions. |
-| 17 | **23** Type compound shift counts | 12 | 15 | A local arithmetic or bitwise result used as the next shift count, or a cast at the shift. |
-| 18 | **05** Bind exported arenas | 12 | 11 | Slice interfaces in ports that identify the arena ABI restriction. |
-| 19 | **82** Lend more storage between modules | 11 | 11 | Joined arena users with calls between files and a custom wasm stack or shim. Includes the painter contour case. |
-| 20 | **52** Allow loop-local arenas | 9 | 9 | Ports reporting allocation moved out of a loop or into a helper retain `arena_new`. |
-| 21 | **57** Rebind views | 9 | 9 | Offsets, lengths or fresh views. |
-| 22 | **39** Read before taking an edit loan | 8 | 9 | Field copied to a local on the line before an `edit` call. |
-| 23 | **54** Add compound multiply and divide | 8 | 8 | Explicit `x=x*y` or `x=x/y`. |
-| 24 | **20** Discard non-unit calls | 7 | 10 | `let _=f(…)` with a local declaration of `f` returning a non-unit type. |
-| 25 | **42** Evaluate constant calls | 7 | 8 | Separate numeric constants in place of computation at declaration. |
-| 26 | **55** Use literal receivers | 7 | 7 | Byte literals bound with `let` or `const`. |
-| 27 | **72** Store callables | 6 | 6 | Slots, tags, tokens, requests, dispatch or callback handlers. |
-| 28 | **79** Diagnose `elif` | 6 | 6 | Nested, successive or `else if` branches. |
-| 29 | **83** Lend an initialized word arena | 6 | 6 | Separate numeric slices, fixed storage or direct arena access in place of a typed view. |
-| 30 | **84** Compare a prefix without trapping | 5 | 5 | Length test on the same or previous line as `eq_at(0,…)` after a reported short input. |
-| 31 | **56** Infer cast operand widths | 4 | 10 | Typed wide or negative bindings separate from the conversion. |
-| 32 | **70** Allow computed row writes | 4 | 4 | Simple index and bound value in a field assignment. |
-| 33 | **58** Saturate to `u32` | 4 | 3 | Signed or wider saturation or an explicit maximum. |
-| 34 | **24** Convert `u32` to `f32` | 2 | 2 | `f64_to_f32(u32_to_f64(…))`. |
-| 35 | **61** Admit `u16` slices | 2 | 2 | Wider or byte elements for code units. |
-| 36 | **63** Explain signed shifts | 2 | 2 | Unsigned conversions or explicit arithmetic shifts. |
-| 37 | **64** Export nested sums | 2 | 2 | Numeric kind, tag or axis at the boundary. |
-| 38 | **75** Lend a fixed prefix directly | 2 | 2 | `as_mut_slice().take_mut(…)`. |
-| 39 | **77** Allow multi-line constructors | 2 | 2 | Multi-field construction on one line. |
-| 40 | **59** Lower repeated row copies | 1 | 4 | Build scripts enable `-mbulk-memory`. |
-| 41 | **86** Point to a reserved parameter | 1 | 2 | `is_when` in place of `when` after an error at the use. |
-| 42 | **62** Support conditional initializers | 1 | 1 | Mutable initialization followed by `if`. |
-| 43 | **65** Model weak handles | 1 | 1 | Explicit handle, upgrade or token operations. |
-| 44 | **66** Format floating point | 1 | 1 | Decimal digit or formatting routines in K. |
-| 45 | **67** Read a header in a contract | 1 | 1 | Element zero read in the body. |
-| 46 | **68** Share an observation counter | 1 | 1 | Per-call `msg[9]` and host accumulation. |
-| 47 | **69** Return an element by reference | 1 | 1 | Index the original storage at use. |
-| 48 | **71** Edit a nested field | 1 | 1 | Copy, edit and commit the result. |
-| 49 | **73** Preserve compound length guards | 1 | 1 | Separate length branch. |
-| 50 | **74** Prove masked indices | 1 | 1 | Compute the ASCII digit arithmetically with `digit+%87`. |
-| 51 | **76** Propagate failure | 1 | 1 | A precondition or explicit push check. |
-| 52 | **85** Disambiguate sibling imports | 1 | 1 | Prefix the press target selector with the group name. |
-| 53 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
-| 54 | **48** Track a saved index | 0 | 0 | The high-parameter reduction retains checks. No source workaround in the reports. |
+| 1 | **89** Run one test arm alone | – | – | Sweeps replay fixed vectors first. Two Clang builds used 94.9% of CPU in the local three-test sample. |
+| 2 | **17** Call the host | 132 | 126 | K names for requests, replies, commands, actions, completions, resumptions or host operations. |
+| 3 | **16** Support traits and generics | 74 | 68 | Specializations with tag, kind, type ID, operation, token, payload, handle or action fields. |
+| 4 | **15** Pass runtime or captured operations | 45 | 46 | Reported open, stateful, retained or typed callbacks with K dispatch, request, callback, token, handle, slot or visitor names. |
+| 5 | **26** Prove recursion | 33 | 32 | K uses stacks, frames, depth, cursors or parent links. |
+| 6 | **38** Propagate panics | 30 | 27 | Host code raises, catches or resumes a panic, including in the oracle. |
+| 7 | **14** Generalize sum payloads | 29 | 29 | Tag, kind, variant or operation fields or tag helpers. |
+| 8 | **36** End named loans at last use | 29 | 29 | Shorter scopes or views via `if true`, `as_slice`, `take` or `tail`. |
+| 9 | **25** Build portable owners | 28 | 37 | A K `owner` plus a separate `--owner` invocation in a script. |
+| 10 | **40** Accept reordered labels or mixed indentation | 21 | 38 | Scripts expand tabs or K supplies ordered labels after a reported ordering problem. |
+| 11 | **10** Share records with borrowed data | 20 | 18 | Separate slices and spans, offsets, positions, indices or lengths where a record cannot keep the loan. |
+| 12 | **53** Parse shifts in comparisons | 19 | 17 | Parenthesized shifts or masks before comparisons. |
+| 13 | **60** Add 128-bit arithmetic | 17 | 17 | Narrower `u64` or `i64` arithmetic for wide values, including limb pairs. |
+| 14 | **51** Allow rooted slice results | 15 | 14 | Return or reuse positions and lengths, or reconstruct views with `tail` or `take`. |
+| 15 | **27** Provide atomic access | 14 | 14 | Rust atomic types, imports or `fetch_add` in the host or oracle. |
+| 16 | **78** Admit test-only root imports | 14 | 13 | Tooling handles `from … import` lines where the report identifies unused imports. |
+| 17 | **18** Use local record arrays | 13 | 12 | Local record types, scalar storage or slab views in ports reporting array or row restrictions. |
+| 18 | **23** Type compound shift counts | 12 | 15 | A local arithmetic or bitwise result used as the next shift count, or a cast at the shift. |
+| 19 | **05** Bind exported arenas | 12 | 11 | Slice interfaces in ports that identify the arena ABI restriction. |
+| 20 | **82** Lend more storage between modules | 11 | 11 | Joined arena users with calls between files and a custom wasm stack or shim. Includes the painter contour case. |
+| 21 | **52** Allow loop-local arenas | 9 | 9 | Ports reporting allocation moved out of a loop or into a helper retain `arena_new`. |
+| 22 | **57** Rebind views | 9 | 9 | Offsets, lengths or fresh views. |
+| 23 | **39** Read before taking an edit loan | 8 | 9 | Field copied to a local on the line before an `edit` call. |
+| 24 | **54** Add compound multiply and divide | 8 | 8 | Explicit `x=x*y` or `x=x/y`. |
+| 25 | **20** Discard non-unit calls | 7 | 10 | `let _=f(…)` with a local declaration of `f` returning a non-unit type. |
+| 26 | **42** Evaluate constant calls | 7 | 8 | Separate numeric constants in place of computation at declaration. |
+| 27 | **55** Use literal receivers | 7 | 7 | Byte literals bound with `let` or `const`. |
+| 28 | **72** Store callables | 6 | 6 | Slots, tags, tokens, requests, dispatch or callback handlers. |
+| 29 | **79** Diagnose `elif` | 6 | 6 | Nested, successive or `else if` branches. |
+| 30 | **83** Lend an initialized word arena | 6 | 6 | Separate numeric slices, fixed storage or direct arena access in place of a typed view. |
+| 31 | **84** Compare a prefix without trapping | 5 | 5 | Length test on the same or previous line as `eq_at(0,…)` after a reported short input. |
+| 32 | **88** Match Rust float min and max | 5 | 5 | Comparisons or explicit sign-bit selection on ties between opposite zeros. |
+| 33 | **56** Infer cast operand widths | 4 | 10 | Typed wide or negative bindings separate from the conversion. |
+| 34 | **70** Allow computed row writes | 4 | 4 | Simple index and bound value in a field assignment. |
+| 35 | **58** Saturate to `u32` | 4 | 3 | Signed or wider saturation or an explicit maximum. |
+| 36 | **24** Convert `u32` to `f32` | 2 | 2 | `f64_to_f32(u32_to_f64(…))`. |
+| 37 | **61** Admit `u16` slices | 2 | 2 | Wider or byte elements for code units. |
+| 38 | **63** Explain signed shifts | 2 | 2 | Unsigned conversions or explicit arithmetic shifts. |
+| 39 | **64** Export nested sums | 2 | 2 | Numeric kind, tag or axis at the boundary. |
+| 40 | **75** Lend a fixed prefix directly | 2 | 2 | `as_mut_slice().take_mut(…)`. |
+| 41 | **77** Allow multi-line constructors | 2 | 2 | Multi-field construction on one line. |
+| 42 | **59** Lower repeated row copies | 1 | 4 | Build scripts enable `-mbulk-memory`. |
+| 43 | **86** Point to a reserved parameter | 1 | 2 | `is_when` in place of `when` after an error at the use. |
+| 44 | **62** Support conditional initializers | 1 | 1 | Mutable initialization followed by `if`. |
+| 45 | **65** Model weak handles | 1 | 1 | Explicit handle, upgrade or token operations. |
+| 46 | **66** Format floating point | 1 | 1 | Decimal digit or formatting routines in K. |
+| 47 | **67** Read a header in a contract | 1 | 1 | Element zero read in the body. |
+| 48 | **68** Share an observation counter | 1 | 1 | Per-call `msg[9]` and host accumulation. |
+| 49 | **69** Return an element by reference | 1 | 1 | Index the original storage at use. |
+| 50 | **71** Edit a nested field | 1 | 1 | Copy, edit and commit the result. |
+| 51 | **73** Preserve compound length guards | 1 | 1 | Separate length branch. |
+| 52 | **74** Prove masked indices | 1 | 1 | Compute the ASCII digit arithmetically with `digit+%87`. |
+| 53 | **76** Propagate failure | 1 | 1 | A precondition or explicit push check. |
+| 54 | **85** Disambiguate sibling imports | 1 | 1 | Prefix the press target selector with the group name. |
+| 55 | **87** Check unresolved calls after lowering | 1 | 1 | The delivery join scans the materialized source for undefined calls. |
+| 56 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
+| 57 | **48** Track a saved index | 0 | 0 | The high-parameter reduction retains checks. No source workaround in the reports. |
+
+## Rust seams and waiting source lines
+
+[observed] The [census script](seam_census.py) reads `SEAMS.tsv` and
+`coverage.csv` at the `origin/port/exact3` revision below. Run `python3 seam_census.py --check` here to
+compare the tables with that revision. Run with `--rows` for the
+individual joins. A different revision needs matching shape keys.
+
+Count all three states in the census. Only **open** seams contribute
+waiting rows. A row is its full `rust_path` across all ledgers. Count
+its `rust_lines` once within each kind, request, intersection or union.
+**Source** includes rows with `kind=src`. **Partial lines** counts
+only the source rows marked `partial` in coverage. The waiting lists
+also name 11 complete and 7 untouched source rows. **All** includes
+all three statuses plus test, build and example rows. The same row can occur under several requests,
+so adding request totals would count some lines twice.
+
+The [plan provider](../plan/SEAMS.tsv) names only `contract/lower` for
+its open `CollectionPlan` operation. The [consumer](../contract/lower/SEAMS.tsv)
+names `contract/lower/src/origin.rs` for the same payload. Both give
+781 lines. Count that path once. The [provider notes](../plan/LEAD-NOTES.md#collection)
+identify the missing editable word view in 83.
+
+[inferred] The [classification](seam-shapes.tsv) records one primary
+shape per open seam, keyed by crate, kind and name. The groupings use
+the seam descriptions, waiting rows and Rust declarations. The line
+ranking measures the reach of related requests. A file can also need
+other providers, host work or tests. These counts cannot establish how
+many lines a compiler change alone would move.
+
+- For callbacks, distinguish an operation passed by a caller (`argument`),
+  a call into a particular Rust implementation (`call`), a method supplied by
+  an implementation of a trait (`trait`) and a callable kept for later (`slot`).
+  A named private K target already works in 15.
+- For objects and storage, `owner` covers state kept across operations,
+  `host` an external object or resource, and `view` data borrowed from
+  another value. A `table` is a retained map or set. Count the boundary
+  with its owner in 25. A local table with linear probing already works.
+- `generic` groups types parameterized by their elements or keys.
+  `variant` covers alternatives carrying data. `arena` groups buffers
+  supplied across the host boundary, separately from `word-view` in 83.
+- A plain value, a local index, a macro or a re-export alone gives no
+  specific request. A dash marks these seams. Requests with no matching
+  seam are omitted.
+
+<!-- seam tables -->
+**1,714 seams in 38 crates** at `03cc74283750b2001a8b4a514b5df1dc0ce1eae3`.
+
+| Kind | Open | Published | Adopted | Total | Source rows | Source lines | Partial lines | All rows | All lines |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| payload | 222 | 172 | 28 | 422 | 254 | 139,269 | 136,986 | 261 | 141,607 |
+| callback | 275 | 124 | 22 | 421 | 292 | 154,733 | 152,749 | 308 | 162,375 |
+| storage | 210 | 116 | 32 | 358 | 250 | 127,227 | 125,619 | 267 | 133,926 |
+| object | 130 | 116 | 28 | 274 | 261 | 153,089 | 151,829 | 281 | 162,376 |
+| map | 103 | 106 | 26 | 235 | 146 | 88,228 | 87,577 | 150 | 90,262 |
+| operation | 1 | 3 | 0 | 4 | 1 | 781 | 781 | 1 | 781 |
+| All | 941 | 637 | 136 | 1,714 | 506 | 260,943 | 255,667 | 541 | 274,578 |
+
+For 85 open seams the reported line total differs from the sum of the
+coverage rows. The tables use coverage throughout.
+
+### Requests by waiting source lines
+
+| Rank | Request | Open | Source rows | Source lines | Partial lines | All rows | All lines |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | **25** Persistent owner boundary | 240 | 277 | 157,430 | 155,886 | 297 | 166,903 |
+| 2 | **17** Host call | 112 | 184 | 101,537 | 101,294 | 189 | 103,149 |
+| 3 | **14** Sum payload | 57 | 120 | 70,105 | 69,659 | 123 | 71,127 |
+| 4 | **10** Borrowed field | 40 | 101 | 61,621 | 60,053 | 105 | 63,953 |
+| 5 | **16** Trait or generic type | 84 | 117 | 61,291 | 61,291 | 130 | 67,425 |
+| 6 | **15** Caller-supplied operation | 89 | 100 | 57,619 | 55,825 | 101 | 58,116 |
+| 7 | **05** Arena at the host boundary | 52 | 78 | 45,753 | 44,841 | 81 | 46,232 |
+| 8 | **72** Stored callable | 48 | 67 | 36,608 | 36,608 | 73 | 39,362 |
+| 9 | **65** Weak handle | 1 | 2 | 906 | 906 | 2 | 906 |
+| 10 | **83** Word arena view | 1 | 1 | 781 | 781 | 1 | 781 |
+| 11 | **38** Panic | 1 | 2 | 461 | 461 | 2 | 461 |
+| – | No specific request | 216 | 253 | 142,003 | 141,014 | 261 | 145,852 |
+| – | Union across requests | 725 | 471 | 246,493 | 241,780 | 503 | 259,449 |
+
+### Where each kind appears
+
+| Kind | Request | Shape | Open | Source rows | Source lines | Partial lines | All rows | All lines |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| payload | 10 | view | 19 | 43 | 24,439 | 22,871 | 43 | 24,439 |
+| payload | 14 | variant | 54 | 111 | 62,524 | 62,078 | 112 | 62,867 |
+| payload | 16 | generic | 4 | 13 | 9,987 | 9,987 | 14 | 10,164 |
+| payload | – | value | 145 | 190 | 107,528 | 107,259 | 195 | 109,346 |
+| callback | 15 | argument | 89 | 100 | 57,619 | 55,825 | 101 | 58,116 |
+| callback | 16 | trait | 56 | 83 | 41,367 | 41,367 | 91 | 45,428 |
+| callback | 17 | call | 78 | 125 | 70,817 | 70,627 | 129 | 72,307 |
+| callback | 38 | panic | 1 | 2 | 461 | 461 | 2 | 461 |
+| callback | 65 | weak | 1 | 2 | 906 | 906 | 2 | 906 |
+| callback | 72 | slot | 48 | 67 | 36,608 | 36,608 | 73 | 39,362 |
+| callback | – | macro | 2 | 7 | 4,241 | 4,241 | 7 | 4,241 |
+| storage | 05 | arena | 52 | 78 | 45,753 | 44,841 | 81 | 46,232 |
+| storage | 10 | view | 3 | 15 | 9,297 | 9,297 | 16 | 9,755 |
+| storage | 16 | generic | 11 | 32 | 15,335 | 15,335 | 37 | 17,081 |
+| storage | 17 | host | 4 | 7 | 3,853 | 3,853 | 7 | 3,853 |
+| storage | 25 | owner | 108 | 154 | 82,712 | 82,016 | 167 | 88,605 |
+| storage | – | value | 32 | 41 | 19,784 | 19,784 | 41 | 19,784 |
+| object | 10 | view | 18 | 51 | 33,091 | 33,091 | 54 | 34,965 |
+| object | 14 | variant | 3 | 10 | 8,491 | 8,491 | 12 | 9,170 |
+| object | 16 | generic, trait | 9 | 20 | 12,529 | 12,529 | 25 | 14,950 |
+| object | 17 | host | 30 | 69 | 38,245 | 38,192 | 70 | 38,367 |
+| object | 25 | owner | 54 | 149 | 93,930 | 93,017 | 160 | 98,665 |
+| object | – | reexport, value | 16 | 31 | 17,548 | 17,254 | 34 | 19,579 |
+| map | 16 | generic | 4 | 9 | 4,857 | 4,857 | 12 | 6,394 |
+| map | 25 | table | 78 | 111 | 67,670 | 67,445 | 113 | 68,564 |
+| map | – | index | 21 | 34 | 21,375 | 20,949 | 34 | 21,375 |
+| operation | 83 | word-view | 1 | 1 | 781 | 781 | 1 | 781 |
+
+### Three most frequent shapes in each of two kinds
+
+| Kind | Shape | Request | Open | Crates |
+|---|---|---|---:|---|
+| callback | argument | 15 | 89 | `android/hybrid`, `apple/tool`, `cli`, `contract/lower`, `contract/syntax`, `engine/core`, `engine/core-plan`, `game/core`, `game/physics/3d`, `game/render-core`, `game/store`, `kernel/style`, `layout/flex`, `loop`, `store/file-host`, `store/web`, `toolchain` |
+| callback | call | 17 | 78 | `android/hybrid`, `contract/cli`, `contract/lower`, `contract/syntax`, `engine/core`, `engine/core-engine`, `engine/core-plan`, `forma`, `game/physics/3d`, `game/render-core`, `kernel/style`, `loop`, `store/web`, `web` |
+| callback | trait | 16 | 56 | `android/hybrid`, `contract/syntax`, `engine/core`, `engine/core-engine`, `engine/core-plan`, `game/core`, `game/physics/3d`, `game/render-core`, `game/store`, `kernel/style`, `layout/api`, `store/web`, `toolchain` |
+| object | owner | 25 | 54 | `apple/tool`, `cli`, `contract/cli`, `contract/lower`, `engine/core`, `engine/core-engine`, `engine/core-plan`, `forma`, `game/core`, `game/physics/3d`, `game/render-core`, `game/store`, `kernel/style`, `layout/api`, `plan`, `store/file-host`, `store/web`, `toolchain`, `web` |
+| object | host | 17 | 30 | `android/hybrid`, `apple/tool`, `cli`, `engine/core`, `game/render-core`, `kernel/style`, `loop`, `store/file-host`, `toolchain`, `web` |
+| object | view | 10 | 18 | `apple/tool`, `contract/lower`, `engine/core-engine`, `game/core`, `game/render-core`, `game/store`, `kernel/style`, `layout/api`, `toolchain` |
+
+<!-- end seam tables -->
+
+### Reproduce the six shapes
+
+[observed] Compiler `3214567e49a7c269f30b969994aa3e2fde1541a2`.
+Run `laser check FILE` from `repro/` except for the owner build below.
+The lane links give the sources of the reductions.
+
+| Kind and shape | Blocked operation | Reproducer and diagnostic |
+|---|---|---|
+| Callback argument | A public query accepts a hit visitor selected by the caller. | [15-seam-query.lsrk](repro/15-seam-query.lsrk) from [physics](../game/physics/2d/repro/visitor.lsrk) gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. |
+| Callback call | K calls the Rust routine that lists files. | [17-seam-files.lsrk](repro/17-seam-files.lsrk) from [the collection host](../store/collection-host/repro/import.lsrk) gives `K line 1: expected fn or pub fn` at `extern fn files`. |
+| Callback trait | An engine implementation supplies its own `run` method. | [16-seam-receiver.lsrk](repro/16-seam-receiver.lsrk) from [the engine API](../engine/api/repro/receiver.lsrk) gives `K line 1: expected fn or pub fn` at `pub trait EaEngine`. |
+| Object owner | A persistent owner returns a record from a read. | [n25_owner_record_result.lsrk](repro/n25_owner_record_result.lsrk) checks, then the build gives `native K build: only scalars and private messages may cross a persistent owner boundary`. |
+| Object host | K calls the external compressor through its byte interface. | [17-seam-brotli.lsrk](repro/17-seam-brotli.lsrk) from [web output](../web/output/repro/measurement.lsrk) gives `K line 2: expected fn or pub fn` at `extern fn brotli_11_22`. |
+| Object view | A solver context holds a slice of records. | [10-seam-cold.lsrk](repro/10-seam-cold.lsrk) from [layout jobs](../layout/api/jobs/oracle/repro/cold.lsrk) gives ``[LSR1001] record `ColdPass` field `records` stores a second-class view type (violates Law 1/2)``. |
+
+```sh
+laser build n25_owner_record_result.lsrk --release --lean --owner OrHolder --emit-abi "$OUT"
+```
+
+Storing a callback is distinct from accepting one at the call site.
+[72-seam-looks.lsrk](repro/72-seam-looks.lsrk) from
+[game/core](../game/core/looks/repro/looks-value.lsrk) gets
+`K line 3: expected one typed field per line` for `same: fn(u64, u64) -> bool`.
 
 ## Reproduce the results
 
-[observed] Ubuntu x86-64, Clang 21.1.8, LLD 22.1.6, Node 24.18.0 and the
-matching Lean checker. For compiler tests use the compiler checkout at
-`335a4d45`. The count above uses the separate port revision.
+[observed] Ubuntu x86-64, Clang 21.1.8, LLD 23.1.5 from the Rust
+toolchain and Node 24.18.0 for the `3214567e` run. Earlier measurements
+use LLD 22.1.6 unless a comparison specifies another linker.
 Use a fresh output directory per input. Run from `repro/`, with `laser` on
 `PATH`, `LASER_LEAN_CHECK` set and `STD` pointing at the repository's `std/`.
 
@@ -170,6 +368,10 @@ laser build "$file" --target=wasm32 --release -o "$OUT/a.wasm"
 
 The table uses diagnostics from these commands even when a refusal stops
 execution before any arm runs. Some files have no zero-argument test.
+Under test report version 2, `laser test 14-unsigned-payload.lsrk --json`
+exits 1 with `"entry_errors":1`, `"status":"rejected"` and `"failed":0`.
+`laser test 18-nested-local.lsrk 18-local-edit.lsrk --json` exits 0
+with two complete entries and `"passed":2`.
 For wasm calls instantiate the module in Node, grow memory by one page and
 pass the old byte length as the last argument for the result. For a boolean,
 check status zero and read one byte there. A successful build alone says
@@ -250,19 +452,22 @@ nothing about the returned value.
   writeback, insert `var row=rows[0]`, `row.w=row.w+1.0` and `rows[0]=row`
   before the final return in `rs_first`. The same callers now report
   `first status 0 result 5` and `stored 5`.
-  For local storage, `18-nested-local.lsrk` shows the flat-field rule.
+  `18-nested-local.lsrk`, `18-imported-array/app.lsrk` and
+  `18-local-edit.lsrk` each pass one three-arm test and the wasm call.
+  [The combined test](examples/local/app.lsrk) passes the array as
+  `edit rows: rows.as_mut_slice()`. It checks the written ID and both
+  nested fields. A saved `let w=v.as_mut_slice()` gets
+  ``[LSR0107] unknown method `as_mut_slice` for this receiver``.
   In `18-array-of-records.lsrk`, changing 4 to 513 gives
   `[LSR1003] local record arrays exceed 4096 bytes in this function (4104 requested, 4096 left)`.
-  `18-local-edit.lsrk` gives ``[LSR0107] unknown method `as_mut_slice` for this receiver``.
-  Remove both `edit` markers and the argument label, then use
-  `sum_rows(v.as_slice())` to run the passing read-only test.
 - **17, 25 and 33**. Add `--check-asm` for `n17_host_call_asm.lsrk`.
   Use `--owner OrHolder` for `n25_owner_record_result.lsrk` and
   `--owner OwSnapshot` for `25-owner-target.lsrk`. With no target, the latter
   and `33-hyphen-file-name.lsrk` with `--check-asm` give
   `native K build: expected a named .lsrk module and valid identifiers`.
   Copying the owner to `holder.lsrk` gives `built holder owner OwSnapshot`
-  by default. Both explicit targets still fail. The
+  by default. Both explicit targets fail at the pin and pass on the
+  [trial](#trial-on-compiler-ea114b5a). The
   [owner with a declaration sibling](examples/owner/app.lsrk) builds
   using `--owner Store --release --lean --emit-abi "$OUT"`. Adding
   `--paged` gets `experimental native options require a standalone native K module with --emit-abi`.
@@ -345,13 +550,13 @@ A caller selecting a local `fn stop(value: f64) -> u32` works.
 Use [a named visitor](examples/visitor/app.lsrk) for a choice made
 at the call or [a tag](examples/choice/app.lsrk) for a stored finite set.
 
-| Input to `laser check` | Diagnostic |
-|---|---|
-| [15-input.lsrk](repro/15-input.lsrk) | `K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs` |
-| [15-forward.lsrk](repro/15-forward.lsrk) | `[LSR0105] a call binding an operation requires an ordinary unshadowed caller` |
-| [15-save.lsrk](repro/15-save.lsrk) | ``[LSR0102] unknown identifier `accept` `` |
-| [15-returned.lsrk](repro/15-returned.lsrk) | ``[LSR0005] expected type; found `fn` `` |
-| [15-recur.lsrk](repro/15-recur.lsrk) | ``[LSR0105] recursive call through `__kfn_5_apply_even` `` |
+| Input to `laser check` | 3214567e | ea114b5a |
+|---|---|---|
+| [15-input.lsrk](repro/15-input.lsrk) | `K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs` | Accepted |
+| [15-forward.lsrk](repro/15-forward.lsrk) | `[LSR0105] a call binding an operation requires an ordinary unshadowed caller` | Accepted |
+| [15-save.lsrk](repro/15-save.lsrk) | ``[LSR0102] unknown identifier `accept` `` | Same diagnostic |
+| [15-returned.lsrk](repro/15-returned.lsrk) | ``[LSR0005] expected type; found `fn` `` | Same diagnostic |
+| [15-recur.lsrk](repro/15-recur.lsrk) | ``[LSR0105] recursive call through `__kfn_5_apply_even` `` | Same diagnostic |
 
 [inferred] Let a caller lend a typed callback with its context to a
 public function and let that function forward the loan. A callback that
@@ -467,6 +672,7 @@ locals. They do not change the data copied.
 | `2f0700f0` | `13/13 sites Lean-certified`, exit 0 | `53/83 CheckIr sites approved by Lean, 30 residual` |
 | `9d7587d8` | `11/13 sites Lean-certified`, exit 1 | `50/83 CheckIr sites approved by Lean, 33 residual` |
 | `335a4d45` | `11/13 sites Lean-certified`, exit 1 | `53/83 CheckIr sites approved by Lean, 30 residual` |
+| `3214567e` | `11/13 sites Lean-certified`, exit 1 | `53/83 CheckIr sites approved by Lean, 30 residual` |
 
 **Changed**. In the server, native and wasm32 recover all three sites.
 Comparing `laser verify FILE --lean --json` on the same source shows
@@ -493,7 +699,7 @@ remaining checks at runtime.
 | [49-nested-search.lsrk](repro/49-nested-search.lsrk) | `1/3 sites Lean-certified` | Search inside dispatch before `store.tail(x)` and `continue`. |
 | [49-key-cache.lsrk](repro/49-key-cache.lsrk) | `8/25 sites Lean-certified` | Compare keys in a scan and append on a miss. |
 | [49-scan.lsrk](repro/49-scan.lsrk) | `2/3 sites Lean-certified` | Scan while `i<s.len and s[i]>=48`, then traverse `pos..<end`. |
-| [49-prefix-loops.lsrk](repro/49-prefix-loops.lsrk) | `4/7 sites Lean-certified` | Copy a prefix and a name into the same buffer. |
+| [49-prefix-loops.lsrk](repro/49-prefix-loops.lsrk) | `7/7 sites Lean-certified` | Copy a prefix and a name into the same buffer. |
 | [49-full-queue.lsrk](repro/49-full-queue.lsrk) | `33/34 sites Lean-certified` | Check 30 refusals after seven pushes. `"passed":1,"failed":0`. |
 
 On all three arms and wasm32, `scan(b"12!",0)` returns 6 and
@@ -501,7 +707,7 @@ On all three arms and wasm32, `scan(b"12!",0)` returns 6 and
 kind 3 and one word, the search returns 1 at offset 4 and 0 at offset 0.
 Inserting `[5]` with ID 7 returns 4294967303. Looking up the same key
 with next ID 8 returns 7. The prefix copy returns length 18 with
-`X` at offset 17. The [remainder loop](../game/native/repro/rem.lsrk)
+`X` at offset 17. The two loops now have seven approved sites. The [remainder loop](../game/native/repro/rem.lsrk)
 and the [region loop](../web/regions/repro/compiler/cutpoint.lsrk)
 also verify with `1/2 sites Lean-certified` each.
 
@@ -511,7 +717,7 @@ also verify with `1/2 sites Lean-certified` each.
 `laser --version`, exits 0 and prints
 
 ```text
-laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94
+laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666
 ```
 
 ### 51 to 79. Remaining reductions in cost order
@@ -615,8 +821,8 @@ pub fn copy(src: Slice[gp_Contour], edit dst: Slice[gp_Contour]) -> bool:
 With the [numeric span](examples/rows/types.lsrk) from
 [game/store](../game/store/types.lsrk), [the copy](examples/rows/ops.lsrk)
 writes 2 and 7 and returns false for an empty source on both targets.
-For a local `FixedArray[GsSpan, 2]` the separate restriction is
-[18](repro/18-imported-array/app.lsrk).
+The [local `FixedArray[GsSpan, 2]`](repro/18-imported-array/app.lsrk)
+also passes on both targets. See 18 for nonnumeric fields.
 
 [The arena example](repro/10-arena/app.lsrk) passes the three arms
 and gives `laser_test_add 0 1` on wasm32. [The dash helper](examples/arena/ops.lsrk)
@@ -684,6 +890,138 @@ uses `is_when`. The renamed test returns 42 for 42 on all four runs.
 
 [inferred] Identify the reserved name at its declaration on line 1.
 The source ends at `return when` and has no closing brace.
+
+### 87. An unresolved initializer after lowering
+
+**Open**. The [delivery input](repro/delivery-undefined-call.lsrk)
+calls `missing_initializer` on a zeroed array. Direct `laser check`
+and `laser build` of the K file give ``[LSR0102] unknown K function `missing_initializer` ``.
+The [lowering sequence and Rust caller](repro/delivery-undefined-call.md)
+give `check probe.lsr: OK` on the resulting Beam and `Ok(1) [0]`
+on native. The destination starts at 255. The wasm32 call returns
+status 0, result 1 and byte 0. Both builds accept the unresolved call.
+
+Append this provider to the K file before lowering and repeat.
+
+```text
+fn missing_initializer(edit h: FixedArray[u32,8]) -> bool:
+  h[0]=7
+  return true
+```
+
+Both runs now return byte 7 with the same status and result.
+[Delivery](../delivery/research.md#additional-audit-checks) caught
+two missing streaming digest routines and checks for undefined calls
+in [the join](../delivery/oracle/check.py). Its one directory and lane
+count only the lowered path. Direct K diagnostics are covered in 02.
+
+### 88. Match Rust float min and max on each target
+
+**Open**. For `f32` and `f64`, lower `min` and `max` to the same native
+code as Rust on the same target. Pilot should give the host target's
+answer. Failing that, expose a compile-time target constant K can
+branch on.
+
+[observed] On x86-64 the [Rust probe](repro/88-zero-ties.rs) built with
+`rustc 1.100.1 -O` returned the second zero for both operations at both
+widths. Its LLVM 23.1.5 IR uses `nsz` on `llvm.minimumnum` and
+`llvm.maximumnum`. The [output](repro/88-zero-ties.txt) gives six sign
+bits per row, in order of first input, second input, `f32` min and max,
+then `f64` min and max. A 1 means negative. Comparing the values with
+`==` would hide every difference.
+
+[observed] The [K comparisons](repro/88-zero-ties.lsrk) always keep the
+second zero. All four tests pass against the saved output on both native
+arms, Pilot and wasm32. The arm64 review reports `-0` for min and `+0`
+for max in **both** orders of unlike zeros. Substituting those expectations
+on x86-64 gives `"passed":2,"failed":2` on the three arms. Only `test_01`
+and `test_10` fail. This is a replay of the reported rule.
+
+Regenerate the expectations on each host before testing K. The diff
+shows which answers differ from the saved x86-64 run.
+
+```sh
+rustc -O --crate-name zero_ties 88-zero-ties.rs -o "$OUT/probe"
+"$OUT/probe" > "$OUT/host.txt"
+diff -u 88-zero-ties.txt "$OUT/host.txt" || test "$?" = 1
+sed '/^pub fn test_/,$d' 88-zero-ties.lsrk > "$OUT/host.lsrk"
+awk '{
+  printf "pub fn test_%s%s() -> bool:\n", $1,$2
+  printf "\treturn signs(a: %s,b: %s,min32: %s,max32: %s,min64: %s,max64: %s)\n", $1,$2,$3,$4,$5,$6
+}' "$OUT/host.txt" >> "$OUT/host.lsrk"
+laser test "$OUT/host.lsrk" --json
+```
+
+[observed] The interim method in `WORKAROUNDS.md` (R4, item 5) passes
+`cfg!(target_arch = "aarch64")` from the Rust adapter into K. K holds both
+tie rules. Each host's `check.sh` runs the optimized probe on all four
+pairs and checks K against fresh local vectors (R2). The
+[libm helpers](../base/libm/selection.lsrk) `base_fmin` and `base_fmax`
+each fix one tie choice.
+
+[observed] The review identifies five directories in five lanes at
+`03cc742837`. Count the comparisons or explicit tie handling for
+[solver/row.rs](../game/physics/2d/solver/row.lsrk),
+[painted lib.rs](../painted/scene.lsrk),
+[gp_less](../gpu/painter/raster.lsrk) and two separate engine ports,
+[data.rs clocks](../engine/core-engine/data/clock.lsrk) and
+[carried.rs](../engine/core-engine/fields/controls.lsrk).
+The count measures sites needing the rule. It does not assume all
+five adapters already pass the target flag.
+
+### 89. Run one test arm alone
+
+**Open**. Let `laser test` run just one named arm, `pilot`, `native-o3`
+or `native-asan-ubsan`. Pilot alone should need no Clang. Keep the
+three-arm default and name the arm actually run in the `--json` result.
+
+[observed] On compiler `3214567e`, `laser test 89-test-arm.lsrk --arm pilot --json`
+exits 2 with `unexpected test option: --arm`. The [option parser](../../../crates/laser-cli/src/test_cmd/mod.rs)
+has no arm selector. The [three tests](repro/89-test-arm.lsrk) pass by
+default. Replace `return limit` with `return x` in a scratch copy.
+Only `test_above` fails. Pilot reports `Ok(0)` and both native arms
+report `test_above 0 0`. Any one detects this fault.
+
+[observed] On the local 24-thread x86-64 host with Clang 21.1.8, run
+from `repro/` with the compiler on `PATH`.
+
+```sh
+/usr/bin/time -f 'wall=%e user=%U system=%S' laser test 89-test-arm.lsrk --json
+```
+
+After one warm-up, alternate five ordinary runs with five runs timing
+the [native builds](../../../crates/laser-cli/src/test_cmd/native.rs).
+All ten reports give `"passed":3,"failed":0` and a complete entry.
+The ordinary runs had median wall time **4,024 ms** (3,350–10,007)
+and median CPU **350 ms** (316–404). The host was busy. The table
+gives arithmetic means for the five instrumented runs only.
+
+| Work per invocation | Wall ms | CPU ms |
+|---|---:|---:|
+| `native-o3` compile and link | 805.4 | 137.5 |
+| `native-asan-ubsan` compile and link | 2,790.8 | 203.3 |
+| Everything else, including Pilot and both native executions | 26.4 | 18.2 |
+| Full `laser test` | 3,622.7 | 359.0 |
+
+Time the whole command with a monotonic clock and Linux `wait4` user
+plus system CPU, including descendants. For the split, a `clang` wrapper
+on `PATH` timed `/usr/bin/clang` the same way, grouping by the `-o`
+basename. Subtract the two sequential builds from each total. They used
+**94.9%** of CPU in this sample. Pilot runs inside `laser`. Its time
+cannot be isolated by child accounting.
+
+[observed] The separate 96-thread host sample at 18:50 Pacific on
+2026-12-15 attributed 52% of port CPU to mutation and seeded-fault
+sweeps. Inside sweeps, Clang accounted for 24% of the machine's CPU
+and `laser` for 12%. Those figures cover more work than this input.
+
+[observed] The mutation sweep instructions in `WORKAROUNDS.md` use
+`kmutate --fast 'CMD' --run 'FULL'`. First replay just this file's fixed
+vectors through K against recorded Rust answers. Skip rebuilding Rust,
+generating a large corpus and running unrelated tests. Both commands
+must pass on the unchanged tree. Stop each fault at the first failure
+and run the full check only on survivors. Each remaining survivor
+needs a vector or a recorded equivalence.
 
 ## Directory counts
 
@@ -813,13 +1151,14 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `contract/types/patterns` | `contract-types-lead` | 51 | 51 |
 | `contract/types/routes` | `contract-types-lead` | – | 40 |
 | `data/seam` | `data-seam` | 15 16 17 38 51 65 72 | 15 16 17 38 51 65 72 |
-| `delivery` | `delivery-pilot` | 14 17 40 | 14 17 40 |
+| `delivery` | `delivery-pilot` | 14 17 40 87 | 14 17 40 87 |
 | `engine/api` | `engine-api` | 16 18 | 16 18 |
 | `engine/core` | `engine-core-lead` | 25 51 | 25 51 |
 | `engine/core-cost` | `engine-core-cost` | 16 17 | 16 17 |
 | `engine/core-data` | `engine-core-data` | 25 42 84 | 25 42 84 |
 | `engine/core-engine` | `engine-core-engine-lead` | 16 17 38 51 53 57 78 | 16 17 25 38 51 53 57 78 |
-| `engine/core-engine/fields` | `engine-core-engine-g-fields` | – | 40 |
+| `engine/core-engine/data` | `engine-core-engine-g-data` | 88 | 88 |
+| `engine/core-engine/fields` | `engine-core-engine-g-fields` | 88 | 40 88 |
 | `engine/core-engine/native` | `engine-core-engine-g-native` | – | 40 |
 | `engine/core-engine/snapshot` | `engine-core-engine-g-snapshot` | 15 | 15 25 |
 | `engine/core-engine/state` | `engine-core-engine-g-state` | 17 | 17 20 56 |
@@ -889,7 +1228,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `game/mount` | `game-mount` | 15 16 17 27 | 15 16 17 27 |
 | `game/music` | `game-spatial-music` | – | 59 |
 | `game/native` | `game-native` | 15 16 17 24 60 | 15 16 17 24 60 |
-| `game/physics/2d` | `game-physics-2d` | 16 | 16 |
+| `game/physics/2d` | `game-physics-2d` | 16 88 | 16 88 |
 | `game/physics/3d` | `game-physics-3d-lead` | 15 64 | 15 64 |
 | `game/physics/core` | `game-physics-core` | 16 60 | 16 60 |
 | `game/physics/sources` | `game-physics-sources` | 15 16 72 | 15 16 72 |
@@ -912,7 +1251,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `game/web` | `game-web` | 23 27 | 23 27 |
 | `gpu/device` | `gpu-device` | 27 | 27 |
 | `gpu/metal` | `gpu-metal-lead` | 17 78 | 17 78 |
-| `gpu/painter` | `gpu-painter` | 82 | 82 |
+| `gpu/painter` | `gpu-painter` | 82 88 | 82 88 |
 | `gpu/vulkan` | `gpu-vulkan-lead` | 17 25 | 17 25 |
 | `gpu/vulkan/clock` | `gpu-vulkan-lead` | 60 | 60 |
 | `gpu/vulkan/readings` | `gpu-vulkan-lead` | – | 25 |
@@ -995,6 +1334,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `modules/subtle-crypto` | `modules-small` | – | 17 |
 | `motion` | `motion-lead` | 14 15 17 20 27 78 | 14 15 17 20 27 78 |
 | `num` | `num` | 14 16 | 14 16 |
+| `painted` | `slice-painted-host` | 88 | 88 |
 | `plan` | `plan-lead` | 16 25 26 38 52 | 16 25 26 38 52 |
 | `plan/analysis` | `plan-analysis` | 23 | 23 56 |
 | `plan/code` | `plan-code` | 25 | 25 |

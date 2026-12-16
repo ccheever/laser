@@ -1,8 +1,8 @@
 # Scene in Laser K
 
 This is the interface plan for the pinned exact-scene package, including
-the image catalogue. Of 46 reference files, six have complete counterparts,
-five test files are replayed, 17 are partial and 18 are untouched.
+the image catalogue. Of 46 reference files, seven have complete counterparts,
+five test files are replayed, 16 are partial and 18 are untouched.
 No file has passed integration. Check [coverage.csv](coverage.csv) for implemented
 parts. Rust remains the shipping owner for all 33 dependants. The Rust
 oracle under oracle/ is test scaffolding only.
@@ -145,14 +145,14 @@ The indexed path replays earlier decisions on each completion and can
 cost more than Rust. It never issues the same request twice on resume.
 Each catalogue has five measured fixtures. The matcher caches the
 preorder shape of each leaving row in the adapter's scratch space.
-Linear candidate searches, sparse ID lookups and shifts in the sorted
+Linear candidate searches and shifts in the sorted
 entry relations can still take quadratic work. Those rows are partial.
 The const mask entry point remains Rust.
 
-The scaffold is excluded from coverage. There are 4,038 lines directly
+The scaffold is excluded from coverage. There are 4,230 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
-914 under oracle/adapter/ and 15 in check.sh. The vendored base files
-are unchanged from snapshot 006, recorded in vendor/base/SNAPSHOT. The exact-schema
+917 under oracle/adapter/ and 15 in check.sh. The vendored base files
+are unchanged from snapshot 007, recorded in vendor/base/SNAPSHOT. The exact-schema
 payload declarations are pinned in vendor/schema/SNAPSHOT.
 The original pixel tests remain as additional checks. All three original
 Rust fixtures now feed the three-arm replay via oracle/placements.rs.
@@ -171,14 +171,34 @@ Supply one key and three link words per slot, two coordinates per slot
 and one extra seed word per dirty ID. Keep keys and grid together.
 Publish the staging copy only on success. A capacity refusal can retry
 from the held state. scene_sparse_frame resolves the optional parent
-using the same keys. Sparse lookup currently has a linear fallback.
+using the same keys. Initialize keys and the grid to zero. K sets keys[0]
+to the exclusive end of the sorted range starting at index 1. Slot
+numbers may move across updates. Keep IDs across updates.
+A direct lookup on an unindexed raw loan with keys[0] zero still scans
+it. The first update indexes that loan before processing removals.
+
+K compacts retained origins and appends missing snapshot IDs. When keys
+are added, an in-place heap sort moves the origin triples with them.
+Frame queries binary-search the published keys. A sparse update still
+reads the whole supplied forest, even for one change. The adapter lends
+buffers and flattens the original snapshot on each call.
 
 For native router selection, retain the visits and roots while the index
 is live. Pass zeroed or reusable caller storage to scene_positions. Its
-return value is the number of visits read or u64::MAX on a short loan or
+return value is the Rust count of inserted visits or u64::MAX on a short loan or
 order overflow. The caller passes the resulting immutable slots with
 the same visits to scene_present. Its low word is order and its high
 word is the presented route. Missing selections preserve both words.
+A linear match with order at least 2^31 returns u32::MAX-1 in the low word
+and a positive comparison count. The adapter returns the Rust refusal.
+
+In the first visits.len slots K radix-partitions one-based positions
+by all 64 bits of the ID. The largest position goes at the end of each
+equal range. Construction takes at most 64 partition passes and one
+duplicate pass plus clearing any spare slots. The work counter follows
+Rust callbacks, one per insert and one per active indexed query.
+Actual lookup takes a binary search. The native comparison measures
+indexing separately on strided visits with no spare capacity.
 
 The vector catalogue is a projection over the caller's immutable schema.
 Its input carries mode, flavor, nine version triples (presence, low, high),
@@ -254,7 +274,12 @@ transitive K declarations. The sample is separate from the fixed mutants
 in check.sh. The sample does not exhaust the possible mutations.
 See mutation-survivors.tsv for equivalent changes.
 
-The latest sample is in mutation-audit.tsv. The earlier combined
+The Update 7 sample in mutation-update7.tsv supersedes the corresponding
+rows of mutation-audit.tsv. The latter records the Update 5 sample at
+91ed8193ec878057442a32463ff2c33e4a7b57be. The new sample uses
+3214567e49a7c269f30b969994aa3e2fde1541a2 with the same seed and
+12 changes for presented_stack, eight for pixel_grid and four for the
+payload vectors. The earlier combined
 sample in mutation-sample.tsv records the former and
 replacement tokens and the source at the sampled revision. It covers
 28 authored implementation modules. The record-only declarations,

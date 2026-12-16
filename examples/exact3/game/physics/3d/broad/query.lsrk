@@ -36,7 +36,7 @@ fn p3_tree_query(walk: P3TreeWalk, s: Slice[u32], bound: P3Box, edit ids: Slice[
 fn p3_tree_sift(edit s: Slice[u32], index, end: u32) -> u32:
 	facets fuel
 	var root=index
-	while 2*root+1<end:
+	while root<end/2:
 		var child=2*root+1
 		if child+1<end and s[child]<s[(child+1)]: child=child+1
 		let value=s[root]
@@ -113,10 +113,13 @@ fn p3_tree_relist(tree: P3Tree, s: Slice[u32], edit moves: Slice[u32], edit pair
 			let count=walk.count
 			for j in 0..<count:
 				let other=ids[j]
-				if other!=id and (other>id or not p3_tree_gone(s: moves, n:, id: other)) and kept<=bound:
-					pairs[2*kept]=id
-					pairs[2*kept+1]=other
-					kept=kept+1
+				let moved=other<id and p3_tree_gone(s: moves, n:, id: other)
+				kept=p3_hit_pair(id:, other:, moved:, kept:, bound:, edit pairs:)
+				if kept==0xffffffff:
+					t.listed=false
+					t.pairs=0
+					t.moved=0
+					return t
 		t.visits=t.visits+walk.visits
 	t.listed=kept<=bound
 	t.pairs=kept

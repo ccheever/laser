@@ -111,23 +111,30 @@ pub fn sw_encode_entry(key, value: Slice[u8], deleted: bool, edit dst: Slice[u8]
 	let pos=sa_copy(edit dst:, pos: 6, src: key)
 	return sa_copy(edit dst:, pos:, src: value.take(n))
 
+// A caller lends at least the key and describes the entire backing.
+// Values stay borrowed, so the end can be above the u32 slice limit.
 @export_abi
-pub fn sw_decode_entry(b: Slice[u8], edit fields: Slice[u32]) -> u32:
+pub fn sw_a_decode_extent(b: Slice[u8], size: u64, edit fields: Slice[u32]) -> u64:
 	facets no_gc, fuel
-	if b.len<6 or fields.len<2: return 0
+	if b.len<6 or fields.len<2 or as_u64(b.len)>size: return 0
 	let k=b.read_u16_le(0)
 	if k>b.len-6: return 0
 	let tail=b.tail(6)
 	let valid=sa_validate_key(tail.take(k))
 	if valid.status!=0: return 0
 	let n=b.read_u32_le(2)
-	var end=k+6
+	var end=as_u64(k)+6
 	if n!=SW_NONE:
-		if n>b.len-end: return 0
-		end+=n
+		if as_u64(n)>size-end: return 0
+		end+=as_u64(n)
 	fields[0]=k
 	fields[1]=n
 	return end
+
+@export_abi
+pub fn sw_decode_entry(b: Slice[u8], edit fields: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return as_u32(sw_a_decode_extent(b:, size: as_u64(b.len), edit fields:))
 
 @export_abi
 pub fn sw_extend(prior: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> u64:
@@ -144,3 +151,68 @@ pub fn sw_word(b: Slice[u8], pos: u64, edit dst: Slice[u8]) -> bool:
 	let tail=b.tail(as_u32(pos))
 	if dst.len>tail.len: return false
 	return sa_copy(edit dst:, pos: 0, src: tail.take(dst.len))==dst.len
+
+// A zero result is valid data. Check both the offset and the loan before
+// publishing, and keep the high bits until after the range check.
+@export_abi
+pub fn sw_a_u32_at(b: Slice[u8], pos: u64, edit value: Slice[u32]) -> bool:
+	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
+	value[0]=b.read_u32_le(as_u32(pos))
+	return true
+
+@export_abi
+pub fn sw_a_u64_at(b: Slice[u8], pos: u64, edit value: Slice[u64]) -> bool:
+	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<8: return false
+	value[0]=sw_u64_at(b:, pos: as_u32(pos))
+	return true
+
+@export_abi
+pub fn sw_a_entry_size(key, value: u32, deleted: bool) -> u64:
+	let n=SA_ENTRY_HEADER_BYTES+as_u64(key)
+	if deleted: return n
+	return n+as_u64(value)
+
+// Width checks precede any host projection, even for offsets above 4 GiB.
+@export_abi
+pub fn sw_a_word_fits(size, pos, width: u64) -> bool:
+	return pos<=size and width<=size-pos
+
+// Keep all non-final windows aligned for wide reads and slot scans.
+@export_abi
+pub fn sw_a_window(size: u64) -> u32:
+	if size>4294967295: return 4294963200
+	return as_u32(size)
+
+@export_abi
+pub fn sw_a_reserve(key, value: u64, deleted: bool) -> u64:
+	if key<=4294967295 and value<=4294967295:
+		return sw_a_entry_size(key: as_u32(key), value: as_u32(value), deleted:)
+	if key>18446744073709551609: return 0
+	let size=key+6
+	if deleted: return size
+	if value>18446744073709551615-size: return 0
+	return size+value
+
+// Checksum stores the unfinished register. The representation changes
+// at the codec boundary, including the combined append and update.
+@export_abi
+pub fn sw_a_initial() -> u32:
+	return SW_NONE
+
+@export_abi
+pub fn sw_a_scalar(raw: u32, bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return ~sw_checksum(prior: ~raw, bytes:)
+
+@export_abi
+pub fn sw_a_wide(tables: Slice[u32], raw: u32, bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires tables.len==4096
+	return ~sw_wide_update(tables:, prior: ~raw, bytes:)
+
+@export_abi
+pub fn sw_a_extend(raw: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let result=sw_extend(prior: ~raw, bytes:, edit dst:)
+	if result==4294967296: return result
+	return as_u64(~as_u32(result))

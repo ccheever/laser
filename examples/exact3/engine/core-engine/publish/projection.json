@@ -1,6 +1,6 @@
 {
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-  "sha256": "56777f9ca29516648281ad3f7dcb9a7859afd4b15178d545618f0d23e03c760a",
+  "sha256": "48234fbb5079585f4174a9307e4144b1060d8cf3d85da5b70cba684af9212aaf",
   "library": {
     "passed": 13,
     "projected": [
@@ -16,7 +16,7 @@
       "kept_tests::notes_revisions_built_from_the_delta_equal_the_comparison",
       "kept_tests::the_instruments_refuse_their_seeds"
     ],
-    "trace_omissions_rejected": 303
+    "trace_omissions_rejected": 427
   },
   "row_pairs": {
     "passed": 3,
@@ -25,13 +25,13 @@
       "core_engine_pass2_pairs_symmetric_conditional_sale_rows",
       "core_engine_scroll_and_full_list_swap_emit_pairs_only_when_opted_in"
     ],
-    "trace_omissions_rejected": 81
+    "trace_omissions_rejected": 110
   },
   "ignored_pairs": {
     "passed": 1,
     "projected": [
       "bench_row_pairs_overhead_scroll_and_swap"
     ],
-    "trace_omissions_rejected": 3
+    "trace_omissions_rejected": 4
   }
 }

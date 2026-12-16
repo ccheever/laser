@@ -7,7 +7,7 @@ def verify(src):
     # clone has the same inputs as its unchanged control.
     changes=[
         ('selection.lsrk','if names[i]!=active: continue','if names[i]==active: continue'),
-        ('flight.lsrk','state.flying=n','state.flying=0'),
+        ('flight.lsrk','revision:,count:n)', 'revision:,count:0)'),
         ('reader.lsrk','return value==0','return value!=0'),
         ('cursor.lsrk','cursor[0]=outlet','cursor[0]=0'),
         ('mounts.lsrk','if not available: return 1','if not available: return 0'),
@@ -27,6 +27,26 @@ def verify(src):
         assert body.count(before)==1 and body in src
         yield file,src.replace(body,body.replace(before,after))
 
+    rule='if detail==back: skip=front'
+    assert src.count(rule)==1
+    yield 'audit_m6.lsrk',src.replace(rule,'if detail==back: skip=0')
+
+    # Keep the lead's providers unchanged. Bypass each new call at the
+    # consumer, including successful no-op reads and an unchecked receipt.
+    bypasses={
+        'ce_visit_bind': 'if true: return false',
+        'ce_visit_read': 'if false: return false',
+        'ce_fence_store': 'if false: return false',
+        'ce_fence_read': 'if false: return false',
+        'ce_cover_save': 'if true: return 3',
+        'ce_cover_load': 'let n: u32=0',
+        'ce_cover_forget': 'cache.count=0',
+        'ce_command_ack': 'let n=batch.count',
+    }
+    for name,replacement in bypasses.items():
+        line,=[l for l in src[src.index('fn ce_routes_covered('):].splitlines() if name+'(' in l and 'fn ' not in l]
+        yield name+'.lsrk', src.replace(line,line[:len(line)-len(line.lstrip())]+replacement)
+
 def digest(path):
     return hashlib.sha256(P(path).read_bytes()).hexdigest()
 
@@ -36,13 +56,33 @@ def load_pins():
     with pins.open() as stream:
         return {r['file']:r for r in csv.DictReader(stream,delimiter='\t')}
 
+def inputs(file,compiler):
+    # Bind the named implementation's own fixtures. A sweep run with an
+    # older compiler remains evidence only for that pin.
+    name=P(file).stem
+    fixtures={
+        'covered':['coverage.jsonl','captured.json','cases.py','replay.lsrk'],
+        'cache':['tests.lsrk'],
+        'packet':['packet_cases.lsrk','packet_probe.rs'],
+        'spelling':['spelling_cases.lsrk'],
+        'routing':['routing_test.lsrk','captured.json','cases.py','replay.lsrk'],
+        'visits':['visits_test.lsrk','book.rs'],
+        'reader':['reader_test.lsrk','reader.rs'],
+    }
+    paths=[P(file)]+[P('oracle',f) for f in fixtures.get(name,[name+'_test.lsrk'])]
+    paths.extend(p for p in P('vendor').rglob('*') if p.is_file())
+    h=hashlib.sha256(compiler.encode('ascii'))
+    for p in sorted(paths):
+        h.update(b'\0'+p.as_posix().encode()+b'\0'+digest(p).encode('ascii'))
+    return h.hexdigest()
+
 def record(files,compiler):
     rows=load_pins() if pins.exists() else {}
     for file in files:
         result=P('oracle',P(file).stem+'.tsv')
-        rows[file]=dict(file=file,compiler=compiler,source=digest(file),sweep=digest(result))
+        rows[file]=dict(file=file,compiler=compiler,source=digest(file),sweep=digest(result),inputs=inputs(file,compiler))
     with pins.open('w') as stream:
-        writer=csv.DictWriter(stream,['file','compiler','source','sweep'],delimiter='\t',lineterminator='\n')
+        writer=csv.DictWriter(stream,['file','compiler','source','sweep','inputs'],delimiter='\t',lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows[file] for file in sorted(rows))
 
@@ -50,9 +90,9 @@ def results():
     records=load_pins()
     summary={}
     with open('mutation-survivors.tsv') as stream:
-        known=Counter((r['file'],r['line']) for r in csv.DictReader(stream,delimiter='\t'))
+        known=Counter((r['file'],r['line'],r['change']) for r in csv.DictReader(stream,delimiter='\t'))
     for file in P('join.list').read_text().splitlines()+['packet.lsrk','spelling.lsrk']:
-        if file in ('rows.lsrk','flight_row.lsrk','reader_row.lsrk'): continue  # declarations only
+        if file in ('flight_row.lsrk','reader_row.lsrk'): continue  # declarations only
         path=P('oracle',P(file).stem+'.tsv')
         with path.open() as stream:
             rows=list(csv.DictReader(stream,delimiter='\t'))
@@ -61,13 +101,14 @@ def results():
         for row in rows:
             assert lines[int(row['line'])-1].strip()==row['source'].strip(),row
             if row['result']=='refused':continue
-            key=(file,row['line'])
+            key=(file,row['line'],row['was']+' to '+row['became'])
             assert row['result'].lower()=='survived' and known[key]>0,row
             known[key]-=1
         saved=records.pop(file)
         assert saved['source']==digest(file) and saved['sweep']==digest(path),file
         assert re.fullmatch('[a-f0-9]{40}',saved['compiler'])
-        summary[file]=dict(compiler=saved['compiler'],seeded=len(rows),
+        assert saved['inputs']==inputs(file,saved['compiler']),file
+        summary[file]=dict(inputs_sha256=saved['inputs'],compiler=saved['compiler'],seeded=len(rows),
             refused=sum(r['result']=='refused' for r in rows),sha256=saved['source'],sweep_sha256=saved['sweep'])
     assert not records
     assert not +known

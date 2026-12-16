@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-painted/src/lib.rs,249,src,complete,2,scene.lsrk projection.lsrk format.lsrk debug.lsrk paint.lsrk catalogue.lsrk,K owns projection and stable paint order and both views for desktop snapshots within u32 loans. Rust lends scene facts and target tie mode. Stock hidden pixel assertion and no dependent prevent rung 3
+painted/src/lib.rs,249,src,complete,2,scene.lsrk projection.lsrk format.lsrk debug.lsrk paint.lsrk catalogue.lsrk,K owns projection and stable paint order and both views for desktop snapshots within u32 loans. Rust lends scene facts and target tie mode verified on arm64 and translated Linux x86-64. Stock hidden pixel assertion and no dependent prevent rung 3
 painted/tests/acceptance.rs,171,test,replayed,2,projection.lsrk,All painted inputs captured. Size checks are scene only
 painted/tests/browser.rs,63,test,untouched,,,Ignored by stock. No painted calls
 painted/tests/changes.rs,277,test,replayed,2,projection.lsrk,All painted inputs captured including refusals
