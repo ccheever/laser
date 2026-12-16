@@ -128,3 +128,25 @@ def admission(s):
             if !crate::ks::gc_saves_content_digest(saved,current,entry.id,skip,continued,&rows).unwrap() {
 """)
     return s
+
+
+def evolution(s):
+    from pathlib import Path
+    s+=Path(__file__).with_name('convert.rs').read_text()
+    for owner in ('p.now','self.now','old','shape'):
+        s=s.replace(owner+'.evolved(', 'super::saved_wire(&'+owner+',')
+    s=s.replace('&& shape\n                        .evolved(', '&& super::saved_wire(shape,')
+    for spaces in (16,24):
+        prefix='\n'+' '*spaces
+        s=s.replace('f'+prefix+'.shape'+prefix+'.evolved(', 'super::saved_wire(&f.shape,')
+    assert '.evolved(' not in s
+    return replace(s,'                let mut w = Writer::new();\n                shape.convert(', '            }\n            self.changes(', '''
+                value=if let Some(converted)=convert_flat(shape,&self.now,bytes) {
+                    Some(converted)
+                } else {
+                    let mut w=Writer::new();
+                    shape.convert(&self.now,&mut Reader::new(bytes),&[],
+                        &mut crate::data::Bytes::Write(&mut w),&mut Vec::new())?;
+                    Some(w.into_bytes())
+                };
+''')

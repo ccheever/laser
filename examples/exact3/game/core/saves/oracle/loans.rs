@@ -404,7 +404,7 @@ fn providers() {
 fn shared() {
     use exact_game_core::data::{Reader,Shape,Wire,Writer};
     let mut r=Rng(super::SEED+7);
-    let mut hits=[0;6];
+    let mut hits=[0;7];
     for _ in 0..1_000_000 {
         let seed=r.0;
         let mut ids=[1,2,3,4,5,6];
@@ -480,6 +480,16 @@ fn shared() {
             Err(super::DecodeError::UnknownField{ty,tag})=>assert_eq!((p.code,p.ty,p.tag),(3,ty,tag),"{seed}"),
             _=>unreachable!(),
         }
+        let mut candidate=[0;8];
+        let n=k::gc_saves_convert(old.as_bytes(),now.as_bytes(),&[],&bytes[..stride],&mut candidate).unwrap();
+        let mut canonical=Writer::new();
+        let status=a.convert(&c,&mut Reader::new(&bytes[..stride]),&[],
+            &mut exact_game_core::data::Bytes::Write(&mut canonical),&mut Vec::new());
+        assert_eq!(n!=u32::MAX,status.is_ok(),"convert {seed}");
+        if status.is_ok() {
+            hits[6]+=1;
+            assert_eq!(&candidate[..n as usize],canonical.as_bytes(),"convert {seed}");
+        }
         let raw=&bytes[..stride];
         let status=k::gc_saves_typed(old.as_bytes(),raw,&mut out[..stride]).unwrap();
         let mut src=Reader::new(raw);
@@ -493,7 +503,7 @@ fn shared() {
         assert_eq!(status,if expected.is_ok() {0} else {2},"{seed}");
         if status==0 {hits[5]+=1;assert_eq!(&out[..stride],canonical.as_bytes(),"{seed}");}
     }
-    for (name,ok) in ["hooks","loaded","observe","column","wire","typed"].into_iter().zip(hits) {
+    for (name,ok) in ["hooks","loaded","observe","column","wire","typed","convert"].into_iter().zip(hits) {
         println!("{name} 1000000 {ok} {}",1_000_000-ok);
     }
 }

@@ -12,6 +12,7 @@ import sys
 
 CAP_TEST = 'save_loading::an_earlier_capability_registration_order_still_loads'
 RESULT_FAULTS = {
+    'gc_saves_convert': ('providers', 'if out_ret==1 { dst[0]=2; }'),
     'gc_saves_hooks': (CAP_TEST, 'if out_ret==34 && bodies[0]==2 { dst[9]^=1; }'),
     'gc_saves_loaded': (CAP_TEST, 'if out_ret.status==0 && slot==0 { out_ret.word^=1; }'),
     'gc_saves_observe': ('boundary::the_hook_runs_once_at_each_boundary_after_the_tick_number', 'out_ret.word^=1;'),
@@ -100,6 +101,21 @@ def instrument(out):
     }
 """+reg[pos:]
     abi=abi[:start]+reg+abi[end:]
+    start=abi.index('pub fn gc_saves_wire(')
+    end=abi.index('\n}',start)
+    reg='#[track_caller]\n'+abi[start:end].replace('Ok(out_ret)', """
+    if migration_call && std::env::var("GC_SAVES_FAULT").as_deref()==Ok("wire_result") {
+        out_ret.code=7;
+    }
+    Ok(out_ret)""")
+    pos=reg.index('{')+1
+    reg=reg[:pos]+"""
+    let migration_call=std::panic::Location::caller().file().ends_with("save/migration.rs");
+    if migration_call && std::env::var("GC_SAVES_FAULT").as_deref()==Ok("wire_skip") {
+        return Err(LaserError::Fail(57903));
+    }
+"""+reg[pos:]
+    abi=abi[:start]+reg+abi[end:]
     (out/'audit.rs').write_text(abi)
     (out/'entries').write_text('\n'.join(names)+'\n')
 
@@ -162,7 +178,9 @@ def check(out):
             original=(out/'providers_stock.tsv').read_bytes().splitlines()
             assert len(original)==6 and subprocess.check_output(args).splitlines()==original
             changed=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name)).splitlines()
-            if name=='gc_saves_members':
+            if name=='gc_saves_convert':
+                assert changed==original[:-1]+[b'reported false'], changed[-1]
+            elif name=='gc_saves_members':
                 assert original[1]==b'members true' and changed[1]==b'members false'
             else:
                 i=3 if name=='gc_saves_scalar' else 2
@@ -211,6 +229,10 @@ def check(out):
     skip=subprocess.run(args,env=dict(os.environ,GC_SAVES_FAULT='migration_skip'),capture_output=True)
     assert skip.returncode and b'Fail(57902)' in skip.stderr
     replaced=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='migration_result')).splitlines()
+    assert replaced==control[:-1]+[b'reported false'],replaced[-1]
+    skip=subprocess.run(args,env=dict(os.environ,GC_SAVES_FAULT='wire_skip'),capture_output=True)
+    assert skip.returncode and b'Fail(57903)' in skip.stderr
+    replaced=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='wire_result')).splitlines()
     assert replaced==control[:-1]+[b'reported false'],replaced[-1]
     (out/'migration-shape.log').write_text('skip refused, replacement refused\n')
     (out/'result-faults.json').write_text(json.dumps(rejected))

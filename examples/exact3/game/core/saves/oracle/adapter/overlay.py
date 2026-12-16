@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 import shutil
 import sys
-from plan import admission, plan
+from plan import admission, plan, evolution
 from report import report, slots
 from routes import adopt, replace, routes
 
@@ -105,5 +105,5 @@ migration=migration.replace('Calls::of::<G>()','saved_calls::<G>()')
 migration=migration.replace('.check_layouts((calls.args_shape)())','.check_layouts(active_shape(calls,&schema))')
 migration=migration.replace('args.finish::<REPORT>((calls.args_shape)())','args.finish::<REPORT>(active_shape(calls,schema))')
 assert '(calls.args_shape)()' not in migration
-install(src/'save/migration.rs',migration)
+install(src/'save/migration.rs',evolution(migration))
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

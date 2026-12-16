@@ -20,3 +20,7 @@ columns.lsrk	27	not	(removed)	Rollback always succeeds for the open journal with
 columns.lsrk	42	installed.refs!=1	false	Pin takes the second reference. Restore swaps the empty directory and the pin. Releasing the source leaves exactly one live reference.
 columns.lsrk	44	false	true	Only the contiguous sequence first through first plus count minus one is staged in a fresh page. Successful install therefore makes precisely this run.
 columns.lsrk	44	run.first!=first or run.count!=count	false	Only the contiguous sequence first through first plus count minus one is staged in a fresh page. Successful install therefore makes precisely this run.
+columns.lsrk	27	not	(removed)	A failed declaration leaves the shape unpublished. Its invalid handle has end zero and the next flat node check rejects it.
+transforms.lsrk	16	or	and	A flat declaration with at most eight fields occupies at most 53 bytes. Changing the first or to and still rejects wider shapes during graph validation. The separate retired length guard remains in force.
+transforms.lsrk	27	now.code!=0	false	A failed declaration leaves the shape unpublished. Its invalid handle has end zero and the next flat node check rejects it.
+transforms.lsrk	28	not gc_saves_flat_nodes(graph:, words: words.as_slice(), shape: now.shape)	false	The only caller passes a checked scalar or record of up to eight scalar fields. On that domain the declared destination always passes this guard. This mutation can expand the helper domain for foreign callers.

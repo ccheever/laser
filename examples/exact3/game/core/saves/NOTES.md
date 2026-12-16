@@ -33,7 +33,12 @@ For save/migration.rs the active shape now comes from the matching
 closed registration. Keep the saved shape, step sequence and registered
 game defaults separate. A complete migration still needs K storage of
 the typed migration definitions, dispatch of each registered transform,
-an evolving Data shape graph and a typed column rewrite sink.
+a typed column rewrite sink and lazy default evaluation. The graph
+now decides flat evolution and converts flat integer and boolean values
+including tag permutations and retirements. The typed callback still
+owns a missing default, custom or compound representation and errors
+from a game step. Please supply the typed step and default dispatch
+with per-row failure ownership so these paths can commit together.
 
 The new save.rs consumer imports registration, rebuild, pending and
 argwire. The following pieces still require provider changes.
