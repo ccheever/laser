@@ -56,6 +56,8 @@ if failed:
     assert 'failed the compatibility check' in messages[0][0]
     assert 'failed the persisted-state compatibility check' in messages[0][1]
     assert not integration['qualified']
+from nt import probe
+report["nt_portable"] = probe(work)
 from answers import controls
 report["answer_controls"] = controls(work)
 report['compiler_version'] = version

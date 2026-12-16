@@ -1,0 +1,45 @@
+#[allow(unused_imports, dead_code)]
+mod xtc;
+use std::{io as stdio, path::Path};
+#[derive(Debug, PartialEq)]
+pub(crate) struct Directory(String);
+impl Directory {
+    fn root(path: &str, create: bool) -> stdio::Result<Self> {
+        assert!(!create);
+        Ok(Self(path.into()))
+    }
+}
+mod exact_filesystem {
+    pub fn refuse(reason: &str) -> std::io::Error {
+        std::io::Error::other(reason.to_owned())
+    }
+}
+
+// Path facts and absolute() are those of the executing platform. Do
+// not infer drive or UNC semantics from the portable corpus.
+fn k_root(path: &Path) -> stdio::Result<Directory> {
+    let allowed = xtc::xtc_win_root_allowed(
+        path.as_os_str().is_empty(), path.is_absolute(), path.has_root(),
+        matches!(path.components().next(), Some(std::path::Component::Prefix(_)))
+    ).unwrap();
+    if !allowed {
+        return Err(exact_filesystem::refuse("use an absolute drive path or a relative path"));
+    }
+    Directory::root(text(&std::path::absolute(path)?)?, false)
+}
+fn main() {
+    let mut roots = 0;
+    let parts = ["", ".", "..", "a", "x.exe", "λ", "more", "a.b", "μ", "a b", "work"];
+    for a in parts {
+        for b in parts {
+            for c in parts {
+                let spelling = [a,b,c].join("/");
+                let path = Path::new(&spelling);
+                assert_eq!(root(path).map_err(|e| e.to_string()), k_root(path).map_err(|e| e.to_string()), "{path:?}");
+                roots += 1;
+            }
+        }
+    }
+    assert_eq!(root(Path::new("")).unwrap_err().to_string(), k_root(Path::new("")).unwrap_err().to_string());
+    println!("roots {}", roots+1);
+}
