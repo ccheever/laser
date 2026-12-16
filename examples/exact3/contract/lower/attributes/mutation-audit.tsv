@@ -31,14 +31,14 @@ attrs.lsrk	247	1	"cl_same(a:word,b:b""auto"")"	true	refused	5	"if cl_same(a:word
 attrs.lsrk	249	1	"cl_same(a:word,b:b""new"")"	true	refused	8	"if cl_same(a:word,b:b""new""): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b""_exact_new""))"
 attrs.lsrk	329	1	or	and	refused	4	if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
 attrs.lsrk	379	1	rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1	false	refused	4	if rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1: return CL_NONE
-handlers.lsrk	130	1	not cl_text(pool.tail(at).take(length))	false	refused	8	if not cl_text(pool.tail(at).take(length)): return false
-handlers.lsrk	135	1	==	!=	refused	5	if hit.inference==2:
-handlers.lsrk	179	1	props[mid*2]==ai	true	refused	5	if props[mid*2]==ai: return props[mid*2+1]
-handlers.lsrk	228	1	==	!=	refused	7	if arity==CL_NONE: return CL_TAGS_BAD
-handlers.lsrk	230	1	<	<=	refused	1	for i in 0..<count:
-handlers.lsrk	233	1	tag>12 or inner>12	true	refused	6	if tag>12 or inner>12: return CL_TAGS_BAD
-handlers.lsrk	254	1	and	or	refused	7	if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_NONE
-handlers.lsrk	254	1	!=	==	refused	7	if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_NONE
+handlers.lsrk	14	1	or	and	refused	3	if not cl_text(tag) or not cl_text(name) or not cl_tags_valid(a): return CL_TAGS_BAD
+handlers.lsrk	28	1	and	or	refused	3	"if (input or selection) and not cl_same(a:control,b:b""field"") and not cl_same(a:control,b:b""markdown""):"
+handlers.lsrk	66	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return CL_NONE
+handlers.lsrk	139	1	==	!=	refused	4	if hit.inference==2:
+handlers.lsrk	155	1	not	(removed)	refused	4	if not cl_text(name) or not cl_text(event) or not cl_text(control) or not cl_text(pool): return CL_TAGS_BAD
+handlers.lsrk	201	1	slot==CL_NONE or table[slot]!=0	false	refused	4	if slot==CL_NONE or table[slot]!=0: return CL_TAGS_BAD
+handlers.lsrk	226	1	params.len%2!=0	true	refused	3	if params.len%2!=0: return CL_TAGS_BAD
+handlers.lsrk	233	1	arity==1	false	refused	4	if arity==1: return 1
 routes.lsrk	105	1	or	and	refused	3	if place!=5 or not known or not cl_text(name) or not cl_tags_valid(a): return false
 routes.lsrk	106	1	true	false	refused	2	"return cl_attributes_word(a:,p:cl_tags_get(a:,name:b""id"",last:true),word:name)"
 routes.lsrk	190	1	or	and	refused	2	if not equal or not cl_text(a) or not cl_text(b): return 0

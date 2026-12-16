@@ -135,14 +135,16 @@ fn handler_literals(l:&mut Lowerer<'_>,scope:&contract_types::Scope) {
     for bits in [0,1,(-0.0f64).to_bits(),42f64.to_bits(),f64::INFINITY.to_bits(),0x7ff8_0000_0000_0001] {
         input.push(Expr::Number(f64::from_bits(bits),at));
     }
-    for value in input {
+    // Keep the existing live regression and independently exercise a
+    // fresh builder whose complete index can be observed through Code.
+    for value in &input {
         attr.value=Expr::Call("moved".to_owned(),vec![value.clone(),Expr::None(at)],attr.span);
         let mut published=Vec::new();
         l.handler("button","press",None,&attr,scope,0,&mut published).unwrap();
         let code=published[0].2[0];
         let (tag,lo,hi)=match value {
-            Expr::Str(s,_) => (1,l.b.str(&s).0,0),
-            Expr::Bool(b,_) => (3,u32::from(b),0),
+            Expr::Str(s,_) => (1,l.b.str(s).0,0),
+            Expr::Bool(b,_) => (3,u32::from(*b),0),
             Expr::None(_) => (4,0,0),
             Expr::Number(n,_) => (0,n.to_bits() as u32,(n.to_bits()>>32) as u32),
             _=>unreachable!(),
@@ -151,4 +153,28 @@ fn handler_literals(l:&mut Lowerer<'_>,scope:&contract_types::Scope) {
         let program=&l.b.plan().code[start..start+code.len as usize];
         answer("argument",format!("cl_attributes_argument(tag:{tag},lo:{lo},hi:{hi},offset:{},expected:{})",code.offset,lit(program)));
     }
+    let old=std::mem::replace(&mut l.b,PlanBuilder::new(0,0));
+    let mut index:Vec<u32>=Vec::new();
+    for value in input.iter().chain(input.iter()) {
+        let pool=lit(&*l.b.plan().code);
+        let spans=words(&index);
+        attr.value=Expr::Call("moved".to_owned(),vec![value.clone(),Expr::None(at)],attr.span);
+        let mut published=Vec::new();
+        l.handler("button","press",None,&attr,scope,0,&mut published).unwrap();
+        let code=published[0].2[0];
+        for c in &published[0].2 {
+            if !index.chunks_exact(2).any(|p|p[0]==c.offset) { index.extend([c.offset,c.len]); }
+        }
+        let (tag,lo,hi)=match value {
+            Expr::Str(s,_) => (1,l.b.str(s).0,0),
+            Expr::Bool(b,_) => (3,u32::from(*b),0),
+            Expr::None(_) => (4,0,0),
+            Expr::Number(n,_) => (0,n.to_bits() as u32,(n.to_bits()>>32) as u32),
+            _=>unreachable!(),
+        };
+        let start=code.offset as usize;
+        let program=&l.b.plan().code[start..start+code.len as usize];
+        answer("intern",format!("cl_attributes_intern(tag:{tag},lo:{lo},hi:{hi},pool:{pool},spans:{spans},offset:{},expected:{})",code.offset,lit(program)));
+    }
+    l.b=old;
 }

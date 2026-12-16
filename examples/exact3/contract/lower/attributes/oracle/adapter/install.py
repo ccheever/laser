@@ -70,19 +70,36 @@ impl Asm {
     handlers.write_text(code.replace('use crate::{err, LowerError','use crate::{LowerError')+(here/'literal.rs').read_text())
     with (lower/'expr.rs').open('a') as f:
         f.write('\nimpl FnBudget {pub(super) fn attribute_inline(&self)->bool {self.depth!=0}}\n')
-    # Expose Plan's unchanged interning operation in the scratch workspace.
+    # Borrow the actual interning index, which excludes resumed bodies.
     builder=lower.parents[2]/'plan/src/builder.rs'
-    raw=builder.read_text()
-    if 'pub fn expressions_body(' in raw:
-        handlers.write_text(handlers.read_text().replace('self.b.attribute_body(', 'self.b.expressions_body('))
-    else:
-        split='        let bytes = asm.finish();'
-        assert raw.count(split)==1
-        builder.write_text(raw.replace(split,'''        self.attribute_body(asm.finish())
+    if 'pub fn attribute_index(' not in builder.read_text():
+        with builder.open('a') as f:
+            f.write("""
+impl PlanBuilder {
+    /// Borrow active body ranges for the attribute projection.
+    pub fn attribute_index(&self) -> impl Iterator<Item=Code> + '_ {
+        self.bodies.values().copied()
     }
-
-    /// Intern a body assembled by the attributes K adapter.
-    pub fn attribute_body(&mut self, bytes: Vec<u8>) -> Code {'''))
+}
+""")
+    # Reflect the K-selected append in the host, without a second lookup.
+    builder=lower.parents[2]/'plan/src/builder.rs'
+    with builder.open('a') as f:
+        f.write("""
+impl PlanBuilder {
+    /// Apply the admitted bytes and synchronize the host's index.
+    pub fn attribute_commit(&mut self, code:Code, bytes:&[u8]) {
+        assert_eq!(code.len as usize,bytes.len());
+        let at=code.offset as usize;
+        if at==self.plan.code.len() {
+            self.plan.code.to_mut().extend_from_slice(bytes);
+            assert!(self.bodies.insert(bytes.to_vec(),code).is_none());
+        } else {
+            assert_eq!(&self.plan.code[at..at+bytes.len()],bytes);
+        }
+    }
+}
+""")
     code=attrs.read_text()
     code=code.replace("if prop == exact_kernel_style::PropId::Text && ty == Ty::Number {",
         "if cl_ffi::cl_compile_positional_prop(prop==exact_kernel_style::PropId::Text,ty==Ty::Number).unwrap() {")

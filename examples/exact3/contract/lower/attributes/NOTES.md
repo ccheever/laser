@@ -117,8 +117,13 @@ For handlers K maps raw Ty and option child tags to parameter classes.
 K records each inferred display range or failure in occurrence order.
 A closed scalar outside inline accounting can use a private one-body
 ClCheckedJob and ClValueScope after the sharing lookup. K emits
-the body and compares the admitted bytes before cl_checked_admit.
-The two calls use fresh stores. No identity survives between jobs.
+the body and calls cl_admit_pending on the active region once.
+The scratch PlanBuilder lends its active body ranges and code pool.
+K rebuilds the PlanText index and links for that loan. The adapter
+mirrors the selected append into the Rust builder and its index,
+or borrows the existing bytes at the returned offset. There is no
+second interning lookup. Keep those arenas alive across the whole
+job to avoid copying and rehashing the pool for each literal.
 For general arguments expose a typed expression call on the current generation
 taking occurrence, scope, locals and assembler ID. It must return
 inference for diagnostic requests, or the compiled Code offset and
@@ -126,14 +131,15 @@ length or first error on a compile request. See repro/handler_argument.lsrk.
 The action index accepts unordered name rows with parallel action IDs
 and lifted pairs in ascending action order. The loader owns the
 checked component and signature handles for the duration of a call.
-Please expose a handler publication operation taking EventKind,
-ActionsId and the complete ordered vector of Code ranges. cl_bind_push
-stores a property or style with one range. It cannot represent a
-multi-argument action or an empty argument vector. Also supply the
-shared-expression and inline budget decisions from that same job.
-The standalone adapter splits the scratch Plan builder at asm.finish
-to admit K bytes. With expressions installed first it reuses
-expressions_body. Use distinct Cargo targets for stock and joined Plan.
+K now stages PlanArgsRow entries and a PlanHandlersRow for zero or
+more completed arguments. cl_bind_push only stores property or style
+bindings. The handler needs plan_builder_node with typed event and
+argument arenas plus the element's admitted binding range. Expose a
+node operation accepting that range without appending the same
+bindings again. The current flat join omits plan_builder_node.
+Please also supply the active sharing and inline budget decisions and
+the typed event name lookup. Use distinct Cargo targets for stock
+and joined Plan. The adapter reuses expressions_append when installed.
 
 The shared typed service accepts a checked occurrence with its
 type and builder identity. The missing producer is the live scoped
