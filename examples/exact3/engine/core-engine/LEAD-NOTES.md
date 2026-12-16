@@ -1483,3 +1483,35 @@ files for the existing vendor comparisons. Keep the clean and passed
 fields separate. The combined check preserves the stock comparison
 and blocks integration when rung3_clean is false. No group edits
 are required for this change.
+
+## Provider imports at 6af607bf61
+
+The [six staged imports](shared/adopt/README.md) are ready. Each stage
+uses the provider's K filenames. The lead checks the source hashes,
+native tests and Wasm exports. Use the same entry points in group
+replays. In SEAMS.tsv adopted here means the lead runs the imported
+operation. The group ledger determines file coverage.
+
+* Snapshot and inspect can use plan_value_retain and plan_value_release
+  across CeDevFrame loans. Feed ce_eval_lower and ce_eval_resume on the
+  actual code span. Answer tracked loads in the outer scope only. The
+  style stage tests a refused batch followed by a successful publication,
+  a missing token followed by a lookup and the two property masks.
+* Paint, input, origin and drawing can use plan_bindings_read,
+  plan_code_checked, plan_str, plan_value_eq, plan_items_as_slice and
+  plan_value_to_bytes. Retain the backing plan and values for the loan.
+* Engine and origin can use cp_admitted_answer, cp_admitted_member,
+  cp_admitted_boot and the cp_settings cursor. The actual Links and
+  supported admission replies must still come from the live owner.
+* Data and projection can borrow the session read cursor and stage
+  chunked locale and zone keys. Input, routes and publish still need
+  the live transaction, writes, reader projection and shown base.
+  Drawing can use cp_mounted_member for the row and read handles.
+  Site, paint reader and argument lookup are still outstanding.
+* Engine and paint can read a computed box and painted sides. Keep
+  BorderGrid and LayoutRetirement outstanding until the resolver
+  and release queue have callable implementations.
+
+For input, a duplicate path [4,4] against the set [0,4] returned
+UINT32_MAX after one erase and left count 1. Check the duplicate
+path precondition before dispatch if the upstream path can repeat.

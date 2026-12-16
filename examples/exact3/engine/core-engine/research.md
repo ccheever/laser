@@ -1706,3 +1706,27 @@ that line instead produced a bounds trap for an empty key. The sweep
 receipt identifies the exact sibling graph and scripts. The aggregate
 verifies the existing Input manifests separately. I tested rejection
 of nine changes to source, scripts, manifests, tests and saved evidence.
+
+## Imported K at 6af607bf61
+
+[observed] The lead verified 34 provider files byte for byte against
+their owners and pinned the generated kernel/style/api.lsrk separately.
+The original generation failed with AssertionError on storage. In
+a scratch copy of kernel/style I restored only storage/coverage.csv
+from 0949981a2e^, which lists the 12 assigned paths, then ran the
+unchanged shared/vendor.py with tree value variables theme projection.
+All production sources came from the merged head. The ledger only
+provides the path list. No upstream or group file was changed.
+
+The staged K imports in shared/adopt use the original modules, including
+the evaluator's reply continuation and trap and the kernel's transactional
+graph. An initial assertion expected two reads of one token. The kernel
+deduplicates repeated names even when the first lookup missed. The
+test checks the miss and hit separately and requires a one-name span.
+The Wasm module exports two more tests from eval.lsrk than the native
+consumer root. The runner checks the exact set and executes both.
+
+The imported modules replace requests for independent value, binding,
+code, scope, tree, mask, token, settings and data read operations.
+Live session ownership and property patch resolution still require
+owner completions. No producer coverage is inferred from import tests.

@@ -536,3 +536,17 @@ passed 195 tests and all 35 fixed controls failed as expected.
 The header model matched the original million-step trace. This
 resolves the prior digest failure. Native and routes still need
 their group-owned vendor refreshes.
+
+## Style provider inventory at 6af607bf61
+
+In kernel/style, running python3 -B shared/vendor.py with an output
+file followed by tree value variables theme projection stops with
+AssertionError on storage. The merged storage/coverage.csv contains
+only its header. Restoring the previous path list in a private copy
+allowed the unmodified generator to run on current K. The bundle is
+pinned and executable. The owner needs to restore that inventory
+for generation directly from this revision.
+
+The shared evaluator exports two provider tests on Wasm in addition
+to the consumer test found by laser test. The runner requires all
+three exports by name. A missing or failing test is an error.

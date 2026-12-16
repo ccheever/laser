@@ -1,0 +1,13 @@
+from "clocks.lsrk" import cp_clocks_context_chunk, cp_clocks_stage_stream
+@export_abi
+fn test_ce_live_time_keys() -> bool:
+	var state: FixedArray[u32,2]=fixed_new()
+	var tail: FixedArray[u8,704]=fixed_new()
+	if cp_clocks_context_chunk(a:b"en-US/",b:b"en-US/",edit state:state.as_mut_slice(),edit tail:tail.as_mut_slice())!=0: return false
+	if cp_clocks_context_chunk(a:b"UTC/0",b:b"UTC",edit state:state.as_mut_slice(),edit tail:tail.as_mut_slice())!=0: return false
+	if state[0]!=2 or state[1]!=0 or tail[0]!=47 or tail[1]!=48: return false
+	var rows: FixedArray[u64,13]=fixed_new()
+	var bytes: FixedArray[u8,320]=fixed_new()
+	var effects: FixedArray[u64,4]=fixed_new()
+	var meta: FixedArray[u64,4]=fixed_new()
+	return cp_clocks_stage_stream(edit rows:rows.as_mut_slice(),edit bytes:bytes.as_mut_slice(),edit effects:effects.as_mut_slice(),at:0.0,a:meta.as_slice(),b:meta.as_slice(),state:state.as_slice(),tail:tail.as_slice(),checked:true)==0

@@ -374,6 +374,9 @@ def check(c, full):
         c.build('combined', source)
         result['retained'] = ce_providers.retained(c)
         result['shared'] = shared.probe(c)
+        import adopt
+        result['adopted'] = adopt.check(c.scratch / 'adopted', list(adopt.inputs()))
+        adopt.verify(result['adopted'])
         import shared_sweeps
         result['sweeps'] = shared_sweeps.verify()
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')

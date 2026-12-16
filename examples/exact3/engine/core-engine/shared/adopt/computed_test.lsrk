@@ -1,0 +1,10 @@
+from "style.lsrk" import CoreStyleValue, core_computed_words, core_computed_begin, core_computed_set_box, core_computed_box, core_computed_painted
+@export_abi
+fn test_ce_border_row() -> bool:
+	var words: FixedArray[u32,232]=fixed_new()
+	if core_computed_words()!=232 or not core_computed_begin(edit row:words.as_mut_slice()): return false
+	if core_computed_painted(row:words.as_slice(),side:0)!=0: return false
+	let before=core_computed_box(row:words.as_slice(),p:36)
+	if not core_computed_set_box(edit row:words.as_mut_slice(),p:37,v:before): return false
+	let after=core_computed_box(row:words.as_slice(),p:37)
+	return after.tag==before.tag and after.a==before.a and after.b==before.b and after.c==before.c

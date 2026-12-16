@@ -11,20 +11,16 @@ does not give a consumer ownership of live values.
 | exact-engine-api | Event, Arrival, ArmedDeadline, reply_authority::ReplyStamp | Publish importable records or owned table handles with retain, borrow and release. Keep capture identities and opaque construction stamps valid through move, firing and drain. Use the existing arrival codec and authority checks. | lib.rs 1374, lifecycle.rs 554 |
 | exact-engine-api | Engine, Turn, Cause, ClockFiring | A selected dispatch surface and a borrowed range of committed turns exposing cause, schedule, verdict and wake owner. Preserve the journal lifetime through forgetting. | lib.rs 1374, lifecycle.rs 554 |
 | exact-engine-api | SessionInput, SessionRecord | Project tag, ticket, activity and wake fields including a stamp handle into a contiguous borrow for session_records. | lifecycle.rs 554 |
-| exact-plan | Value, Code | Stable table handles for evaluated values and code, including collections, property arguments, lexical slot reads, row keys and release. The existing postorder value transport is used for kept images. | style_snapshot/mod.rs 1353, style_snapshot/builder.rs 488 |
-| exact-core-eval | Scope, run | Execute code over a borrowed evaluation context with slot, resource, path and tracked-read requests. Return a value or the original trap. | style_snapshot/mod.rs 1353, style_snapshot/builder.rs 488 |
-| exact-kernel-style | style_tree::StyleTree, StyleOp | Apply the actual operations, query roots and nodes, and release a tree with the snapshot. | style_snapshot/mod.rs 1353, style_snapshot/builder.rs 488 |
-| exact-kernel-style | StyleProps, theme | Patch, mask and bind a tuple-scoped theme, tracking token reads including missing values. | style_snapshot/builder.rs 488 |
+| exact-kernel-style | StyleTree patch actions | Given the ordered action destination from ks_style_tree_apply and a borrowed typed patch payload, resolve the patch against the selected tuple and install its property values and masks in the staged node. Return the first property error with its operation. | style_snapshot/mod.rs 1353, style_snapshot/builder.rs 488 |
 | exact-plan-kernel-helpers | bridge::KeyframesTable, theme_table_at, prop_value, set_binding_style | Lookup selected tuple, convert properties and style bindings, resolve keyframes and return refusals in binding order. | style_snapshot/builder.rs 488 |
-| exact-core-plan | Admitted, Links, Session, RootSettings | Admit and boot a product selection, lend the live session for work and layout updates and install a settings provider with release. | lib.rs 1374 |
+| exact-core-plan | Links, Admitted::new, Session | Complete the admission and support requests with a checked Links selection and the used-capability counts. Boot the selected entry into a live session, retain the provider loans and release on refusal or close. | lib.rs 1374, terminal_reload.rs 150 |
 | exact-core-data | kept::KeptImage | Expose the image's resource entries as an ordered retained K table usable directly by boot. The vendored image reader already checks the byte representation. | lib.rs 1374 |
 | exact-core-route | Routes | Retain booted router state and dispatch a navigation against the admitted session with refusal and release. | lib.rs 1374 |
-| exact-core | style_ir::BorderGrid, layout_seam::LayoutRetirement | Install the private border resolver and poll the detached release queue through exhaustion. | lib.rs 1374 |
+| exact-core | style_ir::BorderGrid, layout_seam::LayoutRetirement | Construct the scale-checked grid and install its Hairline and Factor width resolver in layout and paint before opening. Detach the layout retirement queue, chain closed sessions and poll and release each item through exhaustion. | lib.rs 1374 |
 | exact-core | scene_names::NodeNumbers, PublishedRows | Resolve host numbers to held row indexes while the projection is borrowed by the scene matcher. | lib.rs 1374 |
 | exact-scene | text::StyledPlatform | Measurement operation and completion protocol for the selected text platform. | lib.rs 1374 |
 | exact-core-plan | paint::Reader, PaintInputs, table_work | Bridge live sessions to cp_reader_paint with property rows, dynamic stores, parent site lookups and a shared comparison counter. | border.rs 441, stacking.rs 240 |
 | exact-core | scene_delta::TextNode | Borrow live layout, text paint and parent slot identities from a retained row. | border.rs 441, stacking.rs 240 |
-| exact-plan | Plan.binding, Plan.str | Iterate the admitted node's bindings and resolve code and literals to bytes without reconstructing the plan. | border.rs 441, stacking.rs 240 |
 | exact-scene | Sides, Tables | Mutable side insertion by key and reverse reads of items and children on the same live scene table. | border.rs 441, stacking.rs 240 |
 
 Host files and OS debug error strings in `engine/core-engine/build.rs`
@@ -39,11 +35,10 @@ A loan includes the generation for which the rows are valid.
 
 | Owner | Requested interface | Consumers |
 | --- | --- | --- |
-| exact-core-plan | Session with action dispatch, changed slots, journal writes, route and surface effects, per-frame measure and settle, reveal_row, shown-base access and refusal. Expose ordered reader rows with their virtual keys. | data, input, routes, projection, publish, drawing |
-| exact-core-plan | Session.due, defer_due_mutation, run_due_at, reschedule_live_due and ticket, journal and transaction completions. Clone host_facts::HostFacts into an unpublished candidate, call Session.update_host_facts and release on refusal. Supply Session.set_intrinsic_sizes for an atomic image batch. | data, projection |
-| exact-core-plan | Site and paint::Reader loans for dynamic and authored rows, palettes and media. Resolve surface_resource_reads from the original argument expressions. | projection, drawing |
+| exact-core-plan | Dispatch an action on the live Session and return changed slots, journal writes, route and surface effects or refusal. Measure and settle the frame, reveal_row, lend the shown base and iterate ordered reader rows with virtual keys for that generation. | data, input, routes, projection, publish, drawing |
+| exact-core-plan | After context staging call Session.due, defer_due_mutation, run_due_at and reschedule_live_due on the same live image. Complete the ticket, journal and transaction, commit or release a cloned HostFacts candidate on update_host_facts and apply the entire set_intrinsic_sizes batch atomically. | data, projection |
+| exact-core-plan | Dereference the mounted handles into Site and paint::Reader loans for dynamic and authored rows, palettes and media. Evaluate surface_resource_reads from the original argument expressions. | projection, drawing |
 | exact-core | scene_delta::ReaderProjection with TextNode and PendingChange, scene_names::HostRow, NodeNumbers, StagedNumbers and PublishedRows. Need lookup in both directions, clone, stage, transfer and discard with the generation. | projection, input, routes, publish, drawing |
-| exact-plan | Value equality, string and list access, encoding, literal and operand reads over the admitted Plan including Plan.str. Retain the handles until the candidate is retired. | input, drawing |
 | exact-scene | Tables, Sides, Revision, Header, Snapshot and Acknowledgement. Lend generation-aware node, side, child and root spans. Apply a revision or a folded sequence transactionally and expose the shown base for input. | projection, publish, input, routes, drawing |
 | exact-engine-api | Event, Turn and reply_authority::ReplyEpoch with the current stamp, refusal and capture checks. Expose the move and release paths for DrawIdentity, DrawList and DrawRequest. | input, routes, data, drawing |
 | exact-core-route | Routes with tab-order URL bytes, navigation dispatch and typed reply loan for a pending drop or pop. | routes, input |
@@ -82,23 +77,20 @@ and the combined route and plan providers.
 Origin hooks, terminal handling, reload and development inspection add
 716, 684, 150 and 1,266 group lines respectively. They need a live
 exact-core-plan Session including terminal carry, the exact-engine-api
-Turn records and the exact-core reader and scene loans above. Terminal
-and inspection also need typed exact-plan values. Projection needs
+Turn records and the exact-core reader and scene loans above. Projection needs
 exact-scene Tables to borrow node, generation, kind, flags, four frame
 bit fields and child span until acknowledgement. Install moved items
 and fresh sides atomically, retaining the old generation on refusal.
 For Session.set_intrinsic_sizes supply a batch of slot, width bits,
 height bits and clear flag with one commit or refusal.
 
-Web's engine request is published in shared/web.lsrk. The live
-exact-core-eval operation remains the evaluator owner's responsibility.
-The four web callers account for 2,295 lines outside this crate.
+Web's engine request is published in shared/web.lsrk. The four web callers account for 2,295 lines outside this crate.
 
 ## Cross-crate requests at aa4e82d684
 
 * Core-plan should accept an ordered loan of canvas Plan IDs for
   evaluate_canvas_surfaces and expose surface_by_node until mutation.
-  Data needs the typed HostFacts candidate, plan values, kept keys,
+  Data needs the typed HostFacts candidate, kept keys,
   due transaction and answer delivery. Input needs shown_target,
   pending-drop and measurement operations on that same session.
 * Core and scene should project an active entry by visit, node, outlet

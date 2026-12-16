@@ -1,0 +1,57 @@
+from "api.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set, ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root, KsPropertySnapshot, KsStoredProperty, ks_props_new, ks_props_set, ks_props_find, ks_props_remove, KsTokenReads, KsThemeTable, KsThemeMeasurement, ks_theme_table, ks_theme_put, ks_theme_reads, ks_theme_recorded, ks_theme_record_end, ks_theme_measurement
+from "types.lsrk" import CeDevStyleSnapshot
+from "projection_store.lsrk" import CeDevBuilder, CeSnapshotOwner, ce_builder_new, ce_builder_op, ce_builder_publish
+
+@export_abi
+fn test_ce_projection_tree() -> bool:
+	facets fuel
+	var owner: Arena[CeSnapshotOwner]=arena_new(0)
+	var ops: Arena[u32]=arena_new(0)
+	var builder=ce_builder_new(plan:1,index:2,eval:3,ops:4,views:5,frames:6,tokens:7,collections:8,regions:9,journal:10,keyframes:11)
+	var prev: FixedArray[u32,1]=fixed_new()
+	var old: FixedArray[u64,1]=fixed_new()
+	var batch: FixedArray[u32,16]=fixed_new()
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var index: FixedArray[u64,4]=fixed_new()
+	var edges: FixedArray[u32,2]=fixed_new()
+	var roots: FixedArray[u32,2]=fixed_new()
+	var actions: FixedArray[u64,2]=fixed_new()
+	for i in 0..<2:
+		if not ce_builder_op(builder:,edit ops:,handle:i+1): return false
+		let op=KsStyleOp(tag:4*i,id:9+i,kind:3,prop:0,value:0,patch:0,first:0,count:0)
+		if not ks_style_op_set(edit ops:batch.as_mut_slice(),at:ops.at(i)-1,op:): return false
+	for pass in 0..<2:
+		let tree=ks_style_tree_apply(before:ks_style_tree_new(),oldNodes:old.as_slice(),oldEdges:prev.as_slice(),oldRoots:prev.as_slice(),ops:batch.as_slice(),children:prev.as_slice(),edit nodes:nodes.as_mut_slice(),edit index:index.as_mut_slice(),edit edges:edges.as_mut_slice(),edit roots:roots.as_mut_slice(),edit actions:actions.as_mut_slice())
+		let published=ce_builder_publish(edit builder:,edit snapshots:owner,edit ops:,tree:1,roots:2,pairs:3,reads:4,applied:tree.status==0)
+		if pass==0:
+			if tree.status!=7 or tree.id!=10 or published!=0 or owner.len!=0 or ops.len!=2: return false
+			let root=KsStyleOp(tag:4,id:9,kind:3,prop:0,value:0,patch:0,first:0,count:0)
+			if not ks_style_op_set(edit ops:batch.as_mut_slice(),at:1,op:root): return false
+		else:
+			if published!=1 or owner.len!=1 or owner.at(0).image.tree!=1: return false
+			if ks_style_tree_find(tree:,index:index.as_slice(),id:9)!=1: return false
+			if ks_style_tree_root(tree:,roots:roots.as_slice(),at:0)!=4294967305: return false
+	return builder.published==1
+
+@export_abi
+fn test_ce_projection_tokens() -> bool:
+	facets fuel
+	var data: FixedArray[u64,56]=fixed_new()
+	var props=ks_props_new(width:24,edit data:data.as_mut_slice())
+	let prop=KsStoredProperty(tag:1,handle:3,bits:128,flags:3)
+	if not ks_props_set(edit table:props,edit data:data.as_mut_slice(),id:23,value:prop): return false
+	let stored=ks_props_find(table:props,data:data.as_slice(),id:23)
+	if stored.flags!=3 or stored.bits!=128 or stored.handle!=3: return false
+	if not ks_props_remove(edit table:props,edit data:data.as_mut_slice(),id:23) or props.count!=0: return false
+	let saved=ks_theme_reads()
+	var reads=ks_theme_recorded(saved)
+	var table=ks_theme_table(7)
+	var rows: FixedArray[u32,6]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	let pool=b"space.md"
+	let miss=ks_theme_measurement(table:,rows:rows.as_slice(),pool:,first:0,size:8,takes:4,depth:0,edit reads:,edit spans:spans.as_mut_slice())
+	if miss.action!=2 or miss.entry!=0xffffffff or reads.used!=1: return false
+	if not ks_theme_put(edit table:,edit rows:rows.as_mut_slice(),pool:,at:0,name:0,size:8,value:0,length:8,kind:1,flags:0): return false
+	let hit=ks_theme_measurement(table:,rows:rows.as_slice(),pool:,first:0,size:8,takes:4,depth:0,edit reads:,edit spans:spans.as_mut_slice())
+	if hit.action!=2 or hit.entry!=0 or reads.used!=1: return false
+	return ks_theme_record_end(saved:,edit state:reads)==4294967296

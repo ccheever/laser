@@ -72,6 +72,8 @@ def shared_results():
     import shared_sweeps
     sweeps = shared_sweeps.verify()
     assert graph['sweeps'] == sweeps
+    import adopt
+    imported = adopt.verify(graph['adopted'])
     modules = graph['shared']
     names = (root / 'join.list').read_text().splitlines()
     assert sorted(names) == sorted(name + '.lsrk' for name in modules)
@@ -107,7 +109,7 @@ def shared_results():
             if status == 'SURVIVED':
                 observed.add((row['file'], row['line'], row['was'], row['became']))
     assert observed == known, observed ^ known
-    return dict(modules=len(names), tests_per_target=tests, mutations=dict(trials), sweeps=sweeps)
+    return dict(modules=len(names), tests_per_target=tests, provider_tests_per_target=imported, mutations=dict(trials), sweeps=sweeps)
 
 
 if __name__ == '__main__':
