@@ -30,6 +30,9 @@ def peers(work):
     # The plan reader's no_alloc proof needs base_validate in the unit.
     # Keep this instance private so viewport still owns the ABI symbols.
     base=(work/'text.lsrk').read_text().replace('@export_abi\n','').replace('pub fn base_', 'fn base_')
-    parts=[base,*(p.read_text() for p in paths),index,(root/'walk.lsrk').read_text()]
+    parts=[base,*(p.read_text() for p in paths),'pub '+index,(root/'walk.lsrk').read_text()]
     (work/'walk.lsrk').write_text('\n'.join(parts))
     (work/'plan_view.lsrk').write_bytes(Path('../shared/plan_view.lsrk').read_bytes())
+    selection=Path('oracle/vendor/web/windows/selection.lsrk').read_text()
+    (work/'policy.lsrk').write_text(selection[selection.index('// Ancestry is nearest first.'):].replace('@export_abi\n',''))
+    (work/'versions.lsrk').write_text(base+'\n'+Path('../bindings/versions.lsrk').read_text())

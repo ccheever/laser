@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/viewport_list.rs,346,src,partial,2,list.lsrk common.lsrk plan.lsrk,Live scope and census still supply ordered binding replies and interned names. K walks parent and arm handles. Rust supplies pitch and prop facts
+web/src/viewport_list.rs,346,src,partial,2,list.lsrk viewport_lists.lsrk common.lsrk plan.lsrk,K reads the shared plan and traverses version inputs. Live bindings supply child code and derive calls. Rust still interns census names and supplies pitch
 web/src/viewport_pointer.rs,515,src,partial,2,pointer.lsrk viewport_visibility.lsrk plan.lsrk vendor/eval,K queries shared nodes and baked arms and follows literal derives. Rust owns style patch bridge and applies plan updates
 web/src/viewport_rows.rs,794,src,partial,2,rows.lsrk viewport_actions.lsrk wire.lsrk plan.lsrk vendor/analysis,K reads action and handler tables and gate spans. Rust invokes mutable Plan specialization and renders gate expressions and baked values
 web/src/viewport_topology.rs,311,src,complete,2,viewport_fields.lsrk topology.lsrk common.lsrk api.lsrk vendor/analysis,K selects paint source and analysis requests and owns watch sets and writing. Rust marshals external painted reads

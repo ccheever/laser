@@ -106,3 +106,81 @@ fn pointer_cases(skip:&str) -> usize {
     }
     visible
 }
+
+fn list_cases(skip:&str) -> usize {
+    let mut seed=1879u64;
+    let mut kept=0;
+    let none=u32::MAX;
+    let tags=[4,3,5,1];
+    let mut stack=[0;32];
+    let mut ins=[0;60];
+    for i in 0..1_000_000 {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let bytes=seed.to_le_bytes();
+        let kind=(bytes[0]%5) as u32;
+        let each=bytes[1]&1;
+        let pitch=[bytes[2]&1,bytes[3]&1];
+        let platforms=bytes[4]&1!=0;
+        let nodes=[4,none,none,0,0,0,0,0, kind,none,0,0,0,1,0,0];
+        let regions=[0,0,none,0,0,0,0,0,0,1, each as u32,1,none,1,0,5,5,5,1,0];
+        let mode=if i%2==0 {none}else{1};
+        let contains=match kind {4=>pitch[1]!=0,3=>false,_=>pitch[0]!=0};
+        let expected=platforms && each==1 && !contains;
+        let result=if skip=="lists" {0} else {
+            k::web_viewport_lists(&nodes,&regions,&[0],&tags,&pitch,platforms,mode,&mut [0;2],&mut [0;2]).unwrap()
+        };
+        assert_eq!(result,expected as i32,"lists case {i}");
+        kept+=expected as usize;
+        let prop=(bytes[5]%6) as u32;
+        let result=if skip=="containment" {0} else {
+            k::web_viewport_containment(&nodes,&[0,prop,0,0,0],5,&pitch,&mut [0;2]).unwrap()
+        };
+        assert_eq!(result,(prop==5 && pitch[1]==0) as i32,"containment case {i}");
+        let mut roots=[0;4];
+        let pane=bytes[6]&1!=0;
+        let size=if skip=="roots" {0} else {
+            k::web_viewport_roots(&regions,1,&[((pane as u64)<<32)|1,5],&mut roots).unwrap()
+        };
+        assert_eq!(size,3+((pane as i64)<<32),"roots case {i}");
+        assert_eq!(roots[..3],[5,(5<<32)|5,5]);
+        let load=Opcode::LoadSlot as u8;
+        let resource=Opcode::LoadResource as u8;
+        let derive=Opcode::LoadDerive as u8;
+        let id=bytes[7]%3;
+        let data=[derive,0,0,0,0,resource,0,0,0,0,load,id,0,0,0,load,2,0,0,0];
+        let leaf=bytes[5]&1;
+        let paged=bytes[4]&1;
+        let n=if skip=="walk" {0} else {
+            k::web_viewport_list_walk(&data,&roots[..3],&[(10<<32)|5],&[(15<<32)|5],&[],
+                &[9,0,0,0,1,0,0],&[leaf],&mut [0],&mut [0],&mut [0],&mut stack,&mut ins).unwrap()
+        };
+        // Rust pops the duplicate last child first, follows its derive,
+        // then the key's resource gate. The original child is already seen.
+        let spans=if leaf==0 {&[0,10,5,15][..]}else{&[0,5,15][..]};
+        assert_eq!(n,6*spans.len() as i64,"walk case {i}");
+        let mut terms=Vec::new();
+        let mut navigate=pane;
+        for (j,&start) in spans.iter().enumerate(){
+            let op=exact_plan::bytecode::instructions(&data[start..start+5]).next().unwrap().unwrap();
+            assert_eq!((ins[6*j+1],ins[6*j+2]),(op.op as u64,op.args[0] as u64));
+            match op.op {
+                Opcode::LoadDerive if leaf!=0=>terms.push(7u64<<32),
+                Opcode::LoadResource=>terms.push((if paged==1 {5u64}else{8u64})<<32),
+                Opcode::LoadSlot=>match op.args[0] {
+                    0=>navigate=true,
+                    1=>terms.push(4u64<<32),
+                    _=>terms.push((6u64<<32)|1),
+                },
+                _=>{}
+            }
+        }
+        let mut out=[0;8];
+        let len=if skip=="versions" {0} else {
+            k::web_viewport_versions(&ins[..n as usize],1,pane,true,false,&[1,2],&[0,1,0],
+                &[leaf],&[paged],&mut [0],&mut out).unwrap()
+        };
+        assert_eq!(len,terms.len() as i64+((navigate as i64)<<32),"versions case {i}");
+        assert_eq!(&out[..terms.len()],terms);
+    }
+    kept
+}

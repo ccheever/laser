@@ -65,9 +65,17 @@ def install(work,root,capture):
     code=src('viewport_list.rs')
     for name in ['enabled','retained','adopt_rows','dom','preserve','finish']:
         code=swapped(code,name,capture)
+    deps=read('dependencies.rs')
+    if capture:
+        reference=code[code.index('    let mut codes ='):code.index('    let deps =')]
+        reference=reference.replace('let mut codes =','let mut expected =').replace('codes.extend','expected.extend').replace('navigation','pane_expected')
+        deps=deps.replace('// CHECK_INPUTS',reference+"""
+    assert_eq!(codes,expected);
+    assert_eq!(navigation,pane_expected);
+    assert_eq!(deps,crate::bindings::subtree_inputs(plan,expected,scope,pane_expected));""")
+    code=code[:code.index('    let mut codes =')]+deps+code[code.index('    let inputs = crate::shapes::inputs'):]
     if not capture:
         code=code.replace('if !retained(plan, id) {','let action=k::web_viewport_region_action(retained(plan,id),scope.flat).unwrap();\n    if action==0 {')
-        code=code[:code.index('    let mut codes =')]+read('dependencies.rs')+code[code.index('    let deps ='):]
         code=code.replace('let inputs = crate::shapes::inputs(plan, scope, deps);','''let env=crate::shapes::environment(plan,scope);
     let fields=deps.iter().chain(&env).map(String::as_str).collect::<Vec<_>>();
     let inputs=crate::vp::shape::emit(54,&[scope.flat as u32,deps.len() as u32],&fields);''')
@@ -80,13 +88,13 @@ def install(work,root,capture):
     emit(2,f,id,&compute,&inputs,&[])'''+code[b:]
     windows=read('windows.rs')
     if capture:
-        windows=windows.replace('// CHECK_REGION','assert_eq!(answer,crate::list_window::contains_region(plan,id));')
+        windows=windows.replace('// CHECK_REGION','for (id,row) in rows.into_iter().enumerate(){if mode==u32::MAX || mode==id as u32 {assert_eq!(row&2!=0,crate::list_window::contains_region(plan,id));}}')
         windows=windows.replace('// CHECK_CONTAINMENT','assert_eq!(answer,crate::list_window::containment(plan));')
     listing=glue('list')
     for name,args in [('enabled','plan'),('retained','plan,id')]:
-        marker='    k::web_viewport_'+name+'('
+        marker='    list_selection('
         if capture:
-            start=listing.index(marker)
+            start=listing.index(marker,listing.index("fn "+name+"("))
             end=listing.index('\n}',start)
             listing=listing[:start]+'    let result='+listing[start:end].strip()+';\n    assert_eq!(result,reference_'+name+'('+args+'));\n    result'+listing[end:]
     write('src/viewport_list.rs',code+'\n'+listing+windows)

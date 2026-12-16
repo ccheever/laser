@@ -88,7 +88,7 @@ fn visibility_plan(plan:&Plan, inputs:&Inputs, sheet:&mut Sheet)->Vec<(usize,Opt
     for (i,bits) in hidden.into_iter().enumerate(){
         if bits!=0 {sheet.hide(i as u32,[bits&1!=0,bits&2!=0,bits&4!=0]);}
     }
-    mount.into_iter().enumerate().filter_map(|(i,v)|{
-        (v!=0).then(||(i,(v==2).then(||ArmsId(v.regions[i*10+8]+1))))
+    mount.into_iter().enumerate().filter_map(|(i,state)|{
+        (state!=0).then(||(i,(state==2).then(||ArmsId(v.regions[i*10+8]+1))))
     }).collect()
 }
