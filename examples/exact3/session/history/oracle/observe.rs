@@ -54,7 +54,7 @@ fn observe(rows: &mut Vec<Value>) {
             ]));
         }
     }
-    queries(rows,&mut state);
+    queries(rows, &mut state);
     // The live reply fixture has a single HTTP resource.
     let source = include_str!("state_tests/reader_tests.rs")
         .split("r#\"")

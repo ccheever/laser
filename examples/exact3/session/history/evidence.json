@@ -63,13 +63,15 @@
       "$LASER test $BUILD/fault34.lsrk --json",
       "$LASER test $BUILD/fault35.lsrk --json"
     ],
-    "passed": 173,
+    "vectors": 167,
+    "sha256": "5e3b9168578ab21fc202a22b666fdc2110a4dfb4a4a160ffd845e79d74915d76",
+    "passed": 174,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 173,
+    "wasm": 174,
     "rejected": [
       "entry.tag<=1",
       "entry.tag==0",
@@ -107,91 +109,6 @@
       "if header.id==1:",
       "else if replacement:",
       "if header.id!=3:"
-    ],
-    "vectors": 166,
-    "sha256": "0ad82eb257182bf50af7fd6c114912690278e27d8c19f07bcc1ebc706fb58f69"
-  },
-  "stock": {
-    "browser": "cached 1.65.2",
-    "commands": [
-      "cargo build --offline --locked --bins -p exact-cli",
-      "cargo test --offline --locked --no-fail-fast -p exact-session -- --test-threads=1",
-      "cargo test --offline --locked --no-fail-fast -p exact-session-host-engine -- --test-threads=1"
-    ],
-    "exact-session": {
-      "passed": 432,
-      "failed": 11,
-      "ignored": 76,
-      "nested": {
-        "passed": 1,
-        "failed": 1,
-        "ignored": 0,
-        "cases_failed": [
-          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
-        ]
-      },
-      "cases_failed": [
-        "every_session_id_is_produced_by_its_fixture",
-        "notes_cli",
-        "record_cli",
-        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
-        "seeded_a_why_answered_from_current_state",
-        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
-        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
-        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
-        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
-        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
-        "verifying_accepts_a_concrete_launcher_in_an_arc"
-      ],
-      "exit": 101,
-      "assigned": {
-        "session/src/state/abort_tests.rs": {
-          "the_live_reply_is_journaled_after_its_aborted_sibling": "ok"
-        },
-        "session/src/state_tests/dialog_replay_tests.rs": {
-          "replayed_dialog_effects_do_not_reach_the_new_presenter": "unconfirmed",
-          "seeded_missing_presentation_reset_refuses_reopen_without_replacing_the_live_session": "unconfirmed"
-        },
-        "session/src/state_tests/reader_tests.rs": {
-          "direct_reply_reopens_with_its_live_arrival": "ok",
-          "resize_reopens_at_its_recorded_key": "ok"
-        },
-        "session/tests/record_cli.rs": {
-          "record_cli": "FAILED",
-          "seeded_a_record_that_omits_a_write": "ok",
-          "seeded_a_record_that_reports_a_refused_turn_as_accepted": "ok",
-          "seeded_a_nodes_mount_attributed_to_the_wrong_turn": "FAILED",
-          "seeded_an_absent_node_explained_by_a_condition_that_is_true": "FAILED",
-          "seeded_a_why_answered_from_current_state": "FAILED",
-          "record_and_why_name_the_failure_settlement_of_an_invalid_reply": "ok",
-          "an_emitted_reply_refused_answer_satisfies_its_output_schema": "ok"
-        },
-        "session/tests/scroll_clock.rs": {
-          "scroll_and_clock_through_the_built_cli": "ok",
-          "seeded_an_edge_fires_twice_for_one_arrival": "ok",
-          "seeded_clock_callbacks_fire_out_of_order": "ok",
-          "seeded_a_scroll_the_journal_does_not_replay": "ok",
-          "callbacks_at_one_deadline_each_have_a_turn": "ok",
-          "settle_moves_to_the_next_deadline_and_stays_when_none_remains": "ok"
-        },
-        "session/tests/scroll_geometry.rs": {
-          "leaving_and_reentering_each_edge_rearms_once": "ok",
-          "only_a_page_before_the_start_rearms_it_and_an_empty_list_resets_it": "ok",
-          "an_appended_page_rearms_the_end_after_measured_geometry_leaves_it": "ok",
-          "actual_sizes_padding_and_borders_define_both_axes": "ok",
-          "a_page_after_a_leading_row_rearms_the_start_once": "ok",
-          "replacing_the_first_row_does_not_manufacture_a_page": "ok"
-        }
-      },
-      "output": "\nfailures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (814931719) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (814931859) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (814932290) panicked at session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 270 passed; 3 failed; 17 ignored; 0 measured; 0 filtered out; finished in 68.02s\n\nfailures:\n\n---- every_session_id_is_produced_by_its_fixture stdout ----\n\nthread 'every_session_id_is_produced_by_its_fixture' (814958652) panicked at session/tests/fixtures.rs:151:5:\n\nverify.incomplete: exact produces\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\nbut record.json holds\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_session_id_is_produced_by_its_fixture\n\ntest result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.44s\n\nfailures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 7.68s\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 26.48s\n\nfailures:\n\n---- notes_cli stdout ----\nengine CLI walk: 34 commands, 3.312s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":19,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'notes_cli' (815014052) panicked at session/tests/notes_cli.rs:34:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":19,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_cli\n\ntest result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 5.44s\n\nfailures:\n\n---- verifying_accepts_a_concrete_launcher_in_an_arc stdout ----\n\nthread 'verifying_accepts_a_concrete_launcher_in_an_arc' (815023045) panicked at session/tests/origin_module.rs:68:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    verifying_accepts_a_concrete_launcher_in_an_arc\n\ntest result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.43s\n\nfailures:\n\n---- record_cli stdout ----\n\nthread 'record_cli' (815037947) panicked at session/tests/record_cli.rs:270:5:\nassertion `left == right` failed\n  left: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site 0 []; site 1 [0]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 1 at 2.16dad2c3c79110a2\\n  input deliver 1 response 200\\n  handler lands list at app.contract:35:3\\n  completed 1\\n  mounted site 4 [0, 1]; site 4 [0, 2]; site 5 [0, 1]; site 5 [0, 2]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 2 at 3.a3748948c4206704\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] at app.contract:57:5\\n  issued 2 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 3 at 4.ebd5b0d0576ab81a\\n  input back\\n  handler router\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] at absent\\n  cancelled 2\\n  unmounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 4 at 5.66105b8df2ac499c\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[2,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],3] at app.contract:57:5\\n  issued 3 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [2]; site 11 [2]; site 12 [2]; site 13 [2]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 5 at 6.dbbaed5b8429d586\\n  input deliver 3 response 200\\n  handler lands detail at app.contract:36:3\\n  completed 3\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 6 at 7.264435565844aae3\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Clean\\\",\\\"\\\",\\\"\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 7 at 8.6880d4c8ab3b900c\\n  input type title \\\"Draft\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 8 at 9.728ba30088b1fced\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 9 at 9.728ba30088b1fced\\n  input type save \\\"x\\\"\\n  handler absent\\n  commit refused: Event(MissingHandler(Input)); nothing changed\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 10 at 10.b80f4e54b0207367\\n  input press save\\n  handler save at app.contract:60:3\\n  issued 4 PATCH https://notes.example/notes/2 for saved\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 11 at 11.af713ee018d8ce24\\n  input deliver 4 response 200\\n  handler lands saved at app.contract:37:3\\n  write saved null -> [2,\\\"Ideas, sorted\\\"] at absent\\n  issued 5 GET https://notes.example/notes for list\\n  completed 4\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\n\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_a_nodes_mount_attributed_to_the_wrong_turn stdout ----\n\nthread 'seeded_a_nodes_mount_attributed_to_the_wrong_turn' (815038623) panicked at session/tests/record_cli.rs:302:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why a row's title names the turn that mounted it\")\n\n---- seeded_a_why_answered_from_current_state stdout ----\n\nthread 'seeded_a_why_answered_from_current_state' (815040557) panicked at session/tests/record_cli.rs:318:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why draft names the last write\")\n\n---- seeded_an_absent_node_explained_by_a_condition_that_is_true stdout ----\n\nthread 'seeded_an_absent_node_explained_by_a_condition_that_is_true' (815041189) panicked at session/tests/record_cli.rs:312:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why the save's error is absent names the condition that keeps it out\")\n\n\nfailures:\n    record_cli\n    seeded_a_nodes_mount_attributed_to_the_wrong_turn\n    seeded_a_why_answered_from_current_state\n    seeded_an_absent_node_explained_by_a_condition_that_is_true\n\ntest result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.02s"
-    },
-    "exact-session-host-engine": {
-      "passed": 14,
-      "failed": 0,
-      "ignored": 0,
-      "cases_failed": [],
-      "exit": 0
-    },
-    "ok": false
+    ]
   }
 }

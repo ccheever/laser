@@ -67,5 +67,4 @@ path = "lib.rs"
     b.write_text(b.read_text().split("impl Between {")[0]+Path("oracle/adapter/between.rs").read_text())
     for name in ["state/layout","state/replies","record"]:
         replacement=Path("oracle/adapter")/(Path(name).name+".rs")
-        if replacement.exists():
-            shutil.copyfile(replacement,src/(name+".rs"))
+        shutil.copyfile(replacement,src/(name+".rs"))

@@ -22,7 +22,7 @@ phase = "rung1"
 
 
 def run(*args, cwd=None, allow=False, log=None):
-    cmd = shlex.join(list(map(str,args))).replace(str(work),"$BUILD").replace(laser,"$LASER")
+    cmd = shlex.join(list(map(str,args))).replace(str(work),"$BUILD").replace(laser,"$LASER").replace(str(target),"$CARGO_TARGET_DIR")
     report.setdefault(phase,{}).setdefault("commands",[]).append(cmd)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if log:
@@ -38,6 +38,10 @@ def stage():
     for filename in Path("sources.order").read_text().splitlines():
         f = Path(filename)
         if filename.startswith("vendor/"):
+            if mode not in ("replay","sweep"):
+                origin = Path("../../base/snapshot/007" if f.parent.name=="base" else "../../model")
+                assert (origin/f.name).read_bytes()==f.read_bytes(),filename
+                print(filename,"matches",origin/f.name,flush=True)
             shutil.copyfile(f,build/f.name)
             continue
         for line in f.read_text().splitlines():
@@ -79,7 +83,8 @@ def harvest():
     original = src.read_text()
     env["HISTORY_ROWS"] = str(work/"rows.jsonl")
     try:
-        src.write_text(original+"\n#[cfg(test)] mod harvest {\n"+(Path("oracle/harvest.rs").read_text().replace("    std::fs::write(", "    observe(&mut rows);\n    std::fs::write(")+Path("oracle/observe.rs").read_text()+Path("oracle/queries.rs").read_text())+"\n}\n")
+        source = "\n".join((Path("oracle")/file).read_text() for file in ("harvest.rs","observe.rs","queries.rs"))
+        src.write_text(original+"\n#[cfg(test)] mod harvest {\n"+source+"\n}\n")
         result = run("cargo","test","--offline","--locked","-p","exact-session","--lib",
                      "state::record::harvest::history_oracle","--","--exact",cwd=ws,log="harvest.log")
         assert "1 passed" in result.stdout
@@ -158,6 +163,8 @@ def main():
         for phase in ["stock","rung3"]:
             integration.suite(work,ws,run,report.setdefault(phase,{}),phase=="rung3")
             integration.dialogs(work,ws,run,report[phase],phase=="rung3")
+            integration.dialog_control(work,ws,run,report[phase],phase=="rung3")
+        integration.individual(work,ws,run,report["rung3"])
         integration.compare(report)
         integration.probes(work,ws,run,report["rung3"])
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
