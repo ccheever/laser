@@ -1,0 +1,15 @@
+# Asset integration
+
+## For the lead
+
+Please include shared/contracts/reach.lsrk, passes.lsrk and writer.lsrk
+in the production join before assets and in the isolated assets source
+builder. The current shared/sources.order omits them. The isolated
+group.py prepends only types.lsrk and gpu_rows(). Reading each provider
+through the shared join would allow direct use of rc_reach_find,
+rc_reach_add, rc_reach_clear, rc_layer_install and rc_writer_append.
+Until then use group-local state and compare against these contracts.
+No change to types.lsrk is needed.
+
+The group manifest counts the empty terminal row. The assigned brief
+counts newlines. Please accept either convention after checking the pin.
