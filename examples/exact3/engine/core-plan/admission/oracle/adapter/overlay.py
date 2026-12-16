@@ -24,8 +24,11 @@ def overlay(src,out,lib):
     lib=body(lib,'fn target_lookup',Path('oracle/adapter/lookup.rs').read_text())
     lib=body(lib,'pub fn check_code',Path('oracle/adapter/code.rs').read_text())
     lib=body(lib,'fn admission_host',"""
-        let id=adm::cp_admission_host(cfg!(exact_native),AdmissionHost::CURRENT as u32,
-            self.native.map_or(u32::MAX,|unit|unit.host as u32)).unwrap();
+        #[cfg(not(exact_native))]
+        let table=self.native.map_or(u32::MAX,|unit|unit.host as u32);
+        #[cfg(exact_native)]
+        let table=u32::MAX;
+        let id=adm::cp_admission_host(cfg!(exact_native),AdmissionHost::CURRENT as u32,table).unwrap();
         [AdmissionHost::Portable,AdmissionHost::UIKit,AdmissionHost::AppKit,AdmissionHost::AndroidCanvas][id as usize]
     """)
     lib=put(lib,'self.admit_on(AdmissionHost::AppKit, p, |_, _| {})',"""

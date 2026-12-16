@@ -50,3 +50,19 @@ These consumers need a const-compatible translation or a change in how product s
 - Passing `b.as_mut_slice().take(1)` to the book writer produced `[LSR0105] argument \`book\` of \`cp_admission_review\`: expected \`MutSlice[u64]\`, found \`Slice[u64]\``. I used a one-element FixedArray for the short-loan test. A mutable prefix operation would express the test directly.
 - Rustc initially reported E0463 for exact_plan, then an incompatible panic strategy. Keep every dependency directory from Cargo's artifact stream and use -Cpanic=abort for release probes. The separate leaf build reports `Lean CheckIr (no sites)`, which the runner records as zero approved and zero residual.
 - An early scratch build picked up older generated bindings (E0425) and another lost the static library during a rebuild. Freeze each ABI for the duration of its Cargo run. Scratch probes started before their paths were ready were rerun after staging. These failures confer no coverage.
+
+## Resolved integration failures
+
+The first exact_native overlay failed with `error[E0609]: no field \`host\` on type \`&NativeTables\``. A Rust cfg! boolean still type-checks both arguments. The overlay now uses #[cfg] on the field access itself and provides the absent-table sentinel on native. Both native title runs passed. One package build ended with exit 137 before testing and no compiler error. The retry reached the full test suite.
+
+## Repository check budget
+
+The first npm run check stopped during the caps tests. The second completed the caps tests and issue check, then printed the following output.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+Invoking all four checks separately passed the budgets, 22 caps cases, issue validation and reference check. The latter found no errors or unchecked references. The final npm run check passed all four within the unchanged 60-second budget in 58.37 seconds.
