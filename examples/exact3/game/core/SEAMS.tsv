@@ -58,7 +58,7 @@ resources::ResourceCapture	storage	game/core/src/checkpoints.rs,game/core/src/co
 game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/present_table.rs,game/core/tests/gather.rs	1731	published
 game/store::Marks / ChangedPages	storage	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	1692	published
 sim::Calls.look_bake	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/sim.rs	1642	published
-content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	open
+content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	published
 staged::saved row decoder	callback	game/core/src/registry.rs,game/core/src/staged.rs,game/core/src/world.rs	1545	open
 content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	open
 content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	open

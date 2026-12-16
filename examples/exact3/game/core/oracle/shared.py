@@ -60,6 +60,8 @@ def internal(path):
                 assert (directory.parent/"pages/changes.lsrk").is_file()
             elif dependency == "bake_ops.lsrk":
                 assert (directory.parent/"content/look_read.lsrk").is_file()
+            elif dependency == "loadcontent_ops.lsrk":
+                assert (directory.parent/"content/content.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -96,6 +98,8 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     The root join reads the full manifest separately.
     """
     excluded = set()
+    if not content or not saves:
+        excluded.add("loadcontent.lsrk")
     if not pages or not world:
         excluded.add("pagehash.lsrk")
     if not loadhooks or not wire:

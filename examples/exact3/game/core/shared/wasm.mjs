@@ -855,3 +855,21 @@ if (name === 'factory') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 84)], values)
   console.log('Wasm matched', values.length, 'Rust factory observations')
 }
+
+if (name === 'loadcontent') {
+  const input = readFileSync(new URL('../oracle/base/loadcontent-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/loadcontent.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 677)
+  assert.equal(values.length, 116)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 677, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 116, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 677).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 116 * 8).fill(0xff)
+  assert.equal(k.laser_gc_loadcontent_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 116)], values)
+  console.log('Wasm matched', values.length, 'Rust loadcontent observations')
+}

@@ -3485,3 +3485,29 @@ Two tests passed on all three native arms and Wasm, with all 84
 Rust observations matching both targets. Both negative controls
 failed as required. Lean approved 39 of 60 sites on each target.
 The repeated fixed-vector sweep rejected all 40 faults.
+
+## Saved sessions with active and pending content
+
+The observer instantiates the original Supplied and Computed games.
+For four Blob sizes it records eight full saves and the five edit
+requests for each supplied game. The driver parses each save with
+the actual Saves directory reader. It filters sealed resource entries,
+prepares a detached session with Content's source and verifies the
+refusal against an incomplete source before retrying. It compares
+the active id, digest, size and byte fold on load and after every
+tick. Equal ticks keep their insertion order. Repeated id and digest
+pairs require only two resolutions across the active and queued rows.
+The computed games change their current argument to 8192 before
+saving. The loaded content uses the original argument.
+
+The provider projection extracts the same bodies from Content. The
+import and combined builds share one implementation. The input triples
+are separate from the serialized pending input. The experiment does
+not measure pending input parsing or the World resource swap.
+
+The directory control passed on all three native arms and Wasm.
+The 116 Rust observations matched native and Wasm. Both negative
+controls failed. Lean approved 919 of 1,578 sites on each target.
+Seven initial survivors prompted checks for the empty directory,
+invalid storage, undersized counts, failed source handoff and
+misaligned source rows. The rerun rejected all 40 faults.

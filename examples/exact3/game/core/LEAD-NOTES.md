@@ -3718,3 +3718,20 @@ history/oracle/join.py. I regenerated production() from d4ee802572
 and checked that gc_wire_decode, gc_wire_encode, gc_wire_reason and
 gd_describe each appear exactly once. No further change requested
 pending the newer combined run.
+
+## ContentOps.load and SuppliedOps.prepare
+
+### Saves and Content
+
+Use shared/loadcontent.lsrk with shared/parsed.lsrk and loadcontent_ops
+from oracle/base/loadcontent_provider.py. Pass the original directory
+and sealed setup argument, including when current arguments differ.
+The active and pending values resolve under one content budget. Keep
+the handle table private on error. A missing pending digest gives
+E0492 before publication. Source storage stays live through the last
+queued edit. See EXPORTS.md for buffer widths and ownership.
+
+The provider specializes Content's computed Blob and supplied
+resolver plans and uses the same initializer bodies as Content.
+The caller still parses input events into pending triples. A new
+game's custom maker or resolver requires its own registered body.

@@ -1280,3 +1280,30 @@ image and 3 releases a matching loan with invalid shape or binding.
 A repeated ticket has no effect. Finish every authenticated loan
 including on unwind. Each hook owns the decision on which changes
 were already visible at the failure point.
+
+## Loading active and pending content
+
+Use shared/loadcontent.lsrk and the parsed and save_parser siblings
+with loadcontent_ops from oracle/base/loadcontent_provider.py. Hand
+gc_loadcontent_prepare one successful GcSavesParsed and its directory
+from gc_parsed_read. The starts scratch needs two u64 per sealed
+resource. The call extracts id and digest from content resources only.
+Supply the type and value of the original setup argument and the
+registration plan in Content's six-word format. A nonzero source id
+holds the corresponding append-only directory and storage alive.
+
+The caller supplies pending tick, id, digest triples in input order,
+a private five-word table per active and pending item, computed
+storage, codec scratch and one seen byte per source row. The result
+owns the initialized table and computed prefix by association. Keep
+the directory, storage and all those initialized prefixes together.
+A refusal exposes its code, id, digest and actual digest when known.
+Discard all private scratch on refusal. On success retain the work
+counters and install the active values before handing over the session.
+
+gc_loadcontent_admit advances the table in tick order with no further
+resolution. Its result is the number transferred or u32::MAX on
+refusal. The caller applies each due edit to its versioned world and
+owns the mark. The table carries tick, id, digest, slot and position.
+An active computed position addresses the computed prefix. Supplied
+positions refer to the retained source.
