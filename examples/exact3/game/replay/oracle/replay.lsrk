@@ -1446,6 +1446,7 @@ fn gr_check_inspection(row: Slice[u8]) -> bool:
 	let src=row.tail(13+count)
 	let p=gr_saved(src:, capsule: false, delivery: true, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
 	if row[0]==0: return p.code!=0
+	if not gr_inspection_edges(src:): return false
 	if p.code!=0 or p.tick!=row.read_u64_le(1) or p.detail!=as_u64(count): return false
 	if base_compare(a: src.tail(p.args).take(count), b: row.tail(13).take(count))!=0: return false
 	let small=gr_saved(src:, capsule: true, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(1), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())

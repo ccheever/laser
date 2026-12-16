@@ -171,3 +171,7 @@ line_state	as_u64(used)+7+as_u64(payload)	as_u64(used)+6+as_u64(payload)
 line_state	return chars/2	return chars/3
 line_state	as_u64(written)+12	as_u64(written)+11
 line_state	as_u64(end)+3	as_u64(end)+2
+inspection	p.detail=p.detail*3	p.detail=p.detail*2
+inspection	if p.code==10:	if p.code!=10:
+inspection	if p.why==9:	if p.why==8:
+inspection	if p.why==760 or p.why==761:	if p.why==760 and p.why==761:
