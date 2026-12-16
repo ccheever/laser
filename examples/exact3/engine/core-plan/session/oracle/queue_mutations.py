@@ -160,3 +160,16 @@ QUEUE_EDITS.update({
     "modal_step_duplicates": ("ids[i]=cp_session_modal_id(names:, ends:, text:)", "ids[i]=i"),
     "modal_step_dynamic": ("if picked==CP_DATA_NONE: dynamic=true", "if picked!=CP_DATA_NONE: dynamic=true"),
 })
+
+QUEUE_EDITS.update({
+    "rootderive_step_skip": ("if unsettled: return 0\n\t\treturn 1", "if not unsettled: return 0\n\t\treturn 1"),
+    "rootderive_step_direct": ("let alias=cp_direct(code:, load: 6)", "let alias=cp_direct(code:, load: 7)"),
+    "rootderive_step_page": ("if paginated: return 2\n\t\telse:", "if not paginated: return 2\n\t\telse:"),
+    "rootderive_step_cell": ("resource: as_u32(reply-1), projected: true", "resource: as_u32(reply), projected: true"),
+    "rootderive_step_scope": ("cp_session_binding_scope(target: 2, ordered:, data:, id: index)", "cp_session_binding_scope(target: 2, ordered: false, data:, id: index)"),
+    "rootderive_step_owned": ("if reply==0: return 17\n\t\treturn 5", "if reply!=0: return 17\n\t\treturn 5"),
+    "rootderive_step_typed": ("if reply!=0: return 14+reply", "if reply!=0: return 14"),
+    "rootderive_step_lengths": ("if phase==6 and (not data or not paginated)", "if phase==6 and not paginated"),
+    "rootderive_step_install": ("if phase==5: return 13\n\tif phase==6", "if phase==5: return 12\n\tif phase==6"),
+    "rootderive_step_abort": ("if reply!=0: return 14\n\tif phase==5:", "if reply!=0: return 13\n\tif phase==5:"),
+})

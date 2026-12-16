@@ -321,6 +321,8 @@ def implementation():
         ("vendor/engine/core/fonts/range", "CORE_FONT_SIZE_END CORE_FONT_REFUSED core_range_font_size"),
         ("vendor/num/lib", "num_is_css_number num_css num_css_f64 num_css_percent"),
         ("styles/resolve", "cp_styles_exact"),
+        ("admission/direct", "cp_direct"),
+        ("rows/append", "cp_rows_alias"),
         ("admission/support", "cp_needs_data cp_uses_data"),
         ("admission/links", "cp_sets_root_font"),
         ("data/delivered", "CP_DATA_DELIVERED"),

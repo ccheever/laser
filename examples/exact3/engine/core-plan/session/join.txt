@@ -72,6 +72,7 @@ router_step.lsrk
 sourcegate_step.lsrk
 seed_step.lsrk
 modal_step.lsrk
+rootderive_step.lsrk
 window.lsrk
 host_changes.lsrk
 url.lsrk

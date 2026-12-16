@@ -446,6 +446,13 @@ impl Session {
     reload_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/terminal_reload.rs").read_text()
     first=reload_pin.index("pub(super) fn filter_open_modals(")
     (work/"original_modal_step.rs").write_text(reload_pin[first:reload_pin.index("\n}",first)+2].replace("crate::literal_value","literal_value"))
+    selection_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/selection.rs").read_text()
+    first=selection_pin.index("pub fn direct(")
+    (work/"original_direct.rs").write_text(selection_pin[first:selection_pin.index("\n}",first)+2])
+    first=mount_pin.index("        let row = &p.derives[index];")
+    code=mount_pin[first:mount_pin.index("\n    };",first)]
+    (work/"original_rootderive.rs").write_text("{"+code.replace("crate::PAGINATED","PAGINATED")+"}")
+    shutil.copy(Path(__file__).with_name("rootderive_step.rs"),work)
     shutil.copy(Path(__file__).with_name("modal_step.rs"),work)
     shutil.copy(Path(__file__).with_name("seed_step.rs"),work)
     shutil.copy(Path(__file__).with_name("sourcegate_step.rs"),work)

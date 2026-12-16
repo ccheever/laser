@@ -439,6 +439,8 @@ impl Session {
             "\n", "    let command = source_flags&8!=0;")
     replace(mount, "        data: if source_flags&1==0 {", "    let changes = BTreeMap::new();",
             Path(__file__).with_name("seed_bridge.rs").read_text())
+    replace(mount, "        let row = &p.derives[index];", "        let port = state.session_port.as_ref().unwrap();",
+            Path(__file__).with_name("rootderive_bridge.rs").read_text())
     replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
             Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes

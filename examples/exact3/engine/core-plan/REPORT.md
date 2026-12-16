@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,475 production K lines. The index handoff preserves 1,770
+with 6,516 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -3045,3 +3045,13 @@ Focused replay passed 29/29 and caught 8/8 faults. Native three-arm
 passed 1,590/1,590 in 127,773 ms. Wasm32 replay passed 1,590/1,590
 after a 68,678 ms build with LEAN 12,245/16,939. Adapter metadata
 passed with 17 warnings. Integration is running.
+
+### Root derive selection
+
+Op 245 added 4,128 rows for 133,122 default and 90 AppKit cases.
+Focused parity passed 17/17 and killed 10/10 seeded faults. Native
+three-arm replay passed 1,607/1,607 in 175,694 ms. Wasm32 replay
+passed 1,607/1,607 after a 104,046 ms build with LEAN 12,293/17,017.
+Adapter metadata passed with 18 warnings. The preceding npm run check
+passed 22/22 over 74,544 files, 337 LLP documents and 2,475 references
+in 20.97 seconds. No coverage promotion.

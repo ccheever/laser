@@ -2803,3 +2803,11 @@ and repeated names. The bridge borrows only the selected literals.
 The probe compares 5,488 combinations of semantic tags, style
 bindings, ids, dynamic values and node boundaries. Duplicate
 entries are checked before the session applies its normal show rule.
+
+### Initial root derives
+
+The root projection and direct instruction return different encodings.
+Keep the optional resource offset until cp_rows_alias and preserve slot
+zero as a valid destination. The replay compares the original derive
+closure with K requests, including the point where journal effects become
+visible even if graph source creation fails.

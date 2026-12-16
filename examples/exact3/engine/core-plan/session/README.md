@@ -1972,3 +1972,12 @@ the name boundaries and passes canonical ids to cp_data_modals.
 A matched id survives unrelated literals on the same node. A dialog
 whose id cannot be matched can retain the complete list. Op 244
 compares the ordered result with the original terminal reload filter.
+
+## Select root aliases and computed derives in K
+
+Op 245 selects a direct slot before considering a page projection.
+The computed path requests scoped lowering, evaluation, type checking,
+journal append, graph insertion and subscription. An owned alias
+fails before derivation. The adapter lends typed values and executes
+the selected graph operations. The page recognizer still uses plan
+bytecode and append lengths still use the rows provider.
