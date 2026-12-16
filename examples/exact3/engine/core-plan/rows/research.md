@@ -38,3 +38,94 @@ supplies core Ordered, core-data projection and core-regions delivered.
 The stack compiler accepts a nested CpRowsRoot. The owner needs a
 single executable entry file, so the build joins helpers in manifest
 order. Calls inside the group share no Rust source at K build time.
+
+## Rendering, install and run order
+
+The source walk is kept_rows_equal_a_cold_boot_after_every_edit in
+state_work_tests.rs. The differential uses 23 order changes including
+compacted and expanded versions, with the original private structure_runs,
+stage_order and increasing. Each identity in the small model has one leaf
+slot. The stub Turn returns exactly that leaf. Comparing a move mask
+alone missed a risk in the temporary destination. The replay now checks
+every Delete and both Move targets in order, the inserted indices, selected
+order, surviving identities, visits and capacity decisions. K owns the
+cursor. It walks gaps and unsteady run offsets without enumerating a
+stationary prefix. A separate K queue walks generation-tagged slot pairs.
+Search is last in first out, removal is breadth first. A short queue
+request leaves the traversal retryable. The Rust adapter lends the typed
+collections and grows the scratch buffer.
+
+The remaining Rust RunPatch holds Vec triples and inserted String storage
+borrowed by identities and the installation pass. The K calls borrow the
+arrays for one operation. The old Rust decision bodies in runs.rs are
+absent from the adapted crate. Permanent ownership still requires the
+mounted patch loan. Install still owns typed move storage, recursive
+instance application, grouping of nested patch edits, and publication in
+Rust. K chooses strategy, room, source, subscription differences, duplicate
+and width updates. The adapter exposes the original typed placement slots
+and the committed and candidate membership roots separately.
+
+## Bytecode and remakes
+
+The harness compiles the three subjects in the FEED fixture from
+state/list/work_tests/page_tests.rs, projects actual code and calls the
+original lengths and alias functions. The 159 trace records contain 79
+bytecode, 6 alias, 23 order, 37 owner, 8 address and 6 charge records.
+Identical records share a replay assertion. Generated comparisons use
+the same Rust bytecode decoder, delivered::own, lengths and Rust owner
+parser with a fixed seed. The scan covers malformed prefixes, tagged
+loads, valid and split UTF-8, numeric lengths and suffixes. The generator
+does not synthesize arbitrary valid mounted sessions. It checks a million
+inputs for each of the five decisions including address encoding. The integrated calls exercise the
+original landing, cache, evaluator, keyed forest, and subscription sinks.
+K performs instruction selection and charge arithmetic. Landing and
+committed-value completion still cross the typed provider in Rust.
+
+The adapter uses K to measure whole renders, classify item identity,
+choose render paths and compute accepted charges. Raw binary64 is carried
+in integers, including signed zero. A heap handle stands for the actual
+allocation identity during one call. The native integration exercises
+the original allocation and failure assertions. It cannot prove a second
+K session can safely retain the same loans. Writes, nested rendering,
+instance retirement and remounts still need the mounted owner. See
+[the handoff](NOTES.md) and [the precise rows](coverage.csv).
+
+## Findings from negative checks
+
+Short loans, a full epoch, alias table endpoints, the exact u64 charge
+limit, decimal overflow, equal heap keys, overlapping selectors and
+invalid cursor offsets required extra tests after mutation. The generator
+seeded in [the sweep](oracle/sweep.tsv) found one surviving change to
+the fallback after an unconditional loop. Its only exits are returns.
+[The survivor ledger](mutation-survivors.tsv) records that case.
+The fixed faults run every time. The larger sweep is reproducible with
+`./check.sh sweep`. The two tie failures are required to be actual test
+failures. The ten named faults have to compile, then fail at runtime.
+The native audit also skips each generated call separately. A second
+control runs the real map wrappers on the 94 inputs with each of 15
+operations disabled independently. These controls do not establish that
+every mounted call site can be bypassed independently.
+
+The compiler rejected an edited word arena slice, so the second sort
+uses a caller-provided loan. A single large loop failed the Lean cutpoint
+gate in both the planner and the command replay. Separate coalescing,
+removal and command comparison functions verified. The new compiler
+identified the loop in the replay. A concurrent ABI rebuild in scratch
+also produced an unresolved symbol during development. The adapted build
+now takes a frozen copy of both archives and generated bindings and uses
+a separate Cargo target. Stock and adapted tests preserve all assertions.
+
+## Timing and memory
+
+[The paired samples](baseline.json) use 188,000 selections per arm with
+equal checksums. On the shared Linux host the Rust median was 38.31 ms
+(range 34.42 to 80.20 ms) and K was 42.62 ms (36.10 to 78.91 ms).
+The median process high-water mark was 10,752 KiB on both arms. Rust
+allocates the weights, predecessor and flags vectors. K allocates the
+chain in one arena and the caller lends flags. Each K call also crosses
+the generated ABI. Pair ratios varied from 0.45 to 2.10. Alternating
+the order reduces systematic warmup effects but cannot isolate machine
+contention. There is no independent noise control or integrated timing
+claim. The typed snapshot adapter performs extra row ID copies. The
+retained trie can cost many tree searches per long key. These need
+separate integrated measurements before any shipping change.

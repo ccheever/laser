@@ -78,7 +78,8 @@ def replay():
     return s+'\treturn 0\n'
 
 def main():
-    from source import source as joined
+    from source import source as joined,check_base
+    check_base()
     source=joined()
     (work/'store.lsrk').write_text(source+'\n'+Path('owner.lsrk').read_text())
     run(1,laser,'build','store.lsrk','--release','--lean','--owner','CpRowsIndex','--symbol-prefix','cp_CpRowsIndex_','--emit-abi','abi','--static-lib','abi/librowstore.a')
@@ -105,7 +106,7 @@ def main():
     assert evidence['rungs']['2'][-1]['passed']==total
     run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','suite.wasm')
     assert int(run(2,'node',root/'oracle/wasm.js',passed=total))==total
-    if mode!='all':return
+    if mode not in ('all','replay'):return
     for before,after in [('before.weight>add','before.weight>=add'),('total>highest','total>=highest')]:
         assert source.count(before)==1
         (work/'fault.lsrk').write_text((Path('runs.lsrk').read_text()+replay()).replace(before,after))
@@ -113,8 +114,10 @@ def main():
 
     import bypass
     bypass.audit(work,evidence['rungs']['2'])
+    subprocess.run([sys.executable,'-B','oracle/snapshots.py'],check=True)
     import mutant
     mutant.check(evidence['rungs']['2'])
+    if mode=='replay':return
     import integration
     integration.check(work,rust,evidence['rungs']['3'])
 

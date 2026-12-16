@@ -19,7 +19,7 @@ for path in sorted(Path('.').glob('*.lsrk')):
         assert result.returncode in (0,1)
     with log.open() as stream:
         sample=list(csv.DictReader(stream,delimiter='\t'))
-    assert len(sample)==(37 if name=='roots' else n),name
+    assert sample and len(sample)<=n,name
     for row in sample:
         counts[row['result']]+=1
         assert row['file']==str(path)

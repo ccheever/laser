@@ -111,7 +111,14 @@ fn scan(p:&Plan,code:&[u8],deriving:u32,n:usize,print:bool){
     let pages:Vec<_>=p.resource_pages.iter().map(|r|r.resource.0).collect();
     let count=native::cp_rows_lengths(code,p.slots.len() as u32,deriving,n as u32,&pages,&flats,&mut actual).unwrap();
     assert_eq!(changes,&actual[..3*count as usize],"{code:?}");
-    let index=exact_plan::bytecode::instructions(code).map_while(Result::ok).any(|s|s.op==Opcode::LoadIndex);
+    let mut reader=exact_plan::bytes::Reader::new(code);
+    let mut index=false;
+    while !reader.is_empty() && !index {
+        match exact_core_eval::instruction(&mut reader) {
+            Ok((op,_))=>index=op==Opcode::LoadIndex,
+            Err(_)=>break,
+        }
+    }
     assert_eq!(native::cp_rows_reads_index(code),Ok(index),"{code:?}");
     let own=exact_core_regions::template::delivered::own(code);
     assert_eq!(native::cp_rows_appended(true,true,true,true,false,false,code),Ok(u32::from(own)),"{code:?}");
@@ -122,23 +129,32 @@ fn main(){
     let page=&plans[0];
     if std::env::args().nth(1).is_some(){
         let mut seed=0x6132fc90u32;
+        let mut tags=[false;256];
+        let mut tested=0;
         for i in 0..1_000_000 {
             let mut data=[0u8;32];
             for v in &mut data {seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);*v=(seed>>24) as u8;}
-            data[0]=(i%256) as u8;
+            data[0]=((i/4)%256) as u8;
             if i%4==0 {data[0..7].copy_from_slice(&[8,0,0,0,0,33,2]);}
             if i%4==1 {data[0..7].copy_from_slice(&[7,0,0,0,0,33,2]);}
             let code=&data[..(seed%33) as usize];
+            if let Some(tag)=code.first(){tags[*tag as usize]=true;}
             scan(page,code,seed,8,false);
+            let text=String::from_utf8_lossy(code);
+            let mut dst=[0;160];
+            let encoded=native::cp_rows_address(b"/0",text.as_bytes(),&mut dst).unwrap();
+            assert_eq!(prefix("/0",&text).as_bytes(),&dst[..encoded as usize],"{code:?}");
+            tested+=1;
             let mut s=String::from("/0:");
             s.push_str(&format!("{}:",(seed%40)));
-            s.push_str(&String::from_utf8_lossy(code));
+            s.push_str(&text);
             if i%5==1{s.push_str("/tail");}
             let got=native::cp_rows_owner(b"/0",s.as_bytes()).unwrap();
             let want=owner("/0",&s);
             assert_eq!(want,(got!=0).then(||{let at=(got>>32) as usize;&s[at..at+got as u32 as usize]}),"{s:?}");
         }
-        println!("1000000");
+        assert!(tags.iter().all(|t|*t));
+        println!("{tested}");
         return
     }
     for p in &plans {
