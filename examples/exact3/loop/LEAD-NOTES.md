@@ -111,6 +111,24 @@ difference between an absent holder and corrupt data. Use the existing
 record layouts. Please document the projection or typed decoder in
 NOTES.md when it lands. Process still uses its own Holder decoder.
 
+### Seam: artifact keys (published)
+
+`tree::digest` and `tree::content_key` (tree.rs) are published in
+shared/tree_digest.lsrk (contract in EXPORTS.md), over the vendored
+`base_sha256` that process already carries. Import `from
+"tree_digest.lsrk" import lo_digest, lo_content_key` and copy
+../process/vendor/base/digest.lsrk beside it. Replace:
+
+| Rust | K |
+|---|---|
+| `tree::digest(parts)` in tree.rs (input fingerprints), receipt.rs, checks.rs (`inputs::digest`), process.rs, hourly.rs, hourly/subset.rs, hourly/apple_trace.rs, queue.rs and hourly/artifacts/workspaces.rs `directory` | `lo_digest(parts, text, scratch, hex)`: project the parts as span words over one text, lend scratch of `lo_digest_size(parts)` bytes |
+| `tree::content_key(inputs, names, identity)` in checks.rs | `lo_content_key(identity, names, prints, text, scratch, hex)`: one fingerprint span per name in BTreeSet order, all ones for a name `inputs` lacks |
+
+Plain `Sha256::digest(bytes)` with `{:x}` (defects.rs, checks/file_cache.rs)
+is `base_sha256` and the same hex. This frees the sha2 dependency of
+inventory's tree.rs; the units.rs row stays partial because
+`artifacts::identify` also runs `git ls-files` and resolves workspaces.
+
 ## Dispatch
 
 Two original scheduler tests exercise hourly.rs without reaching admission.

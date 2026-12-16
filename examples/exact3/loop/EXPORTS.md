@@ -135,3 +135,21 @@ signal, a budget stop). Rust's Some(-1) has no row.
 Host entries in shared/process_output_test.lsrk exercise the module on
 both targets. Adopted by units/output.lsrk for Unit::missing_requirements
 (see LEAD-NOTES.md).
+
+## shared/tree_digest.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the artifact keys
+seam: `tree::digest` and `tree::content_key`, the SHA-256 digests that
+artifact keys, input fingerprints, workspace directories and receipt
+digests are made of. No record. It imports `base_sha256` from the
+vendored process/vendor/base/digest.lsrk (snapshot 007, unchanged);
+copy that file beside it.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_digest_size(parts) -> u64 | fn | The message size of tree::digest: eight bytes plus the bytes of each part. |
+| lo_digest(parts, text, edit scratch, edit hex) -> u64 | fn | tree::digest over span words of text: SHA-256 of each part's length (u64 little endian) and bytes, written as 64 lower-case hex digits into hex. Returns the message size; a shorter scratch leaves hex untouched, retry with the size. Refuses, writing nothing, with 1<<63 \| i+1 for part i outside text and 1<<63 for a message past 4 GiB. `requires hex.len>=64`. |
+| lo_content_key(identity, names, prints, text, edit scratch, edit hex) -> u64 | fn | tree::content_key: SHA-256 of the identity span and then, for each name in order, its fingerprint span, or for an absent input (print word all ones) the 64 hex digits of digest(["absent", name]). Returns the scratch size it needs (the key's message and room for the longest absent name's message); a shorter scratch leaves hex untouched. Refuses, writing nothing, with 1<<63 for a name and print count that differ or a size past 4 GiB, and 1<<63 \| i+1 for a span outside text, counting the identity as 0, names from 1 and prints after them. `requires hex.len>=64`. |
+
+Host entries in shared/tree_digest_test.lsrk exercise the module on
+both targets; the replay compares node's own SHA-256.

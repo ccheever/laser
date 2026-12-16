@@ -766,3 +766,59 @@ adapter reads six words instead of state slots 26 to 33). The artifacts
 fold is noted there too. No row is complete from this seam alone:
 process.rs also waits on the child group guards and the interrupt
 registrations, the next two seams.
+
+### Tree digests
+
+The artifact keys seam (SEAMS.tsv: 1,122 lines of units.rs wait on it
+through artifacts::identify) is published as shared/tree_digest.lsrk.
+`tree::digest` writes each part as its length in eight little-endian
+bytes, then its bytes, and gives the SHA-256 as 64 lower-case hex
+digits. Input fingerprints, artifact keys, workspace directories and
+receipt digests all use it. `tree::content_key` hashes an identity and
+then, for each input name in order, the input's fingerprint. For an
+absent input it hashes the digest of "absent" and the name instead. The
+K module takes parts and names as span words over one text. It imports
+the vendored `base_sha256` (process/vendor/base/digest.lsrk, snapshot
+007) unchanged. That function takes the whole message, so the caller
+lends scratch bytes and K returns the size it needs. A short scratch
+leaves the hex untouched.
+
+[observed] K refuses a message past 4 GiB, because the wasm32 ABI
+passes u32 lengths. Rust has no such limit. Artifact inputs are files
+in a checkout, so an adopter can treat the refusal as unreachable and
+fail loudly. A Rust caller that hashes one `Sha256::digest(bytes)`
+(defects.rs, checks/file_cache.rs) needs only `base_sha256` and the same
+hex.
+
+The three K tests pass in native-o3, native-asan-ubsan and the Pilot.
+Their digests come from Python's hashlib. The wasm32 replay
+(shared/oracle/digest.js) matched node's own SHA-256, framed as tree.rs
+frames it, on 42,479 calls in dev and in release (20,000 rounds). These
+included 7,404 refused spans and counts, 2,471 calls a precondition
+stopped with no edit, 5,844 short scratches left untouched, 11,511
+content keys and 16,716 absent inputs. Part lengths sit on the
+SHA-256 block and padding edges (55, 56, 63, 64, 111, 112 and others).
+Eight limit cases build messages of 0xfffffffe to 0x100000001 bytes
+from overlapping spans of one 1 MiB text. Up to 0xffffffff the size is
+asked for; one byte past it is refused.
+
+kmutate seeded all 284 possible faults: 262 were refused, none timed
+out and 22 survived. Ten survivors were gaps in the first replay. It
+never lent a hex buffer under 64 bytes and never reached the 4 GiB
+limit. The replay now does both, and each of the ten is refused on
+retest, one mutant at a time. The other twelve are equivalent:
+
+* seven weaken preconditions of two private helpers that every caller
+  already meets;
+* two change a guard that the next conjunct already implies;
+* one is the failure branch of `base_sha256`, which cannot run with a
+  32-byte destination;
+* one assigns an equal value;
+* one zeroes a byte that the next loop overwrites.
+
+Each reason is in shared/mutation-survivors.tsv.
+
+No group has adopted it yet. The change for tree.rs and its callers is
+in LEAD-NOTES.md under Inventory. The units.rs row stays partial even
+after that, because `artifacts::identify` also runs `git ls-files` and
+resolves workspaces.
