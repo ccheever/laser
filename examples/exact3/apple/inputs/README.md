@@ -237,8 +237,8 @@ change this trace.
 ## Size
 
 Physical lines exclude generated bindings and original Rust sources.
-The local K modules contain 1,073 lines and vendored K contains 4,584.
-The adapter has 1,316 lines. The vendored worker driver and tracer have
-747 lines. Other oracle files contain 1,194 Python, 957 Rust, 560 K and
+The local K modules contain 1,097 lines and vendored K contains 4,695.
+The adapter has 1,364 lines. The vendored worker driver and tracer have
+747 lines. Other oracle files contain 1,380 Python, 1,081 Rust, 604 K and
 294 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.
