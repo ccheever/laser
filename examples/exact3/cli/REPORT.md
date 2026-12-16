@@ -1,17 +1,150 @@
 # Exact CLI lead report
 
-The CLI port remains experimental and incomplete. The lead group owns
-the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup, push, symbolication, migration and build explanation in K. Shipping Rust
-remains in place. No other CLI group implementation was available to
-join at the last local integration check.
+The CLI port remains experimental. Shipping Rust remains in place.
 
-## December 15, 19:53 Pacific
+## December 15, 23:36 Pacific
 
-Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
-have published shared types and can start independently. Catalog,
-admission and release can inherit their existing directories. Publication
-and adoption are tracked separately in SEAMS.tsv.
+The Apple provider join passed the four additional interactive tests
+on both implementations. The device group is vendored unchanged.
+Dev passed 1,138 tests per backend, 3,308 Wasm calls, 189 directed
+faults and the host comparisons. Rust still performs the actual
+macOS build and iOS resident publication. No real device was started.
+
+## December 15, 23:27 Pacific
+
+All 618 platform runner traces matched the original. Dev passed
+1,138 tests per backend and 3,307 Wasm calls. All 189 directed
+changes failed. With the extra stale log probe the Wasm control
+passed 3,308 calls and refused all 40 automatic runner changes.
+The mixed runner benchmark remains slower. The RSS figures in
+dev/research.md are maxima across runs. They were previously
+mislabeled as medians in three places. The values are unchanged.
+
+## December 15, 23:24 Pacific
+
+Both command builds passed 166 CLI tests and failed the same
+persisted-state fixture. The client passed 24, failed the same two
+Notes cases and ignored seven on both builds. All 200 named outcomes
+agree. The integrated archive has 11,643 approvals and 5,967 residual
+checks. Both generated tables matched and all 25 root faults failed.
+
+The root now intersects declarations with the paired Cargo logs.
+This covers 36 table tests, eight authored tests, four iOS tests and
+three module tests. Their inputs reach the joined K controllers.
+The test files have replay coverage only. No additional handler
+or provider receives implementation credit. The fixture loop reaches
+its final assertion after visiting all entries. That file is replayed
+at rung 0. The ninth arguments case requires Windows and remains
+unexecuted. See File accounting below.
+
+## December 15, 23:14 Pacific
+
+All 39 source files have K implementations of at least part of their
+behavior. Command and simulator selection add 1,227 partial lines.
+The dev suite passed 1,098 tests per backend, 3,252 Wasm calls and
+168 directed mutations. All 1,010 command comparisons and 877
+simulator cases matched the Rust reference. Automatic sweeps on
+four files left two equivalents in mutation-survivors.tsv after
+follow-up probes. The command and ranking benchmarks favor Rust.
+The platform runners and the new paired Cargo run are in progress.
+
+## December 15, 22:53 Pacific
+
+The lifecycle run matched every named outcome in both suites.
+Both CLI runs passed 166 cases and failed one. Both verifier runs
+passed 24, failed two and ignored seven. The preview and publisher
+tests all passed with K selecting the response and generation.
+The native archive records 11,145 approvals and 5,853 residual checks.
+The root refused all 25 mutations. The original failures remain.
+
+## December 15, 22:50 Pacific
+
+The listener and publication comparison matched all 252 schedules.
+The dev suite passed 793 cases per backend, 2,662 Wasm calls and
+126 directed mutations. The extra ABI tests passed 2,677 calls.
+Automatic changes to listener and publish gave 79 refusals and one
+equivalent branch after follow-ups. The separate process rerun passed
+96 tests per backend, 5,293 Wasm calls and 53 directed mutations.
+All 96 single findings matched Rust. After the extra short loan
+tests the full diagnostic mutation sweep gave 27 refusals and six
+equivalent changes. See mutation-survivors.tsv. Both of these are
+partial additions to the server path. The paired lifecycle run is
+pending. The file totals have not changed.
+
+## December 15, 22:42 Pacific
+
+The paired request-path run matched all 167 named CLI and 33 verifier
+outcomes. The three unchanged preview server tests passed with the K
+request handler. Each arm passed 166 CLI tests and failed the fixture
+test. Each arm passed 24 verifier tests, failed the two Notes cases and
+ignored seven. The full output is summarized in evidence.json. Both
+targets have 11,063 approvals and 5,839 residual checks. The 25 root
+mutations were rejected. The Mac linker warned that the unwind section
+exceeded 16 MB. No rung 3 claim.
+
+## December 15, 22:39 Pacific
+
+The server request path reached partial rung 2. The full dev run passed
+727 cases per arm, 2,578 Wasm calls, 98 directed mutations, 345 route
+cases, 890 response comparisons, 316 streamed requests and 617 file or
+connection comparisons. A further Wasm run passed 2,596 calls. Across
+six automatic sweeps 236 faults were rejected after additional tests,
+three were equivalent and one timed out. See dev/research.md. The
+native and Wasm join passed. The listener and publisher are next.
+
+## December 15, 22:15 Pacific
+
+After the TOML fix both table captures matched. The stock and adapted
+logs matched all 167 named CLI outcomes and 33 verifier outcomes.
+Each CLI passed 166 with the existing fixture failure. Each verifier
+passed 24, failed the two Notes cases and ignored seven. See the
+failures below. The six publisher tests and seven Studio tests
+passed unchanged with the K watcher and K command path respectively.
+Both test files have replay credit. This snapshot still used the
+original server and dev.rs. The combined archive has 10,508 Lean
+approvals and 5,497 residual checks. All 25 directed faults were
+rejected. Rung 3 requires passing suites.
+
+## December 15, 22:05 Pacific
+
+The full feedback rerun matched 1,653 cases per backend, made
+5,677 Wasm calls and refused all 222 directed faults. The watch
+sweeps caught 79 of 80 automatic changes with one equivalent
+header comparison. Before correcting the optional booleans the CLI
+passed 166 stock tests and 164 adapted tests. The verifier matched
+24 passes, two failures and seven ignored on both arms. That
+snapshot did not include the watcher.
+
+## December 15, 22:01 Pacific
+
+Watch is partial at rung 2. The controller matched two private tests
+and 247 edits across 18 sequences. The dev suite passed 130 tests
+per backend, 1,080 Wasm calls and 31 directed mutations. The Rust
+macOS provider and the remaining path cases are in dev/research.md.
+The preview server and command runner remain.
+
+The first 007 integration exposed incorrect defaults for missing TOML
+booleans. The adapter failed hosts.rs:90 and the dev unsupported-host
+test in addition to fixtures.rs. See research.md for the K fix and
+the two byte-for-byte generated table checks. Rung 3 remains blocked.
+
+## December 15, 21:48 Pacific
+
+The terminal guard moved to rung 2. Its 13,392 simulated transcripts
+matched, 96 tests passed per backend and Wasm made 711 calls. All 14
+directed mutations failed, including the truncated UTF-8 case missed
+by the initial sweep. The next file is dev/watch.rs. See the
+[dev study](dev/research.md) for timings and the host boundary.
+
+## December 15, 21:38 Pacific
+
+The lead completed the manual, parse, fix, launch, process and feedback
+source groups at rung 2 and took dev. The new catalog and admission
+sheets replace their inherited entries in the root ledger. In particular
+check_admit.rs is partial pending the group’s controls and oversized
+map support. Its six shared interfaces remain adopted. Release keeps
+its existing evidence until its own sheet arrives. Publication and
+adoption are tracked separately in SEAMS.tsv.
 
 The complete fix comparison matched all 4,007 lists, 48 decisions,
 20 schedules, 40 path cases, 84 handler inputs, 18 file cases, six
@@ -91,7 +224,7 @@ passed 179 cases per backend, 599 Wasm calls and 18 directed changes.
 The extended Wasm probe passed 897 calls. The structural summary
 regressed and depends on the Rust Contract parser. See feedback/research.md.
 
-Identity and consent matched 53 recorded cases. The full suite
+Identity and consent matched 52 recorded cases. The full suite
 passed 231 cases per backend, 949 Wasm calls, 26 directed mutations
 and all 40 identity mutations. The extended Wasm run passed 2,833
 calls. Config reading and writing remain in Rust. The hash path
@@ -111,13 +244,133 @@ Session audit matched all 21 directories. All 317 three-arm cases,
 changes passed. The expanded Wasm test passed 3,773 calls.
 Audit time is unresolved. See feedback/research.md.
 
+Identity and ledger integration matched all 200 named outcomes.
+The joined library had 8,574 approved and 4,620 residual sites.
+The 19:53 Pacific fetch and merge was current. The compiler and
+host request notes were unchanged. No CLI group lane had landed.
+
+Action selection matched all 50 inputs and 4,096 exit traces.
+The 385 cases per backend, 3,841 Wasm calls and 60 directed
+changes passed. The expanded probe passed 3,988 calls. The first
+adapter read one flag eagerly. The revised adapter checks that it
+reads the flag only for always. Both dispatch timings regressed.
+The joined dispatcher run predates the lazy flag fix. It matched
+all 200 outcomes and had 8,714 approved and 4,813 residual sites.
+The notes integration includes the revised adapter.
+
+The four authoring handlers matched Rust on 53 requests. Nine
+feedback_v2 cases passed on both binaries with the revised dispatcher
+and note handlers. All nine exercise K through the library or CLI.
+The policy comparison matched Rust on 7,168 decisions. The expanded
+suite passed 473 cases on each backend and 4,177 Wasm calls.
+Note handling improved by 39.8% in isolation. Policy was 19.6%
+slower with a noisy control. The integration run through the notes adapter matched all
+200 outcomes and had 8,794 approved and 4,836 residual sites.
+The joined policy comparison remains pending. The automatic
+sweep caught 40 of 40 policy mutations. Two of 40 note changes
+survived at first. Both failed the added tests. The final run
+refused all 81 directed changes. Several native jobs stalled from
+20:09 to 20:17 before resuming. The three existing Rust failures
+remain on both builds. The identity count above corrects an
+earlier count using the 52 lines in identity.jsonl.
+
+The project consent map matched 87 Rust cases, including invalid
+and duplicate fields. Session publication matched 84 real-directory
+cases using a fixed clock and ID source in both builds. Git change
+counts and the full file sets matched on 10,015 inputs. The larger
+suite passed 671 cases on each backend and 4,444 Wasm calls. The
+suite refused all 105 directed mutations. Automatic mutation and
+integration checks are in progress. The consent row advances
+to complete at rung 2. Session codecs and the remaining feedback
+actions are still partial. See feedback/research.md for timings.
+
+K now owns the record codecs, append requests, file names and clock
+fallback in session.rs. The expanded suite passed 849 cases on each
+backend and 4,749 Wasm calls. The Rust comparisons include 153 records
+and nine mixed files. The configuration set now has 90 inputs. The
+file-level codec measurement regressed. See feedback/research.md
+for the control drift and paired data. The latest mutation sweeps
+and the previous joined integration run are still in progress.
+The 20:34 local merge was current. Compiler, delivery and filesystem
+notes were unchanged and no CLI group lane had landed.
+
+The lifecycle integration had 9,046 approved and 5,008 residual
+sites. The joined run had the three known failures. Stock had
+one additional failure in one_run_decides_every_file_on_its_own.
+The command `exact fix records.json --dry-run --json` was still
+running after 5 s. Both sides passed all nine feedback cases. The
+200 outcomes did not match. A fresh paired run is required.
+
+The session build refused all 123 directed changes. The staging
+build passed 894 cases per backend and 4,828 Wasm calls. All 39
+Rust staging cases matched, including preview text and payload
+hashes. The isolated staging comparison regressed. See
+feedback/research.md for intervals and mutation results.
+
+Local actions matched 47 Rust cases. Each backend passed 954
+cases. The Wasm run passed 4,900 calls and the new directed
+mutations failed 10 of 10. Cost is unresolved. The full comparison,
+automatic mutation sweep and paired integration are running.
+
+Collector inputs matched 112 recorded cases and 20,000 generated
+endpoints. Each backend passed 1,066 cases. Wasm passed 5,018
+calls. Thirteen directed changes failed. Isolated cost regressed.
+All 40 automatic local action mutations now fail after adding an
+empty final receipt field. Live collector operations were excluded.
+
+Send and delete matched Rust in 54 simulated scenarios. The 1,128
+cases passed per backend, 5,088 Wasm calls passed and all 16 new
+directed changes failed. Five new probes left one equivalent
+collector change. Stock passed the prior fix timeout case on
+rerun. The rest of the paired suite is running.
+
+All 24 synthetic child runs matched. The expanded suite passed
+1,154 cases per backend, 5,114 Wasm calls and nine new directed
+changes. The prior full run passed all 143 directed changes.
+All 40 automatic submission changes now fail. The reference can
+leave its temporary file after a write or flush error. K preserves
+the ordering. See feedback/research.md for measured costs.
+
+Receipt files matched in 92 comparisons. Wasm passed 5,172 calls
+and all eleven new directed changes failed. The 32-row benchmark
+regressed. Both remaining transport changes failed the added tests.
+The 21:11 local merge was current. The compiler and host notes
+were unchanged. The full suite through receipts is running.
+
+A fresh run through local actions matched all 200 named outcomes.
+The library had 9,527 approved and 5,083 residual sites. Stock
+passed the previously timed-out case without changes. Each side
+passed 190 tests, failed the three recorded cases and ignored
+seven. The full feedback run through sent.lsrk passed 1,208
+cases per backend and 5,175 Wasm calls. Mutations are in progress.
+
+All 84 incoming and 312 settings comparisons matched. Each backend
+passed 1,604 cases, Wasm passed 5,576 calls and all 20 new directed
+changes failed. Both paths regressed. All 40 automatic receipt
+changes now fail. The local merge at 21:11 was current.
+
+All 53 authoring cases, 47 local requests and 54 send and delete
+requests matched after moving the remaining action text and JSON to
+K. The updated suite passed 1,653 cases on each backend with 2,428
+approved and 1,065 residual Lean sites. The Wasm run passed 5,634
+calls. All ten new directed changes failed. The full joined check
+through these results and the final automatic sweeps are pending.
+Fresh paired intervals on all three mixes overlap zero. Keep Rust.
+
+The feedback source milestone counts decisions and state machines.
+The Rust host still performs physical I/O, projects typed values,
+supplies Contract parser observations, and formats Serde diagnostic
+locations after K rejects a record. See feedback/research.md for
+the limits of the measurements and the two equivalent incoming
+reader changes. This is not a shipping replacement.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 14 | 8,072 | 5 source files and 9 Rust test files |
+| 0 | 2 | 471 | One incomplete platform replay and one failing fixture replay |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 49 | 10,644 | Twenty-three complete sources, eleven partial sources and fifteen replayed test files |
+| 2 | 61 | 18,245 | Twenty-six complete sources, thirteen partial sources and twenty-two passing test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -125,10 +378,11 @@ Audit time is unresolved. See feedback/research.md.
 The lead froze shared.lsrk, committed PLAN.md and GROUPS.tsv, mapped
 the public API in README.md, then ported manual, parse and parts of catalog and fix. All paths
 below are relative to examples/exact3/cli. The coverage.csv ledger
-counts no scaffolding or foreign source. The 44 table tests passed
-on both builds. Two directly check this group's output. Other tests
-in table.rs require the remaining handlers, so that file is still at
-rung 0. The two model and six macOS replacement tests have replay credit.
+counts no scaffolding or foreign source. The 44 table tests passed on both builds.
+The budget and reference checks directly exercise the manual.
+The others invoke the joined handlers. All 36 top-level tests
+and eight authored tests have matching names and results.
+The two model and six macOS replacement tests have replay credit.
 All three hosts.rs tests run against the K parser and table generator.
 The parser replay includes the five synthetic and three real commands.
 Session dispatch remains Rust. All ten tests in fix.rs and the single

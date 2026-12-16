@@ -4,8 +4,8 @@ parse	cli/src/parse.rs,cli/src/ops/mod.rs,cli/tests/arguments.rs,cli/tests/hosts
 catalog	cli/build.rs,cli/src/schema.rs,cli/src/ops/help.rs,cli/src/ops/operations.rs,cli/src/ops/explain.rs,cli/src/ops/version.rs,cli/tests/fixtures.rs	manual,parse	yes	open
 fix	cli/src/ops/fix.rs,cli/src/ops/fix/file.rs,cli/src/ops/fix/model.rs,cli/src/ops/fix/model_tests.rs,cli/src/ops/fix/replace.rs,cli/src/ops/fix/replace_tests.rs,cli/tests/fix.rs,cli/tests/fix_scenario.rs	manual,parse,catalog	yes	done
 admission	cli/src/ops/check.rs,cli/src/ops/check_admit.rs,cli/src/ops/check_overlays.rs,cli/src/ops/fmt.rs,cli/src/ops/module.rs,cli/tests/module.rs,cli/tests/table/authored.rs	manual,parse,catalog,fix	yes	open
-dev	cli/src/ops/dev.rs,cli/src/ops/dev/server.rs,cli/src/ops/dev/terminal.rs,cli/src/ops/dev/watch.rs,cli/src/ops/dev/watch/publisher_tests.rs,cli/tests/studio.rs	-	yes	open
-feedback	cli/src/ops/feedback/identity.rs,cli/src/ops/feedback/mod.rs,cli/src/ops/feedback/redact.rs,cli/src/ops/feedback/session.rs,cli/src/ops/feedback/surface.rs,cli/tests/feedback_v2.rs	-	yes	lead
+dev	cli/src/ops/dev.rs,cli/src/ops/dev/server.rs,cli/src/ops/dev/terminal.rs,cli/src/ops/dev/watch.rs,cli/src/ops/dev/watch/publisher_tests.rs,cli/tests/studio.rs	-	yes	lead
+feedback	cli/src/ops/feedback/identity.rs,cli/src/ops/feedback/mod.rs,cli/src/ops/feedback/redact.rs,cli/src/ops/feedback/session.rs,cli/src/ops/feedback/surface.rs,cli/tests/feedback_v2.rs	-	yes	done
 release	cli/src/build_why.rs,cli/src/ops/release.rs,cli/src/ops/release/tests.rs,cli/src/ops/update.rs,cli/src/ops/verify.rs,cli/tests/build_ios.rs,cli/tests/update_releases.rs	manual,parse,catalog,fix	yes	open
 launch	cli/src/main.rs,cli/src/dev_preflight.rs,cli/src/session.rs,cli/src/static_web.rs,cli/src/tui.rs,cli/tests/dev_preflight.rs,cli/tests/static_web.rs,cli/tests/web_author_commands.rs	-	yes	done
 process	cli/src/lib.rs,cli/src/render.rs,cli/tests/output.rs,cli/tests/panic.rs,cli/tests/process.rs,cli/tests/render.rs,cli/tests/support/mod.rs	parse,catalog,admission,fix,dev,feedback,release,launch	yes	done
