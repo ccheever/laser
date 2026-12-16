@@ -129,7 +129,7 @@ r3 = {'commands':['bash oracle/adapter/check.sh','cargo test --offline --locked 
       'positive_suite_counts':[n for b,n in suites('adapter') if n and 'k_reason_serde' not in b],
       'reason_serde_through_k':[n for b,n in suites('adapter') if 'k_reason_serde' in b],
       'skip_k_refused':skip_k_refused,
-      'scope':'Public runtime operations in a scratch copy. Rust representations, const policy conversion, derive glue, test generators and custom trait implementations remain Rust.'}
+      'scope':'Public runtime operations in a scratch copy. Rust representations, const policy conversion, Clone, Debug and comparison derives, test generators and custom trait implementations remain Rust.'}
 r3['passed']=(bool(expected_suites) and r3['positive_suite_counts']==expected_suites and
               'test result: FAILED' not in log('adapter') and r3['reason_serde_through_k']==[1,1] and
               set(skip_k_refused)=={'skip-k-location','skip-k-route','skip-k-stack','skip-k-reason-serde'})

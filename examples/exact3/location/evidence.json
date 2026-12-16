@@ -27,7 +27,7 @@
   ],
   "vectors_sha256": "cb31aa3c55d73f3ddc9f9be350b3aefe163262ff1db9ce9e8505bad2bd707746",
   "workspace_probes_sha256": "3ee914d129b341ff41db02edf4f9e565a960ed4ae4a77e905cfa95255b51f5dc",
-  "joined_k_sha256": "50094f966db83feb0c8fbd5191e965e4d178f88216a60e5d1f4d155d0a60e065",
+  "joined_k_sha256": "8cde62ee2f61e344c05f5ca2bb8a13e80a308df5b8d1969be1c9b767917b54ce",
   "rungs": {
     "1": {
       "commands": [
@@ -41,19 +41,19 @@
         "vendor/base: 1 files match 007, copied 0"
       ],
       "native64": {
-        "approved": 3158,
+        "approved": 3191,
         "residual": 580
       },
       "verify": {
-        "approved": 3158,
+        "approved": 3191,
         "residual": 580
       },
       "wasm32": {
-        "approved": 3158,
+        "approved": 3191,
         "residual": 580
       },
       "forced": {
-        "approved": 3158,
+        "approved": 3191,
         "residual": 580
       }
     },
@@ -388,11 +388,11 @@
         "92": 1859
       },
       "wasm_tests": [
-        48
+        50
       ],
       "existing_k_tests": {
-        "passed": 48,
-        "total": 48,
+        "passed": 50,
+        "total": 50,
         "batches": 1
       },
       "focused": {
@@ -603,7 +603,7 @@
         "skip-k-stack",
         "skip-k-reason-serde"
       ],
-      "scope": "Public runtime operations in a scratch copy. Rust representations, const policy conversion, derive glue, test generators and custom trait implementations remain Rust.",
+      "scope": "Public runtime operations in a scratch copy. Rust representations, const policy conversion, Clone, Debug and comparison derives, test generators and custom trait implementations remain Rust.",
       "passed": true
     }
   },

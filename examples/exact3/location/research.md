@@ -41,11 +41,11 @@ pane counts, reversed addresses, typed stack entries and each pop.
 | Optimized native C, -O3 and -ffp-contract=off | 164,836 matched |
 | Forced checks, ASan and UBSan, -O0 | 164,836 matched |
 | Node, freestanding Wasm with a 1 MiB stack | 164,836 matched |
-| K tests on all three arms and separately on Wasm | 48/48 |
+| K tests on all three arms and separately on Wasm | 50/50 |
 | Full browser vectors under laser test | 23,823/23,823 |
 | Focused laser test vectors, including 13 browser records | 748/748 |
 | Distinct three-arm vectors | 24,558 |
-| Lean-approved CheckIr sites, both targets | 3,158/3,738 |
+| Lean-approved CheckIr sites, both targets | 3,191/3,771 |
 | Residual sites kept checked | 580 |
 | Seeded K source mutations refused by an output mismatch | 65/65 |
 | Generated declared and entity cases against Rust, native | 9,000,000 matched |
@@ -70,8 +70,11 @@ callback requests. Each named mutation in oracle/mutate.py compiles with Lean, t
 all records of its operation in Wasm. A compile error, trap or capacity
 mismatch cannot kill a mutant.
 
-The completed third run took 13 minutes 34 seconds in one check.sh
-invocation on macOS arm64, of which the two generators took about four.
+The round-four run (scratch/check-final3.log, 19:46:29 to 20:01:05
+Pacific on 2026-12-15, commit e977d48c28, joined K 8cde62ee) took 14
+minutes 36 seconds and exited 0. The completed third run took 13 minutes
+34 seconds in one check.sh invocation on macOS arm64, of which the two
+generators took about four.
 The Cargo target and Laser cache were warm. The round-two run took 8
 minutes 34 seconds. It groups at most eight URL
 comparisons per test, with one fixed array sized for the largest loan in
