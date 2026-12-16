@@ -42,3 +42,33 @@ def observe():
         out.append(f'\tif cli_refused_hides(id: {literal(id)},msg: {literal(msg)},name: {literal(name)},kind: {literal(kind)},member: {m},bounded: true,source: {s},first: 3,last: 5,error_source: 2,line: {l})!={ans}: return false')
     out.append('\treturn true')
     return '\n'.join(out)+'\n'
+
+def edits():
+    source=(rust/'contract/cli/src/sources/uses.rs').read_text()
+    item=source[source.index('#[derive(Debug, Clone, PartialEq'):source.index('/// What one file')]
+    body=source[source.index('pub(crate) fn apply('):source.index('/// A loader holding')]
+    (work/'original.rs').write_text(item+body)
+    for p in ['edits.rs','adapter/apply.rs']:
+        shutil.copyfile(oracle/p, work/Path(p).name)
+    run(2,'edit_build',['rustc','--edition=2024','-O','edits.rs','-L','native=.','-l','static=imports','-o','edits'])
+    raw=run(2,'edits',['./edits'])
+    path=oracle/'edits.tsv'
+    if '--capture' in sys.argv: path.write_text(raw)
+    assert raw==path.read_text()
+    evidence['rungs']['2'][-1]['vectors']=len(raw.splitlines())
+    many=run(2,'random_edits',['./edits','--large'])
+    evidence['rungs']['2'][-1]['comparisons']=int(many.split()[0])
+    out=[]
+    for i,row in enumerate(raw.splitlines()):
+        src,text,words,dst=row.split('\t')
+        cells=json.loads(words)
+        a,b,c=(literal(bytes.fromhex(h).decode()) for h in (src,text,dst))
+        out.extend([f'pub fn test_cli_apply_{i}() -> bool:',
+                    '\tvar dst: FixedArray[u8,512]=fixed_new()',
+                    f'\tvar rows: FixedArray[u32,{max(1,len(cells))}]=fixed_new()'])
+        for j,v in enumerate(cells):
+            if v: out.append(f'\trows[{j}]={v}')
+        out.extend([f'\tlet expect={c}',
+                    f'\tlet n=cli_apply_uses(src: {a},text: {b},edits: rows.as_slice().take({len(cells)}),edit dst: dst.as_mut_slice())',
+                    '\treturn n==as_i64(expect.len) and dst.as_slice().eq_at(0,expect)'])
+    return '\n'.join(out)+'\n'

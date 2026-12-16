@@ -18,8 +18,12 @@ def suite(stage):
     fixtures=work.parent.parent/'contract-import-fixtures'
     fixtures.mkdir(exist_ok=True)
     command=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
+    env={}
+    if stage!='stock':
+        env=dict(RUSTC_WRAPPER=str(repo.parent/'oracle/adapter/compiler.py'),CLI_WORK=str(work),
+                 RUSTDOCFLAGS=f'-L dependency={work} --extern cli_k={work}/libcli_k.rlib')
     result=run(3,stage,command,cwd=tree,exits=(0,101),CARGO_TARGET_DIR=str(tree/'target'),
-               TMPDIR=str(fixtures),CARGO_PROFILE_TEST_DEBUG='0')
+               TMPDIR=str(fixtures),CARGO_PROFILE_TEST_DEBUG='0',**env)
     split=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',result,maxsplit=1,flags=re.M)
     if len(split)!=2: raise ValueError(result[-1700:])
     row=evidence['rungs']['3'][-1]

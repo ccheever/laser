@@ -48,9 +48,10 @@ def main():
     run(1,'build',[laser,'build','imports.lsrk','--release','--lean',
                    '--emit-abi','abi','--static-lib','libimports.a'])
     run(1,"verify",[laser,"verify","imports.lsrk","--lean"])
-    from recovery import observe
-    cases += observe()
+    from recovery import observe, edits
+    cases += observe() + edits()
     cases += (repo/"recovery_test.lsrk").read_text()
+    cases += (repo/"walk_test.lsrk").read_text()
     if "bench" in sys.argv:
         print(run(2,"bench",["./recovery","bench"]))
         return

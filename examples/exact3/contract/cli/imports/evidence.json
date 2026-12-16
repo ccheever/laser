@@ -9,16 +9,16 @@
         "cwd": "$WORK",
         "command": "$LASER build imports.lsrk --release --lean --emit-abi abi --static-lib libimports.a",
         "exit": 0,
-        "approved": 254,
-        "residual": 93
+        "approved": 486,
+        "residual": 252
       },
       {
         "name": "verify",
         "cwd": "$WORK",
         "command": "$LASER verify imports.lsrk --lean",
         "exit": 0,
-        "approved": 191,
-        "residual": 52
+        "approved": 361,
+        "residual": 163
       }
     ],
     "2": [
@@ -61,11 +61,31 @@
         "vectors": 332
       },
       {
+        "name": "edit_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O edits.rs -L native=. -l static=imports -o edits",
+        "exit": 0
+      },
+      {
+        "name": "edits",
+        "cwd": "$WORK",
+        "command": "./edits",
+        "exit": 0,
+        "vectors": 48
+      },
+      {
+        "name": "random_edits",
+        "cwd": "$WORK",
+        "command": "./edits --large",
+        "exit": 0,
+        "comparisons": 1000000
+      },
+      {
         "name": "replay",
         "cwd": "$WORK",
         "command": "$LASER test replay.lsrk --json",
         "exit": 0,
-        "passed": 31
+        "passed": 86
       },
       {
         "name": "mutation",
