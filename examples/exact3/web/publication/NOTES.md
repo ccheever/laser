@@ -7,13 +7,28 @@ those functions with their owning constants and byte writer.
 
 The previous missing-symbol probes are obsolete. Run
 `TMPDIR="$CARGO_TARGET_DIR/publication" python3 -B oracle/peers.py`
-after check.sh. The probe selects actual provider declarations through
-the lead assembler and runs three tests on native-o3, native-asan-ubsan
+directly or as part of check.sh. The probe selects actual provider declarations through
+the lead assembler and runs eight tests on native-o3, native-asan-ubsan
 and Pilot. They exercise one admitted preorder node through page and
 document output, that document through scoped fragment rendering and a
 one-file publication with successful rename or failed rename followed
 by receipt and staging cleanup. A failed commit drops the wasm and asset
 handles. Filesystem replies and prepared handles are supplied in the test.
+
+The five additional probes cover the development and release request,
+the first settled departure, independent board text, the clock around
+board visits and the bake resource fold. The last uses the data group's
+actual fold with a missing and then a supplied constant.
+
+At 31a620780c, WebDevSession identifies one compiler slot and one
+optional Arc slot. K returns the slot only on successful completion.
+Please expose the actual generation-bound compiler, cache and output
+completion through the shared owner when available. The production
+path also needs census and activation references valid through the
+build_for call and an owned prepared map consumable by output.
+A launch and a viewport are now separate inputs to publication.
+Projection must preserve the borrowed page, activation, shape and
+preload strings through that call. No extra record fields are needed.
 
 For an integrated attempt publication still needs the following inputs.
 

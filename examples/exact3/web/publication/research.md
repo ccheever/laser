@@ -94,7 +94,7 @@ The identity helper currently needs a contiguous u32-sized frame.
 Incremental hashing could reuse its common prefix. No persistent owner
 can be released by merely resetting its handle.
 
-[observed] The 29 bindings in scale.json each have a default-return and
+[observed] The 34 bindings in scale.json each have a default-return and
 a Rust-answer control. A successful call is perturbed in scratch, then
 the caller must see the difference. The alternate build supplies the
 independent Rust answer at the comparison boundary. For missing it
@@ -208,3 +208,62 @@ left the result unchanged. The three others each failed a new test on
 all-arm replay. See file-sweep.tsv, mutation-survivors.tsv and the
 commands in mutations.json. The performance-only change on line 18
 still sorts strictly ascending rows, with additional scratch cost.
+
+## Publication decisions on 3214567e
+
+[observed] One million generated cases each exercised the page writer,
+the warning text, cache transfer and embed admission. The oracle extracts
+the original page expression and private Rust writers, warning loops,
+session wrappers and cache take and restore statements, and embed entry.
+It gives both session wrappers the same synthetic compiler completion
+and observes the next cache, the lookup response and the exit code.
+The embed terminal records the actual arguments passed to build_for.
+This leaves the compiler, source lookups, storage and site publication
+outside these generated comparisons. The mixed Cargo suites exercise
+the host path separately. None of the new K interfaces takes floats.
+
+[observed] The initial cache vectors could miss a failed operation that
+modified the job before rejecting it. The regression requires a stale
+compiler to leave the phase unchanged so the rightful owner can still
+close the loan. It also checks the wrong phase, an occupied return
+slot and development-mode embeds. Of 40 sampled edits, 35 failed on
+fixed Wasm vectors, four more failed the new cases and one repeated
+a validity check without changing the result. Both possible edits to
+the repeated operator on line 46 were checked. The 13 other K files
+retain the recorded samples, inputs and compiler pins. The verifier
+also reconstructs the previous order and mutation driver for files.lsrk.
+
+[observed] Eleven pairs in handoff-cost.json measure 12,000 each of
+cache loans, finding lists, embed requests and page renders, with
+12,000 total pages divided equally across the three renderers.
+Each process consumes the results. The order alternates, followed by
+a Rust repeat. K includes the adapter and Rust includes the original
+private expressions. The test excludes real compilation, I/O and
+engine settlement. It cannot establish shipping parity.
+
+| Measure | Rust | Mixed K | Rust repeat |
+|---|---:|---:|---:|
+| Median time in ms | 40.943 | 57.405 | 48.525 |
+| Median peak RSS in bytes | 3,358,720 | 3,162,112 | 3,375,104 |
+| Median ratio to first Rust with quartiles | 1 | 1.43 [1.33, 1.64] | 1.27 [1.06, 1.80] |
+
+[proposed] Profile frame allocation and the copies of script and
+preload bytes once the projection producer can lend a shared byte
+store. The measured slowdown and Rust repeat spread justify retaining
+Rust. Separate comparisons should include the actual compiler cache
+and filesystem operation before any adoption decision.
+
+[observed] WebDevSession suffices for one synchronous compiler loan.
+It leaves the compiler payload and Arc storage in Rust. A generation
+at u32::MAX cannot be advanced safely under this interface. The page
+and diagnostic frames also need u32 lengths. The generated cases do
+not prove the absence of capacity failures for larger Rust inputs.
+
+[proposed] Extend borrowing of initialized arena storage to u32 offsets
+on the same terms as local byte storage. The current page writer accepts
+caller-provided scratch and uses a requires clause for capacity. A typed
+borrow should prohibit mutations while the view lives and should pass
+the same length and stale-loan checks on native and Wasm. This is a
+language research question for the coordinator. The port does not
+depend on it. The lane brief excludes outside review and changes to
+the repository LLP directory.

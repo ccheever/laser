@@ -12,12 +12,12 @@
       "node oracle/wasm.mjs $TMPDIR/publication.wasm"
     ],
     "native64": {
-      "approved": 591,
-      "residual": 240
+      "approved": 645,
+      "residual": 271
     },
     "wasm32": {
-      "approved": 591,
-      "residual": 240
+      "approved": 645,
+      "residual": 271
     },
     "wasm_calls": 174
   },
@@ -73,7 +73,8 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/publication.wasm policy",
       "python3 -B oracle/scale.py",
-      "python3 -B oracle/joined.py"
+      "python3 -B oracle/joined.py",
+      "python3 -B oracle/peers.py"
     ],
     "linked_web": true,
     "module_bytes_compared": 3,
@@ -91,7 +92,7 @@
     "policy_vectors": 584,
     "identity_vectors": 64,
     "ordered_findings": 32,
-    "passed": 362,
+    "passed": 369,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -113,7 +114,8 @@
       "tag.len<3",
       "font-face-src"
     ],
-    "wasm_policy_calls": 701
+    "wasm_policy_calls": 709,
+    "peer_probes": 8
   },
   "rung3": {
     "tests": 597,

@@ -57,9 +57,9 @@ This is the interface plan. A name in the table does not imply integrated covera
   differential replay, faults, bypass controls, the lead join and mixed
   integration. Cargo uses the lockfile in offline mode. Give each run
   a dedicated target outside the Rust source tree.
-* `./check.sh k` works with RUST_TREE unset. Both modes run 362 cases
-  on native-o3, native-asan-ubsan and Pilot and 174 plus 701 wasm calls.
-  See NOTES.md for three additional peer protocol tests.
+* `./check.sh k` works with RUST_TREE unset. Both modes run 369 cases
+  on native-o3, native-asan-ubsan and Pilot and 174 plus 709 wasm calls.
+  The full check also runs eight peer probes. See NOTES.md.
 * `./check.sh bench` measures tag, script and diagnostic helpers.
   The paired samples include a Rust repeat. The footprint experiment
   measures fresh processes and compares script bytes on macOS or Linux.
@@ -67,12 +67,16 @@ This is the interface plan. A name in the table does not imply integrated covera
   to measure summary peaks separately and generate summary-rss.json.
   Run `python3 -B oracle/file_cost.py` after the default check to compare
   page collection time and peak memory in file-cost.json.
+  With the same environment, `python3 -B oracle/handoff_cost.py` uses
+  the generated private Rust bodies from the full check and records
+  paired page, notes, cache and embed costs in handoff-cost.json.
 * Run the individual commands in mutations.json for the sampled sweeps.
   Compare accepted edits with mutation-survivors.tsv. An injected
   nonadvancing loop can reach the mutation runner's timeout.
   The fixed Wasm vectors run first. The three-arm replay runs for
   survivors. Run `python3 -B oracle/file_regressions.py` with TMPDIR
   set to a scratch directory to recheck the three repaired survivors.
+  For the four new regressions use `python3 -B oracle/handoff_regressions.py`.
   The default check verifies hashes without running another sweep.
   Historical hashes describe the listed revisions, with the current
   checkout recorded separately. See AUDIT-RESPONSE.md.
@@ -126,11 +130,29 @@ once. Diagnostic ordering uses a stable merge over three borrowed UTF-8
 fields, preserving None before Some("") and retaining the input order
 of equal keys. Rust moves the typed diagnostics by the returned indices.
 It still uses Rust for compilation, boot, projection, sibling file transforms,
-recording, output, envelope construction, warning attachment and actual
-session storage. The integration fixtures exercise that mixed path.
+recording, output, envelope construction and compiler and asset storage. The integration fixtures exercise that mixed path.
 The standalone Rust bodies remain the authority. The K tests for private
 state include stale completion and cache restoration. Rust test counts
 in evidence.json describe which suites ran, independently of coverage.csv.
+
+## Live publication decisions
+
+All five functions below share the K definitions in the lead join.
+`handoff.lsrk` imports the frozen WebBuild, WebDevSession, WebCensus,
+WebEmbedBuild and WebSpan records. No shared declaration changed.
+
+| Rust site | K function | What crosses the boundary |
+|---|---|---|
+| build_dev and build_observed | web_publication_cached | K takes one generation and selects the compiler observation and measurement mode. |
+| build_cached return | web_publication_release_cache | The exit code and asset presence determine the next loan. Stale or repeated completions cannot restore a cache. |
+| build_for_checked | web_publication_notes | K indexes borrowed diagnostic strings with WebSpan rows, filters the skipped TypeScript ID and interleaves control and layout messages. |
+| prepare_inner | web_publication_page | Viewport and markup have adjacent spans. K merges their offsets, checks the launch split and selects the document, fragment or module writer. |
+| build_recorded_embed | web_publication_embed_request | One call transfers a successful embed to the census or writes the usage text. On short output the host retries with more space. |
+
+The page frame and notes must each fit a u32 byte loan. The cache slot
+names an Arc in the current host session. The u32 generation cannot
+wrap, so a single session cannot make more than 4,294,967,295 loans.
+None of the new entry points accepts floating-point arguments.
 
 ## Publication files
 
@@ -159,12 +181,11 @@ panic in the adapter. Paths are UTF-8 and file bodies may contain any byte.
 
 ## Scaffolding
 
-The oracle and check script contain 3296 lines of source. The adapter
-directory contains 500 lines, including the Rust forwarding code,
-compiler wrapper, private module comparison and installation script.
-The three K probes in repro add 53 lines.
-These totals exclude data vectors, generated bindings and vendored code.
-Neither total counts as K coverage. The linked suites run the library,
+The Python, Rust, shell and JavaScript in oracle/ plus check.sh total
+3717 lines. This includes 568 lines under oracle/adapter. Fixed K test
+sources in oracle/ add 660 lines and the eight probes in repro/ add 111.
+These counts exclude data fixtures, generated bindings and vendor files.
+None of the scaffolding receives port credit. The linked suites run the library,
 Caltrain, LLP 1184, multi-window and the routes dependent. Their original
 ignore attributes remain in effect. The shared Node preload redirects the
 LLP 1184 temporary directory into the requested scratch directory.
@@ -175,6 +196,6 @@ on routes, including counts and normalized per-test diagnostics. Only the
 five previously observed failures in oracle/routes-failures.txt can be
 matched. The actual failures remain in evidence.json. A successful check
 of this partial adapter conveys no rung 3 credit. See AUDIT-RESPONSE.md.
-The scale check covers 29 bindings. It skips each one, perturbs its
+The scale check covers 34 bindings. It skips each one, perturbs its
 successful result, then separately replaces the observed result with
 the independent Rust answer. See AUDIT-RESPONSE.md for the controls. Empty trailing columns in TSV files are significant.
