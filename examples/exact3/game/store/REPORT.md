@@ -10,6 +10,9 @@ The coordinator's clean checkout at `aa4e82d684f` rejected `./check.sh build` at
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Integration plus build fix | 69 | 4 | 66,824 | 50,708 | 832 / 1,316 | 484 | 2.251 s |
 | Lead at `8e2e37b9b0` | 72 | 4 | 69,376 | 51,728 | 904 / 1,414 | 510 | 2.358 s |
+| Local integration merge, fresh clone | 72 | 4 | 69,376 | 51,728 | 904 / 1,414 | 510 | 2.356 s |
+
+I also merged the entire lead branch at `58bddebb69` into a disposable copy of `port/exact3` at `aa4e82d684f`. The merge applied cleanly. A fresh clone of the merged branch passed `./check.sh build` with the lane and Rust workspace variables unset. Its working tree stayed clean. An independent inventory accounted for every production K source across all eight groups and found no test entries in the join.
 
 A command guard recorded exactly two `laser build` calls with `--lean` per successful run. The first attempt to generate separate owner bindings triggered `rustc` and failed the guard. The final build includes the four owners directly in K. Binding generation stays in the full suite. A copy without Rust sources, Cargo files or K test clients also built successfully. Forcing either target to fail made the command exit nonzero. Invalid owner code, a missing provider symbol and a bad index type each failed separately. The build changes no coverage claims.
 
