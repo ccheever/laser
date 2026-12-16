@@ -53,7 +53,7 @@ def scan(out, prod, pin, only=None):
         with report.open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
         assert tried and len(rows) == int(tried[2]) == min(int(limit), int(tried[1])), (tried, len(rows))
-        fast_survivors = re.search(r"(\d+) passed the fast", text)
+        fast_survivors = re.search(r"the whole command ran on the other (\d+)", text)
         lost = [r for r in rows if r["result"] == "SURVIVED"]
         sweeps.append(dict(file=file.name, k_sha256=k, inputs_sha256=inputs, compiler=pin,
             possible=tried[1], tried=len(rows), refused=sum(r["result"] == "refused" for r in rows),
