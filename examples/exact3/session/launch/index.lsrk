@@ -1,0 +1,124 @@
+// Compressed binary trie. A leaf is a stable stream slot plus 2^32.
+// At most n-1 internal branches are needed for n leaves. A single loan
+// holds both pools with independent free lists. No shift on detach.
+pub record SesLaunchIndex:
+	root: u64
+	count: u32
+	used: u32
+	leaves: u32
+	branches: u32
+
+pub record SesLaunchNode:
+	key: u64
+	mask: u64
+	low: u64
+	high: u64
+	size: u32
+
+fn ses_launch_weight(edit rows: Slice[SesLaunchNode], link: u64) -> u32:
+	if link>4294967296: return 1
+	return rows[as_u32(link)-1].size
+
+// 0 insert/replace, 1 detach, 2 ordered lookup by zero-based rank.
+// An exhausted loan refuses a new key without publishing any edits.
+@export_abi
+pub fn ses_launch_index(edit t: SesLaunchIndex, edit rows: Slice[SesLaunchNode], op: u32, id: u64) -> u32:
+	facets fuel
+	let n=t.count
+	if op>2 or n>t.used or t.used>rows.len: return 0
+	if op==2 and id>=as_u64(n): return 0
+	if n==0 and op!=0: return 0
+	var trail:FixedArray[u32,64]=fixed_new()
+	var depth:u32=0
+	var link=t.root
+	var rank=id
+	for step in 0..<64:
+		if link==0 or link>4294967296: break
+		let at=as_u32(link)
+		let node=rows[at-1]
+		trail[depth]=at
+		depth=depth+1
+		var upper=(id&node.mask)!=0
+		if op==2:
+			let left=as_u64(ses_launch_weight(edit rows:,link:node.low))
+			upper=rank>=left
+			if upper: rank=rank-left
+		link=node.low
+		if upper: link=node.high
+	var diff:u64=0
+	var child:u64=0
+	var slot:u32=0
+	if n!=0:
+		slot=as_u32(link-4294967296)
+		if op==2: return slot
+		diff=rows[slot-1].key^id
+		if op==0 and diff==0: return slot
+		if op==1 and diff!=0: return 0
+	if op==1:
+		if depth!=0:
+			depth=depth-1
+			let branch=trail[depth]
+			var parent=rows[branch-1]
+			child=parent.low
+			if parent.low==link: child=parent.high
+			parent.size=t.branches
+			rows[branch-1]=parent
+			t.branches=branch
+		var old=rows[slot-1]
+		old.key=as_u64(t.leaves)
+		rows[slot-1]=old
+		t.leaves=slot
+		t.count=n-1
+	else:
+		if n==rows.len: return 0
+		slot=t.leaves
+		if slot==0:
+			slot=n+1
+			t.used=slot
+		else:
+			t.leaves=as_u32(rows[slot-1].key)
+		var leaf=rows[slot-1]
+		leaf.key=id
+		rows[slot-1]=leaf
+		child=4294967296+as_u64(slot)
+		if n!=0:
+			var mask:u64=1
+			for bit in 0..<63:
+				if diff<=1: break
+				diff=diff>>1
+				mask=mask<<1
+			for step in 0..<64:
+				if depth==0: break
+				let at=trail[depth-1]
+				if rows[at-1].mask>mask: break
+				link=as_u64(at)
+				depth=depth-1
+			var branch=t.branches
+			if branch==0:
+				branch=n
+			else:
+				t.branches=rows[branch-1].size
+			var node=rows[branch-1]
+			node.size=ses_launch_weight(edit rows:,link:)+1
+			node.mask=mask
+			node.low=link
+			node.high=child
+			if (id&mask)==0:
+				node.low=child
+				node.high=link
+			rows[branch-1]=node
+			child=as_u64(branch)
+		t.count=n+1
+	for i in 0..<depth:
+		let branch=trail[depth-1-i]
+		var parent=rows[branch-1]
+		if (id&parent.mask)==0:
+			parent.low=child
+		else:
+			parent.high=child
+		let low=ses_launch_weight(edit rows:,link:parent.low)
+		parent.size=low+ses_launch_weight(edit rows:,link:parent.high)
+		rows[branch-1]=parent
+		child=as_u64(branch)
+	t.root=child
+	return slot

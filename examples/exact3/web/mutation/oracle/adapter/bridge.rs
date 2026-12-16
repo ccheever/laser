@@ -14,7 +14,7 @@ pub fn checked(n: i64) -> Result<usize, String> {
 pub fn write(size: usize, mut call: impl FnMut(&mut [u8]) -> Result<i64,LaserError>)
     -> Result<String,String>
 {
-    let mut bytes=vec![0; size.max(32)];
+    let mut bytes=vec![0; size.clamp(32,u32::MAX as usize)];
     loop {
         let n=call(&mut bytes).unwrap();
         if n<=-100 {

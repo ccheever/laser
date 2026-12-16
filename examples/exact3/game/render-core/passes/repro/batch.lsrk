@@ -1,0 +1,2 @@
+pub fn rc_dispatch(producer: u32, draw: fn(u32) -> u32) -> u32:
+	return draw(producer)

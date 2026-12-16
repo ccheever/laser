@@ -3,11 +3,19 @@ from collections import Counter, defaultdict
 import csv
 import hashlib
 from pathlib import Path
+from runpy import run_path
 
 
 def read(file):
     with file.open(newline='') as stream:
         yield from csv.DictReader(stream, delimiter='\t')
+
+
+def storage_samples(root):
+    # Storage validates the old ledger as well as its replacement files
+    # and checks the full input chain before naming the active samples.
+    driver = root/'storage/oracle/collect_sweep.py'
+    return run_path(str(driver))['verify']()
 
 
 def review(root):
@@ -36,13 +44,17 @@ def review(root):
                 assert row['reason'].strip(), key(row)
                 notes[key(row)] += 1
     sweeps = [p / 'oracle/mutation-sweep.tsv' for p in [root, *groups]]
-    sweeps.extend((root/'storage/oracle/samples').glob('*.tsv'))
+    storage = storage_samples(root)
+    historical = root/'storage/oracle/mutation-sweep.tsv'
+    sweeps.extend(sorted((root/'storage/oracle/samples').glob('*.tsv')))
     sweeps.extend((root / 'shared').rglob('mutation-sweep.tsv'))
     for file in sweeps:
         if not file.exists():
             continue
         for row in read(file):
             source = root / row['file']
+            if file == historical and source.stem in storage['refreshed']:
+                continue
             line = int(row['line'])
             assert source in pins and line > 0, key(row)
             text = source.read_text().splitlines()[line - 1].strip()
@@ -52,6 +64,10 @@ def review(root):
             else:
                 assert row['result'] == 'refused', key(row)
             records[source][row['result']] += 1
+    for stem, count in storage['samples'].items():
+        source = root/'storage'/(stem+'.lsrk')
+        assert sum(records[source].values()) == count, source
+        assert pins[source]['compiler'] == storage['compiler'], source
     assert survivors == notes, (survivors - notes, notes - survivors)
     for source, row in pins.items():
         assert hashlib.sha256(source.read_bytes()).hexdigest() == row['source_sha256'], source

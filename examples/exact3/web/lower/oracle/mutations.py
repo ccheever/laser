@@ -5,6 +5,7 @@ from stage import stage_k
 
 def seed(work,stage,run,laser,tests):
     faults=[
+        ('expr_calls','if f>62:', 'if f>63:', ['unknown']),
         ('expr_calls','extent(f): return 3','extent(f): return 2',['map']),
         ('expr_calls','return web_call_check(f)!=0','return false',['map']),
         ('expr_helpers','selected&6144','selected&0',['defs']),

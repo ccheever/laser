@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/gm_history.lsrk	11	1	log.count>600 or log.head>=600	false	refused	10	if log.count>600 or log.head>=600: return 600
+shared/gm_history.lsrk	11	1	log.count>600 or log.head>=600	true	refused	16	if log.count>600 or log.head>=600: return 600
+shared/gm_history.lsrk	11	1	>	>=	refused	11	if log.count>600 or log.head>=600: return 600
+shared/gm_history.lsrk	11	1	or	and	refused	7	if log.count>600 or log.head>=600: return 600
+shared/gm_history.lsrk	11	1	>=	>	refused	9	if log.count>600 or log.head>=600: return 600
+shared/gm_history.lsrk	11	3	600	601	refused	10	if log.count>600 or log.head>=600: return 600
+shared/gm_history.lsrk	11	3	600	599	refused	8	if log.count>600 or log.head>=600: return 600
+shared/gm_history.lsrk	12	2	+	-	refused	9	return (log.head+log.count)%600
+shared/gm_history.lsrk	17	1	!=	==	refused	9	if slot>=600 or slot!=gm_history_target(log: log): return false
+shared/gm_history.lsrk	17	1	false	true	refused	9	if slot>=600 or slot!=gm_history_target(log: log): return false
+shared/gm_history.lsrk	17	1	>=	>	refused	12	if slot>=600 or slot!=gm_history_target(log: log): return false
+shared/gm_history.lsrk	17	1	slot>=600 or slot!=gm_history_target(log: log)	false	refused	7	if slot>=600 or slot!=gm_history_target(log: log): return false
+shared/gm_history.lsrk	17	1	or	and	refused	9	if slot>=600 or slot!=gm_history_target(log: log): return false
+shared/gm_history.lsrk	17	1	slot>=600 or slot!=gm_history_target(log: log)	true	refused	10	if slot>=600 or slot!=gm_history_target(log: log): return false
+shared/gm_history.lsrk	18	1	false	true	refused	11	if text.len!=owned.len: return false
+shared/gm_history.lsrk	18	1	text.len!=owned.len	false	refused	11	if text.len!=owned.len: return false
+shared/gm_history.lsrk	18	1	text.len!=owned.len	true	refused	10	if text.len!=owned.len: return false
+shared/gm_history.lsrk	18	1	!=	==	refused	10	if text.len!=owned.len: return false
+shared/gm_history.lsrk	19	1	value.error==0 and text.len!=0	true	refused	8	if value.error==0 and text.len!=0: return false
+shared/gm_history.lsrk	19	1	==	!=	refused	9	if value.error==0 and text.len!=0: return false
+shared/gm_history.lsrk	19	1	and	or	refused	9	if value.error==0 and text.len!=0: return false
+shared/gm_history.lsrk	19	1	false	true	refused	10	if value.error==0 and text.len!=0: return false
+shared/gm_history.lsrk	19	1	value.error==0 and text.len!=0	false	refused	8	if value.error==0 and text.len!=0: return false
+shared/gm_history.lsrk	19	1	!=	==	refused	10	if value.error==0 and text.len!=0: return false
+shared/gm_history.lsrk	21	1	value.error!=0	false	refused	13	if value.error!=0: entry.error=slot+1
+shared/gm_history.lsrk	21	1	!=	==	refused	13	if value.error!=0: entry.error=slot+1
+shared/gm_history.lsrk	21	1	value.error!=0	true	refused	10	if value.error!=0: entry.error=slot+1
+shared/gm_history.lsrk	21	2	+	-	refused	10	if value.error!=0: entry.error=slot+1
+shared/gm_history.lsrk	21	3	0	1	refused	9	if value.error!=0: entry.error=slot+1
+shared/gm_history.lsrk	22	1	<	<=	refused	2	for i in 0..<text.len:
+shared/gm_history.lsrk	29	1	true	false	refused	11	return true
+shared/gm_history.lsrk	36	1	gm_history_target(log:)==600 or output.len<log.count	true	refused	9	if gm_history_target(log:)==600 or output.len<log.count: return false
+shared/gm_history.lsrk	36	1	false	true	refused	9	if gm_history_target(log:)==600 or output.len<log.count: return false
+shared/gm_history.lsrk	36	1	==	!=	refused	15	if gm_history_target(log:)==600 or output.len<log.count: return false
+shared/gm_history.lsrk	36	1	<	<=	refused	16	if gm_history_target(log:)==600 or output.len<log.count: return false
+shared/gm_history.lsrk	36	1	gm_history_target(log:)==600 or output.len<log.count	false	refused	10	if gm_history_target(log:)==600 or output.len<log.count: return false
+shared/gm_history.lsrk	36	1	or	and	refused	11	if gm_history_target(log:)==600 or output.len<log.count: return false
+shared/gm_history.lsrk	37	1	<	<=	refused	1	for i in 0..<log.count:
+shared/gm_history.lsrk	38	2	+	-	refused	10	output[i]=(log.head+i)%600
+shared/gm_history.lsrk	39	1	true	false	refused	9	return true

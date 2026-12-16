@@ -7,6 +7,13 @@ record CeProjectionBest:
 @export_abi
 pub fn ce_projection_stays(n: u32, places: Slice[u32], weights: Slice[u64], edit keep: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	return ce_projection_weighted(n:,places:,weights:,checked:false,edit keep:)
+
+// Production weights are at most one plus the width of the change.
+// A raw caller can exceed this. Match the optimized Rust addition.
+// In checked arithmetic signal an overflow before writing any marks.
+fn ce_projection_weighted(n: u32, places: Slice[u32], weights: Slice[u64], checked: bool, edit keep: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	if weights.len!=places.len or n==4294967295: return 2
 	if keep.len<places.len: return 1
 	var tree: Arena[CeProjectionBest]=arena_new(0)
@@ -31,7 +38,7 @@ pub fn ce_projection_stays(n: u32, places: Slice[u32], weights: Slice[u64], edit
 			j=j&(j-1)
 		if not prev.push(q.link): return 1
 		let w=q.weight+%weights[i]
-		if w<q.weight: return 2
+		if checked and w<q.weight: return 2
 		let here=CeProjectionBest(weight: w, link: i+1)
 		if w>best.weight: best=here
 		j=value

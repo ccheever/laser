@@ -36,3 +36,25 @@ for (k,doc) in docs.into_iter().enumerate(){
  TE_WINDOW.with_borrow(|v|row.extend_from_slice(v));emit(&row);
  }
 }
+// Feed Items through the real constructor. In particular a tab that
+// points into an equal source byte becomes text, unlike a virtual tab.
+for (text,kind,lo,hi) in [
+    ("abc", ItemKind::Tab,1,1),
+    ("\t", ItemKind::Tab,0,1),
+    ("\n", ItemKind::ForcedBreak,0,1),
+    ("\u{ad}", ItemKind::SoftHyphen,0,2),
+    ("X", ItemKind::BidiControl('\u{200f}'),0,1),
+    ("", ItemKind::EmptyInline{decorated:true},0,0),
+    ("", marker(1,7).unwrap(),0,0),
+    ("", marker(2,7).unwrap(),0,0),
+    ("", ItemKind::AtomicInline{node:NodeKey::default(),width:zero,height:zero,baseline:zero,vertical_align:VerticalAlign::Super,out_of_flow:true},0,0)
+] {
+    let code=|k:&ItemKind|match k{ItemKind::Text=>0,ItemKind::InlineBoxStart{..}=>1,ItemKind::InlineBoxEnd{..}=>2,ItemKind::EmptyInline{..}=>3,ItemKind::AtomicInline{..}=>4,ItemKind::ForcedBreak=>5,ItemKind::Tab=>6,ItemKind::SoftHyphen=>7,ItemKind::BidiControl(_)=>8};
+    let mut items=Items::default();
+    items.push(kind.clone(),lo..hi,42);
+    let rich=StyledSource::new(text,&items);
+    let mut row=vec![2,lo as u32,hi as u32,code(&kind),text.len()as u32,rich.pieces.len()as u32,
+        rich.pieces.first().and_then(|p|p.marker.as_ref()).map_or(0,code)];
+    row.extend(text.bytes().chain(items.text().bytes()).map(u32::from));
+    emit(&row);
+}

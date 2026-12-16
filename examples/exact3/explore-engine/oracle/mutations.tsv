@@ -45,7 +45,7 @@ if verdict==0 and writes.len	if verdict==1 and writes.len	publication
 return previous+turns	return previous+1	publication
 if waiting-used>held	if waiting-used<held	loans
 missing[pos]=ticket	missing[pos]=0	loans
-if c==0: c=10	if c==0: c=13	bad_text
+dst[ends[i-1]-1]=10	dst[ends[i-1]-1]=13	bad_text
 if app==3 and action==0: wanted=96	if app==3 and action==0: wanted=0	expect_15
 if m[2]==0: m[11]=0	if m[2]==1: m[11]=0	expect_9	expect_14	expect_19	expect_29	retention
 if m[p+4]!=session: return 5	if m[p+4]!=session: return 6	expect_9	expect_14	expect_19	expect_29
@@ -84,7 +84,7 @@ base_validate(detail)!=as_u64(detail.len)	false	audit_utf8
 x>=-9223372036854775808.0	x>-9223372036854775808.0	slots_
 op==6 or cmd[2]>=3	op==6 or cmd[2]>3	gate_
 (text[i]&192)!=128	(text[i]&192)!=192	audit_scalars
-inputs[inputs.len-1]!=0	inputs[inputs.len-1]==0	audit_key
+inputs[end-1]!=0	inputs[end-1]==0	audit_key
 if rows.len==0: return false\n\tif policy	if false: return false\n\tif policy	audit_end
 if clock.len<4: return false\n\tif verdict	if false: return false\n\tif verdict	audit_activity
 if clock.len<4: return false\n\tif clock	if false: return false\n\tif clock	audit_timer
@@ -118,3 +118,6 @@ if metrics.seen==0:	if metrics.seen!=0:	measure_runs
 metrics.baseline=size	metrics.baseline=0.0	measure_runs
 if failed:\n\t\tp=ee_append	if not failed:\n\t\tp=ee_append	arm_names
 if app==2 and (occupied&64)!=0	if app==2 and (occupied&64)==0	report_targets
+m[33]*%10+%2	m[33]*10+2	audit_wrap_counter
+m[65]+%1	m[65]+1	audit_wrap_serial
+obs[at+4]=m[intent+1]	obs[at+4]=m[intent+2]	bfs_2_1	bfs_2_2	bfs_4_1	bfs_4_2

@@ -44,8 +44,9 @@ code. The existing text adapter uses the length of the borrowed text.
 Three of the ten tests also ran through a standalone import. Lean
 approved 5/5 sites for the module and 10/10 for the importing program
 on each target. A temporary join with the web value reader changed
-only the I/O type and function names in the consumer. Its 19 reader
-tests and 5 I/O tests passed on all three K arms and Wasm. The web
+only the I/O type and function names in the consumer. The earlier join ran 19 reader
+tests and 5 I/O tests. The fourth audit rerun passed all 35 current
+fixtures on all three K arms and Wasm. The web
 checkout and coverage stayed unchanged. A clean archive of store/api
 and store/files passed the K-only check without those web fixtures
 and produced the same joined source as the full run.

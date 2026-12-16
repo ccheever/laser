@@ -77,3 +77,48 @@ pub fn test_cl_graphics_choices_typed() -> bool:
   if cl_graphics_choices_valid(text: b"",a: a.as_slice()): return false
   a[5]=8
   return cl_graphics_choices_valid(text: b"",a: a.as_slice())
+
+// Each malformed layout breaks exactly one condition of a validator.
+// A kind 2 row skips the fixed-width check that would otherwise hide it.
+fn cl_graphics_row6(edit e: Slice[u32], p, kind, end: u32) -> bool:
+  e[p]=kind
+  e[p+1]=end
+  return true
+
+@export_abi
+pub fn test_cl_graphics_ink_validation() -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u32,3]=fixed_new()
+  r[1]=1
+  if not cl_graphics_ranges(text: b"ab",rows: r.as_slice().take(2),stride: 2,field: 0): return false
+  if cl_graphics_ranges(text: b"ab",rows: r.as_slice(),stride: 2,field: 0): return false
+  var e: FixedArray[u32,12]=fixed_new()
+  if not cl_graphics_row6(edit e: e.as_mut_slice(),p: 0,kind: 2,end: 6): return false
+  if not cl_graphics_exprs(text: b"a",e: e.as_slice().take(6)): return false
+  // end<=p alone
+  e[1]=0
+  if cl_graphics_exprs(text: b"a",e: e.as_slice().take(6)): return false
+  // end>e.len alone
+  e[1]=12
+  if cl_graphics_exprs(text: b"a",e: e.as_slice().take(6)): return false
+  // end%6!=0 alone, before a well-formed literal row
+  e[1]=11
+  if not cl_graphics_row6(edit e: e.as_mut_slice(),p: 6,kind: 1,end: 12): return false
+  if cl_graphics_exprs(text: b"a",e: e.as_slice()): return false
+  e[1]=12
+  if not cl_graphics_exprs(text: b"a",e: e.as_slice()): return false
+  // kind>5 alone, with a six-word row
+  if not cl_graphics_row6(edit e: e.as_mut_slice(),p: 0,kind: 6,end: 6): return false
+  if cl_graphics_exprs(text: b"a",e: e.as_slice().take(6)): return false
+  e[0]=5
+  if not cl_graphics_exprs(text: b"a",e: e.as_slice().take(6)): return false
+  // An attribute's value must name a row start inside the expressions.
+  e[0]=1
+  var a: FixedArray[u32,8]=fixed_new()
+  if not cl_graphics_attrs(text: b"a",e: e.as_slice().take(6),rows: a.as_slice()): return false
+  a[2]=6
+  if cl_graphics_attrs(text: b"a",e: e.as_slice().take(6),rows: a.as_slice()): return false
+  a[2]=3
+  if cl_graphics_attrs(text: b"a",e: e.as_slice().take(6),rows: a.as_slice()): return false
+  a[2]=0
+  return cl_graphics_attrs(text: b"a",e: e.as_slice().take(6),rows: a.as_slice())

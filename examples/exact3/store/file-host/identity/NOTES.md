@@ -43,6 +43,15 @@ fails. The Rust differential runs the original method in ancestor.rs
 with controlled replies. The integrated adapter performs real host
 operations including locking and renaming.
 
+The staged directory check lends a two-byte completion prefix. K
+asks for the first entry and the second even when the first was
+absent. An iteration error at either position takes precedence over
+the marker and contents. The adapter keeps the io::Error until K
+requests its return. It never looks at a DirEntry payload. The
+comparison substitutes unit for that opaque payload in the pinned
+function and checks both the number of next calls and the error
+text for every pair of results with both marker settings.
+
 Rust still owns directory traversal and alias resolution, pending and
 seen sets, enumeration, lease lifetimes, marker installation internals,
 long stage hashing, selector and header decoding, store-kind search
@@ -61,13 +70,23 @@ and checks the file-host and SQLite suites. Read coverage.csv for the
 scope of each claim. The other groups retain their Rust implementations
 during this check.
 
-* Lean approved 10 sites and retained 10 checks.
-* All three arms replayed 783 fixed and seeded vectors and 52 distinct observations. The generated comparison ran 6,000,000 inputs.
-* The check rejected 28 targeted changes and 10 skipped calls.
-* The independent kmutate sweep rejected 118 of 119 changes.
+* Lean approved 13 sites and retained 11 checks.
+* All three arms replayed 801 fixed and seeded vectors and 52 distinct observations. The generated comparison ran 6,000,000 inputs.
+* The check rejected 32 targeted changes and 10 skipped calls.
+* The independent kmutate sweep rejected 144 of 145 changes.
   See mutation-survivors.tsv for the integer division equivalence.
 * File-host passed 1007 tests and SQLite passed 56.
   Together they skipped 124 by default.
+
+The root trace joins four cases from sibling integrations by their
+full test names. [The related calls](related.json) bind the account
+hash, reserved ancestor, unnamed writer and successor reader child
+to all three evidence digests. The child returns early without an
+input in its default invocation. A real child launched by the
+successor test inspected the published image and passed the leaf
+p to the volume classifier. The Rust reader retains the independent
+view check. Only the root check can establish these two complete
+test replays.
 
 ## For the lead
 

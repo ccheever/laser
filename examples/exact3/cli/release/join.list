@@ -21,3 +21,4 @@ archive.lsrk
 catalog_writer.lsrk
 session_rows.lsrk
 build_record.lsrk
+migration_session.lsrk

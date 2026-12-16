@@ -10,7 +10,10 @@ still consumes Value rows and a Rust CodecSpec. To remove those return
 conversions we need a scope_key accepting the encoded prefix and a codec
 accepting the selected route indices plus the plan projection. Static
 page rows and escape redirects are still supplied as Value by pages.
-Neither those inputs nor duplicate-output state belong to the file map.
+K now looks up duplicate output names among the prior document paths,
+including files expanded by static pages. The adapter still lends the
+list of prior paths. Keeping that list across calls needs publication
+state from the same owner that appends static pages.
 
 The shared view supplies the string pool, two-word string spans and
 web_view_str_is. It has no routes. The required per-route supplement is
@@ -53,7 +56,12 @@ their transitive imports. The six base files match snapshot 007 as
 well. Place shared/plan_view.lsrk and vendor/route/routing_route.lsrk
 beside the joined source. Use the shared adapter at
 shared/adapter/plan_view.rs for the request projection. No local order
-file is needed.
+file is needed. Include chunks.lsrk in the lexical join. The link cursor
+borrows eight u64 words across calls. The cut cursor uses three u32
+words. The opaque launch fields use numbered references in the
+unpublished HTML and are resolved before a Launch is returned. To
+address larger aggregate plan tables we still need shared string spans
+that can name the window as well as its local offset.
 
 The full run now joins history/route_moves.lsrk once, before routing.
 Routing borrows the six-word instruction projection and calls web_stores_live

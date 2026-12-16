@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/recorded.lsrk	7	1	<	<=	refused	2	if names.len<kinds.len: return -3
+editing/recorded.lsrk	9	1	<	<=	refused	1	for i in 0..<kinds.len:
+editing/recorded.lsrk	10	1	or	and	refused	2	if kinds[i]>1 or (kinds[i]==1 and n!=i): return -3
+editing/recorded.lsrk	10	1	kinds[i]>1 or (kinds[i]==1 and n!=i)	false	refused	2	if kinds[i]>1 or (kinds[i]==1 and n!=i): return -3
+editing/recorded.lsrk	10	1	kinds[i]>1 or (kinds[i]==1 and n!=i)	true	refused	2	if kinds[i]>1 or (kinds[i]==1 and n!=i): return -3
+editing/recorded.lsrk	10	1	and	or	refused	2	if kinds[i]>1 or (kinds[i]==1 and n!=i): return -3
+editing/recorded.lsrk	11	1	==	!=	refused	2	if kinds[i]==1: n+=1
+editing/recorded.lsrk	11	1	kinds[i]==1	true	refused	2	if kinds[i]==1: n+=1
+editing/recorded.lsrk	21	1	nodes.len%5!=0	false	refused	2	if nodes.len%5!=0: return -1
+editing/recorded.lsrk	24	1	recorded	true	refused	2	if recorded:
+editing/recorded.lsrk	25	1	not	(removed)	refused	2	if not ses_edit_at(text:,pos: first): return 0
+editing/recorded.lsrk	27	1	<	<=	refused	1	for i in 0..<first:
+editing/recorded.lsrk	28	1	==	!=	refused	2	if text[i]==10: line+=1
+editing/recorded.lsrk	28	1	text[i]==10	false	refused	2	if text[i]==10: line+=1
+editing/recorded.lsrk	32	1	nodes[at+4]!=0 and as_u64(nodes[at])==line and as_u64(nodes[at+1])==column	true	refused	2	if nodes[at+4]!=0 and as_u64(nodes[at])==line and as_u64(nodes[at+1])==column: return as_i64(i)+1
+editing/recorded.lsrk	32	1	nodes[at+4]!=0 and as_u64(nodes[at])==line and as_u64(nodes[at+1])==column	false	refused	2	if nodes[at+4]!=0 and as_u64(nodes[at])==line and as_u64(nodes[at+1])==column: return as_i64(i)+1
+editing/recorded.lsrk	39	1	moved	true	refused	2	if moved:
+editing/recorded.lsrk	44	1	n==4294967295	true	refused	2	if n==4294967295: return -1
+editing/recorded.lsrk	44	1	==	!=	refused	2	if n==4294967295: return -1
+editing/recorded.lsrk	44	1	n==4294967295	false	refused	2	if n==4294967295: return -1

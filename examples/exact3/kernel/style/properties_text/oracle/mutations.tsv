@@ -25,7 +25,7 @@ label	sep=p!=0	sep=p==0
 labelGap	if sep: p=num_byte(edit dst:,pos: p,c: 32)	if sep: p=num_byte(edit dst:,pos: p,c: 33)
 defaultMax	high,fallback: 100.0	high,fallback: 101.0
 min	if b<a: b=a	if b>a: b=a
-zero	f64_to_bits(a)&f64_to_bits(b)	f64_to_bits(a)|f64_to_bits(b)
+zero	if positiveTie: b=	if not positiveTie: b=
 any	pattern: b"any"): dst[2]=0.0	pattern: b"any"): dst[2]=1.0
 step	if delta>0.0: dst[2]=delta	if delta>=0.0: dst[2]=delta
 lower	if v<low: return low	if v<low: return high
@@ -78,3 +78,35 @@ absent	else if value!=SC_NONE:	else if value==SC_NONE:
 capacity	count==keys.len or count==values.len	count==keys.len and count==values.len
 spelling	first+=sc_len(sc_child(p: rows,i:))	first+=1
 nameCount	id>=sc_len(rows): return 0	id>sc_len(rows): return 0
+metricWidth	request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-width"	request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-height"
+noType	if not hasType: return	if hasType: return
+requestRows	if paragraph: n=extra.first+extra.count	if paragraph: n=extra.first
+maskShift	(mask[id>>6]>>(id&63))	(mask[id>>6]>>(id&31))
+variationsCopy	for j in 23..<31:	for j in 24..<31:
+featuresCopy	for j in 31..<47:	for j in 32..<47:
+lineMultiple	if line.payload==1: bits=f32_to_bits	if line.payload==2: bits=f32_to_bits
+logicalDirection	dir: as_u32(rows[12].bits)	dir: 0
+defaultFont	dst[2]=font.baselineFracBits	dst[2]=font.advanceEmBits
+spanOrder	names[n]=row.name	names[n]=0
+spanCount	return KsResolved(provisional: change[5]	return KsResolved(provisional: 0
+nameCopy	dst[i]=s[i]	dst[i]=0
+fontEmpty	if count==0: return 0x100000000	if count==0: return 0
+fontError	return sc_font_error(code:,edit dst:)	return sc_font_error(code: 17,edit dst:)
+typedBool	value.bits>1	value.bits>0
+typedInt	ks_prop_value_kind(value)==2	ks_prop_value_kind(value)==3
+typedFloat	ks_prop_value_kind(value)==3	ks_prop_value_kind(value)==2
+inlineCutoff	if bytes<=23: return 0	if bytes<23: return 0
+stringClone	item.refs+=1	item.refs+=2
+stringDrop	item.refs-=1	item.refs-=0
+clearCount	list.count=0	list.count=1
+startPresence	present: hasValue or hasStart	present: hasValue and hasStart
+textNode	text: node==1,tag:	text: node==2,tag:
+stepPresence	let has=sc_flag(on: v[2]!=0.0	let has=sc_flag(on: v[2]==0.0
+progressMax	valueBits: f64_to_bits(v[0])	valueBits: f64_to_bits(v[1])
+runOffsets	row[0]+=runs[i*12]	row[0]=runs[i*12]
+zeroBaseline	if positiveTie and a==b:	if a==b:
+freeSlot	if next<count: slots[next]=slot	if next<count: slots[next]=0
+entryId	id: keys[at],value: slots[at]	id: slots[at],value: slots[at]
+reverseEdit	ks_pt_edit(before:,after:,edit dst: change.as_mut_slice())	ks_pt_edit(before: after,after: before,edit dst: change.as_mut_slice())
+choiceCopy	a[i]=value[i]	a[i]=0
+limitSpan	first: 0,count: ks_pt_limit	first: 1,count: ks_pt_limit

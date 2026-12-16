@@ -2,9 +2,16 @@
 
 ## Integration
 
-origin, hosting and resident have no published group directories at the
-integration tip. Compilation, core construction, origin writer launch,
-state and host dispatch still depend on provider APIs. Tests in
+The 16-group archive at 3225fb7484 builds with launch appended. At
+31a620780c the current assembly stops in checks/oracle/stage.py at
+`AssertionError: vendor/contract/syntax/members/test_steps.lsrk`.
+Refreshing stale inputs in scratch exposes a second error at line 22340
+of the staged library. Both hosting/operations.lsrk and
+host_edits/style.lsrk declare SesHostOffer with different fields.
+The other groups and the shared assembler were left unchanged.
+
+Compilation, core construction, origin writer launch, state and host
+dispatch still depend on provider APIs. Tests in
 session/tests/support/mod.rs:40 write a literal /tmp path outside this
 lane. Use a guarded unmodified control and report a second run redirecting
 only the helper to TMPDIR, without crediting it as unmodified.
@@ -14,7 +21,8 @@ only the helper to TMPDIR, without crediting it as unmodified.
 The arm64 gap in lib.rs computes `b.y - (a.y + a.height)`.
 A direct `f32_to_bits(gap)` produced 0x7fc00000 on case 26 where
 Rust returned 0x7fc00001. K now checks the signaling and quiet NaN
-operands first in ses_launch_gap_bits. A raw arithmetic mode that
+operands first in ses_launch_gap_bits. The comparison now checks NaNs by
+class and all other results by bits. A raw arithmetic mode that
 retains the target payload would remove this extra dispatch.
 
 The first search for a connection used `while lo<hi`. The seeded
@@ -87,7 +95,13 @@ provider implementations to be ported.
 For lib.rs, K needs the resident actor's owned engine and operation
 dispatch, running host and journal operations, and origin admission
 and shutdown. The group table assigns these to resident, hosting and
-origin. None has a published implementation in the joined session.
+origin. All three groups have partial implementations. In state.rs
+resident retains Engine and its factory and typed Seen, Reply and Entry
+payloads. The shared registry supplies a protocol for repeated engine
+creation and disposal. It requires an actual host closure and payload
+pools. In hosts.rs hosting keeps carrier callbacks, channels, undo
+payloads and JSON handling. In origin.rs origin keeps CompiledCollection,
+Collecting and the partition worker.
 The typed CoreEngine traits, callback captures and native stream
 handles and inbox operations still execute in Rust. K controls admission, pending
 reply allocation and retirement, wake policy and close ordering.
@@ -145,3 +159,11 @@ Calls inputs from the pin, records the timeout as data, then executes
 Calls and closes. Both binaries reported one answered call. The test
 expects `failed: heading: the fixture's launcher refused`. See
 oracle/tail.json. The unmodified assertion remains in the Cargo run.
+
+The supplemental `./check.sh origin-control` confirms both predicates.
+Removing app.ts alone, or keeping it and adding an empty data/Cargo.toml,
+selects the supplied process launcher. Both variants pass the original
+Wait, Calls and settlement assertions on stock and K. The unchanged
+input takes neither route. A passing run needs the owner to resolve
+whether the fixture should request a process carrier or expect the
+inline answer. The variants remain diagnostic only.

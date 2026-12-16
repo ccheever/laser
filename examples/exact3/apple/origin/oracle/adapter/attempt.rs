@@ -9,9 +9,7 @@ impl From<StartRefused> for Phase {
             _ => unreachable!(),
         };
         let text = refused.message();
-        let need = ao_message(text.as_bytes(), &mut []).unwrap();
-        let mut data = vec![0; need.try_into().unwrap()];
-        assert_eq!(ao_message(text.as_bytes(), &mut data).unwrap(), need);
+        let data = crate::window::encode(text.as_bytes(), true, crate::window::WINDOW);
         Self::Refused(CString::from_vec_with_nul(data).unwrap(), retry)
     }
 }
@@ -58,9 +56,7 @@ unsafe fn pump(attempt: &mut Attempt, ready: *mut *mut c_void) -> Pumped {
 
 unsafe fn host_path(p: *const c_char) -> PathBuf {
     let bytes = CStr::from_ptr(p).to_bytes();
-    let n = ao_path(bytes, &mut []).unwrap();
-    let mut dst = vec![0; usize::try_from(n).unwrap()];
-    assert_eq!(ao_path(bytes, &mut dst).unwrap(), n);
+    let dst = crate::window::encode(bytes, false, crate::window::WINDOW);
     PathBuf::from(String::from_utf8(dst).unwrap())
 }
 

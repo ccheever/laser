@@ -12,13 +12,13 @@ struct Labels {
 
 impl StyledPlatform for Labels {
     fn measure(&self, request: &Measurement<'_>) -> Metrics {
-        let Some(run)=request.runs.first() else {return self.platform.measure(request)};
-        let text=run.text.as_ref();
+        let (text,style,inline,start,end):(&str,_,_,_,_)=request.runs.first().map(|run|
+            (run.text.as_ref(),crate::text::input(run.style),run.inline.is_some(),
+             run.edges.start.to_bits(),run.edges.end.to_bits())).unwrap_or_default();
         let (kind,bits)=crate::text::axis(request.width);
         let key=crate::text::paragraph_input(request.paragraph);
         let code=self.entries.borrow_mut().candidate(0,request.runs.len() as u64,text.len() as u64,
-            &crate::text::input(run.style),&key,run.inline.is_some(),
-            run.edges.start.to_bits(),run.edges.end.to_bits(),crate::text::axis(request.height).0,
+            &style,&key,inline,start,end,crate::text::axis(request.height).0,
             request.exclusions.len() as u64,request.atoms.kinds.len() as u64,request.atoms.faces.len() as u64,kind,bits).unwrap();
         if code==u64::MAX {return self.platform.measure(request);}
         let hash=self.hash.hash_one((text,code as u32,(code>>32) as u32));

@@ -1,0 +1,43 @@
+// Canonical encoding visits the header, router, graph cells, book,
+// timers and scene in wire order. Omitted values never need a graph
+// loan. Cursor words hold phase, row index and mutation address.
+pub fn cp_session_encode_step(mounted, data, book, omit: bool, resources, mutations, start: u64, reply: u32, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len!=3 or resources>0xffffffff or mutations>0xffffffff: return 15
+	let phase=cursor[0]
+	let row=cursor[1]
+	if phase>14 or (phase==0)!=(reply==0): return 15
+	if reply>2 or (reply==2 and phase!=4): return 15
+	if phase>=4 and phase<=8 and row>=resources: return 15
+	if phase>=9 and phase<=10 and row>=mutations: return 15
+	let cells=data and book
+	var next=phase+1
+	if phase==0:
+		cursor[1]=0
+		cursor[2]=0
+	else if phase==1:
+		if not mounted: next=14
+	else if phase==2:
+		if not cells: next=11
+	else if phase==3 or phase==8:
+		if phase==8: cursor[1]+=1
+		next=4
+		if cursor[1]>=resources:
+			cursor[1]=0
+			next=9
+			if mutations==0: next=11
+	else if phase==4:
+		if omit or reply==2: next=6
+	else if phase==10:
+		cursor[1]+=1
+		if cursor[1]<mutations: next=9
+	else if phase==11:
+		if not cells: next=13
+	else if phase==14: next=0
+	if next==9 or next==10:
+		let offset=cp_data_mutation_cell(start: 0, index: as_u32(cursor[1]), failed: next==10)
+		if start>0xffffffffffffffff-offset: return 15
+		cursor[2]=start+offset
+	cursor[0]=next
+	if next==0: cursor[0]=15
+	return as_u32(next)

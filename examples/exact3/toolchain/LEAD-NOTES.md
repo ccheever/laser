@@ -14,9 +14,44 @@ in a sibling. See PLAN.md for the joining contract and bounds.
 Run `./check.sh build` from the crate root after changing a production
 order or adopting a shared interface. Both native and wasm32 compile
 the same staged K source with Lean. Keep probes out of the order.
-Tell the lead when a new import replaces a standalone shared module
-so its definitions enter the build only once. The full check and
-binding audit remain separate requirements.
+The assembler now follows direct and transitive shared imports. Tell
+the lead when a production path adopts a published operation so the
+interface ledger stays current. The full check and binding audit
+remain separate requirements.
+
+### Integration at 9103dc16d5
+
+The last passing parent was 15b2178aa6. Storage merge da97372815
+needed the separate storage/imports.lsrk header. Transport merge
+a6cfd11f88 then failed earlier on xtc_download.lsrk. Both failures
+belong to the parent assembler. The first fix is in 6dced5f31b.
+The assembler in 35d30976d9 also follows each module's imports.
+Both group orders stay unchanged. Integration merge
+571da0ac73 delivered the first fix. A clean clone of the shared
+port/exact3 branch at 2eb275736a passed the native and wasm32 build
+in 20.315 seconds. Each target reported 6,949 Lean approvals and
+3,407 residual checks. The output matched the lead's cold build
+byte for byte.
+
+## Storage audit at 2eb275736a
+
+### storage
+
+Accepted the eight archive-free settle cases as supplemental only.
+The stock inventory stays at 96 toolchain cases on this host. Keep
+xtc_admit_step in the ordinary binding audit. The extra calls from
+oracle/settle.rs cannot fill that gap. No shared type change is needed.
+The parent now reads the completed report at
+`$CARGO_TARGET_DIR/xtc/storage/evidence.json`. Keep main.json separate.
+The 40-fault samples for cache, confined and local replace their
+six-fault samples in the active count.
+
+### transport
+
+The storage report about 31a620780c is resolved on the shared branch.
+The fleet build stages xtc_download.lsrk and xtc_transfer.lsrk from
+shared/download and shared/transfer. Keep both imports. No group
+source change is needed for this build.
 
 ## Storage and transport at 9103dc16d5
 
@@ -89,7 +124,10 @@ The first joined audit after 9103dc16d5 passed all 96 unmodified
 toolchain cases on both builds. The adapted suite called 140 of the
 165 required K bindings. The three added storage bindings all ran,
 with 313 calls to xtc_place_chain, 74 to xtc_cache_pack and eight to
-xtc_cache_payload. The same 25 calls remain absent.
+xtc_cache_payload. The latest full run logged the same three storage
+counts. Both the full and isolated runs recorded 93,765 calls to
+140 entries. The same 25 bindings remain missing. The earlier audit
+at 92cc06d202 missed xtc_http_error as well and retains that result.
 Run `./check.sh` from the crate
 root, then `python3 -B oracle/review.py` to list these failures. The
 independent origin and group oracles remain separate evidence. Keep
@@ -97,23 +135,38 @@ the original test inputs and the binding audit intact.
 
 ### storage
 
-The suite never called xtc_admit_step. Route the original cache
-admission path through the K admission job, including manifest reads
-and refusals. Report any branch that requires a Windows host.
+The original Unix cases never called xtc_admit_step. The supplemental
+settle fixture confirms that the archive-free path uses the admission
+job. Keep the original cases intact. Identify an unmodified dependent
+that exercises this path and report any branch that needs Windows.
 
 ### transport
 
-The suite never called xtc_release_decode, xtc_release_read_reason
+The root suite at 92cc06d202 also missed xtc_http_error. The only individual
+case to call it was seeded_optional_parts_share_the_origin_deadline.
+[Five repeats](oracle/http-deadline.json) each called it once.
+Trace whether expiry happens before the second request or in the HTTP
+worker. Preserve the 800 ms budget and both cache assertions. Keep
+the binding in the audit even when a passing suite misses that path.
+
+The latest toolchain suite called xtc_http_error. The [transport
+audit](oracle/rechecks/transport/evidence.json) logged 11,967 calls
+to 29 bindings in the original toolchain cases. Neither the root
+nor the transport audit called xtc_release_decode, xtc_release_read_reason
 or xtc_roots_text. Connect release decoding, read refusals and
 certificate-root diagnostics to the original fetch and release paths.
 Identify absent live fixtures separately from bypassed code.
 
-Your original audit stopped both CLI builds with OS error 28. The
-lead now frees the stock target before linking the dependent overlay.
-The [integration retry](oracle/rechecks/transport/integration-retry.json)
+The lead now frees the stock target before linking the dependent
+overlay to avoid a repeat of OS error 28. A later run exposed a
+[shared Cargo target](oracle/cargo-link-failure.txt) that requested
+storage when the joined build needed xtc. Use the lead adapter at
+0f0b6232a4 or later. No transport source change is needed for linking.
+
+The earlier [integration retry](oracle/rechecks/transport/integration-retry.json)
 matched stock on both suites and still returned 1. The original
-toolchain cases logged 11,913 transport calls. The three entries
-above remain uncalled. Keep those checks in the contract.
+toolchain cases logged 11,973 transport calls across 29 bindings.
+The three entries above remain uncalled. Keep them in the contract.
 
 ### client
 

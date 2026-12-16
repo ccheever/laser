@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/scan.lsrk	19	1	!=	==	refused	1	if s[0]!=45:
+grid/scan.lsrk	31	1	s[0]==45	true	refused	1	if s[0]==45: value=0.0-value
+grid/scan.lsrk	39	1	s[0]==45	false	refused	1	if s[0]==45: bits=bits|0x80000000
+grid/scan.lsrk	53	1	==	!=	refused	5	if t.kind==41:
+grid/scan.lsrk	55	1	==	!=	refused	5	if depth==0: break
+grid/scan.lsrk	63	1	not num_utf8(s)	true	refused	1	if not num_utf8(s): return 0
+grid/scan.lsrk	71	1	==	!=	refused	1	if i==s.len and closes==0: return n
+grid/scan.lsrk	71	1	i==s.len and closes==0	true	refused	1	if i==s.len and closes==0: return n
+grid/scan.lsrk	72	1	n==tokens.len or n==spans.len	true	refused	1	if n==tokens.len or n==spans.len: return 0xffffffff
+grid/scan.lsrk	77	1	==	!=	refused	1	if i==s.len or c==41 or c==93:
+grid/scan.lsrk	77	1	==	!=	refused	1	if i==s.len or c==41 or c==93:
+grid/scan.lsrk	78	1	closes==0	false	SURVIVED	5	if closes==0: return 0
+grid/scan.lsrk	78	1	==	!=	refused	1	if closes==0: return 0
+grid/scan.lsrk	80	1	!=	==	refused	1	if as_u32(c)!=(closes&255): return 0
+grid/scan.lsrk	84	1	==	!=	refused	1	else if c==44:
+grid/scan.lsrk	84	1	c==44	true	refused	1	else if c==44:
+grid/scan.lsrk	87	1	c==91	false	refused	1	else if c==91:
+grid/scan.lsrk	88	1	closes>255	true	refused	1	if closes>255: return 0
+grid/scan.lsrk	95	1	name==0	true	refused	1	if name==0: return 0xffffffff
+grid/scan.lsrk	98	1	==	!=	refused	1	if i<s.len and s[i]==40:
+grid/scan.lsrk	101	1	==	!=	refused	1	if tag==12:
+grid/scan.lsrk	107	1	or	and	refused	1	if tag==0 or closes>255: return 0
+grid/scan.lsrk	123	1	==	!=	refused	1	if unit==0: return 0xffffffff
+grid/scan.lsrk	123	1	unit==0	true	refused	1	if unit==0: return 0xffffffff
+grid/scan.lsrk	126	1	==	!=	refused	1	if tag==0: return 0
+grid/scan.lsrk	132	1	>	>=	SURVIVED	5	while right>left and ks_space(s[right-1]):
+grid/scan.lsrk	137	1	cursor>as_u64(data.len)	false	refused	1	if cursor>as_u64(data.len): return 0xffffffff
+grid/scan.lsrk	149	1	==	!=	refused	1	if size==0 or size==0xffffffff: return size
+grid/scan.lsrk	151	1	==	!=	refused	1	if n==0xffffffff: return n
+grid/scan.lsrk	151	1	n==0xffffffff	true	refused	1	if n==0xffffffff: return n
+grid/scan.lsrk	152	1	not ks_grid_allowed(events.take(n))	false	refused	6	if not ks_grid_allowed(events.take(n)): return 0
+grid/scan.lsrk	153	1	==	!=	refused	1	if ks_grid_tracks_components(events: events.take(n),edit shape: tokens)==0: return 0
+grid/scan.lsrk	162	1	canonical	false	refused	5	if canonical: return ks_grid_tracks_parse_wire(s:,edit raw:,edit work:,edit dst:,edit levels:)
+grid/scan.lsrk	167	1	false	true	SURVIVED	6	return ks_calc_build(s:,mode: 7,linked: false,edit raw:,edit work:,edit dst:,edit levels:)
+grid/scan.lsrk	175	1	<	<=	refused	1	if shape.len<events.len: return 0xffffffff
+grid/scan.lsrk	187	1	opener==0xffffffff	false	refused	1	if opener==0xffffffff: return 0
+grid/scan.lsrk	187	1	==	!=	refused	1	if opener==0xffffffff: return 0
+grid/scan.lsrk	194	1	tag==10	false	refused	1	if tag==10:
+grid/scan.lsrk	200	1	!=	==	refused	1	if events.len!=0: shape[0]=(shape[0]&0xffffffff00000000)|as_u64(outer)
+grid/scan.lsrk	204	1	opener==0xffffffff	true	refused	1	if opener==0xffffffff: return outer

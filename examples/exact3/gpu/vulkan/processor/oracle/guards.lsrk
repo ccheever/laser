@@ -4,3 +4,29 @@ pub fn test_processor_loans() -> bool:
 	var c: FixedArray[u64, 2]=fixed_new()
 	c[0]=1
 	return gv_processor_spread(edit q: b.as_mut_slice())==1 and gv_processor_mean(edit q: a.as_mut_slice())==3 and gv_processor_mean(edit q: b.as_mut_slice())==2 and gv_processor_mean(edit q: c.as_mut_slice())==2
+
+// Frequency overflow only applies in a checked Rust build. A regression
+// in the old clock must still stop before a later bad product.
+pub fn test_gv_processor_checked_frequency() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	q[1]=1
+	q[2]=18446744073709551615
+	q[3]=1
+	q[4]=1
+	q[5]=1
+	if gv_processor_mean(edit q: q.as_mut_slice())!=4 or q[1]!=1: return false
+	q[4]=0
+	if gv_processor_mean(edit q: q.as_mut_slice())!=1: return false
+	q[1]=1
+	q[3]=2
+	if gv_processor_mean(edit q: q.as_mut_slice())!=5: return false
+	q[2]=0
+	q[3]=18446744073709551615
+	q[4]=18446744073709551615
+	q[5]=2
+	if gv_processor_mean(edit q: q.as_mut_slice())!=4: return false
+	q[0]=1
+	q[2]=q[4]
+	if gv_processor_mean(edit q: q.as_mut_slice())!=0: return false
+	q[3]=q[5]
+	return gv_processor_mean(edit q: q.as_mut_slice())==0

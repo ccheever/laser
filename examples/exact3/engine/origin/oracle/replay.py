@@ -177,7 +177,7 @@ def generate(trace, which=None):
         elif tag=='style':
             count,at,valid=x
             after=int(at)+1
-            end=4294967299 if valid=='false' else (after+1 if after<int(count) else 4294967296)
+            end=0x8000000000000003 if valid=='false' else (after+1 if after<int(count) else 0x8000000000000000)
             s+=f'''	if eo_style_host(dynamic: false, configured: false, sites: {count}, checked: {at}, ok: true)!={after}: return false
 	return eo_style_host(dynamic: false, configured: false, sites: {count}, checked: {after}, ok: {valid})=={end}
 '''

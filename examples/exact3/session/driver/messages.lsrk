@@ -75,3 +75,8 @@ pub fn ses_driver_request(present: bool, count: u32, method, url, issued_method,
 	if present: return 35
 	if ses_driver_body_hint(present:,count:,method:,url:,issued_method:,issued_url:,body:): return 36
 	return 34
+
+pub fn ses_driver_empty(declared: bool, count: u64) -> u32:
+	if count!=0: return 0
+	if declared: return 37
+	return 32

@@ -1,0 +1,10 @@
+file	line	class	was	became	result	seconds	source
+subscriptions.lsrk	11	1	counted	true	refused	0	if counted:
+subscriptions.lsrk	11	1	counted	false	refused	0	if counted:
+subscriptions.lsrk	12	3	1	0	refused	0	row.counted=1
+subscriptions.lsrk	12	3	1	2	refused	0	row.counted=1
+subscriptions.lsrk	15	3	1	0	refused	0	row.told=1
+subscriptions.lsrk	15	3	1	2	refused	0	row.told=1
+subscriptions.lsrk	16	3	1	2	refused	0	row.install=1
+subscriptions.lsrk	16	3	1	0	refused	0	row.install=1
+subscriptions.lsrk	17	1	true	false	refused	0	return true

@@ -1,0 +1,90 @@
+// The sibling document service checks the frozen CsFile shapes, row
+// references and text bounds before publishing a root. Keep the six
+// buffers and both arenas borrowed for this revision only.
+fn cl_assets_open(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit uses: Arena[ClSyntaxUse]) -> CsAstLease:
+  facets fuel
+  var lease=cs_ast_open(generation: 1,edit entries:,edit links:,rows:,cells:,ranges:,kinds:,edges:,text:)
+  if lease.rows==0: return cs_ast_empty()
+  let root=lease.rows-1
+  if not cs_file_publish(edit lease:,edit entries:,edit links:,cells:,root:,diagnostics: edges.take(0)): return cs_ast_empty()
+  if not cl_syntax_index(lease:,edit entries:,edit links:,cells:,edit uses:,generation: 1,root:): return cs_ast_empty()
+  return lease
+
+// Each declaration publishes the exclusive name end and its authored
+// span handle and source. Spans are opaque to the Rust syntax client.
+@export_abi
+pub fn cl_assets_declarations(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], field: u32, edit names: Slice[u8], edit ends: Slice[u32], edit sites: Slice[u32]) -> u32:
+  facets fuel
+  if field!=3 and field!=4 and field!=14: return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  let lease=cl_assets_open(rows:,cells:,ranges:,kinds:,edges:,text:,edit entries:,edit links:,edit uses:)
+  if lease.generation==0: return CL_NONE
+  var n: u32=0
+  var at: u32=0
+  // Resolve the first declaration by field, then stream the validated
+  // links once. Ordinal lookup from the root for every row is quadratic.
+  let first=cs_file_declaration(lease:,edit entries:,edit links:,field:,index: 0)
+  if first==CL_NONE: return 0
+  let root=entries.at(lease.root)
+  for offset in 0..<root.count:
+    let edge=links.at(root.first+offset)
+    if edge.field!=field: continue
+    let node=edge.child
+    if edge.index!=n or (n==0 and node!=first): return CL_NONE
+    if n>=ends.len or n>=sites.len/2: return CL_NONE
+    let name=as_u32(cs_ast_field(lease:,edit entries:,cells:,node:,field: 0))
+    let size=cs_ast_text(lease:,id: name,ranges:,kinds:,text:,edit dst: names.tail_mut(at))
+    if size==CL_NONE: return CL_NONE
+    at+=size
+    let span=cs_ast_span(lease:,edit entries:,cells:,node:)
+    ends[n]=at
+    sites[n*2]=entries.at(node).site
+    sites[n*2+1]=span.source_id
+    n+=1
+  return n
+
+// Project one bounded attribute page. Field 7 lends names for schema
+// lookup. Field 14 includes the value and kind of profile descriptors.
+// An attribute's owner span and the value's span may be different.
+@export_abi
+pub fn cl_assets_syntax_attrs(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], field: u32, edit data: Slice[u8], edit attrs: Slice[u32], edit sites: Slice[u32]) -> u32:
+  facets fuel
+  if field!=7 and field!=14: return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  let lease=cl_assets_open(rows:,cells:,ranges:,kinds:,edges:,text:,edit entries:,edit links:,edit uses:)
+  if lease.generation==0: return CL_NONE
+  let parent=cs_file_declaration(lease:,edit entries:,edit links:,field:,index: 0)
+  if parent==CL_NONE: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var at: u32=0
+  var n: u32=0
+  var i: u32=0
+  while i<uses.len:
+    if n>=sites.len/2 or n>=attrs.len/3: return CL_NONE
+    let id=cl_syntax_find(lease:,uses:,id: i)
+    if id==CL_NONE: return CL_NONE
+    let attr=uses.at(id)
+    if not attr.attr or attr.parent!=CL_NONE: return CL_NONE
+    let span=cs_ast_span(lease:,edit entries:,cells:,node: attr.node)
+    sites[n*2]=attr.span
+    sites[n*2+1]=span.source_id
+    let size=cs_ast_text(lease:,id: attr.name,ranges:,kinds:,text:,edit dst: data.tail_mut(at))
+    if size==CL_NONE: return CL_NONE
+    at+=size
+    attrs[n*3]=at
+    let visit=cl_syntax_visit(lease:,uses:,edit visits:,id: i+1,parent: CL_NONE,scope: 0)
+    if visit==CL_NONE or visits.at(visit).node!=attr.value: return CL_NONE
+    let expr=cs_expr_read(lease:,edit entries:,cells:,node: attr.value)
+    attrs[n*3+2]=as_u32(expr.tag==1)
+    if field==14 and expr.tag==1:
+      let length=cs_ast_text(lease:,id: expr.name,ranges:,kinds:,text:,edit dst: data.tail_mut(at))
+      if length==CL_NONE: return CL_NONE
+      at+=length
+    attrs[n*3+1]=at
+    i=attr.end
+    n+=1
+  return n

@@ -1,11 +1,13 @@
-from "files.lsrk" import cli_capture_begin, cli_capture_read
+from "files.lsrk" import cli_capture_begin, cli_capture_read, cli_capture_complete
 
-// An open-attempt counter is a Rust usize. A 64-bit caller still has
-// room for another attempt after u32::MAX failures on the same path.
+// The previous store returned 7 at u32::MAX. An old reply with the
+// same low word must not complete the first read after rollover.
 pub fn test_cli_capture_limit() -> bool:
 	facets fuel
-	var rows: FixedArray[u32,9]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
 	var data: FixedArray[u8,1]=fixed_new()
 	if cli_capture_begin(edit rows: rows.as_mut_slice())!=0: return false
 	rows[2]=4294967295
-	return cli_capture_read(key: b"x", edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice())==7
+	if cli_capture_read(key: b"x", edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice())!=4: return false
+	if cli_capture_complete(attempt: 0, ok: true, text: b"", edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice())!=6: return false
+	return cli_capture_complete(attempt: 4294967296, ok: true, text: b"", edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice())==0

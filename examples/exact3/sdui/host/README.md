@@ -64,6 +64,13 @@ below. The remaining Rust is detailed after the table.
 
 ## Remaining ownership
 
+* The chart adapter supplies `cfg!(target_arch="aarch64")` to
+  `sh_lower_chart`. Both rules for equal zeros live in `sh_domain`.
+  The arm64 rule takes negative zero for the minimum and positive zero
+  for the maximum of opposite signs. The pinned x86-64 fold takes the
+  right operand on finite ties, including the zero baseline of bars
+  and areas. The full x86-64 Linux run is outstanding.
+
 * K controls registration, mount requests, history rotation and leaf
   selection. The FFI session lends each mounted widget a byte buffer
   and two size words. `sh_pending` writes the frame, publishes its
@@ -115,7 +122,9 @@ rejects duplicate rows elsewhere in the port.
 
 The full run compares fresh recording against committed vectors, checks
 vendor files, executes optimized, sanitizer and Pilot tests, requires
-named fault refusals, verifies Lean sites and runs Wasm exports in Node.
+named fault refusals and verifies Lean sites. It runs Wasm exports in
+Node when Node and wasm-ld are available. Otherwise the report names
+the missing tools and omits the Wasm results.
 It compares generated inputs to the stock library, builds a separate
 overlay with the K wire and host adapters, and runs exact-sdui-host and
 exact-sdui-server. The latter declares the host as a development dependency.
@@ -156,31 +165,52 @@ compare one million slot batches, wire checkpoints, cell snapshots and event ope
 each. The [audit response](AUDIT-RESPONSE.md) describes the inputs and the
 named regression tests.
 
+Both [arm64](oracle/domains_aarch64.lsrk) and
+[x86-64](oracle/domains_x86_64.lsrk) tests run on every host. The
+recorder regenerates the local target's eight cases through Rust and
+checks all four words per case. It also recompiles the [zero-pair
+probe](oracle/zprobe.rs) at `-O`. The native comparison feeds the four
+ordered pairs to K and compares the public domain words with the probe.
+The main suite contains 67 tests. A separate unit runs one test of
+private boundaries. Standalone runs join all 68 in one unit.
+
 The recorder taps a copy of the fixture constructors in an example linked
 to the stock library. See [research.md](research.md) for its limits.
 
 `./check.sh replay` runs the committed K suite without the Rust tree.
 `./check.sh sample` executes the same tests in development Wasm for
-mutation sampling. The full run separates the private boundary checks
-into a second unit. Use `kmutate json.lsrk --root . --run
-'./check.sh sample'` with an isolated scratch target. The benchmark runs
-the same twenty kinds in alternating order with one million lookups per
-sample. [The mutation inventory](oracle/mutation-update7.tsv) records
-the pin for each sampled edit. The [new root hashes](oracle/mutation-update7-inputs.tsv)
-cover all vendor files, K sources, vectors and test programs. [Survivor notes](mutation-survivors.tsv)
-give the equivalence arguments. [Raw samples](bench.json) include call overhead.
+mutation sampling. Without Wasm tools it runs native replay.
+`./check.sh focus chart` and `./check.sh focus prj1` keep the respective
+fixed tests and their transitive declarations. To sample chart in an
+environment with the lane tools on PATH, use an isolated target in
+each copy.
+
+```sh
+kmutate chart.lsrk --root . --max 40 --jobs 2 \
+  --fast 'CARGO_TARGET_DIR="$PWD/target" ./check.sh focus chart' \
+  --run 'CARGO_TARGET_DIR="$PWD/target" ./check.sh sample'
+```
+
+[Audit sweep data](oracle/mutation-audit3.tsv) retain the compiler for
+each sampled edit. Only chart and PRJ1 were resampled in this round.
+The full check verifies the [manifest](oracle/mutation-audit3-inputs.json)
+of the current samples against source, vendor files, vectors, harness
+and compiler. The other ten files have historical results only.
+[Survivor notes](mutation-survivors.tsv) explain equivalent edits.
+The benchmark uses the same twenty kinds in alternating order with one
+million lookups per sample. [Raw samples](bench.json) include call overhead.
 
 ## Physical size
 
-The local implementation has 2142 K lines. The unchanged vendors contain
-8971 K lines. Generated bindings and the original Rust library are excluded.
+The local implementation has 2155 K lines. The unchanged vendors contain
+8964 K lines. Generated bindings and the original Rust library are excluded.
 The counts below describe scaffolding only.
 
 | Area | Rust | Python | K | Other |
 |---|---:|---:|---:|---|
 | Host adapter including call audit | 1212 | 343 | 0 | Python includes inline Rust snippets |
-| Host recorder, replay, checks and benchmark | 1340 | 445 | 1910 | 26 JavaScript and 13 shell lines |
+| Host recorder, replay, checks and benchmark | 1474 | 547 | 2063 | 26 JavaScript and 13 shell lines |
 | Vendored wire adapter | 1422 | 56 | 0 | Copied unchanged before scratch installation |
 
-The K harness count includes 509 vector lines. Mutation data, lockfiles,
+The K harness count includes 650 vector lines across three recordings. Mutation data, lockfiles,
 evidence, reports and documentation are separate.

@@ -1,0 +1,14 @@
+Rust concat_fits: 2147483666
+
+thread 'main' (3554454) panicked at $TMPDIR/probe/web/src/expr_helpers.rs:107:82:
+called `Result::unwrap()` on an `Err` value: OverflowTrap
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+/bin/bash: line 7: 3554454 Aborted                    (core dumped) "$d/large-old" "$x"
+exit 134
+Rust checked_concat: 2147483668
+
+thread 'main' (3590338) panicked at $TMPDIR/probe/web/src/expr_helpers.rs:110:85:
+called `Result::unwrap()` on an `Err` value: OverflowTrap
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+/bin/bash: line 7: 3590338 Aborted                    (core dumped) "$d/large-old" "$x"
+exit 134

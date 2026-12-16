@@ -1,4 +1,5 @@
-"""Run independent source mutations against the same three-arm tests."""
+"""Try focused Pilot refusals first, then batch the remaining three-arm runs."""
+import subprocess
 import os
 from pathlib import Path
 import group
@@ -7,6 +8,8 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("exponent 13", "n>=start+16", "n>=start+17"),
+    ("one byte short", "n>dst.len: return -1\n\tfor i in 0..<n: dst[i]=ca_byte", "n>dst.len+1: return -1\n\tfor i in 0..<n: dst[i]=ca_byte"),
     ("styled width", "if definite and offer<width", "if definite and offer>width"),
     ("first missing", "if (seen&(1<<i))==0: return i", "if (seen&(1<<i))!=0: return i"),
     ("Cargo unit byte order", "byte>>4)", "byte>>3)"),
@@ -104,7 +107,28 @@ mutants = [
 ]
 failures = []
 numbered=list(enumerate(mutants))
-for i in range(0,len(mutants),12):
+if os.environ.get('EA_PILOT'):
+    path=scratch/'focused.lsrk'
+    def pilot(code):
+        path.write_text(code)
+        lowered=subprocess.check_output([os.environ['LASER'],'lower-k',path])
+        return subprocess.run([os.environ['EA_PILOT']],input=lowered,capture_output=True)
+    pilot(source).check_returncode()
+    pending=[]
+    for i,(label,old,new) in numbered:
+        # The variant's test functions have unique names. Do not run
+        # unrelated tests or count a compile failure as a refusal.
+        code=group.bundle(source,[(i,(label,old,new))])
+        code=group.definition.sub(lambda m:'' if m[1].startswith('test_') and
+            not m[1].startswith(f'test_ea_fault{i}_') else m[0],code)
+        run=pilot(code)
+        if run.returncode==1 and run.stderr.startswith(f'FAIL test_ea_fault{i}_'.encode()):
+            print(label,run.stderr.decode().strip(),flush=True)
+        else:
+            pending.append((i,(label,old,new)))
+    print(len(numbered)-len(pending),'refused by focused Pilot')
+    numbered=pending
+for i in range(0,len(numbered),12):
     failures.extend(group.check(scratch/'mutant.lsrk',source,numbered[i:i+12]))
 assert not failures, failures
 print(len(mutants),'mutations refused')

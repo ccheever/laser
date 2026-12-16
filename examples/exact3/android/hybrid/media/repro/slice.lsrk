@@ -1,0 +1,4 @@
+// Expose the largest single provider loan accepted by the Rust ABI.
+@export_abi
+pub fn media_extent(data: Slice[u8]) -> u64:
+	return as_u64(data.len)

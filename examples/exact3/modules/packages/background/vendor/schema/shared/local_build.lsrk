@@ -1,0 +1,245 @@
+// Optional extension to the complete schema join. See oracle/provider-order.
+// The caller retains every successful result and supplies filesystem replies.
+// These functions never retain a reference to request or scratch storage.
+
+pub fn schema_local_node(id, text: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let slug=ms_slug(s: id, edit dst:)
+	if slug<0: return slug
+	if base_validate(text)!=as_u64(text.len): return -2
+	return ms_read_local(id:, text:, edit work:, edit dst:)
+
+fn schema_raw_row(raw: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 99, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: raw): return false
+	let sealed=ms_close(edit dst:, start:, n:)
+	return true
+
+// nodes is the concatenation of successful schema_local_node rows, initially
+// empty. A read request from ms_interface names the next missing Contract.
+pub fn schema_local_workspace(app, id, manifest, nodes: Slice[u8], edit frame: Slice[u8], edit work: Slice[u8], edit cache: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_open(tag: 7, edit dst: frame, edit n:): return -1
+	if not ms_str(v: app, edit dst: frame, edit n:): return -1
+	if not ms_str(v: id, edit dst: frame, edit n:): return -1
+	if not schema_raw_row(raw: manifest, edit dst: frame, edit n:): return -1
+	let list=n
+	if not ms_open(tag: 6, edit dst: frame, edit n:): return -1
+	if not ms_put(edit dst: frame, edit n:, v: nodes): return -1
+	let closed=ms_close(edit dst: frame, start: list, n:)
+	let ready=ms_close(edit dst: frame, start: 0, n:)
+	let result=ms_interface(s: frame.take(n), edit work:, edit cache:, edit dst:)
+	if result<0: return result
+	if cache.len==0: return -1
+	cache[0]=42
+	n=1
+	if not ms_put(edit dst: cache, edit n:, v: dst.take(as_u32(result))): return -1
+	return ms_materialize(s: cache.take(n), edit work:, edit dst:)
+
+// A log is a concatenation of Completion rows in request order. If the
+// request is alia, resolve the path using schema_framework_alias and a
+// separate log, then append that result to the outer scan.
+fn schema_fs_frame(path, log: Slice[u8], ordinal: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_open(tag: 7, edit dst:, edit n:): return -1
+	if not ms_str(v: path, edit dst:, edit n:): return -1
+	if ordinal!=MS_NONE:
+		if not ms_integer(tag: 101, value: ordinal, edit dst:, edit n:): return -1
+	let list=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	if not ms_put(edit dst:, edit n:, v: log): return -1
+	let closed=ms_close(edit dst:, start: list, n:)
+	let ready=ms_close(edit dst:, start: 0, n:)
+	return as_i64(n)
+
+pub fn schema_discover(root, log: Slice[u8], target: MsTarget, edit frame: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if target.ordinal>6: return -2
+	let n=schema_fs_frame(path: root, log:, ordinal: target.ordinal, edit dst: frame)
+	if n<0: return n
+	return ms_source_files(s: frame.take(as_u32(n)), edit work:, edit dst:)
+
+pub fn schema_framework_alias(path, log: Slice[u8], edit frame: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=schema_fs_frame(path:, log:, ordinal: MS_NONE, edit dst: frame)
+	if n<0: return n
+	return ms_mac_framework_alias(s: frame.take(as_u32(n)), edit work:, edit dst:)
+
+fn schema_scan_end(scan: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	if p>scan.len or scan.len-p<8: return 0
+	for i in 0..<8:
+		let c=scan[p+i]
+		if not ms_digit(c) and (c<97 or c>102): return 0
+	let size=ms_field_len(s: scan, p:)
+	if size>scan.len-p-8: return 0
+	return p+8+size
+
+// Retain the original scan for receipt inputs. Only p fields are sources.
+// The first field is an error, including the single-target fatal case.
+pub fn schema_local_build(s, scan: Slice[u8], target: MsTarget, edit frame: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let lease=schema_lease(s:, shape: 42)
+	if lease.end==0 or target.ordinal>6 or not ms_rows(s): return -2
+	let key=lease.schema+5
+	let id=s.tail(key+5).take(s.read_u32_le(key)-1)
+	let slug=ms_slug(s: id, edit dst:)
+	if slug<0: return slug
+	if schema_child(s:, row: schema_lease_field(s:, lease:, index: 8), index: 0)==MS_NONE: return -2
+	var p=schema_scan_end(scan:, p: 0)
+	if p==0: return -2
+	if p>8: return ms_parse_fail(msg: scan.tail(8).take(p-8), edit dst:)
+	var n: u32=0
+	if not ms_open(tag: 7, edit dst: frame, edit n:): return -1
+	if not ms_put(edit dst: frame, edit n:, v: s): return -1
+	let targets=n
+	if not ms_open(tag: 6, edit dst: frame, edit n:): return -1
+	if not ms_integer(tag: 101, value: target.ordinal, edit dst: frame, edit n:): return -1
+	let selected=ms_close(edit dst: frame, start: targets, n:)
+	let scans=n
+	if not ms_open(tag: 6, edit dst: frame, edit n:): return -1
+	let entry=n
+	if not ms_open(tag: 7, edit dst: frame, edit n:): return -1
+	if not ms_integer(tag: 101, value: target.ordinal, edit dst: frame, edit n:): return -1
+	if not ms_defaults(kinds: b"0", edit dst: frame, edit n:): return -1
+	let files=n
+	if not ms_open(tag: 6, edit dst: frame, edit n:): return -1
+	while p<scan.len:
+		let next=schema_scan_end(scan:, p:)
+		if next==0 or next-p<=8: return -2
+		if scan[p+8]==112:
+			if not ms_str(v: scan.tail(p+9).take(next-p-9), edit dst: frame, edit n:): return -1
+		else if scan[p+8]!=99: return -2
+		p=next
+	let paths=ms_close(edit dst: frame, start: files, n:)
+	let done=ms_close(edit dst: frame, start: entry, n:)
+	let list=ms_close(edit dst: frame, start: scans, n:)
+	let ready=ms_close(edit dst: frame, start: 0, n:)
+	let size=ms_add_sources(s: frame.take(n), edit work:, edit dst:)
+	if size<0: return size
+	let count=as_u32(size)
+	let errors=ms_module_schema_validate(s: dst.take(count), edit dst: work)
+	if errors<0: return errors
+	if errors>0: return ms_parse_fail(msg: work.take(as_u32(errors)), edit dst:)
+	let updated=schema_lease(s: dst.take(count), shape: 42)
+	let found=schema_local_provider(s: dst.take(count), lease: updated, id:, target:)
+	if found.status==1: return -2
+	if found.status==2:
+		let reason=ms_at(s: dst.take(count), p: found.support, i: 3)
+		p=0
+		if not ms_write(edit dst: work, edit n: p, s: dst.take(count), p: reason): return -1
+		return ms_parse_fail(msg: work.take(p), edit dst:)
+	return size
+
+fn schema_built_provider(s: Slice[u8], lease: MsSchemaLease, target: MsTarget) -> MsProvider:
+	facets no_gc, fuel
+	let key=schema_lease_field(s:, lease:, index: 0)
+	if key==MS_NONE or target.ordinal>1 or not ms_rows(s):
+		return MsProvider(provider: MS_NONE, support: MS_NONE, slice: MS_NONE, status: 1)
+	let id=s.tail(key+5).take(s.read_u32_le(key)-1)
+	return schema_local_provider(s:, lease:, id:, target:)
+
+// Retain the output for purpose strings and callback schemes.
+// No provider may be registered before this call succeeds.
+pub fn schema_apple_access(s, manifest: Slice[u8], target: MsTarget, edit frame: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let lease=schema_lease(s:, shape: 42)
+	let found=schema_built_provider(s:, lease:, target:)
+	if found.status!=0: return -2
+	let grants=ms_at(s:, p: found.slice, i: 4)
+	var n: u32=0
+	if not ms_open(tag: 7, edit dst: frame, edit n:): return -1
+	if not ms_copy_row(s:, p: lease.schema+5, edit dst: frame, edit n:): return -1
+	if not ms_integer(tag: 101, value: target.ordinal, edit dst: frame, edit n:): return -1
+	if not ms_copy_row(s:, p: grants, edit dst: frame, edit n:): return -1
+	if not schema_raw_row(raw: manifest, edit dst: frame, edit n:): return -1
+	let ready=ms_close(edit dst: frame, start: 0, n:)
+	return ms_apple_access(s: frame.take(n), edit work:, edit dst:)
+
+fn schema_apple_names(slug: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<2:
+		let start=n
+		if not ms_open(tag: 1, edit dst:, edit n:): return false
+		if i==0:
+			if not ms_put(edit dst:, edit n:, v: b"Local"): return false
+		let size=ms_pascal_slug(s: slug, edit dst: dst.tail_mut(n))
+		if size<0: return false
+		n+=as_u32(size)
+		let sealed=ms_close(edit dst:, start:, n:)
+	return true
+
+// A single frame works with at_packages_resolve, at_macos,
+// at_packages_adapter and at_packages_views. Pass the same target mode
+// used for discovery. The schema field is the entire tag 27 row.
+pub fn schema_apple_frame(s: Slice[u8], target: MsTarget, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let lease=schema_lease(s:, shape: 42)
+	let found=schema_built_provider(s:, lease:, target:)
+	if found.status!=0: return -2
+	let key=lease.schema+5
+	let slug=s.tail(key+11).take(s.read_u32_le(key)-7)
+	if not ms_slug_valid(v: slug, segments: true): return -2
+	var n: u32=0
+	if not ms_open(tag: 7, edit dst:, edit n:): return -1
+	if not ms_copy_row(s:, p: lease.schema, edit dst:, edit n:): return -1
+	if not ms_str(v: b"core", edit dst:, edit n:): return -1
+	if not schema_apple_names(slug:, edit dst:, edit n:): return -1
+	let extra=n
+	if not ms_open(tag: 7, edit dst:, edit n:): return -1
+	if not ms_copy_row(s:, p: key, edit dst:, edit n:): return -1
+	let required=ms_at(s:, p: found.slice, i: 4)
+	let grants=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	var p=required+5
+	let contributions=ms_next(s:, p: required)
+	while p<contributions:
+		if ms_variant(s:, p:)!=0: return -2
+		if not ms_copy_row(s:, p: ms_at(s:, p:, i: 1), edit dst:, edit n:): return -1
+		p=ms_next(s:, p:)
+	let names=ms_close(edit dst:, start: grants, n:)
+	let files=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	p=contributions+5
+	let end=ms_next(s:, p: contributions)
+	while p<end:
+		if ms_variant(s:, p:)==12:
+			let row=n
+			if not ms_open(tag: 7, edit dst:, edit n:): return -1
+			let t=ms_at(s:, p:, i: 1)
+			if not ms_integer(tag: 2, value: ms_ord(s:, p: t), edit dst:, edit n:): return -1
+			if not ms_copy_row(s:, p: ms_next(s:, p: t), edit dst:, edit n:): return -1
+			let sealed=ms_close(edit dst:, start: row, n:)
+		p=ms_next(s:, p:)
+	let list=ms_close(edit dst:, start: files, n:)
+	let details=ms_close(edit dst:, start: extra, n:)
+	let ready=ms_close(edit dst:, start: 0, n:)
+	return as_i64(n)
+
+// The GeneratedFile path and content use ms_generate_swift6 framing.
+pub fn schema_apple_swift(s: Slice[u8], target: MsTarget, edit frame: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let lease=schema_lease(s:, shape: 42)
+	let found=schema_built_provider(s:, lease:, target:)
+	if found.status!=0: return -2
+	var n: u32=0
+	if not ms_open(tag: 7, edit dst: frame, edit n:): return -1
+	if not ms_copy_row(s:, p: lease.schema, edit dst: frame, edit n:): return -1
+	let slices=n
+	if not ms_open(tag: 6, edit dst: frame, edit n:): return -1
+	if not ms_str(v: b"core", edit dst: frame, edit n:): return -1
+	let selected=ms_close(edit dst: frame, start: slices, n:)
+	if not ms_str(v: b"ExactModules", edit dst: frame, edit n:): return -1
+	let ready=ms_close(edit dst: frame, start: 0, n:)
+	return ms_generate_swift6(s: frame.take(n), edit dst:)
+
+pub fn schema_swift_type(s: Slice[u8], row: u32, optional: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let ty=schema_type_ref(s:, row:)
+	if ty.kind==MS_NONE: return -2
+	var n: u32=0
+	return ms_type_name(s:, root: row, lang: 1, enums: MS_NONE, optional:, edit dst:, edit n:)

@@ -1,0 +1,37 @@
+// The test-local regex gives match spans over the text after comment
+// removal, plus whether the rest of the file is a fixture creation.
+// K owns the line boundaries, exemptions and resulting ordered hit list.
+fn lo_artifacts_opens(line: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let uses=b"join( resolve( target spawn exec Command open read"
+	var at: u32=0
+	while at<uses.len:
+		let n=lo_artifacts_find(s: uses.tail(at),pat: b" ")
+		if lo_artifacts_find(s: line,pat: uses.tail(at).take(n))<line.len: return true
+		at+=n+1
+	return false
+
+@export_abi
+pub fn lo_artifacts_paths(code: Slice[u8],hits: Slice[u64],edit kept: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if hits.len%2!=0 or base_validate(code)!=as_u64(code.len): return LO_ARTIFACTS_NONE
+	var count: u32=0
+	var last: u32=0
+	for j in 0..<hits.len/2:
+		let t=hits[2*j]
+		let a=as_u32(t>>32)
+		let n=as_u32(t)
+		if a<last or a>=code.len or n==0 or n>code.len-a or hits[2*j+1]>1: return LO_ARTIFACTS_NONE
+		last=a+n
+		if n>=5 and code.eq_at(last-5,b".html"): continue
+		var start=a
+		while start>0 and code[start-1]!=10: start-=1
+		let end=last+lo_artifacts_find(s: code.tail(last),pat: b"\n")
+		let line=code.tail(start).take(end-start)
+		let c=code[a]
+		if (c==34 or c==39 or c==96) and not lo_artifacts_opens(line): continue
+		if hits[2*j+1]!=0 and lo_artifacts_prefix(a: line.tail(lo_artifacts_trim_start(line)),b: b"for (const "): continue
+		if count>=kept.len: return LO_ARTIFACTS_NONE-1
+		kept[count]=t
+		count+=1
+	return count

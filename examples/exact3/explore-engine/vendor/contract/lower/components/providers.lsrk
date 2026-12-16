@@ -1,0 +1,122 @@
+from "views.lsrk" import ClViewRow, cl_view_add, cl_view_find, cl_view_next
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_find
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_active, cl_checked_leave
+from "lexical.lsrk" import ct_scope_create, ct_scope_child
+from "scope_walk.lsrk" import ClScopeWalk, cl_walk_open
+from "messages.lsrk" import ClMessage, cl_messages_add, cl_messages_find, cl_messages_write
+
+fn cl_components_close_lists(edit state: ClCheckedJob, regions: Arena[ClCheckedRegion], limits: Arena[u32], gen: u64, cursor: u32) -> bool:
+  facets fuel
+  while state.job.work!=CL_NONE:
+    let top=state.job.work
+    if limits.at(top)!=cursor+1: break
+    if not cl_checked_leave(edit state:,regions:,generation: gen,region: top): return false
+  return true
+
+fn cl_components_free_view(frames: Arena[ClValueScope], names: Arena[ClLocalName], gen: u64, frame: u32, reads: Slice[u32], edit mask: Slice[u32]) -> bool:
+  facets fuel
+  for i in 0..<reads.len:
+    let name=reads[i]
+    if name>=mask.len: return false
+    if cl_locals_find(frames:,names:,generation: gen,frame:,name:)==CL_NONE: mask[name]=1
+  return true
+
+fn cl_components_open_list(edit state: ClCheckedJob, edit regions: Arena[ClCheckedRegion], edit limits: Arena[u32], edit frames: Arena[ClValueScope], edit names: Arena[ClLocalName], gen: u64, row: ClViewRow, cursor, component: u32, pairs: Slice[u32]) -> bool:
+  facets fuel
+  var parent=CL_NONE
+  var base: u32=0
+  if state.job.work!=CL_NONE:
+    let outer=regions.at(state.job.work)
+    parent=outer.frame
+    base=outer.locals
+  let frame=cl_locals_push(edit frames:,edit names:,generation: gen,parent:,scope: row.scope,base:,mode: 0,motion: false,pairs:)
+  if frame==CL_NONE: return false
+  let region=cl_checked_enter(edit state:,edit regions:,frames:,generation: gen,owner_id: component,assembler: cursor,frame:)
+  if region==CL_NONE or not limits.push(row.limit): return false
+  return true
+
+fn cl_components_view_step(edit state: ClCheckedJob, edit regions: Arena[ClCheckedRegion], edit limits: Arena[u32], edit frames: Arena[ClValueScope], edit names: Arena[ClLocalName], rows: Arena[ClViewRow], gen: u64, component, i, used: u32, tree, pairs, reads: Slice[u32], edit mask, edit order: Slice[u32]) -> u32:
+  facets fuel
+  if i>=tree.len/4: return CL_NONE
+  var cursor=CL_NONE
+  var first: u32=0
+  var start: u32=0
+  if i!=0:
+    cursor=i-1
+    first=tree[4*i-2]
+    start=tree[4*i-1]
+  let id=cl_view_next(rows:,generation: gen,root: 0,cursor:,descend: true,lists: true)
+  if id!=i: return CL_NONE
+  let row=rows.at(id)
+  let end=tree[4*i+2]
+  let stop=tree[4*i+3]
+  if end<first or end>pairs.len or stop<start or stop>reads.len: return CL_NONE
+  if row.kind==13:
+    if not cl_components_open_list(edit state:,edit regions:,edit limits:,edit frames:,edit names:,gen:,row:,cursor: i,component:,pairs: pairs.tail(first).take(end-first)): return CL_NONE
+  else:
+    if first!=end or used>=order.len: return CL_NONE
+    order[used]=row.source
+  let active=state.job.work
+  if not cl_checked_active(state:,regions:,generation: gen,region: active): return CL_NONE
+  let frame=regions.at(active).frame
+  if not cl_components_free_view(frames:,names:,gen:,frame:,reads: reads.tail(start).take(stop-start),edit mask:): return CL_NONE
+  if not cl_components_close_lists(edit state:,regions:,limits:,gen:,cursor: i): return CL_NONE
+  if row.kind==13: return used
+  return used+1
+
+// The unexpanded view projection contains kind, width, exclusive
+// binder-pair end and exclusive read end. A list opens a lexical
+// frame even when empty. An Each key belongs to its body list.
+// Each call borrows one component, one file and one scratch builder.
+@export_abi
+pub fn cl_components_forest(generation, component: u32, tree, pairs, reads: Slice[u32], edit mask, edit order: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE or component==CL_NONE or tree.len%4!=0: return CL_NONE
+  let gen=as_u64(generation)
+  var rows: Arena[ClViewRow]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var limits: Arena[u32]=arena_new(0)
+  var scopes: FixedArray[u32,11]=fixed_new()
+  if not ct_scope_create(edit scopes: scopes.as_mut_slice(),generation:): return CL_NONE
+  let child=ct_scope_child(edit scopes: scopes.as_mut_slice(),generation:,parent: 0,kind: 0)
+  if child>=4294967293: return CL_NONE
+  let walk=cl_walk_open(generation:,component: child)
+  var state=cl_checked_open(generation: gen,checked: 0,syntax: 0,shapes: 0,lowerer: 0,builder: 0,sites: CL_NONE,options: 0)
+  for i in 0..<tree.len/4:
+    let kind=tree[4*i]
+    if kind>13: return CL_NONE
+    var source=i
+    if i==0: source=component
+    if cl_view_add(edit rows:,generation: gen,source:,scope: walk.scope,kind:,width: tree[4*i+1])==CL_NONE: return CL_NONE
+  let root=cl_view_find(rows:,generation: gen,component:)
+  if root!=0 or rows.at(root).limit!=rows.len: return CL_NONE
+  for j in 0..<mask.len: mask[j]=0
+  var used: u32=0
+  for i in 0..<tree.len/4:
+    used=cl_components_view_step(edit state:,edit regions:,edit limits:,edit frames:,edit names:,rows:,gen:,component:,i:,used:,tree:,pairs:,reads:,edit mask:,edit order:)
+    if used==CL_NONE: return CL_NONE
+  if tree.len==0 or state.job.work!=CL_NONE or tree[tree.len-1]!=reads.len or tree[tree.len-2]!=pairs.len: return CL_NONE
+  return used
+
+// Diagnostic ordinal and syntax origin are separate handles. The
+// host translates the published code spelling to a static Rust ID.
+@export_abi
+pub fn cl_components_diagnostic(generation: u64, origin, code: u32, span: Slice[u32], message: Slice[u8], edit words: Slice[u32], edit bytes: Slice[u8]) -> u32:
+  facets fuel
+  if code>5 or origin==CL_NONE: return CL_NONE
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var index=CL_NONE
+  if code<2:
+    index=cl_messages_add(edit rows:,edit data:,generation:,origin:,span:,id: b"lower-uninlined-use",message:)
+  else if code<4:
+    index=cl_messages_add(edit rows:,edit data:,generation:,origin:,span:,id: b"lower-missing-prop",message:)
+  else if code==4:
+    index=cl_messages_add(edit rows:,edit data:,generation:,origin:,span:,id: b"lower-action-prop",message:)
+  else:
+    index=cl_messages_add(edit rows:,edit data:,generation:,origin:,span:,id: b"lower-unknown-action",message:)
+  if index==CL_NONE: return CL_NONE
+  if not cl_messages_write(rows:,data:,generation:,edit words:,edit bytes:): return CL_NONE
+  return cl_messages_find(rows:,generation:,index:)

@@ -83,6 +83,22 @@ def install(lower,work):
         original=original[:a]+'''                        let Some(fonts)=design_row_font(&r.name,&snapshot) else {continue;};'''+original[b:]
     with (src/'theme/rows.rs').open('a') as f:
         f.write((here/'row_loan.inc').read_text()+(here/'declared.inc').read_text())
+    # The checked Scope keeps its frames private. Expose only a read
+    # iterator on a fresh copy of this one file in the disposable tree.
+    loan=lower.parent/'types/src/lib.rs'
+    assert loan.is_symlink() and loan.is_relative_to(work/'overlay')
+    original_types=loan.read_text()
+    loan.unlink()
+    loan.write_text(original_types+(here/'frame_loan.inc').read_text())
+    profiles=lower.parents[1]/'kernel/style/src/style/profiled.rs'
+    assert profiles.is_symlink() and profiles.is_relative_to(work/'overlay')
+    data=profiles.read_text()
+    profiles.unlink()
+    profiles.write_text(data+(here/'profile_loan.inc').read_text())
+    with (src/'theme/rows.rs').open('a') as f:
+        f.write((here/'scope.inc').read_text())
+    assert original.count('super::rows::typed(')==5
+    original=original.replace('super::rows::typed(', 'super::rows::design_typed(')
     original+=(here/'scan_fonts.inc').read_text()
     scan.write_text(original+'\n'+(here.parent/'forest.rs').read_text()+(here/'forest.inc').read_text())
     patch(src/'theme/retained.rs','retained.rs')

@@ -1,0 +1,65 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_bind, cl_classes_find, cl_classes_attr
+
+// Each class is (one-based style handle, exclusive attribute end).
+// Own descriptors follow the last declaration. Name zero is the
+// exact spelling "font", which survives even a direct override.
+fn cl_anatomy_partition(attrs, own: Slice[u32], ids: Slice[u8], start, end: u32, edit raw, edit kept, edit omitted: Slice[u32]) -> u32:
+  facets fuel
+  var count: u32=0
+  for j in 0..<end-start:
+    let id=start+j
+    let p=4*id
+    let pos=attrs[p+2]
+    let size=attrs[p+3]
+    if pos>ids.len or size>ids.len-pos: return CL_NONE
+    raw[j]=id
+    let keep=cl_anatomy_surviving(own:,rows: ids,ids: ids.tail(pos).take(size),name: attrs[p],layer: attrs[p+1])
+    if keep==5: return CL_NONE
+    if keep==1 or attrs[p]==0:
+      kept[count]=id
+      count+=1
+    else:
+      omitted[j-count]=id
+  return count
+
+// Build a private class index for this node's overrides. Duplicate
+// declarations rebind the same handle. Missing styles contribute no
+// attributes. Selection is in choice order, followed by authored rows.
+@export_abi
+pub fn cl_anatomy_slot_attrs(styles, selected, attrs: Slice[u32], ids: Slice[u8], edit raw, edit kept, edit omitted, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if styles.len%2!=0 or attrs.len%4!=0: return CL_NONE
+  let n=attrs.len/4
+  var own: u32=0
+  if styles.len!=0: own=styles[styles.len-1]
+  if own>n: return CL_NONE
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var rows: Arena[u32]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<styles.len/2:
+    let end=styles[2*i+1]
+    if end<start or end>own: return CL_NONE
+    let size=end-start
+    if size>raw.len or size>kept.len or size>omitted.len: return CL_NONE
+    let count=cl_anatomy_partition(attrs:,own: attrs.tail(4*own),ids:,start:,end:,edit raw:,edit kept:,edit omitted:)
+    if count==CL_NONE: return CL_NONE
+    let id=cl_classes_add(edit sources:,edit attrs: rows,generation: 0,declaration: i,span: i,raw: raw.take(size),kept: kept.take(count),omitted: omitted.take(size-count))
+    if id==CL_NONE: return CL_NONE
+    if not cl_classes_bind(sources:,edit slots:,generation: 0,handle: styles[2*i],id:): return CL_NONE
+    start=end
+  var used: u32=0
+  for i in 0..<selected.len:
+    let id=cl_classes_find(sources:,slots:,generation: 0,handle: selected[i])
+    if id==CL_NONE: continue
+    var ordinal: u32=0
+    while true:
+      let attr=cl_classes_attr(sources:,attrs: rows,generation: 0,id:,part: 1,ordinal:)
+      if attr==CL_NONE: break
+      if used>=dst.len: return CL_NONE
+      dst[used]=attr
+      used+=1
+      ordinal+=1
+  if n-own>dst.len-used: return CL_NONE
+  for j in 0..<n-own: dst[used+j]=own+j
+  return used+(n-own)

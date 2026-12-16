@@ -1,0 +1,65 @@
+from "types.lsrk" import RcPipeline, RcStepPipeline, RcStepPipelines
+
+const RC_PRODUCER_GROUP: u32=1
+const RC_INPUT_GROUP: u32=2
+
+// Re-read the public fields on each call. A producer may edit them
+// independently between builder calls. Entry names are opaque local ids.
+@export_abi
+pub fn rc_producer_option(edit p: RcPipeline, field, value: u32) -> bool:
+	if field==0:
+		p.procedural=1
+		return true
+	if field==1:
+		p.back_to_front=1
+		return true
+	if field==2:
+		p.lazy=1
+		return true
+	if field==3:
+		p.linear=1
+		return true
+	if field==4:
+		p.has_fragment=1
+		p.fragment=value
+		return true
+	if field==5 and value<=2:
+		p.blend=value
+		return true
+	if field==6 and value<=1:
+		p.depth_write=as_u8(value)
+		return true
+	return false
+
+@export_abi
+pub fn rc_producer_role(rows: Slice[RcPipeline], role: u32) -> bool:
+	for i in 0..<rows.len:
+		if rows[i].role==role: return true
+	return false
+
+fn rc_producer_empty_step() -> RcStepPipeline:
+	return RcStepPipeline(color_only: 0,has_filter: 0,filter_binding: 0)
+
+// A short loan reports required capacity without changing the published
+// table. Filling holes explicitly also makes reuse of old storage safe.
+@export_abi
+pub fn rc_step_pipelines_insert(edit table: RcStepPipelines, edit rows: Slice[RcStepPipeline], id: u32, value: RcStepPipeline) -> u64:
+	facets no_gc, fuel
+	let end=as_u64(table.first)+as_u64(table.count)
+	if end>as_u64(rows.len) or value.color_only>1 or value.has_filter>1: return 0xffffffffffffffff
+	let at=as_u64(table.first)+as_u64(id)
+	if at>=as_u64(rows.len): return at+1
+	let pos=as_u32(at)
+	if id>=table.count:
+		for i in as_u32(end)..<pos:
+			rows[i]=rc_producer_empty_step()
+		table.count=id+1
+	rows[pos]=value
+	return 0
+
+@export_abi
+pub fn rc_step_pipelines_get(table: RcStepPipelines, rows: Slice[RcStepPipeline], id: u32) -> RcStepPipeline:
+	if id>=table.count: return rc_producer_empty_step()
+	let pos=as_u64(table.first)+as_u64(id)
+	if pos>=as_u64(rows.len): return rc_producer_empty_step()
+	return rows[as_u32(pos)]

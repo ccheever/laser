@@ -1,0 +1,30 @@
+pub fn test_la_jobs_probe_steps() -> bool:
+	facets fuel
+	return la_probe_case(0) and la_probe_case(1) and la_probe_case(2)
+
+fn la_probe_case(kind: u32) -> bool:
+	facets fuel
+	var p: LaJobProbe=LaJobProbe()
+	var row: FixedArray[u64, 3]=fixed_new()
+	var short: FixedArray[u64, 2]=fixed_new()
+	if p.la_jobs_ask_probe(edit request: row.as_mut_slice())!=0: return false
+	if p.la_jobs_capture_probe(index: 0, generation: 0, question: 3)!=0: return false
+	if p.la_jobs_capture_probe(index: 0xffffffff, generation: 0x80000001, question: kind)!=1: return false
+	if p.la_jobs_capture_probe(index: 0, generation: 0, question: 0)!=0: return false
+	if p.la_jobs_ask_probe(edit request: short.as_mut_slice())!=0: return false
+	for i in 1..<4:
+		if p.la_jobs_ask_probe(edit request: row.as_mut_slice())!=i: return false
+		if row[0]!=0xffffffff or row[1]!=0x80000001 or row[2]!=as_u64(kind): return false
+	return true
+
+pub fn test_la_jobs_independent_probes() -> bool:
+	var p: LaJobProbe=LaJobProbe()
+	var q: LaJobProbe=LaJobProbe()
+	var row: FixedArray[u64, 3]=fixed_new()
+	if p.la_jobs_capture_probe(index: 0, generation: 5, question: 1)!=1: return false
+	if q.la_jobs_capture_probe(index: 7, generation: 0, question: 0)!=1: return false
+	if p.la_jobs_ask_probe(edit request: row.as_mut_slice())!=1: return false
+	if q.la_jobs_ask_probe(edit request: row.as_mut_slice())!=1: return false
+	if row[0]!=7 or row[1]!=0 or row[2]!=0: return false
+	if p.la_jobs_ask_probe(edit request: row.as_mut_slice())!=2: return false
+	return row[0]==0 and row[1]==5 and row[2]==1

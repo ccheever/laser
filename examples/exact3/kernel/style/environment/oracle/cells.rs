@@ -48,10 +48,7 @@ impl Dimension {
             let Dimension::Compare(c) = current.as_ref() else {
                 unreachable!()
             };
-            let tree = super::calc::bridge::flattened(
-                c.node().expect("resolved comparison tree"),
-                Some(env),
-            );
+            let tree = super::env::cell_tree(c, env, &header, &words);
             reply = k::ks_cells_evaluate(
                 &header,
                 &words,

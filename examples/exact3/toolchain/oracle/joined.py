@@ -1,7 +1,8 @@
 """Assemble the production groups and every published shared module for both targets."""
 import csv
+import shutil
 from scope import published
-from production import assemble
+from production import assemble, shared_imports
 from source import groups, plan
 
 
@@ -24,10 +25,12 @@ def whole_crate(root, work):
     # A module with no caller cannot use an otherwise unused K import.
     # Join its definitions once, excluding the standalone test driver.
     parts = [assemble(root, work)]
-    for folder in published(root):
-        module = folder/('xtc_'+folder.name+'.lsrk')
-        if f'from "{module.name}" import ' not in parts[0]:
-            parts.append(module.read_text())
+    standalone = [folder/('xtc_'+folder.name+'.lsrk') for folder in published(root)]
+    imported = shared_imports(root, [work/'xtc.lsrk', *standalone])
+    # A standalone module can itself be the first caller of a sibling.
+    for name, module in imported.items():
+        shutil.copyfile(module, work/name)
+    parts.extend(module.read_text() for module in standalone if module.name not in imported)
     imports, body = {}, []
     for part in parts:
         for line in part.splitlines():

@@ -22,6 +22,17 @@ fn main() {
         "bad",
     ] {
         let error = exact_style::style_property(name).err().unwrap_or_default();
+        let mut dst = vec![0; error.len()];
+        for room in 0..error.len() {
+            assert_eq!(
+                ffi::ses_inspect_property(name.as_bytes(), &mut dst[..room]).unwrap(),
+                -1,
+                "{name} capacity {room}"
+            );
+        }
+        let n = ffi::ses_inspect_property(name.as_bytes(), &mut dst).unwrap();
+        assert_eq!(n, error.len() as i64);
+        assert_eq!(dst, error.as_bytes());
         println!("{}", serde_json::json!([name, error]));
     }
 }

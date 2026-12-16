@@ -17,12 +17,12 @@ BODIES={
     },
     "undo": {
         "saved":"saved",
-        "style":"splice link hash write",
-        "argument":"link",
-        "design":"design path splice link scan hash write",
-        "argument_splice":"argument saved",
+        "style":"splice saved_link hash write",
+        "argument":"saved_link",
+        "design":"design path splice saved_link scan hash write",
+        "argument_splice":"visit saved",
         "undo_head":"head",
-        "undo":"inverse expect splice offer complete refusal link scan write window hash",
+        "undo":"inverse expect splice offer complete refusal saved_link scan write window hash",
         "source_moved":"refusal write",
         "nothing_to_undo":"refusal write",
         "undo_with":"undo shift",
@@ -72,9 +72,9 @@ def controls(tree,names):
                 s=s.replace("    link: k::SesHostLink,", "    link: k::SesHostLink,\n    undid: Option<usize>, argument: bool,")
                 s=s.replace("after_sha256:digest.into()}, link:", "after_sha256:digest.into()}, undid:None, argument:false, link:")
                 s=s.replace("            undid: None,","            link: k::SesHostLink::default(), undid: None,")
-                s=s.replace("self.link = k::ses_host_link(0,true).unwrap();","self.argument=true; self.link=k::ses_host_link(0,true).unwrap();")
+                s=s.replace("self.link = k::ses_host_saved_link(0,true).unwrap();","self.argument=true; self.link=k::ses_host_saved_link(0,true).unwrap();")
                 s=s.replace("self.argument = true;", "self.argument=true; self.link.argument=1;")
-                s=s.replace("inverse.link = k::ses_host_link", "inverse.undid=Some(index); inverse.link = k::ses_host_link")
+                s=s.replace("inverse.link = k::ses_host_saved_link", "inverse.undid=Some(index); inverse.link = k::ses_host_saved_link")
                 s=s.replace("inverse.undid = Some(index);", "inverse.undid=Some(index); inverse.link.inverse=index as u64+1;")
             dest.write_text(s)
         assert set(covered)==set(names),(set(names)-covered.keys(),covered.keys()-set(names))

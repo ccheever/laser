@@ -1,0 +1,51 @@
+from "operands.lsrk" import ct_operand_write
+
+// A finite vocabulary counts as string. A string-backed opaque ID
+// and a tagged union do not.
+@export_abi
+pub fn ct_value_string(tag: u32) -> u32:
+	if tag==0 or tag==4: return 1
+	return 0
+
+// Stream borrowed children in preorder. Start at 3 (one pending row).
+// 0 invalid, 1 accept, 2 refuse, larger replies carry pending+2.
+// Mode 0 tests completeness, mode 1 checks a source argument after
+// incomplete inference. Source rows are other, none, some, list.
+// A typed leaf anywhere in that argument permits the fixpoint retry.
+@export_abi
+pub fn ct_value_walk(mode,state,tag,width: u32) -> u32:
+	if state<3 or mode>1: return 0
+	if mode==0:
+		if tag>12: return 0
+		if tag>=7 and tag<=9:
+			if width!=1: return 0
+		else if tag!=11 and width!=0: return 0
+		if tag==12: return 2
+	else:
+		if tag>3: return 0
+		if tag<2 and width!=0: return 0
+		if tag==2 and width!=1: return 0
+		if tag==0: return 1
+	let remaining=state-1
+	if width>4294967295-remaining: return 0
+	let next=remaining+width
+	if next>2: return next
+	return 1+mode
+
+// 0 malformed reply, 1 reject, 2 retain the declaration, 3 unify.
+// Enum and list limits stay attached to the destination.
+@export_abi
+pub fn ct_value_fit(accepted,vocabulary,maximum: u32) -> u32:
+	if accepted>1 or vocabulary>1 or maximum>1: return 0
+	if accepted==0: return 1
+	if vocabulary==1 or maximum==1: return 2
+	return 3
+
+@export_abi
+pub fn ct_value_error(kind: u32, inferred,other: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==1:
+		return ct_operand_write(before: b"cannot infer what `",a: inferred,between: b"` passes to `",b: other,after: b"`: nothing here says its type; pass a typed value (a state, `some(x)`, a list from a source or `map`/`filter`)",edit dst:)
+	if kind==2:
+		return ct_operand_write(before: b"this argument is `",a: inferred,between: b"`, where the prop is declared `",b: other,after: b"`",edit dst:)
+	return 0

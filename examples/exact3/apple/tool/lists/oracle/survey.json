@@ -1,0 +1,314 @@
+{
+  "flick.lsrk": {
+    "identity": {
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "implementation": "1865b169b0a92262a71cb5a14f1dbaae2cf0cb877d16e17a28f74e644d52db97",
+      "tests": "4788b1c7f7abe043f5be60ff38fc821aa4033f14f655c07c20a44ecb9b6b2be9",
+      "vectors": "23527451a1194e5094b664ce34cfb4848eb07f68b208ffc13e93a9b2cf45c4a3",
+      "script": "471af4e1c81535e92fadb3863cfa473832d7a2fea42337989a2adc3aa6361cfa",
+      "wasm": "0213094136beae07c18a420716fc6b6c19dbd166935df03ebcbf637d637e72d3"
+    },
+    "mutations": [
+      {
+        "file": "subject.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "for i in 0..<times.len/2:"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "not (times[p]<=times[p+1])",
+        "became": "true",
+        "result": "refused",
+        "source": "if not (times[p]<=times[p+1]): return 1"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "not (earliest>=3.5 and latest<=6.0)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not (earliest>=3.5 and latest<=6.0): return 4"
+      }
+    ]
+  },
+  "paging.lsrk": {
+    "identity": {
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "implementation": "2efe6ff28e408b82fff7ca5ea159b44eca67953f2c8c9c37ff08f44eeabde801",
+      "tests": "aea2cc8d6770c99fd96a5457e2376b5fb1567f9d8788313688725b77b31f0918",
+      "vectors": "4597b0207b16b999e2e0c26065b9098f080db4c94198baf030c90c803513b899",
+      "script": "471af4e1c81535e92fadb3863cfa473832d7a2fea42337989a2adc3aa6361cfa",
+      "wasm": "0213094136beae07c18a420716fc6b6c19dbd166935df03ebcbf637d637e72d3"
+    },
+    "mutations": [
+      {
+        "file": "subject.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "paths[i]!=i+1",
+        "became": "false",
+        "result": "refused",
+        "source": "if paths[i]!=i+1: return 2"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if frames.len!=positions.len/2 or positions.len%2!=0: return 16"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if maximum>0.0 and delta>= -0.5 and delta<=0.5:"
+      }
+    ]
+  },
+  "measurements.lsrk": {
+    "identity": {
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "implementation": "35902349bde34e5e03c40973ef32bbe974eed1ef2b0c7016d8f095011ba9a45e",
+      "tests": "93a5b37ae4a70c2cc42b00b3d84a6d07366ba5746c384de08160c87c6071d871",
+      "vectors": "70c045c06c93b71ea59a774a908056e65dd9bf341eef46e14f5a726a56547c81",
+      "script": "471af4e1c81535e92fadb3863cfa473832d7a2fea42337989a2adc3aa6361cfa",
+      "wasm": "0213094136beae07c18a420716fc6b6c19dbd166935df03ebcbf637d637e72d3"
+    },
+    "mutations": [
+      {
+        "file": "subject.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if x[18]!=0 or x[19]!=1 or x[20]!=2 or x[21]!=2 or x[22]!=1 or x[23]==0 or x[23]!=x[24] or x[25]==0 or x[25]>=x[23]: bad=bad|128"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if x[18]!=0 or x[19]!=1 or x[20]!=2 or x[21]!=2 or x[22]!=1 or x[23]==0 or x[23]!=x[24] or x[25]==0 or x[25]>=x[23]: bad=bad|128"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "x[30]<1040000 or x[30]>1048576 or x[31]==0 or x[31]>1048576",
+        "became": "false",
+        "result": "refused",
+        "source": "if x[30]<1040000 or x[30]>1048576 or x[31]==0 or x[31]>1048576: bad=bad|1024"
+      }
+    ]
+  },
+  "recycle.lsrk": {
+    "identity": {
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "implementation": "7d03041abddc7d8d744871bcd2428ce8002364c1504ac5819dc0a7a1cedc319c",
+      "tests": "a4342a852ee5e43890ebf7848335204a51d833a24a252086293048dcc50349c2",
+      "vectors": "be55016a1f274b5b75055de52b3031d087270b37096bd4d5433ad805d6c9932f",
+      "script": "471af4e1c81535e92fadb3863cfa473832d7a2fea42337989a2adc3aa6361cfa",
+      "wasm": "0213094136beae07c18a420716fc6b6c19dbd166935df03ebcbf637d637e72d3"
+    },
+    "mutations": [
+      {
+        "file": "subject.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if p!=0 and rows[p-3]>=rows[p]: return 0xffffffffffffffff"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "var same=j<b.len and b[j]==a[p] and b[j+2]==a[p+2]"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "not same",
+        "became": "false",
+        "result": "refused",
+        "source": "if not same:"
+      }
+    ]
+  },
+  "engine.lsrk": {
+    "identity": {
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "implementation": "fa08f802d36bd531baa266fc675334b2139fd9213696237e2284a0e9e28a19f9",
+      "tests": "1adf24530bbd45414abef121dcc73394cb66641c201879e558cb2cf63d2024dc",
+      "vectors": "1dcdf1d6d46ca743f7741afdc628afe8691d0640e99d80c9b126e0da247f03dc",
+      "script": "471af4e1c81535e92fadb3863cfa473832d7a2fea42337989a2adc3aa6361cfa",
+      "wasm": "0213094136beae07c18a420716fc6b6c19dbd166935df03ebcbf637d637e72d3"
+    },
+    "mutations": [
+      {
+        "file": "subject.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if negative_zero and bound==0x80000000 and w==f32_from_bits(0): return bound"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if limit<w or w!=w: return bound"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "limit<w or w!=w",
+        "became": "false",
+        "result": "refused",
+        "source": "if limit<w or w!=w: return bound"
+      }
+    ]
+  },
+  "probes.lsrk": {
+    "identity": {
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "implementation": "8936acd429e637a85d0e62fbcd44951876753007246f09dcad137f7c24bfc279",
+      "tests": "a4c89c1b47f4704fbf2d4e607d66d1d1be845006b590e9b5cf6fd8776558f22b",
+      "vectors": "ff72d5618cef190acf74c1af2b6b2670aaea2a64179dba375528ce99deaad205",
+      "script": "471af4e1c81535e92fadb3863cfa473832d7a2fea42337989a2adc3aa6361cfa",
+      "wasm": "0213094136beae07c18a420716fc6b6c19dbd166935df03ebcbf637d637e72d3"
+    },
+    "mutations": [
+      {
+        "file": "subject.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "lo>hi or hi>text.len",
+        "became": "true",
+        "result": "refused",
+        "source": "if lo>hi or hi>text.len: return false"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if seed==4 and msg.len>=36 and msg.eq_at(0,b\"a wake armed after the search closed\"): matched=true"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "kind==7",
+        "became": "false",
+        "result": "refused",
+        "source": "if kind==7: return at_lists_has(s: stderr, needle: b\"tabletop\")"
+      }
+    ]
+  },
+  "patch.lsrk": {
+    "identity": {
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "implementation": "12830244202894443cf6c6e0b6dbbca5e4584fc8c606d2573ecb968d255978be",
+      "tests": "418757bfdc521b3a179e390e0bb748a896e0f6b717340e8a96c3953f3602880e",
+      "vectors": "0dd7a7581f0dd8c3068a8aa4de6123afe19016e5617848409ed79b70c99b7383",
+      "script": "471af4e1c81535e92fadb3863cfa473832d7a2fea42337989a2adc3aa6361cfa",
+      "wasm": "0213094136beae07c18a420716fc6b6c19dbd166935df03ebcbf637d637e72d3"
+    },
+    "mutations": [
+      {
+        "file": "subject.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "i<=end",
+        "became": "false",
+        "result": "refused",
+        "source": "while i<=end:"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "needed>as_u64(dst.len)",
+        "became": "false",
+        "result": "refused",
+        "source": "if needed>as_u64(dst.len): return -2-as_i64(needed)"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if count!=0 and i<=end and s.eq_at(i,old):"
+      }
+    ]
+  },
+  "trees.lsrk": {
+    "identity": {
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "implementation": "86f9e889c17d8b912f563998424a7d72e270d897c77d726c7b378e8889ac6aeb",
+      "tests": "0aa0abcb3460cb405316c1185633fb101434f2f662a7c8350c08f3d6deb2f715",
+      "vectors": "32c73ee8f952dd217fbe1daf561f09ce74e9fafbab6f650b8a1b8ccf10b023c5",
+      "script": "471af4e1c81535e92fadb3863cfa473832d7a2fea42337989a2adc3aa6361cfa",
+      "wasm": "0213094136beae07c18a420716fc6b6c19dbd166935df03ebcbf637d637e72d3"
+    },
+    "mutations": [
+      {
+        "file": "subject.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "b.len!=0 and b[0]==0",
+        "became": "false",
+        "result": "refused",
+        "source": "if b.len!=0 and b[0]==0: return 2"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "source": "if k>0 and a[k-2]>=a[k]: return 10"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "for prop in 0..<3:"
+      }
+    ]
+  }
+}

@@ -1,15 +1,49 @@
 {
   "name": "audit_values",
   "cwd": "$WORK/faults/values",
-  "command": "kmutate values.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/values-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py values'",
+  "command": "kmutate values.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/values-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py values' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py values && python3 audit_full.py values'",
   "exit": 1,
-  "inputs_sha256": "a7f17175c0800dbd9416c84f0d45f8b154acabf3e03d54bc95940276c24cdd90",
-  "table_sha256": "fdadbd502037502e1365209c4718d5c7891b256d3e45e69cac24537942ce315f",
+  "inputs": {
+    "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+    "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "command": "kmutate values.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/values-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py values' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py values && python3 audit_full.py values'",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "faces.tsv": "765b25a6773e7f37fe023ef17c5b9d30deef37f212bcd78e75fe39c46afcae82",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+    "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+    "values_test.lsrk": "4abe0ade836c0b975a8cf2eba3146815d87f2ef4dcd742b8c27fa4d1b23dee3f",
+    "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+    "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d"
+  },
+  "replay_sha256": "9f83cb5fc6d60e997dd9da17d847b2d495cf398139de4664b095b1510a6e14c2",
+  "table_sha256": "305d0d8900d35738fa1ceb2bfa3330220a49250eb4c91412443118e524245a10",
   "possible": 450,
   "seeded": 40,
   "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-  "changed_imports": [],
-  "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-  "replay_sha256": "b4098ac77418ca2a79af2042a9ee3cf526ad92941c36227c7ae39682b4277a8d"
+  "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+  "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+  "fast_refused": 39,
+  "full_attempts": 1,
+  "refused": 39,
+  "survivors": [
+    {
+      "file": "values.lsrk",
+      "line": "170",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "30",
+      "source": "if k<0: return k"
+    }
+  ],
+  "timeouts": []
 }

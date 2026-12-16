@@ -1,0 +1,9 @@
+// ratchets.rs looks up decoded products in a borrowed slice of rows.
+record AtMeasureKey:
+	offset: u32
+	size: u64
+
+pub fn at_measure_keys() -> u32:
+	facets fuel
+	var rows: Arena[AtMeasureKey]=arena_new(0)
+	return rows.as_slice().len

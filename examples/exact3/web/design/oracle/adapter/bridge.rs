@@ -101,7 +101,7 @@ impl StoredScripts {
 }
 
 #[derive(Clone)]
-pub(crate) enum EditScripts {
+pub(crate) enum FlatScripts {
     Store(Arc<StoredScripts>),
     Compare {
         installed: Arc<StoredScripts>,
@@ -109,12 +109,12 @@ pub(crate) enum EditScripts {
         bytes: u64,
     },
 }
-impl Default for EditScripts {
+impl Default for FlatScripts {
     fn default() -> Self {
         Self::Store(Arc::default())
     }
 }
-impl EditScripts {
+impl FlatScripts {
     pub fn route(&mut self, file: &str, parts: [&str; 5], keys: Option<bool>) {
         match self {
             Self::Store(log) => Arc::make_mut(log).push(file, parts, keys),
@@ -164,6 +164,23 @@ impl EditScripts {
             }
             Self::Compare { seen, bytes, .. } => (seen.len(), *bytes as usize, 0),
         }
+    }
+}
+
+
+include!("pages.rs");
+impl FlatScripts {
+    fn visit(&self,mut emit:impl FnMut(&str,[&str;5],Option<bool>)){
+        let Self::Store(log)=self else {unreachable!()};
+        let mut pos=0;
+        for f in log.spans.chunks_exact(7) {
+            unpack(&log.text[pos..],f,&mut emit);
+            pos+=f[..6].iter().map(|n|*n as usize).sum::<usize>();
+        }
+    }
+    fn decisions(&self)->Decisions {
+        let Self::Compare{seen,..}=self else {unreachable!()};
+        seen.clone()
     }
 }
 

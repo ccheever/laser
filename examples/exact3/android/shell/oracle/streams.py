@@ -1,5 +1,6 @@
 """Compare real adapter bodies with the pin and perturb completed K calls."""
 from pathlib import Path
+from controls import jni_substitutions
 import json, os, re, subprocess
 
 def compare(src,work,run):
@@ -40,10 +41,12 @@ fn injected(binding:&str)->bool {
         '-L',work,'-lstatic=ash','-o',work/'jvm')
     cases=json.loads(run(work/'jvm'))
     assert cases==[1_000_000]*3
-    for name,op in [('ash_view_reason',0),('ash_view_reason',1),('ash_view_step',1),
-                    ('ash_target',2),('ash_status',2)]:
+    substitutions=[('ash_view_reason',0),('ash_view_reason',1),('ash_view_step',1),
+                    ('ash_target',2),('ash_status',2)]
+    for name,op in substitutions:
         result=subprocess.run([work/'jvm',name,str(op)],capture_output=True,text=True,timeout=60)
         caller=['changed','insets','status'][op]
         assert result.returncode==101 and f'op={op} ' in result.stderr,(name,caller,result.stderr[:512])
         refused.append(caller+'.'+name)
-    return dict(jni_completions=dict(zip(['changed','insets','status'],cases)),input_operations=sum(counts),drains=counts[12],refused=refused)
+    controls=jni_substitutions(src,work,run,substitutions)
+    return dict(stock_substitutions=controls,jni_completions=dict(zip(['changed','insets','status'],cases)),input_operations=sum(counts),drains=counts[12],refused=refused)

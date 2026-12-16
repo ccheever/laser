@@ -1823,3 +1823,18 @@ No new language change follows from these two fixes. The previous
 drafts about borrowed views and export visibility still apply. The
 lane brief excludes independent review, so Astra, Fable and Neon
 remain open.
+
+### Action expansion before child checking
+
+[observed] In the [unused child example](BLOCKERS.md#file-wide-action-cycle-in-an-unused-child),
+the stock checker reports a cycle on line 7. The normalized K
+document retains the child's action. Both source variants publish
+one root instance and neither produces a cycle error through the
+available action API. All four execution targets agreed. The
+comparison is a reproducer for the missing pass and contributes
+no new port coverage.
+
+[inferred] Processing only reachable components would skip this
+diagnostic. The file-wide pass must visit every declaration in its
+authored scope before child checks. The final hygienic pass still
+needs the lifted root. Keep those operations separate.

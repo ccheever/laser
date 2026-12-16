@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+paths.lsrk	8	1	parent.len!=0 and (child.len==0 or child[0]!=47)	false	refused	2	if parent.len!=0 and (child.len==0 or child[0]!=47):
+paths.lsrk	8	1	==	!=	refused	1	if parent.len!=0 and (child.len==0 or child[0]!=47):
+paths.lsrk	10	1	parent[parent.len-1]!=47	true	refused	2	if parent[parent.len-1]!=47: n=lo_cli_put(edit dst:, at: n, s: b"/")
+paths.lsrk	10	1	parent[parent.len-1]!=47	false	refused	2	if parent[parent.len-1]!=47: n=lo_cli_put(edit dst:, at: n, s: b"/")
+paths.lsrk	10	1	!=	==	refused	2	if parent[parent.len-1]!=47: n=lo_cli_put(edit dst:, at: n, s: b"/")
+paths.lsrk	17	1	<	<=	SURVIVED	9	requires i<4
+paths.lsrk	18	1	>=	>	refused	1	requires state.len>=27
+paths.lsrk	20	1	!=	==	refused	2	if v!=LO_CLI_EMPTY:
+paths.lsrk	20	1	v!=LO_CLI_EMPTY	true	refused	2	if v!=LO_CLI_EMPTY:
+paths.lsrk	20	1	v!=LO_CLI_EMPTY	false	refused	1	if v!=LO_CLI_EMPTY:
+paths.lsrk	21	1	not lo_cli_valid(text: args, span: v)	false	refused	1	if not lo_cli_valid(text: args, span: v): return 0xffffffff
+paths.lsrk	23	1	i==1 or (i==2 and state[17]<=2)	true	refused	2	if i==1 or (i==2 and state[17]<=2): return lo_cli_join(parent: cwd, child:, edit dst:, at:)
+paths.lsrk	23	1	==	!=	refused	1	if i==1 or (i==2 and state[17]<=2): return lo_cli_join(parent: cwd, child:, edit dst:, at:)
+paths.lsrk	23	1	i==1 or (i==2 and state[17]<=2)	false	refused	1	if i==1 or (i==2 and state[17]<=2): return lo_cli_join(parent: cwd, child:, edit dst:, at:)
+paths.lsrk	23	1	<=	<	refused	1	if i==1 or (i==2 and state[17]<=2): return lo_cli_join(parent: cwd, child:, edit dst:, at:)
+paths.lsrk	25	1	i==0	false	refused	1	if i==0: return lo_cli_put(edit dst:, at:, s: cwd)
+paths.lsrk	25	1	==	!=	refused	1	if i==0: return lo_cli_put(edit dst:, at:, s: cwd)
+paths.lsrk	26	1	i==1	false	refused	2	if i==1:
+paths.lsrk	27	1	(flags&2)!=0	true	refused	1	if (flags&2)!=0: return lo_cli_put(edit dst:, at:, s: cache)
+paths.lsrk	27	1	(flags&2)!=0	false	refused	1	if (flags&2)!=0: return lo_cli_put(edit dst:, at:, s: cache)
+paths.lsrk	29	1	i==2	false	refused	2	if i==2:
+paths.lsrk	29	1	i==2	true	refused	1	if i==2:
+paths.lsrk	29	1	==	!=	refused	1	if i==2:
+paths.lsrk	30	1	(flags&4)!=0	true	refused	2	if (flags&4)!=0: return lo_cli_put(edit dst:, at:, s: deny)
+paths.lsrk	37	1	<	<=	refused	2	if state.len<27 or spans.len<4 or flags>7: return 0xffffffff
+paths.lsrk	37	1	state.len<27 or spans.len<4 or flags>7	false	refused	2	if state.len<27 or spans.len<4 or flags>7: return 0xffffffff
+paths.lsrk	37	1	or	and	refused	2	if state.len<27 or spans.len<4 or flags>7: return 0xffffffff
+paths.lsrk	37	1	state.len<27 or spans.len<4 or flags>7	true	refused	1	if state.len<27 or spans.len<4 or flags>7: return 0xffffffff
+paths.lsrk	38	1	!=	==	refused	2	if (flags&1)==0 and home.len!=0: return 0xffffffff
+paths.lsrk	38	1	(flags&1)==0 and home.len!=0	true	refused	1	if (flags&1)==0 and home.len!=0: return 0xffffffff
+paths.lsrk	38	1	==	!=	refused	1	if (flags&1)==0 and home.len!=0: return 0xffffffff
+paths.lsrk	38	1	(flags&1)==0 and home.len!=0	false	refused	1	if (flags&1)==0 and home.len!=0: return 0xffffffff
+paths.lsrk	41	1	<	<=	refused	0	for i in 0..<4:
+paths.lsrk	42	1	==	!=	refused	2	if i==2 and state[25]==LO_CLI_EMPTY and (flags&5)==0:
+paths.lsrk	42	1	i==2 and state[25]==LO_CLI_EMPTY and (flags&5)==0	false	refused	1	if i==2 and state[25]==LO_CLI_EMPTY and (flags&5)==0:
+paths.lsrk	42	1	==	!=	refused	2	if i==2 and state[25]==LO_CLI_EMPTY and (flags&5)==0:
+paths.lsrk	42	1	and	or	refused	1	if i==2 and state[25]==LO_CLI_EMPTY and (flags&5)==0:
+paths.lsrk	46	1	==	!=	refused	2	if end==0xffffffff: return end
+paths.lsrk	46	1	end==0xffffffff	true	refused	1	if end==0xffffffff: return end
+paths.lsrk	49	1	n<=dst.len	true	refused	2	if n<=dst.len:

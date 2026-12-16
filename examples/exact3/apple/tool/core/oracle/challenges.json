@@ -1,0 +1,57 @@
+{
+  "initial_refused": 37,
+  "additional_refused": [
+    {
+      "file": "quote.lsrk",
+      "line": 12,
+      "failed": [
+        "test_regression_2",
+        "test_regression_3",
+        "test_regression_4"
+      ]
+    },
+    {
+      "file": "artifact.lsrk",
+      "line": 47,
+      "failed": [
+        "test_regression_0",
+        "test_regression_1"
+      ]
+    },
+    {
+      "file": "product.lsrk",
+      "line": 86,
+      "failed": [
+        "test_core_requests"
+      ]
+    },
+    {
+      "file": "product.lsrk",
+      "line": 91,
+      "failed": [
+        "test_core_requests"
+      ]
+    },
+    {
+      "file": "product.lsrk",
+      "line": 100,
+      "failed": [
+        "test_core_requests"
+      ]
+    },
+    {
+      "file": "archive.lsrk",
+      "line": 10,
+      "failed": [
+        "test_core_paths"
+      ]
+    }
+  ],
+  "command": "laser test challenge.lsrk --json",
+  "equivalences": [
+    "tier2.lsrk\t7\ttrue\tfalse\tat_core_change with op 0 promotes solely by own tag. The yes argument is read only in setter operations 1 through 3."
+  ],
+  "suite_sha256": "a5284a6407d33f6bc590735eb3d3b014bfef14fb6906ed5aa8f1e05d8d22e8f9",
+  "sweep": "e6b8f4e8254551c909d53419c6fbda5926e8dc4d6ff731d86d8d260a9b130e9a",
+  "driver": "437a93e07647e9a9b0a6291d46f335717137089b9e115e8ccb769dc907b1be41"
+}

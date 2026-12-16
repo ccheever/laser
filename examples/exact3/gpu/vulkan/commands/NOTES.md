@@ -15,9 +15,11 @@ the combined inventory. No group manifest was edited outside commands.
 The command join needs core slots and the vendored device geometry
 functions gd_pixel, gd_bytes, gd_row, gd_rows and gd_compressed. The
 current parent provider order already supplies them. The other imports
-are GvViewLease, gv_view_lease_release, GvEncoderLease and
-gv_encoder_release. All 17 command exports and gv_preflight_begin
-were called directly on both manifest builds. The separate replay
+include GvView, GvViewLease, GvEncoderLease, GvPictureEntry and
+GvFlightEntry with the release, presentation and prefix helpers.
+The published radix formatter is used for unknown signed results.
+All command exports and gv_preflight_begin are called directly on
+both manifest builds. The separate replay
 writes oracle/joined.json.
 
 A queue integration needs the command cursor plus a loan of resolved
@@ -27,3 +29,10 @@ alive across every outstanding call. Keep the existing shared records.
 The projections here are local until an owner can supply those loans
 and execute the effects in order. Operation numbers 1793 to 1806 are
 listed in README.md.
+
+The pass walk now takes GvView rows with a separate view identity and
+attachment handle. To connect the legacy path, please supply the
+compatible render-pass and framebuffer handles from legacy::Passes::begin
+on a miss in GvPassCacheRow. Reuse the published records. The lending
+queue can pass completed serials to gv_commands_view_retire, then
+dispatch each returned destination and transient resource drop in order.

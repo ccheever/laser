@@ -1,3 +1,10 @@
+pub fn test_ci_path_progress() -> bool:
+	facets fuel
+	if at_ci_part(path: b"/a",pos: 1)!=4294967298: return false
+	if at_ci_part(path: b"a/b",pos: 0)!=1: return false
+	if at_ci_part(path: b"abc",pos: 0)!=3: return false
+	return at_ci_part(path: b"/a",pos: 0)==1
+
 // A dispatcher outside this workspace may prepend its own executable
 // directory. A lone empty component without such a prefix must survive.
 pub fn test_ci_other_dispatcher() -> bool:
@@ -14,3 +21,50 @@ pub fn test_ci_other_dispatcher() -> bool:
 	ends[1]=2
 	let m=at_catalogue_loader(paths: b"",absolute: b"/w",ends: ends.as_slice().take(2),defaults: b"/w/target",target: b"",dispatcher: b"",prepared: b"",parent: b"",home: b"",options: 0,edit keep: keep.as_mut_slice())
 	return m==1 and keep[0]==1
+
+pub fn test_ci_loader_offsets() -> bool:
+	facets fuel
+	var keep: FixedArray[u8,2]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	let a=b"xy"
+	for i in 0..<9:
+		ends[0]=1
+		ends[1]=1
+		ends[2]=2
+		ends[3]=2
+		var n: u32=4
+		var k: u32=2
+		if i==0: n=0
+		if i==1: n=3
+		if i==2: ends[0]=3
+		if i==3: ends[2]=0
+		if i==4: ends[3]=0
+		if i==5: ends[2]=3
+		if i==6: ends[3]=3
+		if i==7: k=1
+		let r=at_catalogue_loader(paths: a,absolute: a,ends: ends.as_slice().take(n),defaults: b"def",target: b"x",dispatcher: b"x",prepared: b"p",parent: b"x",home: b"home",options: 2,edit keep: keep.as_mut_slice().take_mut(k))
+		if i<7 and r!=0: return false
+		if i==7 and r!=-2: return false
+		if i==8 and (r!=2 or keep[0]!=1 or keep[1]!=1): return false
+	if at_ci_part(path: b"",pos: 0)!=0: return false
+	if not at_ci_path(path: b"./x//./y",root: b"./x/y",exact: true): return false
+	if at_ci_path(path: b"./x",root: b"x",exact: true): return false
+	if at_ci_path(path: b"/x",root: b"/x/y",exact: false): return false
+	return not at_ci_path(path: b"/xy",root: b"/x",exact: false)
+
+pub fn test_ci_loader_suffix() -> bool:
+	facets fuel
+	var keep: FixedArray[u8,3]=fixed_new()
+	var ends: FixedArray[u32,6]=fixed_new()
+	ends[0]=2
+	ends[1]=2
+	ends[2]=16
+	ends[3]=16
+	ends[4]=24
+	ends[5]=24
+	let good=b"/h/usr/local/lib/usr/lib"
+	let bad=b"/h/usr/local/bin/usr/lib"
+	if at_catalogue_loader(paths: bad,absolute: bad,ends: ends.as_slice(),defaults: b"/w",target: b"",dispatcher: b"",prepared: b"",parent: b"",home: b"/h",options: 8,edit keep: keep.as_mut_slice())!=3: return false
+	if keep[0]!=1 or keep[1]!=1 or keep[2]!=1: return false
+	if at_catalogue_loader(paths: good,absolute: good,ends: ends.as_slice(),defaults: b"/w",target: b"",dispatcher: b"",prepared: b"",parent: b"",home: b"/h",options: 8,edit keep: keep.as_mut_slice())!=3: return false
+	return keep[0]==0 and keep[1]==0 and keep[2]==0

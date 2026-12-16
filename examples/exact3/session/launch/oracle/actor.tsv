@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-actor.lsrk	13	1	seq!=next	true	refused	1	if seq!=next: return SesLaunchLine(next:,seq:,action:2)
-actor.lsrk	14	1	closing	true	refused	1	if closing: return SesLaunchLine(next:,seq:,action:3)
-actor.lsrk	14	1	closing	false	refused	1	if closing: return SesLaunchLine(next:,seq:,action:3)
-actor.lsrk	15	1	next==18446744073709551615	false	refused	1	if next==18446744073709551615: return SesLaunchLine(next:0,seq:,action:4)
-actor.lsrk	35	1	stage==0	false	refused	1	if stage==0:
-actor.lsrk	39	1	unsaved	false	refused	1	if unsaved: return 4
-actor.lsrk	44	1	not	(removed)	refused	1	if not directory: return 2
-actor.lsrk	44	1	not directory	true	refused	1	if not directory: return 2
-actor.lsrk	45	1	name.len==6 and name.eq_at(0,b".exact")	false	refused	2	if name.len==6 and name.eq_at(0,b".exact"): return 0
-actor.lsrk	52	1	step==1	true	refused	1	if step==1:
-actor.lsrk	53	1	ok	true	refused	1	if ok: return 7
-actor.lsrk	56	1	step==2	false	refused	1	if step==2:
-actor.lsrk	59	1	step==3	false	refused	1	if step==3: return 4
-actor.lsrk	59	1	==	!=	refused	1	if step==3: return 4
-actor.lsrk	60	1	step==4	true	refused	1	if step==4:
-actor.lsrk	60	1	==	!=	refused	1	if step==4:
-actor.lsrk	61	1	not ok and exists	true	refused	1	if not ok and exists: return 5
-actor.lsrk	63	1	==	!=	refused	1	if step==5 and ok and previous==inode: return 6
-actor.lsrk	63	1	step==5 and ok and previous==inode	false	refused	1	if step==5 and ok and previous==inode: return 6
-actor.lsrk	71	1	==	!=	refused	1	if step==2:
-actor.lsrk	71	1	step==2	true	refused	1	if step==2:
-actor.lsrk	74	1	step==3	true	refused	1	if step==3:
-actor.lsrk	75	1	ok	false	refused	1	if ok: return 11
-actor.lsrk	75	1	ok	true	refused	1	if ok: return 11
-actor.lsrk	86	1	msg.tag!=2	true	refused	1	if msg.tag!=2: return msg.tag
-actor.lsrk	89	1	op==22	false	refused	1	if op==22: return 14
-actor.lsrk	91	1	op==23	true	refused	1	if op==23: return 16
-actor.lsrk	97	1	not admitted	true	refused	1	if not admitted: return 1
-actor.lsrk	98	1	within>86400000 or not fits	true	refused	1	if within>86400000 or not fits: return 2
-actor.lsrk	105	1	blocked	true	refused	1	if blocked:
-actor.lsrk	108	1	not	(removed)	refused	1	if asked and not moved and not expired: return 0
-actor.lsrk	108	1	asked and not moved and not expired	false	refused	1	if asked and not moved and not expired: return 0
-actor.lsrk	108	1	and	or	refused	1	if asked and not moved and not expired: return 0
-actor.lsrk	108	1	asked and not moved and not expired	true	refused	1	if asked and not moved and not expired: return 0
-actor.lsrk	124	1	!=	==	refused	1	if work.saved!=0: return 1
-actor.lsrk	125	1	faults and (not live or delivered)	true	refused	1	if faults and (not live or delivered): return 2
-actor.lsrk	126	1	not configured	true	refused	1	if not configured: return 3
-actor.lsrk	135	1	step==12 and not closing	false	refused	1	if step==12 and not closing: return 0
-actor.lsrk	135	1	==	!=	refused	1	if step==12 and not closing: return 0
-actor.lsrk	136	1	==	!=	refused	1	if step==14: return 0
+actor.lsrk	13	1	seq!=next	true	refused	0	if seq!=next: return SesLaunchLine(next:,seq:,action:2)
+actor.lsrk	14	1	closing	true	refused	0	if closing: return SesLaunchLine(next:,seq:,action:3)
+actor.lsrk	14	1	closing	false	refused	0	if closing: return SesLaunchLine(next:,seq:,action:3)
+actor.lsrk	15	1	next==18446744073709551615	false	refused	0	if next==18446744073709551615: return SesLaunchLine(next:0,seq:,action:4)
+actor.lsrk	35	1	stage==0	false	refused	0	if stage==0:
+actor.lsrk	39	1	unsaved	false	refused	0	if unsaved: return 4
+actor.lsrk	44	1	not	(removed)	refused	0	if not directory: return 2
+actor.lsrk	44	1	not directory	true	refused	0	if not directory: return 2
+actor.lsrk	45	1	name.len==6 and name.eq_at(0,b".exact")	false	refused	0	if name.len==6 and name.eq_at(0,b".exact"): return 0
+actor.lsrk	52	1	step==1	true	refused	0	if step==1:
+actor.lsrk	53	1	ok	true	refused	0	if ok: return 7
+actor.lsrk	56	1	step==2	false	refused	0	if step==2:
+actor.lsrk	59	1	step==3	false	refused	0	if step==3: return 4
+actor.lsrk	59	1	==	!=	refused	0	if step==3: return 4
+actor.lsrk	60	1	step==4	true	refused	0	if step==4:
+actor.lsrk	60	1	==	!=	refused	0	if step==4:
+actor.lsrk	61	1	not ok and exists	true	refused	0	if not ok and exists: return 5
+actor.lsrk	63	1	==	!=	refused	0	if step==5 and ok and previous==inode: return 6
+actor.lsrk	63	1	step==5 and ok and previous==inode	false	refused	0	if step==5 and ok and previous==inode: return 6
+actor.lsrk	71	1	==	!=	refused	0	if step==2:
+actor.lsrk	71	1	step==2	true	refused	0	if step==2:
+actor.lsrk	74	1	step==3	true	refused	0	if step==3:
+actor.lsrk	75	1	ok	false	refused	0	if ok: return 11
+actor.lsrk	75	1	ok	true	refused	0	if ok: return 11
+actor.lsrk	86	1	msg.tag!=2	true	refused	0	if msg.tag!=2: return msg.tag
+actor.lsrk	89	1	op==22	false	refused	0	if op==22: return 14
+actor.lsrk	91	1	op==23	true	refused	0	if op==23: return 16
+actor.lsrk	97	1	not admitted	true	refused	0	if not admitted: return 1
+actor.lsrk	98	1	within>86400000 or not fits	true	refused	0	if within>86400000 or not fits: return 2
+actor.lsrk	105	1	blocked	true	refused	0	if blocked:
+actor.lsrk	108	1	not	(removed)	refused	0	if asked and not moved and not expired: return 0
+actor.lsrk	108	1	asked and not moved and not expired	false	refused	0	if asked and not moved and not expired: return 0
+actor.lsrk	108	1	and	or	refused	0	if asked and not moved and not expired: return 0
+actor.lsrk	108	1	asked and not moved and not expired	true	refused	0	if asked and not moved and not expired: return 0
+actor.lsrk	124	1	!=	==	refused	0	if work.saved!=0: return 1
+actor.lsrk	125	1	faults and (not live or delivered)	true	refused	0	if faults and (not live or delivered): return 2
+actor.lsrk	126	1	not configured	true	refused	0	if not configured: return 3
+actor.lsrk	135	1	step==12 and not closing	false	refused	0	if step==12 and not closing: return 0
+actor.lsrk	135	1	==	!=	refused	0	if step==12 and not closing: return 0
+actor.lsrk	136	1	==	!=	refused	0	if step==14: return 0

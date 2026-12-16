@@ -164,3 +164,42 @@ fields as floats. A per-slot guard now tries two representations of zero
 and a repeated NaN payload in each style position. Integer keys compare
 by bits. Numeric fields compare with f32 equality. The axis range ends
 at an even index, so the upper endpoint cannot be an odd value slot.
+
+## Independent audit on 3214567e
+
+The reviewer changed one field at a time. The original window histories
+varied the strut, indent and clamp but kept the final paragraph word fixed.
+The new history changes only text_box_edge. For the same label and width,
+the original platform returns widths 1, 2, 2 and 1 for Auto, Cap, Cap and
+Auto. The two repeats use the original entries. The driver observes the
+same history through the installed cache code. A host that skips K measures
+four times. An equality loop that skips the last word measures once.
+
+A trace establishes entry but cannot establish use of a returned value.
+The width example flips one bit in the generated binding's loan after K
+publishes it. The real adapter passes the perturbed bits to a C callback
+that saves them and returns them as its result. The comparison checks the
+rest of the callback data against the original Rust result. A seeded copy of
+the original width match in the adapter suppresses that bit and exits 17.
+The 34 binding probes remain separate from these adapter experiments.
+
+A 17-feature measurement refused at the public boundary even with a
+weakened feature guard. The schema CSS writer rejected it later and the
+transaction rolled back. The private test now checks that the row writer
+refuses before advancing any span, count or byte offset. It also exercises
+16 features and eight and nine axes. A second test forces each short line
+write by capping its byte arena from 1 through 67, then checks 68 bytes.
+
+The cursor with bits 0x7f800001, block 64, height i32::MAX and 783323677
+lines used to become 0x7fc00000. All three arms failed the new test. A
+finite LayoutUnit increment can quiet a NaN without generating a new
+payload. Copying the raw cursor and setting the quiet bit now yields
+0x7fc00001. A negative payload is also covered. This preserves bits
+beyond the required arithmetic NaN class comparison.
+
+The owner ABI still cannot lend its internal arena. The bounded rollback
+tests verify preservation of state, but do not establish successful growth
+to multi-gigabyte loans. In particular the adapter still asserts when K
+cannot append a valid run. Rust may still have space to allocate. The
+larger boundary needs a segmented ABI or scoped owner loan. The current
+coverage table makes no equivalence claim at that limit.

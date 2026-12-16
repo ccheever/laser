@@ -20,7 +20,7 @@ def replay(raw,damaged=None):
         status=native(Loan(c.addressof(a),len(w)//4),Loan(c.addressof(b),len(t)),op,Loan(c.addressof(x),16),Loan(c.addressof(y),9),c.byref(n))
         if status or n.value!=0xfffffffe:
             print('FAIL invalid op',op,status,n.value)
-            failed+=1
+            sys.exit(1)
     for j,line in enumerate(raw.splitlines()):
         op,w,t,r,d=line.split('\t')
         w,t,r,d=map(bytes.fromhex,(w,t,r,d))
@@ -49,6 +49,7 @@ def replay(raw,damaged=None):
                     for k,pair in enumerate(zip(d,x.raw)):
                         if pair[0]!=pair[1]:
                             print('at',k,d[k:k+60],x.raw[k:k+60]);break
+            sys.exit(1)
     print('failed',failed)
     if failed:sys.exit(1)
 if __name__=='__main__':compile_probe();replay(pathlib.Path(sys.argv[1]).read_text())

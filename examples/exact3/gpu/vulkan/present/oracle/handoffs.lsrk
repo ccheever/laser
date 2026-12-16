@@ -1,0 +1,72 @@
+from "flight.lsrk" import GvFlightEntry, gv_flight_store, gv_flight_prefix
+from "staging_belt.lsrk" import GvStagingChunk, gv_staging_belt_return
+from "update_source.lsrk" import GvUpdateCallback, gv_update_source_post
+from "display_update.lsrk" import GvDisplaySlot, gv_display_update_publish
+from "presentation.lsrk" import GvPictureEntry, gv_presentation_take
+
+// Boundary tests only. The queue supplies the completed prefix. A later
+// fence alone must neither free this transfer nor publish its fault.
+@export_abi
+pub fn test_gv_present_flight_handoff() -> bool:
+	facets fuel
+	var flights: Arena[GvFlightEntry]=arena_new(0)
+	var first=GvFlightEntry(serial: 9, submission: 21, encoder: 0, passes: 0, leases: 0, transfers: 1, timestamps: 0, completed: 0)
+	let second=GvFlightEntry(serial: 10, submission: 22, encoder: 1, passes: 1, leases: 1, transfers: 2, timestamps: 0, completed: 1)
+	if not gv_flight_store(edit rows: flights, item: first): return false
+	if not gv_flight_store(edit rows: flights, item: second): return false
+	if gv_flight_prefix(rows: flights)!=0: return false
+	var chunk=GvStagingChunk(buffer: 19, capacity: 1024, used: 227, prepared: 1, recycled: 0, idle: 0)
+	if gv_staging_belt_return(edit row: chunk, accepted: false): return false
+	var q: FixedArray[u64,20]=fixed_new()
+	q[0]=second.serial
+	q[1]=8
+	q[2]=second.submission
+	q[5]=1
+	q[10]=3
+	q[11]=71
+	if gv_present_answers(edit q: q.as_mut_slice())!=0 or q[7]!=1 or q[8]!=0: return false
+	first.completed=1
+	if not gv_flight_store(edit rows: flights, item: first): return false
+	let n=gv_flight_prefix(rows: flights)
+	if n!=2: return false
+	let last=flights.at(n-1)
+	if not gv_staging_belt_return(edit row: chunk, accepted: true): return false
+	if chunk.used!=0 or chunk.idle!=1: return false
+	var next: FixedArray[u64,18]=fixed_new()
+	next[1]=last.serial
+	next[6]=q[7]
+	for i in 0..<4:
+		next[10+i]=q[12+i]
+	if gv_present_answers(edit q: next.as_mut_slice())!=0: return false
+	return next[7]==0 and next[8]==1 and next[14]==2 and next[15]==22 and next[16]==3 and next[17]==71
+
+// A callback captured before a restart cannot feed the new display slot.
+// A valid current update can drive one timed draw and submission.
+@export_abi
+pub fn test_gv_present_display_handoff() -> bool:
+	var callback=GvUpdateCallback(source: 1, run: 7, request: 0, thread: 3, untaken: 0, terminal: 0, posted: 0)
+	var slot=GvDisplaySlot(source: 1, run: 8, last_taken: 50, taken: 1, at: 0, target: 0, period: 0, pending: 0)
+	if not gv_update_source_post(edit row: callback): return false
+	if gv_display_update_publish(edit row: slot, run: callback.request, at: 61, target: 70, period: 10): return false
+	if slot.pending!=0: return false
+	callback.posted=0
+	callback.run=slot.run
+	if not gv_update_source_post(edit row: callback): return false
+	if not gv_display_update_publish(edit row: slot, run: callback.request, at: 71, target: 80, period: 10): return false
+	var picture=GvPictureEntry(view: 4, ordinal: 0, image: 13, image_view: 17, index: 2, wait: 41, signal: 42, command: 9, format: 0, width: 71, height: 12, rotation: 0, readback: 4294967295, consumed: 0)
+	if not gv_presentation_take(edit row: picture, command: 9): return false
+	if gv_presentation_take(edit row: picture, command: 9): return false
+	var q: FixedArray[u64,30]=fixed_new()
+	q[0]=11
+	q[8]=as_u64(picture.command)
+	q[9]=picture.wait
+	q[10]=picture.signal
+	q[13]=1
+	q[22]=23
+	q[24]=as_u64(picture.index)
+	q[25]=3
+	q[26]=1
+	q[27]=1
+	if gv_present_step(edit q: q.as_mut_slice())!=2: return false
+	if gv_present_step(edit q: q.as_mut_slice())!=0: return false
+	return slot.target==80 and q[11]==11 and q[12]==11 and q[13]==0 and q[21]==2

@@ -7,6 +7,9 @@ group = Path(__file__).resolve().parents[1]
 core = group.parent
 sys.path.insert(0, str(core / 'oracle'))
 from base.wire_provider import source
+from base.pubshape_provider import source as pubshape
+from base.save_provider import source as saves
+from base.capture_provider import source as capture
 from base.recording_provider import source as recorder
 from shared import directory, internal, with_meter
 
@@ -34,14 +37,14 @@ def providers():
     # it. Other groups can add providers without adding their entire game.
     needed = set()
     for path in local + paths(group):
-        needed.update(re.findall(r'\w+', path.read_text()))
+        needed.update(re.findall(r'\w+', re.sub(r'//.*', '', path.read_text())))
     chosen = set()
     while True:
         before = len(chosen)
         for path in exports:
             if path not in chosen and needed.intersection(re.findall(r"^pub (?:fn|record) (\w+)", path.read_text(), re.M)):
                 chosen.add(path)
-                needed.update(re.findall(r'\w+', path.read_text()))
+                needed.update(re.findall(r'\w+', re.sub(r'//.*', '', path.read_text())))
         if len(chosen) == before:
             break
     sources = [p.read_text() for p in base]
@@ -54,6 +57,16 @@ def providers():
         entity = re.search(r'^record GcEntity:.*\n(?:\t.*\n)+', ops, re.M)[0]
         assert entity in ''.join(sources)
         sources.append(ops.replace(entity, ''))
+    if directory/'parsed.lsrk' in chosen:
+        # The base already owns block decompression and Game Data.
+        ops = saves(core)
+        sources.append(ops[ops.index('record GcSavesHead:'):].replace('pub fn ', 'fn ').replace('pub record ', 'record '))
+    if directory/'capture.lsrk' in chosen:
+        ops = re.sub(r'^from .*\n', '', capture(core), flags=re.M)
+        sources.append(ops.replace('pub fn ', 'fn ').replace('pub record ', 'record '))
+    if directory/"pubshape.lsrk" in chosen:
+        ops = re.sub(r"^from .*\n", "", pubshape(core), flags=re.M)
+        sources.append(ops.replace("pub fn ", "fn ").replace("pub record ", "record "))
     sources.extend(internal(p) for p in exports if p in chosen)
     for path in local:
         body = path.read_text()

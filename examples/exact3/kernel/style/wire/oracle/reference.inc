@@ -247,17 +247,20 @@ fn field(k: u32, v: u8) -> u32 {
     }
 }
 
-fn sequence(mode: u32, s: &[u8]) -> (u32, u64, u64) {
+fn sequence(mode: u32, s: &[u8]) -> (u32, u64, u64, Vec<u8>) {
     use DecodeError::*;
     let mut r = Reader::new(s);
+    let mut out = Writer::new();
     let v = match mode {
-        0 => r.transitions().map(drop),
-        1 => r.animations().map(drop),
-        2 => style::ks_timing_probe(&mut r),
+        0 => r.transitions().map(|t| out.transitions(&t)),
+        1 => r.animations().map(|a| out.animations(&a)),
+        2 => style::ks_timing_probe(&mut r, &mut out),
         _ => unreachable!(),
     };
     let (code, n) = match v {
-        Ok(()) | Err(InvalidAnimation(_) | InvalidTransition(_)) => (0, 0),
+        Ok(()) => (0, 0),
+        Err(InvalidAnimation(e)) => (21, animation_code(e)),
+        Err(InvalidTransition(e)) => (20, transition_code(e)),
         Err(Truncated { needed, available }) => {
             assert_eq!(r.remaining(), available);
             (1, needed as u64)
@@ -272,7 +275,7 @@ fn sequence(mode: u32, s: &[u8]) -> (u32, u64, u64) {
         Err(TooManyEasingStops(n)) => (18, n as u64),
         Err(e) => panic!("{e:?} {s:?}"),
     };
-    (code, r.position() as u64, n)
+    (code, r.position() as u64, n, out.into_vec())
 }
 
 fn motion_bytes(mode: u32, prop: u8, timing: &[u8], tail: &[u8]) -> Vec<u8> {
@@ -291,4 +294,68 @@ fn motion_bytes(mode: u32, prop: u8, timing: &[u8], tail: &[u8]) -> Vec<u8> {
         b.extend(tail)
     }
     b
+}
+
+fn easing_code(e: exact_motion::EasingError) -> u64 {
+    use exact_motion::EasingError::*;
+    match e {
+        NonFinite => 1,
+        ControlPointOutOfRange => 2,
+        ZeroSteps => 3,
+        JumpNoneNeedsTwoSteps => 4,
+        TooFewStops => 5,
+        StopsNotSorted => 6,
+        StopOutOfRange => 7,
+        TooManyStops => 8,
+    }
+}
+fn animation_code(e: exact_motion::AnimationError) -> u64 {
+    use exact_motion::AnimationError::*;
+    match e {
+        TooMany => 1,
+        TooManyKeyframes => 2,
+        TooManyValues => 3,
+        NegativeDuration => 6,
+        NegativeCount => 7,
+        OffsetOutOfRange => 8,
+        Unordered => 9,
+        ValueShape => 10,
+        HalfShadow => 12,
+        AxesDiffer => 14,
+        Endless => 15,
+        NonFinite("duration") => 20,
+        NonFinite("delay") => 21,
+        NonFinite("iteration count") => 22,
+        NonFinite("keyframe offset") => 23,
+        NonFinite("keyframe value") => 24,
+        NonFinite(s) => panic!("{s}"),
+        Repeated(p) => 30 + p as u64,
+        DarkWithoutLight(p) => 60 + p as u64,
+        Easing(e) => 100 + easing_code(e),
+    }
+}
+fn transition_code(e: exact_motion::TransitionError) -> u64 {
+    use exact_motion::{SpringError as S, TransitionError::*};
+    match e {
+        TooMany => 1,
+        NonFinite("duration") => 2,
+        NonFinite("delay") => 3,
+        NonFinite(s) => panic!("{s}"),
+        NegativeDuration => 4,
+        SpringDeclaresDuration => 5,
+        SpringNegativeDelay => 6,
+        Easing(e) => 10 + easing_code(e),
+        Spring(e) => {
+            20 + match e {
+                S::NonFinite("stiffness") => 1,
+                S::NonFinite("damping") => 2,
+                S::NonFinite("mass") => 3,
+                S::NonFinite(s) => panic!("{s}"),
+                S::NonPositiveStiffness => 4,
+                S::NegativeDamping => 5,
+                S::NonPositiveMass => 6,
+                S::OutOfRange => 7,
+            }
+        }
+    }
 }

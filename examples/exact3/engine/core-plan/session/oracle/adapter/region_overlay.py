@@ -28,7 +28,7 @@ impl MountedRegion {
     mount = directory / "mount.rs"
     rewrite(mount, "            state.region = Some(MountedRegion {", """            let port = MountedRegion::register(
                 state.session_port.as_ref().unwrap(), kept.is_some(),
-                program.is::<list::forest::Payload>(), positions,
+                program.is::<list::forest::Payload>(), positions, RegionPosition { parent, cut },
             )?;
             state.region = Some(MountedRegion {""")
     rewrite(mount, "                rows: kept,\n                positions,",
@@ -43,6 +43,28 @@ impl MountedRegion {
 
     feedback = directory / "list" / "feedback.rs"
     rewrite(feedback, "positions: region.positions,", "positions: region.member(7, 0) != 0,")
+    # Keep the typed position in the required MountedRegion layout.
+    # Only the K registration supplies its value to placement and feedback.
+    rewrite(mount, "                position: RegionPosition { parent, cut },",
+            "                position: port.region_position().ok_or(CoreFault::InvalidPlan)?,")
+    rewrite(state, "Some(self.state.as_ref()?.region.as_ref()?.position)", "self.port.region_position()")
+    replace(state, "        for (id, name, _) in self.mounted.names.iter() {", "\n    }",
+            """        let mut words = [0; 10];
+        words[0] = 1;
+        loop {
+            assert_eq!(self.port.call(217, &mut words), 0);
+            match words[0] {
+                0 => return,
+                1 => for (id, name, _) in self.mounted.names.iter() { f(id, name); },
+                2 => {
+                    let parent = SlotId {slot: words[1] as u32, generation: (words[1] >> 32) as u32};
+                    for (id, name, _) in exact_core::keyed::text::named(&self.core, parent) { f(id, name); }
+                }
+                code => panic!("identifier source {code}"),
+            }
+            words[0] += 1;
+        }""")
+
     rewrite(feedback, "region.rows.as_ref()?.1", "region.kept()?.1")
     rewrite(feedback, "region.rows.as_ref().map(", "region.kept().map(")
     rewrite(feedback, "links: region\n                .rows\n                .as_ref()",

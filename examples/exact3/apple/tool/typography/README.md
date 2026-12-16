@@ -15,35 +15,61 @@ Rust retains the original assertions. The group has no shared layouts.
 
 ## Checks
 
-Source the lane environment and set `RUST_TREE` to the pinned Exact3
-checkout if it is outside the default lane location. The checks use
-`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`,
-`K_PIN`, `EXACT3_PIN` and the pinned Rust toolchain. Keep the parent
-Apple tool tree and the sibling providers in their repository locations.
+Source the compiler environment and set `RUST_TREE` to the pinned
+Exact3 checkout. The check takes `LASER`, `LASER_LEAN_CHECK`,
+`K_PIN`, `EXACT3_PIN` and `RUSTUP_TOOLCHAIN` from that environment.
+Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` for persistent build
+directories. With neither set, the check creates temporary directories.
+The parent Apple tool tree and sibling groups must be present.
 
-* `./check.sh` rebuilds K, compares committed vectors with fresh Rust
-  answers, runs the native arms, Pilot and Wasm, tests the geometry
-  adapter and bypass, checks mutations and inventory, and runs the
-  nine enabled stock cases. It writes evidence.json. Supplemental
-  host results are marked separately when read from prior runs.
-* `./check.sh build` and `./check.sh replay` work without the Rust tree.
-  `./check.sh sweep` reuses results only for unchanged mutation inputs.
-  Remove the three survey JSON files ending in sweep.json to force a
-  fresh sample. Each file gets up to 40 mutations with seed 1.
-* `./check.sh full` also rebuilds the lead's join, compiles the Swift
-  probes on macOS, runs the selection overlay and dependent control,
-  isolates the scroll case and tries the device byte test. A suite
-  failure propagates after the report is written. Host steps can be
-  run individually with `join`, `swift` and `integration` followed by
-  `isolate` and `device`. No mode starts a simulator.
-* `./check.sh bench` prints nine paired measurements for the projected
-  geometry workload and saves timings and peak memory per process.
+* `./check.sh` compares fresh Rust answers with committed vectors and
+  runs optimized native, ASan/UBSan, Pilot and Wasm tests. It checks
+  the adapter, generated cases, stock tests, inventory and mutations.
+  Results go under `$CARGO_TARGET_DIR/typography/results`. The command
+  prints the path to evidence.json. All checked-in inputs stay unchanged.
+* `./check.sh build` and `./check.sh replay` require no Rust source.
+  `./check.sh harvest` writes a candidate corpus in the results directory.
+* `./check.sh full` also builds the lead's join. On macOS it compiles
+  the Swift probes, installs the selection overlay in scratch, runs
+  stock and linked suites, isolates the scroll case and attempts the
+  device byte test. Set `AT_TEST_TMPDIR` to a short scratch directory
+  for host socket tests. No mode launches CoreSimulator. The comparison
+  checks failing test names against stock. Matching failures remain
+  failures in the report and cannot earn rung 3. Other systems record
+  the Apple-only steps as skipped.
+* `./check.sh sweep` checks the per-file evidence in oracle/mutations.json.
+  Changed inputs trigger kmutate with seed 1, a maximum of 40 faults
+  and one job. Each trial first runs the file's fixed Wasm cases. Only
+  survivors pay for the full replay of that file. Results in scratch
+  include the compiler pin and the hash of the source, helpers, test
+  generator, cases, vectors and driver. A prior survey hash identifies
+  a retained sample from the original grouped runs.
+* `./check.sh bench` prints nine paired measurements of projected geometry
+  and saves timings and peak memory for each process.
+
+## Input and refusal conventions
+
+Missing numerical fields use NaN, tested by class. The comparisons
+produce failure flags, never a NaN result. The reference fields use
+binary64 bits. Rust still projects serde_json::Value and preserves
+its equality rule for signed floating zeros in exact fields. Integer
+zero remains distinct. Rust owns contract compilation, schema decoding,
+file operations, log serialization and process execution.
+
+The generated bindings check slice lengths before narrowing. Numeric
+rows with the wrong width and invalid ink tags return 256. An empty
+anchor returns -1 even with malformed text. Otherwise invalid UTF-8
+returns -3, an absent anchor returns -1 and insufficient space returns
+-2. The Swift argument writer reserves 0xffffffff for refusal and checks
+the complete width before writing. File arguments are OS bytes. Both
+writers preserve the destination on refusal. See the fixed boundary
+tests and oracle/generated.rs for the seeded, cross-language comparisons.
 
 ## Scaffolding
 
-The seven top-level K files contain 364 lines. Excluded from that count
-are the Rust oracle and benchmark (416 lines, including 43 for timing),
-the Python oracle and drivers (741), JavaScript Wasm runner (12), K
-boundary tests (104), and check.sh (16). The separate adapter directory
-has 11 Rust and 188 Python lines. These counts exclude generated code,
-vectors, reports and the lead's unchanged selection adapter.
+The seven top-level K files contain 372 lines. Excluded from that count
+are the Rust oracle and benchmark (575 lines, including 43 for timing),
+Python oracle and drivers (752), JavaScript Wasm runner (12), K boundary
+tests (149) and check.sh (37). The separate adapter directory has 11
+Rust and 218 Python lines. These counts exclude generated code, vectors,
+reports and the lead's unchanged selection adapter.

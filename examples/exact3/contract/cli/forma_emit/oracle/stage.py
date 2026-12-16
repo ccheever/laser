@@ -78,7 +78,7 @@ def install():
     println!("cargo:rerun-if-changed={lib}/libemit.a");
 }''')
     shutil.copyfile(work/'abi/emit.rs',dest/'emit.rs')
-    append('fe','adapter/packet.rs','adapter/width.rs','adapter/pairs.rs','adapter/call.rs','adapter/sheet.rs')
+    append('fe','adapter/packet.rs','adapter/width.rs','adapter/pairs.rs','adapter/call.rs','adapter/parts.rs','adapter/sheet.rs')
     replace('forma_gen','use std::fmt::Write;', 'use std::path','')
     replace('forma_gen','pub fn camel','/// A length, a type token','')
     replace('forma_gen','/// A value as CSS outside','pub fn run','')

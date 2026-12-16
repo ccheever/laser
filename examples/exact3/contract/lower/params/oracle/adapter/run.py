@@ -45,6 +45,12 @@ def install(lower,tree,overlay,log=None):
     b=text.index("/// [`folded`] over",a)
     text=text[:a]+(adapter/'checked.rs').read_text()+'\n'+text[b:]
     text=text.replace('folding.tokens.get(t.token.as_str()).copied()', 'folding.token(t.token.as_str())').replace('folding.icons.contains(name)','folding.pick(name,true).is_some()').replace('folding.tokens.get(name)','folding.token(name)')
+    a=text.index('    let mut set_by:',text.index('pub fn folded_in('))
+    b=text.index('        let refuse =',a)
+    text=text[:a]+"""    for (t,(span,ranged)) in params.iter().zip(folded_sites(params,overridden,written)) {
+        let p=&t.param;
+"""+text[b:]
+    text=text.replace('        let ranged = written.is_some() || set.is_none();','')
     replaced.append('params::Folded and folded_in lookups')
     path.write_text(text.replace('#[cfg(test)]',(adapter/'file.rs').read_text()+'\n'+(adapter/'probe.rs').read_text()+'\n#[cfg(test)]',1))
     path.write_text(path.read_text().replace("mod rewrite;", "mod rewrite;\npub(crate) mod live {\n"+(adapter/"live.rs").read_text()+"\n}",1))
@@ -146,12 +152,19 @@ def install(lower,tree,overlay,log=None):
             for &attr in &source.attrs[index] {
                 let a=&style.attrs[attr];
 '''+s[b:]
-    replaced.extend(['params/rewrite::class sources','params/rewrite::scope checked visits'])
+    a=s.index('    let named =',s.index('fn rewrite_component('))
+    b=s.index('    // A state',a)
+    c=s.index('    for p in &mut c.params.list',b)
+    d=s.index('    errors.extend(scope);',c)
+    s=s[:a]+(adapter/'component_body.rs').read_text()+s[b:c]+s[d:]
+    s=s.replace('fn rewrite_component(',(adapter/'component.rs').read_text()+'\nfn rewrite_component(',1)
+    replaced.extend(['params/rewrite::class sources' ,'params/rewrite::scope checked visits'])
     path.write_text(s)
     replaced.append("params/rewrite::unused marks")
     replace('motion','motion')
     replace('var_tokens','vars')
     replace('var_tokens','refusal')
+    replace('var_tokens','candidates')
     replace('scale','scale')
     with (lower/'scale.rs').open('a') as f:
         f.write((adapter/'columns.rs').read_text())
@@ -262,7 +275,7 @@ def install(lower,tree,overlay,log=None):
             fresh='if refused.is_none(){\n'+s[s.index('            let extra=',a):s.index('            fallbacks.extend(fresh);',a)]+'            fallbacks.extend(fresh);\n            }'
             attach='carried_rows.push(a.clone());'
         s=s[:a]+f"""
-    let mut batch=live::Batch::new();
+    let mut batch=live::Batch::elements();
     rewrite_element_attrs({view}, &mut |attrs| {{
         batch.group(attrs,|a| {{
             let current=ordinal;

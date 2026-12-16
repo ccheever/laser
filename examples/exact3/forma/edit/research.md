@@ -201,3 +201,45 @@ tests. The probe refused all 18 bypasses and matched one million
 generated inputs per entry (two million for each batch entry). The
 same check passed from `git archive HEAD` under `env -i` with only
 `$KPORT/env.sh`, and wrote identical evidence. Not run: Linux x86-64.
+
+## Audit response, compiler 3214567e (2026-12-15)
+
+[observed] After AUDIT.md (verdict VERIFIED WITH GAPS) the edit K grew
+an eleventh file, `wide.lsrk`, which takes names and values in parts so
+that `role_key`, `token_index`, `EditNames::resolve`, `Declaration::set`
+and `meta_word` answer for fields of any length. The probe compares
+those five (and a quoted `meta_word` of 2^31+1 quotes) with Rust on
+fields of 2^32+3 bytes on every run, and they agree. Refusal messages
+longer than 1024 bytes are now cut in K the way Rust's `bounded_words`
+cuts them (960 bytes at a character boundary, then
+`… (N bytes in all)`), with the total counted as a `u64`.
+
+The audit's two surviving mutants (parentheses inside single quotes;
+a bare `\r` first line) now fail 2 and 1 replay tests. A full kmutate
+sweep of all eleven files on this compiler seeded 440 faults and
+refused 420; every survivor has a reason in `mutation-survivors.tsv`.
+Two exploratory sweeps before it found five real gaps (listed in
+`AUDIT-RESPONSE.md`), including two missing length bounds in the new
+in-parts exports, which a replay test caught once written.
+
+[observed] The full check passed in 44 min 34 s ([evidence](evidence.json)):
+788 functions verified with Lean on each target, 5,178 approved and
+4,720 residual; 244 replay tests on three native arms and on wasm32;
+both Rust suites unchanged by name against the stock run; every
+adapter entry poisoned and every Rust-answer control refused.
+
+Misses and weak evidence:
+
+- [observed] An operation list, source or result of 2^32 bytes or more
+  still cannot reach K, because a K slice length is a `u32`. K refuses
+  where Rust answers; edit.rs is `partial` for that reason alone
+  (BLOCKERS.md, update 7 section).
+- [observed] `role_key` and `token_index` now make at least two K
+  calls (one per part, one to finish) where they made one, and the
+  adapter fills a state row of one byte per role first. I did not
+  remeasure, so the role lookup baseline above predates this change
+  and may now favour Rust by more.
+- [observed] Authoring friction: a window-returning helper needs the
+  `project` form the LSR1002 message names, but the parser rejects that
+  form; slice variables cannot be rebound (LSR1013). Both cost helper
+  functions rather than correctness.

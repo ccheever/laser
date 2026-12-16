@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+intrinsic.lsrk	8	1	or	and	refused	0	if first>=end or first<run_first or end>run_end or tabs or edges or (level&1)!=0: return used
+intrinsic.lsrk	8	1	or	and	refused	0	if first>=end or first<run_first or end>run_end or tabs or edges or (level&1)!=0: return used
+intrinsic.lsrk	8	1	or	and	refused	0	if first>=end or first<run_first or end>run_end or tabs or edges or (level&1)!=0: return used
+intrinsic.lsrk	8	1	or	and	refused	0	if first>=end or first<run_first or end>run_end or tabs or edges or (level&1)!=0: return used
+intrinsic.lsrk	8	1	<	<=	refused	0	if first>=end or first<run_first or end>run_end or tabs or edges or (level&1)!=0: return used
+intrinsic.lsrk	8	1	>	>=	refused	0	if first>=end or first<run_first or end>run_end or tabs or edges or (level&1)!=0: return used
+intrinsic.lsrk	8	1	!=	==	refused	0	if first>=end or first<run_first or end>run_end or tabs or edges or (level&1)!=0: return used
+intrinsic.lsrk	12	1	and	or	refused	0	if te_selection_ceil(b-a)==measured and te_selection_ceil(b)-te_selection_ceil(a)<measured:
+intrinsic.lsrk	12	1	te_selection_ceil(b-a)==measured and te_selection_ceil(b)-te_selection_ceil(a)<measured	true	refused	0	if te_selection_ceil(b-a)==measured and te_selection_ceil(b)-te_selection_ceil(a)<measured:
+intrinsic.lsrk	19	1	!=	==	refused	0	let ordinary=kind!=2 or anywhere or break_word
+intrinsic.lsrk	19	1	or	and	refused	0	let ordinary=kind!=2 or anywhere or break_word
+intrinsic.lsrk	20	1	not	(removed)	refused	0	if kind!=1 and kind!=3 and not (minimum and ordinary and allowed): return 0
+intrinsic.lsrk	20	1	!=	==	refused	0	if kind!=1 and kind!=3 and not (minimum and ordinary and allowed): return 0
+intrinsic.lsrk	21	1	or	and	refused	0	if tabs or edges or hyphens or places or positions or boxes: return 2
+intrinsic.lsrk	21	1	or	and	refused	0	if tabs or edges or hyphens or places or positions or boxes: return 2
+intrinsic.lsrk	21	1	or	and	refused	0	if tabs or edges or hyphens or places or positions or boxes: return 2
+intrinsic.lsrk	21	1	tabs or edges or hyphens or places or positions or boxes	true	refused	0	if tabs or edges or hyphens or places or positions or boxes: return 2
+intrinsic.lsrk	31	1	!=	==	refused	0	if rounded.diagnostic!=0: return TeSelectionWidth(minimum: 2, raw: 0)
+intrinsic.lsrk	34	1	lu_fits(used:, offer: 0.0) and typed>0	true	refused	0	else if lu_fits(used:, offer: 0.0) and typed>0: typed=0
+intrinsic.lsrk	34	1	lu_fits(used:, offer: 0.0) and typed>0	false	refused	0	else if lu_fits(used:, offer: 0.0) and typed>0: typed=0
+intrinsic.lsrk	34	1	and	or	refused	0	else if lu_fits(used:, offer: 0.0) and typed>0: typed=0
+intrinsic.lsrk	35	1	minimum and typed==rounded.raw	false	refused	0	if minimum and typed==rounded.raw: return TeSelectionWidth(minimum: 1, raw: typed)
+intrinsic.lsrk	41	1	>	>=	refused	0	if candidate>width or width!=width: return candidate
+intrinsic.lsrk	41	1	!=	==	refused	0	if candidate>width or width!=width: return candidate
+intrinsic.lsrk	42	1	arm and candidate==0.0 and width==0.0	true	refused	0	if arm and candidate==0.0 and width==0.0:
+intrinsic.lsrk	42	1	arm and candidate==0.0 and width==0.0	false	refused	0	if arm and candidate==0.0 and width==0.0:
+intrinsic.lsrk	57	1	last	true	refused	0	if last:
+intrinsic.lsrk	58	1	<	<=	refused	0	if pen.index<count and cluster<byte: return 0
+intrinsic.lsrk	58	1	pen.index<count and cluster<byte	true	refused	0	if pen.index<count and cluster<byte: return 0
+intrinsic.lsrk	58	1	pen.index<count and cluster<byte	false	refused	0	if pen.index<count and cluster<byte: return 0
+intrinsic.lsrk	60	1	==	!=	refused	0	if pen.index<count and cluster==byte:
+intrinsic.lsrk	60	1	<	<=	refused	0	if pen.index<count and cluster==byte:
+intrinsic.lsrk	65	1	or	and	refused	0	if text and (letter!=0 or word!=0):
+intrinsic.lsrk	65	1	and	or	refused	0	if text and (letter!=0 or word!=0):
+intrinsic.lsrk	67	1	blank	false	refused	0	if blank: step=step+lu_pixels(word)
+intrinsic.lsrk	74	1	index>=count	false	refused	0	if index>=count: return count
+intrinsic.lsrk	74	1	index>=count	true	refused	0	if index>=count: return count
+intrinsic.lsrk	75	1	(level&1)==0	true	refused	0	if (level&1)==0: return index
+intrinsic.lsrk	75	1	(level&1)==0	false	refused	0	if (level&1)==0: return index
+intrinsic.lsrk	75	1	==	!=	refused	0	if (level&1)==0: return index

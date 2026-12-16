@@ -73,7 +73,7 @@ fn xdn_published(st: Slice[u64]) -> u32:
 	return xdn_logs(st:)
 
 @export_abi
-pub fn xcli_ios(task,op: u32,ok,has: bool,pid: u64,edit st: Slice[u64]) -> u32:
+pub fn xcli_dev_ios(task,op: u32,ok,has: bool,pid: u64,edit st: Slice[u64]) -> u32:
 	if st.len<9 or task>3 or op>18 or st[0]!=as_u64(op): return 0
 	if op!=0 and st[6]!=as_u64(task): return 0
 	var next: u32=19

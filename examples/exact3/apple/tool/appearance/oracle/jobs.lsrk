@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_at_appearance_screenshot() -> bool:
+	facets fuel
+	var d: FixedArray[u8,96]=fixed_new()
+	let cmd=b"simctl\x00io\x00device\x00screenshot\x00paint-delayed-frame.png\x00"
+	let n=at_simulator_screenshot(id: b"device", path: b"paint-delayed-frame.png", edit d: d.as_mut_slice())
+	if n!=cmd.len or not d.as_slice().eq_at(0,cmd): return false
+	if at_simulator_screenshot(id: b"device", path: b"paint-delayed-frame.png", edit d: d.as_mut_slice().take_mut(n-1))!=0xffffffff: return false
+	return at_simulator_screenshot(id: b"device", path: b"bad\x00path", edit d: d.as_mut_slice())==0xffffffff

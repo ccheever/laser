@@ -1,3 +1,10 @@
 file	line	change	reason
 css.lsrk	6	< becomes <=	Only the exact magnitudes +1e9 and -1e9 switch branches. Their shortest f32 decimal is the same integer text on both branches.
 finite.lsrk	25	>= becomes >	Schema sc_next returns a bit from 0 through 255 or SC_NONE equal to 4294967295. It cannot return 256.
+color.lsrk	17	< becomes <=	At equality the clamp returns the same value. Either sign of zero in the alpha lane quantizes to byte zero.
+color.lsrk	76	< becomes <=	The only 12-byte input passing both delimiter checks is light-dark(). Its empty contents have no comma and fail on the next step anyway.
+output.lsrk	39	false becomes true	The tree percentage input changes only bit 1. This finiteness query returns bit 0.
+borrow.lsrk	13	< becomes <=	For both comparisons the extra value fails in ks_env_measure or ks_env_read. Region 5 and edge 4 both yield tag 10 there too.
+borrow.lsrk	33	or becomes and	A rejected or short insertion leaves the new pool empty. The next lookup returns a zero key and the same refusal without editing the work buffers.
+borrow.lsrk	35	span.key==0 becomes false	The preceding successful insertion published key 1 into this local pool. Nothing removes or changes it before the lookup.
+borrow.lsrk	38	or becomes and	Both evaluator paths independently reject a short context or projection before editing. The stack length guard is unchanged.

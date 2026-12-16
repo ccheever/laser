@@ -47,3 +47,44 @@ pub fn test_gv_commands_scopes_cursor() -> bool:
 	q[19]=23
 	if gv_commands_scopes(edit q:q.as_mut_slice())!=0: return false
 	return q[47]==54 and q[51]==0 and q[52]==0
+
+pub fn test_gv_commands_scopes_views() -> bool:
+	var q: FixedArray[u64,117]=fixed_new()
+	q[0]=33
+	q[8]=4
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[8]=1
+	q[9]=34
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[9]=0
+	q[12]=4294967295
+	q[14]=32
+	q[19]=1
+	q[20]=4294967295
+	q[26]=23
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[14]=31
+	q[20]=0
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2: return false
+	q[20]=4294967295
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=0: return false
+	q[0]=40
+	q[9]=33
+	return gv_commands_scopes(edit q:q.as_mut_slice())==2
+
+pub fn test_gv_commands_scopes_split() -> bool:
+	var q: FixedArray[u64,100]=fixed_new()
+	q[0]=26
+	q[9]=33
+	q[12]=23
+	q[1]=7
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2 or q[1]!=7: return false
+	q[9]=13
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2 or q[1]!=7: return false
+	q[9]=5
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2 or q[1]!=7: return false
+	q[9]=0
+	q[8]=1
+	q[14]=32
+	q[19]=23
+	return gv_commands_scopes(edit q:q.as_mut_slice())==2 and q[1]==7

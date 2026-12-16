@@ -36,15 +36,20 @@ fixture comparison exercises these K operations on the original inputs.
 The group imports [the plan view](../shared/plan_view.lsrk) and
 [the publication file map](../shared/file_map.lsrk). Laser resolves
 modules beside the importing source. The build stages the published
-files unchanged beside the scratch root. Their hashes and individual
-IR digests are recorded in evidence.json. The installed Rust
+files unchanged beside the scratch root. evidence.json records each
+source hash, each module's `lsri_hash` (an ABI identifier that does not
+change when only a function body does) and the sha256 of each emitted C
+unit and of the archive, which do. A one-line body mutant is built in
+the same run to show that the C and archive hashes tell it apart. The installed Rust
 adapter imports the lead's conversion routines by path. Shared code
 is counted only by its owner.
 
 ## Running and interpreting the checks
 
-Set RUST_TREE, LASER, LASER_PIN, EXACT3_PIN, LASER_LEAN_CHECK,
-CARGO_TARGET_DIR and LASER_CACHE_DIR from the pinned environment. Run `./check.sh` here.
+Source `~/k-port/env.sh` (it sets LASER, LASER_PIN, EXACT3_PIN,
+LASER_LEAN_CHECK and EXACT3_BASE) and run `./check.sh` here. The pinned
+Rust tree is EXACT3_BASE unless RUST_TREE names another copy; CARGO_TARGET_DIR
+defaults to a directory under TMPDIR.
 The scratch tree is a sibling of the Cargo target named records-check.
 The check copies the pinned source into scratch, runs the private Rust
 harvest, checks the committed vectors and runs native, sanitizer, Pilot

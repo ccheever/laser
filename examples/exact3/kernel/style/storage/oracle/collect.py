@@ -95,8 +95,8 @@ def collect():
     c.stage=report['rung2']
     c.stage['joined_fixture']=joined_fixture()
     report['profile']=dict(cargo='release',lto=False,offline=True,locked=True)
-    import ledger
-    ledger.collect(c,here,report)
+    import storage_ledger
+    storage_ledger.collect(c,here,report)
     report['group']='storage'
     report['scope']='Storage rows only. Other groups participate through the combined overlay.'
     (c.work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

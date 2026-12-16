@@ -1,0 +1,52 @@
+from "generation.lsrk" import GvGenerationState, gv_generation_next
+
+// Generation, closing (0 absent, 1 native, 2 released), old present/id,
+// requested, event, mismatch, pending action. Failed effects leave the
+// retained owner available to a new recovery or terminal close.
+@export_abi
+pub fn gv_clock_generation(edit q: Slice[u64]) -> u32:
+	if q.len<8: return 3
+	let op=q[5]
+	if op==0:
+		if q[2]!=0 and q[1]!=0: return 5
+		var previous=q[0]
+		if q[2]!=0 and q[3]>previous: previous=q[3]
+		var gate=GvGenerationState(session: 0, generation: as_u32(previous), context: 0, surfaces: 0, pending: 0, reason_start: 0, reason_count: 0, lost: 1)
+		let next=gv_generation_next(edit row: gate)
+		q[6]=0
+		if q[4]==0 or (previous!=0 and (next!=0 or as_u64(gate.pending)!=q[4])): q[6]=1
+		if q[2]==0 and q[6]!=0: return 6
+		if q[2]!=0:
+			if q[3]<q[0]: return 7
+			q[0]=previous
+			q[1]=1
+		q[7]=1
+		return 1
+	if op==4:
+		if q[3]>q[0]: q[0]=q[3]
+		return 10
+	if op==5:
+		let owner=q[1]
+		q[1]=0
+		q[7]=0
+		if owner==1: return 11
+		if owner==2: return 12
+		return 0
+	if op!=q[7]: return 4
+	if op==1:
+		if q[6]!=0:
+			q[7]=0
+			return 6
+		if q[1]==1:
+			q[7]=2
+			return 8
+	if op==2: q[1]=2
+	if op==1 or op==2:
+		q[7]=3
+		if q[1]==2: return 9
+		return 13
+	if op!=3: return 4
+	q[0]=q[4]
+	q[7]=0
+	q[1]=0
+	return 0

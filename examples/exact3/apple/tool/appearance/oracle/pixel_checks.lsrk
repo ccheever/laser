@@ -1,0 +1,45 @@
+@export_abi
+pub fn test_at_appearance_invalid_pixels() -> bool:
+	for i in 0..<6:
+		let code=at_appearance_plain(rgb: b"\x15\x3f\x6a\xff", width: 1, height: 1, channels: i, x: 0, y: 0, w: 1, h: 1)
+		if i==3 or i==4:
+			if code!=1: return false
+		else if code!=2: return false
+	if at_appearance_plain(rgb: b"", width: 0, height: 0, channels: 3, x: 0, y: 0, w: 1, h: 1)!=2: return false
+	if at_appearance_plain(rgb: b"abc", width: 1, height: 2, channels: 3, x: 0, y: 0, w: 1, h: 1)!=2: return false
+	for j in 0..<3:
+		let v=b"\x15\x3f\x6a"
+		if at_appearance_plain(rgb: v, width: 1, height: 1, channels: 3, x: j+1, y: 0, w: 1, h: 1)!=2: return false
+		if at_appearance_plain(rgb: v, width: 1, height: 1, channels: 3, x: 0, y: j+1, w: 1, h: 1)!=2: return false
+		if at_appearance_plain(rgb: v, width: 1, height: 1, channels: 3, x: 0, y: 0, w: 2+j, h: 1)!=2: return false
+		if at_appearance_plain(rgb: v, width: 1, height: 1, channels: 3, x: 0, y: 0, w: 1, h: 2+j)!=2: return false
+	return true
+
+@export_abi
+pub fn test_at_appearance_capture_limits() -> bool:
+	for attempt in 0..<18:
+		for i in 0..<8:
+			let delayed=(i&1)!=0
+			let released=(i&2)!=0
+			let painted=(i&4)!=0
+			for j in 0..<3:
+				var expected: u32=6
+				if attempt>0 and attempt<=16:
+					expected=0
+					if attempt==16: expected=4
+					if i==1 and j!=0: expected+=1
+					if i>=4: expected=2
+					if i==5: expected=3
+				if at_appearance_capture(attempt:, elapsed_ns: 4999999999+as_u64(j), delayed:, released:, painted:)!=expected: return false
+	return true
+
+@export_abi
+pub fn test_at_appearance_tones() -> bool:
+	for x in 0..<5:
+		var offset: u32=0
+		if x>1: offset=2
+		if at_appearance_tone(x:, width: 5, shade: 31)!=offset: return false
+		if at_appearance_tone(x:, width: 5, shade: 32)!=offset+1: return false
+		if at_appearance_tone(x:, width: 5, shade: 223)!=offset+1: return false
+		if at_appearance_tone(x:, width: 5, shade: 224)!=4: return false
+	return true

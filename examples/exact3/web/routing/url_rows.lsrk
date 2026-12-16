@@ -62,7 +62,7 @@ pub fn web_routing_url(name, pattern: Slice[u8], parent, flags: u32, edit spans:
 			let n=web_routing_canonical(part:, edit request:, edit answer:, edit heap:)
 			if n<0: return n
 			let canonical=request.tail(1).take(as_u32(n)-1)
-			if canonical.len!=part.len or not canonical.eq_at(0,part): different=true
+			if web_routing_spell_changed(canonical:, part:): different=true
 			q=web_routing_json_string(p: q, s: canonical, edit dst: spell)
 		if q<0: return q
 	if different:
@@ -113,3 +113,8 @@ pub fn web_routing_list(text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) 
 		if i!=1: p=web_routing_put(edit dst:, p:, s: b",")
 		p=web_routing_put(edit dst:, p:, s: row)
 	return web_routing_put(edit dst:, p:, s: b"]")
+
+// Compare the entire spelling, including any future suffix added by the owner.
+fn web_routing_spell_changed(canonical, part: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return canonical.len!=part.len or not canonical.eq_at(0,part)

@@ -38,9 +38,9 @@ vendor/base/007/radix.lsrk	52	>	>=	the digit loop always writes at least one dig
 view.lsrk	24	d==0	false	gd_view on line 15 already checked gd_texture(w, w[v+2])!=0 with w[15]==0 and no intervening table mutation, so d is always nonzero when line 16 does not return
 view.lsrk	33	c==0	false	gd_get returns 0 only after setting w[15]; the mutant then writes w[60]=w[2] (in bounds) and gd_inspect returns w[15] as before; callers read words 60-62 only on status 0 (oracle/adapter/view.in query)
 view.lsrk	43	group==0	false	gd_get returns 0 only after setting w[15]; the mutant then writes w[60]=w[3] (in bounds) and gd_inspect returns w[15] as before; callers read words 60-62 only on status 0 (oracle/adapter/view.in query)
-view.lsrk	67	>=	>	every candidate prefix "unknown <Kind> handle <n>;" has length at least 24, so line 74 (p<=msg.len) is false whenever msg.len==8
+view.lsrk	67	>=	>	every candidate prefix "unknown <Kind> handle <n>;" has length at least 24, so line 78 (p<=msg.len; line 74 when this row was written) is false whenever msg.len==8
 view.lsrk	67	msg.len>=8 and msg.eq_at(0,b"unknown ")	true	fast path only: prefix is set solely when msg equals a generated text of at least 9 bytes that begins with "unknown ", which implies the guard; the loop reads only the decoded frame
-view.lsrk	85	msg.len>4294967295-offset	false	unreachable: line 55 bounds msg.len by w.len-w[0]-w[54] with w[0]>=gd_start, so msg.len<=4294967167 while offset<=21
+view.lsrk	85	msg.len>4294967295-offset	false	unreachable: line 59 (55 when this row was written) bounds msg.len by w.len-w[0]-w[54] with w[0]>=gd_start, so msg.len<=4294967167 while offset<=21
 view.lsrk	161	q==0	false	every staged entry is in both the list and the map (gd_insert links each new entry); once q runs out, the entries already matched cover all of b's keys, so the next key of a has gd_find(b)==0 and line 160 returns 0, as line 157 did
 view.lsrk	173	n!=m	false	descriptor encodings are prefix-free (the codec decodes each from its own length), so two encodings of different length differ at some byte below min(n,m) and the loop returns 0 before reading past the shorter one
 wire.lsrk	13	>	>=	differs only when p==limit and n==0; every caller asks for n>=1 (constants 2, 6, 12, buckets+2, n+1, and count+prefix where the schema has no zero-field record: checked over gd_meta), so both return 0

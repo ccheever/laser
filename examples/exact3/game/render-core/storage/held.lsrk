@@ -1,0 +1,29 @@
+from "types.lsrk" import RcPoseRange
+from "generations.lsrk" import rc_pose_named
+
+// Range metadata is a K row at the stable payload id of the AVL.
+// Only the records consumer's mutable Users object is opaque.
+@export_abi
+pub fn rc_storage_range(t: GDTree, edit nodes: Slice[u64], edit ranges: Slice[RcPoseRange], grant: RcPoseRange, insert: bool) -> GDTree:
+	facets no_gc, fuel
+	var bad=t
+	bad.code=12
+	let need=rc_index_need(t:)
+	if insert and (need&0xffffffff)>as_u64(ranges.len): return bad
+	if t.used/6>ranges.len: return bad
+	let next=rc_index_edit(t:,edit nodes:,key: grant.first,insert:)
+	if next.code!=0: return next
+	if insert or next.found:
+		let at=as_u32(next.old)
+		if insert: ranges[at]=grant
+		else: ranges[at]=RcPoseRange(first: 0,owner: 0,renderer: 0,len: 0,generation: 0)
+	return next
+
+@export_abi
+pub fn rc_storage_named(t: GDTree, nodes: Slice[u64], edit ranges: Slice[RcPoseRange], wanted: RcPoseRange) -> u32:
+	facets no_gc, fuel
+	let found=rc_index_read(t:,nodes:,key: wanted.first,first: false)
+	let at=as_u32(found&0xffffffff)
+	if at>=ranges.len: return 0xffffffff
+	if not rc_pose_named(held: ranges[at],wanted:): return 0xffffffff
+	return at

@@ -46,7 +46,9 @@ def check(name):
                 program=re.sub(r'^  if op>=12.*$','',program,flags=re.M)
             program=closure(program)
         (d/'probe.lsrk').write_text(program)
-        result=subprocess.run([laser,'test','probe.lsrk','--pilot-fuel','200000000'],cwd=d)
+        cmd=[laser,'test','probe.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000']
+        if '--fast' in sys.argv:cmd=[os.environ['WC_PILOT']]
+        result=subprocess.run(cmd,cwd=d)
         sys.exit(result.returncode)
 
 if __name__=='__main__':check(sys.argv[1])

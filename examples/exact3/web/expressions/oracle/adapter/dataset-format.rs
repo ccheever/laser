@@ -16,13 +16,5 @@ pub(super) fn text(value:&Value) -> Option<Option<String>> {
         Value::Option(None)=>(6,0,""),
         Value::Option(Some(_))=>(7,0,""),
     };
-    let mut buf=vec![0;s.len().max(64)];
-    match self::expr_k::web_dataset_text(tag,wrapped,bits,s.as_bytes(),&mut buf).unwrap() {
-        -5=>None,
-        -4=>Some(None),
-        n=>{
-            buf.truncate(usize::try_from(n).unwrap());
-            Some(Some(String::from_utf8(buf).unwrap()))
-        }
-    }
+    self::expr_k::scalar_text(tag,wrapped,bits,s)
 }

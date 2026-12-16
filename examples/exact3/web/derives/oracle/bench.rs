@@ -83,4 +83,23 @@ fn measure() {
         },
     );
     graph::measure();
+    // Do not charge a different section for allocating the large fixture.
+    if let Ok(arm) = std::env::var("DERIVES_MEMORY") {
+        if !arm.starts_with("descending/") {
+            return;
+        }
+    }
+    let descending = (0..40_000).rev().map(|x| format!("{x:05}")).collect::<Vec<_>>();
+    let packed = descending.concat();
+    let spans = (0..40_000).flat_map(|i| [i * 5, 5]).collect::<Vec<u32>>();
+    pairs("descending", 1, 1,
+        |_| descending.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>()
+            .into_iter().collect::<Vec<_>>(),
+        |_| {
+            let mut dst = vec![u32::MAX; descending.len()];
+            let n = web_derives_inputs(packed.as_bytes(), &spans, &mut dst).unwrap();
+            assert_eq!(n as usize, descending.len());
+            dst.into_iter().map(|i| descending[i as usize].as_str()).collect::<Vec<_>>()
+        },
+    );
 }

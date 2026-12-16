@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+views.lsrk	11	1	!=	==	refused	3	if table.first!=0 or table.count!=rows.len or old.len!=rows.len: return bad
+views.lsrk	11	1	table.first!=0 or table.count!=rows.len or old.len!=rows.len	true	refused	3	if table.first!=0 or table.count!=rows.len or old.len!=rows.len: return bad
+views.lsrk	11	1	!=	==	refused	2	if table.first!=0 or table.count!=rows.len or old.len!=rows.len: return bad
+views.lsrk	11	1	!=	==	refused	2	if table.first!=0 or table.count!=rows.len or old.len!=rows.len: return bad
+views.lsrk	14	1	r.kind>1 or r.dark>1 or r.id>=1024 or (r.kind==0 and r.id>=256)	false	refused	2	if r.kind>1 or r.dark>1 or r.id>=1024 or (r.kind==0 and r.id>=256): return bad
+views.lsrk	14	1	>	>=	refused	2	if r.kind>1 or r.dark>1 or r.id>=1024 or (r.kind==0 and r.id>=256): return bad
+views.lsrk	19	1	n>next.len or n>dst.len	false	refused	2	if n>next.len or n>dst.len: return bad
+views.lsrk	19	1	n>next.len or n>dst.len	true	refused	2	if n>next.len or n>dst.len: return bad
+views.lsrk	19	1	>	>=	refused	2	if n>next.len or n>dst.len: return bad
+views.lsrk	20	1	(status>>32)==0	true	refused	2	if (status>>32)==0: return table
+views.lsrk	43	1	rows.len<keys.len	true	refused	2	if rows.len<keys.len: return false
+views.lsrk	56	1	web.len>pool.len-start	false	SURVIVED	6	if web.len>pool.len-start: return empty
+views.lsrk	56	1	web.len>pool.len-start	true	SURVIVED	7	if web.len>pool.len-start: return empty
+views.lsrk	58	1	==	!=	SURVIVED	6	if c.tag==4: v=ks_wide_snapshot_clip(v: wide,words:)
+views.lsrk	64	1	!=	==	SURVIVED	8	if web.len!=0: row.flags=4
+views.lsrk	64	1	web.len!=0	false	SURVIVED	7	if web.len!=0: row.flags=4
+views.lsrk	72	1	c.tag==7	true	refused	2	if c.tag==7: return ks_roles_theme_css(rows:,pool:,neutral:,live:,edit dst:)
+views.lsrk	72	1	==	!=	refused	2	if c.tag==7: return ks_roles_theme_css(rows:,pool:,neutral:,live:,edit dst:)
+views.lsrk	72	1	c.tag==7	false	SURVIVED	7	if c.tag==7: return ks_roles_theme_css(rows:,pool:,neutral:,live:,edit dst:)
+views.lsrk	83	1	>	>=	refused	2	if used>rows.len or reports.len>rows.len-used: return 0xffffffff
+views.lsrk	85	1	<	<=	refused	0	for i in 0..<reports.len:
+views.lsrk	90	1	==	!=	refused	2	if rows[j].tag==tag and rows[j].id==report.id:
+views.lsrk	90	1	and	or	refused	2	if rows[j].tag==tag and rows[j].id==report.id:
+views.lsrk	90	1	rows[j].tag==tag and rows[j].id==report.id	false	SURVIVED	7	if rows[j].tag==tag and rows[j].id==report.id:
+views.lsrk	93	1	at==n	true	SURVIVED	8	if at==n:
+views.lsrk	97	1	report.dark==0	false	SURVIVED	7	if report.dark==0:
+views.lsrk	113	1	!=	==	refused	2	if mask.len!=4 or id>=256: return false
+views.lsrk	113	1	mask.len!=4 or id>=256	false	refused	2	if mask.len!=4 or id>=256: return false
+views.lsrk	113	1	false	true	refused	2	if mask.len!=4 or id>=256: return false
+views.lsrk	115	1	<	<=	refused	0	for i in 0..<4:
+views.lsrk	147	1	result.status!=0	false	SURVIVED	6	if result.status!=0: return -1
+views.lsrk	147	1	result.status!=0	true	refused	2	if result.status!=0: return -1
+views.lsrk	162	1	root.tag==7	false	SURVIVED	8	if root.tag==7:
+views.lsrk	162	1	==	!=	SURVIVED	7	if root.tag==7:
+views.lsrk	165	1	ks_roles_find(entries: keys,id:)!=index	false	SURVIVED	6	if ks_roles_find(entries: keys,id:)!=index: return ks_role_absent()
+views.lsrk	171	1	c.tag==2	false	SURVIVED	7	if c.tag==2: return ks_style_roles_overridden(keys:,tags:,bits:,id: as_u32(c.bits))
+views.lsrk	171	1	==	!=	SURVIVED	7	if c.tag==2: return ks_style_roles_overridden(keys:,tags:,bits:,id: as_u32(c.bits))
+views.lsrk	182	1	span.first>rows.len or span.count>rows.len-span.first	false	SURVIVED	6	if span.first>rows.len or span.count>rows.len-span.first: return 0xffffffff
+views.lsrk	182	1	span.first>rows.len or span.count>rows.len-span.first	true	SURVIVED	6	if span.first>rows.len or span.count>rows.len-span.first: return 0xffffffff
+views.lsrk	183	1	not ks_style_roles_platform(id:,count: span.count)	true	SURVIVED	6	if not ks_style_roles_platform(id:,count: span.count): return 0xffffffff

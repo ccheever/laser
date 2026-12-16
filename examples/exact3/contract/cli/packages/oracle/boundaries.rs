@@ -26,7 +26,7 @@ pub fn run(d: &mut [u64], b: &mut [u8], out: &mut [u8]) -> usize {
                 provider_k::cli_endorsed(&raw, b"./exact.json", out).unwrap(),
                 -2
             );
-            let mut rows = [0; 9];
+            let mut rows = [0; 10];
             file_k::cli_capture_begin(&mut rows).unwrap();
             assert_eq!(file_k::cli_capture_read(b"path", &mut rows, b).unwrap(), 4);
             assert_eq!(

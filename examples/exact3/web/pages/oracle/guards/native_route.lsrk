@@ -1,0 +1,16 @@
+pub fn test_web_pages_boundaries_native() -> bool:
+	var ids: FixedArray[u32,3]=fixed_new()
+	var bits: FixedArray[u8,1]=fixed_new()
+	if web_pages_closure(edges: ids.as_slice(), edit marks: bits.as_mut_slice()): return false
+	if not web_pages_closure(edges: ids.as_slice().take(2), edit marks: bits.as_mut_slice()): return false
+	if not web_pages_written(seeds: ids.as_slice().take(2), edges: ids.as_slice().take(0), timers: ids.as_slice().take(0), reads: ids.as_slice().take(0), flags: b"", edit marks: bits.as_mut_slice()): return false
+	ids[0]=1
+	if web_pages_written(seeds: ids.as_slice().take(2), edges: ids.as_slice().take(0), timers: ids.as_slice().take(0), reads: ids.as_slice().take(0), flags: b"", edit marks: bits.as_mut_slice()): return false
+	ids[0]=2
+	ids[2]=1
+	if web_pages_navigate(owners: b"\x01", count: 1, completed: 2, owner_id: 0, target_id: 1, edit cursor: ids.as_mut_slice())!= -3: return false
+	return web_pages_navigate(owners: b"\x01", count: 2, completed: 2, owner_id: 0, target_id: 1, edit cursor: ids.as_mut_slice())==0
+
+pub fn test_web_pages_keep_activation() -> bool:
+	if not web_pages_split(fixed: false, tab: false, activation: true, shape: false, stripped: false, literal: true): return false
+	return not web_pages_split(fixed: false, tab: false, activation: true, shape: false, stripped: true, literal: true)

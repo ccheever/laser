@@ -125,7 +125,7 @@ pub fn write_file_mode(path: &Path, bytes: &[u8], exec: bool) -> Result<(), Stam
 }
 
 pub(crate) fn ordered<T>(values: Vec<T>, key: impl Fn(&T) -> Vec<u8>) -> Vec<T> {
-    ordered_with(values, key, ast::ast_sort)
+    ordered_with(values, key, ast::ast_sort_for_resources)
 }
 
 fn ordered_with<T>(
@@ -151,9 +151,11 @@ pub(crate) fn sorted_entries(dir: &Path) -> Result<Vec<fs::DirEntry>, StampError
         .map_err(|e| io("read_dir", dir, e))?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| io("entry", dir, e))?;
-    Ok(ordered(entries, |e: &fs::DirEntry| {
-        e.file_name().as_bytes().to_vec()
-    }))
+    Ok(ordered_with(
+        entries,
+        |e: &fs::DirEntry| e.file_name().as_bytes().to_vec(),
+        ast::ast_sort_for_entries,
+    ))
 }
 
 type Sizes = Vec<(String, u64)>;

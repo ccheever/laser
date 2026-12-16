@@ -24,6 +24,17 @@ pub fn test_ses_edit_restore_loans() -> bool:
 	var tape: FixedArray[u8,2048]=fixed_new()
 	var roles: FixedArray[u8,8192]=fixed_new()
 	var error: FixedArray[u8,1024]=fixed_new()
+	let large=b"forma t\ntheme\n  ink: color = #ffffff\n  another: length = 2.5rem\n"
+	let needed=ses_edit_roles(edit roles: roles.as_mut_slice())
+	if needed==FORMA_SHORT: return false
+	if ses_edit_roles(edit roles: roles.as_mut_slice().take_mut(needed))!=needed: return false
+	if ses_edit_roles(edit roles: roles.as_mut_slice().take_mut(needed-1))!=FORMA_SHORT: return false
+	if ses_edit_roles(edit roles: roles.as_mut_slice())!=needed: return false
+	if forma_edit_role(roles: roles.as_slice().take(needed),name: b"CanvasText")==FORMA_SHORT: return false
+	if forma_edit_role(roles: roles.as_slice().take(needed),name: b"-exact-CanvasText")!=FORMA_SHORT: return false
+	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(48),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=0: return false
+	if ses_edit_restore(design: large,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(large.len),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=0: return false
+	if ses_edit_restore(design: b"bad header\n",name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: tiny.as_mut_slice(),edit error: error.as_mut_slice())!=0: return false
 	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: few.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
 	if ses_edit_restore(design:,name: b"missing",edit lines: few.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
 	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tiny.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
@@ -32,3 +43,303 @@ pub fn test_ses_edit_restore_loans() -> bool:
 	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: few.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=4: return false
 	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: tiny.as_mut_slice())!=5: return false
 	return ses_edit_restore(design:,name: b"\xff",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())==0
+
+pub fn test_ses_edit_mounted_invalid() -> bool:
+	if ses_edit_mounted_site(root: b"/a/.//",path: b"/a/x",resolved: true,mapped: true,called: true,named: true,bound: true)!=0: return false
+	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: true,called: true,named: true,bound: true)!=0: return false
+	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: true,called: true,named: true,bound: false)!=1: return false
+	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: false,called: true,named: true,bound: true)!=1: return false
+	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: false,mapped: true,called: true,named: true,bound: true)!=1: return false
+	var position: FixedArray[u64,4]=fixed_new()
+	if ses_edit_argument_range(text: b"X",line: 1,col: 1,last: 1,stop: 2,edit position: position.as_mut_slice().take_mut(3)): return false
+	if ses_edit_argument_range(text: b"X",line: 1,col: 1,last: 0,stop: 2,edit position: position.as_mut_slice()): return false
+	if not ses_edit_argument_range(text: b"a\n\xce\xb1b\nxyz",line: 2,col: 3,last: 3,stop: 4,edit position: position.as_mut_slice()): return false
+	return position[0]==4 and position[1]==9 and position[2]==2 and position[3]==2
+
+fn ses_edit_test_walk(members, roots: u32, edges, wanted: Slice[u8]) -> bool:
+	var words: FixedArray[u32,512]=fixed_new()
+	var order: FixedArray[u32,256]=fixed_new()
+	var stack: FixedArray[u32,256]=fixed_new()
+	for i in 0..<edges.len/4: words[i]=edges.read_u32_le(i*4)
+	let n=ses_edit_walk(members:,roots:,edges: words.as_slice().take(edges.len/4),edit stack: stack.as_mut_slice(),edit order: order.as_mut_slice())
+	if n!=as_i64(wanted.len/4): return false
+	for i in 0..<wanted.len/4:
+		if order[i]!=wanted.read_u32_le(i*4): return false
+	return true
+
+pub fn test_ses_edit_walk_bounds() -> bool:
+	var e: FixedArray[u32,4]=fixed_new()
+	var stack: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	e[0]=1
+	e[1]=1
+	e[2]=2
+	if ses_edit_walk(members: 2,roots: 1,edges: e.as_slice(),edit stack: stack.as_mut_slice(),edit order: order.as_mut_slice())!= -1: return false
+	if ses_edit_walk(members: 0,roots: 3,edges: e.as_slice(),edit stack: stack.as_mut_slice(),edit order: order.as_mut_slice())!= -1: return false
+	if ses_edit_walk(members: 0,roots: 1,edges: e.as_slice().take(3),edit stack: stack.as_mut_slice(),edit order: order.as_mut_slice())!= -1: return false
+	if ses_edit_walk(members: 0,roots: 1,edges: e.as_slice(),edit stack: stack.as_mut_slice().take_mut(1),edit order: order.as_mut_slice())!= -2: return false
+	if ses_edit_walk(members: 0,roots: 1,edges: e.as_slice(),edit stack: stack.as_mut_slice(),edit order: order.as_mut_slice().take_mut(1))!= -2: return false
+	e[1]=2
+	if ses_edit_walk(members: 0,roots: 1,edges: e.as_slice(),edit stack: stack.as_mut_slice(),edit order: order.as_mut_slice())!= -1: return false
+	e[1]=0
+	e[2]=1
+	e[3]=1
+	if ses_edit_walk(members: 0,roots: 1,edges: e.as_slice(),edit stack: stack.as_mut_slice(),edit order: order.as_mut_slice())!= -1: return false
+	e[0]=0
+	e[1]=1
+	return ses_edit_walk(members: 0,roots: 1,edges: e.as_slice(),edit stack: stack.as_mut_slice(),edit order: order.as_mut_slice())== -1
+
+pub fn test_ses_edit_rank_bad() -> bool:
+	var keys: FixedArray[u32,2]=fixed_new()
+	if ses_edit_rank(keys: keys.as_slice().take(1),bytes: b"",key: b"")!= -1: return false
+	if ses_edit_rank(keys: keys.as_slice().take(0),bytes: b"",key: b"")!=0: return false
+	if ses_edit_rank(keys: keys.as_slice(),bytes: b"",key: b"")!=1: return false
+	keys[0]=1
+	if ses_edit_rank(keys: keys.as_slice(),bytes: b"",key: b"")!= -1: return false
+	keys[0]=0
+	keys[1]=1
+	return ses_edit_rank(keys: keys.as_slice(),bytes: b"",key: b"") == -1
+
+pub fn test_ses_edit_open_retry() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	job[0]=1
+	if ses_edit_open(count: 1,raw: b"/x",resolved: b"/",reason: b"",ok: true,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(12))!= -1: return false
+	if job[0]!=1: return false
+	if ses_edit_open(count: 1,raw: b"/x",resolved: b"",reason: b"error",ok: false,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!= -1: return false
+	if job[0]!=1: return false
+	if ses_edit_open(count: 1,raw: b"/x",resolved: b"/",reason: b"",ok: true,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(13))!=13: return false
+	if job[0]!=2 or not dst.as_slice().eq_at(0,b"/app.contract"): return false
+	if ses_edit_open(count: 1,raw: b"foo",resolved: b"",reason: b"",ok: false,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+	if job[0]!=2 or job[1]!=0: return false
+	return ses_edit_open(count: 1,raw: b"foo",resolved: b"",reason: b"",ok: false,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))==3 and job[0]==3 and job[1]==1 and dst.as_slice().eq_at(0,b"foo")
+
+pub fn test_ses_edit_publish_bad() -> bool:
+	var head: FixedArray[u32,4]=fixed_new()
+	var result: FixedArray[u32,2]=fixed_new()
+	head[0]=1
+	head[1]=1
+	head[2]=3
+	let none=head.as_slice().take(0)
+	if ses_edit_publish(before: b"abcd",after: b"azd",start: 1,stop: 3,argument: true,head: none,extent: none,edit result: result.as_mut_slice().take_mut(1)): return false
+	if ses_edit_publish(before: b"abcd",after: b"azd",start: 3,stop: 1,argument: true,head: none,extent: none,edit result: result.as_mut_slice()): return false
+	if ses_edit_publish(before: b"abcd",after: b"",start: 1,stop: 3,argument: true,head: none,extent: none,edit result: result.as_mut_slice()): return false
+	if ses_edit_publish(before: b"abcd",after: b"d",start: 1,stop: 3,argument: true,head: none,extent: none,edit result: result.as_mut_slice()): return false
+	if ses_edit_publish(before: b"abcd",after: b"xzd",start: 1,stop: 3,argument: true,head: none,extent: none,edit result: result.as_mut_slice()): return false
+	if ses_edit_publish(before: b"abcd",after: b"azx",start: 1,stop: 3,argument: true,head: none,extent: none,edit result: result.as_mut_slice()): return false
+	if ses_edit_publish(before: b"abcd",after: b"a\xffd",start: 1,stop: 3,argument: true,head: none,extent: none,edit result: result.as_mut_slice()): return false
+	if ses_edit_publish(before: b"abcd",after: b"azd",start: 1,stop: 3,argument: false,head: none,extent: none,edit result: result.as_mut_slice()): return false
+	if ses_edit_publish(before: b"abcd",after: b"azd",start: 1,stop: 3,argument: false,head: head.as_slice(),extent: head.as_slice().take(1),edit result: result.as_mut_slice()): return false
+	if ses_edit_publish(before: b"a",after: b"b",start: 0,stop: 1,argument: false,head: head.as_slice(),extent: none,edit result: result.as_mut_slice()): return false
+	if not ses_edit_publish(before: b"abcd",after: b"azd",start: 1,stop: 3,argument: false,head: head.as_slice(),extent: none,edit result: result.as_mut_slice()): return false
+	return result[0]==0 and result[1]==2
+
+fn ses_edit_test_structure(l, a, r, b: Slice[u8]) -> bool:
+	var left: FixedArray[u64,512]=fixed_new()
+	var right: FixedArray[u64,512]=fixed_new()
+	for i in 0..<l.len/8: left[i]=l.read_u64_le(i*8)
+	for i in 0..<r.len/8: right[i]=r.read_u64_le(i*8)
+	return ses_edit_structure(left: left.as_slice().take(l.len/8),a:,right: right.as_slice().take(r.len/8),b:)
+
+pub fn test_ses_edit_structure_bad() -> bool:
+	var l: FixedArray[u64,4]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	if ses_edit_structure(left: l.as_slice().take(0),a: b"",right: r.as_slice().take(0),b: b""): return false
+	if ses_edit_structure(left: l.as_slice().take(1),a: b"",right: r.as_slice().take(1),b: b""): return false
+	if ses_edit_structure(left: l.as_slice(),a: b"x",right: r.as_slice(),b: b"x"): return false
+	l[0]=1
+	if ses_edit_structure(left: l.as_slice(),a: b"",right: r.as_slice(),b: b""): return false
+	r[0]=1
+	l[1]=9223372036854775808
+	if not ses_edit_structure(left: l.as_slice(),a: b"",right: r.as_slice(),b: b""): return false
+	l[1]=9221120237041090560
+	r[1]=l[1]
+	if ses_edit_structure(left: l.as_slice(),a: b"",right: r.as_slice(),b: b""): return false
+	l[0]=3
+	if ses_edit_structure(left: l.as_slice(),a: b"",right: l.as_slice(),b: b""): return false
+	l[0]=2
+	l[1]=4294967297
+	if ses_edit_structure(left: l.as_slice(),a: b"x",right: l.as_slice(),b: b"x"): return false
+	l[1]=1
+	if ses_edit_structure(left: l.as_slice(),a: b"",right: l.as_slice(),b: b""): return false
+	if ses_edit_structure(left: l.as_slice(),a: b"\xff",right: l.as_slice(),b: b"\xff"): return false
+	l[2]=2
+	l[3]=1
+	if ses_edit_structure(left: l.as_slice(),a: b"\xc3\xa9",right: l.as_slice(),b: b"\xc3\xa9"): return false
+	l[1]=2
+	l[3]=0
+	return ses_edit_structure(left: l.as_slice(),a: b"\xc3\xa9",right: l.as_slice(),b: b"\xc3\xa9")
+
+pub fn test_ses_edit_timing_bad() -> bool:
+	var title: FixedArray[u8,32]=fixed_new()
+	var work: FixedArray[u8,64]=fixed_new()
+	if ses_edit_timing(kind: 3,start: true,enabled: true,accepted: false,size: 0,edit stage: title.as_mut_slice(),edit work: work.as_mut_slice())!=18446744073709551615: return false
+	if ses_edit_timing(kind: 1,start: false,enabled: true,accepted: true,size: 0,edit stage: title.as_mut_slice().take_mut(2),edit work: work.as_mut_slice())!=18446744073709551615: return false
+	if ses_edit_timing(kind: 2,start: false,enabled: true,accepted: false,size: 0,edit stage: title.as_mut_slice(),edit work: work.as_mut_slice().take_mut(2))!=18446744073709551615: return false
+	return ses_edit_timing(kind: 1,start: false,enabled: false,accepted: true,size: 1,edit stage: title.as_mut_slice(),edit work: work.as_mut_slice())==0
+
+pub fn test_ses_edit_site_call_order() -> bool:
+	var words: FixedArray[u32,21]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	words[0]=1
+	words[3]=1
+	words[12]=2
+	words[14]=3
+	words[15]=2
+	words[16]=4
+	if ses_edit_site_step(row: words.as_slice(),op: 4,ok: true,edit result: result.as_mut_slice())!=5: return false
+	if ses_edit_site_step(row: words.as_slice(),op: 5,ok: true,edit result: result.as_mut_slice())!= -5: return false
+	words[18]=7
+	if ses_edit_site_step(row: words.as_slice(),op: 5,ok: true,edit result: result.as_mut_slice())!=6 or result[3]!=7: return false
+	words[9]=1
+	words[17]=5
+	return ses_edit_site_step(row: words.as_slice(),op: 4,ok: true,edit result: result.as_mut_slice())==6 and result[3]==5
+
+pub fn test_ses_edit_before_bad() -> bool:
+	if ses_edit_before(count: 0,sent: 0,previous: 0,design: false,failed: false)!=3: return false
+	if ses_edit_before(count: 0,sent: 0,previous: 0,design: true,failed: false)!=2: return false
+	if ses_edit_before(count: 1,sent: 2,previous: 1,design: true,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 1,previous: 0,design: false,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 0,previous: 1,design: true,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 1,previous: 1,design: true,failed: true)!=0: return false
+	if ses_edit_before(count: 1,sent: 0,previous: 2,design: true,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 1,previous: 2,design: false,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 0,previous: 3,design: true,failed: false)!=0: return false
+	return ses_edit_before(count: 1,sent: 1,previous: 4,design: true,failed: false)==0
+
+pub fn test_ses_edit_graph_retain_bad() -> bool:
+	var kept: FixedArray[u32,2]=fixed_new()
+	kept[0]=23
+	kept[1]=31
+	if ses_edit_retain(excluded: b"\x00\x01\x02",edit kept: kept.as_mut_slice())!= -2: return false
+	if ses_edit_retain(excluded: b"\x00\x01\x00",edit kept: kept.as_mut_slice().take_mut(1))!= -1: return false
+	if ses_edit_retain(excluded: b"",edit kept: kept.as_mut_slice())!=0: return false
+	if ses_edit_retain(excluded: b"\x01\x01",edit kept: kept.as_mut_slice().take_mut(0))!=0: return false
+	if kept[0]!=23 or kept[1]!=31: return false
+	if ses_edit_retain(excluded: b"\x01\x00\x01\x00\x01",edit kept: kept.as_mut_slice())!=2: return false
+	return kept[0]==1 and kept[1]==3
+
+// Short row loans fail before any traversal. Both end cursors may
+// equal the corresponding row count, including an empty field list.
+pub fn test_ses_edit_remove_bounds() -> bool:
+	var tree: FixedArray[u32,8]=fixed_new()
+	var pos: FixedArray[u32,4]=fixed_new()
+	var fields: FixedArray[u32,3]=fixed_new()
+	let bad: u64=18446744073709551615
+	if ses_edit_remove(nodes: tree.as_slice().take(7),head: pos.as_slice(),attrs: fields.as_slice(),names: b"",property: b"x")!=bad: return false
+	if ses_edit_remove(nodes: tree.as_slice().take(0),head: pos.as_slice().take(3),attrs: fields.as_slice(),names: b"",property: b"x")!=bad: return false
+	if ses_edit_remove(nodes: tree.as_slice().take(0),head: pos.as_slice(),attrs: fields.as_slice().take(2),names: b"",property: b"x")!=bad: return false
+	tree[5]=1
+	if ses_edit_remove(nodes: tree.as_slice(),head: pos.as_slice(),attrs: fields.as_slice(),names: b"",property: b"x")!=0: return false
+	tree[5]=2
+	if ses_edit_remove(nodes: tree.as_slice(),head: pos.as_slice(),attrs: fields.as_slice(),names: b"",property: b"x")!=bad: return false
+	tree[5]=1
+	tree[4]=3
+	if ses_edit_remove(nodes: tree.as_slice(),head: pos.as_slice(),attrs: fields.as_slice(),names: b"",property: b"x")!=bad: return false
+	tree[4]=2
+	tree[6]=1
+	if ses_edit_remove(nodes: tree.as_slice(),head: pos.as_slice(),attrs: fields.as_slice(),names: b"",property: b"x")!=0: return false
+	tree[7]=1
+	if ses_edit_remove(nodes: tree.as_slice(),head: pos.as_slice(),attrs: fields.as_slice(),names: b"",property: b"x")!=bad: return false
+	tree[7]=0
+	tree[6]=2
+	if ses_edit_remove(nodes: tree.as_slice(),head: pos.as_slice(),attrs: fields.as_slice(),names: b"",property: b"x")!=bad: return false
+	tree[6]=0
+	tree[7]=1
+	fields[0]=1
+	fields[2]=1
+	return ses_edit_remove(nodes: tree.as_slice(),head: pos.as_slice(),attrs: fields.as_slice(),names: b"x",property: b"x")==4294967297
+
+pub fn test_ses_edit_files_bad() -> bool:
+	var data: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	if ses_edit_files(data: data.as_slice().take(2),paths: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_edit_files(data: data.as_slice(),paths: b"",edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+	data[0]=1
+	if ses_edit_files(data: data.as_slice(),paths: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	data[0]=0
+	data[1]=2
+	if ses_edit_files(data: data.as_slice(),paths: b"a",edit dst: dst.as_mut_slice())!= -2: return false
+	data[1]=1
+	data[2]=4294967295
+	if ses_edit_files(data: data.as_slice(),paths: b"a",edit dst: dst.as_mut_slice())!=1: return false
+	return dst[1]==1 and dst[2]==1
+
+pub fn test_ses_edit_graph_limits() -> bool:
+	var row: FixedArray[u32,9]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	row[5]=2
+	if ses_edit_locate(op: 2,row: row.as_slice(),revision: b"",current: b"",present: false,reply: false,components: b"\x00",edit index: index.as_mut_slice())!= -10: return false
+	if ses_edit_quoted_end(next: 4294967297,capacity: 4294967295)!=4294967295: return false
+	if ses_edit_quoted_end(next: 9,capacity: 8)!=4294967295: return false
+	return ses_edit_quoted_end(next: 8,capacity: 8)==8
+
+// Both original offers refuse CanvasText. A color-bearing row refuses
+// before a dynamic write. Opacity must first ask for its effective text.
+pub fn test_ses_edit_css_request() -> bool:
+	var rows: FixedArray[u32,2]=fixed_new()
+	var job: FixedArray[u64,10]=fixed_new()
+	rows[0]=4294967295
+	if ses_edit_css(text: b"x",effective: b"",rows: rows.as_slice(),accepted: false,edit job: job.as_mut_slice())!= -1: return false
+	rows[0]=75
+	if ses_edit_css(text: b"CanvasText",effective: b"",rows: rows.as_slice().take(1),accepted: false,edit job: job.as_mut_slice())!=0: return false
+	rows[0]=48
+	if ses_edit_css(text: b"CanvasText",effective: b"",rows: rows.as_slice().take(1),accepted: false,edit job: job.as_mut_slice())!=1: return false
+	job[0]=11
+	job[5]=2
+	if ses_edit_css(text: b"CanvasText",effective: b"",rows: rows.as_slice(),accepted: false,edit job: job.as_mut_slice())!= -1: return false
+	job[0]=0
+	job[1]=1
+	job[5]=2
+	job[9]=0
+	return ses_edit_css(text: b"CanvasText",effective: b"",rows: rows.as_slice(),accepted: false,edit job: job.as_mut_slice())== -1
+
+pub fn test_ses_edit_open_invalid() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	if ses_edit_open(count: 1,raw: b"",resolved: b"",reason: b"",ok: true,edit job: job.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!= -2: return false
+	job[0]=2
+	job[1]=1
+	if ses_edit_open(count: 1,raw: b"x",resolved: b"x",reason: b"",ok: true,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if job[0]!=2 or job[1]!=1 or dst[0]!=0: return false
+	job[0]=4
+	if ses_edit_open(count: 1,raw: b"",resolved: b"",reason: b"",ok: true,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	job[0]=3
+	job[1]=0
+	if ses_edit_open(count: 1,raw: b"",resolved: b"",reason: b"",ok: true,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	return job[0]==3 and job[1]==0
+
+pub fn test_ses_edit_publish_limits() -> bool:
+	var head: FixedArray[u32,4]=fixed_new()
+	var result: FixedArray[u32,2]=fixed_new()
+	head[0]=1
+	head[1]=2
+	head[2]=2
+	if not ses_edit_publish(before: b"x",after: b"",start: 0,stop: 1,argument: false,head: head.as_slice(),extent: head.as_slice().take(0),edit result: result.as_mut_slice()): return false
+	if result[0]!=1 or result[1]!=1: return false
+	head[1]=0
+	if ses_edit_publish(before: b"x",after: b"",start: 0,stop: 1,argument: false,head: head.as_slice(),extent: head.as_slice().take(0),edit result: result.as_mut_slice()): return false
+	head[1]=2
+	head[2]=1
+	if ses_edit_publish(before: b"x",after: b"",start: 0,stop: 1,argument: false,head: head.as_slice(),extent: head.as_slice().take(0),edit result: result.as_mut_slice()): return false
+	head[2]=3
+	if ses_edit_publish(before: b"x",after: b"",start: 0,stop: 1,argument: false,head: head.as_slice(),extent: head.as_slice().take(0),edit result: result.as_mut_slice()): return false
+	return result[0]==1 and result[1]==1
+
+pub fn test_ses_edit_site_refs_malformed() -> bool:
+	var slots: FixedArray[u32,8]=fixed_new()
+	var raw: FixedArray[u8,36]=fixed_new()
+	for i in 0..<8: slots[i]=27
+	if ses_edit_site_refs(packet: raw.as_slice().take(32),edit refs: slots.as_mut_slice().take_mut(7)): return false
+	if ses_edit_site_refs(packet: raw.as_slice().take(31),edit refs: slots.as_mut_slice()): return false
+	if ses_edit_site_refs(packet: raw.as_slice().take(33),edit refs: slots.as_mut_slice()): return false
+	raw[28]=6
+	if ses_edit_site_refs(packet: raw.as_slice(),edit refs: slots.as_mut_slice()): return false
+	for i in 28..<32: raw[i]=255
+	if ses_edit_site_refs(packet: raw.as_slice(),edit refs: slots.as_mut_slice()): return false
+	for i in 0..<8:
+		if slots[i]!=27: return false
+	raw[28]=5
+	for i in 29..<32: raw[i]=0
+	if not ses_edit_site_refs(packet: raw.as_slice(),edit refs: slots.as_mut_slice()): return false
+	return slots[0]==0 and slots[7]==1

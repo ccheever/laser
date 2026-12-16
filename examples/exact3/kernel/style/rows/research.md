@@ -123,3 +123,40 @@ first failed ID. The seven older grammar streams include 152 fixed
 inputs as well. The joined generator now runs the same 1,000,152
 iterations on the new snapshot stream so its shared per-entry
 count is exact.
+
+## Recheck and output ownership
+
+[observed] The lead runner stopped at the stale cells.rs seam before
+measurement. A group runner uses the lead's production join and
+temporary Cargo setup. The first bench build hit E0061 at both
+environment calls to flattened. The temporary bridge now delegates
+environment resolution to ks_calc_resolve. On the shared fallback
+workload the nine pairs in baseline.json had a median change of
+-19.87 percent. Rust controls varied by nearly a factor of two.
+Peak process RSS was 1.5 MiB for stock and up to 2.25 MiB for the
+overlay. This times the shared parser, not individual rows.
+
+[observed] With the output continuation the focused replay passed
+86 tests across all three arms. It includes both segment link
+states and the comparison and relative spellings. The initial
+focused join missed ks_append, ks_calc_sign and ks_calc_digits.
+The focused runner now reads position_try and calc/syntax too.
+
+[observed] The first five kmutate sweeps ran 200 faults on a K Wasm
+replay and refused 198. The two equivalent changes remain listed in
+mutation-survivors.tsv. All 107 hand-seeded core faults produced actual
+assertion failures. The full fixed vectors remain in the replay for
+each change, with no Rust rebuild. The independent stock grammar
+comparison reported 262,653 successful snapshots on Linux.
+
+[observed] The value extensions passed 134 focused tests on three arms.
+The integrated example matched 2,329 records and rejected all 48 binding
+skips. Grammar comparisons now include a million each for the top-level
+comma, light-dark pair, plain color, shape margin and simple length.
+The comparison of the earlier output extension passed 153 style and
+30 SVG tests but stopped at FileNotFoundError for output.sweep before
+the sweep had been recorded. No promotion used that incomplete run.
+
+[observed] LSR0105 reported different integer types on the channel
+observer's shift by (3-i)*8. The packed channel word is now converted
+to u32 before the index expression. Values remain exact.

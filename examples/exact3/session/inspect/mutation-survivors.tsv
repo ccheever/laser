@@ -1,4 +1,5 @@
 file	line	change	reason
-development.lsrk	37	size < 0 to size <= 0	The Contract reader returns at least one index slot on success, including an empty table. Every error is negative.
-development.lsrk	41	len < 0 to false	The validated index contains the revision slot. Its value is zero or points exactly 64 bytes from the end. The 73 byte label fits the fixed destination.
-studio.lsrk	106	depth >= 2147483647 to depth > 2147483647	Reaching that depth would have written a newline and two indentation bytes per nested level, exceeding the entire u32 output long before this comparison differs.
+development.lsrk	20	< to <=	The Contract reader includes a revision slot even in an empty index. A valid size is at least one and every refusal is negative.
+development.lsrk	23	< to <=	For zero matches the capacity check is false and the loop is empty. Returning zero immediately gives the same result and leaves both outputs unchanged.
+development.lsrk	37	< to <=	The same Contract reader always reserves the revision slot before returning a successful index. It never returns zero.
+development.lsrk	41	len<0 to false	The validated revision slot is either zero or points 64 bytes before the end. The fixed 73-byte output always holds its label. Neither error can occur.

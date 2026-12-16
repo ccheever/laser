@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+commands/settlement.lsrk	10	1	<	<=	refused	16	while i<body.len:
+commands/settlement.lsrk	10	1	i<body.len	false	refused	13	while i<body.len:
+commands/settlement.lsrk	15	1	high==0	false	refused	235	if high==0: break
+commands/settlement.lsrk	15	1	high==0	true	refused	12	if high==0: break
+commands/settlement.lsrk	20	1	n>as_u64(dst.len)	false	refused	23	if n>as_u64(dst.len): return -1
+commands/settlement.lsrk	20	1	n>as_u64(dst.len)	true	refused	16	if n>as_u64(dst.len): return -1
+commands/settlement.lsrk	33	1	or	and	refused	23	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return -2
+commands/settlement.lsrk	33	1	or	and	refused	12	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return -2
+commands/settlement.lsrk	33	1	!=	==	refused	18	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return -2
+commands/settlement.lsrk	33	1	base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len)	true	refused	16	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return -2
+commands/settlement.lsrk	49	1	n>as_u64(dst.len)	false	refused	23	if n>as_u64(dst.len): return -1
+commands/settlement.lsrk	49	1	n>as_u64(dst.len)	true	refused	18	if n>as_u64(dst.len): return -1
+commands/settlement.lsrk	55	1	<	<=	refused	0	for i in 0..<tickets.len:
+commands/settlement.lsrk	56	1	i>0	true	refused	20	if i>0:
+commands/settlement.lsrk	67	1	<	<=	refused	1	for i in 0..<MODEL_VERDICTS.len:
+commands/settlement.lsrk	69	1	k==verdict	false	refused	17	if k==verdict: return ses_cli_quoted(at:,s: MODEL_VERDICTS.tail(start).take(i-start),edit dst:)
+commands/settlement.lsrk	78	1	named	true	refused	13	if named:
+commands/settlement.lsrk	89	1	==	!=	refused	20	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	89	1	or	and	refused	14	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	89	1	!=	==	refused	14	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	89	1	!=	==	refused	12	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	89	1	not	(removed)	refused	13	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	89	1	or	and	refused	12	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	89	1	sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0)	false	refused	13	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	89	1	>	>=	refused	14	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	90	1	base_validate(checkpoint)!=as_u64(checkpoint.len) or base_validate(url)!=as_u64(url.len) or base_validate(cause)!=as_u64(cause.len)	false	refused	12	if base_validate(checkpoint)!=as_u64(checkpoint.len) or base_validate(url)!=as_u64(url.len) or base_validate(cause)!=as_u64(cause.len): return -2
+commands/settlement.lsrk	90	1	base_validate(checkpoint)!=as_u64(checkpoint.len) or base_validate(url)!=as_u64(url.len) or base_validate(cause)!=as_u64(cause.len)	true	refused	19	if base_validate(checkpoint)!=as_u64(checkpoint.len) or base_validate(url)!=as_u64(url.len) or base_validate(cause)!=as_u64(cause.len): return -2
+commands/settlement.lsrk	97	1	named	true	refused	12	if named:
+commands/settlement.lsrk	106	1	<	<=	refused	1	for i in 0..<ends.len:
+commands/settlement.lsrk	108	1	>	>=	refused	15	if end<=prev or end>work.len: return -2
+commands/settlement.lsrk	108	1	<=	<	SURVIVED	13	if end<=prev or end>work.len: return -2
+commands/settlement.lsrk	108	1	end<=prev or end>work.len	false	refused	14	if end<=prev or end>work.len: return -2
+commands/settlement.lsrk	111	1	i!=0	true	refused	14	if i!=0: n=ses_cli_put(at: n,s: b",",edit dst:)
+commands/settlement.lsrk	111	1	!=	==	refused	20	if i!=0: n=ses_cli_put(at: n,s: b",",edit dst:)
+commands/settlement.lsrk	111	1	i!=0	false	refused	15	if i!=0: n=ses_cli_put(at: n,s: b",",edit dst:)
+commands/settlement.lsrk	118	1	n>as_u64(dst.len)	true	refused	16	if n>as_u64(dst.len): return -1
+commands/settlement.lsrk	125	1	true	false	refused	17	m=ses_cli_cancelled(at: m,tickets: cancelled,display: true,edit dst: text)
+commands/settlement.lsrk	127	1	verdict!=22	true	refused	12	if verdict!=22: m=ses_cli_report_reply_refusal(at: m,verdict:,named:,cause:,edit text:)
+commands/settlement.lsrk	128	1	>	>=	refused	19	if m>as_u64(text.len): return -1
+commands/settlement.lsrk	128	1	m>as_u64(text.len)	false	refused	14	if m>as_u64(text.len): return -1

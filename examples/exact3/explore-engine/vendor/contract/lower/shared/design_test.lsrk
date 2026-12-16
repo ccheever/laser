@@ -1,3 +1,5 @@
+from "forma_inputs.lsrk" import FormaDesignRows, forma_design_create, forma_design_parse, forma_design_resolve, forma_design_probe, forma_materialize
+from "forma_inputs.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_find, forma_probe_fold
 from "types.lsrk" import ClNoted, ClTokens
 from "forma_types.lsrk" import FormaDesign, FormaFolding
 from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_motion, cl_design_reuse, cl_design_publish, cl_design_cached, cl_design_probe
@@ -77,3 +79,56 @@ pub fn test_cl_design_inputs() -> bool:
   if packages.flags!=7: return false
   if not cl_design_motion(edit state: packages, generation: 0, folds:, result: none): return false
   return packages.phase==2 and cl_design_reuse(state: packages, generation: 0)==none
+
+fn cl_parse_forma_source(edit book: FormaDesignRows, text, home: Slice[u8], source, band: u32, edit dst: Slice[u8]) -> bool:
+  facets fuel
+  var lines: FixedArray[u32,96]=fixed_new()
+  var words: FixedArray[u32,192]=fixed_new()
+  var tmp: FixedArray[u8,192]=fixed_new()
+  var parsed: FixedArray[u8,1024]=fixed_new()
+  let status=forma_design_parse(edit book:, src: text, home:, source:, band:, edit lines: lines.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit parsed: parsed.as_mut_slice(), edit dst:)
+  return (status>>32)==0
+
+pub fn test_cl_design_packages() -> bool:
+  facets fuel
+  var book=forma_design_create()
+  var data: FixedArray[u8,2048]=fixed_new()
+  var rows: FixedArray[u8,2048]=fixed_new()
+  var chosen: FixedArray[u32,1]=fixed_new()
+  var designs: Arena[FormaDesign]=arena_new(0)
+  let app=b"forma app\naxes\n  size = s | l\ntheme\n  kit.speed = 7ms\nparams\n  Tile.gap = 3px\n    when size=l: 6px\n"
+  let pkg=b"forma kit\ntheme\n  kit.speed = 5ms\n  kit.wait = 4ms\ncomponent Tile\n  params\n    gap: length = 2px in 1..8\n"
+  if not cl_parse_forma_source(edit book:, text: app, home: b"app", source: 0, band: 0, edit dst: data.as_mut_slice()): return false
+  let base=forma_materialize(data: data.as_slice().take(book.end), chosen: chosen.as_slice().take(0), stem: b"", at: 4, edit dst: rows.as_mut_slice(), edit designs:)
+  if base==0: return false
+  if not cl_parse_forma_source(edit book:, text: pkg, home: b"pkg", source: 1, band: 268435456, edit dst: data.as_mut_slice()): return false
+  let src=data.as_slice().take(book.end)
+  let short=forma_design_resolve(book:, data: src, name: b"Tile.gap")
+  if short==0 or short!=forma_design_resolve(book:, data: src, name: b"pkg#Tile.gap"): return false
+  let merged=forma_materialize(data: src, chosen: chosen.as_slice().take(0), stem: b"", at: base, edit dst: rows.as_mut_slice(), edit designs:)
+  if merged==0 or designs.len!=2: return false
+  let token=designs.at(1).tokens
+  let next=rows.as_slice().read_u32_le(token)
+  if rows.as_slice().read_u32_le(token+4)!=0 or next==0 or rows.as_slice().read_u32_le(next+4)!=1: return false
+  if rows.as_slice().read_u32_le(next+28)!=268435460 or rows.as_slice().read_u32_le(next)!=0: return false
+  var state=cl_design_note(generation: 5, design: 0, packages: 1, theme: 4294967295)
+  if not cl_design_prepare(edit state:, generation: 5, designs:, parsed: 0, merged: 1, has_params: false): return false
+  chosen[0]=forma_design_probe(book:, data: src, i: 1)
+  if chosen[0]==0: return false
+  if forma_materialize(data: src, chosen: chosen.as_slice(), stem: b"", at: merged, edit dst: rows.as_mut_slice().take_mut(merged), edit designs:)!=0: return false
+  if designs.len!=2: return false
+  let end=forma_materialize(data: src, chosen: chosen.as_slice(), stem: b"", at: merged, edit dst: rows.as_mut_slice(), edit designs:)
+  if end==0 or designs.len!=3: return false
+  let selected=designs.at(2)
+  if rows.as_slice().read_u32_le(selected.params+12)!=chosen[0]: return false
+  let id=cl_design_probe(state:, generation: 5, edit designs:, params: selected.params, tokens: selected.tokens)
+  if id!=3 or designs.at(3).params!=selected.params or designs.at(3).axes!=designs.at(1).axes: return false
+  var answers=forma_folds_create()
+  var values: FixedArray[u8,128]=fixed_new()
+  var folds: Arena[FormaFolding]=arena_new(0)
+  let h=forma_folds_begin(edit book: answers, design: 1, probe: 0, tuples: 1, edit dst: values.as_mut_slice())
+  if h==0 or not forma_folds_value(edit book: answers, name: b"kit.speed", css: b"7ms", kind: 5, tuple: 0, variant: 6, bits: 0, edit dst: values.as_mut_slice()): return false
+  if forma_probe_fold(designs:, design: 1, probe: 0, warnings: 0, fallbacks: 0, dials: 0, edit book: answers, edit dst: values.as_mut_slice(), edit folds:)!=h: return false
+  if not cl_design_motion(edit state:, generation: 5, folds:, result: 0): return false
+  if cl_design_reuse(state:, generation: 5)!=0 or folds.at(0).design!=1: return false
+  return forma_folds_find(data: values.as_slice(), h: folds.at(0).tokens, name: b"kit.speed", tuple: 0, icon: false)!=0

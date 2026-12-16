@@ -1,0 +1,28 @@
+file	line	class	was	became	result	seconds	source
+slice_parts.lsrk	4	1	false	true	refused	2	var w=SliceWriter(at: 0, full: false)
+slice_parts.lsrk	4	3	0	1	refused	1	var w=SliceWriter(at: 0, full: false)
+slice_parts.lsrk	5	1	quoted	false	refused	2	if quoted:
+slice_parts.lsrk	5	1	quoted	true	refused	1	if quoted:
+slice_parts.lsrk	6	1	not slice_quote(edit w:, edit dst:, s:)	true	refused	1	if not slice_quote(edit w:, edit dst:, s:): return -1
+slice_parts.lsrk	6	1	not slice_quote(edit w:, edit dst:, s:)	false	refused	1	if not slice_quote(edit w:, edit dst:, s:): return -1
+slice_parts.lsrk	6	1	not	(removed)	refused	1	if not slice_quote(edit w:, edit dst:, s:): return -1
+slice_parts.lsrk	6	2	-	+	refused	0	if not slice_quote(edit w:, edit dst:, s:): return -1
+slice_parts.lsrk	6	3	1	2	refused	1	if not slice_quote(edit w:, edit dst:, s:): return -1
+slice_parts.lsrk	6	3	1	0	refused	1	if not slice_quote(edit w:, edit dst:, s:): return -1
+slice_parts.lsrk	8	1	!=	==	refused	1	if base_validate(s)!=as_u64(s.len): return -1
+slice_parts.lsrk	8	1	base_validate(s)!=as_u64(s.len)	true	refused	1	if base_validate(s)!=as_u64(s.len): return -1
+slice_parts.lsrk	8	1	base_validate(s)!=as_u64(s.len)	false	refused	1	if base_validate(s)!=as_u64(s.len): return -1
+slice_parts.lsrk	8	2	-	+	refused	0	if base_validate(s)!=as_u64(s.len): return -1
+slice_parts.lsrk	8	3	1	2	refused	1	if base_validate(s)!=as_u64(s.len): return -1
+slice_parts.lsrk	8	3	1	0	refused	1	if base_validate(s)!=as_u64(s.len): return -1
+slice_parts.lsrk	9	1	not slice_append(edit w:, edit dst:, text: s)	true	refused	1	if not slice_append(edit w:, edit dst:, text: s): return -1
+slice_parts.lsrk	9	1	not slice_append(edit w:, edit dst:, text: s)	false	refused	1	if not slice_append(edit w:, edit dst:, text: s): return -1
+slice_parts.lsrk	9	1	not	(removed)	refused	1	if not slice_append(edit w:, edit dst:, text: s): return -1
+slice_parts.lsrk	9	2	-	+	refused	0	if not slice_append(edit w:, edit dst:, text: s): return -1
+slice_parts.lsrk	9	3	1	0	refused	1	if not slice_append(edit w:, edit dst:, text: s): return -1
+slice_parts.lsrk	9	3	1	2	refused	1	if not slice_append(edit w:, edit dst:, text: s): return -1
+slice_parts.lsrk	10	1	w.full	false	SURVIVED	5	if w.full: return -1
+slice_parts.lsrk	10	1	w.full	true	refused	1	if w.full: return -1
+slice_parts.lsrk	10	2	-	+	refused	0	if w.full: return -1
+slice_parts.lsrk	10	3	1	0	SURVIVED	5	if w.full: return -1
+slice_parts.lsrk	10	3	1	2	SURVIVED	5	if w.full: return -1

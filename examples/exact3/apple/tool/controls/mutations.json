@@ -3,7 +3,7 @@
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-    "inputs_sha256": "b9aa9b5ba3846c4a7557d4792c3cf91c55319bc0e7190d7ede548379a99244a7"
+    "inputs_sha256": "d70f3ce44126fd560689796f3486815ca5d578a58dc596a4e088e45fd4ebc38a"
   },
   "results": {
     "append": {
@@ -12,8 +12,8 @@
       "equivalent": 1
     },
     "gesture_hooks": {
-      "attempted": 60,
-      "refused": 60,
+      "attempted": 40,
+      "refused": 40,
       "equivalent": 0
     },
     "control_hooks": {
@@ -27,11 +27,10 @@
       "equivalent": 0
     }
   },
-  "command": "kmutate controls/UNIT.lsrk --root . --jobs 1 --max 1000 --seed 1 --out $AT_WORK/UNIT.tsv --run 'python3 -B controls/oracle/sweep.py UNIT'",
-  "original_identity": {
-    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
-    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-    "inputs_sha256": "ed2e8d7a22fc99b770cf050457d72e846fc72384dc00980cab78abc1572b86de"
+  "commands": {
+    "append": "kmutate controls/append.lsrk --root . --jobs 1 --max 40 --seed 1 --out $AT_WORK/append.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py append fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py append native'",
+    "gesture_hooks": "kmutate controls/gesture_hooks.lsrk --root . --jobs 1 --max 40 --seed 1 --out $AT_WORK/gesture_hooks.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py gesture_hooks fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py gesture_hooks native'",
+    "control_hooks": "kmutate controls/control_hooks.lsrk --root . --jobs 1 --max 40 --seed 1 --out $AT_WORK/control_hooks.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py control_hooks fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py control_hooks native'",
+    "plan": "kmutate controls/plan.lsrk --root . --jobs 1 --max 40 --seed 1 --out $AT_WORK/plan.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py plan fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py plan native'"
   }
 }

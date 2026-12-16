@@ -1,13 +1,17 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-: "${CARGO_TARGET_DIR:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}"
+export TMPDIR="${CARGO_TARGET_DIR:-$LASER_CACHE_DIR}/xcli/tmp"
+mkdir -p "$TMPDIR"
+if [ "${1:-}" = build ]; then
+    exec python3 -B oracle/join.py build
+fi
+: "${CARGO_TARGET_DIR:?}"
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_NET_OFFLINE=true
-export TMPDIR="$CARGO_TARGET_DIR/xcli/tmp"
 if [ -n "${LANE_ROOT:-}" ]; then
     export XCLI_TEST_TMPDIR="${XCLI_TEST_TMPDIR:-$LANE_ROOT/scratch/tmp}"
 fi
-mkdir -p "$TMPDIR"
 case "${1:-all}" in
     process-bench) exec python3 -B oracle/process_bench.py ;;
     bench)

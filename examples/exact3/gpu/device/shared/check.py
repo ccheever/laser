@@ -9,7 +9,8 @@ function, and holds the tests in shared/tests. Stages:
      against Rust's validator, every command's bytes against Rust's
      encode, key order against Rust's derived order).
 Writes shared/evidence.json from what ran. Arguments: the stock
-exact_gpu_device rlib and its dependency directory (stage 3), after
+exact_gpu_device rlib and the directories of its dependencies, as
+cargo's JSON messages name them (stage 3), after
 `trial` for one kmutate trial (stages 1 and 3, no evidence written), or
 `tests` alone for stage 1."""
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
@@ -96,10 +97,11 @@ def main():
             assert report['wasm'] == tests, wasm
             print(f'{report["wasm"]} of {tests} shared tests passed in Wasm', flush=True)
         laser('build', 'consumer.lsrk', '--release', '--lean', '--emit-abi', '.', '--static-lib', 'libconsumer.a')
-        rlib, deps = sys.argv[1], sys.argv[2]
+        rlib, deps = sys.argv[1], sys.argv[2:]
         shutil.copyfile(here / 'probe.rs', d / 'probe.rs')
         subprocess.run(['rustc', '--edition=2021', '-O', 'probe.rs', '--extern', f'exact_gpu_device={rlib}',
-                        '-L', f'dependency={deps}', '-L', 'native=.', '-l', 'static=consumer', '-o', 'probe'],
+                        *[a for x in deps for a in ('-L', f'dependency={x}')],
+                        '-L', 'native=.', '-l', 'static=consumer', '-o', 'probe'],
                        cwd=d, check=True)
         out = subprocess.run([str(d / 'probe')], cwd=d, check=True, text=True, stdout=subprocess.PIPE).stdout
         print(out, end='', flush=True)

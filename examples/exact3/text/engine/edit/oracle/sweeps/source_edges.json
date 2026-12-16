@@ -1,0 +1,42 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; sed \"/^from /d\" source_owner.lsrk > body && cat prefix body > unit.lsrk && \"$LASER\" build unit.lsrk --owner TeEditSource --lean --release --emit-abi unit --static-lib libunit.a && rustc --edition 2021 -L native=. -l static=unit probe.rs -o probe && ./probe",
+  "inputs": {
+    "prefix": "a3a2445bbab4ba6fdac658c25e7f6fb27d1dbda336fc9b31e425a34c92979b5d",
+    "source_owner.lsrk": "a07f13c77175a4b46b5625ec0577a818be723456695818e320e7131e16d0d125",
+    "probe.rs": "1ef4d30dfac032adfdf01955079d0a7713268e4a64dec478d2f14b08247cfd8a"
+  },
+  "changes": [
+    [
+      34,
+      ">",
+      ">=",
+      0
+    ],
+    [
+      34,
+      ">",
+      ">=",
+      1
+    ],
+    [
+      54,
+      ">",
+      ">=",
+      0
+    ],
+    [
+      75,
+      "<=",
+      "<",
+      0
+    ],
+    [
+      84,
+      "raw[2]!=0",
+      "true",
+      0
+    ]
+  ],
+  "refused": 5
+}

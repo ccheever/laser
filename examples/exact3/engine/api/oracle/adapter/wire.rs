@@ -18,7 +18,7 @@ impl ImageObservations for Images {
         }
         let [scope,requested,session,revision]=self.header;
         let mut local=self.live;
-        let result=ea_k::ea_image_request(scope,requested,session,revision,&reports,&mut self.live,&bytes,&mut [0;4]).unwrap();
+        let result=ea_k::ea_image_request(scope,requested,session,revision,&reports,&mut self.live,&bytes,&mut []).unwrap();
         // Matching scopes have the same stock fixture answer at the local door.
         if requested==scope {
             let direct=ea_k::ea_image_sizes(session,revision,false,&reports,&mut local,&bytes,&[],&mut [0;4]).unwrap();
@@ -50,7 +50,7 @@ fn main() {
         let size=ImageSize{session:v[8],revision:v[9],node:v[10].try_into().unwrap(),generation:v[11].try_into().unwrap(),
              source:String::from_utf8(report.to_vec()).unwrap(),width:f32::from_bits(v[12].try_into().unwrap()),height:f32::from_bits(v[13].try_into().unwrap())};
         let json=serde_json::to_vec(&size).unwrap();
-        let mut wire=vec![0;512];
+        let mut wire=vec![0;json.len()];
         let n=ea_k::ea_encode_image(&[v[8],v[9],v[10],v[11],u64::from(u32::try_from(report.len()).unwrap())<<32,v[12]|v[13]<<32],report,&mut wire).unwrap();
         assert_eq!(json,wire[..usize::try_from(n).unwrap()]);
         let before=images.live[5];

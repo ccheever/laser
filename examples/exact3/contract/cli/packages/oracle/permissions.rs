@@ -28,3 +28,23 @@ pub fn cases() {
         println!("{case}\t{}",Value::String(answer));
     }
 }
+
+// Keep the spelling of raw keys. A Value tape cannot represent two
+// occurrences of one key or the order in which the parser sees them.
+pub fn raw_cases() {
+    for src in [
+        r#"[{"name":"a","requires":{"z":["b"]}},{"name":"b","grantedBy":"a"},{"name":"c","requires":{"a":["d"]}},{"name":"d","grantedBy":"c"}]"#,
+        r#"[{"name":"c","requires":{"a":["d"]}},{"name":"d","grantedBy":"c"},{"name":"a","requires":{"z":["b"]}},{"name":"b","grantedBy":"a"}]"#,
+        r#"[{"name":"a","requires":{"z":["b"]}},{"name":"b","grantedBy":"a"},{"name":"c","requires":{"a":["d"],"\u0061":[]}},{"name":"d","grantedBy":"c"}]"#,
+        r#"[{"name":"a","requires":{"z":["b"]}},{"name":"b","grantedBy":"a"},{"name":"c","requires":{"\u0061":[],"a":["d"]}},{"name":"d","grantedBy":"c"}]"#,
+        r#"[{"name":"a","requires":{"z":[],"a":[],"a":[]}},{"name":"b","requires":{"z":[]}}]"#,
+        r#"[{"name":"a","grantedBy":"b","grantedBy":null},{"name":"b","grantedBy":"a"}]"#,
+        r#"[{"name":"a","grantedBy":null,"grantedBy":"b"},{"name":"b","grantedBy":"a"}]"#,
+        r#"[{"name":"a","requires":{"t":["b"]}},{"name":"b","grantedBy":"a"},{"name":"c","grantedBy":"d"},{"name":"d","grantedBy":"c"}]"#,
+        r#"[{"name":"a","requires":{"z":["b"],"a":["x"]}},{"name":"b","grantedBy":"a"}]"#,
+    ] {
+        let items: Vec<Value> = serde_json::from_str(src).unwrap();
+        let why=reference::acyclic(&items).err().unwrap_or_default();
+        println!("{src}\t{}",Value::String(why));
+    }
+}

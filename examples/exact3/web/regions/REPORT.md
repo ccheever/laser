@@ -1,14 +1,10 @@
 # Web regions handoff
 
-**Keep shipping Rust.** The independent audit refuted the loader's
-overlapping-slot behavior. [The response](AUDIT-RESPONSE.md) records the
-three original failures, the repair, guard tests and exit-status fixes.
-The loader now has a complete experimental implementation within its
-u32 slice ABI. Seven source rows still need Rust services and neither
-the crate nor either dependent passed in full. The coordinator has yet
-to re-audit these changes. The lane permits no additional reviewers,
-agents or remote commands, so the Astra 6.3, Fable and Neon seats stayed
-open.
+**Keep shipping Rust.** The [second audit](AUDIT-RESPONSE.md) confirms
+web/src/regions/loader.rs complete at rung 2. Seven source files still
+depend on Rust. The five replayed test files include two whose browsers
+could not start. The lane prohibits additional agents, reviewers and
+remote commands, so the Astra 6.3, Fable and Neon seats remained open.
 
 | Highest rung | Paths | Rust lines | Scope |
 |---|---:|---:|---|
@@ -19,58 +15,63 @@ open.
 | Total | 13 | 4,141 | Each assigned path occurs once across the coverage tables |
 
 [Coverage](coverage.csv) names the exact remaining Rust work. The group
-has 2,407 lines in fourteen implementation files. The [scaffolding
+has 2,566 lines in fifteen implementation files. The [scaffolding
 counts](README.md) exclude generated bindings, vendored code and vectors.
 
-## Shared interface checks
+## Second audit checks
 
-None of the six requested rows reached complete. The [lead requests](NOTES.md)
-name the missing facts for each source. The implementation now uses the
-shared plan view and publication map, the active group's instruction
-walk, base JSON and the route owner's compiled pattern table. It also
-writes positional stack data and the publication report in K.
+[Loader paging](stream.lsrk) keeps offsets wide, carries sanitizer state,
+handles all five functions and sends bounded pieces to the host.
+The early adapter probe matched 216 results. An adapter calling both
+loader K functions and then returning Rust's answer failed the behavior
+check even though its binding inventory passed. The new invalid-tag test
+rejected N10.
 
-On 3214567e the [combined build](combined.json) exposed all 81 region
-functions with 12,657 approved and 5,509 residual sites on each target.
-All 189 embed calls passed on the 1,291,097-byte Wasm module. The build
-needed controls, hooks and events with active, plus an explicit join of
-base JSON to avoid a collision with Markdown JSON. The wider build at
-aa4e82d684 reported 10 conflicting declarations in other groups. The
-same 10 remained without regions. [Details for the lead](NOTES.md)
-identify the nine route names and one split-stack name.
+With the TypeScript tool directory absent, the [control](tool-gap.json)
+reproduced the reviewer's exact shop failure count on both builds and
+detected all 79 binding skips. Missing bin/esbuild explains the local
+failure. The Linux panic message was unavailable. Baseline comparison
+requires matching live names and counts. A shared failure cannot kill a
+seed or earn rung 3. All seven comparison-gate tests passed.
 
-The isolated build had 4,589 approved and 1,779 residual sites and a 487,511-byte module.
-All seven boundary examples passed after moving two writes ahead of a
-slice loan in the eligibility example.
+The partial scalar adapter now uses the active K decoder for three walks
+and five slot queries. The [combined build](combined.json) on compiler
+3214567e exposed all 85 region functions and recorded 12,775 approved and
+5,563 residual sites per target. All 189 embed calls passed on the
+1,303,261-byte Wasm module. The lead reports the ten earlier conflicts
+resolved. The seven boundary examples and 889 Rust-free replay cases
+passed on optimized native, ASan/UBSan and Pilot.
 
-The scoped check passed all 25 active unchanged tests with one ignored.
-The adapter matched the 565 private observations and 20 extra cases.
-The first form comparison caught three duplicate index construction
-visits. The plan records its first index build once. The test adapter
-reports the work of converting a warm plan into a private route image
-separately. See [the study](research.md) for costs and limitations.
+The loader_values and stream sweeps tried twelve faults each. Focused
+Wasm replay rejected 23, with no timeouts. The survivor returned early
+on an empty intermediate template. The remaining passes always emit
+zero for that input. See [the ledger](mutation-survivors.tsv) and the
+[hashes](oracle/mutation-inputs.json). All 103 deterministic placements
+produced [runtime failures](oracle/seeded.json) on Wasm.
 
-The isolated bypass probe detected all 75 skipped bindings. It changed
-61 answers, failed ten tests and caused four panics. Four typed entries
-including the new settled value writer each matched a million generated
-Rust inputs. All 761 replay cases passed on optimized native, ASan/UBSan
-and Pilot, then on wasm32. All 102 seeded fault placements failed
-as required. A faulty loader also failed the seeded unchanged continuation
-test, and the control passed. The generated comparisons covered five
-loader and string operations, three route predicates or lookups and
-four typed entries, with one million cases per entry.
+The repository check timed out at its 60-second limit. All four
+components passed separately. The logs show seven budgets, 22 caps
+tests, issue format and 2,475 references in 337 LLPs with zero errors
+and zero unchecked references.
 
 ### Full comparison
 
 The [full comparison](evidence.json) returned 0 with no regressions
-and `rung3_passed=false`. The first launch was interrupted during
-the stock build to include the final census writer. The second ran
-`python3 -B oracle/check.py check` in the same private workspace with
-the check.sh environment. It reused Cargo artifacts and repeated
-harvest, stock, builds, replay, mutation, integration and bypass checks.
+and `rung3_passed=false`. The current `./check.sh` used a new private
+workspace with offline, locked Cargo. The isolated production build
+recorded 4,640 approved and 1,818 residual sites with a 493,221-byte
+Wasm module. The driver re-created 108 vectors and 565 observations.
+The adapter comparison also checked the 565 observations through the
+installed bodies. All 889 tests passed on Wasm. Five loader and string
+entries and three route entries each matched a million generated cases.
+Four typed operations each matched another million generated cases.
+The [independent verify invocation](verify.json) also exited 0.
+The full run validated the 103 previously measured fault witnesses
+against the current compiler, scripts, K dependencies and test hashes.
 
 | Suite | Passed on each | Failed on each | Ignored on each |
 |---|---:|---:|---:|
+| Scoped region library | 25 | 0 | 1 |
 | exact-static-web | 1,041 | 43 | 250 |
 | exact-web-routes-check | 86 | 5 | 21 |
 | exact-session-web | 7 | 73 | 1 |
@@ -84,9 +85,15 @@ launch because the pinned checkout lacks playwright-core. Other failed
 tests include byte budgets and publication assertions. The matrix test
 from the previous audit passed in both builds this time. The earlier
 failure remains unexplained. [The bypass record](bypass.json) gives
-the result of skipping each binding.
+the result of skipping each binding. The unmodified scope passed
+all 25 active tests on both sides. All 21 extra cases matched, and the
+79 skips produced 64 changes, 11 failed tests and four panics. A runtime
+fault in the K hook failed the unchanged continuation test. Restoring
+the original K made it pass.
 
-Only access.lsrk and manifest.lsrk changed in the implementation.
+## Previous shared-interface check
+
+That revision changed access.lsrk and manifest.lsrk.
 Their [two samples](oracle/mutation) refused 19 of 24 mutations on
 the first pass, with zero timeouts. One survivor was equivalent because
 the final status boundary overwrites intermediate ends. Four new cases
@@ -154,7 +161,7 @@ unchecked references.
 * Eligibility needs field and type metadata, validation candidates, URL,
   stack and control facts.
 * Name guards need the plan cache lifetime and VM completions.
-* Scalar scripts still need access sets, expression lowering and helper code.
+* Scalar scripts still need snapshot iteration, set unions, URL facts, expression lowering and helper code.
 
 [Lead requests](NOTES.md) and [reproductions](BLOCKERS.md) identify
 the owning services. Browser launches need playwright-core, which the
@@ -163,11 +170,14 @@ attempted. Growth and saturation were tested arithmetically.
 
 ## Timing and adoption
 
-[Eleven paired samples](baseline.csv) each used 10,000 calls to the
-five-slot loader. Median batches took 10.168 ms for optimized shipping
-Rust, 40.919 ms for K and 10.185 ms for the Rust control. Median paired
-K/Rust was 1.727. The second and tenth ordered ratios were 1.445 and
-5.410. Rust won ten of eleven pairs. For 293 output bytes, retained capacity was
-377 bytes in K and 512 in Rust. These are buffer capacities, excluding
-peak and integrated memory. [Research](research.md) records variability,
-comparison limits and profiling work. No adoption or parity claim follows.
+[Eleven paired samples](baseline.csv) on the direct five-slot ABI
+gave a median paired K/Rust ratio of 1.659. Median batches took 11.365 ms
+for Rust, 23.728 ms for K and 10.279 ms for the Rust control. The second
+and tenth ordered ratios were 0.672 and 4.935. For 293 output bytes the
+caller retained 377 bytes for K and 512 for Rust.
+
+The [actual adapter](paged-baseline.csv) had median paired ratios of
+2.057 for five slots, 0.813 for a large field and 15.971 for a long
+source split inside a marker. [Research](research.md) records the
+workloads, memory costs, uncertainty and the proposed single-pass
+profiling experiment. Neither integrated cost nor parity is established.

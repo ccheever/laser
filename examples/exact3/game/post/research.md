@@ -35,8 +35,8 @@ objects, retains owner identities and implements registration callbacks.
 
 Native GpStore retains effect IDs, leases in declaration order, tick and
 schedule state, retirement and independent scale caches. Each method is
-exclusive. The host retains the owning renderer objects and the Rust
-ViewState needed for its typed callbacks and private unit assertions.
+exclusive. The host retains issued renderer handles. Private test assertions query K
+through a Views facade that owns only a session.
 Numeric payload indices are valid only in the producer's live renderer.
 The private owner probe checked two sessions, reverse insertion, a
 64-handle drain, recreation and 800 scale combinations. The pass row is
@@ -208,7 +208,7 @@ a complete test entry. The timed shader sizing mutation originally passed
 with an oversized buffer. The extra one-byte-short call now checks both
 the required size and nonpublication. All three observer faults failed.
 
-The final independent kmutate sample uses seed 7 and a maximum of one
+The original independent kmutate sample used seed 7 and a maximum of one
 fault per file. Of 14 files, shaders, catalog and types had no candidate.
 All 11 faults were refused with no timeouts. oracle/mutation-sample.json
 records each result with hashes of the sweep inputs. This is a sample,
@@ -217,8 +217,7 @@ check that each expected test fails and that test entries completed.
 
 The evidence separates integration from ownership. The producer is still
 hybrid. Rust holds user-defined Effect and component registrations,
-the active renderer object mirror, boxed hook dispatch, some materialization
-and the baked name fallback. No K test claims ownership of Naga or GPU
+host resource handles and typed pass materialization. No K test claims ownership of Naga or GPU
 execution. The K owner has no persistent wasm interface. The example
 frames are checked on the host and in Node without a browser pointer.
 The pinned compiler rejects an exported runtime function parameter
@@ -238,3 +237,100 @@ Separate commands on these tracked files returned "All budgets within
 cap. 7 categories inspected.", "22/22 passed", "Issue format passed."
 and "ref-check: ok — 337 LLP docs, 2378 refs in 66428 files, 0 errors,
 0 unchecked". The 60-second gate remains a failed check.
+
+## Update 7
+
+The initial upstream merge stopped the untouched check at the scope.lsrk
+byte comparison. The archived parent and its original dependencies passed
+the full check on 3214567e49a7, including the ignored tests. Both evidence
+files matched exactly. Refreshed render-core scope and shader sources and
+took RC_KEYS_FULL from the unmodified keys builder. The newest base files
+are compared by bytes. The generated baked path now uses the stage module's
+number writer without pulling WGSL into the probe.
+
+The first packet constructor failed with “close delimiters on the same
+line”. The record now uses a single expression. The compiler also
+required constructor fields in declaration order (LSR0109). Importing
+the public rows and building a native owner completed after these changes.
+A GpPacket contains 34 u64 words. No renderer pointer is stored in K.
+A pair of binary searches locates the view's ordered range. Each renderer
+write borrows an output packet for one call. When a view retires, drain
+returns the entry and opaque resource slot and finish releases the view.
+The Rust callback tables for lit scenes, time and boxing are gone.
+
+The generated seed 901 exposed a NaN payload difference in blend at
+case 14. The first two fixes disagreed on simultaneous NaNs at 1873
+and 2504. On the observed optimized arm64 build, the initial value wins,
+then a signaling phase, then the second value and finally a quiet phase.
+The K wrapper repairs only arithmetic NaN results and leaves stepped
+words unchanged. The differential intentionally compares every bit.
+Compiler choice of operands can affect simultaneous NaNs. This run
+does not certify a second architecture.
+
+An explicit source gate admits only reviewed adapter sources. It catches
+Rust substitutions before type checking, including original bodies
+that cannot type check after removal of Active and ViewState. The
+executable skipped-tone control and the K call trace exercise a different
+layer. Each substitution is a build preflight rejection. There is no
+independent linked fallback binary for every entry.
+
+## Full verification and recovery
+
+Seed 901 passed 1,000,000 cases for each of pack, blend, publish,
+settle, scope, stage, numbered and framing. Of the scoping cases,
+281,355 ended in corresponding Rust refusals. The generator also
+rejected 499,968 invalid byte strings before scoping. The 54 AgX
+edge cases matched canonical libm, with six platform differences of
+one ULP. The typed observer matched 5,548 parameter rows.
+
+The first owner sweep accepted three edits and the blend sweep accepted
+two. Supplemental tests exercise a scene before the first sync, a valid
+entry, nine fields with sufficient backing space and a generated NaN
+from zero times infinity. The first supplemental script found two copies
+of “if at==leases.len: return 0” and stopped at its uniqueness assertion.
+Reapplying edits with checked source lines and context rejected four
+survivors. The last edit removes a search break. Both key comparisons
+are repeated by the return guard, so the edit can only scan farther.
+The raw TSV results are preserved as JSON. The extra checks, outcomes
+and hashes are separate. The 10 historical refusals on 12 unchanged
+files stay separate from the 79 current refusals out of 80 trials.
+The imported types file had no mutation candidates.
+
+The full run first reached evidence generation before the supplemental
+sweep had finished, reporting FileNotFoundError for oracle/supplement.json.
+After that record was saved, evidence generation passed. The Cargo stage
+then reported undefined symbols for laser_gp_blend and the new GpStore
+ABI. The linker was reading the post.v1CDRm scratch archives. Changing
+only the library names left Cargo using cached build script output,
+with the same missing symbols. The overlay now uses content-addressed
+library names and an explicit build script path derived from those names
+and its build directory. Rebuilding the integration stage passed standard
+and inclusive runs on the same K products. No assertion was disabled.
+
+The Node 24 repository gate ran out of its 60-second budget at 60.89 s.
+It reported ETIMEDOUT for caps tests, issues and references. Separate
+runs passed all seven budgets, 22 cap cases, issue format and 2,475
+references in 337 documents.
+
+## Typed schedule output
+
+The previous adapter reconstructed the ping-pong destination with
+wrapping subtraction and modulo arithmetic. GpPass now takes the source
+and target kind from the schedule command. Effect reads from post.a
+go to post.b. Other offscreen effect writes go to post.a. A view target
+has no named destination. For all 1,280 effect writes, the stock
+observer and bridge selected the same destination, including 512 view
+writes, 512 post.a writes and 256 post.b writes.
+
+The name out produced LSR0002. An attempted empty slice using take_mut
+on a record slice and as_mut_slice on an arena produced LSR0107. A
+zero-length FixedArray produced LSR0102. The generated Rust binding
+admits an empty slice, so the boundary test supplies it there. The
+positive command tests and end-of-plan check still run in all three arms.
+
+The final end-to-end run exited 0 on 2026-12-16 at 00:30 Pacific.
+The gp_pass binding returned in 86 inclusive tests. All 40 sampled
+command faults were refused, 38 by the K-only stage and the other two
+by the empty-slice ABI test. The last Node 24 aggregate check reported
+“4 check(s) failed in 60.92s.” The seven budgets, 22 cap cases, issue
+format and 2,475 references across 337 documents passed separately.

@@ -1,0 +1,98 @@
+from "claims.lsrk" import RcStorageBook, RcStorageClaim, rc_owner_bind, rc_owner_retire
+from "generations.lsrk" import rc_pose_use
+from "directory.lsrk" import rc_order_cmp
+
+// Each stable row has a separate byte loan. A vacant row has tag zero.
+// The backing remains live through both the slot and the FIFO claim.
+pub record RcStorageKey:
+	view: u64
+	tag: u32
+	first: u32
+	second: u32
+	size: u32
+
+@export_abi
+pub fn rc_storage_keep(edit names: Slice[RcStorageKey], at: u32, edit held: Slice[u8], view: u64, kind, a, b: u32, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if at>=names.len or held.len!=key.len or kind>1: return false
+	if kind==0 and key.len!=0: return false
+	if names[at].tag!=0: return false
+	for i in 0..<key.len:
+		held[i]=key[i]
+	names[at]=RcStorageKey(view:,tag: kind+1,first: a,second: b,size: key.len)
+	return true
+
+@export_abi
+pub fn rc_storage_drop(edit names: Slice[RcStorageKey], at: u32) -> bool:
+	if at>=names.len or names[at].tag==0: return false
+	names[at]=RcStorageKey(view: 0,tag: 0,first: 0,second: 0,size: 0)
+	return true
+
+@export_abi
+pub fn rc_storage_compare(name: RcStorageKey, held: Slice[u8], sort, other: u64, part, kind, a, b: u32, key: Slice[u8], other_part: u32) -> i32:
+	facets no_gc, fuel
+	if name.tag==0 or name.size!=held.len: return 2
+	return rc_order_cmp(a_sort: sort,a_kind: name.tag-1,a_first: name.first,a_second: name.second,a_key: held,a_part: part,b_sort: other,b_kind: kind,b_first: a,b_second: b,b_key: key,b_part: other_part)
+
+// The high half is a digest, the low half a live claim id. Return the
+// first candidate, then advance only on a failed exact comparison.
+@export_abi
+pub fn rc_storage_find(directory: Slice[u64], digest: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=directory.len
+	while lo<hi:
+		invariant lo<=hi
+		invariant hi<=directory.len
+		let mid=lo+(hi-lo)/2
+		if (directory[mid]>>32)<as_u64(digest): lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn rc_storage_candidate(directory: Slice[u64], digest, at: u32) -> u32:
+	if at>=directory.len or (directory[at]>>32)!=as_u64(digest): return 0
+	return as_u32(directory[at]&0xffffffff)
+
+// Caller lends one spare word. Never link a failed grant.
+@export_abi
+pub fn rc_storage_bind(edit book: RcStorageBook, edit rows: Slice[RcStorageClaim], edit directory: Slice[u64], digest, at, slot: u32) -> u32:
+	facets no_gc, fuel
+	if at>=directory.len: return 0
+	let last=directory.len-1
+	if at>0 and (directory[at-1]>>32)>as_u64(digest): return 0
+	if at<last and (directory[at]>>32)<=as_u64(digest): return 0
+	let id=rc_owner_bind(edit book:,edit rows:,slot:)
+	if id==0: return 0
+	var i=last
+	while i>at:
+		invariant i<=last
+		directory[i]=directory[i-1]
+		i-=1
+	directory[at]=(as_u64(digest)<<32)|as_u64(id)
+	return id
+
+// A private position expires at the next structural change. On success
+// the upper word is 0 for a live slot, 1 for a returned slot, and 2
+// for a returned slot with no pending notification. The low word is
+// the slot. Keep queued payloads intact until the last claim is gone.
+@export_abi
+pub fn rc_storage_use(edit book: RcStorageBook, edit rows: Slice[RcStorageClaim], edit directory: Slice[u64], at, id: u32, acquire: bool) -> u64:
+	facets no_gc, fuel
+	if at>=directory.len or (directory[at]&0xffffffff)!=as_u64(id): return 0xffffffffffffffff
+	if id==0 or id>book.high or book.high>rows.len: return 0xffffffffffffffff
+	var row=rows[id-1]
+	if row.users==0: return 0xffffffffffffffff
+	let next=rc_pose_use(slot: row.slot,users: row.users,acquire:)
+	if next==0xffffffffffffffff: return next
+	if acquire:
+		row.users=as_u32(next>>32)
+		rows[id-1]=row
+		return as_u64(row.slot)
+	let action=rc_owner_retire(edit book:,edit rows:,id:,result: next)
+	if action==0: return 0xffffffffffffffff
+	if (next>>32)!=0: return as_u64(row.slot)
+	for i in at..<(directory.len-1):
+		directory[i]=directory[i+1]
+	let release=as_u64(1)+(action>>32)
+	return (release<<32)|as_u64(row.slot)

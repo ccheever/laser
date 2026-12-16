@@ -1,0 +1,36 @@
+// Reachable helpers from the vendored stamp modules. See oracle/check.py.
+fn at_publication_stamp_eq(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and base_compare(a:,b:)==0
+
+fn ast_put(edit w: AstWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	let pos=w.n
+	w.n=pos+as_u64(s.len)
+	if w.n>as_u64(dst.len): return false
+	for i in 0..<s.len: dst[as_u32(pos)+i]=s[i]
+	return true
+
+fn ast_escape(edit w: AstWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	var start: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if c!=38 and c!=60 and c!=62 and c!=34 and c!=39: continue
+		let _=ast_put(edit w:, edit dst:, s: s.tail(start).take(i-start))
+		if c==38: let _=ast_put(edit w:, edit dst:, s: b"&amp;")
+		if c==60: let _=ast_put(edit w:, edit dst:, s: b"&lt;")
+		if c==62: let _=ast_put(edit w:, edit dst:, s: b"&gt;")
+		if c==34: let _=ast_put(edit w:, edit dst:, s: b"&quot;")
+		if c==39: let _=ast_put(edit w:, edit dst:, s: b"&apos;")
+		start=i+1
+	return ast_put(edit w:, edit dst:, s: s.tail(start))
+
+pub fn ast_preferences(word: Slice[u8]) -> u32:
+	if at_publication_stamp_eq(a: word,b: b"any"): return 15
+	if at_publication_stamp_eq(a: word,b: b"natural") or at_publication_stamp_eq(a: word,b: b"portrait-primary"): return 1
+	if at_publication_stamp_eq(a: word,b: b"portrait-secondary"): return 2
+	if at_publication_stamp_eq(a: word,b: b"portrait"): return 3
+	if at_publication_stamp_eq(a: word,b: b"landscape"): return 12
+	if at_publication_stamp_eq(a: word,b: b"landscape-primary"): return 4
+	if at_publication_stamp_eq(a: word,b: b"landscape-secondary"): return 8
+	return 0

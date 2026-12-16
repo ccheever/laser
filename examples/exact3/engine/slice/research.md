@@ -117,7 +117,7 @@ errors. The public parse diagnostic still lacks Rust's source excerpt.
 SHA-256 checks before and after found no changed file in the crate.
 Only painted ran its generator on Linux x86-64. An additional check
 instrumented the entry of each function in a disposable unoptimized
-Wasm build with a fresh hit flag. The replay executed all 36
+Wasm build with a fresh hit flag. The replay executed all 37
 functions defined in the local implementation files. This establishes
 entry coverage only. The ordinary replay used the uninstrumented build.
 
@@ -127,12 +127,26 @@ changes that the positive traces alone missed. Equal labels, a redundant
 final read at EOF and the impossible zero-word TOML success are explained
 in mutation-survivors.tsv.
 
+## Third audit
+
+[observed] The optional 64-bit probe used a string of 2^32 ASCII bytes,
+then a four-byte scalar and a literal handle-shaped suffix. The output
+matched the entire payload and its surrounding bytes. The run recorded
+8,593,817,600 bytes of peak RSS in oracle/large.json.
+
+The overlay uses field handles for Outcome names, expectations, failure
+sites and explanations. Equal single sites share an identity after K
+compares bounded byte windows. K selects the status, formats the report
+and copies or quotes each piece via slice_part. The TOML input, typed
+event graph, packed list of handles and report index still have u32
+limits. The engine and typed conversion boundaries remain partial.
+
 ## Recorded measurements
 
-[observed] Lean approved 955 sites on native64 with
-680 residual and 955 on wasm32 with
+[observed] Lean approved 962 sites on native64 with
+680 residual and 962 on wasm32 with
 680 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-346,209 ns in Rust and 2,694,708 ns in K. The separate single-sided
+368,792 ns in Rust and 2,771,083 ns in K. The separate single-sided
 processes peaked at 1,966,080 and 1,982,464 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

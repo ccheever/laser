@@ -3,8 +3,24 @@
 use std::borrow::Cow;
 #[path = "abi/ao.rs"]
 mod k;
+mod window;
 
 fn main() {
+    for split in 1..=3 {
+        for seq in [
+            "🌍".as_bytes(),
+            b"\xf0\x9f\x8cX",
+            b"\xe2\x98",
+            b"\xe0\x80\xff",
+        ] {
+            let mut raw = vec![b'x'; window::WINDOW - split];
+            raw.extend_from_slice(seq);
+            assert_eq!(
+                window::encode(&raw, false, window::WINDOW),
+                String::from_utf8_lossy(&raw).as_bytes()
+            );
+        }
+    }
     let mut seed = 0xbadecafeu32;
     let mut random = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -61,11 +77,22 @@ fn main() {
             assert_eq!(&dst[..n as usize], expected.as_bytes(), "{index}: {url:?}");
             rewritten += 1;
         }
+        let limit = 4 + index % 20;
         let need = k::ao_message(&raw, &mut dst).unwrap();
         let c = url.replace('\0', "�") + "\0";
         assert_eq!(&dst[..need as usize], c.as_bytes(), "{index}: {url:?}");
+        assert_eq!(
+            window::encode(&raw, true, limit),
+            c.as_bytes(),
+            "{index} {limit} {raw:?}"
+        );
         let pos = random() as usize % (raw.len() + 1);
         raw.insert(pos, index as u8);
+        assert_eq!(
+            window::encode(&raw, false, limit),
+            String::from_utf8_lossy(&raw).as_bytes(),
+            "{index} {limit} {raw:?}"
+        );
         let path = k::ao_path(&raw, &mut dst).unwrap();
         assert_eq!(
             &dst[..path as usize],
@@ -90,7 +117,12 @@ fn main() {
             .get(start..start + n)
             .is_some_and(|b| std::str::from_utf8(b).is_ok());
         assert_eq!(
-            k::ao_image(&raw, start as u32, n as u32).unwrap(),
+            k::ao_image(
+                raw.get(start..).and_then(|b| b.get(..n)).unwrap_or_default(),
+                raw.len() as u64,
+                start as u32,
+                n as u32,
+            ).unwrap(),
             ok,
             "{index}: {raw:?} {start} {n}"
         );

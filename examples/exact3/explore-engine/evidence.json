@@ -23,19 +23,23 @@
     ],
     "fields_sha256": "98ec4734ce76250e59628a29f701f40f132ae6f422a4ae6a80f99dbace61edc7",
     "audit": {
-      "declarations": 439,
+      "declarations": 441,
       "literal_needles": 8,
       "max_local_arrays_bytes": 22576,
       "wasm_stack_bytes": 4194304
     },
-    "approved": 2533,
-    "residual": 2388,
-    "source_sha256": "1731e35d48097d4993f0b20b193e5e426156d5c7f80516e3c92c53672995b8dc"
+    "approved": 2554,
+    "residual": 2420,
+    "source_sha256": "d0041892c892b8e38da5c73dfa710ec8832436823f7b47c3ae10d92717a34239"
   },
   "oracle": {
     "commands": [
       "cargo test --no-run --profile host-dev -p exact-explore-engine --locked --offline --message-format=json",
-      "rustc --edition=2024 $CARGO_TARGET_DIR/ee_sessions/private.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib --extern exact_plan=$CARGO_TARGET_DIR/host-dev/build/exact-plan/987a82d30a0697e5/out/libexact_plan-987a82d30a0697e5.rlib --extern contract_syntax=$CARGO_TARGET_DIR/host-dev/build/contract-syntax/4b080c345711326c/out/libcontract_syntax-4b080c345711326c.rlib --extern contract_lower=$CARGO_TARGET_DIR/host-dev/build/contract-lower/76f1ac0332bf2ebf/out/libcontract_lower-76f1ac0332bf2ebf.rlib --extern contract_types=$CARGO_TARGET_DIR/host-dev/build/contract-types/0759ecf32a94b9b1/out/libcontract_types-0759ecf32a94b9b1.rlib --extern contract_analyze=$CARGO_TARGET_DIR/host-dev/build/contract-analyze/3e1bce6c80a150a6/out/libcontract_analyze-3e1bce6c80a150a6.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/host-dev/build/exact-core-engine/e9a7fb910a0e0ca4/out/libexact_core_engine-e9a7fb910a0e0ca4.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/host-dev/build/exact-engine-api/fbee179483824c4a/out/libexact_engine_api-fbee179483824c4a.rlib --extern exact_scene=$CARGO_TARGET_DIR/host-dev/build/exact-scene/65d5b34663f3241b/out/libexact_scene-65d5b34663f3241b.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/host-dev/build/exact-kernel-style/a6ad53f819a844e3/out/libexact_kernel_style-a6ad53f819a844e3.rlib --extern toml=$CARGO_TARGET_DIR/host-dev/build/toml/c456e93f861f1543/out/libtoml-c456e93f861f1543.rlib -o $CARGO_TARGET_DIR/ee_sessions/private",
+      "rustc --edition=2024 ./oracle/capacity.rs -o $CARGO_TARGET_DIR/ee_sessions/capacity",
+      "$CARGO_TARGET_DIR/ee_sessions/capacity",
+      "rustc --edition=2024 $CARGO_TARGET_DIR/ee_sessions/private.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib --extern exact_plan=$CARGO_TARGET_DIR/host-dev/build/exact-plan/987a82d30a0697e5/out/libexact_plan-987a82d30a0697e5.rlib --extern contract_syntax=$CARGO_TARGET_DIR/host-dev/build/contract-syntax/4b080c345711326c/out/libcontract_syntax-4b080c345711326c.rlib --extern contract_lower=$CARGO_TARGET_DIR/host-dev/build/contract-lower/76f1ac0332bf2ebf/out/libcontract_lower-76f1ac0332bf2ebf.rlib --extern contract_types=$CARGO_TARGET_DIR/host-dev/build/contract-types/0759ecf32a94b9b1/out/libcontract_types-0759ecf32a94b9b1.rlib --extern contract_analyze=$CARGO_TARGET_DIR/host-dev/build/contract-analyze/3e1bce6c80a150a6/out/libcontract_analyze-3e1bce6c80a150a6.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/host-dev/build/exact-core-engine/e9a7fb910a0e0ca4/out/libexact_core_engine-e9a7fb910a0e0ca4.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/host-dev/build/exact-engine-api/fbee179483824c4a/out/libexact_engine_api-fbee179483824c4a.rlib --extern exact_scene=$CARGO_TARGET_DIR/host-dev/build/exact-scene/65d5b34663f3241b/out/libexact_scene-65d5b34663f3241b.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/host-dev/build/exact-kernel-style/a6ad53f819a844e3/out/libexact_kernel_style-a6ad53f819a844e3.rlib --extern toml=$CARGO_TARGET_DIR/host-dev/build/toml/c456e93f861f1543/out/libtoml-c456e93f861f1543.rlib -Coverflow-checks=on -Cdebug-assertions=off -o $CARGO_TARGET_DIR/ee_sessions/checked",
+      "$CARGO_TARGET_DIR/ee_sessions/checked checked",
+      "rustc --edition=2024 $CARGO_TARGET_DIR/ee_sessions/private.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib --extern exact_plan=$CARGO_TARGET_DIR/host-dev/build/exact-plan/987a82d30a0697e5/out/libexact_plan-987a82d30a0697e5.rlib --extern contract_syntax=$CARGO_TARGET_DIR/host-dev/build/contract-syntax/4b080c345711326c/out/libcontract_syntax-4b080c345711326c.rlib --extern contract_lower=$CARGO_TARGET_DIR/host-dev/build/contract-lower/76f1ac0332bf2ebf/out/libcontract_lower-76f1ac0332bf2ebf.rlib --extern contract_types=$CARGO_TARGET_DIR/host-dev/build/contract-types/0759ecf32a94b9b1/out/libcontract_types-0759ecf32a94b9b1.rlib --extern contract_analyze=$CARGO_TARGET_DIR/host-dev/build/contract-analyze/3e1bce6c80a150a6/out/libcontract_analyze-3e1bce6c80a150a6.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/host-dev/build/exact-core-engine/e9a7fb910a0e0ca4/out/libexact_core_engine-e9a7fb910a0e0ca4.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/host-dev/build/exact-engine-api/fbee179483824c4a/out/libexact_engine_api-fbee179483824c4a.rlib --extern exact_scene=$CARGO_TARGET_DIR/host-dev/build/exact-scene/65d5b34663f3241b/out/libexact_scene-65d5b34663f3241b.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/host-dev/build/exact-kernel-style/a6ad53f819a844e3/out/libexact_kernel_style-a6ad53f819a844e3.rlib --extern toml=$CARGO_TARGET_DIR/host-dev/build/toml/c456e93f861f1543/out/libtoml-c456e93f861f1543.rlib -Coverflow-checks=off -Cdebug-assertions=on -o $CARGO_TARGET_DIR/ee_sessions/private",
       "rustc --edition=2024 ./oracle/main.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib -o $CARGO_TARGET_DIR/ee_sessions/main",
       "rustc --edition=2024 ./oracle/grammar.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib --extern exact_plan=$CARGO_TARGET_DIR/host-dev/build/exact-plan/987a82d30a0697e5/out/libexact_plan-987a82d30a0697e5.rlib --extern toml=$CARGO_TARGET_DIR/host-dev/build/toml/c456e93f861f1543/out/libtoml-c456e93f861f1543.rlib -O -L $CARGO_TARGET_DIR/ee_sessions -lstatic=ee -o $CARGO_TARGET_DIR/ee_sessions/grammar",
       "rustc --edition=2021 -O ./oracle/debug_data.rs -o $CARGO_TARGET_DIR/ee_sessions/debug_data",
@@ -44,12 +48,14 @@
       "$CARGO_TARGET_DIR/ee_sessions/private",
       "$CARGO_TARGET_DIR/ee_sessions/grammar"
     ],
+    "overflow_probe": "checked multiplication panicked before publication",
     "debug_data_sha256": "05ec50d082776064753c899e128b519eb1286c96019228f5ef447b22460573cd",
+    "guards": 12,
     "public_cases": 93,
-    "edges": 37,
+    "edges": 41,
     "private_cases": 158,
     "misuse": 19,
-    "sha256": "342da2b70f9245ff35df089dd4f61ece703f0e0c28aef8167f809286cd5852c9",
+    "sha256": "52c29b7385eab4ebe719134b6943845f02b56c44a0a4e63103ea748073505aba",
     "grammar": {
       "seed": 1173233702,
       "cases_per_entry": 1000000,
@@ -60,127 +66,7 @@
   },
   "rung2": {
     "commands": [
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/vectors.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/vectors.lsrk --native-timeout-ms 3600000 --json"
     ],
     "mutations": [
       [
@@ -419,8 +305,8 @@
         1
       ],
       [
-        "if c==0: c=10",
-        "if c==0: c=13",
+        "dst[ends[i-1]-1]=10",
+        "dst[ends[i-1]-1]=13",
         2
       ],
       [
@@ -614,9 +500,9 @@
         1
       ],
       [
-        "inputs[inputs.len-1]!=0",
-        "inputs[inputs.len-1]==0",
-        1
+        "inputs[end-1]!=0",
+        "inputs[end-1]==0",
+        2
       ],
       [
         "if rows.len==0: return false\\n\\tif policy",
@@ -782,43 +668,1290 @@
         "if app==2 and (occupied&64)!=0",
         "if app==2 and (occupied&64)==0",
         1
+      ],
+      [
+        "m[33]*%10+%2",
+        "m[33]*10+2",
+        1
+      ],
+      [
+        "m[65]+%1",
+        "m[65]+1",
+        1
+      ],
+      [
+        "obs[at+4]=m[intent+1]",
+        "obs[at+4]=m[intent+2]",
+        4
       ]
     ],
     "audit": {
-      "declarations": 753,
-      "literal_needles": 31,
+      "declarations": 771,
+      "literal_needles": 41,
       "max_local_arrays_bytes": 694336,
       "wasm_stack_bytes": 4194304
     },
-    "tests": 307,
+    "tests": 323,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "targeted": [
+      {
+        "signature": "e14b1e5c77fc7baa2d303bf305c17073c536a3d5045f526af1173f9df3df87db",
+        "edit": [
+          "b\"discard\"): return 0",
+          "b\"discard\"): return 1"
+        ],
+        "failed": 1,
+        "selected": "e3c8bad874cd0ddf4a30f7464b374011798224bd9ef4a4c92121bdb461e86ddf"
+      },
+      {
+        "signature": "30108c98b7e331f4f9c7f5c6feb96f1e93402a42c0089edf02feb09c75f0bf01",
+        "edit": [
+          "b\"keep\"): return 1",
+          "b\"keep\"): return 0"
+        ],
+        "failed": 1,
+        "selected": "24ab46458b3acb66a46febd640ca44eb3344c09b3bd2708921653626736e85d6"
+      },
+      {
+        "signature": "d0af86aef1a00a0c81d0196b4354627e54600dbecb2511bef33c7501243f12a7",
+        "edit": [
+          "b\"keep\"): return 1\\n\\treturn 2",
+          "b\"keep\"): return 1\\n\\treturn 0"
+        ],
+        "failed": 19,
+        "selected": "b794b244daa7d34046345ec70f8f2f32a0f1cbf28a167568911a0a47b0488fb6"
+      },
+      {
+        "signature": "683f0fe6f115c2191cf37ab9f72c6a4e6a10a71280d41cd602e59b940103a45f",
+        "edit": [
+          "Use host discard or keep.",
+          "Use host discard."
+        ],
+        "failed": 19,
+        "selected": "68a51947fc7f310bf50bfed3daec60389e06b81f9138f15a1d2d52713651f842"
+      },
+      {
+        "signature": "b6c0dbe1b3c25954388c6fecf0816bc33903e67105c9f9fe4113a0030fbf053c",
+        "edit": [
+          "text: b\"keep\"",
+          "text: b\"keep \""
+        ],
+        "failed": 1,
+        "selected": "0659c63f8c33703fc80bfae8c7e3fdea711230dbed21d34aa437cd621888f37e"
+      },
+      {
+        "signature": "3d8c5163f955bdb43c836fab179b186afa33089ac560826758ffe72d5637cf04",
+        "edit": [
+          "if tag==0: return ee_copy(edit dst:, text: b\"discard\"",
+          "if tag==0: return ee_copy(edit dst:, text: b\"discarD\""
+        ],
+        "failed": 1,
+        "selected": "c7dc8a253823c4e7a75e843c303d970f3aa2c58fa03bb7d05e63038574d275f6"
+      },
+      {
+        "signature": "8b40b1b43f6c9b465ba00666592614b1d79698cf483437bd6bfb5a87ba834895",
+        "edit": [
+          "app!=0 and app!=7: initial=5",
+          "app!=0 and app!=6: initial=5"
+        ],
+        "failed": 1,
+        "selected": "c33b07ee517380ff2bcdfbb7fe0f60cdd62fe958808a047aec83636b8512bc57"
+      },
+      {
+        "signature": "c5406d772b10032e03091abbe161dce38043871a0e1f54897f3790fbe19d51a5",
+        "edit": [
+          "session: 100, press: 0",
+          "session: 101, press: 0"
+        ],
+        "failed": 1,
+        "selected": "db1e75c878600019eec48e48136b6e5b25554bcde440ea1a828af0c7a3077461"
+      },
+      {
+        "signature": "bd243a03a40ea204b9a1a69a6bdd444c4239afc54a3c7614dc74c2c3d004ae6c",
+        "edit": [
+          "text: b\"stream-skips-sequence\"",
+          "text: b\"stream-skip-sequence\""
+        ],
+        "failed": 1,
+        "selected": "a0ca55e0c5ef3aa1ce2128ca9cd9a430f19640cb1d83ed320002db5683a14c40"
+      },
+      {
+        "signature": "f80ce879bff8676b167ff7f8dcd4bb31359362b72626c834bc8a3bb47f1be9ad",
+        "edit": [
+          "if row==i: return 4294967294",
+          "if row!=i: return 4294967294"
+        ],
+        "failed": 1,
+        "selected": "84cb002e653c10a295b264149eca6bf780794a1a0bcbe6bc52e7c7d063cbe1f1"
+      },
+      {
+        "signature": "3ca27be1daadd1d1d8576a7b3329cbb03fb0c30c8d6680aa1fcc1dcf01749cf6",
+        "edit": [
+          "policy*16",
+          "policy*8"
+        ],
+        "failed": 1,
+        "selected": "7993da91f7afced3e0abe3c2e903845433bf92dbd7bb31a2125213b1c08d52f4"
+      },
+      {
+        "signature": "a79864f49cc20011d8626f6413d0bfb24ca2d8f3e0b8384745e7fd739c3cf4ef",
+        "edit": [
+          "Cannot take ",
+          "Cannot take!"
+        ],
+        "failed": 1,
+        "selected": "1fc2e7cd0f3b852367fd3e7ead6ce895b6251640f08522b55ad104ab8974db3c"
+      },
+      {
+        "signature": "0cbe90882a684a04664acbee0f121bc55f479d2345232becea941cd06a04e4cb",
+        "edit": [
+          "name[0]!=97",
+          "name[0]!=98"
+        ],
+        "failed": 1,
+        "selected": "8856b905afd8a455c3a15f51627c99c2dc9ebe8cf3e85cfd83dd92289ecfc07c"
+      },
+      {
+        "signature": "4635170d44272722c4e40ed677609b972eb7503f9248c5fb0d68d6229d9bd1b1",
+        "edit": [
+          "s: EE_INPUTS",
+          "s: EE_INJECT"
+        ],
+        "failed": 1,
+        "selected": "e388cf377b5d6fc54ac84d2d86e8fa6db5e9e0cc7ea3dfeb32ffc6cdf1a9ef20"
+      },
+      {
+        "signature": "4c9b1ee18ad964d7412eb49d1386037fd2f9ad18c59926f5b09aa4330335f211",
+        "edit": [
+          "128+completed",
+          "127+completed"
+        ],
+        "failed": 2,
+        "selected": "2ca4c2f6ab9f661397c08d7e5ca06e851f8d4620cdd12d510868bd8d2905c65f"
+      },
+      {
+        "signature": "f0f7171bea00b796d32b3947071d2f02b942c6b5aed9e44a469d399829adbe52",
+        "edit": [
+          "if app==5: flags=1",
+          "if app==5: flags=0"
+        ],
+        "failed": 1,
+        "selected": "55021cde146092d6bb8c613a60dd81a0c4430dd5826baf1b8f1b9192f4fd8e2f"
+      },
+      {
+        "signature": "e94c023948487e5572c8a450b189ddcdda22d1e559e9122bc87939871b3cf58b",
+        "edit": [
+          "if not has_root: return 1",
+          "if not has_root: return 2"
+        ],
+        "failed": 1,
+        "selected": "e4164591ca8983c80fb26a05a9346113aea1ad32ab873d0b60e6418f8e9ac0f1"
+      },
+      {
+        "signature": "f800a10946bd1b1decd4bf4a35a38da6ad92cee4f9ff9c66e4d020d9f73ddbc7",
+        "edit": [
+          "if second:",
+          "if not second:"
+        ],
+        "failed": 4,
+        "selected": "55f6ab484a45538bee54372981c3ed1748f2110226dd2437654035c3b326193b"
+      },
+      {
+        "signature": "bd51bab96f7af8d82e5e9529864a50ab9740e983a7d1eec8794f06ea223d829e",
+        "edit": [
+          "dst[0]=7\\n\\tdst[1]=4",
+          "dst[0]=6\\n\\tdst[1]=4"
+        ],
+        "failed": 4,
+        "selected": "82c9c56062cfc7bed01d597434548767229c3a77e69aeecbd1721a583952a9ab"
+      },
+      {
+        "signature": "a55f713b631e52558be0293f39ca002927a1c3d2936ab473530e50aff3bc1a58",
+        "edit": [
+          "seq=i64_to_f64(as_i64((sequence>>1)|(sequence&1)))",
+          "seq=i64_to_f64(as_i64(sequence>>1))"
+        ],
+        "failed": 4,
+        "selected": "378abd6f41409f0d1eb6cc67d9adb1d0c8432bb8ae9aebc8523f4263cb38a3d3"
+      },
+      {
+        "signature": "58d69bc2af220652ba385f9621e389ee69062ace2778404671c0893599145846",
+        "edit": [
+          "if failed: payload=0.0",
+          "if failed: payload=1.0"
+        ],
+        "failed": 2,
+        "selected": "7447bc759f95eec1d85afb47a47dc1c2ab448637d95e8a82d90a422fe0f91bf6"
+      },
+      {
+        "signature": "d5e1e190e0038374c547e193280e4e199d86c8a94e7d75b9cbe9d5f1da1cbefc",
+        "edit": [
+          "if refuse: dst[26]=1",
+          "if refuse: dst[26]=0"
+        ],
+        "failed": 2,
+        "selected": "fe33e7e386c88f08effafbc275325f23df27eb55d59c6c6223f6cd7c2afe6544"
+      },
+      {
+        "signature": "47a8e4d3b74f343acf42a8331dfa4ddeabbdc1e272a5e82f8e738f3a74bbaba6",
+        "edit": [
+          "clock[3]!=serial",
+          "clock[3]==serial"
+        ],
+        "failed": 1,
+        "selected": "031e978d8bf084b4292334ebbb8ba1e4508c726ab54e32df71c8b40573c1c199"
+      },
+      {
+        "signature": "d31deb2d9803da5533264a861d63c325f32875349723811a5155e5d4be63308c",
+        "edit": [
+          "if clock[0]!=0: return false",
+          "if clock[0]==0: return false"
+        ],
+        "failed": 2,
+        "selected": "870c814a6c40ebed9aa2badbaa7cedb1966f5f3fdb5ce7e1729ca668997783be"
+      },
+      {
+        "signature": "83ad4c5e4acf8a7c876e0c544b698208b346f5ce8d37d37dcfb0cbd21c244890",
+        "edit": [
+          "and serial==id",
+          "and serial!=id"
+        ],
+        "failed": 1,
+        "selected": "f7fab03da171a0460b1d78f760fb428455bcc6880f1333e43c2d10e34f59330b"
+      },
+      {
+        "signature": "ca8c3b9599a94448f8026b726ad210b363b909a0f616f2e6d0644d87f059c280",
+        "edit": [
+          "pair[0]>65535",
+          "pair[0]>65536"
+        ],
+        "failed": 1,
+        "selected": "b1a31f8f822bec76cc6821eed7738b5e8520154d60a3e35b362dfc9ed9bfb1d8"
+      },
+      {
+        "signature": "366b27035a57a41bd3d7f8a44d62dcc36073fd44a79a55aed1dbe7f7c6d5b24b",
+        "edit": [
+          "if i64_to_f64(value)!=x",
+          "if i64_to_f64(value)==x"
+        ],
+        "failed": 1,
+        "selected": "8bcc5027b91d2a094d530998ba77d5516fbf54c8fe6c43c1256956865de3c0fb"
+      },
+      {
+        "signature": "1bbdac53bc65aae328b56e7c5c245bedf72bea8a6f5219b5a2bbff0027c874df",
+        "edit": [
+          "obs[p+5]>1: return false",
+          "obs[p+5]>3: return false"
+        ],
+        "failed": 2,
+        "selected": "43f908240139a49db1c139cfd1ee1e39e026d0c24a34140cbea6a0e9910a54b0"
+      },
+      {
+        "signature": "66dce2806f33350a08114900c926bd208d97f666bbf46dcce1948bc6e67001da",
+        "edit": [
+          "if op==5 and obs[3]!=0",
+          "if op==5 and obs[3]==0"
+        ],
+        "failed": 1,
+        "selected": "ad236b8420f1c57775ac14da015e876baec6a760180c9c732f80fca1c9f41739"
+      },
+      {
+        "signature": "359d4239eec8f6cb7c1bb07642af520fad6900caa0b5fbf5c7791420cdeb4302",
+        "edit": [
+          "and not lifecycle: return 1",
+          "and lifecycle: return 1"
+        ],
+        "failed": 1,
+        "selected": "467a7ddda0580bceb8288d52fe15575a6b55dbe32830df5a56dfb066987d4fe3"
+      },
+      {
+        "signature": "c41968a79ff89e534adf1e05881186807194be16c78c11d97f77d5e82253e4a3",
+        "edit": [
+          "if op==2 and refusal: return 10",
+          "if op==2 and refusal: return 0"
+        ],
+        "failed": 1,
+        "selected": "1f921ec8c8aefd168ffbc1f1d717d7a36e58895be13a1206832616fb3e856d15"
+      },
+      {
+        "signature": "9d9e5be70c1c86ed46939ddda55f1b4199f81a8231c5150fcd0c8dbe74c848bb",
+        "edit": [
+          "if change!=first:",
+          "if change==first:"
+        ],
+        "failed": 1,
+        "selected": "fc14bdf97d82b95664fb306e3d9f055942d19b2eca29b5f2c34770fce54e2f38"
+      },
+      {
+        "signature": "84dce34d07fb43bf5648e6dbde5286553c114111dd77a9fbc3afa6708d5ae9eb",
+        "edit": [
+          "if op==2 and ee_stream",
+          "if op==3 and ee_stream"
+        ],
+        "failed": 1,
+        "selected": "dc01f5e7e3e01a2c64c68fe44f09b9eceae19aea8c2fa6688f90d5748232b874"
+      },
+      {
+        "signature": "13df645b3428fd90d4aeb7cd81c2d92e22e942918575b778fbc642ae059e02d4",
+        "edit": [
+          "if op==11: return 5\\n\\tif op==15: return 6\\n\\tif op==0 and cmd[2]",
+          "if op==11: return 0\\n\\tif op==15: return 6\\n\\tif op==0 and cmd[2]"
+        ],
+        "failed": 1,
+        "selected": "b9bee2c208050584ba8323f522a86243749725d227f18c5df7913636189f1ec7"
+      },
+      {
+        "signature": "008419c7673561ba09608f9840b08fbf2e78a03b5d81061c6e46cfa8f1b35e46",
+        "edit": [
+          "if op==15: return 6\\n\\tif op==0 and cmd[2]",
+          "if op==15: return 0\\n\\tif op==0 and cmd[2]"
+        ],
+        "failed": 1,
+        "selected": "10a90e2a32318d02674d7901df37813e334eb66358e5048cfdc2317dcfc09064"
+      },
+      {
+        "signature": "1b1a7989c64e327e7ac5a1002a1ffd775af8eb99044c431cce6034bd35999042",
+        "edit": [
+          "if i==1: return 14",
+          "if i==1: return 5"
+        ],
+        "failed": 1,
+        "selected": "ebdea4f07eac34c4c616e3955fa4a2233d56a16ea5f808df95ad73ba0f3a07f9"
+      },
+      {
+        "signature": "d0ba6df5a6d3902d88fef4b5a33f6287488abc799a4f1a2e07a0f0c5b2a961ad",
+        "edit": [
+          "if queued==0 and refuse",
+          "if queued!=0 and refuse"
+        ],
+        "failed": 1,
+        "selected": "a5d0dbc2aec7eb9b585fbd27afba7e63651bf265d72e8d087a8ec07d18553eff"
+      },
+      {
+        "signature": "be616015074e63586457484b30f4d7b0e58c1cdfa15bc1299a9537d20293974a",
+        "edit": [
+          "return verdict!=2 and verdict!=7",
+          "return verdict!=2 and verdict==7"
+        ],
+        "failed": 1,
+        "selected": "a86fe6fca823d0c12f7f08873e2de6fbe3d90f20934946f18aa270745b61b5bf"
+      },
+      {
+        "signature": "baf7279126d7aa6f3e294dbbd3d49c2c6b02862f767c87833ec7802ecb2e06a4",
+        "edit": [
+          "if not current: return 38",
+          "if current: return 38"
+        ],
+        "failed": 1,
+        "selected": "f0e2fd559c92f451e1e46d5673802ca9c6a445c379c49885bab250ea661247a0"
+      },
+      {
+        "signature": "85a989f4dce5b4ebdcaa2527643f34522e7132954d0090acea0767cbe2eeebaf",
+        "edit": [
+          "if clock: return not held",
+          "if clock: return held"
+        ],
+        "failed": 1,
+        "selected": "80bbce9b71c48f2909e0084567870f9c1859a671b8d1c16aaeb5871af34ab65e"
+      },
+      {
+        "signature": "5cf8729ecc536b8e84d1177f4cda5baf9f72a3435c2d14639557846ca6a55a46",
+        "edit": [
+          "q[1]+=refusal",
+          "q[1]+=0"
+        ],
+        "failed": 1,
+        "selected": "1c3179028c2fa3273950eb6b70bd28962ca45ce757d0bd6b6ebe5ae9b45b47ea"
+      },
+      {
+        "signature": "c69d9efbbb8e41b8f00da31c8af1f3ab97d6ea4624fed80ccc445fd4aa8e1864",
+        "edit": [
+          "q[2]=as_u64((head+1)%cap)",
+          "q[2]=as_u64(head)"
+        ],
+        "failed": 1,
+        "selected": "8dfacd7f9116456b30d4f6ba78065ccd30cda1e0cc5b8cc55b71f2ff6c8a3a4b"
+      },
+      {
+        "signature": "f1113fd42562da2151ed004e966885cdfff1c79c8a3c69d43046879e8f7054ea",
+        "edit": [
+          "if rows[2*middle]<key:",
+          "if rows[2*middle]>key:"
+        ],
+        "failed": 1,
+        "selected": "181e24f6395e7e76d785412a89dbce9b354c64b01d6e4354cb7493d0cac56e8e"
+      },
+      {
+        "signature": "e846ebabcbcf13d77a06d220d6e53df1b0a1a76308c516bc7ab4fde643629ecf",
+        "edit": [
+          "if verdict==0 and writes.len",
+          "if verdict==1 and writes.len"
+        ],
+        "failed": 1,
+        "selected": "b1ccb66a12a04ad16fdcfc7fa688d2c7c7d0ddd7845bd6f60e2e9d511a102d36"
+      },
+      {
+        "signature": "0b48e721e3f86f4fa542c1e6cbaaab7712d59b69321b2e524442717b150364ea",
+        "edit": [
+          "return previous+turns",
+          "return previous+1"
+        ],
+        "failed": 1,
+        "selected": "d12a6002fb13be1fe1b510a39ab84237702fd96b93864fa82079bcd48101cbe6"
+      },
+      {
+        "signature": "8f2de20c71a1e83c09907d104fe123709a8cd1d673256689094454a46780720a",
+        "edit": [
+          "if waiting-used>held",
+          "if waiting-used<held"
+        ],
+        "failed": 1,
+        "selected": "ae7c588d9cf812f7f1acdfe1f90524575c89e77e22905e52279c23f174b5d3ba"
+      },
+      {
+        "signature": "43eaf3c0fc16c6bdf38b3811c3f8c4f67c3c42a4a61837c86964f1c3c75bc8f7",
+        "edit": [
+          "missing[pos]=ticket",
+          "missing[pos]=0"
+        ],
+        "failed": 1,
+        "selected": "f69a4dac7495b86c0f803faf779dfb350c3d00286a8b07196612b32e1fc336c0"
+      },
+      {
+        "signature": "6cc3dc05c5300f621a22078c2268892a21dc6c81339c3d724e20d386653f7ab3",
+        "edit": [
+          "dst[ends[i-1]-1]=10",
+          "dst[ends[i-1]-1]=13"
+        ],
+        "failed": 2,
+        "selected": "cfcf06fb7b845af7ef2c7cb33303d72491023b23b97259c1c8c7a1ed114b22a4"
+      },
+      {
+        "signature": "be3447d27737143255d0343db735249160f935391d428c2b62baba39156f4b7b",
+        "edit": [
+          "if app==3 and action==0: wanted=96",
+          "if app==3 and action==0: wanted=0"
+        ],
+        "failed": 1,
+        "selected": "4a537e23f50e34b94aa3dde8150fa1931cfb7368256ec75185083602847ac389"
+      },
+      {
+        "signature": "d2ac541896beccdc45bd53a09a2fadeaa449f25701e4c1f018fa809950527096",
+        "edit": [
+          "if m[2]==0: m[11]=0",
+          "if m[2]==1: m[11]=0"
+        ],
+        "failed": 1,
+        "selected": "55320bfda581dc9e0fc437a580afcbc8a5a641e90bbff789f54022895bb4d81e"
+      },
+      {
+        "signature": "0698282446f84a33e7fb1818f6d189bb7570ec520e46fc476afb3d1305fe2bec",
+        "edit": [
+          "if m[p+4]!=session: return 5",
+          "if m[p+4]!=session: return 6"
+        ],
+        "failed": 4,
+        "selected": "1abc389dcd98c0e1cf4bd08ef24a1222488fc09b2a9bd355f714b0be4c4b6161"
+      },
+      {
+        "signature": "8ec25e1b4e531d50d0e054c13ef7089155342d41fab9d1c7afabf2f95dbd6bae",
+        "edit": [
+          "if app==1 and (occupied&32)!=0",
+          "if app==1 and (occupied&32)==0"
+        ],
+        "failed": 5,
+        "selected": "8352b48dbe0168201661e4e49f232c59b5474701f57d029d77177383288c9b4d"
+      },
+      {
+        "signature": "51621e71b84693bdd32254ffea499023efe5f3b308fe0e28a39024d596911766",
+        "edit": [
+          "if m[1]==2 and target==EE_PRIMARY",
+          "if m[1]==3 and target==EE_PRIMARY"
+        ],
+        "failed": 1,
+        "selected": "faaa837507b48bc80ba8fc156328638d256f78dc76a7a8731d4d503a1b1736f4"
+      },
+      {
+        "signature": "ca8c602c271f27a330a3ebd5ced57d6fce34982172b668c340de24daea67882a",
+        "edit": [
+          "m[33]+%value",
+          "m[33]-%value"
+        ],
+        "failed": 1,
+        "selected": "e20ba943a53a017c44a74995a1d95efc62c8b8898b95a14a94c7ef7c6954e505"
+      },
+      {
+        "signature": "094a201699631a1ff27c0cfe6d2bf4abc4b63ebc0fee4a7725fde03467b6d385",
+        "edit": [
+          "if m[1]==4:\\n\\t\\t\\tlet digit",
+          "if m[1]==3:\\n\\t\\t\\tlet digit"
+        ],
+        "failed": 1,
+        "selected": "4e7c51bd392be79a6d3291be613fb822617e4aac9162ff3968c35f659b43cd12"
+      },
+      {
+        "signature": "d4ea1edc3d1d480ff4986cb988b29de2884bf4b1ba8d25039770ccb79242db40",
+        "edit": [
+          "if released!=0: return 16",
+          "if released!=0: return 0"
+        ],
+        "failed": 2,
+        "selected": "c51f449c774a8a79afa6d9b8b3edfe2212022bc0a85b174bb9d232c21cafac23"
+      },
+      {
+        "signature": "4b765842c7b85c507d190d843ec71a78c74b56068fbd9d98f669471924c1f32d",
+        "edit": [
+          "m[12]=4607182418800017408",
+          "m[12]=4607182418800017409"
+        ],
+        "failed": 1,
+        "selected": "bac13977fb3a4cec5b2f8a19c18c7cab28f46dee5a866c46cd12de4f54445a51"
+      },
+      {
+        "signature": "bb4f0cf04951ebaac1a4227e919398452d186ae8b01da2e24c1ba98e41373e04",
+        "edit": [
+          "if publish: return ee_set",
+          "if not publish: return ee_set"
+        ],
+        "failed": 1,
+        "selected": "94dcf52e6c0cdb161f7433deb2822d312d9d223a3d3210c6cca904bbd0a62245"
+      },
+      {
+        "signature": "7508f1decca5aebed5bfa7b7e8c62739565e55c7f41dca627371d08617439bcc",
+        "edit": [
+          "if dropped and v==4:",
+          "if dropped and v==3:"
+        ],
+        "failed": 1,
+        "selected": "d039984c1f32aafd079c58c24e66ce7ad02f67cfdb57ced9f8cd02cb05bf1cb6"
+      },
+      {
+        "signature": "6916e52486ff5550ecaebd78cab0c3fe9009adab40e4e0871a1c9ee408a3b0a6",
+        "edit": [
+          "report[0]+=1",
+          "report[0]+=0"
+        ],
+        "failed": 1,
+        "selected": "8a4d6fa948e9eaba1e7198c771259e1cd5062676d2ae3504e28577bc066a05b6"
+      },
+      {
+        "signature": "cb82d40a18947b2c6d3dfd65f3e262dcf6335844551951be2c8901ca9a039e71",
+        "edit": [
+          "if k==0 or e[k]!=14",
+          "if k==0 or e[k]==14"
+        ],
+        "failed": 1,
+        "selected": "f5ad73cc940c592905dba6ac7caac100751430a6aece1537c48158c2362693b4"
+      },
+      {
+        "signature": "43b3e4cf044e8d8f5ec4cb5130032b4d097dcbb73d4eff0055155f9efd8583cf",
+        "edit": [
+          "dst[p+3]=scratch[at+5]",
+          "dst[p+3]=scratch[at+4]"
+        ],
+        "failed": 1,
+        "selected": "fa127f366911343de23819b007339de4086eca77ecfe1160a910ceb9bd39af53"
+      },
+      {
+        "signature": "6fcfba7576aff9a07a4222c1140e637732ed7b4f910648f7af6daa63b4d7ff86",
+        "edit": [
+          "return config>>4",
+          "return config>>3"
+        ],
+        "failed": 1,
+        "selected": "7aba44b6ccd0c25a75e37afe64bb62f49cd7a6c0d181e19b1a6cbd83f8bc6f92"
+      },
+      {
+        "signature": "3621dce89e636e57e2e4d52ff6ccb5a9a377ca0c474283a7d9a1d5b74f040d23",
+        "edit": [
+          "EeMountPhase.Plan: return 5",
+          "EeMountPhase.Plan: return 0"
+        ],
+        "failed": 1,
+        "selected": "4ac57cc1f7e0784ebf9244df130780119c251c522ed1997c2e65ce3c8ff7fcc2"
+      },
+      {
+        "signature": "83fa1447722c0003b569fc62b8d10c586df15cbb678e12b782936063149f08ea",
+        "edit": [
+          "rows[row+2]=node",
+          "rows[row+2]=0"
+        ],
+        "failed": 1,
+        "selected": "53972a6a773133bf4dc12c817e44cdd78539db174f115bab8e68067b8e0d8797"
+      },
+      {
+        "signature": "b68fc0417840bc6cfb86bfd38da24b0e49f730ff816ddf90af709649c1b91d21",
+        "edit": [
+          "if done==4 and verdict==1: return 5",
+          "if done==4 and verdict==1: return 6"
+        ],
+        "failed": 1,
+        "selected": "0abd388d7a80d793d10128400786f68579f1d3728f68b8d17942c0418e1daf48"
+      },
+      {
+        "signature": "1d0eedfe61baba7562595106c087b9b67d29b433b53223f0bc720018efd0d039",
+        "edit": [
+          "q[4+last]=slot",
+          "q[4+last]=0"
+        ],
+        "failed": 1,
+        "selected": "1aa4bc3d0086397ea57b6e98c95a9598c1a422678ec77fee6725074c6506bcfa"
+      },
+      {
+        "signature": "aefc4fa6e037db87c327a5d531e4366de5169921f22408e3d65702c9eb5c2b68",
+        "edit": [
+          "sessions[slot-1]=session",
+          "sessions[slot-1]=0"
+        ],
+        "failed": 1,
+        "selected": "d576e9b08e0eaf2720f6ee303e5337d43a464ec47960d632cd08038b92f469d6"
+      },
+      {
+        "signature": "433b675571a98a7454c804f6292b74c540ffd288e47c97bec3b36418b8640cc5",
+        "edit": [
+          "if policy!=0: return false",
+          "if policy==0: return false"
+        ],
+        "failed": 1,
+        "selected": "5190e233fe17a7a9d5f402cb2651dd51143d959a1c634cb5c801d4022967a492"
+      },
+      {
+        "signature": "20e5fcf03850072170bf2d4c125dd4fb5585aaeb8e9f968da8b22e50df97cc81",
+        "edit": [
+          "if report[3]==0: mask=1",
+          "if report[3]==0: mask=2"
+        ],
+        "failed": 1,
+        "selected": "ac7cea111ba8dbbe29dc5b3c6b0546981fdeac9078167740c018077ce7ccaeed"
+      },
+      {
+        "signature": "010cb92234c74b426778e19c8bf6feb6a58fea450c601440d03ec002e6ca1472",
+        "edit": [
+          "rows[i+2]=mid",
+          "rows[i+2]=start"
+        ],
+        "failed": 1,
+        "selected": "c3f0ec3e2c48790db841688c3159016655dcc42b350de84d21b9b598d01d0427"
+      },
+      {
+        "signature": "f05d006d399c933bd002dc0a46df923b4d0ac886c0c4f1df9013eee1c426dabb",
+        "edit": [
+          "m[51]=MODEL_SEAL",
+          "m[51]=0"
+        ],
+        "failed": 1,
+        "selected": "eae1f8dcaa332ceebbbd1be45e1dd33bebb197017dc3f3c53b52cd8d19b9a0b2"
+      },
+      {
+        "signature": "8ffe0950686f47535c0cee9f418e79fc9fca37ded43e1901b19b1ab0d5d9114d",
+        "edit": [
+          "app>=10 or policy>1:",
+          "app>10 or policy>1:"
+        ],
+        "failed": 1,
+        "selected": "2488310fd6d7f0a2e2ae78e2924957542b29bf2ddd0a2e2eb3efcb39e47573f1"
+      },
+      {
+        "signature": "ef425a5f5e808165ae2146840f1068b50b1a4669988ac898acc221973d72be8d",
+        "edit": [
+          "base_validate(transition)!=as_u64(transition.len)",
+          "false"
+        ],
+        "failed": 1,
+        "selected": "373ecdc88446e12705393347ad4c91a90a7caa50c7d1651ac7dd18cc65e365a1"
+      },
+      {
+        "signature": "3d7cba9a91e7b056649740e79a23520ec3f71b695b3354b1cdb247266cbae3d0",
+        "edit": [
+          "base_validate(lacks)!=as_u64(lacks.len)",
+          "false"
+        ],
+        "failed": 1,
+        "selected": "2fd6be2a68e1eace5849247722ad71baa3d3929c9056c50dae198d7edb5cbc4d"
+      },
+      {
+        "signature": "eafe778b7b26a76ee85a63c91df518a8eb351e3a843886240e72102a764bb15e",
+        "edit": [
+          "value>65535: return false",
+          "value>65536: return false"
+        ],
+        "failed": 1,
+        "selected": "9167595952643ea4207c2988739b02c443e8d773d555604052b562101b07948c"
+      },
+      {
+        "signature": "5b0df09e82522a52b072debdb053633cba48db073e84f2aa8a15e58476f0517f",
+        "edit": [
+          "if base_validate(text)!=as_u64(text.len): return false\\n\\tvar count: u32=0",
+          "if false: return false\\n\\tvar count: u32=0"
+        ],
+        "failed": 1,
+        "selected": "5894cde4077ee8733ed2bd15aadd3386218912653cc1a07bcb79aff323b0006d"
+      },
+      {
+        "signature": "6662c7945247dbb42409770999c4bc3a2b6073ed1b4211cefd694349cefbd29e",
+        "edit": [
+          "(text[i]&192)!=128",
+          "(text[i]&192)!=64"
+        ],
+        "failed": 1,
+        "selected": "b60be6e595475b5e648fc3e4d6f8117dc7b90db88d1503e283cae1b98e975f60"
+      },
+      {
+        "signature": "9c667ed3bf1768fc16d1fd2e0fe8e7f82efb27bb6868c513e0e0141b34cfac8f",
+        "edit": [
+          "app>=10 or dst.len<32",
+          "app>10 or dst.len<32"
+        ],
+        "failed": 1,
+        "selected": "2f79dc520c88bb1a7d72a69bc15bc928eda665a76841da99e98617760ce45b70"
+      },
+      {
+        "signature": "c396f2526c3700da79075b205ae420c1b0b8436a65cd9f374157a43d30499f4b",
+        "edit": [
+          "clock[2]!=due",
+          "clock[2]!=serial"
+        ],
+        "failed": 1,
+        "selected": "eb0743dba38be17ec5e31e1f379833ec5d1dbeb9b922790d5487181f6999b68d"
+      },
+      {
+        "signature": "3053b9a1c1ba3c85a9011ea8a1f36d86d5783a8b247180658253c47446669e67",
+        "edit": [
+          "if action==0: return ee_set(edit m:, key: 0, value: m[33]+%1)",
+          "if action==0: return ee_set(edit m:, key: 0, value: m[33]+1)"
+        ],
+        "failed": 1,
+        "selected": "fba3356dd956d98155cd47ce09a5fa85441bf30b8a986436a7db6e25c724a74e"
+      },
+      {
+        "signature": "cccd5bb6a81c39cf896b780f6722a1fe6fc162739bbabeafc8ec2d4160c802db",
+        "edit": [
+          "base_validate(app)!=as_u64(app.len)",
+          "false"
+        ],
+        "failed": 1,
+        "selected": "13e7c3803d5077d1f25535f1b2067a3ae3b4846aaeaaeaef59042423e456903c"
+      },
+      {
+        "signature": "c94f7cb7afbc080c8848cbe2b7046dd7922e8abf77d2fcddbcbae26aad2cafce",
+        "edit": [
+          "base_validate(detail)!=as_u64(detail.len)",
+          "false"
+        ],
+        "failed": 1,
+        "selected": "74defcbf1bff63a9c1f175cd1061a0de3a5371b47fc89b940fc18f988b6da155"
+      },
+      {
+        "signature": "7e391d7b5392570cd363751ef4a9960784ca394b11cf9c97985540f6d0e2eb2a",
+        "edit": [
+          "x>=-9223372036854775808.0",
+          "x>-9223372036854775808.0"
+        ],
+        "failed": 1,
+        "selected": "2073943e2c57fbac4535633e4c1d530fb787df66e14edfa2dc8c9e354383a5ab"
+      },
+      {
+        "signature": "a3dca7094c94dac92e6b5deb907bc7e2672a198c06d68b27fa4963ccff6f5a00",
+        "edit": [
+          "op==6 or cmd[2]>=3",
+          "op==6 or cmd[2]>3"
+        ],
+        "failed": 8,
+        "selected": "09c9832a56653c4fda271fb1b3894253cbce7ca050be9521f7f8060c41155c56"
+      },
+      {
+        "signature": "43cd6c61ecc27bd55f525fd73dfd1326ff9d76b33eee1a918fd7610ed14e3d2f",
+        "edit": [
+          "(text[i]&192)!=128",
+          "(text[i]&192)!=192"
+        ],
+        "failed": 1,
+        "selected": "fe8bde85b704c73b9a6bf806e0fe80e6ae28097348acac927bcda385e9f7366d"
+      },
+      {
+        "signature": "0f0aec90555b757be9949aa792e921fc81b816b38484f25c146c574485a33e25",
+        "edit": [
+          "inputs[end-1]!=0",
+          "inputs[end-1]==0"
+        ],
+        "failed": 2,
+        "selected": "aab692cf7864b7c589904c85728044d816baac7f740e0f9a9207705de72fc7dc"
+      },
+      {
+        "signature": "bd6816cfe78c1e0456cc19b3dce31f6e600be6bab75809e8704af968c417ba66",
+        "edit": [
+          "if rows.len==0: return false\\n\\tif policy",
+          "if false: return false\\n\\tif policy"
+        ],
+        "failed": 1,
+        "selected": "01ebec5f4a6cacac83d1fdeb79fac251a54da0a3eb23f1f2713f882530315d1d"
+      },
+      {
+        "signature": "5ae38a73bd98486449c3efd6f3a8b293b2d7a3b750990fd52e8a5bfdef67c123",
+        "edit": [
+          "if clock.len<4: return false\\n\\tif verdict",
+          "if false: return false\\n\\tif verdict"
+        ],
+        "failed": 1,
+        "selected": "09a361c75d931b22b44886dade10df297011e852180ce88d0ded978c0fd732e0"
+      },
+      {
+        "signature": "cf3abdfb48ea8127943f96358f6c6dc0ece541543f15dc76bcaefe0446e0e993",
+        "edit": [
+          "if clock.len<4: return false\\n\\tif clock",
+          "if false: return false\\n\\tif clock"
+        ],
+        "failed": 1,
+        "selected": "17f1476b906808cc7323bfaab694d11d09221c95847c2b7aa3b8e4a4934dff26"
+      },
+      {
+        "signature": "77a640bb8b72758c5fd9fcb857e8568a46764c61f4427ee45a2675abe0c0a736",
+        "edit": [
+          "scratch[at+2]=start",
+          "scratch[at+2]=0"
+        ],
+        "failed": 1,
+        "selected": "04c431daaf768cd456cb66efeb90a5c733d3aef08196fde8b68ec7b19bc07c80"
+      },
+      {
+        "signature": "4192afac77db1ef3923d52b80b721f1402fbe2a102bd63bcf7013db265fa2437",
+        "edit": [
+          "m[6]=m[0]-start",
+          "m[6]=0"
+        ],
+        "failed": 1,
+        "selected": "324e8be2d9641c855e0577cfbe2bbde52a2390d60a2eae513006c71ee389673d"
+      },
+      {
+        "signature": "82503ccc1c05e6fea240f6a6d9851d27efda9fc1da224b0e167a11cc05f24374",
+        "edit": [
+          "if op==6 or op==7:\\n\\t\\tif senders",
+          "if op!=6 or op==7:\\n\\t\\tif senders"
+        ],
+        "failed": 1,
+        "selected": "509fd48619df5ed55a1bb17cd4f43f66d9fd308117fa238ceffb989366e8ffc5"
+      },
+      {
+        "signature": "54b7cb4a2bfbec6d877a8085b9843d3140aecafa4c554c59732cb6fc6350cf6e",
+        "edit": [
+          "if name.len<2 or name[0]!=112",
+          "if name.len<2 and name[0]!=112"
+        ],
+        "failed": 1,
+        "selected": "b7e3155ec92ca5fba61fe6b1e5d0f94da1a3e061897ab500acbc48efbebe2877"
+      },
+      {
+        "signature": "b82a67ff7fdf5afd7be99e6693c4d8c23736c961fe0d83e55aa8c774592aa2f7",
+        "edit": [
+          "if rows[i]>bytes.len or rows[i+1]>bytes.len-rows[i]",
+          "if rows[i]>bytes.len and rows[i+1]>bytes.len-rows[i]"
+        ],
+        "failed": 1,
+        "selected": "eb9e403acb79a5571b584184c98bbf4ef8666995975a05cc7826026298f18fe0"
+      },
+      {
+        "signature": "748810ae565d1faf350d4b5d25846e3f1d1b4965dc94d421eca7f9df6f7581cf",
+        "edit": [
+          "if events.len/13<2",
+          "if events.len/13<=2"
+        ],
+        "failed": 1,
+        "selected": "64648efecc24097bda3640d63d4698c1e4dc8d3a5af504335233ae1ee947ed18"
+      },
+      {
+        "signature": "e78d4c71e4534ec787b6fcdfc4052681b61c56d83ceb5e530161e3b30b50a6c6",
+        "edit": [
+          "if code==5:\\n\\t\\tlet token",
+          "if false:\\n\\t\\tlet token"
+        ],
+        "failed": 1,
+        "selected": "979b21e29339fd1439c868a526421d9781eeaac14af7477d6150d742f5603fc3"
+      },
+      {
+        "signature": "3041eda889855db2d08f599e1d0cc25171cf0928e9962b6dcfe99672aaeddbe9",
+        "edit": [
+          "s.len>scratch.len-64",
+          "s.len>=scratch.len-64"
+        ],
+        "failed": 1,
+        "selected": "923421921e5fe5be26e02fcabc37bbcc01c5109d7f2aae701348eb8315452bac"
+      },
+      {
+        "signature": "16be8d97e9165432fd2b3299d792963727194b5b3ebc5efaddd27324bc9e6458",
+        "edit": [
+          "if run>1:\\n\\t\\tlet ordered=ee_order",
+          "if run>2:\\n\\t\\tlet ordered=ee_order"
+        ],
+        "failed": 1,
+        "selected": "6d3336c52d99e6c0abc236eea24b28dfbebf66f37ab6e91f8ec0ad5b1434318c"
+      },
+      {
+        "signature": "b5cf6f1f530f52a4bbd113acbea8c2ebacaf327dd7624713495cf20b71ffe814",
+        "edit": [
+          "if run>1:\\n\\t\\tlet offset",
+          "if run>2:\\n\\t\\tlet offset"
+        ],
+        "failed": 1,
+        "selected": "17e0224d9783a78313694df8dc9f4a84cf9679e03901ef37d6a77491709335c7"
+      },
+      {
+        "signature": "0191dfc443841de2367301735729adabc3aa1ac4cf6aa106fe441eefffbfaaeb",
+        "edit": [
+          "obs.len-at<7",
+          "obs.len-at<=7"
+        ],
+        "failed": 1,
+        "selected": "43211de018cf6377e6431515965657a8e6a54c5bfae8df4c9212c2c736ca1c2f"
+      },
+      {
+        "signature": "38865de06018819c5a93d176141c5c6add6de363c5f81df3efaaa14b0dabde5d",
+        "edit": [
+          "obs.len-at<17",
+          "obs.len-at<=17"
+        ],
+        "failed": 1,
+        "selected": "f19199353148c03c3eb1dd971f1273e67bb95369d47a19f6c6fe52c983052f3f"
+      },
+      {
+        "signature": "e0fed6d0f214dd7fa2bee6b8692eb5f349f66905579bcb759dd34e444cd5586e",
+        "edit": [
+          "if i+1<preview.len or op==1:",
+          "if i+1<=preview.len or op==1:"
+        ],
+        "failed": 1,
+        "selected": "4f36595bc3c223cc95387cedf804e3a2d29c5dd7e65dbd50572d904ae6a95a0f"
+      },
+      {
+        "signature": "cbaf05ba2416cc78c53507e4d120c638c89a9057276257d8b6ee416b70d758b1",
+        "edit": [
+          "if write: i=ee_rank",
+          "if not write: i=ee_rank"
+        ],
+        "failed": 1,
+        "selected": "dda24b09c2416af41a6eed700e40ddfd31504ed5db684bd1b29db75b685653b2"
+      },
+      {
+        "signature": "97b0fcb301bbbdbce93a9b43317c2cc64282ff2df6e51860a40088f9e9936c2b",
+        "edit": [
+          "if result>=3: verdict=result-3",
+          "if result>=3: verdict=result-2"
+        ],
+        "failed": 1,
+        "selected": "3e3bb48237e8921431294bcdc4ba20d2f37761b00fe626c9ad079b65e6cdb659"
+      },
+      {
+        "signature": "61ad8cf7f2035cc225383b79e14c04bdfca86ec586533413e9b5f6f0d7f7c7b1",
+        "edit": [
+          "if not same: pos=ee_append",
+          "if same: pos=ee_append"
+        ],
+        "failed": 1,
+        "selected": "27a974cc2bde18cca36e492e6af9e608272b05030af4ed3e212c9cc7a7214036"
+      },
+      {
+        "signature": "ec9033aae7d13837607c5db728cc28abd2c27a8d0de8a271fcb400acfee17050",
+        "edit": [
+          "if code>=16: pos=ee_append",
+          "if code>21: pos=ee_append"
+        ],
+        "failed": 1,
+        "selected": "d99840fa3f0c6a3a625eee2a46ae7cb27ff68baefd855995efc9db7a8572a079"
+      },
+      {
+        "signature": "e4759c6225195cce9c902619979f1665f49962a4dfd8cd6c8b626ed711459325",
+        "edit": [
+          "senders[n+1]=newest",
+          "senders[n+1]=0"
+        ],
+        "failed": 1,
+        "selected": "ec76dde3727a7af26044a57d55234e4de18456c71e28e1d58542e9a6f2a8e77f"
+      },
+      {
+        "signature": "af06734a08f4368c4017da903e9f7c141687e212c1ff4604430942fe824b7f68",
+        "edit": [
+          "m[w+5]=waited[i]",
+          "m[w+5]=0"
+        ],
+        "failed": 1,
+        "selected": "d10acc676a72c86adca9235c050c99def411ca37cd5dd166061d2938e1d4da23"
+      },
+      {
+        "signature": "5d3010428af8564c6781dfa5a859cbe0387ae2533486aab4a581cd640c3cde53",
+        "edit": [
+          "m[link]=m[t]",
+          "m[link]=0"
+        ],
+        "failed": 1,
+        "selected": "f1fdd6e50d011164441bca30b6fa8621b418ac599d5d879d45921dfa816510b2"
+      },
+      {
+        "signature": "8adcc2cb8ceaeaad371a6e356bce8ce3dcc223ea9cebe236d8e87c93c0c9ec80",
+        "edit": [
+          "m[r+5]=cursor[2*count+2]",
+          "m[r+5]=cursor[2*count+1]"
+        ],
+        "failed": 1,
+        "selected": "8d1b01c694f465c7d70d304e570d6c4efd963283ad6885045d49221edc2220f6"
+      },
+      {
+        "signature": "e0f97a6695f8399ca5b6f1e6192070da33a3ca94d587eaefc4baf26905e687a1",
+        "edit": [
+          "pairs[0]+=1",
+          "pairs[0]+=0"
+        ],
+        "failed": 1,
+        "selected": "ae035f0e3447c73244e655763432e1cde76a6e338694f6f2c307bdf01cecb64a"
+      },
+      {
+        "signature": "13e757e3246a3e5e04d4b11abaeb419661a63779fbfa181bd0d5e29693a1e84a",
+        "edit": [
+          "turns: 0, old:, fresh: fresh.take(n)",
+          "turns: 2, old:, fresh: fresh.take(n)"
+        ],
+        "failed": 1,
+        "selected": "75126fa62e41dde273fa880414214fc5ea93846b20dcbd8f944fbf6fd87d7d8c"
+      },
+      {
+        "signature": "4c3d8f15083d81e407f5da16ee715a2557023c2a44f1436b01a60c7d64b75350",
+        "edit": [
+          "fields[2]=name+a",
+          "fields[2]=name"
+        ],
+        "failed": 1,
+        "selected": "9cde75d1327a554a888db776391ac6313d27fde6defaf536eeee303eb921917b"
+      },
+      {
+        "signature": "66ea5ba5343b2356790700b9b718831fafb36601944503e70beb73faa49a8ff3",
+        "edit": [
+          "if a>dst.len-name: return 1",
+          "if a<dst.len-name: return 1"
+        ],
+        "failed": 1,
+        "selected": "f861d51d6eafd59a3565ae651b343cf1666603fcdef7f443147e57e68be6170f"
+      },
+      {
+        "signature": "e3cfdc6a01807c443d1cf3b483dfc8f3b0967bf2c1c2a65ba2ef2d7f449a7a73",
+        "edit": [
+          "let end=start+6*as_u32(histories[p])",
+          "let end=start+5*as_u32(histories[p])"
+        ],
+        "failed": 1,
+        "selected": "e375b7b6ff84e88a2d50eb8427f7cb50423acc4b9c198f2bc3ea7b55ca65eeb6"
+      },
+      {
+        "signature": "86f18e220e543317813065f04d54bfd9185ea97489f83e30139bb19b2dd0d622",
+        "edit": [
+          "if metrics.seen==0:",
+          "if metrics.seen!=0:"
+        ],
+        "failed": 1,
+        "selected": "9d1cd34a1712e6f5dc8d8d6a1ad88a0c9817339e0bea615f1c848720c138f5a6"
+      },
+      {
+        "signature": "98d2470c30f671c92e43c57bde949c0d2f8327aba859b9b1e88b1856a68baea1",
+        "edit": [
+          "metrics.baseline=size",
+          "metrics.baseline=0.0"
+        ],
+        "failed": 1,
+        "selected": "48efede4165322b286f2acc8ce7328a59d1a4acd289246ad5fe0cb5bcab5bb4e"
+      },
+      {
+        "signature": "4aba23e95e7cde5b62f7b005943ba6b784176756d8284aa52baef0dc84876290",
+        "edit": [
+          "if failed:\\n\\t\\tp=ee_append",
+          "if not failed:\\n\\t\\tp=ee_append"
+        ],
+        "failed": 1,
+        "selected": "55bbe9ff5c952664f92f72f067e37c09817242584b44f9b64f157237e4918fe3"
+      },
+      {
+        "signature": "8fac21b7a7fe1011170593af436f5203fea899e37ee5a873856028d590ae2809",
+        "edit": [
+          "if app==2 and (occupied&64)!=0",
+          "if app==2 and (occupied&64)==0"
+        ],
+        "failed": 1,
+        "selected": "9c6a7a8ba079363d882e76f0b0d21654b219230255327c7d617d401934f962f0"
+      },
+      {
+        "signature": "b16f94f7c123f11c9bb3734ff7b8e02e72cc1be0cab718e04f1e9232133d7331",
+        "edit": [
+          "m[33]*%10+%2",
+          "m[33]*10+2"
+        ],
+        "failed": 1,
+        "selected": "921a3b350c1b34f1f1f2d05c7ffdc84edfbc622b77341ea952e1f0bc8547867a"
+      },
+      {
+        "signature": "761d0e47a78a36d108201c23b1f8a86364d95a781ab4eda9c64ccad26b016b8f",
+        "edit": [
+          "m[65]+%1",
+          "m[65]+1"
+        ],
+        "failed": 1,
+        "selected": "9d6350ab5b0ab9c526b0661fb433144ab0c1f4ca94b11eb14d3908d1bbb38391"
+      },
+      {
+        "signature": "06ee1e566f387895183fda2ddb853f737ee8d1f3aea019b5694d2cc06c9865f3",
+        "edit": [
+          "obs[at+4]=m[intent+1]",
+          "obs[at+4]=m[intent+2]"
+        ],
+        "failed": 4,
+        "selected": "3819e6c41a0c4cb6de25b5c57c4b44fa9fcd365ec224881ca2678611b589b2d8"
+      }
+    ],
+    "targeted_inputs": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+      "vendor": "e6c4766446fd35b8c0d2b2fca9ac6201c4a5cc38671e674b405238d5227c4618",
+      "scripts": "efa4a4e231f8213c01dae34611b4e7c76e6ca4ec9a2749cd9dd48a15ddd8f88e",
+      "vectors": "ac8ef747179319e31c9600e50a2dcf02eb872ecabf4cd6c759cad0c73927d31a",
+      "graph": "d010f53c4a062939294e6c05de4042e88d1c1fe69611830015e584683eb34836",
+      "driver": "adb77c2f29be471311c7c5b21c4f6d15f1397af57d68cea905b4879827410afe"
+    },
+    "targeted_command": "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+    "rank_control": {
+      "signature": "b8689c2b2ce013e37ec3f03d6b541d0f297343c9df019630c68f9e9d64c3901e",
+      "command": "$LASER test $CARGO_TARGET_DIR/ee_sessions/rank.lsrk --json",
+      "file": "check.lsrk",
+      "edit": [
+        "while lo<hi:",
+        "while lo<=hi:"
+      ],
+      "failures": [
+        0,
+        1
+      ]
+    }
   },
   "wasm32": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/ee_sessions/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/ee_sessions/ee.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ee_sessions/ee.wasm"
     ],
-    "passed": 307
+    "passed": 323
   },
   "kmutate": {
     "command": "python3 oracle/sample.py run",
     "seed": 1,
-    "per_file": 8,
-    "refused": 55,
-    "equivalent": 1,
+    "per_file": 40,
+    "refused": 278,
+    "equivalent": 2,
     "files": {
       "prepared": {
+        "inputs": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+          "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+          "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "vendor": "e6c4766446fd35b8c0d2b2fca9ac6201c4a5cc38671e674b405238d5227c4618",
+          "scripts": "efa4a4e231f8213c01dae34611b4e7c76e6ca4ec9a2749cd9dd48a15ddd8f88e",
+          "vectors": "ac8ef747179319e31c9600e50a2dcf02eb872ecabf4cd6c759cad0c73927d31a",
+          "graph": "d010f53c4a062939294e6c05de4042e88d1c1fe69611830015e584683eb34836",
+          "source": "9bb6ea5aaa5540fb7401cd0946f359db0e72a9c671a7b7d9a5f6d1974f6a5524",
+          "guards": "d01787a41875029848f12c7edae2e11ecdd47854b2d611eab372dea784d31ba0",
+          "prefixes": [
+            "source_loans",
+            "audit_spans",
+            "audit_cursor",
+            "audit_config",
+            "audit_utf8",
+            "audit_toml",
+            "audit_restore",
+            "audit_error",
+            "decode_",
+            "exact_fit",
+            "policy_",
+            "document",
+            "cannot",
+            "config_"
+          ]
+        },
+        "sha256": "6a653f675aa9d65309167d99e0ecb5f87f1d3a60b74dd7df599d9ea63beee08c",
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "bd567e1d5389bd571b8a87f54aa2ea1131dc12be5492521798bd2e7dc2e739d6",
         "samples": [
+          {
+            "file": "prepared.lsrk",
+            "line": "4",
+            "was": "s.len==7 and s.eq_at(0, b\"discard\")",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "5",
+            "was": "s.len==4 and s.eq_at(0, b\"keep\")",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "9",
+            "was": "<=",
+            "became": "<",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "9",
+            "was": "text.len<=dst.len",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "17",
+            "was": "tag==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "25",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "25",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "31",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
           {
             "file": "prepared.lsrk",
             "line": "34",
             "was": "at!=0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "35",
+            "was": "i==row",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "37",
+            "was": "field==0",
             "became": "false",
             "result": "refused"
           },
@@ -838,9 +1971,72 @@
           },
           {
             "file": "prepared.lsrk",
+            "line": "40",
+            "was": "field==3",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "40",
+            "was": "field==3",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
             "line": "41",
             "was": "==",
             "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "41",
+            "was": "k==0 or e[k]!=14",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "57",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "57",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "74",
+            "was": "code==5",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "87",
+            "was": "scratch.len<64 or s.len>scratch.len-64",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "87",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "87",
+            "was": "scratch.len<64 or s.len>scratch.len-64",
+            "became": "true",
             "result": "refused"
           },
           {
@@ -852,6 +2048,34 @@
           },
           {
             "file": "prepared.lsrk",
+            "line": "103",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "129",
+            "was": "op==3",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "141",
+            "was": "host",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "147",
+            "was": "base_validate(app)!=as_u64(app.len) or base_validate(detail)!=as_u64(detail.len)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
             "line": "149",
             "was": "n>dst.len",
             "became": "false",
@@ -859,29 +2083,137 @@
           },
           {
             "file": "prepared.lsrk",
-            "line": "204",
+            "line": "149",
+            "was": "n>dst.len",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "162",
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "162",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "164",
+            "was": "p<0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "172",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "172",
+            "was": "n==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "182",
+            "was": "name==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "187",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "reason": "ee_replay_row reads only EE_KNOWN. Its finding list is empty. Both retained rows provide the seven bytes discard and ee_policy returns 0. A short policy loan returns 1 before this test and every later row exits on the empty name. No caller can supply tag 2."
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "203",
             "was": "histories.len==0 or histories[0]>as_u64((histories.len-1)/6)",
             "became": "false",
             "result": "refused"
           },
           {
             "file": "prepared.lsrk",
-            "line": "206",
+            "line": "205",
             "was": "p>=histories.len or histories[p]>as_u64((histories.len-p-1)/6)",
             "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "prepared.lsrk",
+            "line": "205",
+            "was": ">=",
+            "became": ">",
             "result": "refused"
           }
         ]
       },
       "data": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-        "sha256": "bf94de456a9cabb6c17d0ad3c89ff1055100d65a23e8226df842d273e588e869",
+        "inputs": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+          "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+          "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "vendor": "e6c4766446fd35b8c0d2b2fca9ac6201c4a5cc38671e674b405238d5227c4618",
+          "scripts": "efa4a4e231f8213c01dae34611b4e7c76e6ca4ec9a2749cd9dd48a15ddd8f88e",
+          "vectors": "ac8ef747179319e31c9600e50a2dcf02eb872ecabf4cd6c759cad0c73927d31a",
+          "graph": "d010f53c4a062939294e6c05de4042e88d1c1fe69611830015e584683eb34836",
+          "source": "5c125458743ca7a9052eca95f1704f527d61c3a41ee15ae0bd90446e83f00119",
+          "guards": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "prefixes": [
+            "source_",
+            "catalogue_"
+          ]
+        },
+        "sha256": "a3855a1bc36858e9d906bea5b840a11b7cb8e9d37511512f504a6070681b3b6b",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "samples": [
+          {
+            "file": "data.lsrk",
+            "line": "4",
+            "was": "app==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "4",
+            "was": "app==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "4",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
           {
             "file": "data.lsrk",
             "line": "5",
             "was": "app==1",
             "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "5",
+            "was": "app==1",
+            "became": "true",
             "result": "refused"
           },
           {
@@ -893,9 +2225,30 @@
           },
           {
             "file": "data.lsrk",
+            "line": "6",
+            "was": "app==2",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
             "line": "7",
             "was": "app==3",
             "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "7",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "8",
+            "was": "app==4",
+            "became": "false",
             "result": "refused"
           },
           {
@@ -907,9 +2260,72 @@
           },
           {
             "file": "data.lsrk",
+            "line": "10",
+            "was": "app==6",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "10",
+            "was": "app==6",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "11",
+            "was": "app==7",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "11",
+            "was": "app==7",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "12",
+            "was": "app==8",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
             "line": "13",
             "was": "==",
             "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "13",
+            "was": "app==9",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "13",
+            "was": "app==9",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "25",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "25",
+            "was": "result==4294967294",
+            "became": "true",
             "result": "refused"
           },
           {
@@ -921,9 +2337,107 @@
           },
           {
             "file": "data.lsrk",
+            "line": "26",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "26",
+            "was": "field==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "27",
+            "was": "field==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "27",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "27",
+            "was": "field==1",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "28",
+            "was": "field==2",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "29",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "29",
+            "was": "field==3",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "30",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "30",
+            "was": "result==4294967293",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "31",
+            "was": "field==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "31",
+            "was": "field==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "32",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
             "line": "33",
             "was": "==",
             "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "33",
+            "was": "field==2",
+            "became": "false",
             "result": "refused"
           },
           {
@@ -932,18 +2446,146 @@
             "was": "field==3",
             "became": "false",
             "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "34",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "data.lsrk",
+            "line": "34",
+            "was": "field==3",
+            "became": "true",
+            "result": "refused"
           }
         ]
       },
       "bfs": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-        "sha256": "7301568dae65e4db93fdc3bafca4b236953a3c739a20a9625329a052abf2a29d",
+        "inputs": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+          "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+          "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "vendor": "e6c4766446fd35b8c0d2b2fca9ac6201c4a5cc38671e674b405238d5227c4618",
+          "scripts": "efa4a4e231f8213c01dae34611b4e7c76e6ca4ec9a2749cd9dd48a15ddd8f88e",
+          "vectors": "ac8ef747179319e31c9600e50a2dcf02eb872ecabf4cd6c759cad0c73927d31a",
+          "graph": "d010f53c4a062939294e6c05de4042e88d1c1fe69611830015e584683eb34836",
+          "source": "46f4341291f17f8b89509b37dc3987be2c96d45bb67355c2ba1a0b88909d8fd8",
+          "guards": "20d91636dc1f511775c93f2221b7ec123e7da9841d19afdcdef2195d3ed17bc4",
+          "prefixes": [
+            "bfs_0_1",
+            "bfs_1_1",
+            "bfs_2_1",
+            "bfs_2_2",
+            "bfs_4_1",
+            "bfs_4_2",
+            "bfs_7_1",
+            "bfs_5_2",
+            "frontier"
+          ]
+        },
+        "sha256": "78f699e63d105b4259bdb63d3df2eca8bcd193cd3c5452ced1b2551e93c8e918",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "samples": [
+          {
+            "file": "bfs.lsrk",
+            "line": "5",
+            "was": "c==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "5",
+            "was": "c==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "11",
+            "was": "op==2",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "15",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "15",
+            "was": "op==3",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "21",
+            "was": "false",
+            "became": "true",
+            "result": "refused"
+          },
           {
             "file": "bfs.lsrk",
             "line": "26",
             "was": "m.len<64 or obs.len<16",
             "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "27",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "34",
+            "was": "m[1]!=0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "34",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "34",
+            "was": "m[1]!=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "36",
+            "was": "m[1]!=0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "42",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "42",
+            "was": "p!=0",
+            "became": "false",
             "result": "refused"
           },
           {
@@ -955,9 +2597,93 @@
           },
           {
             "file": "bfs.lsrk",
+            "line": "43",
+            "was": "obs.len-at<7",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "53",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "53",
+            "was": "p!=0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
             "line": "54",
             "was": "<",
             "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "54",
+            "was": "obs.len-at<17",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "64",
+            "was": "dst.len-end<width+7",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "64",
+            "was": "dst.len-end<width+7",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "66",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "68",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "76",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "78",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "78",
+            "was": "end==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "87",
+            "was": "app>=10 or dst.len<32",
+            "became": "true",
             "result": "refused"
           },
           {
@@ -983,9 +2709,30 @@
           },
           {
             "file": "bfs.lsrk",
+            "line": "89",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "89",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
             "line": "91",
             "was": "<",
             "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "93",
+            "was": "==",
+            "became": "!=",
             "result": "refused"
           },
           {
@@ -994,18 +2741,118 @@
             "was": "<",
             "became": "<=",
             "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "104",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "104",
+            "was": "n==0 or n>abc.len",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "104",
+            "was": "n==0 or n>abc.len",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "bfs.lsrk",
+            "line": "106",
+            "was": "end==0",
+            "became": "true",
+            "result": "refused"
           }
         ]
       },
       "host": {
+        "inputs": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+          "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+          "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "vendor": "e6c4766446fd35b8c0d2b2fca9ac6201c4a5cc38671e674b405238d5227c4618",
+          "scripts": "efa4a4e231f8213c01dae34611b4e7c76e6ca4ec9a2749cd9dd48a15ddd8f88e",
+          "vectors": "ac8ef747179319e31c9600e50a2dcf02eb872ecabf4cd6c759cad0c73927d31a",
+          "graph": "d010f53c4a062939294e6c05de4042e88d1c1fe69611830015e584683eb34836",
+          "source": "bd5f122c4344d9dae24daccfd7ac0cdb1f6ec04eb38b68bc39e471ff3386f944",
+          "guards": "95f50d6a4d1ab61726a35d394259d7009802b4dac2c27d91d0229fdb2d6ed69d",
+          "prefixes": [
+            "audit_activity",
+            "audit_timer",
+            "delivery_order",
+            "directory",
+            "action_",
+            "reply_",
+            "slots_",
+            "bad_text",
+            "arm"
+          ]
+        },
+        "sha256": "ce53d50b258f7a4918a2e69b4942d0082b634f780cb74322e531ef664c752d56",
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "2b3a426beef68c744ce0c242eee6b7f790245ce32f3bf2fd3d83c754b6fac515",
         "samples": [
+          {
+            "file": "host.lsrk",
+            "line": "12",
+            "was": "not refuse",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "13",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
           {
             "file": "host.lsrk",
             "line": "22",
             "was": "failed",
             "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "43",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "53",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "57",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "90",
+            "was": "s[i]==47",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "96",
+            "was": "base_float(s: text, single: false, edit dst: tmp.as_mut_slice())!=0",
+            "became": "false",
             "result": "refused"
           },
           {
@@ -1031,9 +2878,37 @@
           },
           {
             "file": "host.lsrk",
+            "line": "121",
+            "was": "base_integer(s: name.tail(1), is_signed: false, edit dst: pair)!=0 or pair[0]>65535",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
             "line": "126",
             "was": "text.len<6 or not text.eq_at(0, b\"timer:\")",
             "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "127",
+            "was": "false",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "127",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "152",
+            "was": "<",
+            "became": "<=",
             "result": "refused"
           },
           {
@@ -1045,9 +2920,107 @@
           },
           {
             "file": "host.lsrk",
+            "line": "153",
+            "was": "ee_node_cmp(r:, bytes:, a: p, b: c)>=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "161",
+            "was": "i>0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "161",
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "165",
+            "was": "i>1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "182",
+            "was": "rows[i]>bytes.len or rows[i+1]>bytes.len-rows[i]",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "184",
+            "was": "cmp==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "185",
+            "was": "cmp<0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "185",
+            "was": "cmp<0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
             "line": "196",
             "was": "p==0",
             "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "196",
+            "was": "p==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "202",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "203",
+            "was": "reset",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "207",
+            "was": "rows[0]>(rows.len-2)/3 or rows[1]>bytes.len",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "207",
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "207",
+            "was": ">",
+            "became": ">=",
             "result": "refused"
           },
           {
@@ -1056,13 +3029,104 @@
             "was": "==",
             "became": "!=",
             "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "254",
+            "was": "done==3",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "257",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "257",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "257",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "258",
+            "was": "done==4 or done==5",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "258",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "host.lsrk",
+            "line": "259",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
           }
         ]
       },
       "fixture": {
+        "inputs": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+          "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+          "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "vendor": "e6c4766446fd35b8c0d2b2fca9ac6201c4a5cc38671e674b405238d5227c4618",
+          "scripts": "efa4a4e231f8213c01dae34611b4e7c76e6ca4ec9a2749cd9dd48a15ddd8f88e",
+          "vectors": "ac8ef747179319e31c9600e50a2dcf02eb872ecabf4cd6c759cad0c73927d31a",
+          "graph": "d010f53c4a062939294e6c05de4042e88d1c1fe69611830015e584683eb34836",
+          "source": "be0f4e6fec55e39d341dd24d087b0ceaa690e64aa56e9de80fb69167db4fb4e3",
+          "guards": "c3c5e7a6b33a9b0942c7825beaae662f47681d115154837e559c899d72780265",
+          "prefixes": [
+            "audit_scalars",
+            "measure_bits",
+            "measure_runs",
+            "mount",
+            "controls_",
+            "controller",
+            "names"
+          ]
+        },
+        "sha256": "e7ea445c7ad9fb7b43b234107b5d08d462128897b0565647889dee47692653fe",
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "8287f7f6b436a72d04e483f0b4eaa0acad4949057b4d3f97f71a6b17516c8db2",
         "samples": [
+          {
+            "file": "fixture.lsrk",
+            "line": "6",
+            "was": "pos<=dst.len",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "11",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "14",
+            "was": "pos==name.len",
+            "became": "false",
+            "result": "refused"
+          },
           {
             "file": "fixture.lsrk",
             "line": "17",
@@ -1072,8 +3136,127 @@
           },
           {
             "file": "fixture.lsrk",
+            "line": "20",
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "23",
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "23",
+            "was": "base_compare(a: name, b: b\"activate\")==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "24",
+            "was": "base_compare(a: name, b: b\"retire\")==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "26",
+            "was": "base_compare(a: name, b: b\"cancelSecondary\")==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "27",
+            "was": "base_compare(a: name, b: b\"cancelAgain\")==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "46",
+            "was": "base_validate(names)!=as_u64(names.len)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "48",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
             "line": "58",
             "was": "ee_control(name)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "61",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "62",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "86",
+            "was": "not ee_metrics(edit metrics: m, text:, size:)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "94",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "94",
+            "was": "app>=10 or completed>4",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "95",
+            "was": "failed",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "101",
+            "was": "not has_root",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "102",
+            "was": "not element",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "102",
+            "was": "not element",
             "became": "false",
             "result": "refused"
           },
@@ -1093,6 +3276,20 @@
           },
           {
             "file": "fixture.lsrk",
+            "line": "125",
+            "was": "done==1",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "125",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
             "line": "126",
             "was": "done==2",
             "became": "true",
@@ -1100,8 +3297,36 @@
           },
           {
             "file": "fixture.lsrk",
+            "line": "127",
+            "was": "done==3",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
             "line": "128",
             "was": "done==4",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "128",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "129",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "129",
+            "was": "done==5",
             "became": "true",
             "result": "refused"
           },
@@ -1119,75 +3344,392 @@
             "was": "ee_harness(has_root:, element: true)==1",
             "became": "false",
             "result": "refused"
-          }
-        ]
-      },
-      "subject": {
-        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "88337c1c40c26893129856082b41eebff0ba57f760cfbaa03b9ecd51a82256be",
-        "samples": [
+          },
           {
-            "file": "subject.lsrk",
-            "line": "83",
-            "was": "op==12 and queued!=0",
+            "file": "fixture.lsrk",
+            "line": "138",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "142",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "fixture.lsrk",
+            "line": "142",
+            "was": "ee_harness(has_root: true, element:)==2",
             "became": "false",
             "result": "refused"
           },
           {
-            "file": "subject.lsrk",
-            "line": "104",
-            "was": "tag==15",
-            "became": "false",
+            "file": "fixture.lsrk",
+            "line": "151",
+            "was": "==",
+            "became": "!=",
             "result": "refused"
           },
           {
-            "file": "subject.lsrk",
-            "line": "169",
-            "was": "settled",
-            "became": "false",
+            "file": "fixture.lsrk",
+            "line": "152",
+            "was": "==",
+            "became": "!=",
             "result": "refused"
           },
           {
-            "file": "subject.lsrk",
-            "line": "327",
-            "was": "<",
-            "became": "<=",
-            "result": "refused"
-          },
-          {
-            "file": "subject.lsrk",
-            "line": "356",
-            "was": ">",
-            "became": ">=",
-            "result": "refused"
-          },
-          {
-            "file": "subject.lsrk",
-            "line": "363",
-            "was": "<",
-            "became": "<=",
-            "result": "refused"
-          },
-          {
-            "file": "subject.lsrk",
-            "line": "388",
-            "was": "last==0",
-            "became": "false",
-            "result": "refused"
-          },
-          {
-            "file": "subject.lsrk",
-            "line": "462",
-            "was": "missing.len==0",
+            "file": "fixture.lsrk",
+            "line": "152",
+            "was": "status==129",
             "became": "true",
             "result": "refused"
           }
         ]
       },
-      "check": {
+      "subject": {
+        "inputs": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+          "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+          "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "vendor": "e6c4766446fd35b8c0d2b2fca9ac6201c4a5cc38671e674b405238d5227c4618",
+          "scripts": "efa4a4e231f8213c01dae34611b4e7c76e6ca4ec9a2749cd9dd48a15ddd8f88e",
+          "vectors": "ac8ef747179319e31c9600e50a2dcf02eb872ecabf4cd6c759cad0c73927d31a",
+          "graph": "d010f53c4a062939294e6c05de4042e88d1c1fe69611830015e584683eb34836",
+          "source": "686a190d59d695ba87bc36713dc9384d97a857fed31fe3113e99209c7120a2fa",
+          "guards": "7ca62396d784bd099534009e160b55f1282c7c5641fe32c03a77391f630c8732",
+          "prefixes": [
+            "locate_end",
+            "audit_key",
+            "audit_end",
+            "pending",
+            "bindings",
+            "queue",
+            "gate_",
+            "loans",
+            "dispatch",
+            "publication",
+            "bad_text"
+          ]
+        },
+        "sha256": "807e4339fe621d2bb6172d1571d29724a8e1fc75543530c61324ed0da7683ee6",
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "5b26d58ce85858f60abccc8735112d52af2f63245b271f3d9f2df8379ed029c4",
         "samples": [
+          {
+            "file": "subject.lsrk",
+            "line": "8",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "20",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "64",
+            "was": "hiding and queued!=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "77",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "78",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "83",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "83",
+            "was": "op==12 and queued!=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "86",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "91",
+            "was": "tag==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "92",
+            "was": "tag==2",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "92",
+            "was": "tag==2",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "117",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "118",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "122",
+            "was": "not host",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "135",
+            "was": "op==3 and cmd[2]==1 and cmd[1]!=before[0]",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "136",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "137",
+            "was": "verdict==7",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "183",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "184",
+            "was": "old.len!=fresh.len",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "186",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "223",
+            "was": "inputs.len==0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "262",
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "264",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "266",
+            "was": "flag>q[1] or flag>1",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "306",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "368",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "381",
+            "was": "op==0",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "414",
+            "was": "rows.len==0 or rows[0]>as_u64((rows.len-1)/2)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "417",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "429",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "429",
+            "was": "size==4294967295",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "436",
+            "was": "false",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "456",
+            "was": ">=",
+            "became": ">",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "457",
+            "was": "senders[0]>2",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "472",
+            "was": "i!=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "492",
+            "was": "false",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "524",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "524",
+            "was": ">=",
+            "became": ">",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "536",
+            "was": "m[c+1]==15",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "subject.lsrk",
+            "line": "548",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          }
+        ]
+      },
+      "check": {
+        "inputs": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+          "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+          "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "vendor": "e6c4766446fd35b8c0d2b2fca9ac6201c4a5cc38671e674b405238d5227c4618",
+          "scripts": "efa4a4e231f8213c01dae34611b4e7c76e6ca4ec9a2749cd9dd48a15ddd8f88e",
+          "vectors": "ac8ef747179319e31c9600e50a2dcf02eb872ecabf4cd6c759cad0c73927d31a",
+          "graph": "d010f53c4a062939294e6c05de4042e88d1c1fe69611830015e584683eb34836",
+          "source": "9fe27913d0217bdec7824a65849fa979c14bfa814ce4b247b2fd896fd2662d53",
+          "guards": "0eabfa78a87851a5562514ffac8642ca41472976aa80470192529f068aed628a",
+          "prefixes": [
+            "audit_wrap",
+            "report_",
+            "expect_",
+            "retention",
+            "controller"
+          ]
+        },
+        "sha256": "a11dca6f55bfb4cbce8afd186387961a757c65cfecd264c14c2488d45d8bf27c",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "samples": [
+          {
+            "file": "check.lsrk",
+            "line": "19",
+            "was": "action==0",
+            "became": "true",
+            "result": "refused"
+          },
           {
             "file": "check.lsrk",
             "line": "22",
@@ -1204,9 +3746,135 @@
           },
           {
             "file": "check.lsrk",
+            "line": "45",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "57",
+            "was": "(occupied&wanted)!=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
             "line": "61",
             "was": "op==0 and cmd[2]==5",
             "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "66",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "80",
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "95",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "99",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "107",
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "140",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "162",
+            "was": "m[p+3]==ticket",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "162",
+            "was": "m[p+3]==ticket",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "176",
+            "was": "m[p+4]!=session",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "201",
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "201",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "214",
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "224",
+            "was": "shown==ee_live(obs: before, id: m[3], hide: false, hidden: 0)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "227",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "289",
+            "was": "as_u64(index)>=m[8]",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "316",
+            "was": "==",
+            "became": "!=",
             "result": "refused"
           },
           {
@@ -1218,8 +3886,78 @@
           },
           {
             "file": "check.lsrk",
+            "line": "320",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "323",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "326",
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "365",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "373",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "373",
+            "was": "channel==3",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "383",
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
             "line": "384",
             "was": "not ee_difference(expected:, actual:)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "417",
+            "was": "<",
+            "became": "<=",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "451",
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "486",
+            "was": "i!=0",
             "became": "false",
             "result": "refused"
           },
@@ -1232,9 +3970,30 @@
           },
           {
             "file": "check.lsrk",
+            "line": "518",
+            "was": "or",
+            "became": "and",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "521",
+            "was": "write",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
             "line": "526",
             "was": "not same",
             "became": "true",
+            "result": "refused"
+          },
+          {
+            "file": "check.lsrk",
+            "line": "559",
+            "was": "result>=3",
+            "became": "false",
             "result": "refused"
           },
           {
@@ -1250,7 +4009,14 @@
   },
   "rung3": {
     "call_guard": {
+      "controls": [
+        "base_digits",
+        "ee_cannot_take",
+        "ee_fixture_error",
+        "ee_mount_reason"
+      ],
       "returns": [
+        "base_digits",
         "ee_action",
         "ee_activity",
         "ee_apply_turn",
@@ -1276,6 +4042,7 @@
         "ee_expect",
         "ee_expect_new",
         "ee_finish_step",
+        "ee_fixture_error",
         "ee_gate",
         "ee_grow_queue",
         "ee_history",
@@ -1286,6 +4053,7 @@
         "ee_metrics",
         "ee_missing",
         "ee_mount",
+        "ee_mount_reason",
         "ee_node",
         "ee_pending",
         "ee_policy",
@@ -1317,6 +4085,7 @@
         "model_session"
       ],
       "cargo": [
+        "base_digits",
         "ee_action",
         "ee_activity",
         "ee_apply_turn",
@@ -1394,34 +4163,51 @@
       ],
       "rust_only_rejected": true,
       "omissions_rejected": [
+        "base_digits",
         "ee_action",
+        "ee_activity",
         "ee_apply_turn",
         "ee_bind",
+        "ee_cancelled",
+        "ee_cannot_take",
         "ee_capability",
         "ee_channels",
         "ee_commit",
         "ee_config",
         "ee_config_field",
+        "ee_configure",
         "ee_content",
         "ee_controls",
         "ee_decode_schedule",
         "ee_delivery_request",
+        "ee_dequeue",
         "ee_dispatch",
         "ee_display",
+        "ee_drop",
         "ee_effect",
+        "ee_end",
         "ee_expect",
         "ee_expect_new",
         "ee_finish_step",
+        "ee_fixture_error",
         "ee_gate",
+        "ee_grow_queue",
         "ee_history",
+        "ee_holds",
         "ee_initial_slots",
+        "ee_live",
+        "ee_locate",
         "ee_metrics",
+        "ee_missing",
         "ee_mount",
+        "ee_mount_reason",
         "ee_node",
         "ee_pending",
         "ee_policy",
+        "ee_policy_text",
         "ee_prepare",
         "ee_press",
+        "ee_problem",
         "ee_project",
         "ee_publish",
         "ee_queue",
@@ -1433,15 +4219,91 @@
         "ee_revision",
         "ee_schedule_span",
         "ee_schedules",
+        "ee_serial",
+        "ee_settle",
         "ee_sides",
         "ee_source_span",
         "ee_state",
         "ee_store",
         "ee_subject",
         "ee_timer",
+        "ee_timer_name",
         "ee_write_effect",
         "model_session"
-      ]
+      ],
+      "discard_rejected": [
+        "base_digits",
+        "ee_action",
+        "ee_activity",
+        "ee_apply_turn",
+        "ee_bind",
+        "ee_cancelled",
+        "ee_cannot_take",
+        "ee_capability",
+        "ee_channels",
+        "ee_commit",
+        "ee_config",
+        "ee_config_field",
+        "ee_configure",
+        "ee_content",
+        "ee_controls",
+        "ee_decode_schedule",
+        "ee_delivery_request",
+        "ee_dequeue",
+        "ee_dispatch",
+        "ee_display",
+        "ee_drop",
+        "ee_effect",
+        "ee_end",
+        "ee_expect",
+        "ee_expect_new",
+        "ee_finish_step",
+        "ee_fixture_error",
+        "ee_gate",
+        "ee_grow_queue",
+        "ee_history",
+        "ee_holds",
+        "ee_initial_slots",
+        "ee_live",
+        "ee_locate",
+        "ee_metrics",
+        "ee_missing",
+        "ee_mount",
+        "ee_mount_reason",
+        "ee_node",
+        "ee_pending",
+        "ee_policy",
+        "ee_policy_text",
+        "ee_prepare",
+        "ee_press",
+        "ee_problem",
+        "ee_project",
+        "ee_publish",
+        "ee_queue",
+        "ee_reason",
+        "ee_reference_gate",
+        "ee_reference_reason",
+        "ee_replay_row",
+        "ee_reply",
+        "ee_revision",
+        "ee_schedule_span",
+        "ee_schedules",
+        "ee_serial",
+        "ee_settle",
+        "ee_sides",
+        "ee_source_span",
+        "ee_state",
+        "ee_store",
+        "ee_subject",
+        "ee_timer",
+        "ee_timer_name",
+        "ee_write_effect",
+        "model_session"
+      ],
+      "entries": 67,
+      "discard_count": 67,
+      "adapter_sha256": "1f5574c6525c67df01356501247f3195343df0a054154830fbd2a70efb8819c9",
+      "display_canary": true
     },
     "public_probe": {
       "cases": 93,
@@ -1503,6 +4365,7 @@
     },
     "same_named_outcomes": true,
     "dependent_packages": [],
+    "dependents_run": [],
     "attained": false
   }
 }

@@ -24,6 +24,14 @@ mod oracle {
         R8Unorm,
         Rgba16Float,
         Rg16Float,
+        R32Uint,
+        R32Float,
+        Astc4x4Unorm,
+        Astc4x4UnormSrgb,
+        Astc8x8Unorm,
+        Astc8x8UnormSrgb,
+        Bc7RgbaUnorm,
+        Bc7RgbaUnormSrgb,
     }
     struct Config {
         width: u32,
@@ -179,6 +187,24 @@ mod oracle {
             }
         }
         use Format::*;
+        let formats = [
+            Rgba8Unorm,
+            Rgba8UnormSrgb,
+            Bgra8Unorm,
+            Bgra8UnormSrgb,
+            Depth32Float,
+            R8Unorm,
+            Rgba16Float,
+            Rg16Float,
+            R32Uint,
+            R32Float,
+            Astc4x4Unorm,
+            Astc4x4UnormSrgb,
+            Astc8x8Unorm,
+            Astc8x8UnormSrgb,
+            Bc7RgbaUnorm,
+            Bc7RgbaUnormSrgb,
+        ];
         for hosted in [false, true] {
             let mut s = Surface {
                 layers: Default::default(),
@@ -197,9 +223,31 @@ mod oracle {
                 }),
                 source: NextDrawable::Paced(()),
             };
+            for maximum in [0, 1, 8192, 16384, u32::MAX] {
+                s.max_dimension = maximum;
+                for (w, h) in [
+                    (0, 0),
+                    (0, 1),
+                    (1, 0),
+                    (1, 1),
+                    (8192, 8192),
+                    (8193, 8192),
+                    (16384, 16384),
+                    (16384, 16385),
+                    (u32::MAX, u32::MAX),
+                    (u32::MAX, 0),
+                    (0, u32::MAX),
+                    (1, u32::MAX),
+                ] {
+                    println!(
+                        "gm_surfaces_extent(width: {w}, height: {h}, maximum: {maximum}, hosted: {hosted})=={}",
+                        s.check_extent(w, h, hosted).is_ok()
+                    );
+                }
+            }
             s.max_dimension = 4096;
             let mut seed = 0x7ab001u32;
-            for i in 0..64 {
+            let original = (0..64).map(|i| {
                 seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
                 let (w, h) = match i / 8 {
                     0 => (0, 3),
@@ -210,17 +258,14 @@ mod oracle {
                     5 => (8, 8),
                     _ => (seed % 5000, (seed >> 16) % 5000),
                 };
-                let format = [
-                    Rgba8Unorm,
-                    Rgba8UnormSrgb,
-                    Bgra8Unorm,
-                    Bgra8UnormSrgb,
-                    Depth32Float,
-                    R8Unorm,
-                    Rgba16Float,
-                    Rg16Float,
-                ][i % 8];
-                let exists = i >= 48 && i < 56;
+                (formats[i % 8], w, h, i >= 48 && i < 56)
+            });
+            let audit = formats.into_iter().flat_map(|format| {
+                [(0, 0), (4096, 4096), (4097, 4096), (1, 1)]
+                    .into_iter()
+                    .flat_map(move |(w, h)| [false, true].map(|exists| (format, w, h, exists)))
+            });
+            for (format, w, h, exists) in original.chain(audit) {
                 s.layers.clear();
                 if exists {
                     s.layers.insert(7, ());
@@ -269,7 +314,7 @@ mod oracle {
                     s.check_extent(w, h, hosted).is_ok()
                 );
             }
-            for (width, height, w, h) in [
+            let original = [
                 (4, 3, 4, 3),
                 (4, 3, 5, 3),
                 (4, 3, 4, 4),
@@ -278,35 +323,53 @@ mod oracle {
                 (4, 3, 3, 2),
                 (0, 3, 4, 3),
                 (4, 0, 4, 3),
-            ] {
-                for (source, target) in [
+            ]
+            .into_iter()
+            .flat_map(|size| {
+                [
                     (Rgba8Unorm, Bgra8Unorm),
                     (Rgba8UnormSrgb, Bgra8Unorm),
                     (Rgba8Unorm, Bgra8UnormSrgb),
                     (Bgra8Unorm, Bgra8Unorm),
-                ] {
-                    for conversion in [true, false] {
-                        s.config = Config {
-                            width,
-                            height,
-                            format: target,
-                        };
-                        s.conversion = conversion.then_some(());
-                        let ok = s
-                            .present(&Desc {
-                                size: Config {
-                                    width: w,
-                                    height: h,
-                                    format: source,
-                                },
+                ]
+                .map(|pair| (size, pair))
+            });
+            let audit = [
+                (u32::MAX, u32::MAX, u32::MAX, u32::MAX),
+                (u32::MAX - 1, u32::MAX, u32::MAX, 1),
+                (0, 1, 1, 1),
+                (1, 0, 1, 1),
+                (1, 1, 0, 1),
+                (1, 1, 1, 0),
+            ]
+            .into_iter()
+            .flat_map(|size| {
+                formats.into_iter().flat_map(move |source| {
+                    [Bgra8Unorm, Bgra8UnormSrgb, Rgba16Float].map(|target| (size, (source, target)))
+                })
+            });
+            for ((width, height, w, h), (source, target)) in original.chain(audit) {
+                for conversion in [true, false] {
+                    s.config = Config {
+                        width,
+                        height,
+                        format: target,
+                    };
+                    s.conversion = conversion.then_some(());
+                    let ok = s
+                        .present(&Desc {
+                            size: Config {
+                                width: w,
+                                height: h,
                                 format: source,
-                            })
-                            .is_ok();
-                        println!(
-                            "gm_surfaces_present(w: {w}, h: {h}, width: {width}, height: {height}, source: {}, target: {}, hosted: {hosted}, conversion: {conversion})=={ok}",
-                            source as u32, target as u32
-                        );
-                    }
+                            },
+                            format: source,
+                        })
+                        .is_ok();
+                    println!(
+                        "gm_surfaces_present(w: {w}, h: {h}, width: {width}, height: {height}, source: {}, target: {}, hosted: {hosted}, conversion: {conversion})=={ok}",
+                        source as u32, target as u32
+                    );
                 }
             }
             s.config = Config {
@@ -314,27 +377,37 @@ mod oracle {
                 height: 3,
                 format: Bgra8Unorm,
             };
-            for (same, seeded, w, h) in [
+            let original = [
                 (true, false, 4, 3),
                 (true, false, 5, 3),
                 (true, false, 4, 4),
                 (false, false, 4, 3),
                 (false, true, 3, 2),
                 (true, true, 5, 4),
-            ] {
-                for n in [0, 3, 4, 5, 254, 255] {
-                    s.mismatches = n;
-                    let a = match s.check(same as u32, Texture(w, h), seeded) {
-                        Ok(Some(())) => 3,
-                        Err(_) => 2,
-                        Ok(None) if s.mismatches != n => 1,
-                        _ => 0,
-                    };
-                    println!(
-                        "gm_test_acquire(same: {same}, seeded: {seeded}, hosted: {hosted}, w: {w}, h: {h}, n: {n}, code: {a}, next: {})",
-                        s.mismatches
-                    );
-                }
+            ]
+            .into_iter()
+            .flat_map(|case| [0, 3, 4, 5, 254, 255].map(|n| (case, n)));
+            let audit = [
+                (true, false, 4 + (1usize << 32), 3),
+                (true, false, 4, 3 + (1usize << 32)),
+                (true, false, usize::MAX, usize::MAX),
+                (true, false, 0, 0),
+                (true, true, usize::MAX, 0),
+            ]
+            .into_iter()
+            .flat_map(|case| [0, 4, 5, 200, 254, 255].map(|n| (case, n)));
+            for ((same, seeded, w, h), n) in original.chain(audit) {
+                s.mismatches = n;
+                let a = match s.check(same as u32, Texture(w, h), seeded) {
+                    Ok(Some(())) => 3,
+                    Err(_) => 2,
+                    Ok(None) if s.mismatches != n => 1,
+                    _ => 0,
+                };
+                println!(
+                    "gm_test_acquire(same: {same}, seeded: {seeded}, hosted: {hosted}, w: {w}, h: {h}, n: {n}, code: {a}, next: {})",
+                    s.mismatches
+                );
             }
         }
     }

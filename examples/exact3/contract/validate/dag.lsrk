@@ -159,15 +159,16 @@ fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
 	if h[20]!=0: h[h[6]+h[7]]=a
 	h[7]+=1
 	// created is a public usize: += 1 when shared, saturating and capped
-	// at ten million when not. Rust panics after the push on overflow.
+	// at ten million when not. Rust panics after the push on overflow, or
+	// wraps to zero when built without overflow checks (h[78]).
 	let created=(as_u64(h[18])<<32)|as_u64(h[5])
 	var next: u64=10000000
 	if h[4]!=0:
-		if created==18446744073709551615:
+		if created==18446744073709551615 and h[78]==0:
 			h[19]=vl_str(edit h:, t: b"attempt to add with overflow")
 			h[3]=h[19]
 			return a
-		next=created+1
+		next=created+%1
 	else:
 		if created<10000000:
 			next=created+as_u64(weight)

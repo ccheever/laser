@@ -1,0 +1,197 @@
+from "shared.lsrk" import GvError, GvSubmitError
+from "flight_loans.lsrk" import GvFlightLoan
+from "context.lsrk" import GvContextLease, gv_context_observe, gv_context_can_release
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_lost, gv_submit_error, gv_native_outcome, gv_native_store
+from "staging_belt.lsrk" import GvStagingChunk, gv_staging_belt_return
+from "query_pool.lsrk" import GvQueryPoolLease, gv_query_pool_take
+from "validation_view.lsrk" import GvDescriptorView, GvBindingView, GvAttachmentMip, GvReflectionView, GvEntryView, GvReflectedBinding, GvViewCursor, gv_view_open, gv_view_read, gv_view_span
+from "objects.lsrk" import GvObjectEntry, gv_objects_find, gv_objects_publish, gv_objects_store
+from "shader.lsrk" import GvShaderEntry, gv_shader_find, gv_shader_commit, gv_shader_store
+from "prepared.lsrk" import GvPreparedJob, gv_prepared_find, gv_prepared_finish, gv_prepared_store
+from "pass_cache.lsrk" import GvPassCacheRow, gv_pass_cache_store, gv_pass_cache_victim, gv_pass_cache_find
+from "hazards.lsrk" import GvHazardEntry, gv_hazards_changed, gv_hazards_store
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_find
+from "offscreen.lsrk" import GvOffscreenTarget, gv_offscreen_find
+from "presentation.lsrk" import GvPictureEntry, gv_presentation_find, gv_presentation_store, gv_presentation_take
+from "generation.lsrk" import GvGenerationState
+from "update_source.lsrk" import GvUpdateCallback, gv_update_source_post
+from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_store, gv_device_fault_find
+
+// A frame holds the same borrowed directories and backing slices across
+// all its chunks. Only the absolute cursor advances. Stop on the first
+// bad read and leave its index available to the command reader.
+fn gv_queue_bindings(edit cursor: GvViewCursor, rows: Slice[GvBindingView], limit: u32) -> u32:
+	facets fuel
+	if cursor.error!=0: return cursor.error
+	if cursor.end>rows.len or cursor.next>cursor.end: return 4
+	for i in 0..<limit:
+		let index=cursor.next
+		if index==cursor.end: break
+		let row=rows[index]
+		let failed=gv_view_read(edit cursor:, generation: row.generation, index:, error: row.error, invalid: 4)
+		if failed!=0: return failed
+	return 0
+
+fn gv_queue_descriptor(state: GvGenerationState, item: GvObjectEntry, descriptors: Slice[GvDescriptorView], bindings: Slice[GvBindingView], mips: Slice[GvAttachmentMip], minimums: Slice[u64], chunk: u32) -> u32:
+	facets fuel
+	if state.lost!=0 or state.generation!=item.generation or chunk==0 or item.payload>=descriptors.len: return 4
+	let d=descriptors[item.payload]
+	if d.generation!=state.generation: return 4
+	if d.error!=0: return d.error
+	var cursor=gv_view_open(generation: d.generation, start: d.bindings, count: d.binding_count, capacity: bindings.len, invalid: 4)
+	if cursor.error!=0: return cursor.error
+	while cursor.next<cursor.end:
+		let error=gv_queue_bindings(edit cursor:, rows: bindings, limit: chunk)
+		if error!=0: return error
+	if not gv_view_span(start: d.mips, count: d.mip_count, capacity: mips.len): return 4
+	for i in 0..<d.mip_count:
+		let mip=mips[d.mips+i]
+		if mip.error!=0: return mip.error
+	if not gv_view_span(start: d.minimums, count: d.minimum_count, capacity: minimums.len): return 4
+	return 0
+
+fn gv_queue_reflection(module: GvShaderEntry, directories: Slice[GvReflectionView], entries: Slice[GvEntryView], bindings: Slice[GvReflectedBinding], names: Slice[u8], words: Slice[u32]) -> u32:
+	facets fuel
+	if module.reflection>=directories.len: return 4
+	if not gv_view_span(start: module.words, count: module.word_count, capacity: words.len): return 4
+	let d=directories[module.reflection]
+	if d.generation!=module.generation: return 4
+	if d.error!=0: return d.error
+	var c=gv_view_open(generation: d.generation, start: d.entries, count: d.entry_count, capacity: entries.len, invalid: 4)
+	if c.error!=0: return c.error
+	for i in 0..<d.entry_count:
+		let index=c.next
+		let entry=entries[index]
+		let failed=gv_view_read(edit cursor: c, generation: entry.generation, index:, error: entry.error, invalid: 4)
+		if failed!=0: return failed
+		if not gv_view_span(start: entry.name, count: entry.name_bytes, capacity: names.len): return 4
+		if not gv_view_span(start: entry.bindings, count: entry.binding_count, capacity: bindings.len): return 4
+		for j in 0..<entry.binding_count:
+			let row=bindings[entry.bindings+j]
+			if row.error!=0: return row.error
+	return 0
+
+// The caller discards unpublished scratch tables together on failure.
+// Never overwrite an existing live binding on a repeated dispatch.
+fn gv_queue_finish_job(edit jobs: Arena[GvPreparedJob], ticket, made: u64, result: i32) -> bool:
+	facets fuel
+	let index=gv_prepared_find(rows: jobs, ticket:)
+	if index==jobs.len: return false
+	var job=jobs.at(index)
+	if not gv_prepared_finish(edit row: job, ticket:, made:, result:): return false
+	return gv_prepared_store(edit rows: jobs, item: job)
+
+fn gv_queue_publish_job(edit objects: Arena[GvObjectEntry], shaders: Arena[GvShaderEntry], job: GvPreparedJob, object: GvObjectEntry, key, generation: u32) -> bool:
+	facets fuel
+	if job.finished!=1 or job.result!=0 or job.pipeline!=object.id: return false
+	let i=gv_shader_find(rows: shaders, key:, generation:)
+	if i==shaders.len: return false
+	let module=shaders.at(i)
+	if module.published!=1: return false
+	if gv_objects_find(rows: objects, namespace: object.namespace, id: object.id)!=objects.len: return false
+	var row=object
+	if not gv_objects_publish(edit row:, generation:): return false
+	row.native=job.made
+	return gv_objects_store(edit rows: objects, item: row)
+
+fn gv_queue_restore_module(edit shaders: Arena[GvShaderEntry], module: GvShaderEntry, generation: u32) -> bool:
+	facets fuel
+	if gv_shader_find(rows: shaders, key: module.key, generation:)!=shaders.len: return false
+	var row=module
+	if not gv_shader_commit(edit row:, generation:): return false
+	return gv_shader_store(edit rows: shaders, item: row)
+
+fn gv_queue_record_picture(edit pictures: Arena[GvPictureEntry], surfaces: Arena[GvSurfaceEntry], targets: Arena[GvOffscreenTarget], item: GvPictureEntry) -> bool:
+	facets fuel
+	if item.ordinal!=pictures.len or item.consumed!=0: return false
+	if gv_presentation_find(rows: pictures, view: item.view)!=pictures.len: return false
+	let native=gv_surface_find(rows: surfaces, view: item.view)
+	let target=gv_offscreen_find(rows: targets, view: item.view)
+	if native==surfaces.len:
+		if target==targets.len: return false
+		let row=targets.at(target)
+		if row.attached!=1: return false
+	else:
+		let row=surfaces.at(native)
+		if row.status==2: return false
+	return gv_presentation_store(edit rows: pictures, item:)
+
+fn gv_queue_draw(edit pictures: Arena[GvPictureEntry], view, command: u32) -> bool:
+	facets fuel
+	let i=gv_presentation_find(rows: pictures, view:)
+	if i==pictures.len: return false
+	var row=pictures.at(i)
+	if not gv_presentation_take(edit row:, command:): return false
+	pictures[i]=row
+	return true
+
+fn gv_queue_timing(edit pools: Arena[GvQueryPoolLease], passes: u32) -> u32:
+	facets fuel
+	if passes==0: return pools.len
+	let i=gv_query_pool_take(edit rows: pools, passes:)
+	if i<pools.len:
+		var pool=pools.at(i)
+		pool.passes=passes
+		pool.overflow=0
+		if passes>2048: pool.overflow=passes-2048
+		pools[i]=pool
+	return i
+
+// Keep idle-pending and uncertain submissions intact. Recycle fresh
+// chunks only following an acknowledged successful front retirement.
+fn gv_queue_recycle(edit chunk: GvStagingChunk, lease: GvContextLease, loan: GvFlightLoan, uncertain: bool) -> bool:
+	if uncertain or not gv_context_can_release(row: lease): return false
+	if loan.accepted!=loan.retired: return false
+	return gv_staging_belt_return(edit row: chunk, accepted: loan.accepted==1)
+
+fn gv_queue_overlay(edit live: Arena[GvHazardEntry], changes: Arena[GvHazardEntry], base: GvHazardEntry, loan: GvFlightLoan) -> bool:
+	facets fuel
+	if loan.accepted!=1: return false
+	let item=gv_hazards_changed(changes:, base:)
+	if item.undefined>1: return false
+	return gv_hazards_store(edit rows: live, item:)
+
+fn gv_queue_accept_pass(edit rows: Arena[GvPassCacheRow], item: GvPassCacheRow, loan: GvFlightLoan, completed: u64, limit: u32) -> u32:
+	facets fuel
+	if loan.accepted!=1 or item.pending!=1: return 4
+	var row=item
+	row.pending=0
+	row.serial=loan.serial
+	if rows.len>=limit and gv_pass_cache_find(rows:, kind: item.kind, identity: item.identity)==rows.len:
+		let i=gv_pass_cache_victim(rows:, kind: item.kind, completed:)
+		if i==rows.len: return 3
+		// The evicted handle remains in the caller's precommit table.
+		rows[i]=row
+		return 0
+	if not gv_pass_cache_store(edit rows:, item: row): return 3
+	return 0
+
+// Keep the exact failure site (including text ranges). Only a queue
+// device loss means the failed submit itself may be in flight.
+fn gv_queue_failure(edit calls: Arena[GvNativeOutcome], edit lease: GvContextLease, edit state: GvGenerationState, point: u32, error: GvError, count: u32) -> u32:
+	facets fuel
+	if point>=40 or error.kind>=4 or lease.generation!=state.generation: return 4
+	let row=gv_native_outcome(point:, e: error, n: count)
+	if not gv_native_store(edit rows: calls, row:): return 3
+	if error.kind==2:
+		if gv_context_observe(edit row: lease, result: error.native): state.lost=1
+	if gv_native_lost(e: error): state.lost=1
+	return 0
+
+fn gv_queue_failed_submit(edit calls: Arena[GvNativeOutcome], edit lease: GvContextLease, edit state: GvGenerationState, point, phase: u32, native: i32) -> u32:
+	facets fuel
+	if phase>1: return 4
+	let failure=gv_submit_error(phase:, native:)
+	let error=gv_native_error(kind: 2, native: failure.native, a: 0, b: 0)
+	let code=gv_queue_failure(edit calls:, edit lease:, edit state:, point:, error:, count: 0)
+	if code!=0: return code
+	if failure.phase==1 and failure.native==-4: return 1
+	return 2
+
+fn gv_queue_notify(edit faults: Arena[GvQueuedFault], edit source: GvUpdateCallback, item: GvQueuedFault, reason: Slice[u8]) -> u32:
+	facets fuel
+	if item.published!=0 or not gv_view_span(start: item.reason_start, count: item.reason_count, capacity: reason.len): return 4
+	if gv_device_fault_find(rows: faults, ordinal: item.ordinal)!=faults.len: return 4
+	if not gv_device_fault_store(edit rows: faults, item:): return 3
+	if gv_update_source_post(edit row: source): return 1
+	return 0

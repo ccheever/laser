@@ -5,7 +5,7 @@ loop/src/checks/exemptions.rs,104,src,partial,2,exemptions.lsrk index.lsrk,Filte
 loop/src/checks/file_cache.rs,158,src,partial,2,file_cache.lsrk index.lsrk,Ordered key arenas lookup pack hashes thresholds and publication. Rust holds reports serde listing and compaction loop
 loop/src/checks/format.rs,309,src,partial,2,format.lsrk,Diff parsing conflicts hunk overlap and retry. Rust runs processes builds messages and orders files
 loop/src/checks/substitutes.rs,43,src,complete,2,substitutes.lsrk common.lsrk word.lsrk,190 fixed vectors plus seeded generator
-loop/src/checks/tests.rs,548,test,partial,1,substitutes.lsrk inspect.lsrk,Runtime substitute case and boundary vectors
-loop/src/checks/tests/conflicts.rs,152,test,partial,1,format.lsrk,Marker and diff replay. Original cases pending
-loop/src/checks/tests/file_cache.rs,290,test,partial,1,file_cache.lsrk,Hash and transition cases. Original cases pending
-loop/src/checks/tests/format.rs,609,test,partial,1,format.lsrk,Formatter hunk vectors. Original cases pending
+loop/src/checks/tests.rs,548,test,partial,1,substitutes.lsrk inspect.lsrk privacy.lsrk scope.lsrk declared.lsrk exemptions.lsrk,Original cases exercise K and Rust. Configurable privacy patterns and revision orchestration remain Rust
+loop/src/checks/tests/conflicts.rs,152,test,replayed,2,format.lsrk,Six of six including the ignored cost case run against K diff and marker decisions
+loop/src/checks/tests/file_cache.rs,290,test,replayed,2,file_cache.lsrk index.lsrk scope.lsrk inspect.lsrk,Ten of ten through K classification keys indexes or publication. Rust retains serde and OS effects
+loop/src/checks/tests/format.rs,609,test,partial,1,format.lsrk,Original formatter cases and K hunk replay. Direct script tests and worker scheduling still use Rust

@@ -45,3 +45,21 @@ pub fn gm_passes_threads(x, y, z: u32, limit: u64, edit count: Slice[u64]) -> bo
 	if high<=0xffffffff: n=(high<<32)|(low&0xffffffff)
 	count[0]=n
 	return n!=0 and n<=limit
+
+// One loan per compute, vertex or fragment stage. The final word says
+// whether the current pipeline has received these 31 buffer lengths.
+// A new pipeline keeps the lengths, but must receive its own upload.
+@export_abi
+pub fn gm_passes_sizes(edit stage: Slice[u64], action, slot: u32, bytes: u64) -> bool:
+	requires stage.len==32 and slot<31 and action<=2
+	if action==0:
+		stage[31]=0
+		return false
+	if action==1:
+		if stage[slot]!=bytes:
+			stage[slot]=bytes
+			stage[31]=0
+		return false
+	if stage[31]!=0: return false
+	stage[31]=1
+	return true

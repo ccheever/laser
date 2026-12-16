@@ -145,20 +145,48 @@ fn location_case(text: &str, id: &str, property: &str, next: &str, variant: &str
         property_rows
     ]);
     let answer = match locate_in_with(&app, target, property, next, &overlays, None, None) {
-        Ok(edit) => serde_json::json!([
-            1,
-            edit.path.strip_prefix(&app).unwrap(),
-            edit.before,
-            edit.after,
-            edit.diff,
-            edit_span_words(edit.at),
-            edit.cut.start,
-            edit.cut.end,
-            edit.argument_replacement,
-            edit.declaration.as_ref().map(span),
-            edit.entry.strip_prefix(&app).unwrap(),
-            edit.overlays.len()
-        ]),
+        Ok(edit) => {
+            let at = edit.declaration.as_ref().map(|place| {
+                let parsed = contract_syntax::parse(&edit.before).unwrap();
+                let head = declaration_at(&edit.before, &parsed, place).unwrap();
+                (
+                    edit_span_words(head),
+                    parsed
+                        .names
+                        .extents
+                        .get(&head)
+                        .copied()
+                        .map(edit_span_words),
+                )
+            });
+            println!(
+                "{}",
+                serde_json::json!([
+                    "publish",
+                    edit.before,
+                    edit.after,
+                    edit.cut.start,
+                    edit.cut.end,
+                    at,
+                    edit.argument_replacement,
+                    edit.declaration.as_ref().map(span)
+                ])
+            );
+            serde_json::json!([
+                1,
+                edit.path.strip_prefix(&app).unwrap(),
+                edit.before,
+                edit.after,
+                edit.diff,
+                edit_span_words(edit.at),
+                edit.cut.start,
+                edit.cut.end,
+                edit.argument_replacement,
+                edit.declaration.as_ref().map(span),
+                edit.entry.strip_prefix(&app).unwrap(),
+                edit.overlays.len()
+            ])
+        }
         Err(why) => {
             let diag = why.diagnostic();
             serde_json::json!([
@@ -170,4 +198,144 @@ fn location_case(text: &str, id: &str, property: &str, next: &str, variant: &str
         }
     };
     println!("{}", serde_json::json!(["locate", input, answer]));
+}
+
+fn opening_cases() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().canonicalize().unwrap();
+    let root = base.join("root");
+    std::fs::create_dir(&root).unwrap();
+    let text = "component App\n  view\n    text \"A\" testId=\"x\"\n";
+    let entry = root.join("app.contract");
+    std::fs::write(&entry, text).unwrap();
+    let alias = base.join("link");
+    std::os::unix::fs::symlink(&root, &alias).unwrap();
+    let norm = |p: &Path| {
+        p.strip_prefix(&base)
+            .unwrap()
+            .as_os_str()
+            .as_bytes()
+            .to_vec()
+    };
+    for (app, paths) in [
+        (base.join("missing"), vec![]),
+        (
+            base.join(OsStr::from_bytes(b"bad-\xff")),
+            vec![entry.clone()],
+        ),
+        (entry.clone(), vec![]),
+        (root.clone(), vec![]),
+        (alias.clone(), vec![alias.join("app.contract")]),
+        (root.clone(), vec![root.join("unused.contract")]),
+        (
+            alias.clone(),
+            vec![
+                alias.join("unused.contract"),
+                alias.join("app.contract"),
+                root.join("extra.contract"),
+            ],
+        ),
+    ] {
+        let root_reply = app.canonicalize();
+        let resolved = root_reply.as_ref().ok().map(|p| norm(p));
+        let error = root_reply.err().map(|e| e.to_string());
+        let keys = paths
+            .iter()
+            .map(|p| (norm(p), p.canonicalize().ok().map(|v| norm(&v))))
+            .collect::<Vec<_>>();
+        let overlays = paths
+            .into_iter()
+            .map(|p| (p, text.to_owned()))
+            .collect::<Vec<_>>();
+        let result = match locate_in_with(&app, "x".into(), "opacity", "0.5", &overlays, None, None)
+        {
+            Ok(edit) => serde_json::json!([
+                true,
+                norm(&edit.entry),
+                edit.overlays
+                    .iter()
+                    .map(|(p, _)| norm(p))
+                    .collect::<Vec<_>>()
+            ]),
+            Err(why) => serde_json::json!([
+                false,
+                why.message().replace(&format!("{}/", base.display()), ""),
+                why.diagnostic().id
+            ]),
+        };
+        println!(
+            "{}",
+            serde_json::json!(["open", norm(&app), resolved, error, keys, result])
+        );
+    }
+}
+
+fn before_cases(text: &str) {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().canonicalize().unwrap();
+    let entry = root.join("app.contract");
+    let other = root.join("badge.contract");
+    let design = root.join("app.forma");
+    let good = "forma palette\ntheme\n  ink = #aabbcc\n";
+    std::fs::write(&design, good).unwrap();
+    for split in [false, true] {
+        if split {
+            let (app, badge) = text.split_once("component Badge").unwrap();
+            std::fs::write(
+                &entry,
+                format!("use Badge from \"./badge.contract\"\n{app}"),
+            )
+            .unwrap();
+            std::fs::write(&other, format!("component Badge{badge}")).unwrap();
+        } else {
+            std::fs::write(&entry, text).unwrap();
+        }
+        let graph = Sources::read(&root).unwrap();
+        let count = graph.contracts().count();
+        for overlay in [None, Some(good), Some("forma broken\ntheme\n  ink =\n")] {
+            let at = overlay.map(|value| (design.as_path(), value));
+            let result = match locate_in_with(&root, "b".into(), "opacity", "0.75", &[], at, None) {
+                Ok(edit) => serde_json::json!([
+                    true,
+                    edit.path.strip_prefix(&root).unwrap(),
+                    edit.after,
+                    edit.argument_replacement
+                ]),
+                Err(why) => serde_json::json!([
+                    false,
+                    why.message().replace(root.to_str().unwrap(), "<app>"),
+                    why.diagnostic().id
+                ]),
+            };
+            println!(
+                "{}",
+                serde_json::json!(["before", text, count, overlay, result])
+            );
+        }
+    }
+}
+
+fn outside_cases() {
+    for test_id in ["id", "\"quoted\"", "日本語", "x\ny"] {
+        let file = "shared/widget.contract";
+        let head = Span::point(12, 3);
+        #[cfg(not(adapted))]
+        let msg = {
+            let app = PathBuf::from("/app");
+            let path = PathBuf::from("/shared/widget.contract");
+            let public_name = |_: &Path| file;
+            let response = (|| -> Result<(), Refusal> {
+                // STOCK_OUTSIDE
+                Ok(())
+            })();
+            response.unwrap_err().message().to_owned()
+        };
+        #[cfg(adapted)]
+        let msg = edit_location_error(-9, file, test_id, None, head.line, head.col);
+        println!(
+            "{}",
+            serde_json::json!(["outside", file, test_id, head.line, head.col, msg])
+        );
+    }
 }

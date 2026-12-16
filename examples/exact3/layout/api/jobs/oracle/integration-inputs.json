@@ -1,0 +1,43 @@
+{
+  "checkpoint.lsrk": {
+    "changes": {
+      "oracle/linked.py": "5c33ce8d87ed945bfd64f6dfba43eb38b21b5c8f1d7e642eea30bf2e82a477a9"
+    },
+    "current": "030dfeba426aea63576c449a828e98595b3b50d162717779f201af2610eff3f8",
+    "recorded": "15a54e7f81bfbd01168b95935ea82c3cfa7b3722b9e8a13467c398dc25d6ead3"
+  },
+  "cold.lsrk": {
+    "changes": {
+      "oracle/linked.py": "5c33ce8d87ed945bfd64f6dfba43eb38b21b5c8f1d7e642eea30bf2e82a477a9"
+    },
+    "current": "c5685e637a23d0820351b4017fe97a27b841207570655afc343f30db815fd9dc",
+    "recorded": "18249e4c02b4924df7e27cc7e73e67e251c16045ec6cac3f6269ee51928f63a4"
+  },
+  "dispatch.lsrk": {
+    "changes": {
+      "../oracle/groups.py": "f69d23d4e90584cf4224058a77cb2ba6c6902ea657273477e862e7dafa76af13",
+      "calculations.lsrk": "0e3557a669cebd0c2238ce1b5d50b211ac259a71a8bcc1d765f5db34a95de22a",
+      "oracle/linked.py": "5c33ce8d87ed945bfd64f6dfba43eb38b21b5c8f1d7e642eea30bf2e82a477a9",
+      "suite": "99b60cdfa759876d3f9b64aad0d7e2d85f57e7691c6b053796d4ff74064f0038"
+    },
+    "current": "90d54bf487f81b6d34a81be6d912fbc4010f62598bca385defa76aa9dceed226",
+    "recorded": "fa54b4a3152bd9c4afb45b8ae99b69047e2747add2a19cc17ec99d2de938a631"
+  },
+  "handoff.lsrk": {
+    "changes": {
+      "../oracle/groups.py": "f69d23d4e90584cf4224058a77cb2ba6c6902ea657273477e862e7dafa76af13",
+      "calculations.lsrk": "0e3557a669cebd0c2238ce1b5d50b211ac259a71a8bcc1d765f5db34a95de22a",
+      "oracle/linked.py": "5c33ce8d87ed945bfd64f6dfba43eb38b21b5c8f1d7e642eea30bf2e82a477a9",
+      "suite": "99b60cdfa759876d3f9b64aad0d7e2d85f57e7691c6b053796d4ff74064f0038"
+    },
+    "current": "6bedec1cd1cbf33b4f0c8946e3778d4672b8031158d9d91cef2c005c19217eef",
+    "recorded": "be98a1d8fec37f159863a2e2bd8d1edf569f34d82046db65b6d7ef6085802606"
+  },
+  "native.lsrk": {
+    "changes": {
+      "oracle/linked.py": "5c33ce8d87ed945bfd64f6dfba43eb38b21b5c8f1d7e642eea30bf2e82a477a9"
+    },
+    "current": "cb8aa10c1cb4ad096a5be6611debef6ccce5c53c1b6cc5e7899856e0c4aef528",
+    "recorded": "d8a66ce76cf53aef05f147eecf189d7ef48d41c0159383e94cfa1402ce83df69"
+  }
+}

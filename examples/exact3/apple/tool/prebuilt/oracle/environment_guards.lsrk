@@ -1,0 +1,16 @@
+pub fn test_environment_guards() -> bool:
+	facets fuel
+	var d: FixedArray[u32,6]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=2
+	ends[1]=2
+	ends[2]=7
+	ends[3]=7
+	if at_prebuilt_environment(names: b"CCRUSTC",ends: ends.as_slice(),edit order: d.as_mut_slice())!=4: return false
+	if d[2]!=0 or d[3]!=2: return false
+	if at_prebuilt_environment(names: b"CCRUSTCx",ends: ends.as_slice(),edit order: d.as_mut_slice())!=-1: return false
+	if at_prebuilt_environment(names: b"CCRUSTC",ends: ends.as_slice(),edit order: d.as_mut_slice().take_mut(5))!=-1: return false
+	ends[3]=6
+	if at_prebuilt_environment(names: b"CCRUSTC",ends: ends.as_slice(),edit order: d.as_mut_slice())!=-1: return false
+	ends[3]=8
+	return at_prebuilt_environment(names: b"CCRUSTC",ends: ends.as_slice(),edit order: d.as_mut_slice())==-1

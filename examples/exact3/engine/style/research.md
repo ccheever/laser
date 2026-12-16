@@ -92,6 +92,14 @@ schema/common.lsrk (refactor plus a test) and plan/decode.lsrk (keeps
 the cause's position). The refresh changed no style answer: 260 of 260
 tests pass, one of them the vendored test.
 
+[observed] Merging port/exact3 at 9103dc16 brought a fix to the shared
+JSON reader that changes style answers: `"\u+041"` was accepted as `A`,
+but serde_json refuses it. Four new Rust-recorded vectors fail on the old
+copy and pass on the refreshed one. The 1.7M generated payloads of the
+second pass never drew a `\u+` escape, and the generator now does. A
+generator draws from the atoms it was given. It is not a substitute for
+knowing the reference's grammar edge cases.
+
 [observed] Lean on 3214567e: 1,488 approved and 869 residual, against
 1,478 and 871 at 335a4d45. The new vendored sc_fits accounts for the
 added sites.
@@ -105,6 +113,13 @@ That belongs to the separate optimization pass. The answers are the same.
 [inferred] Update 7 does not change the named Rust remainders
 (eval_at, Plan::decode, serde_json Value views, contract locations).
 They come from other crates.
+
+[observed] Timing under 3214567e ([oracle/timing-3214567e.txt](oracle/timing-3214567e.txt)):
+nine alternating pairs of 50,000 style_property hits. Medians were
+6.31 ms for Rust and 94.01 ms for K. The paired K/Rust ratio had a median
+of 13.3, with a range of 9.6 to 21.0, and peak RSS was 2,228,224 bytes.
+Load averages ran from 82 to 117, so the times are noisy. K was slower in
+every pair, so Rust stays in place.
 
 ## Earlier experiments
 

@@ -1,7 +1,41 @@
 file	line	class	was	became	result	seconds	source
+select.lsrk	20	1	as_u32(unit_value)==4294967295	false	refused	2	if as_u32(unit_value)==4294967295: return 0
+select.lsrk	22	1	not base_whitespace(as_u32(unit_value))	true	refused	2	if not base_whitespace(as_u32(unit_value)):
 select.lsrk	23	1	start==s.len	true	refused	1	if start==s.len: start=p
-select.lsrk	42	1	!=	==	refused	1	if base_validate(host)!=as_u64(host.len) or base_validate(target)!=as_u64(target.len) or base_validate(point)!=as_u64(point.len):
-select.lsrk	46	1	target.len<5 or not target.eq_at(0,b"node ")	true	refused	1	if target.len<5 or not target.eq_at(0,b"node "): return SesInspectTarget(tag: 0, x: 0, y: 0)
+select.lsrk	42	1	!=	==	refused	2	if base_validate(host)!=as_u64(host.len) or base_validate(target)!=as_u64(target.len) or base_validate(point)!=as_u64(point.len):
+select.lsrk	42	1	base_validate(host)!=as_u64(host.len) or base_validate(target)!=as_u64(target.len) or base_validate(point)!=as_u64(point.len)	true	refused	2	if base_validate(host)!=as_u64(host.len) or base_validate(target)!=as_u64(target.len) or base_validate(point)!=as_u64(point.len):
+select.lsrk	42	1	or	and	refused	2	if base_validate(host)!=as_u64(host.len) or base_validate(target)!=as_u64(target.len) or base_validate(point)!=as_u64(point.len):
+select.lsrk	44	1	named==pointed	true	refused	1	if named==pointed: return SesInspectTarget(tag: 3, x: 0, y: 0)
+select.lsrk	46	1	target.len<5 or not target.eq_at(0,b"node ")	true	refused	2	if target.len<5 or not target.eq_at(0,b"node "): return SesInspectTarget(tag: 0, x: 0, y: 0)
+select.lsrk	46	1	<	<=	refused	2	if target.len<5 or not target.eq_at(0,b"node "): return SesInspectTarget(tag: 0, x: 0, y: 0)
+select.lsrk	46	1	target.len<5 or not target.eq_at(0,b"node ")	false	refused	2	if target.len<5 or not target.eq_at(0,b"node "): return SesInspectTarget(tag: 0, x: 0, y: 0)
+select.lsrk	48	1	node>4294967295	true	refused	3	if node>4294967295: return SesInspectTarget(tag: 4, x: 0, y: 0)
+select.lsrk	50	1	base_compare(a: host, b: b"web")!=0	false	refused	2	if base_compare(a: host, b: b"web")!=0: return SesInspectTarget(tag: 5, x: 0, y: 0)
+select.lsrk	50	1	base_compare(a: host, b: b"web")!=0	true	refused	2	if base_compare(a: host, b: b"web")!=0: return SesInspectTarget(tag: 5, x: 0, y: 0)
+select.lsrk	52	1	point[i]!=44	true	refused	2	if point[i]!=44: continue
+select.lsrk	63	1	==	!=	refused	2	if tag==5: return host_copy(s: b"points are read on the web host; give a test id on the engine", edit dst:)
+select.lsrk	75	1	engine_selected	false	refused	3	if engine_selected: return 3
+select.lsrk	86	1	named	true	refused	2	if named: return 0
+select.lsrk	97	1	==	!=	refused	2	if query==ses_deselect() or selection==0: return 0
+select.lsrk	97	1	==	!=	refused	2	if query==ses_deselect() or selection==0: return 0
+select.lsrk	97	1	query==ses_deselect() or selection==0	false	refused	2	if query==ses_deselect() or selection==0: return 0
+select.lsrk	102	1	reason==0	false	refused	2	if reason==0: return host_write(edit w:, edit dst:, s: b"no node is selected")
+select.lsrk	104	1	reason==2	true	refused	2	if reason==2: return host_write(edit w:, edit dst:, s: b"the authored site is ambiguous")
+select.lsrk	104	1	reason==2	false	refused	2	if reason==2: return host_write(edit w:, edit dst:, s: b"the authored site is ambiguous")
+select.lsrk	105	1	==	!=	refused	2	if reason==3: return host_write(edit w:, edit dst:, s: b"the element belongs to another publication")
+select.lsrk	106	1	false	true	refused	2	return false
 select.lsrk	111	1	query==0	false	refused	2	if query==0:
+select.lsrk	117	1	query==0	false	refused	2	if query==0:
+select.lsrk	119	1	query==2	false	refused	2	if query==2:
+select.lsrk	119	1	==	!=	refused	2	if query==2:
+select.lsrk	125	1	==	!=	refused	3	if tag==1: return ses_inspect_absent(reason:, query: 1, name: b"", edit dst:)
 select.lsrk	126	1	==	!=	refused	1	if tag==2: return host_stale(component: reason==1, file:, before: revision, after:, edit dst:)
-select.lsrk	152	1	reason!=0	true	refused	2	if reason!=0: return -1-as_i64(reason)
+select.lsrk	130	1	has_id	false	refused	2	if has_id:
+select.lsrk	152	1	reason!=0	true	refused	1	if reason!=0: return -1-as_i64(reason)
+select.lsrk	152	1	reason!=0	false	refused	2	if reason!=0: return -1-as_i64(reason)
+select.lsrk	153	1	false	true	refused	1	var w=HostWriter(at: 0, failed: false)
+select.lsrk	157	1	has_id	true	refused	2	if has_id:
+select.lsrk	157	1	has_id	false	refused	2	if has_id:
+select.lsrk	167	1	==	!=	refused	2	if code==0: return host_copy(s: b"give a test id on ios", edit dst:)
+select.lsrk	168	1	code==-2 or code==-3	false	refused	2	if code==-2 or code==-3: return host_no_identity(reason: as_u32(-1-code), reading: false, edit dst:)
+select.lsrk	175	1	n<0	true	refused	2	if n<0: return n

@@ -69,6 +69,12 @@ def assess(result):
     check_parser(lead)
     fresh=output(base)
     assert result[server]['targets']==result[base]['targets']
+    for name in (base,server):
+        demo=result[name]['demo']
+        assert demo['test']=='sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors'
+        assert demo['outcome'] in ('ok','FAILED')
+        if not result[name]['failed']: assert demo['outcome']=='ok'
+    assert result[base]['demo']['runner']==result[server]['demo']['runner']
     extra=Path('oracle/failures/stock-authored_data.txt')
     other=extra.read_text()
     def binding_error(text):

@@ -1,4 +1,4 @@
-kmutate: native_views/gradle.lsrk: 303 possible faults, trying 303; unchanged copy passed in 1 s
+kmutate: native_views/gradle.lsrk: 303 possible faults, trying 303; unchanged copy passed in 0 s
 kmutate: native_views/gradle.lsrk: 303 seeded, 301 refused, 0 timed out, 2 SURVIVED
   SURVIVED native_views/gradle.lsrk:47  `<` -> `<=`   while j<path.len:
   SURVIVED native_views/gradle.lsrk:62  `7` -> `8`   if op<=7:

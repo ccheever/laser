@@ -65,6 +65,27 @@ def gates():
     assert set(provider['arms'])==set(targets['shared']['arms'])
     for src,digest in provider['sources'].items():
         assert hashlib.sha256(Path(src).read_bytes()).hexdigest()==digest
+    import directory_trace
+    related=read('identity/related.json')
+    assert set(related['groups'])=={'native','volume','identity'}
+    for name,sha in related['groups'].items():
+        assert sha==join['group_evidence'][name]
+    assert set(related['inputs'])=={directory_trace.stable,directory_trace.reserved,
+                                   directory_trace.unnamed,directory_trace.reader}
+    assert overlay['rung3']['directory_trace']==directory_trace.expected
+    handles=read('handles/extended.json')
+    assert handles['group_sha256']==join['group_evidence']['handles']
+    assert handles['driver_sha256']==hashlib.sha256(Path('handles/extended.py').read_bytes()).hexdigest()
+    assert len(handles['tests'])==28 and all(handles['tests'].values())
+    assert set(handles['arms'])==set(targets['shared']['arms'])
+    print('Handles extended cases',len(handles['tests']),'distinct observations',handles['observations'])
+    window=read('log/window.json')
+    assert window['groups']=={k:join['group_evidence'][k] for k in ('log','volume')}
+    prefix='native::explore_tests::readers_tests::window_tests::'
+    assert all(name.startswith(prefix) for name in window['inputs'])
+    fixture=prefix+'in_a_recoverys_window_a_reader_in_another_process_reads_under_its_heads_root'
+    assert window['inputs'][fixture]=='fh_load_layout 28672 false 0'
+    assert Counter(window['inputs'].values())=={'fh_load_layout 28672 false 0':1,'fh_log_end 4096 8192 12288':4}
     r4=read('native/r4.json')
     for group in ('native','volume'):
         assert r4[group+'_sha256']==join['group_evidence'][group]
@@ -198,10 +219,18 @@ def publication(join,targets):
         consumer=Path(event['consumer'])
         assert consumer.parent.name in join['groups']
         assert 'from "'+event['module']+'.lsrk" import ' in consumer.read_text()
-    assert previous==targets['wasm32']['sha256']
-    assert int(adoptions[-1]['wasm_tests'])==targets['wasm32']['passed']
-    assert int(adoptions[-1]['vectors'])==targets['wasm32']['vectors']
-    assert adoptions[-1]['joined_sha256']==join['sha256']
+    # The subsequent directory checks changed two local bodies. Keep
+    # the history of shared module adoptions intact.
+    revision=read('checks/directory-replay.json')
+    assert revision['previous_wasm_sha256']==previous!=revision['wasm_sha256']
+    assert revision['wasm_tests']>int(adoptions[-1]['wasm_tests'])
+    assert set(revision['sources'])=={'identity/publication.lsrk','native/native.lsrk'}
+    for path,digest in revision['sources'].items():
+        assert path in join['sources'] and hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest
+    assert revision['wasm_sha256']==targets['wasm32']['sha256']
+    assert revision['wasm_tests']==targets['wasm32']['passed']
+    assert revision['vectors']==targets['wasm32']['vectors']
+    assert revision['joined_sha256']==join['sha256']
     last=0
     for i,(seam,record) in enumerate(zip(seams,history),1):
         assert seam['state'] in ('published','adopted')

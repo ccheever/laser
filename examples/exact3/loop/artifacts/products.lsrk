@@ -1,0 +1,391 @@
+from "types.lsrk" import LoSpan
+
+// Preorder JSON tape. Each container points just past its children.
+// Text starts at the original quote offset in a parallel decoded buffer.
+pub record LoArtifactsNode:
+	tag: u32
+	text: LoSpan
+	after: u32
+
+fn lo_artifacts_read(doc: Slice[u8],edit data: Slice[u8],edit nodes: Arena[LoArtifactsNode]) -> u64:
+	facets no_gc, fuel
+	requires data.len>=doc.len
+	var st: FixedArray[u32,135]=fixed_new()
+	var stack: FixedArray[u32,128]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	while true:
+		let tag=base_pull(s: doc,edit state: st.as_mut_slice())
+		if tag==0: return 0
+		if tag>=16: return lo_artifacts_span(start: st[0],n: tag)
+		if tag==2 or tag==4:
+			let i=stack[st[1]]
+			var head=nodes.at(i)
+			head.after=nodes.len
+			nodes[i]=head
+			continue
+		if tag==1 or tag==3: stack[st[1]-1]=nodes.len
+		var n: u32=0
+		let start=st[3]
+		if tag==5 or tag==6:
+			let used=base_unquote(s: doc,start:,edit next: next.as_mut_slice(),edit dst: data.tail_mut(start))
+			if used<0: return LO_ARTIFACTS_GROW
+			n=as_u32(used)
+		if not nodes.push(LoArtifactsNode(tag:,text: LoSpan(start:,count: n),after: nodes.len+1)): return LO_ARTIFACTS_GROW
+	return 0
+
+fn lo_artifacts_get(nodes: Arena[LoArtifactsNode],data: Slice[u8],obj: u32,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if obj>=nodes.len or nodes.at(obj).tag!=3: return LO_ARTIFACTS_NONE
+	var i=obj+1
+	var found=LO_ARTIFACTS_NONE
+	while i<nodes.at(obj).after:
+		let t=nodes.at(i).text
+		if t.count==key.len and data.eq_at(t.start,key): found=i+1
+		i=nodes.at(i+1).after
+	return found
+
+fn lo_artifacts_string(nodes: Arena[LoArtifactsNode],item: u32) -> LoSpan:
+	if item<nodes.len and nodes.at(item).tag==6: return nodes.at(item).text
+	return LoSpan(start: 0,count: 0)
+
+fn lo_artifacts_field(nodes: Arena[LoArtifactsNode],data: Slice[u8],obj: u32,key: Slice[u8]) -> LoSpan:
+	facets no_gc, fuel
+	return lo_artifacts_string(nodes:,item: lo_artifacts_get(nodes:,data:,obj:,key:))
+
+fn lo_artifacts_yes(nodes: Arena[LoArtifactsNode],data: Slice[u8],obj: u32,key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let t=lo_artifacts_get(nodes:,data:,obj:,key:)
+	return t<nodes.len and nodes.at(t).tag==8
+
+fn lo_artifacts_contains(nodes: Arena[LoArtifactsNode],data: Slice[u8],arr: u32,word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if arr>=nodes.len or nodes.at(arr).tag!=1: return false
+	var i=arr+1
+	while i<nodes.at(arr).after:
+		let v=nodes.at(i)
+		if v.tag==6 and v.text.count==word.len and data.eq_at(v.text.start,word): return true
+		i=v.after
+	return false
+
+fn lo_artifacts_doctests(nodes: Arena[LoArtifactsNode],data: Slice[u8],obj: u32) -> bool:
+	facets no_gc, fuel
+	let targets=lo_artifacts_get(nodes:,data:,obj:,key: b"targets")
+	if targets>=nodes.len or nodes.at(targets).tag!=1: return false
+	var i=targets+1
+	while i<nodes.at(targets).after:
+		if lo_artifacts_yes(nodes:,data:,obj: i,key: b"doctest"):
+			let arr=lo_artifacts_get(nodes:,data:,obj: i,key: b"kind")
+			if lo_artifacts_contains(nodes:,data:,arr:,word: b"lib") or lo_artifacts_contains(nodes:,data:,arr:,word: b"rlib") or lo_artifacts_contains(nodes:,data:,arr:,word: b"proc-macro"): return true
+		i=nodes.at(i).after
+	return false
+
+// 0 empty selection, 1 selected, 2 selected with doctests. JSON failures
+// retain the exact base_pull error and byte cursor for the diagnostic.
+@export_abi
+pub fn lo_artifacts_metadata(doc,named,excluded: Slice[u8],workspace: bool,edit data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if data.len<doc.len: return LO_ARTIFACTS_GROW
+	var nodes: Arena[LoArtifactsNode]=arena_new(0)
+	let error=lo_artifacts_read(doc:,edit data:,edit nodes:)
+	if error!=0: return error
+	let packages=lo_artifacts_get(nodes:,data:,obj: 0,key: b"packages")
+	if packages>=nodes.len or nodes.at(packages).tag!=1: return 3
+	var members=lo_artifacts_get(nodes:,data:,obj: 0,key: b"workspace_default_members")
+	if workspace: members=lo_artifacts_get(nodes:,data:,obj: 0,key: b"workspace_members")
+	var i=packages+1
+	var selected: u64=0
+	while i<nodes.at(packages).after:
+		let p=lo_artifacts_field(nodes:,data:,obj: i,key: b"name")
+		let t=lo_artifacts_field(nodes:,data:,obj: i,key: b"id")
+		let id=data.tail(t.start).take(t.count)
+		let member=named.len==0 and lo_artifacts_contains(nodes:,data:,arr: members,word: id)
+		let pick=lo_artifacts_package(name: data.tail(p.start).take(p.count),id:,named:,excluded:,member:)
+		if pick==2: return 4
+		if pick==1:
+			if lo_artifacts_doctests(nodes:,data:,obj: i): return 2
+			selected=1
+		i=nodes.at(i).after
+	return selected
+
+fn lo_artifacts_finish_arg(edit dst: Slice[u8],at,end: u32) -> u32:
+	if end>dst.len or end==LO_ARTIFACTS_NONE or at>end or end-at<4: return LO_ARTIFACTS_NONE
+	for j in 0..<4: dst[at+j]=as_u8((end-at-4)>>(8*j))
+	return end
+
+fn lo_artifacts_env_pair(edit dst: Slice[u8],at: u32,key,value: Slice[u8]) -> u32:
+	let v=lo_artifacts_arg(edit dst:,at:,arg: key)
+	return lo_artifacts_arg(edit dst:,at: v,arg: value)
+
+fn lo_artifacts_pkg(nodes: Arena[LoArtifactsNode],data: Slice[u8],obj: u32,edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	let keys=b"name version description homepage repository license license_file rust_version readme"
+	var start: u32=0
+	var n=at
+	for i in 0..<10:
+		if start>=keys.len: break
+		let size=lo_artifacts_find(s: keys.tail(start),pat: b" ")
+		let key=keys.tail(start).take(size)
+		let v=lo_artifacts_field(nodes:,data:,obj:,key:)
+		start+=size+1
+		if n>dst.len or dst.len-n<4: return LO_ARTIFACTS_NONE
+		let k=lo_artifacts_put(edit dst:,at: n+4,s: b"CARGO_PKG_")
+		var end=lo_artifacts_put(edit dst:,at: k,s: key)
+		if end==LO_ARTIFACTS_NONE: return end
+		for j in k..<end:
+			if dst[j]>=97 and dst[j]<=122: dst[j]-=32
+		n=lo_artifacts_finish_arg(edit dst:,at: n,end:)
+		n=lo_artifacts_arg(edit dst:,at: n,arg: data.tail(v.start).take(v.count))
+	n=lo_artifacts_arg(edit dst:,at: n,arg: b"CARGO_PKG_AUTHORS")
+	if n>dst.len or dst.len-n<4: return LO_ARTIFACTS_NONE
+	let authors=lo_artifacts_get(nodes:,data:,obj:,key: b"authors")
+	var pos=n+4
+	if authors<nodes.len and nodes.at(authors).tag==1:
+		var i=authors+1
+		var more=false
+		while i<nodes.at(authors).after:
+			let a=nodes.at(i)
+			if a.tag==6:
+				if more: pos=lo_artifacts_put(edit dst:,at: pos,s: b":")
+				pos=lo_artifacts_put(edit dst:,at: pos,s: data.tail(a.text.start).take(a.text.count))
+				more=true
+			i=a.after
+	n=lo_artifacts_finish_arg(edit dst:,at: n,end: pos)
+	let t=lo_artifacts_field(nodes:,data:,obj:,key: b"version")
+	let version=data.tail(t.start).take(t.count)
+	var cursor: u32=0
+	for part in 0..<3:
+		var i=cursor
+		while i<version.len and version[i]!=46 and version[i]!=45: i+=1
+		let v=version.tail(cursor).take(i-cursor)
+		if part==0: n=lo_artifacts_env_pair(edit dst:,at: n,key: b"CARGO_PKG_VERSION_MAJOR",value: v)
+		if part==1: n=lo_artifacts_env_pair(edit dst:,at: n,key: b"CARGO_PKG_VERSION_MINOR",value: v)
+		if part==2: n=lo_artifacts_env_pair(edit dst:,at: n,key: b"CARGO_PKG_VERSION_PATCH",value: v)
+		if i==version.len: break
+		cursor=i+1
+	var dash=lo_artifacts_find(s: version,pat: b"-")
+	if dash<version.len: dash+=1
+	return lo_artifacts_env_pair(edit dst:,at: n,key: b"CARGO_PKG_VERSION_PRE",value: version.tail(dash))
+
+pub record LoArtifactsBinary:
+	name: LoSpan
+	path: LoSpan
+
+// Keep the last path published under each name. A borrowed offset in
+// the decoded log stays live until the final environment is emitted.
+fn lo_artifacts_bin(edit bins: Arena[LoArtifactsBinary],log: Slice[u8],entry: LoArtifactsBinary) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	let name=log.tail(entry.name.start).take(entry.name.count)
+	while i<bins.len:
+		let k=bins.at(i).name
+		let cmp=base_compare(a: name,b: log.tail(k.start).take(k.count))
+		if cmp==0:
+			bins[i]=entry
+			return true
+		if cmp<0: break
+		i+=1
+	if not bins.push(entry): return false
+	var j=bins.len-1
+	while j>i:
+		bins[j]=bins.at(j-1)
+		j-=1
+	bins[i]=entry
+	return true
+
+fn lo_artifacts_binaries(bins: Arena[LoArtifactsBinary],log: Slice[u8],edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	for i in 0..<bins.len:
+		let b=bins.at(i)
+		if n>dst.len or dst.len-n<4: return LO_ARTIFACTS_NONE
+		let k=lo_artifacts_put(edit dst:,at: n+4,s: b"CARGO_BIN_EXE_")
+		let end=lo_artifacts_put(edit dst:,at: k,s: log.tail(b.name.start).take(b.name.count))
+		n=lo_artifacts_finish_arg(edit dst:,at: n,end:)
+		n=lo_artifacts_arg(edit dst:,at: n,arg: log.tail(b.path.start).take(b.path.count))
+	return n
+
+fn lo_artifacts_run_header(src,cwd,exe: Slice[u8],unit: bool,edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or dst.len-at<4: return LO_ARTIFACTS_NONE
+	var n=lo_artifacts_put(edit dst:,at: at+4,s: b"     Running ")
+	if unit: n=lo_artifacts_put(edit dst:,at: n,s: b"unittests ")
+	var off: u32=0
+	if lo_artifacts_prefix(a: src,b: cwd) and cwd.len>0:
+		if src.len==cwd.len or cwd[cwd.len-1]==47 or src[cwd.len]==47:
+			off=cwd.len
+			while off<src.len and src[off]==47: off+=1
+	n=lo_artifacts_put(edit dst:,at: n,s: src.tail(off))
+	n=lo_artifacts_put(edit dst:,at: n,s: b" (")
+	n=lo_artifacts_put(edit dst:,at: n,s: exe)
+	n=lo_artifacts_put(edit dst:,at: n,s: b")\n")
+	return lo_artifacts_finish_arg(edit dst:,at:,end: n)
+
+fn lo_artifacts_run(nodes: Arena[LoArtifactsNode],data: Slice[u8],meta: Arena[LoArtifactsNode],text,exe,name: Slice[u8],target,kind: u32,run: bool,edit dst: Slice[u8],at: u32) -> u64:
+	facets no_gc, fuel
+	let m=lo_artifacts_get(nodes:,data:,obj: 0,key: b"manifest_path")
+	if m>=nodes.len or nodes.at(m).tag!=6: return 0x100000000
+	let file=nodes.at(m).text
+	let manifest=data.tail(file.start).take(file.count)
+	var parent=manifest.len
+	while parent>0 and manifest[parent-1]!=47: parent-=1
+	while parent>1 and manifest[parent-1]==47: parent-=1
+	let cwd=manifest.take(parent)
+	let id=lo_artifacts_field(nodes:,data:,obj: 0,key: b"package_id")
+	let packages=lo_artifacts_get(nodes: meta,data: text,obj: 0,key: b"packages")
+	if packages>=meta.len: return 0x200000000
+	var obj=packages+1
+	while obj<meta.at(packages).after:
+		let p=lo_artifacts_field(nodes: meta,data: text,obj:,key: b"id")
+		if p.count==id.count and text.eq_at(p.start,data.tail(id.start).take(id.count)): break
+		obj=meta.at(obj).after
+	if obj>=meta.at(packages).after: return 0x200000000
+	var n=lo_artifacts_arg(edit dst:,at:,arg: exe)
+	n=lo_artifacts_arg(edit dst:,at: n,arg: cwd)
+	if run:
+		n=lo_artifacts_arg(edit dst:,at: n,arg: b"")
+	else:
+		let t=lo_artifacts_get(nodes:,data:,obj: target,key: b"src_path")
+		if t>=nodes.len or nodes.at(t).tag!=6: return 0x300000000
+		let src=nodes.at(t).text
+		let unit=not lo_artifacts_contains(nodes:,data:,arr: kind,word: b"test") and not lo_artifacts_contains(nodes:,data:,arr: kind,word: b"bench")
+		n=lo_artifacts_run_header(src: data.tail(src.start).take(src.count),cwd:,exe:,unit:,edit dst:,at: n)
+	n=lo_artifacts_pkg(nodes: meta,data: text,obj:,edit dst:,at: n)
+	n=lo_artifacts_env_pair(edit dst:,at: n,key: b"CARGO_MANIFEST_DIR",value: cwd)
+	n=lo_artifacts_env_pair(edit dst:,at: n,key: b"CARGO_MANIFEST_PATH",value: manifest)
+	n=lo_artifacts_env_pair(edit dst:,at: n,key: b"CARGO_CRATE_NAME",value: name)
+	if n==LO_ARTIFACTS_NONE: return LO_ARTIFACTS_GROW
+	for i in n-name.len..<n:
+		if dst[i]==45: dst[i]=95
+	return as_u64(lo_artifacts_arg(edit dst:,at: n,arg: b""))
+
+fn lo_artifacts_product(line: Slice[u8],start: u32,meta: Arena[LoArtifactsNode],text: Slice[u8],run,only: bool,edit data: Slice[u8],edit bins: Arena[LoArtifactsBinary],edit dst: Slice[u8],at: u32) -> u64:
+	facets no_gc, fuel
+	if data.len<line.len: return LO_ARTIFACTS_GROW
+	var nodes: Arena[LoArtifactsNode]=arena_new(0)
+	let error=lo_artifacts_read(doc: line,edit data:,edit nodes:)
+	if error==LO_ARTIFACTS_GROW: return error
+	if error!=0: return as_u64(at)
+	let reason=lo_artifacts_field(nodes:,data:,obj: 0,key: b"reason")
+	if reason.count!=17 or not data.eq_at(reason.start,b"compiler-artifact"): return as_u64(at)
+	let item=lo_artifacts_get(nodes:,data:,obj: 0,key: b"executable")
+	if item>=nodes.len or nodes.at(item).tag!=6: return as_u64(at)
+	let exe=nodes.at(item).text
+	let target=lo_artifacts_get(nodes:,data:,obj: 0,key: b"target")
+	let name=lo_artifacts_field(nodes:,data:,obj: target,key: b"name")
+	let kind=lo_artifacts_get(nodes:,data:,obj: target,key: b"kind")
+	let bin=lo_artifacts_contains(nodes:,data:,arr: kind,word: b"bin")
+	let profile=lo_artifacts_get(nodes:,data:,obj: 0,key: b"profile")
+	let test=lo_artifacts_yes(nodes:,data:,obj: profile,key: b"test")
+	if bin and not test:
+		let entry=LoArtifactsBinary(name: LoSpan(start: start+name.start,count: name.count),path: LoSpan(start: start+exe.start,count: exe.count))
+		if not bins.push(entry): return LO_ARTIFACTS_GROW
+	if only or (run and not bin) or (not run and not test): return as_u64(at)
+	return lo_artifacts_run(nodes:,data:,meta:,text:,exe: data.tail(exe.start).take(exe.count),name: data.tail(name.start).take(name.count),target:,kind:,run:,edit dst:,at:)
+
+// Runs are three framed strings and a sentinel-terminated environment.
+// The final list of binaries is shared by every run. Nothing is published
+// until all fields fit. This operation performs no filesystem effects.
+@export_abi
+pub fn lo_artifacts_products(doc,log: Slice[u8],run,only: bool,edit text: Slice[u8],edit data: Slice[u8],edit dst: Slice[u8],edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if result.len<3 or text.len<doc.len or data.len<log.len: return LO_ARTIFACTS_NONE
+	var meta: Arena[LoArtifactsNode]=arena_new(0)
+	var bins: Arena[LoArtifactsBinary]=arena_new(0)
+	var sorted: Arena[LoArtifactsBinary]=arena_new(0)
+	let error=lo_artifacts_read(doc:,edit data: text,edit nodes: meta)
+	if error==LO_ARTIFACTS_GROW: return LO_ARTIFACTS_NONE
+	if error!=0: return 5
+	var i: u32=0
+	var n: u32=0
+	var count: u32=0
+	while i<log.len:
+		let len=lo_artifacts_find(s: log.tail(i),pat: b"\n")
+		let answer=lo_artifacts_product(line: log.tail(i).take(len),start: i,meta:,text:,run:,only:,edit data: data.tail_mut(i),edit bins:,edit dst:,at: n)
+		if answer==LO_ARTIFACTS_GROW or answer==0xffffffff: return LO_ARTIFACTS_NONE
+		if (answer>>32)!=0: return as_u32(answer>>32)
+		if as_u32(answer)>n: count+=1
+		n=as_u32(answer)
+		i+=len
+		if i<log.len: i+=1
+	if count==0 and run and not only: return 4
+	for j in 0..<bins.len:
+		if not lo_artifacts_bin(edit bins: sorted,log: data,entry: bins.at(j)): return LO_ARTIFACTS_NONE
+	n=lo_artifacts_binaries(bins: sorted,log: data,edit dst:,at: n)
+	n=lo_artifacts_tools(bins: sorted,data:,edit dst:,at: n)
+	if n==LO_ARTIFACTS_NONE: return n
+	result[0]=count
+	result[1]=sorted.len
+	result[2]=n
+	return 0
+
+// JSON for EXACT_TEST_TOOLS uses the same sorted list as the environment.
+fn lo_artifacts_tools(bins: Arena[LoArtifactsBinary],data: Slice[u8],edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or dst.len-at<4: return LO_ARTIFACTS_NONE
+	var n=lo_artifacts_put(edit dst:,at: at+4,s: b"{")
+	for j in 0..<bins.len:
+		let b=bins.at(j)
+		if j>0: n=lo_artifacts_put(edit dst:,at: n,s: b",")
+		n=lo_artifacts_put(edit dst:,at: n,s: b"\x22CARGO_BIN_EXE_")
+		if n==LO_ARTIFACTS_NONE: return n
+		let quote=n-1
+		n=lo_artifacts_quoted(edit dst:,at: quote,s: data.tail(b.name.start).take(b.name.count))
+		if n==LO_ARTIFACTS_NONE: return n
+		dst[quote]=95
+		n=lo_artifacts_put(edit dst:,at: n,s: b":")
+		n=lo_artifacts_quoted(edit dst:,at: n,s: data.tail(b.path.start).take(b.path.count))
+	n=lo_artifacts_put(edit dst:,at: n,s: b"}")
+	return lo_artifacts_finish_arg(edit dst:,at:,end: n)
+
+fn lo_artifacts_digits(n: u64,edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	var left=n
+	while i>0:
+		i-=1
+		digits[i]=48+as_u8(left%10)
+		left=left/10
+		if left==0: break
+	return lo_artifacts_put(edit dst:,at:,s: digits.as_slice().tail(i))
+
+// serde_json's column counts bytes since the preceding LF.
+@export_abi
+pub fn lo_artifacts_diagnostic(doc: Slice[u8],error: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let cursor=as_u32(error>>32)
+	let code=as_u32(error)
+	if cursor>doc.len or code<16 or code>35: return 0
+	var line: u64=1
+	var column: u64=0
+	for i in 0..<cursor:
+		if doc[i]==10:
+			line+=1
+			column=0
+		else:
+			column+=1
+	var n: u32=0
+	if code==16: n=lo_artifacts_put(edit dst:,at: 0,s: b"EOF while parsing a list")
+	if code==17: n=lo_artifacts_put(edit dst:,at: 0,s: b"EOF while parsing an object")
+	if code==18: n=lo_artifacts_put(edit dst:,at: 0,s: b"EOF while parsing a string")
+	if code==19: n=lo_artifacts_put(edit dst:,at: 0,s: b"EOF while parsing a value")
+	if code==20: n=lo_artifacts_put(edit dst:,at: 0,s: b"expected `:`")
+	if code==21: n=lo_artifacts_put(edit dst:,at: 0,s: b"expected `,` or `]`")
+	if code==22: n=lo_artifacts_put(edit dst:,at: 0,s: b"expected `,` or `}`")
+	if code==23: n=lo_artifacts_put(edit dst:,at: 0,s: b"expected ident")
+	if code==24: n=lo_artifacts_put(edit dst:,at: 0,s: b"expected value")
+	if code==25: n=lo_artifacts_put(edit dst:,at: 0,s: b"invalid escape")
+	if code==26: n=lo_artifacts_put(edit dst:,at: 0,s: b"invalid number")
+	if code==27: n=lo_artifacts_put(edit dst:,at: 0,s: b"number out of range")
+	if code==28: n=lo_artifacts_put(edit dst:,at: 0,s: b"invalid unicode code point")
+	if code==29: n=lo_artifacts_put(edit dst:,at: 0,s: b"control character (\x5cu0000-\x5cu001F) found while parsing a string")
+	if code==30: n=lo_artifacts_put(edit dst:,at: 0,s: b"key must be a string")
+	if code==31: n=lo_artifacts_put(edit dst:,at: 0,s: b"lone leading surrogate in hex escape")
+	if code==32: n=lo_artifacts_put(edit dst:,at: 0,s: b"trailing comma")
+	if code==33: n=lo_artifacts_put(edit dst:,at: 0,s: b"trailing characters")
+	if code==34: n=lo_artifacts_put(edit dst:,at: 0,s: b"unexpected end of hex escape")
+	if code==35: n=lo_artifacts_put(edit dst:,at: 0,s: b"recursion limit exceeded")
+	n=lo_artifacts_put(edit dst:,at: n,s: b" at line ")
+	n=lo_artifacts_digits(n: line,edit dst:,at: n)
+	n=lo_artifacts_put(edit dst:,at: n,s: b" column ")
+	return lo_artifacts_digits(n: column,edit dst:,at: n)

@@ -63,6 +63,7 @@ pub(crate) fn intents(intents: Vec<WindowIntent>) -> Vec<String> {
 }
 pub(crate) fn select(op: u32, a: u64, b: u64) -> u64 {
     let result = original_select(op, a, b);
-    emit(10 + op, &words(&[a, b]), &result.to_le_bytes());
+    let tag=if op==4 && cfg!(target_arch="aarch64") {18} else {10+op};
+    emit(tag, &words(&[a, b]), &result.to_le_bytes());
     result
 }

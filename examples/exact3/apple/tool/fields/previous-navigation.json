@@ -1,0 +1,52 @@
+{
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+    "exit": 101,
+    "suites": 14,
+    "failures": [
+      "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+    ],
+    "passed": 127,
+    "failed": 1,
+    "ignored": 77,
+    "filtered": 0,
+    "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due"
+  },
+  "linked": {
+    "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+    "exit": 0,
+    "suites": 14,
+    "failures": [],
+    "passed": 128,
+    "failed": 0,
+    "ignored": 77,
+    "filtered": 0,
+    "calls": {
+      "native": 2916,
+      "native_hints": 329,
+      "literal_string": 1492
+    }
+  },
+  "isolated": {
+    "stock": {
+      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "exit": 0,
+      "suites": 1,
+      "failures": [],
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 5
+    },
+    "linked": {
+      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "exit": 0,
+      "suites": 1,
+      "failures": [],
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 5
+    }
+  }
+}

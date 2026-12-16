@@ -33,13 +33,12 @@ attribute and span reads for a live tree. Its parser still requires
 grammar results and normalization. Editing now uses the Plan reader,
 the unsettled derive decoder, Contract's component view resolver and
 binding queries. It still needs to borrow these from the compiler
-on the same capture as the source map. Today's Rust adapter projects
-the tables and supplies static ID evaluation.
+on the same capture as the source map. The adapter projects
+the tables. K evaluates the static ID on the borrowed plan.
 
 The style owner's scale name, role and theme readers now admit or
-refuse compiled literals in editing. The full dynamic property
-validator, style lookup and property codec still need a live
-connection. The CLI forma_uses name matcher is a local stand-in
+refuse compiled literals in editing. Editing uses the K vocabulary and property codec. The dynamic
+property write and metric lookup still need a live K connection. The CLI forma_uses name matcher is a local stand-in
 documented in [research.md](research.md).
 
 The Forma owner already supplies `forma_edit_names` and

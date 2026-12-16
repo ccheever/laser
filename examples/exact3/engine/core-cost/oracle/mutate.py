@@ -1,7 +1,8 @@
 """Run a focused three-arm replay on a mutated copy, including its transitive callees."""
 from pathlib import Path
-import re,sys,os,subprocess
-def subset(name):
+import re,sys,os,subprocess,hashlib,shutil
+from functools import cache
+def subset(name,fast=False):
     files=Path("modules").read_text().split()
     impl=Path(name).read_text()
     funcs=re.findall(r'fn (cc_\w+)\(',impl)
@@ -20,14 +21,38 @@ def subset(name):
         return want
     tests={n for n in entries if n.startswith('test_cc_') and deps({n}).intersection(funcs)}
     assert tests, name
+    if fast:
+        # Keep the first fixed vector testing each routine. A survivor
+        # must also pass the full transitive replay for this module.
+        covered=set()
+        sample=set()
+        for n in entries:
+            if n not in tests: continue
+            hits=deps({n}).intersection(funcs)
+            if hits-covered: sample.add(n)
+            covered.update(hits)
+        tests=sample
     need=deps(tests)
     return '\n'.join(s for n,s in entries.items() if n in need)
+@cache
+def inputs():
+    files={p:p for p in ("modules","oracle/mutate.py","oracle/parity.py",
+                         "oracle/km.sh","oracle/replay.py")}
+    files.update({p:p for p in Path("modules").read_text().split() if p.startswith("vendor/")})
+    files.update(laser=shutil.which(os.environ["LASER"]),kmutate=shutil.which("kmutate"))
+    return {name:hashlib.sha256(Path(path).read_bytes()).hexdigest() for name,path in files.items()}
+
 def digest(name):
-    import hashlib
-    return hashlib.sha256(Path(name).read_bytes()+b'\0'+'\n'.join(line for line in subset(name).splitlines() if line.strip() and not line.startswith('//')).encode()).hexdigest()
+    import json
+    # The generated subset includes the committed vectors and the
+    # transitive shared code used by this file, in declaration order.
+    h=hashlib.sha256(json.dumps([os.environ["K_PIN"],inputs()],sort_keys=True).encode())
+    for data in (Path(name).read_bytes(),subset(name).encode()):
+        h.update(b'\0'+data)
+    return h.hexdigest()
 
 if __name__=="__main__":
     from parity import test
     p=Path(os.environ["TMPDIR"])/f"trial{os.getpid()}.lsrk"
-    p.write_text(subset(sys.argv[1]))
+    p.write_text(subset(sys.argv[1],"--fast" in sys.argv))
     test(p)

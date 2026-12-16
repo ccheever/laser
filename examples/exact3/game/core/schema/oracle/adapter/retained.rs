@@ -9,7 +9,8 @@ mod schema_projection {
 
     fn retained<const PAGED: bool>(resource: bool, variant: bool, control: &str) {
         let mut sim = Sim::new::<Shapes<PAGED>>((), 1, Identity::default()).unwrap();
-        let checkpoint = sim.checkpoint().open();
+        let pin = sim.checkpoint();
+        let checkpoint = pin.open();
         let before = sim.save();
         let mut pair = None;
         sim.edit(|world| {
@@ -41,6 +42,36 @@ mod schema_projection {
             )
         } else {
             (Nested::shape(), encode(&old), encode(&new))
+        };
+        let (a, b) = if resource {
+            let mut restored = vec![0; a.len()];
+            let mut displaced = vec![0; b.len()];
+            let mut r = gc::GcSchemaCapture::default();
+            let fault = std::env::var("CAPTURE_CONTROL").unwrap_or_default();
+            if fault != "skip" {
+                r = gc::gc_schema_capture(
+                    Shapes::<PAGED>::registration().lists()[1].id.0,
+                    ResourceNested::ID, 42, false, false, 0,
+                    &a, &b, &mut restored, &mut displaced,
+                ).unwrap();
+                if fault == "alter" || fault == "discard" {
+                    restored[0] ^= 1;
+                    eprintln!("altered capture");
+                }
+            }
+            if fault == "discard" {
+                restored.copy_from_slice(&a);
+                displaced.copy_from_slice(&b);
+            }
+            assert!(r.ok && !r.hashed && r.revision == 42);
+            assert_eq!(displaced, b);
+            sim.restore(&pin).unwrap();
+            let actual = sim.edit(|world| encode(&*world.resource::<ResourceNested>()));
+            assert_eq!(restored, actual);
+            eprintln!("verified capture");
+            (restored, displaced)
+        } else {
+            (a, b)
         };
         let mut path = Vec::new();
         shape

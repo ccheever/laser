@@ -4,20 +4,27 @@ cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR"
 export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
-export W=$(mktemp -d "$CARGO_TARGET_DIR/post.XXXXXX")
+# Optional reuse keeps Cargo's nested baked probe at the same path.
+if [[ -n ${GP_REUSE_WORK:-} ]]; then
+    [[ "$GP_REUSE_WORK" == "$CARGO_TARGET_DIR"/post.?????? && -d "$GP_REUSE_WORK" ]]
+    export W="$GP_REUSE_WORK"
+else
+    export W=$(mktemp -d "$CARGO_TARGET_DIR/post.XXXXXX")
+fi
 export TMPDIR=$W PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
 echo "$W"
-for file in vendor/base/libm/*; do cmp "$file" "../../base/snapshot/007/libm/${file##*/}"; done
+snapshots=(../../base/snapshot/[0-9][0-9][0-9])
+latest=$(printf '%s\n' "${snapshots[@]}" | tail -1)
+for file in vendor/base/*.lsrk vendor/base/libm/*; do cmp "$file" "$latest/${file#vendor/base/}"; done
+echo "base $latest"
 for file in vendor/game/{core,data,render-core}/*.lsrk vendor/game/render-core/{schedule,keys}/*.lsrk; do
     cmp "$file" "../${file#vendor/game/}"
 done
-echo "libm snapshot 007"
 bash oracle/join.sh >"$W/post.lsrk"
 "$LASER" verify "$W/post.lsrk" --lean --json >"$W/lean"
 "$LASER" build "$W/post.lsrk" --release --lean --emit-abi "$W/abi" --static-lib "$W/libgp.a"
 "$LASER" build "$W/post.lsrk" --release --lean --target=wasm32 -o "$W/post.wasm"
 bash oracle/store.sh
-for f in number fields text; do cmp "vendor/base/$f.lsrk" "../../base/snapshot/007/$f.lsrk"; done
 bash oracle/stage.sh
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}" "${EXACT3_PIN:?}"
@@ -35,9 +42,12 @@ python3 oracle/canonical.py >"$W/canonical.rs"
 cat "$W/deltas"
 cmp oracle/vectors "$W/vectors"
 node oracle/wasm.mjs "$W/post.wasm" | tee "$W/wasm.json"
+bash oracle/generated.sh 1000000
+for f in owner blend; do GP_FILE=$f.lsrk bash oracle/fast.sh >"$W/fast-$f.json"; done
 bash oracle/adapter/constants.sh
 bash oracle/adapter/compare.sh
 bash oracle/direct.sh
+bash oracle/pass_test.sh abi >"$W/pass-test.json"
 bash oracle/plans.sh
 bash oracle/renderer.sh
 bash oracle/adapter/skip.sh

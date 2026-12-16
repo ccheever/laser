@@ -16,11 +16,18 @@ fn frame(b: &mut Vec<u8>, (x, y, w, h): (f32, f32, f32, f32)) {
     words(b, &[x.to_bits(), y.to_bits(), w.to_bits(), h.to_bits()]);
 }
 pub fn access(a: &[Accessible], dst: &mut Vec<u8>) {
+    access_with(a, dst, &mut str::to_owned)
+}
+fn access_with<'a>(
+    a: &'a [Accessible],
+    dst: &mut Vec<u8>,
+    lend: &mut impl FnMut(&'a str) -> String,
+) {
     for n in a {
         let mut b = vec![];
         word(&mut b, n.node);
         word(&mut b, n.role as u32);
-        field(&mut b, n.name.as_bytes());
+        field(&mut b, lend(&n.name).as_bytes());
         frame(&mut b, n.frame);
         field(&mut b, &[n.takes_input as u8]);
         field(&mut b, &[n.reachable as u8]);
@@ -31,11 +38,18 @@ pub fn access(a: &[Accessible], dst: &mut Vec<u8>) {
         }
         dst.extend([0, n.platform_name as u8]);
         field(dst, &b);
-        access(&n.children, dst);
+        access_with(&n.children, dst, lend);
         dst.push(4);
     }
 }
 pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
+    display_with(r, emit, &mut str::to_owned)
+}
+fn display_with<'a>(
+    r: &'a Read,
+    emit: &mut impl FnMut(u32, u32, bool, &[u8]),
+    lend: &mut impl FnMut(&'a str) -> String,
+) {
     for d in &r.display {
         let mut b = vec![];
         word(&mut b, d.node);
@@ -73,6 +87,7 @@ pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
             field(&mut b, &[])
         }
         if let Some(t) = &d.text {
+            let t = lend(t);
             b.extend((u32::try_from(t.len() + 1).expect("tagged text extent")).to_le_bytes());
             b.push(1);
             b.extend(t.as_bytes());
@@ -115,14 +130,21 @@ pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
 }
 
 pub fn pack(r: &Read, tree: bool) -> Vec<u8> {
+    pack_with(r, tree, str::to_owned)
+}
+pub fn pack_with<'a>(r: &'a Read, tree: bool, mut lend: impl FnMut(&'a str) -> String) -> Vec<u8> {
     let mut dst = vec![];
     if tree {
-        access(&r.accessibility, &mut dst);
+        access_with(&r.accessibility, &mut dst, &mut lend);
     } else {
-        display(r, &mut |kind, _, _, data| {
-            dst.extend([kind as u8, 0]);
-            field(&mut dst, data);
-        })
+        display_with(
+            r,
+            &mut |kind, _, _, data| {
+                dst.extend([kind as u8, 0]);
+                field(&mut dst, data);
+            },
+            &mut lend,
+        )
     }
     dst
 }

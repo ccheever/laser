@@ -53,10 +53,10 @@ keys/shader.lsrk	20	total>as_u64(dst.len)	true	refused	-
 keys/shader.lsrk	22	timed	false	refused	-
 keys/shader.lsrk	22	timed	true	SURVIVED	Without time the adjacent prefix and tail copies still reproduce the entire constant prelude.
 keys/shader.lsrk	23	<	<=	refused	-
-keys/shader.lsrk	24	src.len-i>=4 and src.eq_at(i,b">,\n}")	false	refused	-
+keys/shader.lsrk	24	"src.len-i>=4 and src.eq_at(i,b"">,\n}"")"	false	refused	-
 keys/shader.lsrk	24	and	or	refused	-
 keys/shader.lsrk	24	>=	>	SURVIVED	The first fixed prelude match starts at offset 336 with 4384 bytes remaining. Both bounds admit that match.
-keys/shader.lsrk	24	src.len-i>=4 and src.eq_at(i,b">,\n}")	true	refused	-
+keys/shader.lsrk	24	"src.len-i>=4 and src.eq_at(i,b"">,\n}"")"	true	refused	-
 keys/shader.lsrk	28	timed	false	refused	-
 keys/shader.lsrk	28	timed	true	refused	-
 keys/shader.lsrk	35	!=	==	refused	-
@@ -173,7 +173,7 @@ keys/tokens.lsrk	11	<=	<	refused	-
 keys/tokens.lsrk	11	>=	>	refused	-
 keys/tokens.lsrk	11	==	!=	refused	-
 keys/tokens.lsrk	11	or	and	refused	-
-keys/tokens.lsrk	19	src.len-at>=2 and src.eq_at(at,b"//")	true	refused	-
+keys/tokens.lsrk	19	"src.len-at>=2 and src.eq_at(at,b""//"")"	true	refused	-
 keys/tokens.lsrk	19	and	or	refused	-
 keys/tokens.lsrk	21	<	<=	SURVIVED	At EOF base_scalar returns its invalid sentinel. Both paths return token zero without advancing.
 keys/tokens.lsrk	21	at<src.len	false	refused	-
@@ -183,7 +183,7 @@ keys/tokens.lsrk	27	and	or	refused	-
 keys/tokens.lsrk	27	>=	>	refused	-
 keys/tokens.lsrk	31	at==src.len	true	refused	-
 keys/tokens.lsrk	31	==	!=	refused	-
-keys/tokens.lsrk	32	src.len-at>=2 and src.eq_at(at,b"/*")	true	refused	Inner replay reached the 30 s limit with a nonterminating scan.
+keys/tokens.lsrk	32	"src.len-at>=2 and src.eq_at(at,b""/*"")"	true	refused	-
 keys/tokens.lsrk	32	and	or	refused	-
 keys/tokens.lsrk	36	and	or	refused	-
 keys/tokens.lsrk	45	==	!=	refused	-
@@ -201,7 +201,7 @@ keys/tokens.lsrk	54	not rc_wgsl_word(x) and not (number and x==46)	true	refused	
 keys/tokens.lsrk	54	not	(removed)	refused	-
 keys/scope.lsrk	2	at>=t.len	true	refused	-
 keys/scope.lsrk	5	false	true	refused	-
-keys/scope.lsrk	10	rc_token_is(s:,t:,at: at+1,word: b"<")	false	refused	-
+keys/scope.lsrk	10	"rc_token_is(s:,t:,at: at+1,word: b""<"")"	false	refused	-
 keys/scope.lsrk	19	<	<=	refused	-
 keys/scope.lsrk	22	false	true	refused	-
 keys/scope.lsrk	24	<	<=	refused	-
@@ -211,17 +211,17 @@ keys/scope.lsrk	31	depth==0 or unscoped	true	refused	-
 keys/scope.lsrk	31	depth==0 or unscoped	false	refused	-
 keys/scope.lsrk	32	or	and	refused	-
 keys/scope.lsrk	36	j<t.len	false	refused	-
-keys/scope.lsrk	38	rc_token_is(s:,t:,at: j,word: b"effect")	false	refused	-
+keys/scope.lsrk	38	"rc_token_is(s:,t:,at: j,word: b""effect"")"	false	refused	-
 keys/scope.lsrk	38	true	false	refused	-
 keys/scope.lsrk	39	not	(removed)	refused	-
 keys/scope.lsrk	39	not effect	false	refused	-
 keys/scope.lsrk	46	<	<=	refused	-
-keys/scope.lsrk	50	rc_token_is(s:,t:,at: i,word: b"@")	true	refused	-
+keys/scope.lsrk	50	"rc_token_is(s:,t:,at: i,word: b""@"")"	true	refused	-
 keys/scope.lsrk	60	depth==0	true	refused	-
-keys/scope.lsrk	63	rc_token_is(s:,t:,at: i,word: b"fn")	false	refused	-
+keys/scope.lsrk	63	"rc_token_is(s:,t:,at: i,word: b""fn"")"	false	refused	-
 keys/scope.lsrk	65	or	and	refused	-
-keys/scope.lsrk	65	variable or rc_token_is(s:,t:,at: i,word: b"alias") or rc_token_is(s:,t:,at: i,word: b"override")	true	refused	-
-keys/scope.lsrk	66	depth>0 and (variable or rc_token_is(s:,t:,at: i,word: b"let"))	false	refused	-
+keys/scope.lsrk	65	"variable or rc_token_is(s:,t:,at: i,word: b""alias"") or rc_token_is(s:,t:,at: i,word: b""override"")"	true	refused	-
+keys/scope.lsrk	66	"depth>0 and (variable or rc_token_is(s:,t:,at: i,word: b""let""))"	false	refused	-
 keys/scope.lsrk	66	or	and	refused	-
 keys/scope.lsrk	69	(flags[j]&1)!=0 and rc_token_is(s:,t:,at: j,word: token)	true	refused	-
 keys/scope.lsrk	73	not unscoped	false	refused	-
@@ -290,12 +290,12 @@ keys/builder.lsrk	32	true	false	refused	-
 keys/builder.lsrk	42	and	or	refused	-
 keys/builder.lsrk	42	false	true	refused	-
 keys/builder.lsrk	49	false	true	refused	-
-keys/builder.lsrk	51	not rc_keys_copy(edit bytes:,part: b" is given two keys, by ")	true	refused	-
+keys/builder.lsrk	51	"not rc_keys_copy(edit bytes:,part: b"" is given two keys, by "")"	true	refused	-
 keys/builder.lsrk	52	not rc_keys_copy(edit bytes:,part: prior)	false	refused	-
 keys/builder.lsrk	52	not	(removed)	refused	-
 keys/builder.lsrk	53	false	true	refused	-
 keys/builder.lsrk	54	false	true	refused	-
-keys/builder.lsrk	55	not rc_keys_copy(edit bytes:,part: b": one selection assembles two texts; fix: record what selects the text (Registrar::shader_part)")	true	refused	-
+keys/builder.lsrk	55	"not rc_keys_copy(edit bytes:,part: b"": one selection assembles two texts; fix: record what selects the text (Registrar::shader_part)"")"	true	refused	-
 keys/builder.lsrk	55	false	true	refused	-
 keys/builder.lsrk	65	<	<=	refused	-
 keys/builder.lsrk	66	image.len-at<4	true	refused	-
@@ -399,46 +399,46 @@ keys/prepared.lsrk	62	!=	==	refused	-
 keys/prepared.lsrk	63	false	true	refused	-
 keys/prepared.lsrk	63	as_u64(image.len-end)!=as_u64(slots)*32 or dst.len!=image.len-end	true	refused	-
 keys/prepared.lsrk	63	or	and	refused	-
+keys/diagnostic.lsrk	6	rc_bundle_end(query)==0 or query.read_u32_le(8)!=1	false	refused	-
+keys/diagnostic.lsrk	6	or	and	refused	-
 keys/diagnostic.lsrk	6	rc_bundle_end(query)==0 or query.read_u32_le(8)!=1	true	refused	-
 keys/diagnostic.lsrk	6	==	!=	refused	-
-keys/diagnostic.lsrk	6	!=	==	refused	-
-keys/diagnostic.lsrk	6	or	and	refused	-
-keys/diagnostic.lsrk	6	rc_bundle_end(query)==0 or query.read_u32_le(8)!=1	false	refused	-
-keys/diagnostic.lsrk	6	1	2	refused	-
+keys/diagnostic.lsrk	9	or	and	refused	-
 keys/diagnostic.lsrk	9	==	!=	refused	-
-keys/diagnostic.lsrk	9	code==2	true	refused	-
-keys/diagnostic.lsrk	9	code==2	false	refused	-
-keys/diagnostic.lsrk	10	not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0)))	true	refused	-
+keys/diagnostic.lsrk	9	code==5 or code==6	true	refused	-
+keys/diagnostic.lsrk	9	==	!=	refused	-
 keys/diagnostic.lsrk	10	not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0)))	false	refused	-
+keys/diagnostic.lsrk	10	not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0)))	true	refused	-
 keys/diagnostic.lsrk	10	not	(removed)	refused	-
-keys/diagnostic.lsrk	10	4	3	refused	-
-keys/diagnostic.lsrk	11	not rc_keys_copy(edit bytes:,part: b" was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it")	true	refused	-
-keys/diagnostic.lsrk	11	not rc_keys_copy(edit bytes:,part: b" was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it")	false	refused	-
-keys/diagnostic.lsrk	11	not	(removed)	refused	-
-keys/diagnostic.lsrk	13	not rc_keys_named(edit bytes:,row:)	false	refused	-
-keys/diagnostic.lsrk	13	not	(removed)	refused	-
-keys/diagnostic.lsrk	13	not rc_keys_named(edit bytes:,row:)	true	refused	-
-keys/diagnostic.lsrk	14	==	!=	refused	-
-keys/diagnostic.lsrk	14	code==1	true	refused	-
-keys/diagnostic.lsrk	14	code==1	false	refused	-
-keys/diagnostic.lsrk	15	not rc_keys_copy(edit bytes:,part: b" is not in the game's shader bundle, and this executor runs only baked shaders; fix: rebuild the game's shader bundle")	false	refused	-
-keys/diagnostic.lsrk	15	not	(removed)	refused	-
-keys/diagnostic.lsrk	15	not rc_keys_copy(edit bytes:,part: b" is not in the game's shader bundle, and this executor runs only baked shaders; fix: rebuild the game's shader bundle")	true	refused	-
-keys/diagnostic.lsrk	15	0	1	refused	-
-keys/diagnostic.lsrk	17	code!=3	false	refused	-
-keys/diagnostic.lsrk	17	code!=3	true	refused	-
-keys/diagnostic.lsrk	17	!=	==	refused	-
-keys/diagnostic.lsrk	17	0	1	refused	-
-keys/diagnostic.lsrk	17	3	2	refused	-
-keys/diagnostic.lsrk	18	not rc_keys_copy(edit bytes:,part: b" is keyed for another text than this build assembles: the game's shader bundle is stale or altered; fix: rebuild it")	true	refused	-
+keys/diagnostic.lsrk	11	==	!=	refused	-
+keys/diagnostic.lsrk	11	code==5	true	refused	-
+keys/diagnostic.lsrk	12	"not rc_keys_copy(edit bytes:,part: b"" registers shader text with no recorded selection, and this executor runs only baked shaders; fix: declare the text by recording what selects it with Registrar::shader_part, register it in the game's producers, and rebuild the game's shader bundle"")"	true	refused	-
+keys/diagnostic.lsrk	14	"not rc_keys_copy(edit bytes:,part: b"" was registered without its selection recorded, and this executor runs only baked shaders; fix: ask the renderer to record selections (Renderer::record_selections, Session::record_shader_selections) before its producers are added"")"	false	refused	-
+keys/diagnostic.lsrk	14	not	(removed)	refused	-
+keys/diagnostic.lsrk	15	bytes.len>dst.len	true	refused	-
+keys/diagnostic.lsrk	15	bytes.len>dst.len	false	refused	-
+keys/diagnostic.lsrk	17	code==2	true	refused	-
+keys/diagnostic.lsrk	18	not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0)))	false	refused	-
+keys/diagnostic.lsrk	18	not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0)))	true	refused	-
 keys/diagnostic.lsrk	18	not	(removed)	refused	-
-keys/diagnostic.lsrk	18	not rc_keys_copy(edit bytes:,part: b" is keyed for another text than this build assembles: the game's shader bundle is stale or altered; fix: rebuild it")	false	refused	-
-keys/diagnostic.lsrk	19	not rc_keys_copy(edit bytes:,part: b" (gpu/census README, \"A game's shader bundle\")")	false	refused	-
-keys/diagnostic.lsrk	19	not rc_keys_copy(edit bytes:,part: b" (gpu/census README, \"A game's shader bundle\")")	true	refused	-
-keys/diagnostic.lsrk	19	not	(removed)	refused	-
-keys/diagnostic.lsrk	20	bytes.len>dst.len	true	refused	-
-keys/diagnostic.lsrk	20	>	>=	refused	-
-keys/diagnostic.lsrk	20	bytes.len>dst.len	false	refused	-
+keys/diagnostic.lsrk	19	"not rc_keys_copy(edit bytes:,part: b"" was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it"")"	true	refused	-
+keys/diagnostic.lsrk	19	"not rc_keys_copy(edit bytes:,part: b"" was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it"")"	false	refused	-
+keys/diagnostic.lsrk	21	not rc_keys_named(edit bytes:,row:)	false	refused	-
+keys/diagnostic.lsrk	21	not	(removed)	refused	-
+keys/diagnostic.lsrk	22	==	!=	refused	-
+keys/diagnostic.lsrk	22	code==1	false	refused	-
+keys/diagnostic.lsrk	22	code==1	true	refused	-
+keys/diagnostic.lsrk	23	not	(removed)	refused	-
+keys/diagnostic.lsrk	23	"not rc_keys_copy(edit bytes:,part: b"" is not in the game's shader bundle, and this executor runs only baked shaders; fix: rebuild the game's shader bundle"")"	true	refused	-
+keys/diagnostic.lsrk	23	"not rc_keys_copy(edit bytes:,part: b"" is not in the game's shader bundle, and this executor runs only baked shaders; fix: rebuild the game's shader bundle"")"	false	refused	-
+keys/diagnostic.lsrk	26	"not rc_keys_copy(edit bytes:,part: b"" is keyed for another text than this build assembles: the game's shader bundle is stale or altered; fix: rebuild it"")"	false	refused	-
+keys/diagnostic.lsrk	26	not	(removed)	refused	-
+keys/diagnostic.lsrk	26	"not rc_keys_copy(edit bytes:,part: b"" is keyed for another text than this build assembles: the game's shader bundle is stale or altered; fix: rebuild it"")"	true	refused	-
+keys/diagnostic.lsrk	27	"not rc_keys_copy(edit bytes:,part: b"" (gpu/census README, \""A game's shader bundle\"")"")"	false	refused	-
+keys/diagnostic.lsrk	27	not	(removed)	refused	-
+keys/diagnostic.lsrk	28	bytes.len>dst.len	false	refused	-
+keys/diagnostic.lsrk	28	>	>=	refused	-
+keys/diagnostic.lsrk	28	bytes.len>dst.len	true	refused	-
 keys/api.lsrk	9	end!=0	false	refused	-
 keys/api.lsrk	9	!=	==	refused	-
 keys/api.lsrk	9	end!=0	true	refused	-

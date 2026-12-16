@@ -1,0 +1,33 @@
+// Both Rc byte owners stay pinned through the last call. A and B have
+// distinct immutable headers for this comparison. The caller lends a
+// page starting at the requested u64 position, including channel and
+// ordinal bytes. Code 4 requests the next pair of loans.
+@export_abi
+pub fn gc_frames_piece(a, b, n, m, at: u64, x, y: Slice[u8], edit next: Slice[u64]) -> u32:
+	if next.len!=1 or at>n or at>m: return 0
+	if as_u64(x.len)>n-at or as_u64(y.len)>m-at: return 0
+	let left=GcKeyHead(serial: 1, scope: a, length: n, used: n, claims: 1, sealed: 1)
+	let right=GcKeyHead(serial: 2, scope: b, length: m, used: m, claims: 1, sealed: 1)
+	var c=gc_pieces_order(left:, right:)
+	if c.code!=4: return c.code
+	c.at=at
+	let p=GcKeyPart(serial: left.serial, start: at, count: x.len)
+	let q=GcKeyPart(serial: right.serial, start: at, count: y.len)
+	let order=gc_pieces_compare(edit c:, left:, right:, a: p, b: q, x:, y:)
+	if order==4: next[0]=c.at
+	return order
+
+// Only the folded minimum is present for Outside. The caller keeps
+// the original dependency for diagnostics after selection.
+@export_abi
+pub fn gc_frames_outside_due(prior, now, tick: u64) -> bool:
+	facets fuel
+	var bank: FixedArray[u64,4]=fixed_new()
+	bank[0]=18446744073709551615
+	bank[1]=10
+	bank[2]=tick
+	var users: Arena[GcWakeUser]=arena_new(0)
+	var ids: FixedArray[u32,1]=fixed_new()
+	let state=gc_wake_build(edit users:, installed: true, bank: bank.as_slice(), count: 1)
+	let due=gc_wake_due(state:, edit users:, prior:, now:, outside: true, group: 0, count: 0, edit targets: ids.as_mut_slice())
+	return due.ok and due.outside==0

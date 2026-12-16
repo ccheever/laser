@@ -63,10 +63,18 @@ pub fn parse(text: &str) -> Result<Option<Dimension>, EnvRefusal> {
     unpack(k::ks_env_parse_term(text.as_bytes(), session(), false).unwrap())
 }
 pub(crate) fn decode(kind: u8, plus: f32, x: u8, y: u8) -> Option<Dimension> {
-    let v = k::ks_env_decode(kind.into(), x.into(), y.into(), linked()).unwrap();
-    SegmentVar::ALL
-        .get(v as usize)
-        .map(|v| Dimension::Segment(*v, x, y, plus))
+    let d =
+        k::ks_env_wire_segment(session(), kind.into(), plus.to_bits(), x.into(), y.into()).unwrap();
+    match d.tag {
+        7 => Some(Dimension::Segment(
+            SegmentVar::ALL[d.kind as usize],
+            d.x.try_into().unwrap(),
+            d.y.try_into().unwrap(),
+            f32::from_bits(d.aBits),
+        )),
+        10 => None,
+        _ => unreachable!(),
+    }
 }
 fn measure(env: &Env, d: k::KsDimension, wide: bool) -> (u32, u64) {
     let (h, w) = snapshot(env);
@@ -125,24 +133,19 @@ pub(crate) fn resolve_inset(d: Dimension, env: &Env) -> Dimension {
         }
         _ => raw.tag = 0,
     }
-    match measure(env, raw, false) {
-        (0, bits) => Dimension::Points(f32::from_bits(bits as u32)),
-        (2, _) => d,
+    let (h, w) = snapshot(env);
+    let reply = k::ks_env_substitute(&h, &w, &raw).unwrap();
+    match reply.tag {
+        2 => Dimension::Points(f32::from_bits(reply.aBits)),
+        0 => d,
         _ => unreachable!(),
     }
 }
 pub fn css(var: SegmentVar, x: u8, y: u8, plus: f32, out: &mut String) {
     let mut dst = vec![0; 64];
     loop {
-        let n = k::ks_style_env_css(
-            var as u32,
-            x.into(),
-            y.into(),
-            plus.to_bits(),
-            linked(),
-            &mut dst,
-        )
-        .unwrap();
+        let n = k::ks_env_emit_segment(session(), &segment_projection(var, x, y, plus), &mut dst)
+            .unwrap();
         if n < -1 {
             dst.resize(usize::try_from(-2 - n).unwrap(), 0);
             continue;
@@ -162,7 +165,8 @@ fn transition(op: u32) -> u32 {
     (result >> 32) as u32
 }
 pub fn link() {
-    transition(1);
+    let mut state = SESSION.lock().unwrap();
+    *state = k::ks_env_install(*state).unwrap();
 }
 pub fn linked() -> bool {
     transition(0) == 1
@@ -213,7 +217,7 @@ pub fn browser_css(c: super::Comparison, out: &mut String) {
     let mut stack = vec![0; text.len()];
     let mut dst = vec![0; text.len()];
     loop {
-        let n = k::ks_style_env_browser_css(text.as_bytes(), &mut stack, &mut dst).unwrap();
+        let n = k::ks_env_emit_regions(text.as_bytes(), &mut stack, &mut dst).unwrap();
         assert!(n < u64::MAX - 1);
         let len = usize::try_from(n).unwrap();
         if len <= dst.len() {
@@ -225,8 +229,29 @@ pub fn browser_css(c: super::Comparison, out: &mut String) {
 }
 fn tree(c: &super::Comparison) -> Vec<u64> {
     c.node()
-        .map(|n| super::calc::bridge::flattened(n, None))
+        .map(|n| super::calc::bridge::flattened(n))
         .unwrap_or_default()
+}
+pub(super) fn cell_tree(c: &super::Comparison, e: &Env, h: &k::KsEnv, words: &[u32]) -> Vec<u64> {
+    let source = tree(c);
+    let grid: Vec<_> = e.segments.iter().take(255 * 255).map(rectangle).collect();
+    let mut result = vec![0; source.len()];
+    let status = k::ks_env_cell_tree(
+        h,
+        words,
+        &grid,
+        &source,
+        &mut vec![0; 36 + grid.len() * 4],
+        &mut result,
+    )
+    .unwrap();
+    assert!(matches!(status & 255, 1 | 2));
+    for edge in Edge::ALL {
+        if status & (256 << (edge as u32)) != 0 {
+            misread(edge);
+        }
+    }
+    result
 }
 fn grid_inputs(t: &super::grid::GridTracks) -> u32 {
     use super::grid::{
@@ -293,10 +318,15 @@ fn grid_inputs(t: &super::grid::GridTracks) -> u32 {
 }
 fn readers(s: &crate::StyleProps) -> (bool, crate::StyleMask) {
     let mut rows = [k::KsRowValue::default(); 256];
+    let mut pool = Vec::new();
     for id in s.mask.iter() {
         let (tag, payload, bits) = match s.get(id) {
             crate::RowValue::Dimension(Dimension::Compare(c)) => {
-                (28, 9, k::ks_env_dependencies(&tree(&c)).unwrap())
+                let offset = u32::try_from(pool.len()).unwrap();
+                let words = tree(&c);
+                pool.push(u64::try_from(words.len()).unwrap());
+                pool.extend(words);
+                (28, 9, offset)
             }
             crate::RowValue::Dimension(d) => (28, super::cells::projection(&d).tag, 0),
             crate::RowValue::Tracks(t) => (33, 0, grid_inputs(&t)),
@@ -309,7 +339,7 @@ fn readers(s: &crate::StyleProps) -> (bool, crate::StyleMask) {
         };
     }
     let mut result = crate::StyleMask::EMPTY;
-    let flag = k::ks_env_scan(&s.mask.words, &rows, &mut result.words).unwrap();
+    let flag = k::ks_env_properties(&s.mask.words, &rows, &pool, &mut result.words).unwrap();
     assert!(flag <= 1);
     (flag == 1, result)
 }

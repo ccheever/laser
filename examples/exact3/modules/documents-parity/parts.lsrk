@@ -1,0 +1,68 @@
+// For a large file, consume successive loans without narrowing the file
+// cursor. Fold only *runs* of JSON whitespace outside strings. Keeping one
+// separator is essential, e.g. 1 2 must never become the number 12.
+// State 0 outside, 1 in a string, 2 after a backslash, 3 in whitespace.
+@export_abi
+pub fn doc_manifest_part(edit state: Slice[u32],s: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if state.len==0 or dst.len<s.len: return DOC_BAD
+  var mode=state[0]
+  var n: u32=0
+  for i in 0..<s.len:
+    let b=s[i]
+    if mode==2:
+      mode=1
+    else if mode==1:
+      if b==92: mode=2
+      if b==34: mode=0
+    else if b==32 or b==9 or b==10 or b==13:
+      if mode==3: continue
+      mode=3
+    else if b==34:
+      mode=1
+    else:
+      mode=0
+    dst[n]=b
+    n+=1
+  state[0]=mode
+  return n
+
+// The canonical entries array need not fit into a single loan either.
+// Begin with the domain and little-endian next number, then supply the
+// serialized array in windows. The final call writes a digest for save
+// and checks the supplied digest and version for open.
+@export_abi
+pub fn doc_hash_begin(next: u64,edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not gr_sha_init(edit h:): return false
+  let _=gr_sha_update(edit h:,s: b"exact-kept-doc-v1\x00")
+  return gr_sha_u64(edit h:,v: next)
+
+@export_abi
+pub fn doc_hash_part(edit h: Slice[u32],s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return gr_sha_update(edit h:,s:)
+
+@export_abi
+pub fn doc_hash_end(edit h: Slice[u32],version: u32,supplied: Slice[u8],edit hex: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var digest: FixedArray[u8,32]=fixed_new()
+  if not gr_sha_final(edit h:,edit dst: digest.as_mut_slice()): return false
+  if not gr_hex_digest(s: digest.as_slice(),edit dst: hex): return false
+  return version==1 and supplied.len==64 and base_compare(a: hex.take(64),b: supplied)==0
+
+// Wide manifests retain one projection per live entry. A span is a
+// one-based input ordinal instead of a byte range. Resolve duplicates
+// after hashing, preserving the last occurrence even when unordered.
+@export_abi
+pub fn doc_pages(next: u64,keys: Slice[u64],edit index: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if index.len<3 or keys.len>(index.len-3)/2: return false
+  index[0]=next
+  index[1]=as_u64(keys.len)
+  index[2]=0
+  for j in 0..<keys.len:
+    index[3+2*j]=keys[j]
+    index[4+2*j]=as_u64(j)+1
+  let _=doc_sort(edit index:)
+  return true

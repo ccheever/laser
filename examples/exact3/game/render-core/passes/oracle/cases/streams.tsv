@@ -1,0 +1,37 @@
+file	line	was	became	result
+streams.lsrk	9	or	and	refused
+streams.lsrk	9	writer.length>dst.len or writer.count>commands or operation>2	false	refused
+streams.lsrk	9	>	>=	refused
+streams.lsrk	9	or	and	refused
+streams.lsrk	9	writer.length>dst.len or writer.count>commands or operation>2	true	refused
+streams.lsrk	9	>	>=	refused
+streams.lsrk	9	>	>=	refused
+streams.lsrk	9	4294967296	4294967297	refused
+streams.lsrk	9	2	3	refused
+streams.lsrk	9	2	1	refused
+streams.lsrk	9	4294967296	4294967295	refused
+streams.lsrk	10	and	or	refused
+streams.lsrk	10	==	!=	refused
+streams.lsrk	10	operation==0 and src.len!=0	false	refused
+streams.lsrk	10	operation==0 and src.len!=0	true	refused
+streams.lsrk	10	!=	==	refused
+streams.lsrk	10	4294967296	4294967297	refused
+streams.lsrk	10	4294967296	4294967295	refused
+streams.lsrk	10	0	1	refused
+streams.lsrk	10	0	1	refused
+streams.lsrk	11	0	1	SURVIVED
+streams.lsrk	12	operation==2	true	refused
+streams.lsrk	12	==	!=	refused
+streams.lsrk	12	operation==2	false	refused
+streams.lsrk	12	2	1	refused
+streams.lsrk	12	2	3	refused
+streams.lsrk	15	false	true	refused
+streams.lsrk	15	==	!=	refused
+streams.lsrk	15	0	1	refused
+streams.lsrk	16	offset==4294967296	false	refused
+streams.lsrk	16	offset==4294967296	true	refused
+streams.lsrk	16	==	!=	refused
+streams.lsrk	16	4294967296	4294967297	refused
+streams.lsrk	16	4294967296	4294967295	refused
+streams.lsrk	17	<	<=	refused
+streams.lsrk	18	+	-	refused

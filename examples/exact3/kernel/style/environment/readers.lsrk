@@ -1,5 +1,6 @@
 from "types.lsrk" import KsRowValue, KsGridTracks, KsGridTrackComponent, KsGridTrack
-from "props.lsrk" import KsStoredProperty, ks_props_new, ks_props_set, ks_props_find
+from "props.lsrk" import KsStoredProperty, ks_props_new, ks_props_set
+from "api.lsrk" import ks_style_props_row_projection, ks_env_root_font_readers
 from "comparison.lsrk" import ks_comparison_inputs
 
 // The grid owner lends each component's ordered tracks. A comparison
@@ -58,11 +59,11 @@ fn ks_env_dependencies(tree: Slice[u64]) -> u32:
 	facets fuel
 	return ks_comparison_inputs(tree)
 
-fn ks_style_env_uses_env(row: KsStoredProperty) -> bool:
-	return row.tag==28 and row.handle>=5 and row.handle<=9
+fn ks_style_env_uses_env(row: KsRowValue) -> bool:
+	return row.tag==28 and row.payload>=5 and row.payload<=9
 
-fn ks_style_env_root_font_readers(row: KsStoredProperty,id: u32) -> bool:
-	if row.tag==28 and row.handle==9: return (row.bits&2)!=0
+fn ks_style_env_root_font_readers(row: KsRowValue,id: u32) -> bool:
+	if row.tag==28 and row.payload==9: return (row.bits&2)!=0
 	return (id==37 or id==38) and row.tag==33 and (row.bits&2)!=0
 
 // Each projected property carries a dimension ordinal (255 for other
@@ -89,10 +90,25 @@ fn ks_env_readers(mask: Slice[u64],rows: Slice[u32],edit dst: Slice[u64]) -> u32
 	var used: u32=0
 	let data=words.as_slice()
 	for id in 0..<256:
-		let row=ks_props_find(table:,data:,id:)
-		if (row.flags&1)==0: continue
+		let row=ks_style_props_row_projection(table:,data:,id:)
 		if ks_style_env_uses_env(row): used=1
 		if ks_style_env_root_font_readers(row:,id:):
 			let k=id>>6
 			dst[k]=dst[k]|(1<<(id&63))
 	return used
+
+// Borrow the comparison trees while the StyleProps projection is live.
+// Comparison rows carry the offset of a length-prefixed preorder tree.
+// Other rows already have the payload supplied by their K owner.
+@export_abi
+fn ks_env_properties(mask: Slice[u64],rows: Slice[KsRowValue],pool: Slice[u64],edit dst: Slice[u64]) -> u32:
+	if mask.len!=4 or rows.len!=256: return 2
+	var view: FixedArray[KsRowValue,256]=fixed_new()
+	for id in 0..<256:
+		if ((mask[id>>6]>>(id&63))&1)==0: continue
+		var row=rows[id]
+		if row.tag==28 and row.payload==9:
+			if row.bits>=0xffffffff: return 2
+			row.bits=as_u64(ks_env_track_inputs(pool:,at: as_u32(row.bits)))
+		view[id]=row
+	return ks_env_root_font_readers(mask:,rows: view.as_slice(),edit dst:)

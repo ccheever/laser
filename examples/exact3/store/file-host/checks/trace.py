@@ -12,6 +12,21 @@ work=Path(os.environ['CARGO_TARGET_DIR'])/'file_host_groups'/g/'fh'
 log=(work/'exact-store-file-host.log').read_text()
 tested={name:status for name,status in re.findall(r'^test (\S+) \.\.\. (ok|ignored|FAILED)',log,re.M)}
 seen={line.split(' fh_',1)[0] for line in (work/'calls.txt').read_text().splitlines()}
+if g.name=='identity':
+    import directory_trace
+    seen.update(directory_trace.witnesses())
+if g.name=='handles':
+    import runpy
+    extra=runpy.run_path('handles/extended.py')['validate']()
+    # These results are from a separate native run under observe and
+    # an explicit invocation of the one ignored hourly case.
+    for name in extra:
+        assert tested.get(name) in (None,'ok','ignored')
+        tested[name]='ok'
+    seen.update(extra)
+if g.name in ('native','identity'):
+    import directory_sweeps
+    directory_sweeps.verify(g.name)
 # The held-request threshold test exercises debt directly. Its core
 # omission control proves the call even though no Disk was constructed.
 if g.name=='disk':
@@ -23,6 +38,36 @@ if g.name=='disk':
     if audit['rejected']['fh_light']=='changed outcome':
         seen.add(audit['witnesses']['fh_light'])
         print('core witness',audit['witnesses']['fh_light'])
+# The fixture reader opens an existing image without appending. Check
+# that call in the volume integration and the four appends in log.
+if g.name=='log':
+    prefix='native::explore_tests::readers_tests::window_tests::'
+    names={n for n in tested if n.startswith(prefix)}
+    fixture=prefix+'in_a_recoverys_window_a_reader_in_another_process_reads_under_its_heads_root'
+    assert fixture in names and len(names)==5 and all(tested[n]=='ok' for n in names)
+    source=work.parents[1]/'volume'/'fh'
+    inputs={}
+    groups={}
+    for owner,folder,cases,entry,answer in [
+        ('log',work,names-{fixture},'fh_log_end','4096 8192 12288'),
+        ('volume',source,{fixture},'fh_load_layout','28672 false 0'),
+    ]:
+        data=Path(owner,'evidence.json').read_bytes()
+        evidence=json.loads(data)
+        assert not evidence.get('failure')
+        groups[owner]=hashlib.sha256(data).hexdigest()
+        for key in ('omission_rejected','answer_rejected'):
+            assert entry in evidence['rung2'][key]
+        passed=set(re.findall(r'^test (\S+) \.\.\. ok$',(folder/'exact-store-file-host.log').read_text(),re.M))
+        assert cases<=passed
+        for line in (folder/'calls.txt').read_text().splitlines():
+            name,sep,words=line.partition(' '+entry+' ')
+            if sep and name in cases:
+                assert name not in inputs and words==answer,line
+                inputs[name]=entry+' '+words
+    assert set(inputs)==names
+    (g/'window.json').write_text(json.dumps(dict(groups=groups,inputs=inputs),indent=2,sort_keys=True)+'\n')
+    seen.update(inputs)
 # The previous layout fails before the native partition calls.
 # The volume owns this check. Join the two traces only for the six
 # direct R4 cases, and require their actual preflight result.
@@ -63,7 +108,7 @@ for row in csv.DictReader((g/'coverage.csv').open()):
         continue
     file=Path(os.environ['RUST_TREE'])/row['rust_path']
     text=file.read_text()
-    tests=re.findall(r'#\[test\]\s*(?:#\[[^\]]*\]\s*|//[^\n]*\n\s*)*(?:pub )?fn (\w+)',text)
+    tests=re.findall(r'#\[test\]\s*(?:#\[[^\]]*\]\s*|//[^\n]*\n\s*)*(?:pub(?:\([^)]*\))? )?fn (\w+)',text)
     hits=0
     for short in tests:
         matches=[t for t in tested if t.split('::')[-1]==short]

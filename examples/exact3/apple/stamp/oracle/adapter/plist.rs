@@ -89,7 +89,7 @@ pub fn serialize_custom_font_stacks(plan: &Plan) -> Option<Vec<u8>> {
         let n = crate::ast::ast_stacks(&q.a, &q.text, &mut buf).unwrap();
         match n {
             0 => return None,
-            u32::MAX => buf.resize(buf.len().checked_mul(2).unwrap(), 0),
+            u32::MAX => buf.resize(crate::wire::next_capacity(buf.len()), 0),
             _ => {
                 buf.truncate(n as usize);
                 return Some(buf);

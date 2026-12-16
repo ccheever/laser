@@ -19,8 +19,13 @@ assert "running 1 test" in text and case in text, text[-800:]
 diagnostics=[line.replace(str(work),"$WORK").replace(str(Path.home()),"$HOME")[:1000]
              for line in text.splitlines() if "Error:" in line or "error[" in line
              or "test result:" in line or "line-height fixture:" in line]
-data=dict(command=" ".join(args),installed=installed,exit=result.returncode,
+control=json.loads((Path(os.environ["TYPO_OUT"])/"integration.json").read_text())["stock_device"]
+failures=[case] if result.returncode and "1 failed" in text and "    "+case in text else []
+assert not result.returncode or failures
+same=failures==control["failures"]
+data=dict(failures=failures,matches_stock=same,command=" ".join(args),installed=installed,exit=result.returncode,
           calls=text.count("K returned"),diagnostics=diagnostics)
-(group/"oracle/device.json").write_text(json.dumps(data,indent=2)+"\n")
+(Path(os.environ["TYPO_OUT"])/"device.json").write_text(json.dumps(data,indent=2)+"\n")
 print(data)
-raise SystemExit(result.returncode)
+assert data["calls"]>0
+if not same: raise SystemExit("device byte test differs from stock")

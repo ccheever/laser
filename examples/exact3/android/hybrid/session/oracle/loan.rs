@@ -101,3 +101,43 @@ pub(crate) fn fence(s: &Session, want: Option<u64>) -> [u64; 5] {
         want.unwrap_or_default(),
     ]
 }
+
+pub(crate) fn plan_features(plan: &exact_plan::Plan) -> (Vec<u32>, Vec<u32>, Vec<u8>) {
+    let linked = [
+        cfg!(exact_canvas_images),
+        cfg!(exact_video),
+        cfg!(exact_dialogs),
+        cfg!(exact_vectors),
+        cfg!(all(exact_native, exact_layout_motion)),
+        cfg!(all(exact_native, exact_transforms)),
+        cfg!(all(exact_native, exact_hrefs)),
+        cfg!(all(exact_native, exact_native_views)),
+        cfg!(exact_local_calls),
+    ];
+    let used = [
+        plan.nodes
+            .iter()
+            .any(|n| n.node_type == exact_core_plan::vocab::NodeType::Image as u8),
+        exact_core_link::plan_uses_video(plan),
+        exact_core_link::plan_uses_dialogs(plan),
+        exact_core_link::plan_uses_vectors(plan),
+        exact_core_plan::presentation::uses_layout_motion(plan),
+        exact_core_link::plan_uses_android_transforms(plan),
+        exact_core_link::plan_uses_hrefs(plan),
+        exact_core_link::plan_uses_native_views(plan),
+    ];
+    let mask = |flags: &[bool]| flags.iter().rev().fold(0, |v, &b| v << 1 | b as u32);
+    let mut x = vec![mask(&linked), mask(&used)];
+    x.extend(colour(
+        plan,
+        cfg!(exact_dynamic_colours),
+        cfg!(all(exact_native, exact_scene_admission)),
+    ));
+    let mut ends = Vec::new();
+    let mut packages = Vec::new();
+    for row in &plan.modules {
+        packages.extend(plan.str(row.package).as_bytes());
+        ends.push(packages.len().try_into().unwrap());
+    }
+    (x, ends, packages)
+}

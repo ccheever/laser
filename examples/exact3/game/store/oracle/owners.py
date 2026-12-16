@@ -108,6 +108,10 @@ def check_owner(group, work, run, verify, digest):
     raw = (work/(group+'.csv')).read_text()
     name, unit, dest, info, tests, src, owner = assemble(group, raw, (work/'vectors.csv').read_text())
     here = Path('oracle') / group
+    # The group's standalone sweep already adds this client to assemble().
+    # Include it here only for the combined arena and bounded executions.
+    if group == 'holds':
+        tests += '\n' + Path('holds/oracle/review/lending.lsrk').read_text()
     info["vectors_sha256"] = digest(raw)
     suite = work/(group+'-tests.lsrk')
     suite.write_text(src+'\n'+tests)

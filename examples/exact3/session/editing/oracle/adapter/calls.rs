@@ -27,7 +27,7 @@ fn numeric_argument(value: &Expr) -> bool {
 }
 
 pub(super) struct Calls<'a> {
-    paths: Vec<&'a Path>,
+    paths: EditPaths,
     keys: Vec<u32>,
     order: Vec<u32>,
     origin: Vec<u32>,
@@ -35,11 +35,10 @@ pub(super) struct Calls<'a> {
 }
 impl<'a> Calls<'a> {
     pub(super) fn new(files: &'a SourceFiles<'_>, mut visit: impl FnMut()) -> Self {
-        let mut paths = Vec::new();
+        let paths = EditPaths::new(files.keys());
         let mut walk = Vec::new();
         let mut borrowed = Vec::new();
-        for (rank, (path, (_, file))) in files.iter().enumerate() {
-            paths.push(path.as_path());
+        for (rank, (_, (_, file))) in files.iter().enumerate() {
             for node in nodes(file) {
                 let (tag, count) = match node {
                     Node::Use { args, .. } => (1, args.len().try_into().unwrap()),
@@ -78,7 +77,7 @@ impl<'a> Calls<'a> {
         }
     }
     fn get(&self, path: &Path, head: Span) -> Option<(Span, &'a [Attr])> {
-        let file = self.paths.binary_search(&path).ok()?;
+        let file = self.paths.find(path)?;
         let n = k::ses_edit_get(
             &self.keys,
             &self.order,
@@ -103,4 +102,30 @@ impl<'a> Calls<'a> {
 // predicate. Ask the same K index reader to compare a one-row site.
 fn same_start(a: Span, b: Span) -> bool {
     k::ses_edit_get(&[0, a.line, a.col], &[0], 0, b.line, b.col).unwrap() == 1
+}
+
+struct EditPaths {
+    keys: Vec<u32>,
+    bytes: Vec<u8>,
+}
+impl EditPaths {
+    fn new<'a>(files: impl Iterator<Item = &'a PathBuf>) -> Self {
+        use std::os::unix::ffi::OsStrExt;
+        let mut keys = Vec::new();
+        let mut bytes = Vec::new();
+        for path in files {
+            let raw = path.as_os_str().as_bytes();
+            keys.extend([
+                u32::try_from(bytes.len()).unwrap(),
+                u32::try_from(raw.len()).unwrap(),
+            ]);
+            bytes.extend(raw);
+        }
+        Self { keys, bytes }
+    }
+    fn find(&self, key: &Path) -> Option<usize> {
+        use std::os::unix::ffi::OsStrExt;
+        let n = k::ses_edit_rank(&self.keys, &self.bytes, key.as_os_str().as_bytes()).unwrap();
+        usize::try_from(n).unwrap().checked_sub(1)
+    }
 }

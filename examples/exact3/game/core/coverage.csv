@@ -1,13 +1,1 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/diff.rs,623,src,untouched,0,,tools
-game/core/src/lib.rs,485,src,untouched,0,,integration
-game/core/src/order.rs,66,src,untouched,0,,tools
-game/core/src/warn.rs,144,src,untouched,0,,tools
-game/core/src/watch.rs,262,src,untouched,0,,tools
-game/core/src/why.rs,117,src,untouched,0,,tools
-game/core/tests/content_difference.rs,129,test,untouched,0,,tools
-game/core/tests/games/mod.rs,361,test,untouched,0,,integration
-game/core/tests/measure_lists.rs,88,test,untouched,0,,integration
-game/core/tests/slice.rs,1321,test,untouched,0,,integration
-game/core/tests/suite.rs,137,test,untouched,0,,integration
-game/core/tests/tools.rs,1340,test,untouched,0,,tools

@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
 shared/linked/entry_parsers.lsrk	2	1	or	and	refused	4	if group<2 or group>7 or (group!=5 and not web): return false
 shared/linked/entry_parsers.lsrk	2	1	false	true	refused	4	if group<2 or group>7 or (group!=5 and not web): return false
-shared/linked/entry_parsers.lsrk	2	1	and	or	refused	5	if group<2 or group>7 or (group!=5 and not web): return false
+shared/linked/entry_parsers.lsrk	2	1	and	or	refused	4	if group<2 or group>7 or (group!=5 and not web): return false
 shared/linked/entry_parsers.lsrk	2	1	not	(removed)	refused	4	if group<2 or group>7 or (group!=5 and not web): return false
 shared/linked/entry_parsers.lsrk	2	1	group<2 or group>7 or (group!=5 and not web)	true	refused	4	if group<2 or group>7 or (group!=5 and not web): return false
 shared/linked/entry_parsers.lsrk	2	1	or	and	refused	4	if group<2 or group>7 or (group!=5 and not web): return false
@@ -9,33 +9,33 @@ shared/linked/entry_parsers.lsrk	2	1	!=	==	refused	4	if group<2 or group>7 or (g
 shared/linked/entry_parsers.lsrk	4	1	(state.flags&bit)!=0	false	refused	4	if (state.flags&bit)!=0: return false
 shared/linked/entry_parsers.lsrk	4	1	false	true	refused	4	if (state.flags&bit)!=0: return false
 shared/linked/entry_parsers.lsrk	4	1	!=	==	refused	4	if (state.flags&bit)!=0: return false
-shared/linked/entry_parsers.lsrk	6	1	true	false	refused	4	return true
+shared/linked/entry_parsers.lsrk	6	1	true	false	refused	3	return true
 shared/linked/entry_parsers.lsrk	9	1	!=	==	refused	4	if not web and group!=5: return true
 shared/linked/entry_parsers.lsrk	9	1	not web and group!=5	true	refused	4	if not web and group!=5: return true
 shared/linked/entry_parsers.lsrk	9	1	and	or	refused	4	if not web and group!=5: return true
 shared/linked/entry_parsers.lsrk	9	1	not web and group!=5	false	refused	4	if not web and group!=5: return true
-shared/linked/entry_parsers.lsrk	10	1	!=	==	refused	3	return ((state.flags>>group)&1)!=0
+shared/linked/entry_parsers.lsrk	10	1	!=	==	refused	4	return ((state.flags>>group)&1)!=0
 shared/linked/entry_parsers.lsrk	15	1	glyph	true	refused	4	if glyph: kind=2
 shared/linked/entry_parsers.lsrk	16	1	not ks_css_linked(group: 2,web:,state:)	false	refused	4	if not ks_css_linked(group: 2,web:,state:): return KsShadowList(kind:,status: 22,count: 0,at: 0)
 shared/linked/entry_parsers.lsrk	16	1	not ks_css_linked(group: 2,web:,state:)	true	refused	4	if not ks_css_linked(group: 2,web:,state:): return KsShadowList(kind:,status: 22,count: 0,at: 0)
 shared/linked/entry_parsers.lsrk	16	1	not	(removed)	refused	4	if not ks_css_linked(group: 2,web:,state:): return KsShadowList(kind:,status: 22,count: 0,at: 0)
 shared/linked/entry_parsers.lsrk	21	1	not	(removed)	refused	4	if not ks_css_linked(group: 3,web:,state:): return false
-shared/linked/entry_parsers.lsrk	21	1	not ks_css_linked(group: 3,web:,state:)	true	refused	4	if not ks_css_linked(group: 3,web:,state:): return false
+shared/linked/entry_parsers.lsrk	21	1	not ks_css_linked(group: 3,web:,state:)	true	refused	3	if not ks_css_linked(group: 3,web:,state:): return false
 shared/linked/entry_parsers.lsrk	21	1	not ks_css_linked(group: 3,web:,state:)	false	refused	4	if not ks_css_linked(group: 3,web:,state:): return false
 shared/linked/entry_parsers.lsrk	21	1	false	true	refused	5	if not ks_css_linked(group: 3,web:,state:): return false
 shared/linked/entry_parsers.lsrk	23	1	axis	false	refused	5	if axis: kind=3
-shared/linked/entry_parsers.lsrk	28	1	not	(removed)	refused	5	if not ks_css_linked(group: 4,web:,state:): return 0xffffffff
-shared/linked/entry_parsers.lsrk	28	1	not ks_css_linked(group: 4,web:,state:)	true	refused	4	if not ks_css_linked(group: 4,web:,state:): return 0xffffffff
+shared/linked/entry_parsers.lsrk	28	1	not	(removed)	refused	4	if not ks_css_linked(group: 4,web:,state:): return 0xffffffff
+shared/linked/entry_parsers.lsrk	28	1	not ks_css_linked(group: 4,web:,state:)	true	refused	3	if not ks_css_linked(group: 4,web:,state:): return 0xffffffff
 shared/linked/entry_parsers.lsrk	28	1	not ks_css_linked(group: 4,web:,state:)	false	refused	4	if not ks_css_linked(group: 4,web:,state:): return 0xffffffff
 shared/linked/entry_parsers.lsrk	36	1	not	(removed)	refused	4	if not ks_css_linked(group: 5,web: false,state:): return 0xffffffff
 shared/linked/entry_parsers.lsrk	36	1	not ks_css_linked(group: 5,web: false,state:)	true	refused	4	if not ks_css_linked(group: 5,web: false,state:): return 0xffffffff
-shared/linked/entry_parsers.lsrk	36	1	not ks_css_linked(group: 5,web: false,state:)	false	refused	4	if not ks_css_linked(group: 5,web: false,state:): return 0xffffffff
+shared/linked/entry_parsers.lsrk	36	1	not ks_css_linked(group: 5,web: false,state:)	false	refused	5	if not ks_css_linked(group: 5,web: false,state:): return 0xffffffff
 shared/linked/entry_parsers.lsrk	44	1	not ks_css_linked(group: 6,web:,state:)	true	refused	4	if not ks_css_linked(group: 6,web:,state:): return 0xffffffff
-shared/linked/entry_parsers.lsrk	44	1	not	(removed)	refused	4	if not ks_css_linked(group: 6,web:,state:): return 0xffffffff
+shared/linked/entry_parsers.lsrk	44	1	not	(removed)	refused	3	if not ks_css_linked(group: 6,web:,state:): return 0xffffffff
 shared/linked/entry_parsers.lsrk	49	1	not ks_css_linked(group: 7,web:,state:)	true	refused	4	if not ks_css_linked(group: 7,web:,state:): return 0xffffffff
 shared/linked/entry_parsers.lsrk	49	1	not	(removed)	refused	4	if not ks_css_linked(group: 7,web:,state:): return 0xffffffff
 shared/linked/entry_parsers.lsrk	49	1	not ks_css_linked(group: 7,web:,state:)	false	refused	4	if not ks_css_linked(group: 7,web:,state:): return 0xffffffff
 shared/linked/entry_parsers.lsrk	54	1	<	<=	refused	4	if words.len<14 or words[11]>words[12] or words[12]>css.len: return KsPackedColor(tag: 7,bits: 0)
-shared/linked/entry_parsers.lsrk	54	1	words.len<14 or words[11]>words[12] or words[12]>css.len	false	refused	3	if words.len<14 or words[11]>words[12] or words[12]>css.len: return KsPackedColor(tag: 7,bits: 0)
+shared/linked/entry_parsers.lsrk	54	1	words.len<14 or words[11]>words[12] or words[12]>css.len	false	refused	4	if words.len<14 or words[11]>words[12] or words[12]>css.len: return KsPackedColor(tag: 7,bits: 0)
 shared/linked/entry_parsers.lsrk	54	1	words.len<14 or words[11]>words[12] or words[12]>css.len	true	refused	4	if words.len<14 or words[11]>words[12] or words[12]>css.len: return KsPackedColor(tag: 7,bits: 0)
 shared/linked/entry_parsers.lsrk	54	1	or	and	refused	4	if words.len<14 or words[11]>words[12] or words[12]>css.len: return KsPackedColor(tag: 7,bits: 0)

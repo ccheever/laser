@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/tracks.lsrk	9	1	ks_grid_eq(s:,word: b"minmax")	false	refused	2	if ks_grid_eq(s:,word: b"minmax"): return 10
+grid/tracks.lsrk	11	1	ks_grid_eq(s:,word: b"calc") or ks_grid_eq(s:,word: b"clamp")	false	refused	2	if ks_grid_eq(s:,word: b"calc") or ks_grid_eq(s:,word: b"clamp"): return 12
+grid/tracks.lsrk	11	1	ks_grid_eq(s:,word: b"calc") or ks_grid_eq(s:,word: b"clamp")	true	refused	2	if ks_grid_eq(s:,word: b"calc") or ks_grid_eq(s:,word: b"clamp"): return 12
+grid/tracks.lsrk	16	1	ks_grid_eq(s:,word: b"fr")	true	refused	2	if ks_grid_eq(s:,word: b"fr"): return 14
+grid/tracks.lsrk	17	1	ks_grid_eq(s:,word: b"rem")	false	refused	2	if ks_grid_eq(s:,word: b"rem"): return 15
+grid/tracks.lsrk	19	1	ks_grid_eq(s:,word: b"auto")	false	refused	2	if ks_grid_eq(s:,word: b"auto"): return 2
+grid/tracks.lsrk	39	1	tag==16 or tag==17	true	refused	2	if tag==16 or tag==17:
+grid/tracks.lsrk	43	1	tag==18	false	refused	3	if tag==18:
+grid/tracks.lsrk	47	1	and	or	refused	2	if tag==14 and context==0 and (bits>>31)==0: return ks_grid_event(kind: 3,value: bits)
+grid/tracks.lsrk	47	1	==	!=	refused	3	if tag==14 and context==0 and (bits>>31)==0: return ks_grid_event(kind: 3,value: bits)
+grid/tracks.lsrk	47	1	tag==14 and context==0 and (bits>>31)==0	false	refused	3	if tag==14 and context==0 and (bits>>31)==0: return ks_grid_event(kind: 3,value: bits)
+grid/tracks.lsrk	47	1	==	!=	refused	2	if tag==14 and context==0 and (bits>>31)==0: return ks_grid_event(kind: 3,value: bits)
+grid/tracks.lsrk	47	1	==	!=	refused	2	if tag==14 and context==0 and (bits>>31)==0: return ks_grid_event(kind: 3,value: bits)
+grid/tracks.lsrk	48	1	<=	<	refused	3	if tag>=2 and tag<=4: return as_u64(tag+2)
+grid/tracks.lsrk	55	1	==	!=	refused	2	if tag==7: return 65536
+grid/tracks.lsrk	56	1	!=	==	refused	3	if tag!=17: return 0
+grid/tracks.lsrk	58	1	>	>=	SURVIVED	2	if n>65535: return 65535
+grid/tracks.lsrk	63	1	==	!=	refused	2	if tag==10:
+grid/tracks.lsrk	63	1	tag==10	true	refused	3	if tag==10:
+grid/tracks.lsrk	67	1	==	!=	refused	2	if lo==0 or hi==0: return 0
+grid/tracks.lsrk	72	1	==	!=	refused	3	if tag==11:
+grid/tracks.lsrk	73	1	tokens.len-i<3 or ks_grid_tag(tokens[i+2])!=20	true	refused	2	if tokens.len-i<3 or ks_grid_tag(tokens[i+2])!=20: return 0
+grid/tracks.lsrk	75	1	==	!=	refused	2	if size==0: return 0
+grid/tracks.lsrk	79	1	size==0	true	refused	2	if size==0: return 0
+grid/tracks.lsrk	88	1	events.len<tokens.len	true	refused	2	if events.len<tokens.len: return 0xffffffff
+grid/tracks.lsrk	88	1	<	<=	refused	2	if events.len<tokens.len: return 0xffffffff
+grid/tracks.lsrk	92	1	false	true	refused	3	var seen=false
+grid/tracks.lsrk	93	1	false	true	refused	3	var named=false
+grid/tracks.lsrk	98	1	tag==20	true	refused	2	if tag==20: bracket=false
+grid/tracks.lsrk	100	1	or	and	refused	3	if tag<1 or tag>7 or tag==2: return 0
+grid/tracks.lsrk	100	1	>	>=	refused	3	if tag<1 or tag>7 or tag==2: return 0
+grid/tracks.lsrk	100	1	tag<1 or tag>7 or tag==2	false	refused	2	if tag<1 or tag>7 or tag==2: return 0
+grid/tracks.lsrk	100	1	tag<1 or tag>7 or tag==2	true	refused	2	if tag<1 or tag>7 or tag==2: return 0
+grid/tracks.lsrk	110	1	or	and	refused	2	if inside or tokens.len-i<3 or ks_grid_tag(tokens[i+2])!=21: return 0
+grid/tracks.lsrk	110	1	inside or tokens.len-i<3 or ks_grid_tag(tokens[i+2])!=21	true	refused	2	if inside or tokens.len-i<3 or ks_grid_tag(tokens[i+2])!=21: return 0
+grid/tracks.lsrk	110	1	<	<=	SURVIVED	3	if inside or tokens.len-i<3 or ks_grid_tag(tokens[i+2])!=21: return 0
+grid/tracks.lsrk	118	1	false	true	refused	2	named=false
+grid/tracks.lsrk	119	1	tag==20	false	refused	2	else if tag==20:
+grid/tracks.lsrk	124	1	false	true	refused	2	inside=false
+grid/tracks.lsrk	132	1	false	true	refused	2	named=false

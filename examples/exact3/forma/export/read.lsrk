@@ -1,0 +1,197 @@
+// A read can produce a valid empty string. Reserve a separate sentinel
+// for invalid data, distinct from the short-output retry.
+const FORMA_EX_INVALID: u32=4294967294
+
+fn forma_ex_num(s: Slice[u8],at: u32) -> bool:
+	return at!=0 and s.read_u32_le(at)>=9 and s.read_u32_le(at)<=11
+
+fn forma_ex_raw(s: Slice[u8],at: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if at==0 or s.read_u32_le(at)!=6: return FORMA_EX_INVALID
+	return forma_add(edit dst:,pos:,s: s.tail(at+8).take(forma_ex_end(s:,at:)-at-8))
+
+fn forma_ex_dimension(s: Slice[u8],at: u32,time,px: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	let v=forma_dt_get(s:,at:,key: b"value")
+	let unit=forma_dt_get(s:,at:,key: b"unit")
+	if not forma_ex_num(s:,at: v): return FORMA_EX_INVALID
+	var x=forma_ex_number(s:,at: v)
+	if time:
+		if forma_ex_is(s:,at: unit,t: b"s"): x=x*1000.0
+		else if not forma_ex_is(s:,at: unit,t: b"ms"): return FORMA_EX_INVALID
+		let p=forma_rnum(edit dst:,pos:,x:)
+		return forma_add(edit dst:,pos: p,s: b"ms")
+	if not forma_ex_is(s:,at: unit,t: b"px") and (px or not forma_ex_is(s:,at: unit,t: b"rem")): return FORMA_EX_INVALID
+	let p=forma_rnum(edit dst:,pos:,x:)
+	return forma_ex_raw(s:,at: unit,edit dst:,pos: p)
+
+fn forma_ex_member_text(s: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var bare=s.len!=0
+	var start=true
+	var i: u32=0
+	while i<s.len:
+		let pair=forma_next(s:,at: i)
+		let c=as_u32(pair)
+		let flags=base_flags(c)
+		if c==34 or c==92 or (flags&8)!=0: return FORMA_EX_INVALID
+		if (flags&4)!=0: start=true
+		else:
+			if ((flags&3)==0 and c!=45 and c!=95) or (start and c>=48 and c<=57): bare=false
+			start=false
+		i=as_u32(pair>>32)
+	if bare: return forma_add(edit dst:,pos:,s:)
+	let p=forma_add(edit dst:,pos:,s: b"\"")
+	let q=forma_add(edit dst:,pos: p,s:)
+	return forma_add(edit dst:,pos: q,s: b"\"")
+
+fn forma_ex_family(s: Slice[u8],at: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	if at==0: return FORMA_EX_INVALID
+	var i=at
+	if s.read_u32_le(at)==1: i+=8
+	var p=pos
+	while i<forma_ex_end(s:,at:):
+		if s.read_u32_le(i)!=6: return FORMA_EX_INVALID
+		let end=forma_ex_end(s:,at: i)
+		p=forma_ex_member_text(s: s.tail(i+8).take(end-i-8),edit dst:,pos: p)
+		if p>=FORMA_EX_INVALID: return p
+		i=end
+		if i<forma_ex_end(s:,at:): p=forma_add(edit dst:,pos: p,s: b", ")
+	return p
+
+fn forma_ex_bezier(s: Slice[u8],at: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	if s.read_u32_le(at)!=1: return FORMA_EX_INVALID
+	var i=at+8
+	var p=forma_add(edit dst:,pos:,s: b"cubic-bezier(")
+	for j in 0..<4:
+		if i==forma_ex_end(s:,at:) or not forma_ex_num(s:,at: i): return FORMA_EX_INVALID
+		if j!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+		p=forma_rnum(edit dst:,pos: p,x: forma_ex_number(s:,at: i))
+		i=forma_ex_end(s:,at: i)
+	if i!=forma_ex_end(s:,at:): return FORMA_EX_INVALID
+	return forma_add(edit dst:,pos: p,s: b")")
+
+// Missing properties index as null. Compare subtree widths relative to
+// their original roots, allowing numbers to change JSON representation.
+fn forma_ex_subtree(s: Slice[u8],a,b: u32) -> bool:
+	facets no_gc, fuel
+	if a==b: return true
+	if a==0: return s.read_u32_le(b)==7
+	if b==0: return s.read_u32_le(a)==7
+	var i=a
+	while i<forma_ex_end(s:,at: a):
+		let j=b+(i-a)
+		let x=s.read_u32_le(i)
+		let end=forma_ex_end(s:,at: i)
+		if end-i!=forma_ex_end(s:,at: j)-j: return false
+		if forma_ex_num(s:,at: i) and forma_ex_num(s:,at: j):
+			if forma_ex_number(s:,at: i)!=forma_ex_number(s:,at: j): return false
+		else if x!=s.read_u32_le(j): return false
+		else if x==5 or x==6:
+			if not s.eq_at(j+8,s.tail(i+8).take(end-i-8)): return false
+		if x==1 or x==3: i+=8
+		else: i=end
+	return true
+
+fn forma_ex_kept(s: Slice[u8],v,base: u32,key: Slice[u8]) -> bool:
+	return forma_ex_subtree(s:,a: forma_dt_get(s:,at: v,key:),b: forma_dt_get(s:,at: base,key:))
+
+fn forma_ex_said(s: Slice[u8],v,base,exact: u32,key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let list=forma_dt_get(s:,at: exact,key: b"unsaid")
+	if list==0 or s.read_u32_le(list)!=1: return true
+	var i=list+8
+	while i<forma_ex_end(s:,at: list):
+		if forma_ex_is(s:,at: i,t: key): return not forma_ex_kept(s:,v:,base:,key:)
+		i=forma_ex_end(s:,at: i)
+	return true
+
+fn forma_ex_type(s: Slice[u8],v,base,exact: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let style=forma_ex_list(s:,at: forma_dt_get(s:,at: exact,key: b"fontStyle"),tag: 6)
+	var p=pos
+	if style!=0:
+		p=forma_ex_raw(s:,at: style,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b" ")
+	if forma_ex_said(s:,v:,base:,exact:,key: b"fontWeight"):
+		let weight=forma_dt_get(s:,at: v,key: b"fontWeight")
+		if not forma_ex_num(s:,at: weight): return FORMA_EX_INVALID
+		p=forma_rnum(edit dst:,pos: p,x: forma_ex_number(s:,at: weight))
+		p=forma_add(edit dst:,pos: p,s: b" ")
+	let lost=forma_ex_list(s:,at: forma_dt_get(s:,at: exact,key: b"lossy"),tag: 6)
+	if lost!=0 and forma_ex_kept(s:,v:,base:,key: b"fontSize"): p=forma_ex_raw(s:,at: lost,edit dst:,pos: p)
+	else: p=forma_ex_dimension(s:,at: forma_dt_get(s:,at: v,key: b"fontSize"),time: false,px: false,edit dst:,pos: p)
+	if p>=FORMA_EX_INVALID: return p
+	if forma_ex_said(s:,v:,base:,exact:,key: b"lineHeight"):
+		p=forma_add(edit dst:,pos: p,s: b"/")
+		let leading=forma_ex_list(s:,at: forma_dt_get(s:,at: exact,key: b"leading"),tag: 6)
+		if leading!=0 and forma_ex_kept(s:,v:,base:,key: b"lineHeight"): p=forma_ex_raw(s:,at: leading,edit dst:,pos: p)
+		else:
+			let line=forma_dt_get(s:,at: v,key: b"lineHeight")
+			if not forma_ex_num(s:,at: line): return FORMA_EX_INVALID
+			p=forma_rnum(edit dst:,pos: p,x: forma_ex_number(s:,at: line))
+	if forma_ex_said(s:,v:,base:,exact:,key: b"fontFamily"):
+		p=forma_add(edit dst:,pos: p,s: b" ")
+		return forma_ex_family(s:,at: forma_dt_get(s:,at: v,key: b"fontFamily"),edit dst:,pos: p)
+	return p
+
+fn forma_ex_bool(s: Slice[u8],at: u32,key: Slice[u8]) -> bool:
+	let flag=forma_dt_get(s:,at:,key:)
+	return flag!=0 and s.read_u32_le(flag)==8
+
+fn forma_ex_shadow(s: Slice[u8],v,base,exact,colours: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let text=forma_ex_is(s:,at: forma_dt_get(s:,at: exact,key: b"kind"),t: b"text-shadow")
+	let current=forma_ex_bool(s:,at: exact,key: b"currentcolor")
+	var i=v
+	var j=base
+	var k=colours+8
+	if s.read_u32_le(v)==1: i+=8
+	if s.read_u32_le(base)==1: j+=8
+	var p=pos
+	while i<forma_ex_end(s:,at: v):
+		if forma_ex_bool(s:,at: i,key: b"inset"): p=forma_add(edit dst:,pos: p,s: b"inset ")
+		for q in 0..<4:
+			var length=forma_dt_get(s:,at: i,key: b"offsetX")
+			if q==1: length=forma_dt_get(s:,at: i,key: b"offsetY")
+			if q==2: length=forma_dt_get(s:,at: i,key: b"blur")
+			if q==3: length=forma_dt_get(s:,at: i,key: b"spread")
+			if text and q==3:
+				if not forma_ex_is(s:,at: forma_dt_get(s:,at: length,key: b"unit"),t: b"px") or not forma_ex_num(s:,at: forma_dt_get(s:,at: length,key: b"value")): return FORMA_EX_INVALID
+				break
+			if q!=0: p=forma_add(edit dst:,pos: p,s: b" ")
+			p=forma_ex_dimension(s:,at: length,time: false,px: true,edit dst:,pos: p)
+			if p>=FORMA_EX_INVALID: return p
+		let present=j<forma_ex_end(s:,at: base)
+		if not current or not present or not forma_ex_kept(s:,v: i,base: j,key: b"color"):
+			p=forma_add(edit dst:,pos: p,s: b" ")
+			p=forma_ex_raw(s:,at: k,edit dst:,pos: p)
+			if p>=FORMA_EX_INVALID: return p
+		if present: j=forma_ex_end(s:,at: j)
+		i=forma_ex_end(s:,at: i)
+		k=forma_ex_end(s:,at: k)
+		if i<forma_ex_end(s:,at: v): p=forma_add(edit dst:,pos: p,s: b", ")
+	return p
+
+fn forma_ex_kind(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let ty: u32=12
+	let v=forma_ex_end(s:,at: ty)
+	let base=forma_ex_end(s:,at: v)
+	let exact=forma_ex_end(s:,at: base)
+	if forma_ex_is(s:,at: ty,t: b"number") and forma_ex_num(s:,at: v): return forma_rnum(edit dst:,pos: 4,x: forma_ex_number(s:,at: v))
+	if forma_ex_is(s:,at: ty,t: b"dimension"): return forma_ex_dimension(s:,at: v,time: false,px: false,edit dst:,pos: 4)
+	if forma_ex_is(s:,at: ty,t: b"duration"): return forma_ex_dimension(s:,at: v,time: true,px: false,edit dst:,pos: 4)
+	if forma_ex_is(s:,at: ty,t: b"fontFamily"): return forma_ex_family(s:,at: v,edit dst:,pos: 4)
+	if forma_ex_is(s:,at: ty,t: b"cubicBezier"): return forma_ex_bezier(s:,at: v,edit dst:,pos: 4)
+	if forma_ex_is(s:,at: ty,t: b"typography"): return forma_ex_type(s:,v:,base:,exact:,edit dst:,pos: 4)
+	if forma_ex_is(s:,at: ty,t: b"shadow"): return forma_ex_shadow(s:,v:,base:,exact:,colours: forma_ex_end(s:,at: exact),edit dst:,pos: 4)
+	return FORMA_EX_INVALID
+
+// Projected colours come from the DTCG reader. Keep the baseline spelling
+// of implicit typography properties and currentcolor until edited.
+@export_abi
+pub fn forma_export_read_kind(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<4: return FORMA_SHORT
+	let n=forma_ex_kind(s:,edit dst:)
+	if n==FORMA_EX_INVALID: return forma_write(edit dst:,pos: 0,v: 0)
+	let flag=forma_write(edit dst:,pos: 0,v: 1)
+	return n

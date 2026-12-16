@@ -1,30 +1,34 @@
 // Construct the same three-node tree and repeat every write, including
 // the duplicate, before replaying [credit,spent,left,result,limit] rows.
-fn la_txn_replay_turn(count: u32, commit: bool, polls: Slice[u32]) -> bool:
+// The style heap and journal are lent by the caller: a test owns them
+// as local arrays and the wasm32 driver lends linear memory, so the
+// case fits the 64 KiB wasm stack on any C compiler.
+fn la_txn_replay_turn(count: u32, commit: bool, polls: Slice[u32], edit h: Slice[u64], edit log: Slice[u64]) -> bool:
 	facets fuel
+	if h.len!=2048 or log.len!=3072: return false
+	for i in 0..<h.len: h[i]=0
+	for i in 0..<log.len: log[i]=0
 	var m: FixedArray[u64, 256]=fixed_new()
-	var h: FixedArray[u64, 2048]=fixed_new()
-	var log: FixedArray[u64, 3072]=fixed_new()
 	var dirty: FixedArray[u64, 32]=fixed_new()
 	var crossed: FixedArray[u64, 16]=fixed_new()
-	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h:, identity: 1): return false
 	let style=la_box_style_default()
-	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
-	let parent=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: root, style:, edit crossed: crossed.as_mut_slice(), local: false)
-	let child=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent:, style:, edit crossed: crossed.as_mut_slice(), local: false)
+	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h:, parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
+	let parent=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h:, parent: root, style:, edit crossed: crossed.as_mut_slice(), local: false)
+	let child=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h:, parent:, style:, edit crossed: crossed.as_mut_slice(), local: false)
 	if not root.present or not parent.present or not child.present: return false
 	let epoch=la_layout_tree_epoch(m: m.as_slice(), node: parent.node)
 	var table=LaCalcTable(count: 0, compare: false)
 	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
 	for i in 0..<count:
 		for j in 0..<2:
-			if not la_layout_job_txn_set_paragraph_limit(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), key: child.node, limit: i+2): return false
+			if not la_layout_job_txn_set_paragraph_limit(edit t:, edit m: m.as_mut_slice(), edit h:, edit log:, edit dirty: dirty.as_mut_slice(), key: child.node, limit: i+2): return false
 	if t.undo!=count or la_layout_tree_epoch(m: m.as_slice(), node: parent.node)!=epoch: return false
 	let steps=polls.len/5
 	for i in 0..<steps:
 		let at=i*5
 		var b=la_budget_new(polls[at])
-		let status=la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit:, edit budget: b)
+		let status=la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h:, edit log:, edit table:, commit:, edit budget: b)
 		if b.spent!=polls[at+1] or b.remaining!=polls[at+2]: return false
 		if la_layout_tree_paragraph_limit(m: m.as_slice(), node: child.node)!=polls[at+4]: return false
 		if polls[at+3]==0xffffffff:
@@ -33,36 +37,47 @@ fn la_txn_replay_turn(count: u32, commit: bool, polls: Slice[u32]) -> bool:
 			if status!=LA_TXN_DONE or t.end.replayed!=polls[at+3]: return false
 	return not t.active
 
-// The local service has a one-step Fixed frame, one empty-to-root diff
-// and one consumed-root batch. The validation cursor owns all other work.
-fn la_txn_fixed_roots(n: u32, roots: Slice[u64], edit receipts: Slice[u64], full,short,visits,spent,children,charge: u32) -> bool:
+// Tree construction and validation borrow the directory in turn. The
+// style heap and crossed edges die before the validation stack is live.
+fn la_txn_fixed_tree(edit m: Slice[u64], n: u32) -> bool:
 	facets fuel
-	var m: FixedArray[u64, 3800]=fixed_new()
-	var h: FixedArray[u64, 1024]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
 	var crossed: FixedArray[u64, 66]=fixed_new()
-	var dirty: FixedArray[u64, 132]=fixed_new()
-	var log: FixedArray[u64, 1056]=fixed_new()
-	var heap: FixedArray[u64, 132]=fixed_new()
-	var marks: FixedArray[u64, 768]=fixed_new()
-	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
-	let id=la_tree_share_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), style: la_box_style_default())
+	if not la_simple_tree_new(edit m:, edit h: h.as_mut_slice(), identity: 1): return false
+	let id=la_tree_share_style(edit m:, edit h: h.as_mut_slice(), style: la_box_style_default())
 	for i in 0..<n:
-		let root=la_simple_tree_insert_shared(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), id:, edit crossed: crossed.as_mut_slice(), local: false)
+		let root=la_simple_tree_insert_shared(edit m:, edit h: h.as_mut_slice(), parent: la_tree_none(), id:, edit crossed: crossed.as_mut_slice(), local: false)
 		if not root.present or root.node.index!=i: return false
 	let _=la_tree_drop(edit h: h.as_mut_slice(), id:)
-	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	return true
+
+// The local service has a one-step Fixed frame, one empty-to-root diff
+// and one consumed-root batch. The validation cursor owns all other work.
+// The directory (header plus 65 rows of 56 words) and the journal are
+// lent by the caller, as for la_txn_replay_turn.
+fn la_txn_fixed_roots(n: u32, roots: Slice[u64], edit receipts: Slice[u64], full,short,visits,spent,children,charge: u32, edit m: Slice[u64], edit log: Slice[u64]) -> bool:
+	facets fuel
+	if m.len!=3664 or log.len!=1040: return false
+	for i in 0..<m.len: m[i]=0
+	for i in 0..<log.len: log[i]=0
+	if not la_txn_fixed_tree(edit m:, n:): return false
+	var dirty: FixedArray[u64, 132]=fixed_new()
+	var heap: FixedArray[u64, 132]=fixed_new()
+	// At most 65 leaves and 64 branches of three words each.
+	var marks: FixedArray[u64, 387]=fixed_new()
+	var t=la_layout_job_begin_txn(m:, calculations: 0)
 	var index: FixedArray[u64, 132]=fixed_new()
 	var v=la_txn_validation()
 	var totals=la_txn_result(LaSpan(start: 0, count: 0))
 	var b=la_budget_new(65535)
 	while true:
-		let action=la_txn_validate_step(edit t:, edit v:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), roots:, observed: roots.take(0), edit index: index.as_mut_slice(), edit marks: marks.as_mut_slice(), edit heap: heap.as_mut_slice(), edit budget: b)
+		let action=la_txn_validate_step(edit t:, edit v:, edit m:, edit log:, edit dirty: dirty.as_mut_slice(), roots:, observed: roots.take(0), edit index: index.as_mut_slice(), edit marks: marks.as_mut_slice(), edit heap: heap.as_mut_slice(), edit budget: b)
 		if action==3: break
 		if action!=1 or v.target>=roots.len/4: return false
 		let key=v.node
 		if roots[v.target*4]!=la_tree_pack(key): return false
-		if not la_txn_solve_fixed(m: m.as_slice(), key:, edit totals:, edit b:, edit receipts:): return false
-		if not la_txn_validate_resume(edit t:, edit v:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), escalate: la_tree_none()): return false
+		if not la_txn_solve_fixed(m:, key:, edit totals:, edit b:, edit receipts:): return false
+		if not la_txn_validate_resume(edit t:, edit v:, edit m:, edit log:, escalate: la_tree_none()): return false
 	let _=la_txn_validation_close(edit t:, edit v:)
 	return not t.validating and b.spent==charge and totals.receipts.count==full and totals.full_roots==full and totals.nodes_revalidated==visits and totals.spent==spent and totals.child_questions==children and totals.short_circuits==short
 

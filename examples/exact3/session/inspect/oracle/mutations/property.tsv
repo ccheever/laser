@@ -1,7 +1,41 @@
 file	line	class	was	became	result	seconds	source
+property.lsrk	5	3	3	2	refused	2	var near: FixedArray[u32, 3]=fixed_new()
 property.lsrk	7	1	code<256	false	refused	2	if code<256: return 0
+property.lsrk	7	1	code<256	true	refused	2	if code<256: return 0
+property.lsrk	7	1	<	<=	refused	2	if code<256: return 0
+property.lsrk	7	3	256	257	refused	2	if code<256: return 0
+property.lsrk	7	3	0	1	refused	3	if code<256: return 0
+property.lsrk	8	1	code>257	true	refused	2	if code>257: return -2
+property.lsrk	8	1	>	>=	refused	3	if code>257: return -2
+property.lsrk	8	1	code>257	false	refused	2	if code>257: return -2
+property.lsrk	8	2	-	+	refused	0	if code>257: return -2
+property.lsrk	9	1	false	true	refused	1	var w=HostWriter(at: 0, failed: false)
+property.lsrk	9	3	0	1	refused	2	var w=HostWriter(at: 0, failed: false)
+property.lsrk	10	1	code==256	true	refused	1	if code==256:
+property.lsrk	10	1	==	!=	refused	2	if code==256:
+property.lsrk	10	1	code==256	false	refused	1	if code==256:
+property.lsrk	10	3	256	255	refused	2	if code==256:
+property.lsrk	10	3	256	257	refused	3	if code==256:
 property.lsrk	18	1	<	<=	refused	0	for i in 0..<3:
-property.lsrk	25	1	w.failed	false	refused	3	if w.failed: return -1
+property.lsrk	19	1	i!=0	false	refused	2	if i!=0: ses_inspect_put(edit w:, edit dst:, s: b", ")
+property.lsrk	19	1	i!=0	true	refused	2	if i!=0: ses_inspect_put(edit w:, edit dst:, s: b", ")
+property.lsrk	19	1	!=	==	refused	2	if i!=0: ses_inspect_put(edit w:, edit dst:, s: b", ")
+property.lsrk	21	1	status<0	true	refused	1	if status<0: return status
+property.lsrk	21	1	<	<=	refused	2	if status<0: return status
+property.lsrk	21	1	status<0	false	refused	2	if status<0: return status
+property.lsrk	21	3	0	1	refused	3	if status<0: return status
+property.lsrk	25	1	w.failed	false	refused	2	if w.failed: return -1
+property.lsrk	25	1	w.failed	true	refused	2	if w.failed: return -1
+property.lsrk	25	2	-	+	refused	0	if w.failed: return -1
 property.lsrk	27	1	n==SC_NONE	true	refused	2	if n==SC_NONE: return -2
+property.lsrk	27	1	n==SC_NONE	false	refused	2	if n==SC_NONE: return -2
+property.lsrk	27	1	==	!=	refused	3	if n==SC_NONE: return -2
+property.lsrk	27	2	-	+	refused	0	if n==SC_NONE: return -2
+property.lsrk	27	3	2	1	refused	2	if n==SC_NONE: return -2
+property.lsrk	27	3	2	3	refused	3	if n==SC_NONE: return -2
 property.lsrk	28	1	n==SC_SHORT	false	refused	2	if n==SC_SHORT: return -1
 property.lsrk	28	1	n==SC_SHORT	true	refused	2	if n==SC_SHORT: return -1
+property.lsrk	28	1	==	!=	refused	2	if n==SC_SHORT: return -1
+property.lsrk	28	2	-	+	refused	0	if n==SC_SHORT: return -1
+property.lsrk	28	3	1	2	refused	2	if n==SC_SHORT: return -1
+property.lsrk	30	3	0	1	refused	2	return 0
