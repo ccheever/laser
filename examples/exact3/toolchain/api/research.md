@@ -43,3 +43,9 @@ K/Rust median, min, max 0.966 0.641 0.983
 ```
 
 The input has a single source file. Large file or cohort scans and filesystem interactions are unmeasured. The three pairs on a shared host describe this fixture only.
+
+## Shared K rows
+
+The shared build uses fixed-width public records on the new compiler and joins the shared sources because the parser and writer still use private state. The signed message matches the format in toolchain/src/release.rs. The toolchain caller supplies verification and key selection. The text store owns decoded bytes and never borrows the input. One u32 cell per byte trades space for straightforward indexing. Ordered maps shift rows on insertion, so reverse-sorted input costs quadratic work. Replacement at capacity does not allocate.
+
+The new manifest oracle passes bytes directly to the Rust derived reader, including repeated field names. It exposed a need for source byte positions independent of decoded lengths. Diagnostic mode records those positions in the document. For numeric type errors, shared/decimal.lsrk adapts the integer conversion and shortest-digit routines from exact3/num/decimal.lsrk and digits.lsrk at 57ddbe47c. The private types are in shared/types.lsrk. The conversion omits special values and fast paths because JSON tokenization precedes it. The shared Debug table now comes from rustc 1.100.1. The check regenerates all transitions with oracle/escape.rs.

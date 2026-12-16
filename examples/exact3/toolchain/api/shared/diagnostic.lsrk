@@ -1,0 +1,179 @@
+fn tc_field_label(edit d: Slice[u8], edit w: tc_Writer, shape, slot: u32) -> bool:
+	facets no_gc, fuel
+	if shape==0:
+		if slot==0: return tc_put(edit d:, edit w:, t: b"version")
+		if slot==1: return tc_put(edit d:, edit w:, t: b"commit")
+		if slot==2: return tc_put(edit d:, edit w:, t: b"target")
+		if slot==3: return tc_put(edit d:, edit w:, t: b"files")
+		if slot==4: return tc_put(edit d:, edit w:, t: b"component")
+		return tc_put(edit d:, edit w:, t: b"parts")
+	if slot==0: return tc_put(edit d:, edit w:, t: b"sha256")
+	if slot==2: return tc_put(edit d:, edit w:, t: b"executable")
+	if shape==1: return tc_put(edit d:, edit w:, t: b"bytes")
+	return tc_put(edit d:, edit w:, t: b"archive_bytes")
+
+fn tc_expected(edit d: Slice[u8], edit w: tc_Writer, shape, slot: u32) -> bool:
+	facets no_gc, fuel
+	if slot==6:
+		if shape==0: return tc_put(edit d:, edit w:, t: b"struct Manifest")
+		if shape==1: return tc_put(edit d:, edit w:, t: b"struct File")
+		return tc_put(edit d:, edit w:, t: b"struct Part")
+	if shape==0:
+		if slot==0: return tc_put(edit d:, edit w:, t: b"u32")
+		if slot==3 or slot==5: return tc_put(edit d:, edit w:, t: b"a map")
+		if slot==4: return tc_put(edit d:, edit w:, t: b"enum Component")
+	else:
+		if slot==1: return tc_put(edit d:, edit w:, t: b"u64")
+		if slot==2: return tc_put(edit d:, edit w:, t: b"a boolean")
+	return tc_put(edit d:, edit w:, t: b"a string")
+
+fn tc_float_label(edit d: Slice[u8], edit w: tc_Writer, bits: u64) -> bool:
+	facets no_gc, fuel
+	let f=tc_num_format_width(false)
+	if bits>=f.sign:
+		let neg=tc_char(edit d:, edit w:, b: 45)
+	let mag=bits&(~f.sign)
+	if mag==0: return tc_put(edit d:, edit w:, t: b"0.0")
+	let num=tc_num_shortest(d: tc_num_decode(mag:, f:), f:, js: true)
+	var buf: FixedArray[u8, 24]=fixed_new()
+	var pos=tc_Writer(n: 0, escape: false)
+	let digits=tc_dec(edit d: buf.as_mut_slice(), edit w: pos, v: num.value)
+	let n=as_i32(pos.n)
+	let exponent=num.point>16 or num.point<=-5
+	var point=num.point
+	if exponent: point=1
+	if point<=0:
+		let dot=tc_put(edit d:, edit w:, t: b"0.")
+		for i in 0..<as_u32(0-point):
+			let zero=tc_char(edit d:, edit w:, b: 48)
+	for i in 0..<as_u32(n):
+		if i!=0 and as_i32(i)==point:
+			let dot=tc_char(edit d:, edit w:, b: 46)
+		let digit=tc_char(edit d:, edit w:, b: as_u32(buf.at(i)))
+	if exponent:
+		if num.point>0:
+			let plus=tc_put(edit d:, edit w:, t: b"e+")
+			return tc_dec(edit d:, edit w:, v: as_u64(num.point-1))
+		let minus=tc_put(edit d:, edit w:, t: b"e-")
+		return tc_dec(edit d:, edit w:, v: as_u64(1-num.point))
+	if point>=n:
+		for i in 0..<as_u32(point-n):
+			let zero=tc_char(edit d:, edit w:, b: 48)
+		return tc_put(edit d:, edit w:, t: b".0")
+	return true
+
+fn tc_bad_type(t: Slice[u8], s: Slice[u32], e: tc_Problem, edit d: Slice[u8], edit w: tc_Writer) -> bool:
+	facets no_gc, fuel
+	let a=e.node
+	let k=s.at(a)
+	var integer=false
+	var bits: u64=0
+	if k==4:
+		let token=t.tail(e.pos-s.at(a+2)).take(s.at(a+2))
+		integer=tc_uint(s:, a:, limit: ~as_u64(0))
+		if token.at(0)==45 and token.at(1)!=48:
+			integer=token.len<20
+			if token.len==20:
+				integer=true
+				let limit=b"-9223372036854775808"
+				for i in 1..<20:
+					if token.at(i)<limit.at(i): break
+					if token.at(i)>limit.at(i):
+						integer=false
+						break
+			for i in 1..<token.len:
+				if token.at(i)<48 or token.at(i)>57: integer=false
+		if not integer:
+			let parsed=tc_num_read_decimal(s: token, single: false)
+			bits=parsed.bits
+			let width=tc_num_format_width(false)
+			if (bits&(~width.sign))>=width.inf: return tc_put(edit d:, edit w:, t: b"number out of range")
+	if integer and ((e.shape==0 and e.slot==0) or (e.shape!=0 and e.slot==1)):
+		let label=tc_put(edit d:, edit w:, t: b"invalid value: ")
+	else:
+		let label=tc_put(edit d:, edit w:, t: b"invalid type: ")
+	if k==1:
+		let value=tc_put(edit d:, edit w:, t: b"null")
+	if k==2 or k==3:
+		let label=tc_put(edit d:, edit w:, t: b"boolean `")
+		let value=tc_boolean(edit d:, edit w:, value: k==3)
+		let end=tc_char(edit d:, edit w:, b: 96)
+	if k==4:
+		if integer:
+			let label=tc_put(edit d:, edit w:, t: b"integer `")
+			let value=tc_text(edit d:, edit w:, s:, a:)
+		else:
+			let label=tc_put(edit d:, edit w:, t: b"floating point `")
+			let value=tc_float_label(edit d:, edit w:, bits:)
+		let end=tc_char(edit d:, edit w:, b: 96)
+	if k==5:
+		let label=tc_put(edit d:, edit w:, t: b"string ")
+		let value=tc_debug(edit d:, edit w:, s:, a:, lower: false)
+	if k==6:
+		let value=tc_put(edit d:, edit w:, t: b"sequence")
+	if k==7:
+		let value=tc_put(edit d:, edit w:, t: b"map")
+	let sep=tc_put(edit d:, edit w:, t: b", expected ")
+	return tc_expected(edit d:, edit w:, shape: e.shape, slot: e.slot)
+
+fn tc_report_field(s: Slice[u32], e: tc_Problem, edit d: Slice[u8], edit w: tc_Writer) -> bool:
+	facets no_gc, fuel
+	if e.kind==2 or e.kind==3:
+		if e.kind==2:
+			let prefix=tc_put(edit d:, edit w:, t: b"duplicate field `")
+		else:
+			let prefix=tc_put(edit d:, edit w:, t: b"missing field `")
+		let name=tc_field_label(edit d:, edit w:, shape: e.shape, slot: e.slot)
+		return tc_char(edit d:, edit w:, b: 96)
+	if e.kind==5:
+		let prefix=tc_put(edit d:, edit w:, t: b"unknown variant `")
+	else:
+		let prefix=tc_put(edit d:, edit w:, t: b"unknown field `")
+	let name=tc_text(edit d:, edit w:, s:, a: e.node)
+	if e.shape==2: return tc_put(edit d:, edit w:, t: b"`, expected `sha256` or `archive_bytes`")
+	let sep=tc_put(edit d:, edit w:, t: b"`, expected one of ")
+	var n: u32=6
+	if e.shape==1: n=3
+	if e.kind==5: n=12
+	for i in 0..<n:
+		if i!=0:
+			let comma=tc_put(edit d:, edit w:, t: b", ")
+		let start=tc_char(edit d:, edit w:, b: 96)
+		if e.kind==5:
+			let value=tc_Component(edit d:, edit w:, i:)
+		else:
+			let value=tc_field_label(edit d:, edit w:, shape: e.shape, slot: i)
+		let end=tc_char(edit d:, edit w:, b: 96)
+	return true
+
+pub fn tc_manifest_error(t: Slice[u8], s: Slice[u32], err: tc_Problem, edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	if err.kind==4:
+		let why=tc_bad_type(t:, s:, e: err, edit d:, edit w:)
+	else:
+		if err.kind==6:
+			let length=tc_emit_count(edit d:, edit w:, key: b"invalid length ", value: as_u64(err.slot))
+			let sep=tc_put(edit d:, edit w:, t: b", expected ")
+			let label=tc_expected(edit d:, edit w:, shape: err.shape, slot: 6)
+			var n: u64=6
+			if err.shape!=0: n=4-as_u64(err.shape)
+			let count=tc_emit_count(edit d:, edit w:, key: b" with ", value: n)
+			let end=tc_put(edit d:, edit w:, t: b" elements")
+		else:
+			if err.kind>=7:
+				let syntax=tc_put(edit d:, edit w:, t: b"trailing characters")
+			else:
+				let why=tc_report_field(s:, e: err, edit d:, edit w:)
+	var line: u64=1
+	var column: u64=0
+	let pos=err.pos
+	for i in 0..<pos:
+		if t.at(i)==10:
+			line+=1
+			column=0
+		else:
+			column+=1
+	let l=tc_emit_count(edit d:, edit w:, key: b" at line ", value: line)
+	let c=tc_emit_count(edit d:, edit w:, key: b" column ", value: column)
+	return w.n+1

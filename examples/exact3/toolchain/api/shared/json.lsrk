@@ -233,6 +233,12 @@ fn tc_number(t: Slice[u8], start: u32) -> u32:
 // Return 5 on success, zero on malformed text and 1 on insufficient workspace.
 fn tc_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	return tc_parse_mode(t:, edit s:, locations: false)
+
+// In diagnostic mode slot 4 records the byte position after the token.
+// The ordinary document writer instead uses it to distinguish object keys.
+fn tc_parse_mode(t: Slice[u8], edit s: Slice[u32], locations: bool) -> u32:
+	facets no_gc, fuel
 	if not tc_utf8(t): return 0
 	if s.len<10: return 1
 	for z in 0..<5:
@@ -253,7 +259,11 @@ fn tc_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 		if c==93 or c==125:
 			if parent==0 or comma or (obj and odd) or obj!=(c==125): return 0
 			s[parent+1]=a
-			parent=s.at(parent+3)
+			let up=s.at(parent+3)
+			if locations:
+				s[parent+3]=s.at(parent+4)
+				s[parent+4]=i+1
+			parent=up
 			i+=1
 			done=true
 			continue
@@ -277,6 +287,7 @@ fn tc_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 		if c==123 or c==91:
 			s[a]=6
 			if c==123: s[a]=7
+			if locations: s[a+4]=i
 			parent=a
 			a+=5
 			i+=1
@@ -309,6 +320,7 @@ fn tc_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 			for z in 0..<n:
 				s[a+5+z]=as_u32(t.at(i+z))
 			i=end
+		if locations: s[a+4]=i
 		a=s.at(a+1)
 		done=true
 	if parent!=0 or not done: return 0

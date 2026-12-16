@@ -105,3 +105,29 @@ pub fn test_tc_shared_tags() -> bool:
 	let any=tc_parse_artifact(b"any")
 	if tc_validate_pack(component: c, target: any): return false
 	return not tc_accepts_host(component: tc_parse_component(b"browser"), target: any, host: h)
+
+fn tc_sample_manifest(t, expected: Slice[u8], error: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 650]=fixed_new()
+	var files: FixedArray[u64, 9]=fixed_new()
+	var parts: FixedArray[u64, 9]=fixed_new()
+	var d: FixedArray[u8, 480]=fixed_new()
+	var m=tc_Manifest(version: 0, commit: 0, target: 0, component: 0)
+	var err=tc_Problem(kind: 0, shape: 0, slot: 0, node: 0, pos: 0)
+	let status=tc_read_manifest(t:, edit s: s.as_mut_slice(), edit files: files.as_mut_slice(), edit parts: parts.as_mut_slice(), edit manifest: m, edit err:)
+	if error:
+		if status!=0: return false
+		let n=tc_manifest_error(t:, s: s.as_slice(), err:, edit d: d.as_mut_slice())
+		return tc_matches(d: d.as_slice(), n:, expected:)
+	if status!=2: return false
+	if files.at(0)!=0:
+		let a=tc_find_file(s: s.as_slice(), files: files.as_slice(), name: b"a")
+		let b=tc_find_part(s: s.as_slice(), parts: parts.as_slice(), component: tc_ComponentTag(id: 5))
+		if a.bytes!=2 or a.executable!=0 or b.archive_bytes!=4294967297: return false
+		if not tc_put_file(s: s.as_slice(), edit files: files.as_mut_slice(), file: a): return false
+		if not tc_put_part(s: s.as_slice(), edit parts: parts.as_mut_slice(), part: b): return false
+	let missing=tc_find_file(s: s.as_slice(), files: files.as_slice(), name: b"-")
+	let absent=tc_find_part(s: s.as_slice(), parts: parts.as_slice(), component: tc_ComponentTag(id: 12))
+	if missing.name!=0 or absent.name!=0: return false
+	let n=tc_write_manifest(manifest: m, s: s.as_slice(), files: files.as_slice(), parts: parts.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)

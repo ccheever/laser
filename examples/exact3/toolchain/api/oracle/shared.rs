@@ -7,6 +7,7 @@ fn case(op: &str, input: &str, answer: &str) {
 }
 
 pub fn vectors() {
+    manifests();
     names_and_refusals();
     let head = ReleaseHead {
         sequence: u64::MAX, signed_at: 17, target: Target::LinuxX64.tag().into(),
@@ -51,5 +52,41 @@ fn names_and_refusals() {
             }
         }
         case("component",name,&format!("{c:?}{bits}"));
+    }
+}
+
+fn manifests() {
+    let file=r#"{"sha256":"file","bytes":18446744073709551615,"executable":true}"#;
+    let part=r#"{"sha256":"part","archive_bytes":4294967297}"#;
+    let bytes=format!(r#"{{"files":{{"z":{file},"a":[ "a1",2,false],"z":{file}}},"target":"any","version":2,"commit":"c","parts":{{"ios-host":{part},"browser":["b",1]}},"component":"core"}}"#);
+    for input in [
+        bytes.clone(),
+        r#"[2,"c","any",{},"core",{}]"#.into(),
+        r#"{}"#.into(), r#"{"version":1,"version":2}"#.into(),
+        "{\n \"version\":2,\n \"versi\\u006fn\":3}".into(),
+        r#"{"extra":42}"#.into(),r#"{"target":5}"#.into(),
+        r#"{"version":4294967296}"#.into(),r#"{"version":-1}"#.into(),
+        r#"{"files":[]}"#.into(), r#"{"component":"unknown"}"#.into(),
+        r#"{"files":{"x":{"sha256":"a","sha256":"b"}}}"#.into(),
+        r#"{"files":{"x":{"sha256":"a"}}}"#.into(),
+        r#"{"parts":{"browser":{"archive_bytes":1,"archive_bytes":0}}}"#.into(),
+        r#"{"parts":{"x":{"extra":0}}}"#.into(),
+        r#"{"files":{"x":{"executable":0}}}"#.into(),
+        r#"{"files":{"x":{"bytes":"xx"}}}"#.into(),
+        r#"{"files":{"x":{"bytes":18446744073709551616}}}"#.into(),
+        r#"{"files":{"x":{"bytes":null}}}"#.into(),
+        r#"{"component": {"core":null}}"#.into(),
+        r#"{"commit":false}"#.into(),r#"{"commit":[]}"#.into(),
+        r#"{"component":"web-motion"}"#.into(),
+        r#"{"files":{"x":{"bytes":1,"x":null}}}"#.into(),
+        r#"{"files":{"x":[]}}"#.into(), r#"{"version":2,"files":{"x":1}}"#.into(),
+        r#"{"parts":{"x":null}}"#.into(),
+        r#"{"parts":{},"files":{},"version":2,"target":"any","commit":"c","component":{"core":null}}"#.into(),
+        r#"{"version":0,"files":{},"target":"","parts":{},"commit":"","component":"android-host"}"#.into(),
+    ] {
+        match serde_json::from_str::<Manifest>(&input) {
+            Ok(m)=>case("manifest",&input,&serde_json::to_string(&m).unwrap()),
+            Err(e)=>case("error",&input,&e.to_string()),
+        }
     }
 }

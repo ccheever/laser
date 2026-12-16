@@ -19,6 +19,9 @@ def suite(root):
         if op in ('display','debug'):
             args+=', debug: '+str(op=='debug').lower()
             op='refusal'
+        if op in ('manifest','error'):
+            args+=', error: '+str(op=='error').lower()
+            op='manifest'
         if op in ('head','message'):
             args+=', message: '+str(op=='message').lower()
             op='head'
