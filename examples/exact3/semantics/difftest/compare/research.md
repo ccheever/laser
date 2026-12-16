@@ -275,3 +275,28 @@ staleness, case object and line-type checks following that decode remain
 Rust work. A standalone K recording and checksum do not justify promoting
 the reader. Likewise, property companions still need the real frontend
 and the rest of the property evaluator.
+
+### Substituting results
+
+The [control](oracle/stock.py) runs after the skip and altered-result
+checks for every one of the 45 entries. The third run selects the
+same entry, alters the binding reply again and returns the Rust
+answer. A completed binding, a replacement witness and the original
+comparison passing are all required. The earlier poisoned comparison
+must still fail. These are separate processes. The controls only
+modify the scratch copy.
+
+The boundary matters when K has split one operation into several
+requests. The flat text helper is observed in the Rust verdict. A
+batch worker is observed in the batch result and its trace. A walk is
+observed in the collected paths. The shrink control starts a fresh
+copy of its world for each driver. For internal values without a
+separate Rust function, such as a frame, a label or an ordering of
+indices, the probe uses the corresponding Rust expressions. These
+checks do not establish that the remaining Rust operations are ported.
+
+The first replacement of worker tickets also altered the following
+range request. The collector failed at `assertion failed: ok`. Ending
+the ticket scope before executing the Rust fallback fixes the control.
+The worker still has to see the changed claim and the original
+comparison still has to reject it.
