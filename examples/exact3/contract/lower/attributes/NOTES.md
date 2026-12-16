@@ -24,48 +24,99 @@ for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
-At e8e8008207 the parent groups.assemble() stops with
-`ValueError: unreviewed vendor difference` for
-controls/vendor/color/common.lsrk versus vendor/color/common.lsrk.
-Please review that alias or align the copies. This group uses the
-controls field and view functions without either color implementation.
-The six unchecked invariants in SILENT-FINDINGS for contract/lower
-are in the two vendored route copies outside this directory.
+With 03cc742837 merged, the parent assembles 553 files.
+The reviewed color aliases now cover the controls snapshot. Lean
+verified the combined source at baa3b792b2 with 31,833 of 50,111
+sites certified. The route copies named
+in SILENT-FINDINGS remain outside this group.
 
-For routes the checked path service must supply the ordered expanded
-parts and the inferred carrier for each occurrence before the next
-builder edit. See repro/route_path.lsrk. Keep the existing ClLowerer.b
+For routes the job must expose expand_path(args, span, scope, shapes)
+as ordered text, segment and query parts or the original error. For
+each nonliteral supply the authored expression and expanded visit,
+its carrier and the current assembler and locals cursor. The K
+cl_routes_path call chooses conversion, encoding and concatenation
+from those replies. A per-call occurrence is private to that part.
+ClSyntaxUse indexes a committed CsAstLease. The current caller
+passes Rust File and Expr references and has no lease or CtFileLease
+with matching authored, expanded and type store IDs. Supply these
+before trying cl_syntax_visit or cl_facts_match. The required path
+and guard service is open in SEAMS. See repro/route_path.lsrk. Keep the existing ClLowerer.b
 and ClLowerer.types handles tied to one generation. No shared layout
-request. The tab projection holds one parent index per occurrence in
-preorder. K builds the tab links and selects panels. For each scheduled
+request. The tab projection supplies raw
+node and list widths. ClViewRow now owns all parents and limits.
+K walks the sealed tree, builds tab links and selects panels. For each scheduled
 guard, return the actual interned predicate range and the resource names
 from guard_root_resources. K collects unique resource IDs in Plan order
 and returns the pending field location and hold slot index.
 
-The match visitor now iterates K's ordered region schedule. Supply
+The match visitor iterates K's ordered region schedule. The let
+scan now uses ClValueScope to hold the queried capture, ClScopeWalk
+op 68 and pop for lexical shadowing, and ClOccurrence for references.
+The capture's type is explicitly Unknown in this syntactic scan.
+The existing flat cl_lower_let_node test helper is local only.
+
+For match_view the missing reply is the live arm's ordered
+(name, Ref::Derive, type) entries after push_unsettled_derive and the
+owner's arm ID, region site and assembler. cl_walk_step op 68 installs
+Ref::Local. It cannot replace a Ref::Derive load. cl_locals_push
+assigns VM slots, whereas these bindings must leave locals unchanged.
+Please lend the active ClCheckedJob and ClCheckedRegion plus
+a derive-aware scope operation, and return a branch ClViewRow root
+associated with that exact job and arm. Neither a Rust Scope clone
+nor a site index alone supplies those IDs. Then cl_checked_enter,
+cl_checked_active and cl_checked_leave can bracket the child call. Supply
 entry's scope push and restoration, typed occurrence lookup, and a
 single builder for each region and its arm sites. Variant declaration
 order and counts travel with the checked scope. See repro/match_scope.lsrk.
 The pair ClMatchSubject and ClArmBindingSource comes from types.lsrk.
 
-For attributes please expose the current element's resolved target
-and control role through the live generation. K runs placeholder
-and shorthand refusal before the second tag gate, and stages the
-compiled transfer prefix through cl_bind_begin, cl_bind_push and
-cl_bind_read. The ABI returns a checked projection to the adapter.
-Return the property ID, value type and assembler handle for each occurrence. The target
-discriminator changes positional conversion in repro/attr_target.lsrk.
-K parses inset geometry and issues the drag-list assembly program.
+For attrs K now calls cl_tags_attr_valued on projected expressions.
+It stages ordinary style and property bindings and transfer prefixes
+via ClBindingBatch. The missing reply is the active element's control,
+surface instance and font environment alongside the admitted range
+for typed_value and check_style. The current batch ends at each ABI
+return. The parent must lend one builder and one batch across nested
+shorthand, media and style callbacks to attach their ranges in order.
+There is no authored CsAstLease or expanded instance mapping in this
+adapter. Supply original node and replacement body IDs separately.
+The shared message store now returns diagnostic ranges and coordinates.
+Rust keeps the private Span expression extent on the original span
+handle. Forward its source-local ID from cs_ast_span when installing
+the document index.
 
-For handlers expose a typed expression call on the current generation
+For handlers K maps raw Ty and option child tags to parameter classes.
+K records each inferred display range or failure in occurrence order.
+A closed scalar outside inline accounting can use a private one-body
+ClCheckedJob and ClValueScope after the sharing lookup. K emits
+the body and compares the admitted bytes before cl_checked_admit.
+The two calls use fresh stores. No identity survives between jobs.
+For general arguments expose a typed expression call on the current generation
 taking occurrence, scope, locals and assembler ID. It must return
 inference for diagnostic requests, or the compiled Code offset and
 length or first error on a compile request. See repro/handler_argument.lsrk.
 The action index accepts unordered name rows with parallel action IDs
 and lifted pairs in ascending action order. The loader owns the
 checked component and signature handles for the duration of a call.
+Please expose a handler publication operation taking EventKind,
+ActionsId and the complete ordered vector of Code ranges. cl_bind_push
+stores a property or style with one range. It cannot represent a
+multi-argument action or an empty argument vector. Also supply the
+shared-expression and inline budget decisions from that same job.
+The standalone adapter splits the scratch Plan builder at asm.finish
+to admit K bytes. With expressions installed first it reuses
+expressions_body. Use distinct Cargo targets for stock and joined Plan.
 
 The shared typed service accepts a checked occurrence with its
 type and builder identity. The missing producer is the live scoped
 visitor that supplies those inputs across elements, handlers, arm
 sites and navigation. The shared storage itself is available.
+
+For cl_facts_coercion the caller needs CtCheckedExpr entries and
+the expected type ID from the same CtFileLease and type table as
+the resolved visit and scope. Raw Ty discriminants and diagnostic
+display ranges do not identify checked entries. The arity failure
+path may infer arguments solely to render the error. Keep it
+separate from coercion of a successfully resolved argument.
+Provide the current ClScopeWalk frame including action depth on
+element, handler and path callbacks. Passing only the final Rust
+Scope lookup loses the sequence of pushes and pops.

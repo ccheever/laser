@@ -1,0 +1,55 @@
+from "types.lsrk" import ClParamToken
+from "cli_params.lsrk" import ClCliResolver, ClCliFold, cl_cli_params_new, cl_cli_params_resolve, cl_cli_params_names, cl_cli_params_lines, cl_cli_params_fold
+
+pub fn test_cl_cli_params_ambiguity() -> bool:
+  facets fuel
+  let data=b"\x05\x00\x00\x00\x01\x00\x00\x00a#X.pt\x03\x00\x00\x00\xff\xff\xff\xffb#X"
+  var slots: FixedArray[u32,55]=fixed_new()
+  var meta: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let resolver=cl_cli_params_new(generation: 17, data:, edit slots: slots.as_mut_slice())
+  if resolver.status!=0: return false
+  if cl_cli_params_resolve(resolver:, generation: 17, data:, slots: slots.as_slice(), name: b"X.p", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+  if meta[0]!=4294967295 or meta[1]<40 or meta[2]!=1: return false
+  if not cl_cli_params_names(resolver:, generation: 17, data:, slots: slots.as_slice(), name: b"X.p"): return false
+  if not cl_cli_params_names(resolver:, generation: 17, data:, slots: slots.as_slice(), name: b"t"): return false
+  if cl_cli_params_names(resolver:, generation: 17, data:, slots: slots.as_slice(), name: b"x"): return false
+  if cl_cli_params_resolve(resolver:, generation: 17, data:, slots: slots.as_slice(), name: b"a#X.p", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or meta[0]!=0: return false
+  if cl_cli_params_resolve(resolver:, generation: 17, data:, slots: slots.as_slice(), name: b"x", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+  return cl_cli_params_resolve(resolver:, generation: 16, data:, slots: slots.as_slice(), name: b"a#X.p", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())==5
+
+pub fn test_cl_cli_params_lines() -> bool:
+  facets fuel
+  let data=b"\x05\x00\x00\x00\x01\x00\x00\x00a#X.pt"
+  let entries=b"\x03\x00\x00\x00\x00\x00\x00\x00X.p\x05\x00\x00\x00\x00\x00\x00\x00a#X.p"
+  var slots: FixedArray[u32,45]=fixed_new()
+  var rows: FixedArray[u32,10]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let resolver=cl_cli_params_new(generation: 0, data:, edit slots: slots.as_mut_slice())
+  if cl_cli_params_lines(resolver:, generation: 1, data:, slots: slots.as_slice(), entries:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+  if cl_cli_params_lines(resolver:, generation: 0, data:, slots: slots.as_slice(), entries:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  return rows[0]==0 and rows[1]==0 and rows[4]==4 and rows[5]==0 and rows[7]>50
+
+pub fn test_cl_cli_params_folds() -> bool:
+  facets fuel
+  var why: FixedArray[u8,256]=fixed_new()
+  var declaration=ClParamToken(token: 2, full: 8, identity: 7, param: 6, package: 4294967295, root: 3)
+  let identity=b"app.forma#X"
+  let file=b"app.forma"
+  let local=cl_cli_params_fold(declaration:, identity:, file:, present: true, bounded: true, text: b" -1 .. 2 ", edit why: why.as_mut_slice())
+  if not local.from_design or local.status!=0 or local.low!=0xbff0000000000000 or local.high!=0x4000000000000000: return false
+  declaration.package=3
+  let pkg=cl_cli_params_fold(declaration:, identity:, file:, present: true, bounded: false, text: b"", edit why: why.as_mut_slice())
+  if pkg.from_design or pkg.status!=3 or pkg.declaration.package!=3: return false
+  let bad=cl_cli_params_fold(declaration:, identity:, file:, present: true, bounded: true, text: b"2..1", edit why: why.as_mut_slice())
+  return bad.status==1 and bad.diagnostic>20 and not bad.from_design
+
+pub fn test_cl_cli_params_bounds() -> bool:
+  facets fuel
+  var slots: FixedArray[u32,6]=fixed_new()
+  let resolver=cl_cli_params_new(generation: 0, data: b"", edit slots: slots.as_mut_slice())
+  if resolver.status!=2: return false
+  var why: FixedArray[u8,1]=fixed_new()
+  let declaration=ClParamToken(token: 4294967294, full: 4294967294, identity: 1, param: 2, package: 4294967295, root: 3)
+  let fold=cl_cli_params_fold(declaration:, identity: b"a#b", file: b"a", present: true, bounded: true, text: b"0..0", edit why: why.as_mut_slice())
+  return fold.status==0 and not fold.from_design and fold.low==0 and fold.high==0

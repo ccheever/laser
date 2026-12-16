@@ -1,61 +1,122 @@
-// Ordinary exact-plan opcode/first-argument pairs. Node and arm references
-// use slot+1. The walk counts enclosing arms, skipping intervening nodes.
-fn web_split_frame(nodes, arms: Slice[u32], parent, arm, depth: u32) -> i64:
+from "plan_view.lsrk" import web_view_none, web_view_str_is
+from "plan_decode.lsrk" import plan_code_decode
+
+// Unlike containing_node, the selector must count every intervening arm.
+// References in the shared view use NONE. The result is arm plus one.
+fn web_split_frame(nodes, regions, arms: Slice[u32], parent, arm, depth: u32) -> i64:
 	facets no_gc, fuel
 	var node=parent
 	var next=arm
 	var left=depth
-	for step in 0..<nodes.len/2+arms.len/5+1:
-		if next!=0:
-			if next>arms.len/5: return -3
-			if left==0: return as_i64(next)
-			left=left-1
-			let p=(next-1)*5
-			node=arms[p]
-			next=arms[p+1]
+	for step in 0..<nodes.len/8+regions.len/10+1:
+		if next!=web_view_none():
+			if next>=arms.len or arms[next]>=regions.len/10: return -3
+			if left==0: return as_i64(next)+1
+			left-=1
+			let p=arms[next]*10
+			node=regions[p+1]
+			next=regions[p+2]
 		else:
-			if node==0: return 0
-			if node>nodes.len/2: return -3
-			let p=(node-1)*2
-			node=nodes[p]
-			next=nodes[p+1]
+			if node==web_view_none(): return 0
+			if node>=nodes.len/8: return -3
+			let p=node*8
+			node=nodes[p+1]
+			next=nodes[p+2]
 	return -3
 
-fn web_split_read_router(code: Slice[u32], start, count, router, call: u32) -> bool:
-	if count!=6 or start>code.len or count>code.len-start: return false
-	let r=code.tail(start)
-	return r[0]==6 and r[1]==router and r[2]==33 and r[3]==call and r[4]==40 and r[5]==0
-
-// Returns the matched route slot plus one, zero for no selector.
-// Arm rows carry parent, enclosing arm, each/tabs flags, code offset
-// and length. Derives carry an owner bit and the same two code fields.
-@export_abi
-pub fn web_split_route_test(test, routes, nodes, arms, derives, code: Slice[u32], router, parent, arm, seeds: u32) -> i64:
+// Keep the first and last three instructions. Rust's seed accepts an
+// arbitrary prefix, so even longer subjects must be decoded to the end.
+fn web_split_scan(data: Slice[u8], start, size: u32, edit ops: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if test.len%2!=0 or nodes.len%2!=0 or arms.len%5!=0 or derives.len%3!=0 or seeds>3: return -3
-	if router==WEB_SPLIT_NONE or test.len<6: return 0
-	let n=test.len-6
-	if test[n]!=2 or test[n+2]!=21 or test[n+4]!=40: return 0
-	var found: i64=0
+	if ops.len<12 or start>data.len or size>data.len-start: return 0
+	let body=data.tail(start).take(size)
+	var row: FixedArray[u64,6]=fixed_new()
+	var at: u32=0
+	var n: u32=0
+	while at<size:
+		if plan_code_decode(data: body, pos: at, edit dst: row.as_mut_slice())!=0: return 0
+		if row[0]<=as_u64(at) or row[0]>as_u64(size): return 0
+		at=as_u32(row[0])
+		let op=as_u32(row[1])
+		let arg=as_u32(row[2]&4294967295)
+		if n<3:
+			ops[2*n]=op
+			ops[2*n+1]=arg
+		ops[6]=ops[8]
+		ops[7]=ops[9]
+		ops[8]=ops[10]
+		ops[9]=ops[11]
+		ops[10]=op
+		ops[11]=arg
+		n+=1
+	return n
+
+fn web_split_projection(data: Slice[u8], start, size, load, id, op, arg: u32) -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,12]=fixed_new()
+	if web_split_scan(data:, start:, size:, edit ops: row.as_mut_slice())!=3: return false
+	return row[0]==load and row[1]==id and row[2]==op and row[3]==arg and row[4]==40
+
+// A tab stack reads an outer item at the lexical depth encoded by the
+// subject. Both the stack and the tabs must repeat by item key.
+fn web_split_stack(nodes, regions, arms: Slice[u32], data: Slice[u8], region, router, each: u32) -> bool:
+	facets no_gc, fuel
+	if region>=regions.len/10: return false
+	let p=region*10
+	if regions[p]!=each: return false
+	var row: FixedArray[u32,12]=fixed_new()
+	if web_split_scan(data:, start: regions[p+4], size: regions[p+5], edit ops: row.as_mut_slice())!=3 or row[4]!=40: return false
+	if row[0]==6 and row[1]==router and row[2]==33 and row[3]==15: return true
+	if row[0]!=10 or row[2]!=12 or row[3]!=1 or regions[p+2]==web_view_none(): return false
+	if not web_split_projection(data:, start: regions[p+6], size: regions[p+7], load: 10, id: 0, op: 12, arg: 0): return false
+	let outer=web_split_frame(nodes:, regions:, arms:, parent: web_view_none(), arm: regions[p+2], depth: row[1])
+	if outer<=0 or outer>as_i64(arms.len): return false
+	if arms[as_u32(outer-1)]>=regions.len/10: return false
+	let q=arms[as_u32(outer-1)]*10
+	if regions[q]!=each: return false
+	if not web_split_projection(data:, start: regions[q+6], size: regions[q+7], load: 10, id: 0, op: 12, arg: 0): return false
+	return web_split_projection(data:, start: regions[q+4], size: regions[q+5], load: 6, id: router, op: 12, arg: 1)
+
+// Compare string bytes, including when the same name has two string ids.
+fn web_split_route_name(routes, strs: Slice[u32], text: Slice[u8], id: u32) -> i64:
+	facets no_gc, fuel
+	if id>=strs.len/2: return 0
+	let at=strs[id*2]
+	let n=strs[id*2+1]
+	if at>text.len or n>text.len-at: return -3
+	let name=text.tail(at).take(n)
 	for i in 0..<routes.len:
-		if routes[i]==test[n+1]:
-			found=as_i64(i)+1
-			break
-	if found==0 or (seeds&1)!=0: return found
-	if n==6:
-		if test[0]==6 and test[1]==router and test[2]==33 and test[3]==16 and test[4]==12 and test[5]==1: return found
+		if web_view_str_is(strs:, text:, id: routes[i], want: name): return as_i64(i)+1
+	return 0
+
+// The shared code view gives the router slot plus one. Derive rows hold
+// owner (or NONE), byte offset and length. Return the route slot plus one.
+@export_abi
+pub fn web_split_route_test(nodes, regions, arms, strs: Slice[u32], text, data: Slice[u8], routes, derives: Slice[u32], region, router, each, seeds: u32) -> i64:
+	facets no_gc, fuel
+	if nodes.len%8!=0 or regions.len%10!=0 or strs.len%2!=0 or derives.len%3!=0 or seeds>3: return -3
+	if region>=regions.len/10: return -3
+	if router==0: return 0
+	let slot=router-1
+	let r=region*10
+	var test: FixedArray[u32,12]=fixed_new()
+	let count=web_split_scan(data:, start: regions[r+4], size: regions[r+5], edit ops: test.as_mut_slice())
+	if count<3 or test[6]!=2 or test[8]!=21 or test[10]!=40: return 0
+	let found=web_split_route_name(routes:, strs:, text:, id: test[7])
+	if found<=0 or (seeds&1)!=0: return found
+	if count==6:
+		if test[0]==6 and test[1]==slot and test[2]==33 and test[3]==16 and test[4]==12 and test[5]==1: return found
 		return 0
-	if n!=4 or test[2]!=12 or test[3]!=1: return 0
+	if count!=5 or test[2]!=12 or test[3]!=1: return 0
 	let id=test[1]
 	if test[0]==7:
 		if id>=derives.len/3: return -3
 		let p=id*3
-		if derives[p]==0 and web_split_read_router(code:, start: derives[p+1], count: derives[p+2], router:, call: 16): return found
+		if derives[p]==web_view_none() and web_split_projection(data:, start: derives[p+1], size: derives[p+2], load: 6, id: slot, op: 33, arg: 16): return found
 	if test[0]==10:
 		if id!=0 and (seeds&2)!=0: return 0
-		let frame=web_split_frame(nodes:, arms:, parent:, arm:, depth: id)
+		let frame=web_split_frame(nodes:, regions:, arms:, parent: regions[r+1], arm: regions[r+2], depth: id)
 		if frame<=0: return frame
-		let p=(as_u32(frame)-1)*5
-		if (arms[p+2]&1)==0: return 0
-		if (arms[p+2]&2)!=0 or web_split_read_router(code:, start: arms[p+3], count: arms[p+4], router:, call: 15): return found
+		if frame>as_i64(arms.len): return -3
+		if web_split_stack(nodes:, regions:, arms:, data:, region: arms[as_u32(frame-1)], router: slot, each:): return found
 	return 0

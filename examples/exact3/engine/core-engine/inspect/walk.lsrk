@@ -1,0 +1,59 @@
+// The reader lends one row and its children for the outstanding key.
+// Phase zero accepts roots. Phase one owns the popped key and ancestor.
+// Phase two is terminal. A short stack can be retried with the same loan.
+pub record CeInspectWalk:
+	phase: u32
+	count: u32
+	key: u64
+	parent: u64
+	visits: u64
+
+pub record CeInspectNode:
+	key: u64
+	readable: u32
+	site: u32
+	declaration: u32
+	held: u64
+	number: u64
+
+pub record CeInspectMount:
+	status: u32
+	emit: u32
+	node: u64
+	parent: u64
+
+@export_abi
+pub fn ce_inspect_step(edit walk: CeInspectWalk, edit stack: Slice[u64], mode, view: u32, sites, children: Slice[u64], row: CeInspectNode) -> CeInspectMount:
+	requires walk.count<=stack.len/2
+	let invalid=CeInspectMount(status:2,emit:0,node:0,parent:0)
+	if mode>3 or walk.phase>1: return invalid
+	var emit: u32=0
+	var node: u64=0
+	var parent: u64=0
+	var next: u64=0
+	var visits: u64=0
+	if walk.phase==1:
+		if row.key!=walk.key or row.readable>1 or row.site>1: return invalid
+		if row.readable==0 and children.len!=0: return invalid
+		var reply: FixedArray[u64,3]=fixed_new()
+		let status=ce_scene(readable:row.readable!=0,site:row.site!=0,declaration:row.declaration,view:,held:row.held,number:row.number,parent:walk.parent,ancestry:mode==1,edit reply:reply.as_mut_slice())
+		if status==2: return invalid
+		if status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration))):
+			emit=1
+			node=reply[0]
+			parent=walk.parent
+		next=reply[1]
+		visits=reply[2]
+	if children.len>stack.len/2-walk.count:
+		return CeInspectMount(status:1,emit:0,node:0,parent:0)
+	if not ce_inspect_push(children:,parent:next,edit stack:stack.tail_mut(2*walk.count)): return invalid
+	walk.count+=children.len
+	walk.visits+=visits
+	if walk.count==0:
+		walk.phase=2
+	else:
+		walk.count-=1
+		walk.key=stack[2*walk.count]
+		walk.parent=stack[2*walk.count+1]
+		walk.phase=1
+	return CeInspectMount(status:0,emit:,node:,parent:)

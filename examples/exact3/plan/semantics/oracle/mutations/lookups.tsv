@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-semantics/lookups.lsrk	22	1	or	and	refused	1	if start>count or len>count-start: return 4294967295
-semantics/lookups.lsrk	22	1	>	>=	refused	1	if start>count or len>count-start: return 4294967295
-semantics/lookups.lsrk	38	1	n==0	false	refused	1	if n==0: return true
-semantics/lookups.lsrk	43	1	false	true	refused	1	return false
-semantics/lookups.lsrk	50	1	!=	==	refused	2	if slots[i]!=4294967296: return slots[i]
-semantics/lookups.lsrk	58	1	s[i]==43	false	refused	1	if s[i]==43: i+=1
-semantics/lookups.lsrk	61	1	true	false	refused	1	var valid=true
-semantics/lookups.lsrk	62	1	!=	==	refused	1	while i<s.len and s[i]!=44:
-semantics/lookups.lsrk	64	1	>	>=	refused	1	if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
-semantics/lookups.lsrk	64	1	or	and	refused	1	if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
-semantics/lookups.lsrk	64	1	<	<=	refused	1	if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
-semantics/lookups.lsrk	64	1	>	>=	refused	1	if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
-semantics/lookups.lsrk	65	1	false	true	refused	1	valid=false
-semantics/lookups.lsrk	69	1	>	>=	refused	1	if valid and i>start and not dst.push(value):
-semantics/lookups.lsrk	69	1	valid and i>start and not dst.push(value)	true	refused	1	if valid and i>start and not dst.push(value):
-semantics/lookups.lsrk	70	1	>	>=	refused	1	while dst.len>mark: dst.pop()
-semantics/lookups.lsrk	72	1	i==s.len	true	refused	2	if i==s.len: return true
-semantics/lookups.lsrk	88	1	!=	==	refused	1	if plan_value_tag(v)!=6: return false
-semantics/lookups.lsrk	93	1	true	false	refused	1	var ok=true
-semantics/lookups.lsrk	105	1	false	true	refused	1	ok=false
-semantics/lookups.lsrk	108	1	ok	true	refused	1	if ok: return true
-semantics/lookups.lsrk	115	1	>=	>	refused	1	if each.start>=n or (each.len>1 and each.start+1>=n):
-semantics/lookups.lsrk	115	1	>=	>	refused	2	if each.start>=n or (each.len>1 and each.start+1>=n):
-semantics/lookups.lsrk	115	1	each.start>=n or (each.len>1 and each.start+1>=n)	true	refused	1	if each.start>=n or (each.len>1 and each.start+1>=n):
-semantics/lookups.lsrk	118	1	false	true	refused	1	if each.len<2: return false
-semantics/lookups.lsrk	118	1	each.len<2	false	refused	1	if each.len<2: return false
-semantics/lookups.lsrk	127	1	handler.event.wire!=8 or handler.args.len!=1	true	refused	1	if handler.event.wire!=8 or handler.args.len!=1: return absent
-semantics/lookups.lsrk	128	1	>=	>	refused	1	if handler.args.start>=tables.at(PLAN_TABLE_ARGS).rows: return PlanText(offset: PLAN_NONE, len: 1, lent: true)
-semantics/lookups.lsrk	134	1	!=	==	refused	1	if raw[0]!=2 or raw[5]!=40: return absent
-semantics/lookups.lsrk	134	1	raw[0]!=2 or raw[5]!=40	false	refused	1	if raw[0]!=2 or raw[5]!=40: return absent
-semantics/lookups.lsrk	134	1	!=	==	refused	1	if raw[0]!=2 or raw[5]!=40: return absent
-semantics/lookups.lsrk	136	1	id>=spans.len	true	refused	1	if id>=spans.len: return PlanText(offset: PLAN_NONE, len: 1, lent: true)
-semantics/lookups.lsrk	138	1	s.len<12 or not text.eq_at(s.offset, b"exact:event:")	true	refused	1	if s.len<12 or not text.eq_at(s.offset, b"exact:event:"): return absent
-semantics/lookups.lsrk	146	1	<	<=	refused	0	for i in 0..<dst.len:
-semantics/lookups.lsrk	151	1	true	false	refused	1	return true
-semantics/lookups.lsrk	152	1	cmp>0	false	refused	1	if cmp>0:
-semantics/lookups.lsrk	166	1	dst.len!=0	false	refused	1	if dst.len!=0: return false
-semantics/lookups.lsrk	166	1	false	true	refused	1	if dst.len!=0: return false
-semantics/lookups.lsrk	170	1	not	(removed)	refused	1	if not plan_semantics_package(spans:, text:, edit dst:, key: m.extension.index, package: m.package.index): return false
-semantics/lookups.lsrk	174	1	not	(removed)	refused	1	if not plan_semantics_package(spans:, text:, edit dst:, key: v.extension.index, package: v.package.index): return false
+semantics/lookups.lsrk	22	1	or	and	refused	3	if start>count or len>count-start: return 4294967295
+semantics/lookups.lsrk	22	1	>	>=	refused	3	if start>count or len>count-start: return 4294967295
+semantics/lookups.lsrk	38	1	n==0	false	refused	3	if n==0: return true
+semantics/lookups.lsrk	43	1	false	true	refused	3	return false
+semantics/lookups.lsrk	50	1	!=	==	refused	3	if slots[i]!=4294967296: return slots[i]
+semantics/lookups.lsrk	58	1	s[i]==43	false	refused	3	if s[i]==43: i+=1
+semantics/lookups.lsrk	61	1	true	false	refused	4	var valid=true
+semantics/lookups.lsrk	62	1	!=	==	refused	3	while i<s.len and s[i]!=44:
+semantics/lookups.lsrk	64	1	>	>=	refused	3	if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
+semantics/lookups.lsrk	64	1	or	and	refused	4	if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
+semantics/lookups.lsrk	64	1	<	<=	refused	3	if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
+semantics/lookups.lsrk	64	1	>	>=	refused	3	if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
+semantics/lookups.lsrk	65	1	false	true	refused	3	valid=false
+semantics/lookups.lsrk	69	1	>	>=	refused	3	if valid and i>start and not dst.push(value):
+semantics/lookups.lsrk	69	1	valid and i>start and not dst.push(value)	true	refused	3	if valid and i>start and not dst.push(value):
+semantics/lookups.lsrk	70	1	>	>=	refused	4	while dst.len>mark: dst.pop()
+semantics/lookups.lsrk	72	1	i==s.len	true	refused	3	if i==s.len: return true
+semantics/lookups.lsrk	88	1	!=	==	refused	4	if plan_value_tag(v)!=6: return false
+semantics/lookups.lsrk	93	1	true	false	refused	3	var ok=true
+semantics/lookups.lsrk	105	1	false	true	refused	3	ok=false
+semantics/lookups.lsrk	108	1	ok	true	refused	3	if ok: return true
+semantics/lookups.lsrk	115	1	>=	>	refused	5	if each.start>=n or (each.len>1 and each.start+1>=n):
+semantics/lookups.lsrk	115	1	>=	>	refused	3	if each.start>=n or (each.len>1 and each.start+1>=n):
+semantics/lookups.lsrk	115	1	each.start>=n or (each.len>1 and each.start+1>=n)	true	refused	4	if each.start>=n or (each.len>1 and each.start+1>=n):
+semantics/lookups.lsrk	118	1	false	true	refused	6	if each.len<2: return false
+semantics/lookups.lsrk	118	1	each.len<2	false	refused	3	if each.len<2: return false
+semantics/lookups.lsrk	127	1	handler.event.wire!=8 or handler.args.len!=1	true	refused	4	if handler.event.wire!=8 or handler.args.len!=1: return absent
+semantics/lookups.lsrk	128	1	>=	>	refused	3	if handler.args.start>=tables.at(PLAN_TABLE_ARGS).rows: return PlanText(offset: PLAN_NONE, len: 1, lent: true)
+semantics/lookups.lsrk	134	1	!=	==	refused	3	if raw[0]!=2 or raw[5]!=40: return absent
+semantics/lookups.lsrk	134	1	raw[0]!=2 or raw[5]!=40	false	refused	3	if raw[0]!=2 or raw[5]!=40: return absent
+semantics/lookups.lsrk	134	1	!=	==	refused	3	if raw[0]!=2 or raw[5]!=40: return absent
+semantics/lookups.lsrk	136	1	id>=spans.len	true	refused	4	if id>=spans.len: return PlanText(offset: PLAN_NONE, len: 1, lent: true)
+semantics/lookups.lsrk	138	1	s.len<12 or not text.eq_at(s.offset, b"exact:event:")	true	refused	3	if s.len<12 or not text.eq_at(s.offset, b"exact:event:"): return absent
+semantics/lookups.lsrk	146	1	<	<=	refused	1	for i in 0..<dst.len:
+semantics/lookups.lsrk	151	1	true	false	refused	3	return true
+semantics/lookups.lsrk	152	1	cmp>0	false	refused	3	if cmp>0:
+semantics/lookups.lsrk	166	1	dst.len!=0	false	refused	3	if dst.len!=0: return false
+semantics/lookups.lsrk	166	1	false	true	refused	3	if dst.len!=0: return false
+semantics/lookups.lsrk	170	1	not	(removed)	refused	5	if not plan_semantics_package(spans:, text:, edit dst:, key: m.extension.index, package: m.package.index): return false
+semantics/lookups.lsrk	174	1	not	(removed)	refused	3	if not plan_semantics_package(spans:, text:, edit dst:, key: v.extension.index, package: v.package.index): return false

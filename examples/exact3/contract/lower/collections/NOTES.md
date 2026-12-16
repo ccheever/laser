@@ -3,7 +3,7 @@
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
-`--body` it writes just this group's thirteen production files. The flow
+`--body` it writes just this group's sixteen production files. The flow
 reader uses cl_intersect_margin and cl_locales_space from locales.
 It does not use a private copy of ClStore or change the shared schema.
 
@@ -38,47 +38,58 @@ It does not use a private copy of ClStore or change the shared schema.
   cl_origin_encode publishes authority, frame choice, order length and
   up to five order bytes. Its result is input to Plan admission.
 
-### Consumers at 3dfd1fda9d
+### Consumers at 03cc742837
 
-* Collection uses occurrences, classes, functions, theme, bindings and
-  typed bodies from shared/. The standalone join stages the parent
-  services in scratch. The parent aggregation already resolves these
-  declarations. The expression sibling keeps the two emitters and
-  the functions and types they transitively need. Staging its full
-  independent base prefix as well conflicts on base_Decimal.
-* For collection.rs please expose a stable checked File, Attr and Expr
-  pool with the active Scope and Ty handles. Class expansion needs the
-  inherited-row partition, conditional arm pairing and shorthand
-  expansion as callable operations. The kept/omitted ranges alone have
-  no expanded ternary values. The name service selects a declaration
-  and a shared body. Constant-template evaluation still needs the
-  function parameters and expression bodies in that same pool.
-* For window margins, provide a bound kernel style table for every
-  host and mode, a Column handle, math substitution, scale evaluation
-  and the StyleValue to Dimension resolver. The shared tuple service
-  supplies text IDs and mode fallbacks. The remaining typed diagnostic
-  arguments need a type display and authored-span provider.
-* The checked emitter consumes five-word postorder rows. Please supply
-  the scope-aware projector for calls, branches, static data, component
-  props, shared expressions and nested inference, plus builder admission
-  of completed bytes and an appendable binding range. The host currently
-  borrows a single scope and constructs a fresh arena per invocation.
-  Keep each ClOccurrence and ClTypedBody arena on the entry job across
-  callbacks once the shared job can own them. The diagnostic/binding
-  projections use scoped IDs, never addresses.
+* collection.rs uses shared/syntax_index on a CsAstLease projected
+  from File.fns or the ordered Attr loan. The latter uses the attrs
+  field of a single style as the host. The projection preserves repeated
+  references as separate uses and reads literal bits and unary children
+  through the document service. K finds the selected function body and
+  resolves the declaration against the matching shared expression.
+  Please supply the complete authored and expanded syntax leases, with
+  private expression extents, the source maps and the use ID for a
+  lowered Attr or inlined Expr. The file adapter now carries local
+  document IDs. An isolated Attr slice does not have a parent ID.
+* cl_col_lookup uses the checked lexical directory and cl_walk_resolve.
+  The list is inferred before entering its item and index scope.
+  cl_col_key reads CtInferred for list items and cl_col_shape uses
+  cl_facts_field to read the operand of an item member. The raw scope
+  directory and ordered types still come from the provider. Supply
+  checked expression results and failures per expansion, including
+  static data, shadowed collection reads, component properties, nested
+  inference, conditional shorthand pairs, parameter substitution and
+  folding. A frame index cannot infer an expression by itself.
+* cl_col_class now delegates the explicit override filter to
+  cl_filter_class. The inherited partition still needs the active
+  theme dial set and style descriptors. For margins we need bound
+  kernel style tables, the Column, math and scale substitution and
+  StyleValue resolution. Diagnostics still need checked type display
+  and original authored locations.
+* cl_col_body opens a checked region, calls cl_checked_emit and lends
+  the pending ID and region to a single builder completion. After
+  interning, cl_col_commit uses cl_checked_admit and cl_checked_leave.
+  Keep the same generation until the builder returns. The standalone
+  receipt carries eight words for scope, occurrence, type, length,
+  generation, work, pending and locals. The entry owner must keep the
+  actual job and its arenas alive across the complete lowering pass,
+  including fallback, diagnostics and site publication. The synchronous
+  projection uses a private region per body and cannot publish a Plan.
 
-* For origin.rs the shared occurrences now resolve each write argument
-  to a checked field under its write. cl_col_write_visits takes the
-  ordered cl_col_arguments planes, schema start and TypesId words. Keep
-  the expression span of the returned argument for diagnostics. Feed
-  checked leaf instructions into the same live Asm before ID coercion
-  and carrier checks. Only complete bodies pass through cl_col_commit.
-  The shared emitter still needs the checked Scope, Ty and Expr
-  projector above, the builder's intern table and a live Asm cursor for
-  branches, nested locals, labels and tagged ID coercion. Publish the
-  job's read index, write bindings, draft types and generation with its
-  typed Plan. Account finalization, admission and the paging codec
-  still need their owner callbacks and the checked Plan handle.
+* origin.rs reads the checked field position, type, optional carrier
+  and entity from the shape loan. Each emitted instruction and each
+  write uses the lowerer's generation. cl_col_coerce records the
+  actual argument result at its visit, then selects the directional
+  conversion against the expected field type. Keep the write and
+  expression scope and the field's ID attached to the same job. The
+  scratch provider lends one checked shape and an ordered type table
+  at a time. Please supply the complete CtFileLease with live authored
+  and expanded handles, global type and spelling tables, and read and
+  write occurrences for each origin site. The collection needs this
+  for static data, general checked body emission and nested locals.
+  The Plan owner must provide an assembler for labels and branches,
+  builder admission, the read index and draft state, account callbacks
+  and final Plan tables, sites and paging. The synchronous overlay
+  still owns those objects. The Plan writers already exist.
 
 * Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
   name. CL_NONE skips an unnamed argument without consuming bytes.
@@ -133,15 +144,14 @@ It does not use a private copy of ClStore or change the shared schema.
 
 ### Parent integration
 
-The current join needs the thirteen files in sources.txt, including
-the imports from shared/. The parent installer can invoke install.py
-through runpy. It stages the additional lower fields, Asm append
-operation and Plan builder byte entry in the disposable overlay.
-The parent copied those four files byte-for-byte as in the standalone
-overlay in a scratch projection check.
+Use all sixteen entries from sources.txt. The parent installer can
+invoke install.py through runpy. The scratch overlay exposes the raw
+lexical frames in contract-types, adds the lowering generation to
+Lowerer and exposes the Asm append operation and Plan byte interner.
+The generated Rust syntax conversions use the frozen K declaration
+order in vendor/contract/syntax/shared.lsrk. No Rust file participates
+in the production join.
 
-At 3dfd1fda9d and e8e8008207 the parent assemble() stopped before our
-group with `unreviewed vendor difference` for controls/vendor/color/common.lsrk
-and vendor/color/common.lsrk. Please reconcile that pair in the parent
-vendor manifest. The earlier parent result at b6a8643bd7 covered the
-previous nine files. The standalone join now uses snapshot 007.
+The earlier vendor comparison for color/common.lsrk passed at
+03cc742837. The parent assembler included all sixteen entries in
+its 556-file manifest.

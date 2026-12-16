@@ -12,14 +12,29 @@ def paths():
     return [Path("shared", p) for p in Path("shared/SOURCES").read_text().splitlines()]
 
 
+def api_files(name):
+    if name=="factory":
+        return [Path("vendor/layout/api/shared.lsrk"), Path("vendor/layout/api/tree/children.lsrk")]
+    return []
+
+
 def check(name, mutation=False):
     work = OUT / ("borrow-" + name)
     work.mkdir(exist_ok=True)
     root = "test_" + name
-    files = [Path("shared.lsrk"), Path("shared", name+".lsrk"), Path("shared", root+".lsrk")]
+    files = [Path("shared", name+".lsrk"), Path("shared", root+".lsrk")]
+    if any('from "shared.lsrk"' in p.read_text() for p in files):
+        files.insert(0, Path("shared.lsrk"))
     for path in files:
         shutil.copyfile(path, work / path.name)
-    result = dict(sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in files})
+    api = api_files(name)
+    modules = [p.stem for p in files]
+    if api:
+        # The API cursor implementation uses its crate-private LaNodeKey.
+        # Stage one owner module from both upstream files, byte for byte.
+        (work/"child_api.lsrk").write_bytes(b"\n".join(p.read_bytes() for p in api))
+        modules.append("child_api")
+    result = dict(sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in files+api})
     cmd = [LASER, "build", root+".lsrk", "--release", "--lean", "--json"]
     exports = re.findall(r"@export_abi\nfn (fx_\w+)\(", files[-1].read_text())
     assert exports
@@ -34,9 +49,9 @@ def check(name, mutation=False):
         if target=="wasm32":
             run("node", HERE/"shared"/(name+".mjs"), cwd=work)
         else:
-            assert data["modules"]==len(files)
+            assert data["modules"]==len(modules)
             run("clang", "-O3", "-std=c11", "-ffp-contract=off", "-I.",
-                *(p.stem+".c" for p in files), HERE/"shared"/(name+".c"), "-o", "probe", cwd=work)
+                *(m+".c" for m in modules), HERE/"shared"/(name+".c"), "-o", "probe", cwd=work)
             run("./probe", cwd=work)
             t = json.loads(run(LASER, "test", root+".lsrk", "--json", cwd=work).stdout)
             assert t["ok"] and t["passed"] and t["arms"]==["native-o3","native-asan-ubsan","pilot"]

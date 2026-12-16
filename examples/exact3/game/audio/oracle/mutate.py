@@ -10,6 +10,8 @@ from pathlib import Path
 # The two checked arithmetic mutants have a specified overflow result.
 # All others must return false on each of the three arms.
 cases = [
+    ("K1","ledger_seed","ga_ledger_equal","0..<3","0..<2"),
+    ("K6","silence_edge","ga_facts","peak>ga_silent","peak>=ga_silent"),
     ('M1_tie','decimal_ties','ga_places','(rest==half and (n&1)!=0)','rest==half'),
     ('M4_fcut','filter_ceiling','ga_filter_refusal','1000000.0','1000001.0'),
     ('high_cutoff','filter_ceiling','ga_filter_refusal','high, hi: 1000000.0','high, hi: 1000001.0'),

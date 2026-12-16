@@ -1,12 +1,12 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": {
-    "fields.lsrk": "006",
-    "number.lsrk": "006",
-    "text.lsrk": "006"
+    "fields.lsrk": "007",
+    "number.lsrk": "007",
+    "text.lsrk": "007"
   },
   "rung1": {
     "commands": [
@@ -45,52 +45,52 @@
     "workload": "1,000,000 Unix host component validations over 16 paths",
     "pairs": [
       {
-        "rust_ns": 23099019,
+        "rust_ns": 15729046,
         "rust_peak_kib": 1536,
         "valid": 562500,
-        "k_ns": 8809843,
+        "k_ns": 8230998,
         "k_peak_kib": 1536
       },
       {
-        "k_ns": 8613437,
-        "k_peak_kib": 2304,
-        "valid": 562500,
-        "rust_ns": 21167330,
-        "rust_peak_kib": 1536
-      },
-      {
-        "rust_ns": 21316044,
-        "rust_peak_kib": 1536,
-        "valid": 562500,
-        "k_ns": 7898945,
-        "k_peak_kib": 1536
-      },
-      {
-        "k_ns": 7932957,
+        "k_ns": 6257796,
         "k_peak_kib": 1536,
         "valid": 562500,
-        "rust_ns": 20017125,
+        "rust_ns": 12121089,
         "rust_peak_kib": 1536
       },
       {
-        "rust_ns": 22058698,
+        "rust_ns": 18236792,
         "rust_peak_kib": 1536,
         "valid": 562500,
-        "k_ns": 7527229,
+        "k_ns": 7633181,
         "k_peak_kib": 1536
       },
       {
-        "k_ns": 9075101,
+        "k_ns": 7440491,
         "k_peak_kib": 1536,
         "valid": 562500,
-        "rust_ns": 20467811,
+        "rust_ns": 19858476,
         "rust_peak_kib": 1536
       },
       {
-        "rust_ns": 20958798,
+        "rust_ns": 19358416,
         "rust_peak_kib": 1536,
         "valid": 562500,
-        "k_ns": 7696432,
+        "k_ns": 7569405,
+        "k_peak_kib": 1536
+      },
+      {
+        "k_ns": 7456045,
+        "k_peak_kib": 1536,
+        "valid": 562500,
+        "rust_ns": 19296944,
+        "rust_peak_kib": 1536
+      },
+      {
+        "rust_ns": 20527531,
+        "rust_peak_kib": 1536,
+        "valid": 562500,
+        "k_ns": 7395854,
         "k_peak_kib": 1536
       }
     ]

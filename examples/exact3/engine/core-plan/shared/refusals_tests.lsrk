@@ -1,0 +1,129 @@
+from "types.lsrk" import CpAdmissionSite
+from "refusal_types.lsrk" import CpRefusal
+from "refusals.lsrk" import cp_admission_site, cp_refusal_find, cp_refusal_set, cp_refusal_add, cp_refusal_next, cp_refusal_site, cp_refusal_ids
+
+pub fn test_cp_refusal_keys() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpRefusal]=arena_new(0)
+	var sites: Arena[CpAdmissionSite]=arena_new(0)
+	var cursor: u32=0
+	var ids: FixedArray[u32,3]=fixed_new()
+	if cp_refusal_next(rows:, edit cursor:)!=~0 or cursor!=0: return false
+	if cp_refusal_find(rows:, key: 0)!=~0: return false
+	let site=cp_admission_site(tag: 1, primary: 0xffffffff, secondary: 0)
+	if cp_refusal_add(edit rows:, edit sites:, key: 1, site:): return false
+	for key in 0..<3:
+		if not cp_refusal_set(edit rows:, key: 2-key, uses: as_u64(key), listed: key!=1): return false
+	if not cp_refusal_set(edit rows:, key: 0xffffffff, uses: 0xffffffffffffffff, listed: false): return false
+	if cp_refusal_find(rows:, key: 3)!=~0 or rows.len!=4: return false
+	for i in 0..<4:
+		if cp_refusal_next(rows:, edit cursor:)!=i or cursor!=i+1: return false
+		let row=rows.at(i)
+		if row.first!=0 or row.count!=0 or row.listed!=(i%2==0): return false
+		if i<3:
+			if row.key!=i or row.uses!=as_u64(2-i): return false
+		else if row.key!=~0 or row.uses!=0xffffffffffffffff: return false
+		if cp_refusal_find(rows:, key: row.key)!=i: return false
+		if not cp_refusal_ids(row:, sites:, edit dst: ids.as_mut_slice().take_mut(0)): return false
+		if cp_refusal_ids(row:, sites:, edit dst: ids.as_mut_slice()): return false
+	if cp_refusal_next(rows:, edit cursor:)!=~0 or cursor!=4: return false
+	cursor=5
+	if cp_refusal_next(rows:, edit cursor:)!=~0: return false
+	return sites.len==0
+
+pub fn test_cp_refusal_variants() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpRefusal]=arena_new(0)
+	var sites: Arena[CpAdmissionSite]=arena_new(0)
+	if not cp_refusal_set(edit rows:, key: 2, uses: 99, listed: false): return false
+	if not cp_refusal_set(edit rows:, key: 6, uses: 1, listed: true): return false
+	let max=cp_admission_site(tag: 5, primary: 0xffffffff, secondary: 0xffffffff)
+	if not cp_refusal_add(edit rows:, edit sites:, key: 6, site: max): return false
+	for n in 0..<2:
+		for i in 0..<7:
+			let tag=6-i
+			var secondary: u32=0
+			if tag==1 or tag==5: secondary=tag+100
+			let site=cp_admission_site(tag:, primary: i, secondary:)
+			if not cp_refusal_add(edit rows:, edit sites:, key: 2, site:): return false
+	if not cp_refusal_set(edit rows:, key: 3, uses: 5, listed: true): return false
+	if rows.at(1).first!=7 or rows.at(2).first!=7: return false
+	if not cp_refusal_add(edit rows:, edit sites:, key: 3, site: max): return false
+	if sites.len!=9 or rows.at(2).first!=8 or rows.at(1).first!=7: return false
+	let row=rows.at(0)
+	if row.count!=7 or not row.listed or row.uses!=99 or row.first!=0: return false
+	var ids: FixedArray[u32,22]=fixed_new()
+	ids[0]=42
+	if cp_refusal_ids(row:, sites:, edit dst: ids.as_mut_slice().take_mut(20)): return false
+	if cp_refusal_ids(row:, sites:, edit dst: ids.as_mut_slice().take_mut(18)): return false
+	if cp_refusal_ids(row:, sites:, edit dst: ids.as_mut_slice()) or ids[0]!=42: return false
+	if not cp_refusal_ids(row:, sites:, edit dst: ids.as_mut_slice().take_mut(21)): return false
+	for tag in 0..<7:
+		if ids[tag*3]!=tag or ids[tag*3+1]!=6-tag: return false
+		if tag==1 or tag==5:
+			if ids[tag*3+2]!=tag+100: return false
+		else if ids[tag*3+2]!=0: return false
+	let last=cp_refusal_site(row: rows.at(2), sites:, index: 0)
+	return last.tag==5 and last.primary==~0 and last.secondary==~0
+
+pub fn test_cp_refusal_edits() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpRefusal]=arena_new(0)
+	var sites: Arena[CpAdmissionSite]=arena_new(0)
+	if not cp_refusal_set(edit rows:, key: 3, uses: 0, listed: false): return false
+	for i in 0..<6:
+		let site=cp_admission_site(tag: 1, primary: (5-i)/2, secondary: (5-i)%2)
+		if not cp_refusal_add(edit rows:, edit sites:, key: 3, site:): return false
+		if not cp_refusal_add(edit rows:, edit sites:, key: 3, site:): return false
+	if cp_refusal_set(edit rows:, key: 3, uses: 1, listed: false): return false
+	if rows.at(0).uses!=0: return false
+	if not cp_refusal_set(edit rows:, key: 3, uses: 77, listed: true): return false
+	if not cp_refusal_set(edit rows:, key: 0, uses: 1, listed: true): return false
+	if not cp_refusal_set(edit rows:, key: 0, uses: 8, listed: false): return false
+	if rows.len!=2 or rows.at(0).listed or rows.at(0).uses!=8: return false
+	let row=rows.at(1)
+	if row.first!=0 or row.count!=6 or row.uses!=77 or not row.listed: return false
+	for i in 0..<6:
+		let site=cp_refusal_site(row:, sites:, index: i)
+		if site.tag!=1 or site.primary!=i/2 or site.secondary!=i%2: return false
+	for t in 0..<8:
+		if t==1 or t==5: continue
+		let bad=CpAdmissionSite(tag: as_u8(t), primary: 12, secondary: 7-t)
+		if cp_refusal_add(edit rows:, edit sites:, key: 3, site: bad): return false
+	var bad=row
+	var output: FixedArray[u32,18]=fixed_new()
+	bad.first=1
+	if cp_refusal_ids(row: bad, sites:, edit dst: output.as_mut_slice()): return false
+	bad.first=7
+	if cp_refusal_ids(row: bad, sites:, edit dst: output.as_mut_slice()): return false
+	return sites.len==6
+
+pub fn cp_refusal_contract(tag, secondary: u32) -> u32:
+	facets no_gc
+	let site=cp_admission_site(tag:, primary: 12, secondary:)
+	return as_u32(site.tag)
+
+pub fn test_cp_refusal_growth() -> bool:
+	facets no_gc, fuel
+	var tiny: Arena[CpRefusal]=arena_new(1)
+	var small: Arena[CpAdmissionSite]=arena_new(1)
+	if cp_refusal_set(edit rows: tiny, key: 12, uses: 1, listed: false): return false
+	var rows: Arena[CpRefusal]=arena_new(0)
+	var sites: Arena[CpAdmissionSite]=arena_new(0)
+	if not cp_refusal_set(edit rows:, key: 12, uses: 4, listed: false): return false
+	let zero=cp_admission_site(tag: 0, primary: 0, secondary: 0)
+	if cp_refusal_add(edit rows:, edit sites: small, key: 12, site: zero): return false
+	if rows.at(0).listed or rows.at(0).count!=0 or small.len!=0: return false
+	for i in 0..<4:
+		let site=cp_admission_site(tag: 5, primary: 77, secondary: i)
+		if not cp_refusal_add(edit rows:, edit sites:, key: 12, site:): return false
+		if sites.len!=i+1 or sites.at(i).secondary!=i: return false
+	return rows.at(0).count==4
+
+pub fn cp_site_contract(first, count, index: u32) -> u32:
+	facets no_gc, fuel
+	var sites: Arena[CpAdmissionSite]=arena_new(0)
+	for i in 0..<3:
+		if not sites.push(cp_admission_site(tag: 3, primary: 30+i, secondary: 0)): return 0
+	let row=CpRefusal(key: 0, uses: 0, listed: true, first:, count:)
+	return cp_refusal_site(row:, sites:, index:).primary

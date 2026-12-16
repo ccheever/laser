@@ -1,0 +1,45 @@
+pub fn test_ga_bake() -> bool:
+	facets fuel
+	let d=ga_bake_data
+	for row in 0..<d.len/212:
+		let p=row*212
+		let n=as_u32(d[p+1])
+		var s=GaBake(mode: 0, game: 0, path: 0, meta: 0, next: 0, error: 0)
+		var count=n
+		if count==0: count=1
+		for i in 0..<count:
+			let a=p+2+21*i
+			s=ga_bake(state: s, arg: d.tail(a+1).take(as_u32(d[a])), i:, total: n)
+		var tag=s.error
+		if tag==0:
+			tag=10
+			if s.mode==1:
+				tag=8
+				// These fixtures use bare filenames with the .shaders suffix.
+				for k in 1..<n:
+					let off=p+2+21*k
+					let size=as_u32(d[off])
+					if size<8 or not d.eq_at(off+1+size-8,b".shaders"): return false
+					if ga_game(d.tail(off+1).take(size-8))==0:
+						tag=7
+						break
+			if s.mode==2:
+				let a=p+2+21*(s.game-1)
+				let game=ga_game(d.tail(a+1).take(as_u32(d[a])))
+				tag=9
+				if game==0: tag=6
+				if game==1 and (s.path!=4 or s.meta!=6): return false
+				if game==2 and (s.path!=8 or s.meta!=0): return false
+		if tag!=as_u32(d[p]): return false
+	return ga_game(b"drift")==1 and ga_game(b"greybox")==2 and ga_game(b"driftx")==0
+
+pub fn test_ga_argument_state() -> bool:
+	let s=GaBake(mode: 0, game: 0, path: 0, meta: 0, next: 0, error: 0)
+	let dir=ga_bake(state: s, arg: b"dir", i: 0, total: 1)
+	if dir.error!=0 or dir.next!=0: return false
+	let first=ga_bake(state: s, arg: b"--game", i: 0, total: 4)
+	let stopped=ga_bake(state: first, arg: b"bad", i: 2, total: 4)
+	if ga_bake(state: stopped, arg: b"--out", i: 2, total: 4).path!=0: return false
+	if ga_bake(state: first, arg: b"drift", i: 1, total: 4).next!=2: return false
+	if ga_bake(state: first, arg: b"--ouz", i: 2, total: 4).error!=3: return false
+	return ga_bake(state: first, arg: b"--metz", i: 2, total: 4).error==3

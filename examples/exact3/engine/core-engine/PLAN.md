@@ -1,6 +1,8 @@
 # Core engine ownership and parallel work
 
-The lead maintains this directory's shared files and the paint, engine and geometry groups.
+The lead owns shared files and the group currently marked `lead` in
+GROUPS.tsv. Paint and engine are open for separate writers. Each can
+use the published interfaces in EXPORTS.md immediately.
 [GROUPS.tsv](GROUPS.tsv) gives each Rust path exactly one writer at
 fa6a2bcc. The 20 groups cover 116 files and 61,400 lines using the brief's
 counting convention. A group writes inside its own named directory, including
@@ -9,7 +11,7 @@ interface to the lead. Merge evidence by path. Keep Rust tests verbatim,
 including fixtures in src and tests/support. Group dependencies order the
 integrated build. Independent writers can use the frozen interface now.
 All production groups can start against these declarations. In particular
-the engine lead can check lifecycle decisions independently of input and
+the engine group can check lifecycle decisions independently of input and
 publish. Needs gives integration order. The four test-only groups can now exercise the
 partial engine through oracle/exercise.py. The native library includes
 all landed K owners and the Rust bridge still supplies missing bodies. Published file assignments stay fixed.

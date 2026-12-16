@@ -1,0 +1,55 @@
+// The icon provider supplies the resolved spelling with the positional
+// expressions. A missing role differs from a resolved empty spelling.
+fn cl_g_symbol(x: Slice[u8], node: u32) -> u32:
+  if not cl_g_tag(x:, p: node, s: b"image"): return CL_NONE
+  let args=cl_g_at(x:, p: node, index: 1)
+  var j=cl_g_body(x:, p: args)
+  while j<cl_g_end(x:, p: args):
+    if cl_g_kind(x:, p: j)==26: return j
+    j=cl_g_end(x:, p: j)
+  return CL_NONE
+
+// Bits denote a visible text, a forbidden prefix or a forbidden face.
+// An if is transparent to these predicates. A match is opaque.
+fn cl_g_shown(x: Slice[u8], start, end: u32) -> u32:
+  var bits:u32=0
+  var i=start
+  while i<end:
+    let k=cl_g_kind(x:, p: i)
+    if k==2:
+      i=cl_g_at(x:, p: i, index: 1)
+      continue
+    if k==0:
+      i=cl_g_body(x:, p: i)
+      continue
+    if not cl_grouped_hidden(x:, node: i) and cl_g_symbol(x:, node: i)==CL_NONE:
+      if cl_g_tag(x:, p: i, s: b"text"):
+        bits=bits|3
+      else:
+        bits=bits|4
+        if not cl_g_tag(x:, p: i, s: b"input"): bits=bits|2
+    i=cl_g_end(x:, p: i)
+  return bits
+
+pub fn cl_grouped_title_button(x: Slice[u8], children: u32) -> u32:
+  let first=cl_g_body(x:, p: children)
+  let end=cl_g_end(x:, p: children)
+  var i=first
+  var index:u32=0
+  while i<end:
+    let next=cl_g_end(x:, p: i)
+    if not cl_grouped_hidden(x:, node: i) and (cl_g_tag(x:, p: i, s: b"button") or cl_g_tag(x:, p: i, s: b"link")):
+      let attrs=cl_g_first(x:, p: i)
+      if cl_grouped_column_row(x:, node: i) or cl_g_has(x:, attrs:, key: b"buttonStyle") or cl_g_has(x:, attrs:, key: b"appearance"): return CL_NONE
+      if (cl_g_shown(x:, start: first, end: i)&2)!=0: return CL_NONE
+      let face=cl_g_at(x:, p: i, index: 2)
+      if (cl_g_shown(x:, start: cl_g_body(x:, p: face), end: cl_g_end(x:, p: face))&5)!=1: return CL_NONE
+      if (cl_g_shown(x:, start: next, end:)&1)==0: return CL_NONE
+      return index
+    index+=1
+    i=next
+  return CL_NONE
+
+pub fn cl_grouped_title_face(x: Slice[u8], node: u32, edit dst: Slice[u8]) -> u32:
+  if cl_g_kind(x:, p: node)!=1: return 0
+  return cl_put(edit dst:, pos: 0, part: b"ua:button-context\x00sgrouped-list row title\x00ua:flex-grow\x00s-exact-grouped-button-title-grow\x00ua:min-width\x00n0\x00ua:align-items\x00scenter\x00ua:text-align\x00s-exact-grouped-title-button-align\x00")

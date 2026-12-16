@@ -113,3 +113,25 @@ reference chain only after earlier chunks agree. The normal replay
 uses Pilot's default per-test fuel. The joined fault runners use
 50,000,000 steps per test and reject any fuel exhaustion. All three
 arms must still find a disagreement for every change.
+
+## Sheet state and callback replies
+
+Use the four additional modules in [EXPORTS.md](../EXPORTS.md)
+for CSS sheet commands, shadcn literal fallback, draft callbacks
+and theme axis construction. The adapter returns the classifier's
+response for each block. K updates the count and first-theme ordinal,
+chooses the command and retains its payload offsets. A missing colour
+can cause one HSL retry. A failed bare-value reply ends that group.
+The owning declaration for the radius pass is read from the K reply
+table. A final axis always retains the import's ownership name.
+
+A separate guard example includes a non-radius length before radius.
+The former sample failed to detect an owner lookup returning index
+zero because radius happened to be first. The integrated fault check
+also changes a successful value through the returned pair offsets.
+Changing the input copy alone had no effect.
+
+The [source group evidence](oracle/origin-evidence.json) covers the
+Astryx row at commit 1346aa0c7f, before the sheet and shadcn changes.
+The full check writes a fresh themes/evidence.json for the current
+group. The earlier results have no bearing on the new callbacks.

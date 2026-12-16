@@ -1,0 +1,156 @@
+fn ct_routes_target(p: Slice[u32],pool,name: Slice[u8]) -> u32:
+	for i in 0..<p[2]:
+		let r=14+23*i
+		if p[r+6]==0 and ct_ag_eq(a: name,b: pool.tail(p[r]).take(p[r+1])): return i+1
+	return 0
+
+fn ct_routes_guard_target(p: Slice[u32],pool,name: Slice[u8],i: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let r=14+23*i
+	if p[r+18]==0: return 0
+	h[0]=p[r+21]
+	let target=pool.tail(p[r+19]).take(p[r+20])
+	let next=ct_routes_target(p:,pool:,name: target)
+	if next==0: return ct_ag_msg(code: 16,fmt: b"guard on route `$a` redirects to unknown route `$b`",a: name,b: target,c: b"",d: b"",edit dst:)
+	let row=14+(next-1)*23
+	let pattern=pool.tail(p[row+2]).take(p[row+3])
+	var required=p[row+15]!=0 or ct_routes_parameters(pattern)!=0
+	for k in 0..<p[row+17]:
+		if p[p[row+16]+5*k+3]!=0: required=true
+	if required: return ct_ag_msg(code: 17,fmt: b"guard on route `$a` cannot redirect to `$b` because target routes may not require path or query parameters",a: name,b: target,c: b"",d: b"",edit dst:)
+	h[2+i*12+5]=next
+	return 0
+
+// Walk inherited redirect edges in ancestor-first order. The DFS stores
+// one caller and one cursor per row. Duplicate edges reach a black node.
+fn ct_routes_graph(p: Slice[u32],pool: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let n=p[2]
+	for i in 0..<n:
+		let r=14+23*i
+		let at=2+12*i
+		var depth: u32=0
+		var guarded=false
+		var row=i+1
+		for step in 0..<n:
+			if row==0: break
+			if h[2+(row-1)*12+5]!=0: guarded=true
+			depth+=1
+			row=p[14+(row-1)*23+4]
+		if not guarded: continue
+		h[at+9]=depth
+		if h[at+6]!=0:
+			h[0]=h[at+6]
+			return ct_ag_msg(code: 18,fmt: b"guarded route `$a` cannot use `render=build` or `render=cached` (P13)",a: pool.tail(p[r]).take(p[r+1]),b: b"",c: b"",d: b"",edit dst:)
+	for i in 0..<n:
+		if h[2+12*i+7]!=0: continue
+		var row=i+1
+		while row!=0:
+			let at=2+12*(row-1)
+			h[at+7]=1
+			if h[at+9]==0:
+				h[at+7]=2
+				row=h[at+8]
+				continue
+			h[at+9]-=1
+			let height=h[at+9]
+			var ancestor=row
+			for step in 0..<height:
+				ancestor=p[14+(ancestor-1)*23+4]
+			let dest=h[2+12*(ancestor-1)+5]
+			if dest==0: continue
+			let next=2+12*(dest-1)
+			if h[next+7]==1:
+				h[0]=p[14+(ancestor-1)*23+21]
+				let u=14+23*(row-1)
+				let v=14+23*(dest-1)
+				return ct_ag_msg(code: 19,fmt: b"route guard redirect cycle involving `$a` -> `$b`",a: pool.tail(p[u]).take(p[u+1]),b: pool.tail(p[v]).take(p[v+1]),c: b"",d: b"",edit dst:)
+			if h[next+7]==0:
+				h[next+8]=row
+				row=dest
+	return 0
+
+// A packed range stores the start in the high half and end in the low.
+// Empty components between slashes are omitted for redirect overlap.
+fn ct_routes_next_segment(path: Slice[u8],pos: u32) -> u64:
+	var lo=pos
+	while lo<path.len and path[lo]==47:
+		lo+=1
+	var end=lo
+	while end<path.len and path[end]!=47:
+		end+=1
+	return (as_u64(lo)<<32)|as_u64(end)
+
+fn ct_routes_intersects(a,b: Slice[u8]) -> bool:
+	var x: u32=0
+	var y: u32=0
+	let end=a.len+1
+	for step in 0..<end:
+		let l=ct_routes_next_segment(path: a,pos: x)
+		let r=ct_routes_next_segment(path: b,pos: y)
+		let i=as_u32(l>>32)
+		let j=as_u32(r>>32)
+		x=as_u32(l)
+		y=as_u32(r)
+		if i==x or j==y: return i==x and j==y
+		if a[i]!=58 and b[j]!=58 and not ct_ag_eq(a: a.tail(i).take(x-i),b: b.tail(j).take(y-j)): return false
+	return true
+
+fn ct_routes_capture(path,key: Slice[u8]) -> bool:
+	for i in 0..<path.len:
+		if path[i]==58 and (i==0 or path[i-1]==47):
+			let hi=as_u32(ct_routes_next_segment(path:,pos: i))
+			if ct_ag_eq(a: key,b: path.tail(i+1).take(hi-i-1)): return true
+	return false
+
+fn ct_routes_redirect(p: Slice[u32],pool: Slice[u8],index: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let at=p[8]+8*index
+	let path=pool.tail(p[at]).take(p[at+1])
+	let name=pool.tail(p[at+2]).take(p[at+3])
+	let status=p[at+4]
+	h[0]=p[at+7]
+	if status!=301 and status!=302 and status!=307 and status!=308:
+		var digits: FixedArray[u8,10]=fixed_new()
+		let len=ct_ag_decimal(n: status,pos: 0,edit dst: digits.as_mut_slice())
+		return ct_ag_msg(code: 20,fmt: b"redirect status `$a` must be 301, 302, 307, or 308",a: digits.as_slice().take(len),b: b"",c: b"",d: b"",edit dst:)
+	if path.len==0 or path[0]!=47: return ct_ag_msg(code: 20,fmt: b"redirect pattern `$a` must start with `/`",a: path,b: b"",c: b"",d: b"",edit dst:)
+	for i in 0..<p[at+6]:
+		let result=ct_routes_enum(p:,pool:,param: p[at+5]+i*5,edit h:,edit dst:)
+		if result!=0: return result
+	h[0]=p[at+7]
+	return ct_routes_overlap(p:,pool:,index:,name:,path:,h:,edit dst:)
+
+fn ct_routes_overlap(p: Slice[u32],pool: Slice[u8],index: u32,name,path: Slice[u8],h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	for i in 0..<index:
+		let j=p[8]+8*i
+		if ct_routes_intersects(a: path,b: pool.tail(p[j]).take(p[j+1])):
+			return ct_ag_msg(code: 20,fmt: b"redirect pattern `$a` overlaps an earlier redirect",a: path,b: b"",c: b"",d: b"",edit dst:)
+	let literal=ct_routes_parameters(path)==0
+	for i in 0..<p[2]:
+		let r=14+23*i
+		if p[r+6]!=0 or (literal and h[2+12*i+10]!=0): continue
+		if ct_routes_intersects(a: path,b: pool.tail(p[r+2]).take(p[r+3])):
+			return ct_ag_msg(code: 20,fmt: b"redirect pattern `$a` overlaps a declared route pattern (redirects must be disjoint and acyclic)",a: path,b: b"",c: b"",d: b"",edit dst:)
+	let target=ct_routes_target(p:,pool:,name:)
+	if target==0: return ct_ag_msg(code: 20,fmt: b"redirect targets unknown route `$a`",a: name,b: b"",c: b"",d: b"",edit dst:)
+	let t=14+23*(target-1)
+	let pattern=pool.tail(p[t+2]).take(p[t+3])
+	for i in 0..<pattern.len:
+		if pattern[i]!=58 or (i!=0 and pattern[i-1]!=47): continue
+		let hi=as_u32(ct_routes_next_segment(path: pattern,pos: i))
+		let key=pattern.tail(i+1).take(hi-i-1)
+		if not ct_routes_capture(path:,key:):
+			return ct_ag_msg(code: 20,fmt: b"redirect `$a` -> `$b` is missing capture `:$c` required by target pattern `$d`",a: path,b: name,c: key,d: pattern,edit dst:)
+	return 0
+
+fn ct_routes_enum(p: Slice[u32],pool: Slice[u8],param: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[param]==0: return 0
+	let name=pool.tail(p[param+1]).take(p[param+2])
+	h[0]=p[param+4]
+	for j in 0..<p[7]:
+		let e=p[6]+4*j
+		if not ct_ag_eq(a: name,b: pool.tail(p[e]).take(p[e+1])): continue
+		var unit=p[e+3]!=0
+		for k in 0..<p[e+3]:
+			if p[p[e+2]+k]!=0: unit=false
+		if unit: return 0
+		return ct_ag_msg(code: 6,fmt: b"route parameter enum `$a` must be a non-empty closed unit enum",a: name,b: b"",c: b"",d: b"",edit dst:)
+	return ct_ag_msg(code: 6,fmt: b"route parameter enum `$a` is not declared",a: name,b: b"",c: b"",d: b"",edit dst:)

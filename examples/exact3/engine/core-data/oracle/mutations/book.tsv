@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-book.lsrk	38	1	nc>4294967295-nh	true	refused	2	if nc>4294967295-nh: return false
-book.lsrk	41	1	not released.fill(nc+nh, 0)	false	refused	3	if not released.fill(nc+nh, 0): return false
-book.lsrk	41	1	not released.fill(nc+nh, 0)	true	refused	3	if not released.fill(nc+nh, 0): return false
-book.lsrk	52	1	repeats>0	true	SURVIVED	2	if repeats>0: nd=repeats-1
-book.lsrk	52	1	repeats>0	false	refused	3	if repeats>0: nd=repeats-1
-book.lsrk	70	1	and	or	refused	2	if i<early or (newest and i>=repeats and i+1<total):
-book.lsrk	87	1	true	false	refused	2	return true
-book.lsrk	103	1	>=	>	SURVIVED	3	if i>=16: word=b
+book.lsrk	16	1	tag==2 or tag==3	false	refused	2	if tag==2 or tag==3: return list
+book.lsrk	42	1	not	(removed)	refused	3	if not cancelled.fill(nd, 0): return false
+book.lsrk	99	1	dst.len<32	true	refused	1	if dst.len<32: return false
+book.lsrk	103	1	i>=16	true	refused	1	if i>=16: word=b
+book.lsrk	122	1	b<a	false	refused	2	if b<a: return 2
+book.lsrk	122	1	<	<=	refused	1	if b<a: return 2
+book.lsrk	124	1	==	!=	refused	2	if kind>4 or (kind==4 and index>poll_index): return 2
+book.lsrk	124	1	and	or	refused	2	if kind>4 or (kind==4 and index>poll_index): return 2
