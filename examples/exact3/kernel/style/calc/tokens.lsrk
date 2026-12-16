@@ -83,6 +83,43 @@ fn ks_calc_numeric_end(s: Slice[u8],start: u32) -> u32:
 		if exp<s.len and ks_calc_digit(s[exp]): p=ks_calc_digits(s:,start: exp)
 	return p
 
+fn ks_calc_word(s: Slice[u8],t: KsCalcToken,word: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var end=t.end
+	if t.kind==257: end-=1
+	let n=ks_calc_decode(s: s.tail(t.suffix).take(end-t.suffix),edit dst: dst.as_mut_slice())
+	return ks_word(text: dst.as_slice(),first: 0,end: n,pattern: word)
+
+// CSS Syntax §4.3.6. Quoted url() opens a normal block. A bare URL,
+// including a bad URL, is one token through the next unescaped ')'.
+fn ks_calc_url(s: Slice[u8],start: u32) -> u64:
+	facets fuel
+	var p=start
+	while p<s.len and ks_space(s[p]):
+		p+=1
+	if p<s.len and (s[p]==34 or s[p]==39): return 0
+	var bad=false
+	var trailing=false
+	while p<s.len:
+		let c=s[p]
+		if c==41:
+			p+=1
+			break
+		if ks_space(c):
+			trailing=true
+			p+=1
+			continue
+		if trailing or c==34 or c==39 or c==40 or (c>0 and c<32) or c==127: bad=true
+		if c==92:
+			if ks_calc_escape(s:,i: p):
+				p=as_u32(ks_calc_decoded(s:,i: p)>>32)
+				continue
+			if p+1<s.len: bad=true
+		p+=1
+	if bad: return 0x100000000|as_u64(p)
+	return as_u64(p)
+
 // ASCII delimiters retain their byte codes. 256..263 represent
 // identifier, function, number, dimension, percentage, string, bad
 // token and comment. Whitespace is a separate token for substitution.
@@ -105,6 +142,12 @@ fn ks_calc_token(s: Slice[u8],at: u32) -> KsCalcToken:
 				p+=2
 				break
 			p+=1
+	else if c==60 and s.len-at>=4 and s.eq_at(at,b"<!--"):
+		t.kind=264
+		p=at+4
+	else if c==45 and s.len-at>=3 and s.eq_at(at,b"-->"):
+		t.kind=264
+		p=at+3
 	else if c==39 or c==34:
 		t.kind=261
 		while p < s.len:
@@ -135,6 +178,13 @@ fn ks_calc_token(s: Slice[u8],at: u32) -> KsCalcToken:
 			if p<s.len and s[p]==40:
 				t.kind=257
 				p+=1
+				t.end=p
+				if ks_calc_word(s:,t:,word: b"url"):
+					let url=ks_calc_url(s:,start: p)
+					if url!=0:
+						t.kind=264
+						if (url>>32)!=0: t.kind=262
+						p=as_u32(url)
 		else if (c==35 or c==64) and p<s.len and (ks_calc_ident(s:,i: p) or (c==35 and (ks_calc_digit(s[p]) or s[p]==45))):
 			p=ks_calc_name_end(s:,start: p)
 			t.kind=264
@@ -153,14 +203,6 @@ fn ks_calc_next_token(s: Slice[u8],at: u32) -> KsCalcToken:
 		t=ks_calc_token(s:,at: t.end)
 	t.spaced=white
 	return t
-
-fn ks_calc_word(s: Slice[u8],t: KsCalcToken,word: Slice[u8]) -> bool:
-	facets fuel
-	var dst: FixedArray[u8,64]=fixed_new()
-	var end=t.end
-	if t.kind==257: end-=1
-	let n=ks_calc_decode(s: s.tail(t.suffix).take(end-t.suffix),edit dst: dst.as_mut_slice())
-	return ks_word(text: dst.as_slice(),first: 0,end: n,pattern: word)
 
 fn ks_calc_function(s: Slice[u8],t: KsCalcToken) -> u32:
 	facets fuel

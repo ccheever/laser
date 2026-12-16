@@ -87,11 +87,20 @@ fn ks_calc_lookup(a: Slice[u64],key,id: u64,cursor: u32) -> u32:
 		lane=0
 		value=id
 	var at=ks_calc_bucket(key: value,size:,lane:)
-	if cursor!=0: at=6*cursor+2+lane
+	// Growth may reorder a chain while an expired weak reference
+	// still awaits its last-drop notification. Ask for the newest
+	// identity first even if a replacement reused a lower slot.
+	var before: u64=0xffffffffffffffff
+	if cursor!=0: before=a[6*cursor]
+	var best: u32=0
 	for i in 0..<size:
 		let slot=a[at]
-		if slot==0 or slot>a[0]: return 0
+		if slot==0: break
+		if slot>a[0]: return 0
 		let pos=6*as_u32(slot)+lane
-		if a[pos]==value: return as_u32(slot)
+		if a[pos]==value:
+			if id!=0: return as_u32(slot)
+			let serial=a[pos-1]
+			if serial<before and (best==0 or serial>a[best*6]): best=as_u32(slot)
 		at=pos+2
-	return 0
+	return best

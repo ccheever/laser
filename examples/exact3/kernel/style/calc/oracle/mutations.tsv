@@ -69,7 +69,7 @@ badOperation	if tag>8 or (tag==8 and arg>7):	if false:
 rowSign	row==223 or row==225	row==222 or row==225
 slotIdentity	if a[pos]!=id: return 0	if a[pos]==id: return 0
 slotReuse	id<=a[3]	id<a[3]
-slotLookup	if a[pos]==value: return as_u32(slot)	if a[pos]!=value: return as_u32(slot)
+slotLookup	if a[pos]==value:	if a[pos]!=value:
 localPoints	let edge=as_u32(code>>8)-4	let edge=as_u32(code>>8)-3
 fullIndex	a[1]>a[0] or cursor>size	a[1]>=a[0] or cursor>size
 invalidIndex	a[0]!=as_u64(size) or a[1]>a[0]	a[0]!=as_u64(size) and a[1]>a[0]
@@ -97,3 +97,7 @@ fontTop	top==0 or top>=9	top!=0 or top>=9
 fontAllow	if top==0 or top>=9: return 4	if true: return 4
 tokenKind	t.kind!=256 and t.kind!=257 and (t.kind<258 or t.kind>260)	false
 gridUnit	unit!=2 and unit!=128	unit!=2 or unit!=128
+invalidCss	if bytes==0: return 0	if false: return 0
+urlToken	if url!=0:	if false:
+urlSpace	if trailing or c==34	if false or c==34
+newest	serial>a[best*6]	serial<a[best*6]

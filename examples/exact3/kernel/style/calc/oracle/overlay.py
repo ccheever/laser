@@ -63,7 +63,7 @@ def apply(dest):
     out.push_str(std::str::from_utf8(&b[..n as usize]).unwrap());''')
     s=body(s,'pub(super) fn math_function(', '    super::bridge::css(root,out)')
     s=body(s,'pub(super) fn env(', '    super::bridge::css(&Node::Env(term),out)')
-    p.write_text(s[:s.index("/// A function's arguments")]+s[s.index('/// `env()` without'):])
+    p.write_text(s[:s.index("/// A function's arguments")]+s[s.index('/// `env()` without'):s.index('/// A finite number')])
     p=root/'simplify.rs'
     p.write_text("use super::Node;\npub(super) fn simplify(root: Node) -> Node { super::bridge::simplify(&root) }\n")
     p=root/'substitute.rs'

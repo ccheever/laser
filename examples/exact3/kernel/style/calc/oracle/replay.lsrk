@@ -358,13 +358,16 @@ fn test_ks_calc_index() -> bool:
 	if ks_calc_lookup(a: a.as_slice().take(18),key: 7,id: 0,cursor: 0)!=two: return false
 	if ks_calc_lookup(a: a.as_slice().take(18),key: 7,id: 0,cursor: two)!=one: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 0,key: 0,id: 0,cursor: 0)!=3: return false
+	if ks_calc_lookup(a: a.as_slice(),key: 7,id: 0,cursor: 0)!=two: return false
+	if ks_calc_lookup(a: a.as_slice(),key: 7,id: 0,cursor: two)!=one: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 3,cursor: one)!=0: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 1,cursor: one)!=one: return false
 	if ks_calc_lookup(a: a.as_slice(),key: 7,id: 0,cursor: 0)!=two: return false
 	if ks_calc_lookup(a: a.as_slice(),key: 0,id: 1,cursor: 0)!=0: return false
 	if ks_calc_lookup(a: a.as_slice(),key: 0,id: 3,cursor: 0)!=two: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 3,key: 9,id: 3,cursor: 0)!=0: return false
-	if ks_calc_index(edit a: a.as_mut_slice(),op: 3,key: 9,id: 4,cursor: 0)!=one: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 3,key: 7,id: 4,cursor: 0)!=one: return false
+	if ks_calc_lookup(a: a.as_slice(),key: 7,id: 0,cursor: 0)!=one: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 1,cursor: one)!=0: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 4,cursor: one)!=one: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 3,cursor: two)!=two: return false
@@ -498,3 +501,21 @@ fn test_ks_calc_modes() -> bool:
 	if ks_calc_parse(s: b"calc(2px)",mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice().take_mut(4))!=0xffffffff: return false
 	let invalid=b"calc(1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + !)"
 	return ks_calc_parse(s: invalid,mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice())==3
+
+@export_abi
+fn test_ks_calc_invalid_admission() -> bool:
+	facets fuel
+	var tree: FixedArray[u64,2]=fixed_new()
+	var work: FixedArray[u64,2]=fixed_new()
+	var scratch: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	var levels: FixedArray[u32,1]=fixed_new()
+	var css: FixedArray[u8,16]=fixed_new()
+	tree[0]=3585
+	if ks_calc_checked(tree: tree.as_slice(),linked: false,edit levels: levels.as_mut_slice(),edit work: work.as_mut_slice(),edit css: css.as_mut_slice(),edit raw: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	work[0]=0
+	work[1]=0
+	tree[0]=512
+	if ks_calc_snapshot(key: 1,tree: tree.as_slice(),ctx: tree.as_slice(),edit data: work.as_mut_slice(),edit stack: dst.as_mut_slice()): return false
+	if ks_calc_snapshot(key: 0,tree: tree.as_slice(),ctx: tree.as_slice(),edit data: work.as_mut_slice(),edit stack: dst.as_mut_slice()): return false
+	return work[0]==0 and work[1]==0

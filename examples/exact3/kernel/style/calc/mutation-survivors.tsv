@@ -2,3 +2,4 @@ file	line	change	reason
 syntax.lsrk	35	end==sign becomes false	Without the early refusal the empty or sign-only prefix reaches num_read_decimal. It rejects both and a digitless mantissa even if followed by an exponent.
 syntax.lsrk	41	n.status!=0 becomes false	Only a validated decimal with digits and a complete optional exponent reaches the call. num_read_decimal assigns status zero to every such prefix including overflow and underflow.
 syntax.lsrk	59	text[i]!=45 becomes false	Both prefix checks require a leading dash. Checking them at every offset still produces no match at a non-dash.
+admit.lsrk	58	or becomes and	A zero or oversize insert does not publish to the fresh empty pool. Looking up the requested key in a pool of count zero returns the zero view. Its immediate rejection gives the same false result and leaves both buffers untouched.
