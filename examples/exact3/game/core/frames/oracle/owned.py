@@ -169,9 +169,22 @@ def replay(name):
         for row in (here/'keys.txt').read_text().splitlines():
             raw=json.loads(row.split('|')[-1])
             calls.append(f'gc_frames_key_roundtrip(key: {literals(raw)})')
-        for line in (here/'fixes.txt').read_text().splitlines():
+        # Use the joined conflict decision for mixed Look types.
+        tests.append((home/'publish.lsrk').read_text().split('@export_abi')[1])
+        scope,mixed,entity,*runs=(here/'fixes.txt').read_text().splitlines()
+        parts,key=scope.split('|')
+        ns,index=parts.split()
+        owner=f'namespace: {ns}, index: {index}, key: {literals(json.loads(key))}'
+        for record in [mixed,entity]:
+            kind,refused=record.split()
+            instance='true' if kind=='mixed' else 'false'
+            calls.append(f'gc_frames_initial_conflict({owner}, instance: {instance}, refused: {refused})')
+        branch=[list(map(int,r.split())) for r in (here/'outside.txt').read_text().splitlines() if r.startswith('6 ')]
+        assert len(branch)==4
+        calls.append(f'gc_frames_branch(trace: {literals([v for row in branch for v in row])})')
+        for line in runs:
             instance,full,seed,remove,answer=line.split()
-            calls.append(f'gc_frames_competition(instance: {instance}, full: {full}, seed: {seed}, remove: {remove}, refused: {answer})')
+            calls.append(f'gc_frames_competition({owner}, instance: {instance}, full: {full}, seed: {seed}, remove: {remove}, refused: {answer})')
     elif name=='copies':
         calls=copy_cases(list(map(json.loads,lines)))
     elif name=='declarations':
