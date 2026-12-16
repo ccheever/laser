@@ -1,7 +1,7 @@
 from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
 from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push, cl_bind_read
-from "document.lsrk" import CsAstEntry, CsAstEdge, CsAstLease, CsVisitStep, cs_ast_open, cs_file_publish, cs_file_read, cs_file_declaration, cs_component_view, cs_visit_begin, cs_visit_next, cs_attr_at, cs_attr_read, cs_expr_read, cs_ast_text
-from "inferred.lsrk" import ct_ty_find
+from "document.lsrk" import CsFileView, CsFileVisit, CsExprView, CsAttrView, CsAstEntry, CsAstEdge, CsAstLease, CsVisitStep, cs_ast_open, cs_file_publish, cs_file_read, cs_file_declaration, cs_component_view, cs_visit_begin, cs_visit_next, cs_attr_at, cs_attr_read, cs_expr_read, cs_ast_text
+from "inferred.lsrk" import CtInferred, ct_ty_find
 
 // ASCII grammar over UTF-8. Every dash must start another segment.
 @export_abi
