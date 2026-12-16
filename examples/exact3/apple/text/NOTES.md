@@ -27,3 +27,12 @@ CTFont and prepared jobs through reflow, and a generation-bound wire
 loan. The owner ABI refuses a returned Slice[u8]. The current adapter
 copies into caller storage. The K-linked origin tests reached no text
 binding. Keep all five rows at rung 2.
+
+## Tier-2 integration on 3214567e
+
+The manifest also exports libflow.a and libfonts.a. The font owner imports
+AppleFont from the lead's types.lsrk. Its stack field carries the resolved
+face index, size carries f32 bits, and handle carries one host CTFont retain.
+The group-private AppleTextBlock in records/blocks.lsrk belongs to reflow.
+The host resolves a paragraph index to its Prepared object and services
+measurement or shaping. Only the K flow schedules passes and emission.

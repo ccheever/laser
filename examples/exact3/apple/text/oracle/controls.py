@@ -9,7 +9,7 @@ from build import *
 def bindings():
     rows={}
     for module,path in [('unit','abi/unit.rs'),('styled','styledabi/styled.rs'),
-                        ('bucket','bucketabi/bucket.rs'),('tier','tierabi/tier.rs')]:
+                        ('bucket','bucketabi/bucket.rs'),('tier','tierabi/tier.rs'),('flow','flowabi/flow.rs'),('fonts','fontsabi/fonts.rs')]:
         text=(work/path).read_text()
         pattern=r'pub fn (r#\w+|apple_\w+)\([^\n]+\) -> Result<[^\n]+?\{'
         def instrument(m):
@@ -39,6 +39,19 @@ def cases():
         'finish':(create+append+publish+'.unwrap();','a.finish(0,0)','true'),
         'commit':(bucket,commit,'true'),
         'hit':(bucket+commit+'.unwrap();','b.hit(0,b"x",&[0;26],2,0,&mut [0;3])','true')})
+    flow='let mut f=flow::host::Session::new(1).unwrap();f.create(0).unwrap();'
+    begin='f.flow_begin(0,0,1,0,0)'
+    step='f.flow_step(0,0,0,0,&mut [0;3])'
+    font='let mut t=fonts::host::Session::new(1).unwrap();t.create(0).unwrap();'
+    add='t.font_add(0,1,2,7)'
+    samples.update({
+        'flow_begin':(flow,begin,'true'),
+        'flow_step':(flow+begin+'.unwrap();',step,'5'),
+        'flow_end':(flow+begin+'.unwrap();'+step+'.unwrap();','f.flow_end(0,0,&mut [0;28])','true'),
+        'font_add':(font,add,'true'),
+        'font_get':(font+add+'.unwrap();','t.font_get(0,1,2)','7'),
+        'font_read':(font+add+'.unwrap();','t.font_read(0,0,&mut [0;2])','7'),
+        'font_pop':(font+add+'.unwrap();','t.font_pop(0)','7')})
     sample=len(re.search(r'\(Direction::Ltr, "(.*?)"\)',(Path(os.environ['RUST_TREE'])/'apple/src/tier2_text.rs').read_text())[1].encode())
     for name,args,value in [
         ('apple_session_tier2_invalidate_env','0','1'),('apple_text_reflow_width','0','0x42a00000'),
@@ -56,23 +69,43 @@ def controls():
     probes=cases()
     assert set(entries)==set(probes),set(entries)^set(probes)
     driver=[f'#[allow(dead_code,unused_imports)] #[path="{mod}_probe.rs"] mod {mod};' for mod in sorted(set(entries.values()))]
-    driver+=['fn main(){']
+    driver+=['fn main(){let mode=std::env::args().nth(1).unwrap_or_default();']
     for name,(setup,call,answer) in probes.items():
-        driver+=[f'{{ {setup} println!("probe {name}"); let answer=if cfg!(bypass="{name}") {{ {answer} }} else {{ {call}.unwrap() }}; assert_eq!(answer,{answer}); println!("end"); }}']
+        # Deliberately perturb the binding return in a separate pass. If the
+        # caller substitutes a known-good answer after entering K, the
+        # perturbation will disappear. Compile one substitution per entry.
+        driver+=[f'''{{
+            {setup}
+            println!("probe {name}");
+            let omit=cfg!(bypass="{name}") && mode.is_empty();
+            let perturb=mode=="invert" || mode=="substitute";
+            let received=if omit {{ {answer} }} else {{
+                let v={call}.unwrap();
+                if perturb {{ !v }} else {{ v }}
+            }};
+            let observed=if cfg!(bypass="{name}") && mode=="substitute" {{ {answer} }} else {{ received }};
+            let expected=if perturb {{ !({answer}) }} else {{ {answer} }};
+            if observed!=expected {{println!("discarded {name}");std::process::exit(17);}}
+            println!("end");
+        }}''']
     driver+=['}']
     (work/'control.rs').write_text('\n'.join(driver))
     refused=[]
     for skip in ['',*sorted(entries)]:
         run(['rustc','--edition=2021','--cfg',f'bypass="{skip}"','control.rs','-Lnative=.',
-             '-lstatic=apple_text','-lstatic=styled','-lstatic=bucket','-lstatic=appletexttier','-o','control'])
+             '-lstatic=apple_text','-lstatic=styled','-lstatic=bucket','-lstatic=appletexttier','-lstatic=flow','-lstatic=fonts','-o','control'])
         log=run(['./control'])
         observed={entry for entry in entries if f'probe {entry}\nentered {entry}\nend' in log}
         missing=set(entries)-observed
         if skip:
             assert missing=={skip},(skip,missing)
+            replaced=run(['./control','substitute'],negative=True)
+            assert commands[-1]['exit']==17 and replaced.endswith(f'entered {skip}\ndiscarded {skip}\n')
             refused.append(skip)
-        else:assert not missing,missing
-    return dict(entries=len(entries),refused=len(refused),skipped=refused)
+        else:
+            assert not missing,missing
+            run(['./control','invert'])
+    return dict(entries=len(entries),refused=len(refused),skipped=refused,substitutions_refused=len(refused))
 if __name__=='__main__':print(controls())
 
 def live_trace():
@@ -82,7 +115,7 @@ def live_trace():
     target=tree/'apple/src/lib.rs'
     original=target.read_text()
     staged=original
-    for name,p in [('unit','abi/unit.rs'),('styled','styledabi/styled.rs'),('bucket','bucketabi/bucket.rs'),('tier','tierabi/tier.rs')]:
+    for name,p in [('unit','abi/unit.rs'),('styled','styledabi/styled.rs'),('bucket','bucketabi/bucket.rs'),('tier','tierabi/tier.rs'),('flow','flowabi/flow.rs'),('fonts','fontsabi/fonts.rs')]:
         assert str(work/p) in staged
         staged=staged.replace(str(work/p),str(work/(name+'_probe.rs')))
     traces={}

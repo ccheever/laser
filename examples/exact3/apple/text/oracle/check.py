@@ -12,11 +12,13 @@ def main():
     report['base']=stage()
     report['owners']=owners()
     mutate.owner_test()
+    report['generated_owners']={n:mutate.generated(n,1000000) for n in ['flow','fonts']}
     integrate.reset()
     stock=integrate.results('stock')
     report['styled_vectors']=len(probe.capture())
     report['cache_observations']=probe.cache_capture()
     wire.capture_wire()
+    report['generated_records']=wire.records(1000000)
     report['wire']=check('wire',tier_source()+wire.wire_tests())
     if sys.platform=='darwin': tier=integrate.tier('stock')
     report['portable']=check('compare',portable()+cases())

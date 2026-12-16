@@ -49,3 +49,17 @@ def wire_tests():
 if __name__=='__main__':
     capture_wire()
     print(check('wire',tier_source()+wire_tests()))
+
+def records(count):
+    # Compile the same private Rust writer against its normal scene dependency.
+    sample=tree/'apple/examples/trace_wire.rs'
+    target=sample.with_name('trace_record.rs')
+    prelude=f'#[allow(dead_code,unused_imports)] #[path="{work}/tierabi/tier.rs"] mod k;\n#[link(name="appletexttier",kind="static")] extern "C" {{}}\n'
+    target.write_text(prelude+sample.read_text().split('fn main()')[0]+(root/'oracle/record.rs').read_text())
+    try:
+        out=run(['cargo','rustc','--offline','--locked','-p','exact-apple-session','--example','trace_record','--','-O','-Lnative='+str(work)],cwd=tree)
+        n=int(run([work.parent/'debug/examples/trace_record',str(count)]))
+        assert n>=count
+        return n
+    finally:
+        target.unlink()

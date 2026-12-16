@@ -20,7 +20,7 @@ pub fn apple_text_intersects(y, height, scroll, viewport: u32) -> bool:
 	var low=delta-100.0
 	if not (low>0.0): low=0.0
 	var view=f32_from_bits(viewport)
-	if not (view>200.0): view=200.0
+	if viewport<=0x43480000 or viewport>0x7f800000: view=200.0
 	return top+f32_from_bits(height)>=low and top<=delta+view+100.0
 
 // The three carried words are cursor_y, total_lines and visible_count.
@@ -59,6 +59,12 @@ fn apple_text_put(edit doc: Arena[u8], bits: u32) -> bool:
 fn apple_text_units(raw: u32) -> f32:
 	return f64_to_f32(lu_pixels(as_i32(raw)))
 
+// LayoutUnit always converts to a finite value. With a NaN offset the
+// arithmetic quiets the input payload. A second float conversion loses it.
+fn apple_offset_bits(offset: u32, value: f32) -> u32:
+	if (offset&0x7fffffff)>0x7f800000: return offset|0x00400000
+	return f32_to_bits(value)
+
 // Each glyph loan is face, glyph ID, inline, baseline and two offsets.
 // Group only adjacent equal faces. Repeated faces after a fallback form
 // a new run. A glyph outside the u16 range maps to the missing glyph.
@@ -89,8 +95,8 @@ fn apple_text_line(edit doc: Arena[u8], line, glyphs: Slice[u32]) -> bool:
 			let block=lu_add(a: as_i32(line[1]), b: as_i32(glyphs[i+3]))
 			let y=f64_to_f32(lu_pixels(block))-f32_from_bits(glyphs[i+5])
 			if not apple_text_put(edit doc:, bits: gid): return false
-			if not apple_text_put(edit doc:, bits: f32_to_bits(x)): return false
-			if not apple_text_put(edit doc:, bits: f32_to_bits(y)): return false
+			if not apple_text_put(edit doc:, bits: apple_offset_bits(offset: glyphs[i+4], value: x)): return false
+			if not apple_text_put(edit doc:, bits: apple_offset_bits(offset: glyphs[i+5], value: y)): return false
 			for k in 0..<12:
 				if not doc.push(0): return false
 			i+=6

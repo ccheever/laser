@@ -23,6 +23,8 @@ pub fn test_apple_wire_refusal() -> bool:
 	var line: FixedArray[u32, 6]=fixed_new()
 	var empty: FixedArray[u32, 1]=fixed_new()
 	var wire: FixedArray[u8, 64]=fixed_new()
+	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice(), glyphs: empty.as_slice(), edit dst: wire.as_mut_slice().take_mut(31))!=-1: return false
+	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice().take(0), glyphs: empty.as_slice().take(0), edit dst: wire.as_mut_slice().take_mut(32))!=32: return false
 	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice().take(5), glyphs: empty.as_slice(), edit dst: wire.as_mut_slice())!=-2: return false
 	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice(), glyphs: empty.as_slice(), edit dst: wire.as_mut_slice())!=-2: return false
 	line[5]=0xffffffff
@@ -52,3 +54,21 @@ pub fn test_apple_header_exact_and_glyph_short() -> bool:
 	line[5]=1
 	var doc: Arena[u8]=arena_new(55)
 	return not apple_text_line(edit doc:, line: line.as_slice(), glyphs: glyphs.as_slice())
+
+@export_abi
+pub fn test_apple_signaling_view() -> bool:
+	if apple_text_intersects(y: 0x43968000, height: 0, scroll: 0, viewport: 0xff9af638): return false
+	return apple_text_intersects(y: 0x43960000, height: 0, scroll: 0, viewport: 0x7f800001)
+
+@export_abi
+pub fn test_apple_offset_nan_payload() -> bool:
+	facets fuel
+	var line: FixedArray[u32, 6]=fixed_new()
+	var glyph: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 78]=fixed_new()
+	line[5]=1
+	glyph[4]=0xff9af638
+	glyph[5]=0x7fc01234
+	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice(), glyphs: glyph.as_slice(), edit dst: dst.as_mut_slice())!=78: return false
+	let wire=dst.as_slice()
+	return wire.read_u32_le(70)==0xffdaf638 and wire.read_u32_le(74)==0x7fc01234

@@ -85,6 +85,11 @@ fn main(){
         case!(apple_text_budget,bench,count,false);
         case!(apple_text_budget,prep,count,true);
     }
+    for v in [0xff9af638,0x7f800001,0x7fc00000,0x7f800000,0xff800000,1,0x80000000,0x43480001] {
+        for y in [300.0f32,301.0] {
+            case!(apple_text_visible,visible(y,10.,0.,f32::from_bits(v)),y.to_bits(),10f32.to_bits(),0u32,v);
+        }
+    }
     for s in [0f32,200.,-100.] {
         for v in [0f32,200.,240.] {
             for y in [-11f32,-10.,0.,89.,90.,91.,300.,301.,340.,341.,500.,501.,540.,541.] {
@@ -111,12 +116,12 @@ def install(tree):
     dest=Path(os.environ['CARGO_TARGET_DIR'])/'apple-unit-text'
     adapter=Path(__file__).resolve().parent/'adapter'
     with (tree/'src/lib.rs').open('a') as f:
-        for name in ['styled','bucket']:
+        for name in ['styled','bucket','fonts','flow']:
             print(f'#[allow(dead_code,unused_imports)] #[path="{dest}/{name}abi/{name}.rs"] mod {name}_k;',file=f)
         print(f'#[allow(dead_code,unused_imports)] #[path="{dest}/tierabi/tier.rs"] mod tier_k;',file=f)
     build=tree/'build.rs'
     build.write_text(build.read_text().rsplit('}',1)[0]+
-        'println!("cargo:rustc-link-lib=static=styled");println!("cargo:rustc-link-lib=static=bucket");println!("cargo:rustc-link-lib=static=appletexttier");}\n')
+        'println!("cargo:rustc-link-lib=static=fonts");println!("cargo:rustc-link-lib=static=flow");println!("cargo:rustc-link-lib=static=styled");println!("cargo:rustc-link-lib=static=bucket");println!("cargo:rustc-link-lib=static=appletexttier");}\n')
     p=tree/paths[0]
     s=p.read_text()
     a=s.index('fn bytes(')
@@ -145,12 +150,5 @@ def install(tree):
     p.write_text(s[:s.index('fn cached(')]+(adapter/'mac.rs').read_text()+s[s.index('#[cfg(test)]'):])
     p=tree/paths[2]
     s=p.read_text().replace('(count as usize).clamp(12, 2000)','crate::k_text::apple_text_budget(count,false).unwrap() as usize').replace('(count as usize).clamp(1, 5000)','crate::k_text::apple_text_budget(count,true).unwrap() as usize')
-    a=s.index('                if p.y + p.height < vis_top')
-    b=s.index('                p.prepared.settings',a)
-    s=s[:a]+'''                match crate::k_text::apple_text_visible(p.y.to_bits(),p.height.to_bits(),
-                    scroll_y.to_bits(),viewport_h.to_bits()).unwrap() {
-                    0 => continue, 2 => break, _ => {}
-                }
-'''+s[b:]
     import runpy
     p.write_text(runpy.run_path(str(adapter/'tier.py'))['install'](s))

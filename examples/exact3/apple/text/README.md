@@ -16,7 +16,7 @@ The full glyph and stress probes require a Mac with Swift and AppKit.
   stock and adapted suites, product probe and negative controls. It verifies
   the recorded mutation samples and writes evidence.json. A successful
   comparison may include matching failures in the two stock source tests.
-* `./check.sh build` builds the four archives without reading Rust bodies.
+* `./check.sh build` builds the six archives without reading Rust bodies.
   Set APPLE_LIBRARIES to a manifest path for the lead's link.
 * `./check.sh mutate` refreshes the separate kmutate samples for each
   implementation file and checks every survivor against the ledger.
@@ -50,15 +50,16 @@ boot, typed construction, canvas and engine dispatch remain with Rust.
 
 AppleBucket stores the full paragraph words, UTF-8 keys, answers and FIFO
 order. Rust chooses the bucket using the original RandomState and supplies
-the typed guard comparisons. The live shaper, prepared paragraphs, fonts
-and frame holds remain in Rust. K selects the stress samples, computes
+the typed guard comparisons. AppleTextFonts owns the sorted frame catalogue and AppleTextFlow owns
+paragraph rows, progress and pass selection. The host retains platform
+objects and serializes frame access. K selects the stress samples, computes
 layout progress, visibility, sweep widths, truncation and revision numbers
 and serializes EXST and EXGL. It does not own the device benchmark, its
 JSON or the session's output buffer.
 
 The ASCII test replays raw slices and the three Swift files through K.
 AppKit still generates advances. The tests run in their original languages.
-The local scaffold includes 317 Rust oracle lines and 134 Rust adapter
-lines. The 980 lines of Python include 40 for Tier-2 installation.
+The local scaffold includes 499 Rust oracle lines and 229 Rust adapter
+lines. The 1,106 lines of Python include the Tier-2 installation script.
 They drive generation, builds, installation and comparison.
 Generated bindings, scaffolding and vendored providers earn no port credit.

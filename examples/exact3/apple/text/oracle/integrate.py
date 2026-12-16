@@ -73,5 +73,6 @@ def compare_tier(stock):
     a=stock.read_bytes()
     b=adapted.read_bytes()
     assert a==b, 'Tier-2 wire mismatch, see stock.wire and adapted.wire'
-    return dict(reflows=a.count(b'wire '),revisions=a.count(b'revision '),preparations=a.count(b'count '),
+    assert a.count(b'font ')>0
+    return dict(fonts=a.count(b'font '),reflows=a.count(b'wire '),revisions=a.count(b'revision '),preparations=a.count(b'count '),
                 normalized_sha256=hashlib.sha256(a).hexdigest())

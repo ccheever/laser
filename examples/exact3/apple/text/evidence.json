@@ -81,6 +81,14 @@
       "exit": 0
     },
     {
+      "command": "$LASER build flow.lsrk --owner AppleTextFlow --release --lean --emit-abi flowabi --static-lib libflow.a --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build fonts.lsrk --owner AppleTextFonts --release --lean --emit-abi fontsabi --static-lib libfonts.a --json",
+      "exit": 0
+    },
+    {
       "command": "$LASER build tier.lsrk --release --lean --symbol-prefix appletexttier_ --emit-abi tierabi --static-lib libappletexttier.a --json",
       "exit": 0
     },
@@ -101,12 +109,36 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -O flow.rs -Lnative=. -lstatic=flow -o flow_test",
+      "exit": 0
+    },
+    {
+      "command": "./flow_test 1000000",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O fonts.rs -Lnative=. -lstatic=fonts -o fonts_test",
+      "exit": 0
+    },
+    {
+      "command": "./fonts_test 1000000",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin",
       "exit": 101,
       "workspace": "stock"
     },
     {
       "command": "cargo run --offline --locked -p exact-apple-session --example trace_wire",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-session --example trace_record -- -O -Lnative=$WORK",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/trace_record 1000000",
       "exit": 0
     },
     {
@@ -183,7 +215,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "rustc --edition=2021 --cfg bypass=\"\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -191,7 +223,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"append\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control invert",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"append\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -199,7 +235,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_stress_prepare\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_stress_prepare\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -207,7 +247,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_stress_reflow\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_stress_reflow\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -215,7 +259,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_tier2_benchmark\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_tier2_benchmark\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -223,7 +271,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_tier2_invalidate_env\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_tier2_invalidate_env\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -231,7 +283,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_budget\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_budget\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -239,7 +295,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_create_styled\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_create_styled\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -247,7 +307,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_for_plan\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_for_plan\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -255,7 +319,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_intersects\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_intersects\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -263,7 +331,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_label\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_label\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -271,7 +343,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_offer\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_offer\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -279,7 +355,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_place\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_place\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -287,7 +367,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_record\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_record\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -295,7 +379,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_reflow_width\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_reflow_width\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -303,7 +391,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_span\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_span\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -311,7 +403,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_store\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_store\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -319,7 +415,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_sweep\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_sweep\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -327,7 +427,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_visible\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_visible\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -335,7 +439,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_weight\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_weight\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -343,7 +451,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"apple_tier2_benchmark_into\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_tier2_benchmark_into\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -351,7 +463,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"commit\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"commit\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -359,7 +475,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"finish\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"finish\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -367,7 +487,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"hit\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"flow_begin\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -375,7 +499,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"publish\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"flow_end\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
@@ -383,12 +511,104 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --cfg bypass=\"size\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"flow_step\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
       "exit": 0
     },
     {
       "command": "./control",
       "exit": 0
+    },
+    {
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"font_add\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"font_get\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"font_pop\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"font_read\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"hit\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"publish\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "./control substitute",
+      "exit": 17
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"size\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -lstatic=flow -lstatic=fonts -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "./control substitute",
+      "exit": 17
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --test styled -- --nocapture --test-threads=1",
@@ -407,7 +627,7 @@
       "exit": 1
     },
     {
-      "command": "cc -ffp-contract=off link.c -Wl,-force_load,libapple_text.a -Wl,-force_load,libappletexttier.a -Wl,-force_load,libbucket.a -Wl,-force_load,libstyled.a -o joined",
+      "command": "cc -ffp-contract=off link.c -Wl,-force_load,libapple_text.a -Wl,-force_load,libappletexttier.a -Wl,-force_load,libbucket.a -Wl,-force_load,libstyled.a -Wl,-force_load,libflow.a -Wl,-force_load,libfonts.a -o joined",
       "exit": 0
     },
     {
@@ -420,10 +640,10 @@
     "residual": 0
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 343,
+  "vectors": 359,
   "native": {
     "ok": true,
-    "passed": 343,
+    "passed": 359,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -433,7 +653,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2815.963,
+    "elapsed_ms": 1687.465,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -1812,6 +2032,70 @@
           {
             "name": "test_apple_text_342",
             "status": "passed"
+          },
+          {
+            "name": "test_apple_text_343",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_344",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_345",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_346",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_347",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_348",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_349",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_350",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_351",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_352",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_353",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_354",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_355",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_356",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_357",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_358",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -1820,7 +2104,7 @@
       }
     ]
   },
-  "wasm": 343,
+  "wasm": 359,
   "bypasses": [
     "apple_text_budget",
     "apple_text_create_styled",
@@ -1838,9 +2122,17 @@
   "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "base": "007",
   "owners": {
+    "flow": {
+      "approved": 46,
+      "residual": 9
+    },
+    "fonts": {
+      "approved": 13,
+      "residual": 6
+    },
     "tier": {
-      "approved": 146,
-      "residual": 62
+      "approved": 148,
+      "residual": 66
     },
     "bucket": {
       "approved": 139,
@@ -1851,16 +2143,21 @@
       "residual": 111
     }
   },
+  "generated_owners": {
+    "flow": 1000000,
+    "fonts": 1000000
+  },
   "styled_vectors": 55,
   "cache_observations": 210,
+  "generated_records": 1000000,
   "wire": {
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 24,
-    "wasm": 24
+    "passed": 26,
+    "wasm": 26
   },
   "portable": {
     "arms": [
@@ -1918,10 +2215,11 @@
     }
   },
   "tier": {
+    "fonts": 1,
     "reflows": 16,
     "revisions": 3,
     "preparations": 2,
-    "normalized_sha256": "c4944d4f318e02846615080b620b73c8ee7bf671d14f5a6c536dec9efdb0ad0c"
+    "normalized_sha256": "b09da33542b7c1c5c1cdbba5e1137e7681cba0bd5c941a83c65610996c21043a"
   },
   "cargo_by_target": {
     "exact_apple_origin": {
@@ -1985,8 +2283,8 @@
     }
   },
   "negative_controls": {
-    "entries": 25,
-    "refused": 25,
+    "entries": 32,
+    "refused": 32,
     "skipped": [
       "append",
       "apple_session_stress_prepare",
@@ -2010,68 +2308,18 @@
       "apple_tier2_benchmark_into",
       "commit",
       "finish",
+      "flow_begin",
+      "flow_end",
+      "flow_step",
+      "font_add",
+      "font_get",
+      "font_pop",
+      "font_read",
       "hit",
       "publish",
       "size"
-    ]
-  },
-  "glyph_mutants": [
-    "test_apple_advance",
-    "test_apple_kerning"
-  ],
-  "link": [
-    "libapple_text.a",
-    "libappletexttier.a",
-    "libbucket.a",
-    "libstyled.a"
-  ],
-  "mutation_workflow": "./check.sh mutate",
-  "recorded_mutation_samples": {
-    "measure.lsrk": {
-      "seeded": 12,
-      "refused": 9
-    },
-    "ascii.lsrk": {
-      "seeded": 12,
-      "refused": 12
-    },
-    "bucket.lsrk": {
-      "seeded": 4,
-      "refused": 4
-    },
-    "cache.lsrk": {
-      "seeded": 12,
-      "refused": 11
-    },
-    "callback.lsrk": {
-      "seeded": 12,
-      "refused": 12
-    },
-    "corpus.lsrk": {
-      "seeded": 12,
-      "refused": 12
-    },
-    "styled.lsrk": {
-      "seeded": 12,
-      "refused": 12
-    },
-    "tier2.lsrk": {
-      "seeded": 12,
-      "refused": 11
-    }
-  },
-  "sources_and_vectors_sha256": "20986a66221d39ea168a23e5a5b64b4d208c1457bc5673d332a61bde5af6c8b4",
-  "scaffold_lines": {
-    "input.rs": 28,
-    "mac.rs": 37,
-    "styled.rs": 38,
-    "tier.rs": 41,
-    "bench.rs": 26,
-    "cache.rs": 34,
-    "capture.rs": 70,
-    "million.rs": 53,
-    "owner.rs": 46,
-    "wire.rs": 47
+    ],
+    "substitutions_refused": 32
   },
   "cargo_binding_trace": {
     "styled": {
@@ -2097,5 +2345,131 @@
       "passed": 28,
       "calls": {}
     }
+  },
+  "glyph_mutants": [
+    "test_apple_advance",
+    "test_apple_kerning"
+  ],
+  "link": [
+    "libapple_text.a",
+    "libappletexttier.a",
+    "libbucket.a",
+    "libstyled.a",
+    "libflow.a",
+    "libfonts.a"
+  ],
+  "mutation_workflow": "./check.sh mutate",
+  "recorded_mutation_samples": {
+    "measure.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "a6fb75a3a4fab1f649cc5ee3896fcb78aad1fec15c56f6ce8cf37388d63cd312",
+        "scope": "entire join"
+      },
+      "seeded": 12,
+      "refused": 9
+    },
+    "ascii.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "de37d17cbec5d61b48e6904400fa47b596ff36994d45c02665558e14a11739b0",
+        "scope": "entire join"
+      },
+      "seeded": 12,
+      "refused": 12
+    },
+    "bucket.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "9e1f98375e9ee00e978a17a888d984f4cba10c467480760cd13b7574f19a64e8",
+        "isolated_sha256": "fed9f3683646b3350de4601c81da736f14c0002ae1053ee9e85a18ef67610c8a",
+        "scope": "historical join, unchanged file and targeted tests"
+      },
+      "seeded": 4,
+      "refused": 4
+    },
+    "cache.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "c78434f39d1a6eb20f016f0328f25023950690eb3a37212509673ce00a6c67ec",
+        "isolated_sha256": "5faabb5d3ebdaa56f9087eb15629fae7a6ddcd239accce2f08afaa67344ff73d",
+        "scope": "historical join, unchanged file and targeted tests"
+      },
+      "seeded": 12,
+      "refused": 11
+    },
+    "callback.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "18bbdf38ee67ba4c35db7f98367bc16e435f3a183d7d689115c70e84e7659773",
+        "isolated_sha256": "bb116bf967012eb4d956258fb6fef84a160c40e9943af272cf0a30471310fc57",
+        "scope": "historical join, unchanged file and targeted tests"
+      },
+      "seeded": 12,
+      "refused": 12
+    },
+    "corpus.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "d862b4ad7432378d26ea2773eddd8437d42b7203549446ad65ecc39accee948b",
+        "isolated_sha256": "443d4ebb7e92be050728fbe6ffed7febcd247c9cc37dbe65b0635a4d6e8a6891",
+        "scope": "historical join, unchanged file and targeted tests"
+      },
+      "seeded": 12,
+      "refused": 12
+    },
+    "flow.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "eb9463c0347b970cfaf4bbb6ca6016091481245ef24b2c70da42b325b5c9ae97",
+        "scope": "entire join"
+      },
+      "seeded": 12,
+      "refused": 12
+    },
+    "fonts.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "b81bbc41fa7a08007b051df18fdc1b646c1ee04be84206d631057e424a3fec98",
+        "scope": "entire join"
+      },
+      "seeded": 12,
+      "refused": 12
+    },
+    "styled.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "ff3b24c579168fd0803ba5ad118de97f2ad0eb2f3774c0c93ac117b680de7853",
+        "isolated_sha256": "0da21fe9991efee7fabbc35f54a8d9695634a4acf21f2278371bd65b7675c57c",
+        "scope": "historical join, unchanged file and targeted tests"
+      },
+      "seeded": 12,
+      "refused": 12
+    },
+    "tier2.lsrk": {
+      "provenance": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "f687b84fbaa726dfc4a265c71a4fba9d7480e2a71665d0c12d3593d24bfc1cfe",
+        "scope": "entire join"
+      },
+      "seeded": 12,
+      "refused": 11
+    }
+  },
+  "sources_and_vectors_sha256": "868a9d2686b967f239d3ca97329cbea00d1e0dc3576ca54dde3200da3f50999d",
+  "scaffold_lines": {
+    "flow.rs": 73,
+    "fonts.rs": 40,
+    "input.rs": 28,
+    "mac.rs": 37,
+    "styled.rs": 38,
+    "tier.rs": 74,
+    "bench.rs": 26,
+    "cache.rs": 34,
+    "capture.rs": 70,
+    "million.rs": 53,
+    "owner.rs": 46,
+    "record.rs": 36,
+    "wire.rs": 47
   }
 }

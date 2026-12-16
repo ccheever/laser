@@ -9,7 +9,7 @@ commands=[]
 def run(args,negative=False,cwd=work):
     args=list(map(str,args))
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
-    cmd=' '.join(args).replace(laser,'$LASER').replace(str(root),'$TEXT').replace(str(work),'$WORK')
+    cmd=' '.join(args).replace(laser,'$LASER').replace(str(root),'$TEXT').replace(str(work),'$WORK').replace(str(work.parent),'$CARGO_TARGET_DIR')
     commands.append(dict(command=cmd,exit=p.returncode))
     if (p.returncode!=0)!=negative:
         print(p.stderr[-2000:],p.stdout[:1200:],file=sys.stderr)
@@ -27,12 +27,12 @@ def select(path,names):
     return '\n'.join(picked)
 
 def stage():
-    base=root.parent.parent/'base/snapshot/007'
+    base=max((root.parent.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
     for f in (root/'vendor').rglob('*.lsrk'):
         src=base/f.name if f.parent.name=='base' else root.parent.parent/f.relative_to(root/'vendor')
         assert f.read_bytes()==src.read_bytes(),f
     print('base',base.name,flush=True)
-    for f in [root.parent/'types.lsrk', root/'vendor/base/fields.lsrk', *list((root.parent/'shared').glob('*.lsrk'))]:
+    for f in [root/'records/blocks.lsrk',root.parent/'types.lsrk', root/'vendor/base/fields.lsrk', *list((root.parent/'shared').glob('*.lsrk'))]:
         shutil.copyfile(f,work/f.name)
     return base.name
 
@@ -63,8 +63,20 @@ def build(name,owner,code):
 def library(name):
     return (root/'lib'/(name+'.lsrk')).read_text()
 
+def extra_source(name):
+    if name=='fonts': return 'from "types.lsrk" import AppleFont\n'+library(name)
+    return '\n'.join(['from "blocks.lsrk" import AppleTextBlock',
+        select(root/'vendor/layout/unit/lib.lsrk','LU_FIT_ALLOWANCE LU_MIN LU_MAX lu_narrow lu_add lu_pixels'),
+        select(root/'vendor/scene/bytes.lsrk','scene_put32'),
+        select(root/'measure.lsrk','apple_text_visible'),
+        select(root/'lib/tier2.lsrk','apple_text_intersects apple_text_place apple_session_stress_reflow'),
+        library(name)])
+
+def extra_build(name):
+    return build(name,'AppleText'+name.title(),extra_source(name))
+
 def owners():
-    return dict(tier=tier_build(),bucket=build('bucket','AppleBucket',providers()+library('cache')+library('bucket')),
+    return dict(flow=extra_build('flow'),fonts=extra_build('fonts'),tier=tier_build(),bucket=build('bucket','AppleBucket',providers()+library('cache')+library('bucket')),
                 styled=build('styled','AppleStyled',providers()+library('styled')+library('callback')))
 
 def tier_source():

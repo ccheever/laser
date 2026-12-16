@@ -90,3 +90,33 @@ The measurements do not estimate application or shaper performance.
 The medians in bench.json were 2.253 ms for Rust and 2.219 ms for K.
 Both median process peaks were 2 MiB. The small difference on a busy
 shared host does not justify a speed ranking.
+
+## Tier-2 ownership after Update 7
+
+A native AppleTextFlow owns the paragraph arena, cursor, counters,
+overscan and both passes. Each step requests metrics, requests shapes,
+emits the last shape, requests shape and emission together, or seals the
+header. Rust stores Prepared objects and the temporary CoreText line loan.
+The sorted AppleFont arena replaces the frame BTreeMap. Binary search
+compares both u32 fields without interpreting the size bits. The host
+keeps Arc and Mutex for platform lifetime and thread exclusion, retains
+on copy and drains one CTFont per K pop. A real stock and adapted frame
+probe checks a miss, pointer identity, repeat projection, copy on write
+at a second size and access on another thread after session drop.
+
+The generated record comparison runs the original Rust private writer
+with the real scene encoder. It exposed loss of NaN payload bits in
+glyph offsets. All layout coordinates are finite, so the exceptional
+operand supplies the payload. A generated scroll trace also exposed a
+signaling NaN viewport. The clamp now selects 200 by inspecting raw bits.
+Neither comparison relies on a tie between signed zeros to choose output
+bits. Width offers and raw EXGL sizes keep their bit representation.
+
+The binding audit now compiles a skip and a discarded-result challenge
+for every generated entry in the six linked archives. An inverted scalar
+result acts as a witness in the latter. A correct stock replacement after
+a real call loses that witness. This challenges the binding callers in
+the driver. The separate Cargo trace records actual suite call counts.
+Each sampled mutation ledger carries the compiler pin and a hash of its
+join. Historical samples for unchanged files also check the individual
+file, targeted tests, vectors and vendored content when a sibling changes.

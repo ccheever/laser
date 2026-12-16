@@ -1,6 +1,6 @@
 """End the comparison with trace challenges and an all-objects native link."""
 from build import *
-import csv, controls, hashlib, ascii
+import csv, controls, hashlib, ascii, stamps
 
 def sweep_counts():
     allowed=list(csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t'))
@@ -19,12 +19,12 @@ def sweep_counts():
                 assert key(row) in reasons,row
                 seen.add(key(row))
             else:assert row['result']=='refused',row
-        counts[src.name]=dict(seeded=len(records),refused=sum(r['result']=='refused' for r in records))
+        counts[src.name]=dict(provenance=stamps.validated(src.stem),seeded=len(records),refused=sum(r['result']=='refused' for r in records))
     assert seen==reasons,seen^reasons
     return counts
 
 def link():
-    libs=['libapple_text.a','libappletexttier.a','libbucket.a','libstyled.a']
+    libs=['libapple_text.a','libappletexttier.a','libbucket.a','libstyled.a','libflow.a','libfonts.a']
     (work/'link.c').write_text('int main(void){return 0;}\n')
     flags=(['-Wl,-force_load,'+lib for lib in libs] if sys.platform=='darwin'
            else ['-Wl,--whole-archive',*libs,'-Wl,--no-whole-archive','-lm'])
@@ -37,7 +37,7 @@ def digest():
     h.update(os.environ['K_PIN'].encode())
     files=[root/'measure.lsrk',root.parent/'types.lsrk',root/'check.sh',
            *(root.parent/'shared').glob('*.lsrk'),*(root/'vendor').rglob('*.lsrk'),
-           *(root/'lib').glob('*.lsrk'),*(root/'oracle').rglob('*'),
+           *(root/'lib').glob('*.lsrk'),*(root/'records').glob('*.lsrk'),*(root/'oracle').rglob('*'),
            *(root.parent/'oracle'/p for p in ('group.py','vectors_prelude.rs','wasm.js'))]
     for p in sorted(files):
         if p.is_file() and p.suffix not in ('.pyc','.tsv'):

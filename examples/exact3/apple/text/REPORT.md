@@ -7,19 +7,23 @@ No source file is complete. Do not promote the matched red suite to rung 3.
 
 ## Checks
 
-* 490 cases passed on native O3, ASan/UBSan, Pilot and Wasm. The groups
-  cover 343 scalar cases, 65 styled and cache cases, 24 wire and corpus
+* 508 cases passed on native O3, ASan/UBSan, Pilot and Wasm. The groups
+  cover 359 scalar cases, 65 styled and cache cases, 26 wire and corpus
   cases and 58 AppKit and source cases. Includes 55 callback requests,
   210 cache observations and 2,599 AppKit width queries. Two additional
   native ASCII predicates each matched one million generated inputs.
+  Each of the font map, reflow and EXGL record comparisons also ran one
+  million generated cases. The latter two exposed signaling NaN viewport
+  and glyph offset payload differences. Both fixes are covered.
 * Lean approved and residual sites respectively were 1/0 for scalar,
-  144/111 for styled, 139/119 for bucket, 146/62 for Tier-2 and 13/9
-  for ASCII. The native link force-loaded all four integration archives.
+  144/111 for styled, 139/119 for bucket, 148/66 for Tier-2, 46/9 for flow,
+  13/6 for fonts and 13/9
+  for ASCII. The native link force-loaded all six integration archives.
 * The paired CoreText probe matched three revisions, two preparation
-  counts and 16 reflows in both modes after zeroing EXST elapsed time.
+  counts, a cloned frame across thread and session release, and 16 reflows in both modes after zeroing EXST elapsed time.
 * The eight scalar substitutions, eight scalar source seeds, both ASCII
-  defects and 25 same-answer binding bypasses were detected. Per-file
-  kmutate runs sampled 88 changes across eight files, refused 83 and
+  defects and 32 skips and 32 post-call substitutions were detected. Per-file
+  kmutate runs sampled 112 changes across ten files, refused 107 and
   left five equivalent changes explained in mutation-survivors.tsv.
   Two initially missed Tier-2 faults are now refused. Use ./check.sh
   mutate to refresh this separate sweep.
@@ -52,8 +56,7 @@ Recheck integration after those providers and the Swift fixes land.
 The live generated-binding trace recorded 15 publications and completions
 from the two original styled tests, 22 lookups and 19 commits from the
 three cache tests, and zero text calls in the 28 origin unit tests. The
-binding audit ran separately after the full paired workspace check and
-is now the last step in ./check.sh.
+binding audit runs as the final step of ./check.sh.
 
 ## Vendor whitespace
 
