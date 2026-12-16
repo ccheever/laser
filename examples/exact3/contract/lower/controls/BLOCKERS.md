@@ -63,3 +63,28 @@ The 553-file parent assembly on 03cc742837 with the controls changes
 passed laser check on Update 7 with zero diagnostics. The standalone
 test driver also verifies both the parent vendor and base snapshot
 bytes before compilation.
+
+## Friction with large private inputs on 3214567e
+
+The syntax protocol uses absolute u32 byte offsets in a single typed
+occurrence tree. A Rust field or the sum of several fields can exceed
+the maximum offset. A minimal representation of the old failure is
+
+    let end = u32::try_from(1usize << 32).unwrap();
+
+The K side has the same width even if the Rust end is widened.
+
+    pub fn packet_end(q: Slice[u8]) -> u32:
+      return q.len
+
+The private adapter now streams long fields for operations 2, 3, 26
+and 27, in addition to the public picker windows. It sends UTF-8 parts
+with u64 state to K and stores only a bounded spelling for the decision.
+The generated test uses repeated loans for a stream of 4 GiB plus three
+bytes. One projected occurrence tree must still fit a u32. A single
+larger atom for another operation, an aggregate tree exceeding that limit
+after projection, or a reply exceeding it still needs a wider protocol.
+No stock test or audit input reached this case. I would like a segmented
+read-only view indexed by u64 with the same subview bounds as a slice.
+Diagnostics quoting arbitrary input also need segmented output or a
+tape of borrowed source ranges.

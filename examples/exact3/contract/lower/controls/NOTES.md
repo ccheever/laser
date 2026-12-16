@@ -17,10 +17,11 @@ anatomy. None of the nine Rust modules independently walks those lists.
 
 The adapter exposes install(lower) where lower is the scratch src path.
 Set RUST_TREE to the pinned checkout. The adapter needs cl_controls_run,
-cl_fields_default, cl_controls_accept_tokens, cl_controls_accept_part
-and cl_controls_media_accept. The new helper handles a fragment of a
-large picker list and carries u64 byte counts between calls. It does
-not change any shared record or packet schema.
+cl_fields_default, cl_controls_accept_tokens, cl_controls_accept_part,
+cl_controls_media_accept and cl_controls_loan. Append
+oracle/adapter/loans.lsrk to the group library for the Rust adapter
+only. The parent job needs no change to shared records. See README.md
+for which fields can be lent in chunks and the remaining packet limit.
 
 The stock suites run separately from the 12 probes and 82 negative runs.
 The controls manifest uses the current shared color and motion providers
