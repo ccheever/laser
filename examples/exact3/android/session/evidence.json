@@ -21,12 +21,17 @@
     "$LASER --version",
     "rustc --version",
     "(cd $BUILD/workspace && cargo rustc --offline --locked -p exact-android-session --all-features --example generate --message-format=json -- -C opt-level=3 -L $BUILD -l static=android_session)",
+    "rustc --edition=2021 -C opt-level=3 -C panic=abort --extern libm=$CARGO_TARGET_DIR/debug/build/libm/964b259b73f5c2b2/out/liblibm-964b259b73f5c2b2.rlib -L $BUILD -lstatic=android_session oracle/floats.rs -o $BUILD/floats",
+    "$BUILD/floats",
     "(cd $BUILD/workspace && $CARGO_TARGET_DIR/debug/examples/generate)",
     "(cd vendor/motion && $LASER build $BUILD/motion/motion.lsrk --lean --release --emit-abi $BUILD/motion/abi --static-lib $BUILD/motion/abi/libmotion.a)",
     "(cd vendor/motion && rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $BUILD/motion/abi/motion.rs -Lnative=$BUILD/motion/abi -lstatic=motion --out-dir $BUILD/motion/abi)",
     "(cd vendor/motion && rustc --edition=2021 oracle/link_table.rs --extern laser_motion=$BUILD/motion/abi/liblaser_motion.rlib -Lnative=$BUILD/motion/abi -o $BUILD/motion/link_table)",
     "(cd vendor/motion && $BUILD/motion/link_table)",
     "rustc --edition=2021 --crate-type=rlib $BUILD/delivery_k.rs -Lnative=$BUILD -lstatic=android_session --out-dir $BUILD",
+    "python3 -B oracle/plan.py $BUILD/plan",
+    "$LASER build $BUILD/plan/image.lsrk --lean --release --emit-abi $BUILD/plan/imageabi --static-lib $BUILD/plan/libimage.a",
+    "(cd $BUILD/plan && python3 -B $CRATE/vendor/plan/codec/oracle/adapter/overlay.py)",
     "(cd $BUILD/workspace && cargo test --offline --locked -p exact-android-session --all-features)",
     "(cd $BUILD/workspace && cargo test --offline --locked -p exact-sdui-server)",
     "kmutate boot.lsrk --root . --run python3 -B oracle/mutations.py replay boot --seed 1 --max 6 --out $BUILD/boot.tsv",
@@ -40,7 +45,8 @@
     "kmutate scrub.lsrk --root . --run python3 -B oracle/mutations.py replay scrub --seed 1 --max 6 --out $BUILD/scrub.tsv",
     "kmutate session.lsrk --root . --run python3 -B oracle/mutations.py replay session --seed 1 --max 6 --out $BUILD/session.tsv",
     "kmutate targets.lsrk --root . --run python3 -B oracle/mutations.py replay targets --seed 1 --max 6 --out $BUILD/targets.tsv",
-    "kmutate native/app.lsrk --root . --run python3 -B oracle/owner.py --seed 1 --max 6 --out $BUILD/app.tsv"
+    "kmutate native/app.lsrk --root . --run python3 -B oracle/owner.py --seed 1 --max 6 --out $BUILD/app.tsv",
+    "python3 -B oracle/mutations.py focused"
   ],
   "snapshot": "007",
   "rung1": {
@@ -62,14 +68,18 @@
     }
   },
   "differential": {
-    "tests": 193,
+    "tests": 217,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 193,
+    "wasm": 217,
     "vectors": {
+      "measure": 9,
+      "signed": 6,
+      "kind": 3,
+      "borrow": 6,
       "viewport": 9,
       "settle": 5,
       "input": 19,
@@ -88,13 +98,24 @@
     "targets": 1000000,
     "vector": 1000000,
     "digest": 1000000,
-    "input": 1000000
+    "input": 1000000,
+    "ceilf": {
+      "libm_matches": 1000000,
+      "platform_differences": 0,
+      "max_ulp": 0
+    },
+    "hypotf": {
+      "libm_matches": 1000000,
+      "platform_differences": 12848,
+      "max_ulp": 1
+    }
   },
   "motion": {
     "sources": 78,
     "modules": 39,
     "imports": 34
   },
+  "plan_codec_files": 9,
   "integration": {
     "exact-android-session": {
       "named_cases_calling_k": 43,
@@ -155,6 +176,10 @@
         "ew_empty",
         "ew_step",
         "length",
+        "plan_adapter_catalog",
+        "plan_adapter_decode",
+        "plan_adapter_image",
+        "plan_adapter_validate",
         "retain",
         "vector_decode_runtime"
       ],
@@ -162,7 +187,7 @@
       "ignored": 1
     },
     "exact-sdui-server": {
-      "named_cases_calling_k": 1,
+      "named_cases_calling_k": 9,
       "entries": [
         "and_draw",
         "and_finite",
@@ -170,6 +195,9 @@
         "and_nearer",
         "and_step",
         "and_targets",
+        "plan_adapter_catalog",
+        "plan_adapter_image",
+        "plan_adapter_validate",
         "vector_decode_runtime"
       ],
       "passed": 40,
@@ -189,5 +217,17 @@
     "session.lsrk": 6,
     "targets.lsrk": 6,
     "native/app.lsrk": 6
+  },
+  "targeted_refused": {
+    "boot": 4,
+    "control": 3,
+    "delivery": 6,
+    "gestures": 5,
+    "handles": 1,
+    "jni": 4,
+    "ranges": 2,
+    "scrub": 3,
+    "session": 10,
+    "targets": 3
   }
 }

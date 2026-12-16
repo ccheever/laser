@@ -2,7 +2,7 @@ import csv,json,os,sys,re,subprocess,tempfile
 from pathlib import Path
 from replay import tests
 work=Path(os.environ['TMPDIR'])
-def replay(stem):
+def replay(stem,fault=None):
     parts=[Path(stem+'.lsrk')]
     base=Path('vendor/base')
     if stem in ['targets','boot']:
@@ -11,7 +11,12 @@ def replay(stem):
     if stem=='boot':parts.append(base/'libm/integral.lsrk')
     if stem=='targets':parts.extend([base/'fields.lsrk',base/'number.lsrk'])
     if stem=='delivery':parts.extend([base/'digest.lsrk',*Path('vendor/delivery').rglob('*.lsrk')])
-    source='\n'.join(p.read_text() for p in parts)
+    body=parts[0].read_text()
+    if fault:
+        before,after=fault
+        assert body.count(before)==1 and before!=after,(stem,before)
+        body=body.replace(before,after)
+    source='\n'.join([body]+[p.read_text() for p in parts[1:]])
     source=re.sub('^from .*$', '',source,flags=re.M)
     blocks=re.split('^// (\\w+)\n',Path('oracle/probes.lsrk').read_text(),flags=re.M)
     source+='\n'+dict(zip(blocks[1::2],blocks[2::2])).get(stem,'')
@@ -21,9 +26,26 @@ def replay(stem):
         p=Path(directory)/'mutation.lsrk'
         p.write_text(source.expandtabs(2))
         result=subprocess.run([os.environ['LASER'],'test',str(p),'--json'],capture_output=True,text=True)
+        if fault:
+            data=json.loads(result.stdout)
+            assert result.returncode==1 and not data['ok'] and data['failed']>0 and not data['entry_errors'] and not data['fuel_exhausted'],(stem,fault,result.stdout[:300])
+            return
         if result.returncode:print(result.stdout[-550:],result.stderr[-550:]);sys.exit(1)
         data=json.loads(result.stdout)
         assert data['ok'] and data['passed']>0
+def focused():
+    counts={}
+    with Path('oracle/faults.tsv').open() as f:
+        for row in csv.DictReader(f,delimiter='\t'):
+            stem=row['module']
+            if stem not in counts:
+                replay(stem)
+                counts[stem]=0
+            replay(stem,(row['original'],row['replacement']))
+            counts[stem]+=1
+            print(stem,row['decision'],'refused',flush=True)
+    return counts
+
 def sweep(run):
     result={}
     for source in sorted(Path('.').glob('*.lsrk'))+[Path('native/app.lsrk')]:
@@ -39,4 +61,6 @@ def sweep(run):
 
 if __name__=='__main__':
     if sys.argv[1]=='replay':replay(sys.argv[2])
+    elif sys.argv[1]=='focused':
+        print(json.dumps(focused()))
     else:print(sweep(lambda *cmd:subprocess.run(cmd,check=True)))

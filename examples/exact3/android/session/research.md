@@ -77,9 +77,12 @@ had no differences. Platform hypot differed in 12,848 pairs by at most
 one unit in the last place. The signed zero, subnormal, nonfinite and
 overflow cases in the fixed corpus are a separate check.
 
-The unmodified host suites exercise real workers, opaque carriers, files,
-signed-update fixtures and K calls together. The full worker, Motion,
-delivery host and codec scripts are upstream projections. Android limits
+The Android host suite passed 43 tests and ignored one JVM case. The
+SDUI suite passed all 40. All 43 Android test threads and nine SDUI test
+threads logged a K return, including one SDUI Android chart path. The
+unmodified suites exercise real workers, opaque carriers, files,
+signed-update fixtures and K calls together. The worker, Motion, delivery host and codec adapters reuse upstream
+projections. Android limits
 their installation to the scratch copy. The VM invocation case is ignored
 by the original suite. A host build of the Hello example has no Android
 exports. The VM test expects 44 bytes at line 175, which differs from the
@@ -132,7 +135,12 @@ Send assertion for a mutex-protected, byte-only owner.
   The writer now uses one status flag. The final sampling rule is six
   seed-1 faults per local implementation file, including the native owner.
   A mutant that prevents arena cleanup from terminating is refused by the
-  harness deadline. Samples do not establish exhaustive mutation coverage.
+  harness deadline. A second check rejects 41 [named faults](oracle/faults.tsv).
+  Each module must pass an unchanged control, then the altered module must
+  compile and fail a test without fuel exhaustion. These checks cover queue
+  compaction, stale loans, recovery, dropped replies, diagnostic lengths,
+  integer ceilings, stable ties and other high-risk decisions. Samples do
+  not establish exhaustive mutation coverage.
 * A wide literal inside as_i64 was inferred as u32 and rejected with
   LSR0105. Typed u64 bindings fixed the tickets and signed minimum.
   LSR0002 rejected a variable named out. I used buf. Mixed indentation

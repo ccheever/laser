@@ -129,6 +129,7 @@ def check():
         result['integration']={p:suite(p) for p in ['exact-android-session','exact-sdui-server']}
     if mode!='all':return
     result['mutations_refused']=sweep(run)
+    result['targeted_refused']=json.loads(run('python3','-B','oracle/mutations.py','focused').splitlines()[-1])
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     for p,r in result['integration'].items():print(p,r['passed'],'passed',r['ignored'],'ignored')
 

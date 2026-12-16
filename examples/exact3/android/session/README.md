@@ -93,7 +93,7 @@ Run one check at a time per build directory.
 
 | Command | Work |
 |---|---|
-| `./check.sh` | Audit vendored sources, verify and build, harvest and compare stock vectors, run portable and owner checks, native generated comparisons, both integrated suites and mutation samples. On success write evidence.json. |
+| `./check.sh` | Audit vendored sources, verify and build, harvest and compare stock vectors, run portable and owner checks, native generated comparisons, both integrated suites and both mutation checks. On success write evidence.json. |
 | `./check.sh k` | Build from committed K without RUST_TREE, replay the corpus, run Wasm and test the native owner with rustc. |
 | `./check.sh bench` | Compare optimized chart searches and print nine pairs, input sizes and combined peak RSS. |
 | `./check.sh harvest` | Explicitly refresh committed oracle vectors from the pinned Rust workspace and replay them. |
@@ -106,7 +106,7 @@ unidentified background threads. The check requires a trace for every
 executed Android test and the chart path in the real SDUI dependent.
 
 The local adapter is 651 lines. The remaining local oracle and runner are
-1,218 lines plus 17 shell lines. These counts include probes and benchmarks,
+1,243 lines plus 17 shell lines. These counts include probes and benchmarks,
 exclude vectors, logs and generated bindings, and count no scaffolding as K
 implementation. Vendored oracle and adapter sources add 650 worker lines,
 258 delivery lines, 9,111 Motion lines and 1,395 Plan lines. The local K
