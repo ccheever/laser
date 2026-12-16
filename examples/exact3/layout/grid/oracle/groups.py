@@ -204,6 +204,58 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
+def target_source(landed, names):
+    """Join every production declaration, including the native session owners."""
+    from seams import body
+    if hashlib.sha256(schema.read_bytes()).hexdigest() != freeze:
+        raise ValueError('frozen grid declarations changed')
+    text = joined_source(landed, names)
+    for path in sources([Path('names')]):
+        if body(path) not in text:
+            raise ValueError(f'missing named-line source: {path}')
+    owners = [Path('names/owner.lsrk'), *(folder/'owner.lsrk' for folder in landed
+                                         if (folder/'owner.lsrk').is_file()),
+              Path('shared/baseline_owner.lsrk')]
+    text += '\n' + '\n'.join(body(path) for path in owners)
+    # Wasm can use arenas within a call. Only the native session interface
+    # can keep one between calls. Keep both bodies visible to Lean.
+    for name in ('gd_baseline_store', 'gd_baseline_find'):
+        signature = 'pub fn '+name+'('
+        if text.count(signature) != 1:
+            raise ValueError('unexpected baseline interface: '+name)
+        text = text.replace(signature, 'fn '+name+'(')
+    audit_join(text)
+    declared = re.findall(r'^owner (\w+):', text, re.M)
+    if len(set(declared)) != len(owners) or len(declared) != len(owners):
+        raise ValueError(f'grid owner declarations disagree with sources: {declared}')
+    if re.search(r'^\s*(?:pub )?fn test_', text, re.M):
+        raise ValueError('test declaration in production grid join')
+    return text, declared
+
+
+def build_targets(run, laser, work, landed, names):
+    text, owners = target_source(landed, names)
+    source = work/'grid.lsrk'
+    source.write_text(text)
+    results = dict(sha256=hashlib.sha256(source.read_bytes()).hexdigest(), owners=owners)
+    for target, path, args, magic in [
+        ('native', work/'libgrid.a', ['--static-lib'], b'!<arch>\n'),
+        ('wasm32', work/'grid.wasm', ['--target=wasm32','-o'], b'\0asm\x01\0\0\0'),
+    ]:
+        proof = json.loads(run(laser,'build',source,'--release','--lean','--json',*args,path))
+        if not proof['ok'] or proof['verification_mode'] != 'lean4':
+            raise ValueError(f'{target}: joined grid build failed Lean verification')
+        artifact = path.read_bytes()
+        if len(artifact) <= len(magic) or not artifact.startswith(magic):
+            raise ValueError(f'{target}: invalid grid artifact')
+        if target == 'wasm32' and (proof['target'] != target or proof['wasm_bytes'] != len(artifact)):
+            raise ValueError('wasm32: module differs from build report')
+        approved, total = proof['lean_approved'], proof['lean_total']
+        results[target] = dict(approved=approved, residual=total-approved, bytes=len(artifact))
+        print(f'Joined grid {target}: {approved}/{total} Lean sites approved, {len(artifact)} bytes',flush=True)
+    return results
+
+
 def validate_staged_tests(folder):
     # All provider invocations currently name one entry. Keep each runner's
     # exit-status and result checks, and check version 2's entry list too.
@@ -370,7 +422,7 @@ def provider_sources():
         'sizing': (local_helpers('\n'.join(p.read_text() for p in sizing)), 'GdSizing'),
     }
 
-def provider_libraries(run, laser, work, abi):
+def provider_libraries(run, laser, work, abi, *, include_group_owners=False):
     """Build the adapter-facing libraries without editing staffed directories."""
     def library(name, text, owner=None):
         audit_join(text)
@@ -390,5 +442,11 @@ def provider_libraries(run, laser, work, abi):
         return dict(approved=approved,residual=total-approved,
                     sha256=hashlib.sha256(src.read_bytes()).hexdigest())
 
-    return {name:library(name, text, owner)
-            for name, (text, owner) in provider_sources().items()}
+    units = provider_sources()
+    if include_group_owners:
+        # In the full replay the two group drivers emit these libraries.
+        lanes = local_helpers(module_source(Path('lanes')))
+        holds = schema.read_text()+'\n'+Path('support/guards.lsrk').read_text()
+        units['waterfall'] = (lanes+'\n'+Path('lanes/owner.lsrk').read_text(), 'GdWaterfall')
+        units['holds'] = (holds+'\n'+Path('support/owner.lsrk').read_text(), 'GdHolds')
+    return {name:library(name, text, owner) for name, (text, owner) in units.items()}

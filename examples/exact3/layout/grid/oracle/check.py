@@ -339,19 +339,24 @@ def main():
         sweep.verify()
     import seams
     abi=build()
-    if sys.argv[1:] in ([],["build"],["seams"]):
+    if sys.argv[1:] in ([], ["build"], ["seams"]):
         import groups
         landed=groups.inventory(rust if not sys.argv[1:] else None)
+        if sys.argv[1:] in ([], ["build"]):
+            evidence["build_targets"]=groups.build_targets(run,laser,work,landed,source())
+        if sys.argv[1:]==["build"]:
+            groups.provider_libraries(run,laser,work,abi,include_group_owners=True)
+            seams.libraries(run,laser,work,abi)
+            (work/"build.json").write_text(json.dumps(evidence,indent=2)+"\n")
+            print("Joined grid artifacts", work, flush=True)
+            print(abi)
+            return
         evidence["schema"]=groups.imports(run,laser,work)
         evidence["joined"]=groups.joined(run,laser,work,landed,source())
         evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
-    if sys.argv[1:] in ([], ["build"]):
+    if not sys.argv[1:]:
         import job_loans
-        job_loans.verify(run, laser, work, evidence, save=not sys.argv[1:])
-    if sys.argv[1:]==["build"]:
-        print(seams.libraries(run,laser,work,abi))
-        print(abi)
-        return
+        job_loans.verify(run, laser, work, evidence)
     flags=harness(sys.argv[1:]==["bench"])
     if sys.argv[1:] in (["joined-bench"],["profile"],["matrix"],["handoffs"],["seams"]):
         import groups
