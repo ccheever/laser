@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/cx.rs,153,src,untouched,0,,Pending
+contract/lower/src/entry.rs,617,src,untouched,0,,Pending
+contract/lower/src/lib.rs,1273,src,untouched,0,,Pending
+contract/lower/tests/attr_cuts.rs,548,test,untouched,0,,Pending
+contract/lower/tests/attr_cuts/legacy.rs,190,test,untouched,0,,Pending
+contract/lower/tests/attr_cuts/press.rs,172,test,untouched,0,,Pending
+contract/lower/tests/llp1245_regressions.rs,544,test,untouched,0,,Pending
+contract/lower/tests/llp1254_001_data_and_svg.rs,125,test,untouched,0,,Pending
+contract/lower/tests/support/constant_compatibility.rs,50,test,untouched,0,,Pending
+contract/lower/tests/support/fold_cases.rs,62,test,untouched,0,,Pending
+contract/lower/tests/support/main_constant.rs,123,test,untouched,0,,Pending
