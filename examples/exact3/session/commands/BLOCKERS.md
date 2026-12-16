@@ -1,0 +1,83 @@
+# Session commands blockers
+
+## Reference failures
+
+The unmodified Exact3 pin fails 11 default exact-session cases. One is
+the engine Notes walk at session/tests/notes_cli.rs:34. Reproduce in a
+scratch copy with the prebuilt exact CLI and EXACT_SESSION_TEST_PREBUILT=1.
+
+    cargo build --offline --locked -p exact-cli --bins
+    cargo test --offline --locked -p exact-session --test notes_cli -- --include-ignored --test-threads=1
+
+The walk stops at command 34, lookup app.contract:80. The named step
+"lookup what is not mounted" expects success. The pin returns
+session.no-target. Line 80 of apps/notes/app.contract contains
+"list: Note[]" in an injection. Five later fault expectations therefore
+fail at that earlier step too. The full interface suite also has failures
+at interfaces_cli.rs:330 and :664. The default package and supplementary
+failure lists and assertions are recorded separately in evidence.json.
+Changing the pinned fixture, tests or oracle would invalidate this comparison.
+
+## Friction
+
+These probes use compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
+From examples/exact3/session/commands run "$LASER" check on each path.
+The files are deliberately outside sources.order.
+
+### Calling the test driver
+
+session/src/cli.rs:29,35 and the read callback passed by authored_test
+to session/src/test_driver.rs::run_case<T> take an impl FnOnce.
+The latter consumes a TestResult while borrowing a mutable Client and
+can return an arbitrary T with a String error. Even a scalar version
+cannot be written as a callback field.
+
+```k
+record SesCliRun:
+	action: fn(u32) -> u32
+```
+
+    repro/callback.lsrk: K line 2: expected one typed field per line
+
+I wanted a checked once-only callback with a loan scoped to its call.
+I used serial-numbered SesRequest and SesCompletion for the operations
+that have fixed payloads. The existing generic driver invocation and
+its returned tuple stay Rust. A shared invocation registry with a typed
+read-result pool could remove this dependency without a compiler change.
+
+### Keeping an outcome across calls
+
+The command returns exact_op::Outcome with text, JSON and a list of
+diagnostics. Even borrowing a message in a public return record fails.
+
+```k
+pub record SesCliOutcome:
+	message: Slice[u8]
+```
+
+    repro/outcome.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record
+
+I wanted to return a checked span backed by the request owner, or a
+typed outcome key with a release operation. I used mutable byte loans
+and returned lengths for messages. The Rust caller retries on short
+capacity and constructs String, Diagnostic and Value. Shared operation,
+answer and outcome stores are needed to remove that owner in this lane.
+The driver, waits, transport, inspect and session API coverages still
+leave the corresponding live values and callbacks in Rust.
+
+### Build and linkage
+
+The harness initially found "the crate exact_engine_api requires panic
+strategy abort which is incompatible with this crate's strategy of
+unwind". Matching Cargo's release profile with -Cpanic=abort fixed it.
+Named imports such as `from "../types.lsrk" import SesRequest` belong
+before any joined body. I wanted file-local imports in each fragment
+and used one import header in the first source instead.
+
+## Full session build
+
+The full assembler stopped in checks/oracle/stage.py:20 with
+"AssertionError: vendor/contract/syntax/members/test_steps.lsrk".
+That provider belongs to checks. The commands dependency assembly of
+archive, waits, transport, driver, inspect and commands builds on
+native64 and wasm32. No sibling provider or shared type was edited.
