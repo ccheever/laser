@@ -1,8 +1,11 @@
 # Glyphless line walks and tight widths
 
 This group owns text/engine/src/lines/walk.rs and replays
-tests/walk_and_tight.rs. Run `./check.sh` with the environment in
-[PORTING.md](../../../PORTING.md). Use `./check.sh bench` for paired
+tests/walk_and_tight.rs. Use the pinned tools described in
+[PORTING.md](../../../PORTING.md). Set LASER, LASER_LEAN_CHECK, K_PIN,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to the compiler, checker,
+compiler commit, scratch cache, scratch output and Exact3 tree.
+Use `./check.sh bench` for paired
 optimized timings and memory. The lead supplies the shared declarations,
 layout units, base math and producer modules.
 
@@ -53,18 +56,46 @@ The lead's portable join lacks the visitor arena, so the consumer has a
 separate native and Wasm test. Its storage helpers are outside the Rust
 ABI claim.
 
-- `./check.sh` records stock answers, runs replay, proofs and seeded
-  controls, compares the stock and integrated test suites, then audits
-  the committed data, arena consumer and joint build. The extra capture
-  runs all five walk cases in a separate test binary. The original test
-  files stay unchanged. Repeated captures must equal the committed data.
-- `./check.sh test` runs the focused recordings from the committed
-  vectors without rebuilding Rust. The full audit requires the reference.
-- `./check.sh bench` writes raw paired measurements to bench.json.
-- `bash oracle/sweep.sh walk scan resolve arena` repeats the seeded Wasm
-  sweeps. The check validates saved inputs and reruns changed sweeps.
+Each mode writes under `$CARGO_TARGET_DIR/exact-text-walk/<mode>/`.
+The shared harness operates on a private engine copy. Refresh the
+committed evidence and benchmark only after checking their outputs.
 
-Scaffolding counts exclude production K, the lead's shared harness and
-generated bindings. The adapter has 409 Rust lines. The local oracle and
-benchmark have 376 Rust lines, 462 Python lines, 412 K test lines and
-16 shell lines under oracle/. None count as ported Rust.
+- `./check.sh k` unsets RUST_TREE and builds both native64 and Wasm from
+  the K fragments alone.
+- `./check.sh` runs in full mode. It records Rust answers, checks the
+  committed vectors, runs Lean and the seeded controls, compares the
+  native suites, audits the arena consumer and verifies the combined
+  engine. The result is `full/evidence.json`. Separate captures run
+  all five walk cases without changing the original tests.
+- `./check.sh test` replays the committed vectors without rebuilding Rust.
+- `./check.sh bench` writes paired measurements to `bench/bench.json`.
+- From this directory, `bash oracle/sweep.sh walk scan resolve` runs
+  kmutate on the named files. Supply only changed files. The fast step
+  checks the committed vectors on Wasm, then the three native test arms
+  examine survivors. Review them in mutation-survivors.tsv before running
+  `PYTHONPATH=../oracle python3 oracle/audit.py --record walk scan resolve`
+  with the same names and TMPDIR set to scratch. The ordinary check
+  verifies receipts. The unchanged arena test retains its original sweep.
+
+## Limits and failures
+
+K reads prepared lengths and provider replies. It never decodes the
+text. The prepared tables have u32 indices. Lengths cross the adapter by
+checked conversion. Native advance hints and targets travel as u64.
+For the two public single-line methods the shared cursor has a u32 cell.
+A wider input is terminal for every representable table. It selects the
+terminal K state and the caller's original cursor stays intact.
+
+Status 3 with detail 32 through 37 identifies an exhausted break list,
+budget failure, absent choice, filtered winner, missing refit or undefined
+layout length. The binding restores the Rust panic. An estimate during
+a width probe returns TightWidthNeedsShaper. The tests check errors and
+callback counts, including NaN before missing breaks. No public walk
+result carries a floating NaN. Finite inputs and zero signs in the
+recorded exchange are compared by bits.
+
+The adapter has 423 Rust lines. The remaining local oracle and benchmark
+have 422 Rust lines, 551 Python lines, 545 K test lines and 14 shell
+lines under oracle/. The check entry point has 50 shell lines. These
+counts exclude shared tools and generated bindings. None count as
+ported Rust.

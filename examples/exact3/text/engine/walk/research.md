@@ -7,8 +7,12 @@ index. That branch can rewind a stale hint. On other flows a forward scan
 stops at the first cell starting at or after the target. K requests one
 byte offset at a time, so the adapter need not flatten the paragraph or
 retain a table. This exchanges foreign calls for constant storage.
-The 120 cases include offsets inside a UTF-8 sequence, the terminal byte,
-past-end hints and a seeded sequence. Changing either boundary comparison
+The 156 cases include offsets inside a UTF-8 sequence, the terminal byte,
+past-end hints and a seeded sequence. The adapter originally converted
+the cursor and target to u32 before calling K. This could reject an
+otherwise valid usize. Thirty-six additional comparisons exercise wide
+values through both native entry points and K replay. The K return now
+keeps the cursor separate from the continuation flag. Changing either boundary comparison
 failed replay. The pin supplies layout units and base 007 integral math
 through the engine vendor tree. No private dependency copy was needed.
 
@@ -43,11 +47,10 @@ Stack use and RSS are unmeasured. The run includes repeated ABI crossings
 for dependency reads. Attribution to any one cause needs profiling.
 The comparison does not support shipping a replacement.
 
-After moving the closing-edge allowance into the K request, the retained
-[run](bench.json) measured 1,306,542 ns Rust, 3,321,375 ns K and 1,250,042 ns
-for the Rust repeat. K was slower in all 11 pairs. The median paired
-increase was 154.12%, with a range from 124.10% to 456.00%. The same
-16-byte peak appeared in all three memory rounds. The workload uses a
+The [audit run](bench.json) measured 1,230,625 ns Rust, 3,476,583 ns K
+and 1,271,583 ns for the Rust repeat. K was slower in all 11 pairs.
+The median paired increase was 179.23%, with a range from 108.74% to
+248.14%. The same 16-byte peak appeared in all three memory rounds. The workload uses a
 single prepared plain paragraph. It cannot establish the cost of
 contextual shaping, cancellation or the full renderer.
 
@@ -83,16 +86,21 @@ files. The arena sweep left another six. Adding exact ties, rejected
 upper bounds, cursor exhaustion, stale hints, per-run bounds and a failed
 append in metrics mode caught the behavioral changes. One earlier
 arena test already had the expected predecessor in its reply. Clearing
-that field before the lookup exposed the missing write. The final four
-sweeps refused 158 of 160 changes with no timeouts. Both surviving
-comparisons are equivalent on the full domain. See
-[mutation-survivors.tsv](mutation-survivors.tsv).
+that field before the lookup exposed the missing write. The audit reran the three changed files using the
+committed vectors on Wasm first. Eleven changes survived the first
+pass. Tests for run exhaustion, signed zero, the paint fallback and the
+private scanner now catch six. The remaining five preserve the result
+on reachable states. See [mutation-survivors.tsv](mutation-survivors.tsv).
+The new sweeps refused 115 of 120 faults with no timeouts. The unchanged
+retained visitor kept its earlier 40 of 40 with the original input
+manifest and compiler pin. Its current tests and proofs ran again.
 
-The runtime controls suppress one entry at a time in a second binding,
-then run the same probe. Each of the ten was observed before the
-injected error stopped the probe. The three-arm controls independently
-change 31 K expressions. They do not measure the probability of a missed
-bug. The independent review rung belongs to the coordinator.
+For each of ten native entries, the negative binding first skips the
+call, then in a separate process corrupts a successful return. A stock
+fallback that masks the changed answer would make the latter control
+fail. Both controls require a specific injected marker and a failed test.
+The three-arm controls also change 31 K expressions. The coordinator
+owns the independent review rung.
 
 ## Problems found during the port
 
@@ -108,3 +116,9 @@ bug. The independent review rung belongs to the coordinator.
   cleans up an interrupted capture. A clean rerun passed.
 - The cross-group inventory reported `AssertionError: .../text/engine/src/bidi.rs`.
   See NOTES.md. The group checks and the combined Lean build passed.
+- After splitting the panic details, the first replay reported
+  `test_te_walk_private_scan` failed on all three arms. The internal
+  refit helper now returns detail 36 for a missing line. The test
+  checks that detail and separately requires status 3 at the ABI.
+  Both stock and integrated probes also caught the same malformed
+  provider panics with zero callbacks.

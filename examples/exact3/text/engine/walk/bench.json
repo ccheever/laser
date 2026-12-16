@@ -1,4 +1,5 @@
 {
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "workload": "measure and solve four widths 100 times",
   "order": [
     "Rust",
@@ -11,59 +12,59 @@
   "host": "macOS-27.3-arm64-arm-64bit",
   "ns": [
     [
-      1416917,
-      4907209,
-      1212292
+      2320416,
+      6942125,
+      2936917
     ],
     [
-      1211750,
-      3850500,
-      2968875
+      1195667,
+      4162542,
+      1188750
     ],
     [
-      1242208,
-      3156709,
-      1250042
+      1293625,
+      3455834,
+      1666417
     ],
     [
-      1306542,
-      3181167,
-      1242416
+      1665542,
+      3476583,
+      1252458
     ],
     [
-      1367917,
-      3321375,
-      1236542
+      1255959,
+      3287875,
+      1221208
     ],
     [
-      1440750,
-      3228750,
-      1281042
+      1181041,
+      3743166,
+      1271583
     ],
     [
-      1618458,
-      4140000,
-      2987833
+      1380959,
+      3278542,
+      1664917
     ],
     [
-      1261750,
-      3207250,
-      1227000
+      1230625,
+      3436292,
+      1235208
     ],
     [
-      1232792,
-      6854334,
-      1239458
+      1179750,
+      3513667,
+      1294417
     ],
     [
-      1411542,
-      3480208,
-      1731041
+      1185583,
+      3826667,
+      1413250
     ],
     [
-      1292250,
-      3162042,
-      1269708
+      1208792,
+      3195625,
+      1267292
     ]
   ],
   "peak_live_bytes": [
@@ -85,9 +86,9 @@
   ],
   "checksum": 103044,
   "median_ns": [
-    1306542,
-    3321375,
-    1250042
+    1230625,
+    3476583,
+    1271583
   ],
   "median_peak_live_bytes": [
     16,
@@ -99,6 +100,7 @@
     "clang -std=c11 -ffp-contract=off -O3 -c native/engine.c -o engine.o",
     "ar rcs libengine.a engine.o",
     "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+    "$LASER --version",
     "rustc --version",
     "(cd $TMPDIR/stock && cargo build --release --locked --offline -p exact-text --example walk_time --example walk_memory --message-format=json)",
     "(cd $TMPDIR/walk && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo build --release --locked --offline -p exact-text --example walk_time --example walk_memory --message-format=json)",
