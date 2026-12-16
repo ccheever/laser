@@ -11,40 +11,46 @@
       "$LASER build $BUILD/commands.lsrk --lean --release --target=wasm32 -o $BUILD/commands.wasm"
     ],
     "native64": {
-      "approved": 62,
-      "residual": 22
+      "approved": 78,
+      "residual": 24
     },
     "wasm32": {
-      "approved": 62,
-      "residual": 22
+      "approved": 78,
+      "residual": 24
     }
   },
   "rung2": {
     "commands": [
       "cargo build --offline --locked --release -p exact-session --example ses_commands",
       "$CARGO_TARGET_DIR/release/examples/ses_commands",
+      "cargo build --offline --locked --release -p exact-session --example ses_clock",
+      "$CARGO_TARGET_DIR/release/examples/ses_clock",
       "cargo rustc --offline --locked --release -p exact-session --example ses_commands_linked -- -L $BUILD -l static=commands",
       "$CARGO_TARGET_DIR/release/examples/ses_commands_linked",
       "$LASER test $BUILD/replay.lsrk --json",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/replay.wasm",
       "node ../checks/oracle/wasm.js $BUILD/replay.wasm"
     ],
-    "adapter_vectors": 39,
+    "adapter_vectors": 98,
     "adapter_faults": [
       "skip:ses_cli_not_saved",
       "replace:ses_cli_not_saved",
       "skip:ses_cli_edits_not_saved",
-      "replace:ses_cli_edits_not_saved"
+      "replace:ses_cli_edits_not_saved",
+      "skip:ses_cli_clock",
+      "replace:ses_cli_clock",
+      "skip:ses_cli_clock_time",
+      "replace:ses_cli_clock_time"
     ],
-    "passed": 42,
+    "passed": 102,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 42,
-    "vectors": 39,
-    "sha256": "1fe9421768905679880e7e761cab9bfeaa970f6120577050b456f03608772058",
+    "wasm": 102,
+    "vectors": 98,
+    "sha256": "be4e89f5abc02a15d294940c0263e331aa530184d4a5eb2601f4c8aedb6f3254",
     "rejected": [
       "refused>unsaved\trefused>=unsaved",
       "unconfirmed>unsaved-refused\tunconfirmed>=unsaved-refused",
@@ -74,7 +80,22 @@
       "rows.len<used*9+9\trows.len<=used*9+9",
       "if end<=as_u64(dst.len)\tif end<as_u64(dst.len)",
       "if at>as_u64(dst.len): return -1\tif at>=as_u64(dst.len): return -1",
-      "if end<0: return as_u64(dst.len)+1\tif end<0: return 0"
+      "if end<0: return as_u64(dst.len)+1\tif end<0: return 0",
+      "base_validate(word)!=\tbase_validate(word)==",
+      "word.len==6\tword.len==5",
+      "word[0]!=43\tword[0]==43",
+      "is_signed: false\tis_signed: true",
+      "word.tail(1)\tword.tail(0)",
+      "value[0]>9007199254740991\tvalue[0]>=9007199254740991",
+      "cause.len!=ms.len\tcause.len==ms.len",
+      "accepted.len!=ms.len\taccepted.len==ms.len",
+      "result.len!=1\tresult.len==1",
+      "cause[i]>3\tcause[i]>=3",
+      "accepted[i]>1\taccepted[i]>=1",
+      "cause[i]==1\tcause[i]==2",
+      "cause[i]==3\tcause[i]==2",
+      "accepted[i]==1\taccepted[i]==0",
+      "now+f64_from_bits\tnow-f64_from_bits"
     ]
   }
 }

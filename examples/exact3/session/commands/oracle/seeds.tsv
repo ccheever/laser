@@ -27,3 +27,18 @@ rows.len<used*9+9	rows.len<=used*9+9
 if end<=as_u64(dst.len)	if end<as_u64(dst.len)
 if at>as_u64(dst.len): return -1	if at>=as_u64(dst.len): return -1
 if end<0: return as_u64(dst.len)+1	if end<0: return 0
+base_validate(word)!=	base_validate(word)==
+word.len==6	word.len==5
+word[0]!=43	word[0]==43
+is_signed: false	is_signed: true
+word.tail(1)	word.tail(0)
+value[0]>9007199254740991	value[0]>=9007199254740991
+cause.len!=ms.len	cause.len==ms.len
+accepted.len!=ms.len	accepted.len==ms.len
+result.len!=1	result.len==1
+cause[i]>3	cause[i]>=3
+accepted[i]>1	accepted[i]>=1
+cause[i]==1	cause[i]==2
+cause[i]==3	cause[i]==2
+accepted[i]==1	accepted[i]==0
+now+f64_from_bits	now-f64_from_bits

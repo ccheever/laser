@@ -1050,3 +1050,17 @@ test function emits. The shared Diagnostic record from exact-diag
 and snapshot 007 decimal writer and validator are vendored unchanged.
 The private adapter borrows the loan for one call. No result rows or
 temporary text are retained across commands.
+
+### Clock histories
+
+The capture reads the clock arguments from scroll_clock.rs and
+wait_conditions.rs in source order. The original handler runs in a
+directory without app.contract so an admitted interval reaches the
+missing-app result and an invalid interval stops earlier. A second
+view returns the parsed option from the original match expression.
+The separate time reference calls exact_session::cli::clock_time
+on real Turn values. It includes a refused firing, an unaccepted
+seek, negative zero, gradual underflow and rounding above 2^53.
+The K comparison checks all 64 bits. The first 97-vector run was
+interrupted during mutation checks to add the unsigned negative
+zero case. Only the subsequent 98-vector run supplies evidence.

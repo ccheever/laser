@@ -161,7 +161,7 @@ excluded.
 | sources | 453 | 858 | 498 | 431 | 222 | 0 |
 | jobs | 289 | 441 | 406 | 320 | 111 | 0 |
 | editing | 2671 | 4310 | 3488 | 2061 | 2009 | 0 |
-| commands | 124 | 78 | 98 | 241 | 34 | 0 |
+| commands | 152 | 275 | 122 | 310 | 47 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
 

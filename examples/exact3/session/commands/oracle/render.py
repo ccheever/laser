@@ -62,4 +62,22 @@ def capture(i,x,findings):
 def replay():
     lines=Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")
     return Path("oracle/private.lsrk").read_text()+"\n"+"\n".join(
-        capture(i,*json.loads(line)) for i,line in enumerate(lines))
+        capture(i,*json.loads(line)) for i,line in enumerate(lines))+"\n"+"\n".join(
+        clock(i,*json.loads(line)) for i,line in enumerate(Path("oracle/clock.jsonl").read_text().split("\n")[:-1]))
+
+
+def clock(i,kind,x,answer):
+    body=[]
+    if kind=="clock":
+        body.append(f'return ses_cli_clock(word: {literal(x or "")})== {answer}')
+    else:
+        assert kind=="time"
+        body.append(f'var ms: FixedArray[u64,{max(1,len(x))}]=fixed_new()')
+        body.append('var result: FixedArray[u64,1]=fixed_new()')
+        for k,(_,_,bits) in enumerate(x):
+            body.append(f'ms[{k}]={bits}')
+        code=literal(bytes(t[0] for t in x))
+        passed=literal(bytes(t[1] for t in x))
+        body.append(f'if not ses_cli_clock_time(cause: {code},accepted: {passed},ms: ms.as_slice().take({len(x)}),edit result: result.as_mut_slice()): return false')
+        body.append(f'return result[0]=={answer}')
+    return f'pub fn test_ses_cli_clock_{i}() -> bool:\n\t'+'\n\t'.join(body)+'\n'

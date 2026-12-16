@@ -90,6 +90,13 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The clock and close build matched 98 captures and passed 102
+  tests on native O3, ASan/UBSan, Pilot and wasm32. Lean approved
+  78 sites and retained 24 runtime checks on each width. All 44
+  targeted changes, 40 sampled clock changes, four skipped bindings
+  and four substituted answers were detected. An earlier 97-vector
+  trial was interrupted during mutation testing to add +-0.
+
 * The first eighteen-group library builds on both widths. Lean
   approved 8,949 sites and retained 5,452 checks per target. The
   initial run passed 4,580 tests on native O3, ASan/UBSan, Pilot

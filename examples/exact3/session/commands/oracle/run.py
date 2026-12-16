@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import platform
 import shlex
-import shutil
+
 import subprocess
 import sys
 import tempfile
@@ -36,13 +36,8 @@ def run(*cmd,cwd=None):
 
 def main():
     global phase
-    for p in Path("vendor").glob("*/*.lsrk"):
-        sibling=Path("../..")/p.parent.name
-        peer=sibling/("snapshot/007" if p.parent.name=="base" else "shared")/p.name
-        if peer.is_file():
-            assert p.read_bytes()==peer.read_bytes(),p
-        shutil.copyfile(p,dest/p.name)
-    source=Path("close.lsrk").read_text()
+    from stage import stage
+    source=stage(dest)
     impl=dest/"commands.lsrk"
     impl.write_text(source)
     if mode!="replay":
@@ -55,10 +50,13 @@ def main():
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"commands.wasm")
     phase="rung2"
     count=len(vectors.read_text().rstrip("\n").split("\n"))
+    clock=Path("oracle/clock.jsonl")
+    count+=len(clock.read_text().rstrip("\n").split("\n"))
     if mode=="all":
-        from harvest import harvest
+        from harvest import harvest,harvest_clock
         from differential import compare
         assert harvest(run)==vectors.read_text(),"stock command vectors changed"
+        assert harvest_clock(run)==clock.read_text(),"stock clock vectors changed"
         print(count,"Rust captures matched",flush=True)
         report[phase].update(compare(run,dest,target,count))
     suite=dest/"replay.lsrk"
@@ -75,7 +73,7 @@ def main():
     n=int(run("node","../checks/oracle/wasm.js",dest/"replay.wasm"))
     assert n==stats["passed"]
     report[phase].update(passed=n,arms=stats["arms"],wasm=n,vectors=count,
-                          sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
+                          sha256=hashlib.sha256(vectors.read_bytes()+clock.read_bytes()).hexdigest())
     if mode=="k-only":
         return
     rejected=[]

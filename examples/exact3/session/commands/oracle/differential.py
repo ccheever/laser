@@ -14,6 +14,8 @@ def compare(run,dest,target,count):
     shutil.copyfile("oracle/adapter/close.rs",private/"adapter.rs")
     shutil.copyfile("oracle/vectors.jsonl",private/"vectors.jsonl")
     shutil.copyfile("oracle/compare.rs",examples/"ses_commands_linked.rs")
+    shutil.copyfile("oracle/adapter/clock.rs",private/"clock_adapter.rs")
+    shutil.copyfile("oracle/clock.jsonl",private/"clock.jsonl")
     code=(dest/"commands.rs").read_text()
     entries=[]
     def inject(match):
@@ -21,8 +23,9 @@ def compare(run,dest,target,count):
         entries.append(entry)
         body=match[0]
         assert body.count("    Ok(out_ret)")==1
-        body=body.replace("    let mut out_ret",f'    if crate::fault("skip:{entry}") {{ return Ok(0); }}\n    let mut out_ret')
-        return body.replace("    Ok(out_ret)",f'    if crate::fault("replace:{entry}") {{ return Ok(out_ret ^ 1); }}\n    Ok(out_ret)')
+        default,replacement=("false","!out_ret") if entry=="ses_cli_clock_time" else ("0","out_ret ^ 1")
+        body=body.replace("    let mut out_ret",f'    if crate::fault("skip:{entry}") {{ return Ok({default}); }}\n    let mut out_ret')
+        return body.replace("    Ok(out_ret)",f'    if crate::fault("replace:{entry}") {{ return Ok({replacement}); }}\n    Ok(out_ret)')
     bindings=re.sub(r"^pub fn (ses_cli_\w+)\(.*?^}",inject,code,flags=re.M|re.S)
     assert len(entries)==code.count("pub fn ses_cli_")>0
     (private/"bindings.rs").write_text(bindings)
@@ -38,6 +41,8 @@ def compare(run,dest,target,count):
             fault=f"{kind}:{name}"
             p=subprocess.run([binary,fault],text=True,capture_output=True)
             site="private/adapter.rs" if fault=="replace:ses_cli_not_saved" else "ses_commands_linked.rs"
+            if name=="ses_cli_clock_time":
+                site="private/clock_adapter.rs"
             assert (p.returncode==-signal.SIGABRT and f"panicked at session/examples/{site}:" in p.stderr
                     and "assertion `left == right` failed" in p.stderr),(fault,p.stderr)
             rejected.append(fault)

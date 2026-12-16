@@ -33,3 +33,27 @@ if __name__=="__main__":
     def output(*cmd,**kwargs):
         return subprocess.check_output(cmd,text=True,**kwargs)
     print(harvest(output),end="")
+
+
+def harvest_clock(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    helper=cli[cli.index("fn target("):cli.index("pub fn open(")]
+    pos=cli.index("    let by_ms = match target(request)")
+    parse=cli[pos:cli.index("    run(request,",pos)]
+    (private/"clock.rs").write_text(helper+"fn parse(request:&Request)->Result<Option<f64>,String>{\n"+parse+"    Ok(by_ms)\n}\n")
+    words=[]
+    for name in ("scroll_clock","wait_conditions"):
+        cases=(tree/f"session/tests/{name}.rs").read_text()
+        calls=re.findall(r'\["clock", ("[^"]*")\]',cases)
+        assert len(calls)==cases.count('["clock",')>0
+        words.extend(calls)
+    (private/"targets.rs").write_text("["+",".join(words)+"]")
+    shutil.copyfile("oracle/turns.rs",private/"turns.rs")
+    shutil.copyfile("oracle/clock.rs",examples/"ses_clock.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_clock",cwd=tree)
+    return run(target/"release/examples/ses_clock",cwd=private)

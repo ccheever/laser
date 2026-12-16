@@ -57,3 +57,19 @@ failure. The adapter lends the complete error length plus 2,048 bytes
 for bounded text and decimal numbers. Each individual loan must fit
 in a u32. The decimal and UTF-8 helpers are from base snapshot 007.
 The diagnostic builder is the shared record from exact-diag.
+
+## Clock requests and observations
+
+The command calls ses_cli_clock on a borrowed target. It receives
+a nonnegative exact integer interval, -1 to seek the next deadline,
+-2 for conflicting arguments or -3 for invalid UTF-8. Base 007 parses
+the unsigned suffix after the first plus. Rust accepts a second plus
+on an unsigned integer. The maximum interval is 9,007,199,254,740,991.
+
+ses_cli_clock_time borrows three parallel slices. Cause tags are 0
+for other events, 1 for a firing, 2 for a clock without an interval
+and 3 for a clock with an interval. Each verdict is a separate 0 or 1
+acceptance field. Times are binary64 bits. K publishes one binary64
+word after the entire turn list validates. Firings set the time regardless
+of verdict. Only accepted seeks advance it. The adapter retains the
+original Turn objects until the call returns.

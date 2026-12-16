@@ -2,3 +2,6 @@ vendor/base/radix.lsrk
 vendor/base/text.lsrk
 vendor/diag/diagnostic.lsrk
 close.lsrk
+vendor/base/fields.lsrk
+vendor/base/number.lsrk
+clock.lsrk
