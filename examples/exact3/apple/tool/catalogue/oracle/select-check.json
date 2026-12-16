@@ -1,0 +1,285 @@
+{
+  "commands": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "b488beca627bfe2c637b24be1307cb643055e2b45887689fa29f2b389ce9d518",
+    "results": {
+      "load_recipes": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_select": 101,
+          "AT_REPLACE_select": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_select": 0,
+          "AT_REPLACE_select": 0
+        }
+      }
+    },
+    "device_runtime": {
+      "binary_compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "runtime_compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "k_exit": 101,
+      "k_error": "called `Result::unwrap()` on an `Err` value: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory /Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")",
+      "stock_exit": 101,
+      "stock_error": "called `Result::unwrap()` on an `Err` value: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory /Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")"
+    }
+  },
+  "complete_module": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "b488beca627bfe2c637b24be1307cb643055e2b45887689fa29f2b389ce9d518",
+    "results": {
+      "check_compiler_inputs": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "read_record": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "check_build_environment": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_cargo_records_reject_an_undeclared_environment_input",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "normalize": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "check_path": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "archive_fresh": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "cargo_configuration": {
+        "test": "device_inputs_tests.rs",
+        "case": "cargo_configuration_records_name_discovered_files",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "compile_archive": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "force_build_directory": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "publish_wrapper": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "archive_command": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "compile_resident_with": {
+        "test": "device_inputs_tests.rs",
+        "case": "verified_resident_intermediates_are_reused_under_their_key",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "read": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "configured": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_configuration_only_cargo_read_is_refused",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "unchanged": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "watch_config_chain": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "ancestor_cargo_dir": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "freeze_cargo_home": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "watch": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "load_recipes": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "a_refused_resident_build_leaves_no_reusable_intermediates": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "exit": 0,
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4"
+      },
+      "a_build_from_another_cache_waits_for_the_held_inputs": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_build_from_another_cache_waits_for_the_held_inputs",
+        "exit": 0,
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4"
+      },
+      "stale_mtime": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp",
+        "exit": 0,
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231"
+      }
+    },
+    "device_runtime": {
+      "binary_compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "runtime_compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+    },
+    "audit_adapter_sha256": "8602bbf1276e8d9cfbb59da02f1c083146d8f46712759759db4d5dc005504ac8"
+  },
+  "mutation_replays": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "file": "catalogue/select.lsrk",
+    "first_run_sha256": "a0836c283fce50d72c115eb2442709416da01750dbb7a368dd32d4090b48f598",
+    "first_seeded": 220,
+    "first_refused": 208,
+    "rechecked": [
+      {
+        "line": 36,
+        "was": "8",
+        "became": "9",
+        "column": 47,
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "size>4294967295",
+        "became": "false",
+        "column": 4,
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": ">",
+        "became": ">=",
+        "column": 8,
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "4294967295",
+        "became": "4294967296",
+        "column": 9,
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "0",
+        "became": "1",
+        "column": 28,
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "4294967295",
+        "became": "4294967294",
+        "column": 9,
+        "result": "refused"
+      },
+      {
+        "line": 39,
+        "was": "0",
+        "became": "1",
+        "column": 64,
+        "result": "refused"
+      },
+      {
+        "line": 42,
+        "was": "0",
+        "became": "1",
+        "column": 61,
+        "result": "refused"
+      },
+      {
+        "line": 43,
+        "was": "32",
+        "became": "33",
+        "column": 25,
+        "result": "SURVIVED"
+      },
+      {
+        "line": 44,
+        "was": "0",
+        "became": "1",
+        "column": 81,
+        "result": "refused"
+      },
+      {
+        "line": 69,
+        "was": "0",
+        "became": "1",
+        "column": 12,
+        "result": "refused"
+      },
+      {
+        "line": 69,
+        "was": "0",
+        "became": "1",
+        "column": 22,
+        "result": "refused"
+      },
+      {
+        "line": 70,
+        "was": "0",
+        "became": "1",
+        "column": 13,
+        "result": "refused"
+      }
+    ]
+  }
+}

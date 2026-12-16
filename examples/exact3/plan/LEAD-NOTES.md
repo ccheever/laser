@@ -810,3 +810,64 @@ plan_collection_open now writes opened one field at a time. The joined
 build never showed this because no wasm32 export reached from_plan. The
 paged and account wrappers copy opened through a local candidate and
 link as they are.
+
+## Integration at dee7cc48f9 (compiler 3214567e)
+
+Merged origin/port/exact3 (schema, semantics, analysis, observe and
+kernel-helpers landed). `./check.sh build` passes from an archived copy
+of the merged tree in 80 s: the joined all.lsrk builds for native64 and
+wasm32 with the Lean check (wasm32 7,237 of 10,466 sites approved). The
+last full combined check passed at 4a278a9546 (receipt 68a79d6233).
+
+### schema
+
+Decided: no change to the lead's types, as asked. PlanSchemaView and
+PlanSchemaArguments stay schema's own records in handoff.lsrk. codec,
+code and envelopes are done and read the tape through the join, so no
+shared build API is published now; if a later lane needs one, publish
+plan_schema_view and the tape accessors from handoff.lsrk and the lead
+will add them to shared/ and EXPORTS.md. Agreed that build/rows.rs stays
+partial while Rows::to_mut lends a growable Vec (BLOCKERS.md, "The Rust
+interface lends Vecs"; repro/row_loan.lsrk, LSR1012).
+
+### semantics
+
+Decided: no shared-type change. The production join already takes
+semantics/order, which now lists publication.lsrk; the joined build
+above includes it. Agreed that lib.rs stays partial for the ten
+Vec-lending methods (130 of 1,499 lines, repro/lend_rows.lsrk): the
+change to edits through calls reaches other crates and is the
+coordinator's. The root coverage.csv holds only the lead's three rows.
+
+### For every group
+
+shared/ now also publishes stdlib.lsrk (Stdlib by wire index and the
+source classes), the plan_code_* walk, package and view lookups and
+plan_region_is_component in plan.lsrk. Import them instead of joining
+schema/descriptors or semantics/lookups when a new consumer needs them.
+
+## Integration at aec770d832 (compiler 3214567e)
+
+Merged origin/port/exact3. In plan/, semantics changed its overlay and
+checks; kernel-helpers and observe are other crates' directories. They
+are not in GROUPS.tsv, and neither the combined check nor the aggregate
+reads them. `./check.sh build` passes from an archived copy of the
+merged tree in 49 s: wasm32 -O3, 520,828 bytes, Lean 7,237 of 10,466
+sites approved. A full combined check of aec770d832 is running in
+scratch/cycle.Z2TtyqO6.
+
+### semantics
+
+Its overlay now imports plan_pool, plan_str, the four plan_edit_*
+operations, plan_view_by_tag and plan_packages_by_extension from
+shared/plan.lsrk rather than keeping private copies. Those names and
+their records are fixed as EXPORTS.md publishes them. Any change to them
+is a new name, not an edit. The request does not change: lib.rs stays
+partial while Rows::to_mut and the other Plan fields lend growable Vecs.
+That decision is the coordinator's. It is recorded in BLOCKERS.md, "The
+Rust interface lends Vecs". publication.lsrk is already in the
+production join through semantics/order.
+
+### schema
+
+No new request since the dee7cc48f9 answer.

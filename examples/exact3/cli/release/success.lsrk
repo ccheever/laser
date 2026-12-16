@@ -1,0 +1,46 @@
+from "cli_transfers.lsrk" import XcliProviderSuccess
+
+fn xcli_update_number(value: u64,edit d: Slice[u8],edit p: u32) -> unit:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=base_digits(bits: value,is_signed: false,edit dst: digits.as_mut_slice())
+	xcli_p_b(edit d:,edit p:,s: digits.as_slice().take(as_u32(n)))
+
+// A successful check or install lends three typed UTF-8 strings. Keep
+// the display text and JSON private until both are available. The result
+// handle identifies the completed operation within this invocation.
+@export_abi
+pub fn xcli_update_success(step,status: u32,previous,tool,commit: Slice[u8],sequence,age,ahead: u64,warn: bool,edit d: Slice[u8],edit reply: XcliProviderSuccess) -> i64:
+	facets fuel
+	if (step!=5 and step!=6) or status>2: return -2
+	if base_validate(s: previous)!=as_u64(previous.len) or base_validate(s: tool)!=as_u64(tool.len) or base_validate(s: commit)!=as_u64(commit.len): return -2
+	var p: u32=8
+	xcli_p_b(edit d:,edit p:,s: b"{\"status\":")
+	if status==0: xcli_p_b(edit d:,edit p:,s: b"\"current\"")
+	else if status==1: xcli_p_b(edit d:,edit p:,s: b"\"available\"")
+	else: xcli_p_b(edit d:,edit p:,s: b"\"updated\"")
+	xcli_p_b(edit d:,edit p:,s: b",\"previous\":")
+	if not xcli_c_quoted(edit d:,edit p:,s: previous): return -1
+	xcli_p_b(edit d:,edit p:,s: b",\"toolchain\":")
+	if not xcli_c_quoted(edit d:,edit p:,s: tool): return -1
+	xcli_p_b(edit d:,edit p:,s: b",\"commit\":")
+	if not xcli_c_quoted(edit d:,edit p:,s: commit): return -1
+	xcli_p_b(edit d:,edit p:,s: b",\"sequence\":")
+	xcli_update_number(value: sequence,edit d:,edit p:)
+	xcli_p_b(edit d:,edit p:,s: b",\"head_age_seconds\":")
+	xcli_update_number(value: age,edit d:,edit p:)
+	xcli_p_b(edit d:,edit p:,s: b",\"head_future_seconds\":")
+	xcli_update_number(value: ahead,edit d:,edit p:)
+	xcli_p_b(edit d:,edit p:,s: b",\"head_age_warning\":")
+	var flag: u32=0
+	if warn: flag=1
+	xcli_ct_bool(x: flag,edit d:,edit p:)
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	if p>d.len or d.len-p<4: return -1
+	xcli_p_close(edit d:,p:,start: 4)
+	let text=p
+	p+=4
+	let n=xtc_update_text(status:,previous:,tool:,age:,ahead:,warn:,edit dst: d.tail_mut(p))
+	if n==0: return -1
+	xcli_p_set(edit dst: d,i: text,x: n)
+	reply=XcliProviderSuccess(step:,result: 4,text:,head_age_warning: flag)
+	return as_i64(p+n)

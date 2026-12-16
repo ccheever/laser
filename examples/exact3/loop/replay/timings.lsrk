@@ -1,0 +1,86 @@
+// Locations::resolve. The tag selects neither, old, new, missing or ambiguous.
+@export_abi
+pub fn lo_replay_resolve(old, new, required: bool) -> u32:
+	if old:
+		if new: return 4
+		return 1
+	if new: return 2
+	if required: return 3
+	return 0
+
+const LO_REPLAY_FILE: Slice[u8]=b"loop/src/hourly/recorded.jsonl"
+const LO_REPLAY_AUDIT: Slice[u8]=b"loop/src/hourly/timings.rs"
+
+fn lo_replay_data(path: Slice[u8]) -> bool:
+	return lo_replay_eq(a: path,b: LO_REPLAY_FILE) or lo_replay_eq(a: path,b: b"loop/tables/recorded.jsonl") or lo_replay_eq(a: path,b: b"loop/src/hourly/replay-ceilings.toml") or lo_replay_eq(a: path,b: b"loop/tables/replay-ceilings.toml")
+
+// file_unit in the timing trigger accepts even names the unit loader
+// rejects. A newly invalid declaration must still trigger an audit.
+fn lo_replay_decl(path, prefix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if path.len<prefix.len+5 or not path.eq_at(0,prefix) or not path.eq_at(path.len-5,b".toml"): return false
+	for i in prefix.len..<path.len:
+		if path[i]==47: return false
+	return true
+
+fn lo_replay_unit_file(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return lo_replay_eq(a: path,b: b"loop/tables/units.toml") or lo_replay_decl(path:,prefix: b"loop/tables/units/") or lo_replay_decl(path:,prefix: b"copied/")
+
+fn lo_replay_source(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if lo_replay_eq(a: path,b: LO_REPLAY_AUDIT): return true
+	if lo_replay_eq(a: path,b: b"loop/src/hourly.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/hourly/artifacts.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/hourly/artifacts/workspaces.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/hourly/layout.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/hourly/subset.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/hourly/replay.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/hourly/schedule.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/gate.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/units.rs"): return true
+	if lo_replay_eq(a: path,b: b"loop/src/pieces.rs"): return true
+	if lo_replay_eq(a: path,b: b"piece-table/src/lib.rs"): return true
+	var start: u32=0
+	for i in 0..<path.len:
+		if path[i]==47: start=i+1
+	let name=path.tail(start)
+	return lo_replay_eq(a: name,b: b"Cargo.toml") or lo_replay_eq(a: name,b: b"Cargo.lock")
+
+@export_abi
+pub fn lo_replay_paths(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if lo_replay_data(path): return 5
+	if lo_replay_unit_file(path): return 6
+	if lo_replay_source(path): return 4
+	return 0
+
+@export_abi
+pub fn lo_replay_identity(build, tool: bool) -> u32:
+	if build: return 1
+	if tool: return 2
+	return 0
+
+// LF split_terminator preserves CR and omits only the final empty line.
+// Return the first one-based changed base line or zero with suffix offset.
+@export_abi
+pub fn lo_replay_prefix(previous, text: Slice[u8], edit suffix: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if suffix.len<2: return LO_REPLAY_NONE
+	var left: u32=0
+	var right: u32=0
+	var n: u32=0
+	while left<previous.len:
+		n+=1
+		if right==text.len: return n
+		let a=lo_replay_line(text: previous,start: left)
+		let b=lo_replay_line(text:,start: right)
+		let expected=previous.tail(left).take(a-left)
+		if a-left!=b-right or not text.eq_at(right,expected): return n
+		left=a
+		right=b
+		if left<previous.len: left+=1
+		if right<text.len: right+=1
+	suffix[0]=n
+	suffix[1]=right
+	return 0

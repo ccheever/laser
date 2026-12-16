@@ -21,21 +21,29 @@ path = "lib.rs"
     owner = dest/"libtickets.a"
     owner_name = "tickets_" + hashlib.sha256(owner.read_bytes()).hexdigest()
     shutil.copyfile(owner, package/("lib"+owner_name+".a"))
+    controls = dest/"libcontrols.a"
+    control_name = "controls_" + hashlib.sha256(controls.read_bytes()).hexdigest()
+    shutil.copyfile(controls, package/("lib"+control_name+".a"))
+    shutil.copyfile(dest/"controls.rs", package/"controls.rs")
     hits = dest/"hits"
     if hits.exists():
         shutil.rmtree(hits)
     hits.mkdir()
     (package/"tickets.rs").write_text(instrument((dest/"tickets.rs").read_text(), hits))
-    (package/"lib.rs").write_text(instrument((dest/"resident.rs").read_text(), hits) +
+    (package/"lib.rs").write_text(Path("oracle/adapter/fault.rs").read_text() +
+        instrument((dest/"resident.rs").read_text(), hits) +
+        '\npub mod controls { include!("controls.rs"); }\n' +
         '\npub mod tickets { include!("tickets.rs"); }\n')
     (package/"build.rs").write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("CARGO_MANIFEST_DIR").unwrap());
     println!("cargo:rustc-link-lib=static=ARCHIVE");
     println!("cargo:rustc-link-lib=static=OWNER");
+    println!("cargo:rustc-link-lib=static=CONTROLS");
+    println!("cargo:rerun-if-changed=libCONTROLS.a");
     println!("cargo:rerun-if-changed=libOWNER.a");
     println!("cargo:rerun-if-changed=libARCHIVE.a");
 }
-'''.replace("ARCHIVE", name).replace("OWNER", owner_name))
+'''.replace("ARCHIVE", name).replace("OWNER", owner_name).replace("CONTROLS", control_name))
     manifest = tree/"session/Cargo.toml"
     manifest.write_text(manifest.read_text().replace("[dependencies]\n",
         '[dependencies]\nresident_k = {path = "resident_k"}\n', 1))
@@ -152,7 +160,8 @@ def overlay(s):
                 """let bytes = std::fs::read(&path);
             let file = resident_k::SesResidentFile {path: 1, opened: 1, written: 1, external: 0};
             if resident_k::ses_resident_preimage(file, true, bytes.is_ok(), &written, bytes.as_deref().unwrap_or_default()).unwrap() != 0 {""")
-    return storage(s, src)
+    from .registry import register
+    return register(storage(s, src), src, replace)
 
 
 def install(tree, dest):

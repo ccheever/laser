@@ -1,0 +1,27 @@
+pub fn test_ps_mover_frontier() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 3]=fixed_new()
+	var pairs: FixedArray[u64, 8]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	var exact: FixedArray[u32, 2]=fixed_new()
+	a[0]=0
+	a[1]=31
+	a[2]=0xffffffff
+	pairs[0]=1
+	pairs[1]=7
+	pairs[2]=3
+	pairs[3]=11
+	pairs[4]=3
+	pairs[5]=0xffffffff
+	pairs[6]=7
+	pairs[7]=14
+	short[0]=19
+	if ps_frontier(owner: 3, tag: 1, changed: true, movers: a.as_slice(), swept: pairs.as_slice(), edit ids: short.as_mut_slice())!=0x100000002 or short[0]!=19: return false
+	if ps_frontier(owner: 3, tag: 1, changed: true, movers: a.as_slice(), swept: pairs.as_slice(), edit ids: exact.as_mut_slice())!=0x100000002 or exact[0]!=11 or exact[1]!=0xffffffff: return false
+	if ps_frontier(owner: 7, tag: 1, changed: true, movers: a.as_slice(), swept: pairs.as_slice(), edit ids: ids.as_mut_slice())!=0x100000001 or ids[0]!=14: return false
+	if ps_frontier(owner: 2, tag: 1, changed: true, movers: a.as_slice(), swept: pairs.as_slice(), edit ids: ids.as_mut_slice())!=PS_NONE or ids[0]!=14: return false
+	if ps_frontier(owner: 3, tag: 0, changed: true, movers: a.as_slice(), swept: pairs.as_slice(), edit ids: ids.as_mut_slice())!=3 or ids[1]!=31: return false
+	if ps_frontier(owner: 3, tag: 1, changed: false, movers: a.as_slice(), swept: pairs.as_slice(), edit ids: ids.as_mut_slice())!=3: return false
+	if ps_frontier(owner: 3, tag: 2, changed: false, movers: a.as_slice(), swept: pairs.as_slice(), edit ids: ids.as_mut_slice())!=0x100000003: return false
+	return ids[0]==0 and ids[1]==31 and ids[2]==0xffffffff

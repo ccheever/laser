@@ -533,28 +533,7 @@ impl Port {
 }
 
 impl Port {
-    pub(super) fn payload(
-        &self,
-        mode: u64,
-        kind: exact_plan::EventKind,
-        bound: usize,
-        declared: u32,
-        offered: usize,
-    ) -> usize {
-        let mut msg = [0; 10];
-        msg[..5].copy_from_slice(&[
-            mode,
-            kind as u64,
-            bound as u64,
-            declared as u64,
-            offered as u64,
-        ]);
-        assert_eq!(self.call(57, &mut msg), 0);
-        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-            std::eprintln!("K payload {mode} kind {} count {}", kind as u64, msg[0]);
-        }
-        msg[0] as usize
-    }
+
 }
 
 impl Port {
@@ -921,29 +900,40 @@ impl Port {
 }
 
 impl Port {
-    pub(super) fn refresh(&self, name: &str, data: bool, sources: &[&str]) -> bool {
-        let mut text = name.as_bytes().to_vec();
-        let ends = sources.iter().map(|s| {
-            text.extend(s.as_bytes());
-            text.len() as u64
-        }).collect::<Vec<_>>();
-        let mut msg = [0; 10];
-        msg[..2].copy_from_slice(&[name.len() as u64, data as u64]);
-        assert_eq!(self.0.borrow_mut().send(0, 74, &text, &ends, &mut msg).unwrap(), 0);
-        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-            std::eprintln!("K refresh {name} {}", msg[0]);
+    pub(super) fn refresh_batch(
+        &self, plan: &super::Plan, data: bool, sources: &[&str],
+    ) -> Vec<usize> {
+        let mut text = Vec::new();
+        let mut ends = Vec::with_capacity(sources.len() + plan.resources.len());
+        let names = plan.resources.iter().map(|row| plan.str(row.source));
+        for name in sources.iter().copied().chain(names.clone()) {
+            text.extend_from_slice(name.as_bytes());
+            ends.push(text.len() as u64);
         }
-        msg[0] != 0
+        let count = native::ffi::cp_session_refresh_batch(
+            data, u32::try_from(sources.len()).unwrap(), &text, &mut ends,
+        ).unwrap();
+        assert!(count <= plan.resources.len() as u64);
+        let selected = &ends[sources.len()..][..count as usize];
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            for (index, name) in names.enumerate() {
+                let found = selected.binary_search(&(index as u64)).is_ok();
+                std::eprintln!("K refresh {name} {}", u8::from(found));
+            }
+        }
+        selected.iter().map(|&id| id as usize).collect()
     }
 }
 
-pub(super) fn time_stage(
+pub(super) fn time_open(
     current: Option<&crate::live_time::TimeContext>,
     next: Option<&crate::live_time::TimeContext>,
-) -> bool {
+    now_ms: f64,
+) -> [u64; 2] {
     let epoch = |ctx: &crate::live_time::TimeContext| ctx.epoch_at_zero.to_bits();
     let offset = |ctx: &crate::live_time::TimeContext| ctx.utc_offset.to_bits();
-    let stage = native::ffi::cp_session_time_stage(
+    let mut msg = [0; 2];
+    let status = native::ffi::cp_session_time_open(
         current.is_some(), next.is_none(),
         current.map_or(0, epoch), next.map_or(0, epoch),
         current.map_or(0, offset), next.map_or(0, offset),
@@ -951,11 +941,13 @@ pub(super) fn time_stage(
         next.map_or(&[][..], |v| v.locale.as_bytes()),
         current.map_or(&[][..], |v| v.time_zone.as_bytes()),
         next.map_or(&[][..], |v| v.time_zone.as_bytes()),
+        now_ms.to_bits(), &mut msg,
     ).unwrap();
+    assert_eq!(status, 0);
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        std::eprintln!("K time {} {} {}", current.is_some() as u8, next.is_none() as u8, stage as u8);
+        std::eprintln!("K time {} {} {}", current.is_some() as u8, next.is_none() as u8, (msg[0] != 0) as u8);
     }
-    stage
+    msg
 }
 
 #[cfg(not(exact_core_no_std))]

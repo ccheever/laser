@@ -1,3 +1,3 @@
 file	line	was	became	reason
-publish.lsrk	328	kind==2	false	ce_built_begin returns its staged argument unchanged inside a fresh record. Its only observed field is staged.rows, which is already rows_id. There is no allocation or mutation in the constructor.
-publish.lsrk	418	prior.count!=0	true	The extra ce_commands_take call has refused=true and an empty flight. ce_command_ack returns zero and at most writes zero to the already zero count. The early return precedes changes to resolved or rows, and the returned count is zero.
+publish.lsrk	378	kind==2	false	ce_built_begin returns its staged argument unchanged inside a fresh record. Its only observed field is staged.rows, which is already rows_id. There is no allocation or mutation in the constructor.
+publish.lsrk	468	prior.count!=0	true	The extra ce_commands_take call has refused=true and an empty flight. ce_command_ack returns zero and at most writes zero to the already zero count. The early return precedes changes to resolved or rows, and the returned count is zero.

@@ -334,7 +334,7 @@ RECORDS
     assert marked.count('} // mod ffi')==1
     bindings.write_text(marked.replace('} // mod ffi',port+'} // mod ffi'))
 
-LABELS=('linked_vectors','selection','draw_adapter','drawing','suite','cold')
+LABELS=('linked_vectors','selection','edges','draw_adapter','drawing','suite','cold')
 
 def witness(label,marker):
     # The binary that completed the call, with the arguments it ran with
@@ -519,6 +519,11 @@ def integrate():
             test('cold',[pkg],['--test','built','--','--ignored','--test-threads=1'])
             test('draw_adapter',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--lib','drawing::'])
             test('drawing',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--test','drawing'])
+            # Public-API tests of paths the pinned tests never make depend on
+            # K's answer. The same file passes against the original crate.
+            shutil.copy(oracle/'edges.rs',crate/'tests'/'port_edges.rs')
+            test('edges',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--test','port_edges'])
+            assert suites['edges']['passed']==5, suites['edges']
         observe('linked_vectors')
         linked=example('vectors')
         collect('linked_vectors')
@@ -542,6 +547,7 @@ def integrate():
         print(suites)
     finally:
         (crate/'build.rs').unlink()
+        (crate/'tests'/'port_edges.rs').unlink(missing_ok=True)
         shutil.copytree(ref/'engine'/name/'src',crate/'src',dirs_exist_ok=True)
 
 build()

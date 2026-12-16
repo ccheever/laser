@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+deadlines.lsrk	6	1	cold	true	refused	4	if cold: floor=5400.0
+deadlines.lsrk	38	1	or	and	SURVIVED	4	if id.len<8 or not id.eq_at(0,b"defects-"): return false
+deadlines.lsrk	41	1	==	!=	refused	7	if p.len==11: return p.eq_at(0,b"web-firefox")
+deadlines.lsrk	43	1	p.len==6	true	refused	3	if p.len==6: return p.eq_at(0,b"iphone")
+deadlines.lsrk	43	1	==	!=	refused	4	if p.len==6: return p.eq_at(0,b"iphone")
+deadlines.lsrk	55	1	not early and not (present and (build or tool))	false	SURVIVED	6	if not early and not (present and (build or tool)): flags=1
+deadlines.lsrk	57	1	or	and	SURVIVED	7	if flags==2 or flags==1 and (requirements or artifact): flags=flags|4
+deadlines.lsrk	65	1	>=	>	refused	3	if reason.len>=21 and reason.eq_at(0,b"missing requirements:"): return 4

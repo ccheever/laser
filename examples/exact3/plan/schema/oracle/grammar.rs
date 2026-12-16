@@ -243,7 +243,7 @@ fn project(raw: &[u8], expected: Option<Schema>, cap: usize) {
     assert_eq!(functions, expected.stdlib);
 }
 
-fn compare_build(i: usize, r: usize, counts: &mut [usize; 10]) {
+fn compare_build(i: usize, r: usize, counts: &mut [usize; 12]) {
     let word = format!("a{i}_ɷ");
     let names = format!("a\0{word}\0b\0");
     let query = if r & 1 == 0 { &word } else { "missing" };
@@ -302,10 +302,43 @@ fn compare_build(i: usize, r: usize, counts: &mut [usize; 10]) {
     if i % 19 == 3 {
         raw.insert(r % raw.len(), (i / 19) as u8);
     }
-    let expected = serde_json::from_slice::<Value>(&raw)
-        .ok()
-        .and_then(|v| serde_json::from_value::<Schema>(v).ok())
-        .filter(|schema| catch_unwind(|| validate(schema)).is_ok());
+    // Retain build.rs's cause, including dynamically interpolated text.
+    // Rust's assertion macros also attach left/right debug dumps.
+    let reference = std::str::from_utf8(&raw)
+        .map_err(|_| "read tables/format.json".to_owned())
+        .and_then(|t| serde_json::from_str::<Value>(t).map_err(|_| "format.json parses".to_owned()))
+        .and_then(|v| {
+            serde_json::from_value::<Schema>(v).map_err(|_| "format.json shape".to_owned())
+        })
+        .and_then(|schema| {
+            catch_unwind(|| validate(&schema))
+                .map(|_| schema)
+                .map_err(|e| {
+                    let text = e
+                        .downcast_ref::<String>()
+                        .map(String::as_str)
+                        .or_else(|| e.downcast_ref::<&str>().copied())
+                        .unwrap();
+                    let first = text.split("\n  left: ").next().unwrap();
+                    first
+                        .strip_prefix("assertion `left == right` failed: ")
+                        .unwrap_or(first)
+                        .to_owned()
+                })
+        });
+    let mut cause = [0; 1024];
+    let size =
+        k::plan_schema_reason(&raw, &mut [0], &mut [0; 1024], &mut [0; 1024], &mut cause).unwrap();
+    assert!(size >= 0, "short reason {raw:?}");
+    let reason = std::str::from_utf8(&cause[..size as usize]).unwrap();
+    assert_eq!(
+        reason,
+        reference.as_ref().err().map(String::as_str).unwrap_or(""),
+        "cause {}",
+        String::from_utf8_lossy(&raw)
+    );
+    counts[10 + usize::from(size != 0)] += 1;
+    let expected = reference.ok();
     let ok = expected.is_some();
     let mut ends = [0; 1024];
     let mut text = [0; 1024];
@@ -401,7 +434,7 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     let mut seed = 0x5c48_2026_1215_u64;
     let mut json_counts = [0; 20];
-    let mut build_counts = [0; 10];
+    let mut build_counts = [0; 12];
     let mut row_counts = [0; 4];
     static POOL: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
     let pool = POOL.get_or_init(|| (0..1_000_060).map(|_| random(&mut seed) as u8).collect());

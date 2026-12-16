@@ -46,15 +46,19 @@ out["rung2"] = dict(
               "python3 oracle/link.py", "oracle > vectors && cmp vectors oracle/vectors",
               "python3 oracle/replay.py", "laser test replay.lsrk --json",
               "oracle <owned module>_vectors and oracle <owned module> 1000000",
-              "oracle scale", "oracle hlsl", "oracle generated 1000000", "python3 oracle/wasm.py",
+              "oracle grammar 1000000", "oracle growth", "python3 oracle/profiles.py",
+              "python3 oracle/coordinate_stage.py faults", "oracle scale", "oracle hlsl", "oracle generated 1000000", "python3 oracle/wasm.py",
               "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_suite --wasm-ld-arg -zstack-size=1048576",
               "node oracle/wasm.js", "python3 oracle/seeds.py"],
+    profiles=json.loads((s/'profiles').read_text()),
+    growth=[dict(zip(('input_words','constants','components','output_words'), map(int,line.split())))
+            for line in (s/'growth').read_text().splitlines()],
     generated=generated, vectors=len(vectors), cases_by_kind=Counter(line.split()[0] for line in vectors),
     tests=tests["passed"], private_tests=tests["passed"]-len(vectors), arms=tests["arms"],
     hlsl_generated=int((s / "hlsl").read_text()), coordinate_generated=int((s / "scale").read_text()),
     wasm_suite=tests["passed"], wasm_coordinate=int((s / "wasm-count").read_text()),
     seeded_refusals=len(seeds), refused=seeds)
-out["archived_sweeps"] = dict(reproduce="bash oracle/sweeps.sh", files=counts(Path("oracle")))
+out["archived_sweeps"] = dict(reproduce="bash oracle/sweeps.sh FILE.lsrk ...", files=counts(Path("oracle")))
 assert min(out["rung2"][key] for key in ("coordinate_generated","hlsl_generated"))>=1000000
 out["integration"] = results()
 out["integration"]["manifest_bypass_refused"]=int(re.search(r"(\d+) failed;", (s/"manifest-bypass.log").read_text()).group(1))

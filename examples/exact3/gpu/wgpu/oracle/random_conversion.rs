@@ -39,7 +39,8 @@ mod mask_probe {
                 Ok(got as u32)
             } else {
                 let mut dst = [0u8; 256];
-                let n = crate::k::wg_feature_error((got >> 32) as _, &mut dst).unwrap();
+                let length = reference.as_ref().err().expect("refusal").len();
+                let n = crate::k::wg_feature_error((got >> 32) as _, &mut dst[..length]).unwrap();
                 Err(String::from_utf8(dst[..n as usize].to_vec()).unwrap())
             };
             refused += u32::from(reference.is_err());

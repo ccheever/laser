@@ -1,0 +1,5 @@
+// Needs the refusal for the authored text and a compile of its fix.
+from "driver.lsrk" import cli_compile
+
+pub record CliProbeRefusal:
+	authored_source: u32

@@ -22,14 +22,23 @@ fn main(){
     let wire_chart=include_bytes!("chart.bin");
     let guards=boundaries(wire_chart);
     let mut wires=vec![0usize;ERRORS.len()];
+    let mut adjacent=0usize;
     for i in 0..1_000_000u32{
         let x=nums[next() as usize%nums.len()];
         let y=nums[next() as usize%nums.len()];
         let a=match next()%7 {0=>"4294967296",1=>"+1",2=>"-1",_=>"0"};
         let label=labels[next() as usize%labels.len()];
         let s=format!("{x}|{y}|{a}|{i}|{label}\n0|0|0|0|b");
+        // Force an adjacent negative pair to sort against point order.
+        // Include the smallest subnormal and vary both mantissa and exponent.
+        let s=if i%4==0 {
+            let bits=0x8000_0000|(i.wrapping_mul(0x9e3779b9)&0x7f7f_fffe);
+            let (a,b)=(f32::from_bits(bits+1),f32::from_bits(bits));
+            adjacent+=1;
+            format!("{a:e}|0|0|1|a\n{b:e}|0|0|0|b")
+        } else {s};
         let scene=HwuiVectorScene::decode(&[0;6],0,0,&s,false).unwrap();
-        let mut rows=[ffi::AndroidTarget::default();4];
+        let mut rows=vec![ffi::AndroidTarget::default();ffi::and_target_slots(s.as_bytes()).unwrap() as usize];
         let n=ffi::and_targets(s.as_bytes(),&mut rows).unwrap();
         assert_eq!(n as usize,scene.hit_targets.len(),"{i} {s:?}");
         for (t,r) in scene.hit_targets.iter().zip(rows.iter()){
@@ -69,5 +78,5 @@ fn main(){
         if code==0 {assert_eq!(got as u32,u32::from_le_bytes(msg[1..].try_into().unwrap()))}
         totals[3]+=1;
     }
-    println!("[{totals:?},{wires:?},{guards:?},{}]",stream_controls());
+    println!("[{totals:?},{wires:?},{guards:?},{},{adjacent},{:?}]",stream_controls(),edited_scrubs());
 }

@@ -52,3 +52,6 @@ value_boundaries	if base_validate(s)!=as_u64(s.len): return false	if false: retu
 value_boundaries	if finish>=s.len or finish<pos+2:	if false:
 otherArray	denied or photo or not (	denied or photo and not (
 resumeZero:med_profile_step	if cap==0: cap=1	if false: cap=1
+nonce_high:med_nonce	(nanos>>32)	(nanos>>31)
+edge_boundaries:med_edge_error	status>=12	status>=11
+edge_boundaries:med_edge_error	not last or n>dst.len	not last or n>=dst.len

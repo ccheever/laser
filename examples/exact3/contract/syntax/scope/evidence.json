@@ -9,7 +9,7 @@
     "rung1": [
       "$LASER verify scope.lsrk --lean",
       "$LASER build scope.lsrk --release --lean --target=native64 --emit-abi $work/abi --static-lib $work/libscope.a",
-      "$LASER build scope.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_scope_literal_roles --wasm-export laser_cs_rescope --wasm-export laser_cs_implicit_notfound --wasm-export laser_cs_resolve_clock_timelines --wasm-export laser_cs_summary --wasm-export laser_cs_scope_collect",
+      "$LASER build scope.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_scope_literal_roles --wasm-export laser_cs_rescope --wasm-export laser_cs_implicit_notfound --wasm-export laser_cs_implicit_notfound_view --wasm-export laser_cs_resolve_clock_timelines --wasm-export laser_cs_summary --wasm-export laser_cs_scope_collect",
       "python3 -B $EXACT3_K/contract/syntax/oracle/join.py $work lex tree members walk scope",
       "$LASER build graph.lsrk --release --lean --target=native64",
       "$LASER build graph.lsrk --release --lean --target=wasm32",
@@ -43,7 +43,11 @@
     "adapter": [
       "rustc --edition=2021 -O -Cpanic=abort --crate-name contract_syntax --crate-type=rlib work/contract/syntax/src/lib.rs -L $work --extern scope_ffi=libscope_ffi.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -o libadapt.rlib",
       "rustc --edition=2024 -O -Cpanic=abort probe.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$work/libadapt.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o adapted",
-      "./adapted"
+      "./adapted",
+      "rustc --edition=2024 -O -Cpanic=abort scale.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o stock_scale",
+      "./stock_scale",
+      "rustc --edition=2024 -O -Cpanic=abort scale.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$work/libadapt.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o adapted_scale",
+      "./adapted_scale"
     ],
     "rung3": [
       "./adapted corpus",
@@ -57,6 +61,7 @@
       "CS_SKIP=cs_scope_collect ./adapted",
       "CS_SKIP=cs_scope_elsewhere ./adapted",
       "CS_SKIP=cs_scope_foreign_shape ./adapted",
+      "CS_SKIP=cs_scope_page ./adapted",
       "CS_SKIP=cs_scope_what ./adapted",
       "CS_SKIP=cs_summary ./adapted",
       "rustc --edition=2024 --crate-name scope_ffi --crate-type=rlib ffi.rs -O -L $work -l static=scope -o libscope_ffi.rlib",
@@ -64,31 +69,45 @@
       "cargo test --offline --locked -p contract-types"
     ],
     "mutations": [
-      "bash $group/oracle/mutate.sh"
+      "python3 -B $group/oracle/faults.py"
     ]
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "base": "4 files match 007, copied 0",
   "lean": {
-    "approved": 1263,
-    "residual": 532
+    "approved": 1288,
+    "residual": 541
   },
   "graph": {
     "native64": {
-      "approved": 2726,
-      "residual": 1522
+      "approved": 2751,
+      "residual": 1531
     },
     "wasm32": {
-      "approved": 2726,
-      "residual": 1522
+      "approved": 2751,
+      "residual": 1531
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "probes": 139,
-  "probe_sha256": "e0382a8d044fe24bac3af234b21106e231e8275144a88cea8d87f4729b21ee70",
+  "rust_replacement_refused": "Kind::what",
+  "removed_calls": [
+    "cs_implicit_notfound",
+    "cs_implicit_notfound_view",
+    "cs_notfound_reply",
+    "cs_rescope",
+    "cs_resolve_clock_timelines",
+    "cs_scope_collect",
+    "cs_scope_elsewhere",
+    "cs_scope_foreign_shape",
+    "cs_scope_page",
+    "cs_scope_what",
+    "cs_summary"
+  ],
+  "probes": 152,
+  "probe_sha256": "34962c7fd57fbf272c05da9bf3315ea4833ccd264b9daa535504140a4816967b",
   "clock_vectors": 17,
-  "document_vectors": 82,
+  "document_vectors": 105,
   "generated_roles": 1000000,
   "roles_vectors": 88,
   "boundaries": {
@@ -98,13 +117,14 @@
     "invalid_utf8": 417171,
     "quoted_refusals": 186459
   },
-  "three_arm": 199,
+  "three_arm": 267,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 170,
+  "wasm": 193,
+  "wasm_links": 7,
   "stock_tests": 167,
   "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990",
   "corpus": {
@@ -112,6 +132,21 @@
     "files": 13086,
     "sha256": "cddc8666f73abea3aec71846d8209d4202a7afd698c4b7849350fe59715f4dd8"
   },
+  "scale_ns": {
+    "stock_scale": {
+      "1000": 276275,
+      "2000": 553070,
+      "4000": 1133652,
+      "8000": 2302857
+    },
+    "adapted_scale": {
+      "1000": 2244750,
+      "2000": 7325508,
+      "4000": 10606162,
+      "8000": 20257632
+    }
+  },
+  "scale_sha256": "2ea27e04a3b8a33f30bcdb421009da9aae30e52fdee6fdd5262ffe2ac78d3755",
   "generated_files": 1000000,
   "generated_sha256": "f17b1e49e5963297f4a739a7977db739e79d02d1fc8293635b9139ed9d935dff",
   "bypass": [
@@ -123,23 +158,30 @@
     "cs_scope_collect",
     "cs_scope_elsewhere",
     "cs_scope_foreign_shape",
+    "cs_scope_page",
     "cs_scope_what",
     "cs_summary"
   ],
-  "contract-syntax": 167,
-  "contract-types": 78,
   "mutations": {
-    "common.lsrk": 5,
-    "clock.lsrk": 5,
-    "names.lsrk": 5,
-    "summary.lsrk": 5,
-    "agenda.lsrk": 5,
-    "slots.lsrk": 5,
-    "motion.lsrk": 5,
-    "animation.lsrk": 5,
-    "scope.lsrk": 5,
-    "notfound.lsrk": 5
+    "common.lsrk": 40,
+    "clock.lsrk": 40,
+    "names.lsrk": 40,
+    "summary.lsrk": 40,
+    "agenda.lsrk": 40,
+    "slots.lsrk": 40,
+    "motion.lsrk": 40,
+    "animation.lsrk": 40,
+    "scope.lsrk": 40,
+    "notfound.lsrk": 40
+  },
+  "mutation_results": {
+    "refused": 397,
+    "refused_on_recheck": 3,
+    "equivalent": 3,
+    "cache": "429f9ec2a24b39b4b92e9b6ce83abaf9dbc3796478a53ea12158092a6375046c"
   },
   "mutation_compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "mutation_total": 50
+  "mutation_total": 400,
+  "contract-syntax": 167,
+  "contract-types": 78
 }

@@ -3,7 +3,10 @@ vendor/location/store
 vendor/location/url
 vendor/location/maps
 vendor/location/model
+vendor/location/index
 vendor/location/values
+vendor/location/input
+vendor/location/hooks
 vendor/location/codec
 vendor/location/prefix
 vendor/location/grouped

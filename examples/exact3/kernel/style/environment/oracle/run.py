@@ -5,7 +5,22 @@ here=Path(__file__).resolve().parent
 sys.path.insert(0,str(root/'oracle'))
 
 def tests(only=None):
+    project=(here/'project.lsrk').read_text()
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+    finite=[v for v in vectors if v[0]==13]
+    for i in range(0,len(finite),50):
+        word=''.join('\\x%02x'%c for c in b''.join(finite[i:i+50]))
+        project+=f'\n@export_abi\nfn test_ks_project_{i}() -> bool:\n\tfacets fuel\n\treturn ks_project_replay(b"{word}")\n'
+    # Typed writable row slices have no subview. Vary one physical array
+    # at a time to exercise each undersized and oversized buffer.
+    guard=project[project.index('fn ks_project_guard'):project.index('@export_abi\nfn test_ks_project_terms')]
+    for name,n in [('insets',7),('fonts',7),('data',43),('arena',2)]:
+        line=next(row for row in guard.splitlines() if row.startswith('\tvar '+name+':'))
+        for m in (n-1,n+1):
+            fn=f'ks_project_{name}_{m}'
+            project+=guard.replace('ks_project_guard',fn).replace(line,line.replace(f',{n}]',f',{m}]'))
+            project+=f'@export_abi\nfn test_{fn}() -> bool:\n\treturn {fn}(a: 2,b: 1,op: 0,ok: false)\n\n'
+    if only=='project': return project
     typed=(here/'typed.lsrk').read_text()
     converted=[v for v in vectors if v[0]==1]
     for i in range(0,len(converted),80):
@@ -44,11 +59,29 @@ def tests(only=None):
         word=''.join('\\x%02x'%c for c in b''.join(snap[i:i+60]))
         text+=f'\n@export_abi\nfn test_ks_snap_{i}() -> bool:\n\tfacets fuel\n\treturn ks_snapshot_replay(b"{word}")\n'
     if only=='snapshot': return text
-    text+='\n'+typed+'\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
+    text+='\n'+project+'\n'+typed+'\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
+    if only=='env':
+        text=(here/'replay.lsrk').read_text()
+        text=text[:text.index('fn ks_ec_value')]+text[text.index('// Raw words captured'):text.index('@export_abi\nfn test_ks_cells_ties')]
+        text='\n'.join(line for line in text.splitlines() if 'ks_style_cells_' not in line and 'ks_dimension_spaced' not in line)+'\n'
+        vectors=[v for v in vectors if v[0] in (0,2,4,5,6,7,8,9)]
+        for start,end in ((1,2),(3,4),(11,7)):
+            text=text[:text.index(f'\t\telse if tag=={start}:')]+text[text.index(f'\t\telse if tag=={end}:'):]
+    if only=='cells':
+        text=(here/'replay.lsrk').read_text()
+        vectors=[v for v in vectors if v[0] in (1,3,10,12)]
+        def section(start,end):
+            return text[text.index(start):text.index(end)]
+        text=(text[:text.index('\t\tif tag==0:')]+
+              section('\t\telse if tag==1:', '\t\telse if tag==2:').replace('else if','if',1)+
+              section('\t\telse if tag==3:', '\t\telse if tag==4:')+
+              section('\t\telse if tag==10:', '\t\telse if tag==7:')+
+              '\treturn p==data.len\n\n'+text[text.index('@export_abi\nfn test_ks_cells_ties'):])
     for i in range(0,len(vectors),80):
         raw=b''.join(vectors[i:i+80])
         word=''.join('\\x%02x'%c for c in raw)
         text+=f'\n@export_abi\nfn test_ks_environment_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn ks_replay_environment(b"{word}")\n'
+    if only in ('env','cells'): return text
     import re
     return text+'\n'+re.sub('^from .* import .*$','',(root/'shared/comparison_tests.lsrk').read_text(),flags=re.M).replace('pub fn test_', 'fn test_')
 

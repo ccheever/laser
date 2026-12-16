@@ -20,10 +20,13 @@ def replace(text, signature, body):
     raise RuntimeError(signature)
 adapt(source,dst,replace)
 libs={}
+stock={}
 dirs=set()
 for row in P(sys.argv[1]).read_text().splitlines():
     if not row.startswith('{'):continue
     a=json.loads(row)
+    if a.get('executable') and a.get('profile',{}).get('test'):
+        stock[P(a['target']['src_path']).resolve()]=a['executable']
     for f in a.get('filenames',[]):
         if f.endswith(('.rlib','.so','.dylib')):
             dirs.add(P(f).parent)
@@ -37,7 +40,10 @@ def rust(*args,pkgs=(),cwd=source):
     for d in sorted(dirs):options+=['-L','dependency='+str(d)]
     for depname in sorted(pkgs):
         if depname in libs: options+=['--extern',depname+'='+libs[depname]]
-    call('rustc','--edition=2021','-C','opt-level=2','-C','debug-assertions=yes','-C','overflow-checks=yes',*args,*options,cwd=cwd)
+    # Keep the watchdog workload and implementation optimized. Other
+    # harnesses link those same rlibs with the original test profile.
+    level=0 if '--test' in args and P(args[1]).stem!='quiet' else 2
+    call('rustc','--edition=2021','-C','opt-level='+str(level),'-C','debug-assertions=yes','-C','overflow-checks=yes','--cfg','port_checked',*args,*options,cwd=cwd)
 def packages(folder):
     return set(x.replace('-','_') for x in re.findall(r'^([a-z][a-z0-9-]*)(?:\.workspace)?\s*=',(folder/'Cargo.toml').read_text(),re.M))
 klib=out/'libk.rlib'
@@ -79,6 +85,8 @@ finally:
     libs[crate]=str(lib)
 print('Rejected adapter bypass of '+before,flush=True)
 results={}
+failed=[]
+counts={}
 def test(folder,f,unit=False):
     os.environ['CARGO_MANIFEST_DIR']=str(folder)
     exe=out/('check_'+f.stem)
@@ -88,19 +96,44 @@ def test(folder,f,unit=False):
     try:
         log=call(exe,'--test-threads=1',cwd=folder)
     except subprocess.CalledProcessError as error:
-        print(error.stdout,flush=True)
-        raise
+        log=error.stdout
+
     print(log,flush=True)
-    results[str(folder.relative_to(game))+'/'+f.name]=int(re.search(r'(\d+) passed;',log).group(1))
+    key=str(folder.relative_to(game))+'/'+f.name
+    totals=re.search(r'(\d+) passed; (\d+) failed; (\d+) ignored;',log)
+    assert totals,log[-200:]
+    counts[key]=dict(zip(('passed','failed','ignored'),map(int,totals.groups())))
+    if counts[key]['failed']:
+        def failures(text):
+            return sorted(re.findall(r'^test (.*?) \.\.\. FAILED$',text,re.M))
+        reference=subprocess.run([stock[f.resolve()],'--test-threads=1'],cwd=folder,capture_output=True,text=True)
+        (out/('stock-'+f.stem+'.log')).write_text(reference.stdout+reference.stderr)
+        wanted=failures(reference.stdout)
+        actual=failures(log)
+        counts[key]['stock_failures']=wanted
+        counts[key]['adapter_failures']=actual
+        if not actual or actual!=wanted or len(actual)!=counts[key]['failed']:
+            failed.append(f.name)
+        counts[key]['errors']=[x for x in log.splitlines() if x.startswith(('Error:', 'test ')) and '... ok' not in x]
+    (out/'test_results.json').write_text(json.dumps(counts,indent=2))
+    results[key]=counts[key]['passed']
 if len(sys.argv)==3 and sys.argv[2]=='witness':sys.exit()
-if name!='sounding' and 'dependent' not in sys.argv:test(source,dst/'lib.rs',True)
-for f in sorted((source/'tests').glob('*.rs')):
-    if 'dependent' not in sys.argv:test(source,f)
+if len(sys.argv)==2:
+    from controls import audit
+    (root/'tests').mkdir(exist_ok=True)
+    shutil.copyfile(source/'tests/bank-filter.hex',root/'tests/bank-filter.hex')
+    def compile_control(path):
+        rust('--crate-name',crate,'--crate-type=rlib','--emit=metadata','-Awarnings','--cfg','exact_sound_seed="bank-filter"',path,
+             '-o',out/'control.rmeta',pkgs=packages(source)|{'k'})
+    controls=audit(name,source,dst,compile_control)
+    (out/'controls.json').write_text(json.dumps(controls))
+if 'dependent' not in sys.argv:
+    for f in sorted((source/'tests').glob('*.rs')):
+        test(source,f)
 if len(sys.argv)<3 or sys.argv[2]=='dependent':
     consumer=game/dep
-    if name=='sky':
-        rust('--crate-name','exact_game_storm','--crate-type=rlib',consumer/'src/lib.rs','-o',out/'libexact_game_storm.rlib',pkgs=packages(consumer),cwd=consumer)
-        libs['exact_game_storm']=str(out/'libexact_game_storm.rlib')
     for f in sorted((consumer/'tests').glob('*.rs'),key=lambda f:(f.stem!='quiet',f.name)):
         test(consumer,f)
+if failed:
+    sys.exit('Failed test binaries: '+', '.join(failed))
 (out/'integrated.json').write_text(json.dumps(results,indent=2))

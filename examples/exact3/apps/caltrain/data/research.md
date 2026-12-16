@@ -109,10 +109,13 @@ mistyped fields, error order and coordinate limits.
 
 ## Results at the pin
 
-At compiler 335a4d45 the three native arms and Wasm each passed
+At compiler 3214567e the three native arms and Wasm each passed
 303 tests. All 20 seeded mutations failed parity. The
-adapter matched 293 reference vectors. The main K unit has
-455 sites approved by Lean and 195 residual sites.
+adapter matched 293 reference vectors, plus two `#adapter` lines that
+only the adapter prints. All 7,748 adapter invocations in the probe were
+answered by K. The main K unit has 456 sites approved by Lean and 194
+residual sites. Under 335a4d45 it had 455 and 195, with the same
+source.
 
 The paired timings below were measured at compiler 2f0700f0 and were not
 repeated in this round.

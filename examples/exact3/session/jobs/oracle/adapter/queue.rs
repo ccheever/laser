@@ -1,26 +1,39 @@
 use ses_bindings as k;
 
-#[derive(Default)]
-pub(crate) struct Permit(AtomicU8);
+// Only Permit keeps the edit live. The queue retains the cell, never
+// the Permit. Its observer can therefore see the last actor drop.
+#[derive(Clone)]
+struct Observer {
+    cell: Arc<Mutex<k::SesPermit>>,
+    generation: u64,
+}
+impl Observer {
+    fn claim(&self, request: u32) -> bool {
+        let mut cell = self.cell.lock().unwrap();
+        k::ses_jobs_claim(std::slice::from_mut(&mut *cell), self.generation, request).unwrap()
+    }
+}
 
+pub(crate) struct Permit(Observer);
 impl Permit {
-    fn change(&self, next: u8) -> bool {
-        self.0
-            .try_update(
-                Ordering::Relaxed,
-                Ordering::Relaxed,
-                |before| match k::ses_paint_publish(before, next).unwrap() {
-                    0 => None,
-                    state => Some(state),
-                },
-            )
-            .is_ok()
+    fn issue(queue: &mut Queue) -> Arc<Self> {
+        let cell = k::ses_jobs_permit(queue.generation).unwrap();
+        queue.generation = cell.generation;
+        Arc::new(Self(Observer {
+            generation: cell.generation,
+            cell: Arc::new(Mutex::new(cell)),
+        }))
     }
     pub fn superseded(&self) -> bool {
-        k::ses_paint_publish(self.0.load(Ordering::Relaxed), 0).unwrap() != 0
+        self.0.claim(0)
     }
     pub fn publish(&self) -> bool {
-        self.change(2)
+        self.0.claim(2)
+    }
+}
+impl Drop for Permit {
+    fn drop(&mut self) {
+        assert!(self.0.claim(3));
     }
 }
 
@@ -28,8 +41,9 @@ impl Permit {
 struct Queue {
     row: [u32; 7],
     bytes: Vec<u8>,
-    previous: Weak<Permit>,
-    design: Option<(PathBuf, exact_forma::EditNames)>,
+    previous: Option<Observer>,
+    generation: u64,
+    design: Option<Capture>,
     #[cfg(test)]
     reads: usize,
     #[cfg(test)]
@@ -42,7 +56,7 @@ impl Queue {
     fn offered(&mut self, app: Option<&Path>, op: &Op) -> Option<(String, Target, Edit)> {
         let (host, edit, guard) = match op {
             Op::Host { host, record } => {
-                let edit = match serde_json::from_value(record.clone()).ok()? {
+                let edit = match decode_record(record)? {
                     Record::SetStyle {
                         test_id,
                         property,
@@ -87,6 +101,7 @@ impl Queue {
             Edit::Token(Record::SetToken { value, .. }) => (true, true, value.as_bytes()),
             _ => return None,
         };
+        let live = self.previous.as_ref().is_some_and(|p| p.claim(4));
         let tag = k::ses_paint_offer(
             &self.row,
             &self.bytes,
@@ -94,22 +109,15 @@ impl Queue {
             token,
             guard,
             valid,
-            self.previous.strong_count() != 0,
+            live,
             self.design.is_some(),
             bytes,
         )
         .unwrap();
+        let slot = self.cache(tag, live);
         let target = match (tag, &edit) {
-            (1, Edit::Style(id, property, _)) => {
-                self.design = None;
-                Target::Style(id.clone(), property.clone())
-            }
-            (2 | 3, Edit::Token(Record::SetToken { name, .. })) => {
-                if tag == 3 {
-                    self.design = None;
-                }
-                self.declaration(app?, name)?
-            }
+            (1, Edit::Style(id, property, _)) => Target::Style(id.clone(), property.clone()),
+            (2 | 3, Edit::Token(Record::SetToken { name, .. })) => self.declaration(app?, name, slot)?,
             _ => return None,
         };
         Some((host.clone(), target, edit))
@@ -151,19 +159,19 @@ impl Queue {
         .unwrap();
         assert!(matches!(action, 1 | 2));
         if action == 2 {
-            if let Some(prior) = self.previous.upgrade() {
+            if let Some(prior) = self.previous.as_ref().filter(|p| p.claim(4)) {
                 #[cfg(test)]
                 {
                     self.supersessions += 1;
                 }
-                prior.change(1);
+                prior.claim(1);
             }
         }
-        self.previous = Arc::downgrade(permit);
+        self.previous = Some(permit.0.clone());
     }
     fn barrier(&mut self) {
         assert!(k::ses_paint_barrier(&mut self.row).unwrap());
-        self.previous = Weak::new();
-        self.design = None;
+        self.previous = None;
+        self.cache(0, false);
     }
 }

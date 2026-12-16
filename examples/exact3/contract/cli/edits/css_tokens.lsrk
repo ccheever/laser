@@ -30,7 +30,7 @@ fn cli_css_escaped(s: Slice[u8], p: u32) -> bool:
 fn cli_css_ident(s: Slice[u8], p: u32) -> bool:
 	if p==s.len: return false
 	let c=s[p]
-	if c==45 and p+1<s.len: return s[p+1]==45 or cli_css_alpha(s[p+1]) or cli_css_escaped(s:, p: p+1)
+	if c==45 and p+1<s.len: return s[p+1]==45 or cli_css_alpha(s[p+1]) or s[p+1]==92
 	return cli_css_alpha(c) or cli_css_escaped(s:, p:)
 
 // Compare decoded names while keeping every token's original source range.
@@ -163,6 +163,12 @@ pub fn cli_css_token(s: Slice[u8], start: u32, edit stop: Slice[u32]) -> u32:
 	let c=s[start]
 	var p=start+1
 	stop[0]=p
+	if c==41 or c==93 or c==125: return 255
+	if cli_css_space(c):
+		while p<s.len and cli_css_space(s[p]):
+			p+=1
+		stop[0]=p
+		return 22
 	if c==34 or c==39:
 		while p<s.len:
 			let b=s[p]
@@ -170,8 +176,11 @@ pub fn cli_css_token(s: Slice[u8], start: u32, edit stop: Slice[u32]) -> u32:
 			if b==c: break
 			if b==10 or b==13 or b==12: return 255
 			if b==92 and p<s.len:
-				if s[p]==13 and p+1<s.len and s[p+1]==10: p+=1
-				p+=1
+				if s[p]==10 or s[p]==12 or s[p]==13:
+					if s[p]==13 and p+1<s.len and s[p+1]==10: p+=1
+					p+=1
+				else:
+					p=as_u32(cli_css_point(s:, start: p-1)>>32)
 		stop[0]=p
 		return 22
 	if c==47 and p<s.len and s[p]==42:

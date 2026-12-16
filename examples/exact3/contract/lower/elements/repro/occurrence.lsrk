@@ -1,0 +1,11 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_resolve
+
+// The live producer must supply a resolution for each expansion.
+pub fn test_cl_elements_occurrence() -> bool:
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  let a=cl_occ_add(edit rows:,generation: 1,node: 2,parent: 4294967295,scope: 3)
+  let b=cl_occ_add(edit rows:,generation: 1,node: 2,parent: 4294967295,scope: 3)
+  if a!=0 or b!=1: return false
+  if not cl_occ_resolve(edit rows:,generation: 1,scope: 3,id: a,kind: 1,target: 10,type_id: 4): return false
+  let other=rows.at(b)
+  return rows.at(a).type_id==4 and other.ref_id==4294967295 and other.type_id==4294967295

@@ -27,6 +27,21 @@ def tests(vectors):
         v=row.split('\t')
         name,generate=methods[v[0]]
         blocks[name]+=f'\npub fn test_cli_driver_{name}_{i}() -> bool:\n\tfacets no_gc, fuel\n'+generate(v)+'\n'
+    batch=[line.split('\t') for line in vectors.splitlines() if line.startswith('W\t')]
+    text=''
+    ends=[]
+    for row in batch:
+        for field in row[1:3]:
+            text+=field
+            ends.append(str(len(text)//2))
+    expected=sorted(range(len(batch)),key=lambda i:int(batch[i][5]))
+    setup,rows=array('ends',','.join(ends))
+    blocks['compile']+=f"""
+pub fn test_cli_driver_stable_order() -> bool:
+	facets no_gc, fuel
+{setup}	var order: FixedArray[u32,{len(batch)}]=fixed_new()
+	if cli_driver_warning_order(text: {lit(text)}, ends: {rows}, edit order: order.as_mut_slice())!={len(batch)}: return false
+	return """+' and '.join(f'order[{i}]=={j}' for i,j in enumerate(expected))+'\n'
     return blocks
 
 def array(name,raw):

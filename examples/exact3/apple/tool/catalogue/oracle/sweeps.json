@@ -4,69 +4,255 @@
     "refused": 21,
     "equivalent": 0,
     "source_sha256": "41a30f79094d492e5ea3fe330e221c236c435065fd0da35d49a673dee6167fc4",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "9e67d0501bd4d8fc9e858767900faac886b2489332cdfbb426fbcfc488fa5a57",
     "comparisons": 9,
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    "replay": {
+      "command": "focus.py remote.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "ff3592c5762946888e338b9fc453c583f6e0c18dd74e20f2401faedbf9c83a8c",
+      "replay_cases": 9
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
   },
   "arguments.lsrk": {
-    "seeded": 208,
-    "refused": 207,
+    "seeded": 40,
+    "refused": 39,
     "equivalent": 1,
     "source_sha256": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e",
-    "tests_sha256": "a6e5052f2aa190c6570194732e00a333a9089ac3f06f9eabc2f8a6d1b02cac12",
-    "comparisons": 41,
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "runtime.lsrk": "3d3ea7cb8ed0bc7f24820fef245c62cc4ee1f999400b129e6ac69ce64abd4461",
+      "compile.lsrk": "6fe83f365c76cd2434f8eb2c2a9c8c3e417e8357afe8bb3f1def096fd74f676c",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "d271ecac449b2c7d9eebc923ee2ee87bf8de4259e24f046f0d0a974315974703",
+    "comparisons": 121,
+    "replay": {
+      "command": "focus.py arguments.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "8157c0fdcbbd286b9e612609722ff11b2770751ff11613d388e2e5ec70c725e3",
+      "replay_cases": 121
+    },
+    "explanations": "76b0382dd2b4e113327a7c9e6103c935816d6721618c461ab4e474528aa7b2ba"
   },
   "store.lsrk": {
     "seeded": 326,
     "refused": 325,
     "equivalent": 1,
     "source_sha256": "59ebb61671523b02f25742c9a326b57bebb0c69b3efa5f9a97d2a379dcd4b434",
-    "directed_reruns": 2,
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "08a865fcc3f8dbb0b3e208575f5b8b704757a9b5d0590aae1f01058f967039cc",
     "comparisons": 99,
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    "replay": {
+      "command": "focus.py store.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/store_tests.py": "fe10375ae6a39d76470e847a9830eaf90c28c97f8af6e8348a1cb7888f3a8060",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "de5a14bd0ff1842798a509347e411f97b2aac26e94971db1fe1036eaf1695e85",
+      "replay_cases": 99
+    },
+    "explanations": "3d178284118268aaf86c41399d36c65f8fb212bf30b69a89de5befd9083afa9e"
   },
   "prune.lsrk": {
     "seeded": 129,
     "refused": 123,
     "equivalent": 6,
     "source_sha256": "7d5a72eb9d92247e47218180735fbce358f72c132536179c8edb776fae12c56c",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "store.lsrk": "59ebb61671523b02f25742c9a326b57bebb0c69b3efa5f9a97d2a379dcd4b434"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "dab87e4f5f3a46e322d853cc01bc6d45a35ee94d672f7b30fd694740b173c383",
     "comparisons": 40,
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    "replay": {
+      "command": "focus.py prune.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/prune_tests.py": "5d4311490d6dc1212162ab389d4c10850ce08db4af4adc1e9ac4c5345002df15",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "bf0ac0729d7d46244deadd22d8ee2538624af3e550740ad77e3b40be13fba9d5",
+      "replay_cases": 40
+    },
+    "explanations": "6b1a7b16e4c203d12c03eca58db6a6261847ba919eb49649f2f91503f344b73b"
   },
   "machine.lsrk": {
-    "source_sha256": "c05ed2856bb046ea5415fe59aaeb9c11fa53a3d55ec3622b188f851eb6b73ae7",
-    "tests_sha256": "75623e3ef4719fbd9308a6e1dc0c79d215b57e648a20a50354a9055b236b13e6",
-    "comparisons": 39,
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "seeded": 302,
     "refused": 290,
     "equivalent": 12,
-    "directed_reruns": 6
+    "source_sha256": "c05ed2856bb046ea5415fe59aaeb9c11fa53a3d55ec3622b188f851eb6b73ae7",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "75623e3ef4719fbd9308a6e1dc0c79d215b57e648a20a50354a9055b236b13e6",
+    "comparisons": 39,
+    "replay": {
+      "command": "focus.py machine.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/machine_tests.py": "fd4220ded30cf933494e75cfabe619929247f42146ce1bb8da29d542a61b69d2",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "8118ab24950284bec2f3cf7a9f629fce9c4bf2006aca454798438491ba5da944",
+      "replay_cases": 39
+    },
+    "explanations": "2a4dbf056da7f014c697fc6d2b0e93834e4e520b36949ae9e05360ba4310c8ab"
   },
   "store_io.lsrk": {
-    "source_sha256": "f5b162f272fa23395caead7eb9dbe3fcbe9e9f857cab596424f52649706efa31",
-    "tests_sha256": "b91d2b71f973bcfe5d5011a9236bdf6a4842b4cad33edd8938196f78bf6d5d6d",
-    "comparisons": 23,
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "seeded": 217,
     "refused": 209,
     "equivalent": 8,
-    "directed_reruns": 3
+    "source_sha256": "f5b162f272fa23395caead7eb9dbe3fcbe9e9f857cab596424f52649706efa31",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "b91d2b71f973bcfe5d5011a9236bdf6a4842b4cad33edd8938196f78bf6d5d6d",
+    "comparisons": 23,
+    "replay": {
+      "command": "focus.py store_io.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/io_tests.py": "10590580cf7d9249d185b6353481c1104c62c5bf089cdcb08cfda0105d21740c",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "de15102fafccc4b6d268d923ad34f3ec513d47edfde22ee256cf9fad6dbd2b77",
+      "replay_cases": 23
+    },
+    "explanations": "70723b04a872d76812fdea9d207fa89f0a18eb65bcc79185670f1607ef9d8853"
   },
   "lifecycle.lsrk": {
     "seeded": 322,
@@ -90,7 +276,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "c3d327538175233214b16723afe98d89c3efb258b76062a539333b39487c85b7",
-    "comparisons": 3
+    "comparisons": 3,
+    "replay": {
+      "command": "focus.py lifecycle.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/lifecycle_tests.py": "c07a828ae8f97e0c0f77f871efbc2dbb85adb70e2f0ebc388f91d6def714c6d1",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "091b006c10b6ac11cad3cdd024cdd94bc60e13778c42da741a5c40dd170e0d5b",
+      "replay_cases": 3
+    },
+    "explanations": "e44da267a821988b9338ad18849a589270b2b4e07b1016762ce7e5eea4e9ed06"
   },
   "message.lsrk": {
     "seeded": 50,
@@ -114,7 +318,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "74183201e0163f80ec865716f70eeec978419e7cc30b3157f6a2c342ada42beb",
-    "comparisons": 10
+    "comparisons": 10,
+    "replay": {
+      "command": "focus.py message.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/lifecycle_tests.py": "c07a828ae8f97e0c0f77f871efbc2dbb85adb70e2f0ebc388f91d6def714c6d1",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "0e16196dc3dcfa21f67544619879751124c4c3542b228243acd5e0c2e580b9ae",
+      "replay_cases": 10
+    },
+    "explanations": "836793c9a366dad0b7219877ab744a187150b15321bfc429e21c582d439ff8e4"
   },
   "stream.lsrk": {
     "seeded": 64,
@@ -138,7 +360,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "2d4b48570160b9ee48492eba9d2859f9b3c88495d8276f43ea84b63f2450f7c1",
-    "comparisons": 1
+    "comparisons": 1,
+    "replay": {
+      "command": "focus.py stream.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/lifecycle_tests.py": "c07a828ae8f97e0c0f77f871efbc2dbb85adb70e2f0ebc388f91d6def714c6d1",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/vectors.jsonl": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255"
+      },
+      "replay_sha256": "ac581d56053bf839bca90c969f130a3678ca37b9bb59a20b20e820044600bde6",
+      "replay_cases": 1
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
   },
   "audit_environment.lsrk": {
     "seeded": 51,
@@ -162,7 +402,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "f18260c2de335757d01ce660151abd77f3b588a86f7f96d6b6b4261224534ecb",
-    "comparisons": 22
+    "comparisons": 22,
+    "replay": {
+      "command": "focus.py audit_environment.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/audit_tests.py": "23ace4d92f3bb39d88db5d7df1022df30bdb6e00772110693d1e257d2f9dd115",
+        "oracle/audit_vectors.jsonl": "65157a9f35eb706524459d287147c678eeabe367b44bbd218cfd7d87838e4292",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "81819a4a2e030d068f8e2ed0e4f5581e5b34d903299ad4ef83adabe45db4a207",
+      "replay_cases": 22
+    },
+    "explanations": "8fbf92bc21f3ac5f55ec612f7614731ecc0ef120d6820319f3aa849c83ba0e4e"
   },
   "dependency_rule.lsrk": {
     "seeded": 119,
@@ -186,7 +444,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "832df74176d8972e6f69eebbe9c5705859172e7c6c16dbd80f9a752dc8ed202d",
-    "comparisons": 29
+    "comparisons": 29,
+    "replay": {
+      "command": "focus.py dependency_rule.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/rule_tests.py": "0e21a537abfbd9e45a0796fc39208bbd7201aa9591b10236f05587d88bc9ac0e",
+        "oracle/rule_vectors.jsonl": "edf5b5c1c5e79392773d9786ba1542d587b5a33cb60aa38b365115bb4d896ec0",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "74d8840490b5840adb80315725f458f8b578d0b6f595f5c18c5435ee8c307b9c",
+      "replay_cases": 29
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
   },
   "normalized_path.lsrk": {
     "seeded": 90,
@@ -210,7 +486,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "80aba169109f74e56465875a1b24363ddd9d894cdacc340c5727cb21049b6021",
-    "comparisons": 39
+    "comparisons": 39,
+    "replay": {
+      "command": "focus.py normalized_path.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/normalize_tests.py": "72acb86fc72d0cf02d361d9fd4a2f80ad7af6e545a1dffae8c555344b2ffdb54",
+        "oracle/normalize_vectors.jsonl": "53905136c2cfc19ed450c4a109917f246501908c48f3f5ea74cace8632279dce",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "6a8d3a8c2cf61f98a24cda4d811fd58e065d47182db02accd45a1ec16c34743f",
+      "replay_cases": 39
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
   },
   "dependency_path.lsrk": {
     "seeded": 172,
@@ -234,7 +528,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "68b1703db047c77ab6902f09f97b43914780d82da02b5d3db33bb42c41fec5dc",
-    "comparisons": 76
+    "comparisons": 76,
+    "replay": {
+      "command": "focus.py dependency_path.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/record_tests.py": "28102385da504ffdb7373171f4c2c128eeed11930da9e6bce78affdb1bd0fdab",
+        "oracle/record_vectors.jsonl": "e9583e01cc195f36c7ad5a3be98656542d1d36c77f0a56ba522f39207b6ad8b9",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "0737f27d2c282d6d3090db81d24a8420295c9256b5591d6e3cffca9afcd5b942",
+      "replay_cases": 76
+    },
+    "explanations": "4145efd21768d0787f61d6a5e2e4fdc6852e32eb977cc0cbc431cdf46666f228"
   },
   "audit_visit.lsrk": {
     "seeded": 136,
@@ -260,7 +572,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "6bf939c2149595cb8fa8edbc84b11224181e45256c3d29cb7191910572bfaeca",
-    "comparisons": 79
+    "comparisons": 79,
+    "replay": {
+      "command": "focus.py audit_visit.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/visit_tests.py": "8c761cacc6dd3c2e41359024ce2cf3f28b08994de5acdff10a68586940b9ad1b",
+        "oracle/visit_vectors.jsonl": "f10c052ee59bfe357ddd0ed731ac863ca4acfc99cc5cd03eddd138b9aac8bdf0"
+      },
+      "replay_sha256": "e4df3a9467c2c0c6a0c78ba8d1b170866b2ad8d91b761a34a697f181102a373f",
+      "replay_cases": 79
+    },
+    "explanations": "eea78f86d99c0e491f45cb295f59ccffdfee408b3d3812b92bf647adfad15ad8"
   },
   "audit_directives.lsrk": {
     "seeded": 57,
@@ -284,7 +614,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "4753345385ab5768c1f1b332c0ee88f2313052e28fd44ba096ce1325bf05113a",
-    "comparisons": 21
+    "comparisons": 21,
+    "replay": {
+      "command": "focus.py audit_directives.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/directive_tests.py": "c7bae7fbc1ab017142346c0abd14dac3cfc6e6d8b7be7b565902f45838a57b1e",
+        "oracle/directive_vectors.jsonl": "41aef94417f61878b244fa44b5c6aef2f6309fed3c879fc93b21fddd8d79fa4b",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "40204dc56c492ecfc3eeaac486a25d8fff359f901d4a2a6b2054695238da86f7",
+      "replay_cases": 21
+    },
+    "explanations": "ab0f9dc31a5bf0c21f87fa451e51f159732e9876f0b58cdd2618dd59026a615e"
   },
   "audit_location.lsrk": {
     "seeded": 66,
@@ -309,7 +657,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "075bea3754633a057b548a5224ff053f3fd91afee74b11d87463995ea7b8faa7",
-    "comparisons": 101
+    "comparisons": 101,
+    "replay": {
+      "command": "focus.py audit_location.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/location_tests.py": "cd4f9281e94ff0b4646ec388fab13ab59382c6acb7b51477e05bbc5a155994a6",
+        "oracle/location_vectors.jsonl": "4688ea3ad0dc7ec38ef0be6076eab588608116f076719cefa7cacd021f9a3a7c",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "6fe02fa657e2c922a4e0ee5056c5c1a4c5f310a9956f82056ff8464ba8f507be",
+      "replay_cases": 101
+    },
+    "explanations": "62ebf56f46cc1bb1609be615ab916017163cd8fb3783cd5c120677d3562a9c5b"
   },
   "hourly.lsrk": {
     "seeded": 28,
@@ -333,7 +699,62 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "d4c9a329a05592219a341def132280d55c7ec82a89535b42566efd148f60de53",
-    "comparisons": 54
+    "comparisons": 54,
+    "replay": {
+      "command": "focus.py hourly.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/hourly_tests.py": "56bb467d2374c75fe452a4b7dae88e9507f73b8df48534a4a8b40cf5b09d8914",
+        "oracle/hourly_vectors.jsonl": "357ef43aa287efb0a18e5271b59cb6d9828e575b1c62368f4cd96c7d2a3c07f9",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "97a341c2799d5c7bb969a9245cd12778a1297581b1211554aa07fcd534c8973f",
+      "replay_cases": 54
+    },
+    "explanations": "013111654651136c3c4dd525fba62bbd9887d3143788afb65990f119e2171beb"
+  },
+  "audit_plan.lsrk": {
+    "seeded": 505,
+    "refused": 491,
+    "equivalent": 14,
+    "source_sha256": "62afcf5c01315978611e3d25e10f0deffeaf54738e2bbb876efc4c94b6e17e35",
+    "providers": {
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "e971b4acd2fff63a5d4a51d393a0c702e1a3565a54953c51cb1f342fbebdd085",
+    "comparisons": 85,
+    "replay": {
+      "command": "plan_once.py",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/plan_once.py": "a34e18ba8f26673889ecacec3893b7c51dc052314c0c3961758127db3d8efc3f",
+        "oracle/plan_tests.py": "5f3a4324cc266d895cbe672eef47a740a5205062c3bbb8f1285064fb4a9cc3ec",
+        "oracle/plan_vectors.jsonl": "0e9b5f7c7b4e90e9921f6e0811556a294400bfd9456a38bf7f83ae13776a7483",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "67736dc23c2bd409907e504f454988f7b8246ffc9709bc8b104a3e84651c5491",
+      "replay_cases": 85
+    },
+    "explanations": "b6c8cf90d96d0e3622d83e63e94a1903a18c3b0e197584be2e5317f55d0c9e86"
   },
   "audit_walk.lsrk": {
     "seeded": 134,
@@ -360,7 +781,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "97a5b5731c81ca7a9e175bcfb851aba52ef9b89812c168bcb6a4d0450234ffc1",
-    "comparisons": 46
+    "comparisons": 46,
+    "replay": {
+      "command": "focus.py audit_walk.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/walk_tests.py": "23b070b3c8515e1d9c2db0a91a0a851ed29a8754690db2f7f6380c52fb246427",
+        "oracle/walk_vectors.jsonl": "e980d610c6730169cdc2ffdb5c18d0afd30b3d8ad1f90caff16d35a4cd5b708f"
+      },
+      "replay_sha256": "22c371a5df3b060a7635b2a5c6e5f94a8b759cbd9ead409c1b68f09d313da19c",
+      "replay_cases": 46
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
   },
   "tier.lsrk": {
     "seeded": 143,
@@ -386,7 +825,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "a7e117c1031721ef5c4a692ac825dcf8c38ececb86dbb9431db3e8850ce4ba10",
-    "comparisons": 120
+    "comparisons": 120,
+    "replay": {
+      "command": "focus.py tier.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/tier_tests.py": "41639c2cffc68490981fc41ebd3e7a9a4a466f02dfa253280dea15fee83c8634",
+        "oracle/tier_vectors.jsonl": "335bf5b3674b19df18c05a80bd8e06179d09e326b030a8d6df4d43558ec11efb"
+      },
+      "replay_sha256": "2aa7effbf997cd58f2908ed20de7d34b23d85050113dff91abe114f81f26a449",
+      "replay_cases": 120
+    },
+    "explanations": "6d61bfc96d3139dca29f9dc338214ee8aede56f9188245ad7d2477bf8d338c1d"
   },
   "configuration.lsrk": {
     "seeded": 100,
@@ -412,7 +869,25 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "a8e2a3074882feb15648562da58abb78bacc2610f5238c7076da1d787d96d18d",
-    "comparisons": 72
+    "comparisons": 72,
+    "replay": {
+      "command": "focus.py configuration.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/configuration_tests.py": "1416dc8379f650b2c22a6771b45fd7da4083fba055cd9e4e4407346a2077fad8",
+        "oracle/configuration_vectors.jsonl": "0aa22431b7a017731d08ff4859a7c3d8ea4130fdc38da1684dd27ccd648cf903",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "1f7172dacaff73ae1992b1f4531cf5ff6884b12c28c1fdd491f9f738923bbf11",
+      "replay_cases": 72
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
   },
   "fresh.lsrk": {
     "seeded": 91,
@@ -432,6 +907,699 @@
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "4f4a6cb1c0d94ecce170b6e8ef58f45b6eb2b1f047aea2f4ed91287028448ab5",
-    "comparisons": 60
+    "comparisons": 60,
+    "replay": {
+      "command": "fresh_once.py",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/fresh_once.py": "6283b39e6ca003d186458eaa9015ab30d76155f372dd1a361f642ebbc065f731",
+        "oracle/fresh_tests.py": "be4282d86e0c0b1054ecd7ca4e032d43af6de3e1dbf2bcdf36f7c0a3667b6774",
+        "oracle/fresh_vectors.jsonl": "0d8ac857123c8399c36e157458b437a22dbb5017857833504155423ce8362b5b",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "667de8a2e6c2e11ac18a50f43a0667d8e50bb66479d3446c967b8bc4b04a4194",
+      "replay_cases": 60
+    },
+    "explanations": "38308ff8ccc3896b302a0d8876bb1bf7abaad6d94fda6695c1b130092782ac9a"
+  },
+  "compile.lsrk": {
+    "seeded": 188,
+    "refused": 185,
+    "equivalent": 3,
+    "source_sha256": "6fe83f365c76cd2434f8eb2c2a9c8c3e417e8357afe8bb3f1def096fd74f676c",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "arguments.lsrk": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "8957aa92169ffe4a85c7c6ea74024533593c6c18eba3a307991201c1f5664086",
+    "comparisons": 45,
+    "replay": {
+      "command": "focus.py compile.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/compile_tests.py": "b86bbdfefbda2b70405a7178e758a2671215141bf9060c1fbf49034d7281a729",
+        "oracle/compile_vectors.jsonl": "57d6bb84702d531c1d9d72297d2c84f5e22a89faba9f49c1ecdf0e0e167be26d",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "9da2ff5c29552f0dcfbfd33932a4ef930df9743225d9b516985207e9164ffc5a",
+      "replay_cases": 50
+    },
+    "explanations": "7263a94841f7a755a610abc7c9fb110ba724ec2b1cbd5123063ab1f88a564ee2"
+  },
+  "wrapper.lsrk": {
+    "seeded": 164,
+    "refused": 163,
+    "equivalent": 1,
+    "source_sha256": "6df9c3fd0524208788a611ac4ded1547fe1ad018e613ad340a7ac9d3f0faec01",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../shared/device_wrapper.lsrk": "b97570354681cc9a601d023bc4b71e7a1fa1aee53e51ae95f10ae8c328d65879",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "aac8aa4b3c668993b6a48b66f6542697fb0731c81a145645da599f63e46151d2",
+    "comparisons": 27,
+    "replay": {
+      "command": "focus.py wrapper.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/wrapper_tests.py": "176f647da590624459c6910ab5d263d2516b7e9c39d59f1273bf9dbbe5c131d1",
+        "oracle/wrapper_vectors.jsonl": "43bfb542c6f7bb7f4eb830bf0a22f419542e3bd638d46b9006b8d9d1f2c4642a"
+      },
+      "replay_sha256": "5518ff7d759147caab916f6a930c7818b68737d11205b8066e03202ce6fba6eb",
+      "replay_cases": 27
+    },
+    "explanations": "66289c1ffb865b5ffb1a1c19571f93c738a6548fb86c558e9d54921b03df8e08"
+  },
+  "resident.lsrk": {
+    "seeded": 333,
+    "refused": 328,
+    "equivalent": 5,
+    "source_sha256": "44994bc636f0256d6edd9cafc49602f84e8becba5105c2d41da67e88e7125411",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../shared/resident_inputs.lsrk": "e309863cecc99d68922aa20aeb23de9d219fe3943608127d6cd89abc9a71b3d1",
+      "../shared/resident_wait.lsrk": "e99c9a5c62ea1496a9a6228bb5489b6074acee4f0e485ffb193cccbc5a617ea0",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "6ab0916d2a9555e74e2a3c684e2d0a769ec77efccfc48112928e8f46eea65bcb",
+    "comparisons": 20,
+    "replay": {
+      "command": "focus.py resident.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/resident_tests.py": "8d3216fb0a2648b518708648d81c92eec4c103ef80a4987bdb3b5ac9796b5add",
+        "oracle/resident_vectors.jsonl": "4ecdb3bec2311966844b0d6544c37c3b2765f9169958ae1ad06e468605fa3111",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "1bb34d69664c18e825c80ae5f61568783159142890186659699716815210c32e",
+      "replay_cases": 20
+    },
+    "explanations": "5f107e6ae5cb0be872768b9e3e854f8a646399f033468a1949831dfe96e2dc4f"
+  },
+  "read_policy.lsrk": {
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1,
+    "source_sha256": "8a79afec0d0924ac5fb731719edf9c42cec9672f5441fdb771f3e31b835b5a8d",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../shared/read_files.lsrk": "c4f53378b70c6f496aff207e8f5c6231a2d4eb96f05a26ac5479e811d5cc557a",
+      "../catalogue_inputs/loader.lsrk": "bf55cdd6be80b622d4731b0abe206086a4f3e768e39bd43afe092546e318097a",
+      "arguments.lsrk": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "0edf43a5ea2bb86e64cd45e022502ef58dbbd57ac9c266f45b176ddf94eed2dc",
+    "comparisons": 118,
+    "replay": {
+      "command": "focus.py read_policy.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/read_policy_tests.py": "e642a9836704db77e4f86dd4aaca33492271e185b51b28ff74639aad669994df",
+        "oracle/read_policy_vectors.jsonl": "20d68d6d46ffdece26c57e8274233b54751216e3b0b69b4e3ceeeff4a6c6a0f4",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "b6f2552be25a1054eafd0cd9eb6cfbb33546b4174690e5a66cd92053c7f9fd4e",
+      "replay_cases": 118
+    },
+    "explanations": "ad3d603386dd535d8855413b369887bb9da5cca7abe834d0b9e0fafffe0eb6c1",
+    "tsv_sha256": "7d830252e034803b0dd0960691217a703f9bf315f7f0c620538ea552e131598e"
+  },
+  "chain.lsrk": {
+    "seeded": 159,
+    "refused": 154,
+    "equivalent": 5,
+    "source_sha256": "9b69ab13dfb4c7ccfe37af948ef0bf2b6677960e9cad91f68013a5f86fa62741",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../catalogue_inputs/loader.lsrk": "bf55cdd6be80b622d4731b0abe206086a4f3e768e39bd43afe092546e318097a",
+      "normalized_path.lsrk": "83a2189a0a43128cb18c0c20fb8c0aabc939574d9d4f05feacda0f91a8aaa661",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "41f1db563b866eb0f6f952b98345990e81fc3f15fc369934438ef641c37b07ad",
+    "comparisons": 66,
+    "replay": {
+      "command": "focus.py chain.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/chain_tests.py": "fc3b7cd301300796a44e7909cec880a3fe0c075ade94e647ce7ddcc99ffbfb32",
+        "oracle/chain_vectors.jsonl": "769557538d689a26cf69798eb327bce448cd46f759856d3c76b6533c663449e2",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "5872d6b3390f2772463db0e679150848e8ffcd1c9486a16f23b2f989797319e3",
+      "replay_cases": 66
+    },
+    "explanations": "9bd3fb90edbcd3b56698b28a614738968a95e0e18d541a84f47991d029b3c8d4"
+  },
+  "home.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "30b2ebbc095b4121321009535423ee841b6822b0c389336aba83bd06f0d01cd8",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../catalogue_inputs/loader.lsrk": "bf55cdd6be80b622d4731b0abe206086a4f3e768e39bd43afe092546e318097a",
+      "read_policy.lsrk": "8a79afec0d0924ac5fb731719edf9c42cec9672f5441fdb771f3e31b835b5a8d",
+      "../shared/home_configs.lsrk": "a8d116a0d91a633100c6b110d83160ce223ab1f1cbe96811c33f57db99f843fb",
+      "../shared/read_files.lsrk": "c4f53378b70c6f496aff207e8f5c6231a2d4eb96f05a26ac5479e811d5cc557a",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "41395863247f7bf009ca29d018b560b4cd343843ea5143f34807cdaddc1d0b88",
+    "comparisons": 38,
+    "replay": {
+      "command": "focus.py home.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/home_tests.py": "ffd17136a40088f3b2728dcbacbedfb70b412755b0504ecc62d37c3c97920dac",
+        "oracle/home_vectors.jsonl": "3d5e3212f0df5571f0019e2d4019255b8131964df2fda21c20f3f6363a125184",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "3fa125f9c1ae4978b64de295880a71c8b2012d4be75cb099a9ef55a213ffd5cc",
+      "replay_cases": 38
+    },
+    "explanations": "21a791f836fd2ba269bcd533c5d795670e4b28a740101c57d93aec33175f5e38",
+    "tsv_sha256": "ee2075ce7cd8ed72c2cb01cffafc112d32f579f0cebed3829a818f43d7b0b8dc"
+  },
+  "watch.lsrk": {
+    "seeded": 223,
+    "refused": 223,
+    "equivalent": 0,
+    "source_sha256": "5ee379901ba63de30bb8a298f80231797c66a2c6bbb3c80a9e202a070d441d02",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../catalogue_inputs/loader.lsrk": "bf55cdd6be80b622d4731b0abe206086a4f3e768e39bd43afe092546e318097a",
+      "../shared/dir_watch.lsrk": "4f0799e933e421f0f21933a7962d8f72d5f13058a717255a37204e6b00c2d139",
+      "../shared/watched_directory.lsrk": "d141c2f3f3d1a4ef9f868db7d6a233fc9bef8990f52bc86095bbd383abb9fcaa",
+      "../shared/watched_symlink.lsrk": "b1ba1c7502ebc17cb643b775ef0f5557e7109a7f221a146369b23e8029a02805",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "70b5637b8b684c8a7b6d92a8ecc9758e20b2a911a832eb0a100a7c8779b2af73",
+    "comparisons": 86,
+    "replay": {
+      "command": "focus.py watch.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638",
+        "oracle/watch_tests.py": "9c1e9da22a9bf469af08ef5e4bdde906fccd6c5782ba42d553fe3b63a652d492",
+        "oracle/watch_vectors.jsonl": "b4279fdabb728bac95551e5b2aca5c655eae7cfb6e599fb0d4b5c80d4e2ac665"
+      },
+      "replay_sha256": "027e80064b30150606becda3f0dbc087b590c82022999282e37f55d7bb46c4d0",
+      "replay_cases": 86
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
+  },
+  "select.lsrk": {
+    "seeded": 220,
+    "refused": 219,
+    "equivalent": 1,
+    "source_sha256": "a4b0c00873d38260047b80a8d36d2ec0674ac0c3e9810a9e5624de96463dfc9d",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../catalogue_inputs/keys.lsrk": "c1f7bd5fd8edf75d4e18f334938deec3bd9b6bc7288c3f50be37bf9fe3f930f4",
+      "arguments.lsrk": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "a795a0cd919c5c44c88f77ba4c26f124c737013100005704ad2b681447bdedc9",
+    "comparisons": 34,
+    "replay": {
+      "command": "focus.py select.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/select_tests.py": "12f505d75b2f60932243f6efaf96321ac28d3db5e024c89df0c81975780148af",
+        "oracle/select_vectors.jsonl": "6a04ec66f5182cf1fdb8bf8b8f995dc1cb4c7c6fd564efc65a259d806ac57120",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "965cfd3adba23f9f4c7f117b063b8e021d9abdaf0bb28b066251a06315522338",
+      "replay_cases": 34
+    },
+    "explanations": "8d27c15a81221157baf1dfd06ce7fd9a2e7526e5f78bb88ed36a31bcc38c356c"
+  },
+  "destinations.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "ead746a02b182b638ef1fa4c32ba1cc2e515359d23569467fd87fddd3dc4fea5",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../catalogue_inputs/loader.lsrk": "bf55cdd6be80b622d4731b0abe206086a4f3e768e39bd43afe092546e318097a",
+      "read_policy.lsrk": "8a79afec0d0924ac5fb731719edf9c42cec9672f5441fdb771f3e31b835b5a8d",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "84bacfe5896c0d6a955e3e935434bed74bbae8f6be5203ae02d2c92dd8e7e705",
+    "comparisons": 149,
+    "replay": {
+      "command": "focus.py destinations.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/destinations_tests.py": "308e6c99a60a7339b23d0b97cdb2871099cb11692b9f5f6992646a159b708cd7",
+        "oracle/destinations_vectors.jsonl": "fc58e40a0ec684c8f11c483eeceaac663d945854a64b2b8458b58e146af2a08b",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "0732624aa49822d808e76bf0417201c6da10fecdd9e708322906d4e7547fa8c6",
+      "replay_cases": 149
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953",
+    "tsv_sha256": "1a656e5dede953f06e21d99cf9f0676ab68358268a5a4663542f28268df52b98"
+  },
+  "publisher.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "9e538a89a2c3f1eaebf7673c559f8e727468ba586739d4888e22be355124371b",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "../shared/outcome.lsrk": "6dc80d736f4c1344d96ed8a2b12ec6c8964aa30621e58587d33da12a95899170",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "9ce8505e7e09a91716d1c1ef23581c928dfbe69b53e6b1838099c1e57fc2fcb0",
+    "comparisons": 69,
+    "replay": {
+      "command": "focus.py publisher.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/publisher_tests.py": "b7f90d46292ee0fd222623dd277ffedfb4f7c06686e88d7075adc7122ebd1c55",
+        "oracle/publisher_vectors.jsonl": "9b69c642aaa8ab84e2576344c1cea51192d1ed67a24e6b6cea4a3b855fc55b0c",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "84bcbab6d012c71bace8f9375673710c31914d5ab2be0aa61c30d34a9f391539",
+      "replay_cases": 69
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
+  },
+  "host_build.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "de00397389a6d06ac1cecae3cbf2e3485e076d7c3bc28c7d2690478920bf5ca9",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "951b2fff694b08e3b10679735c18b363ab84a33938aea7d4037d940e0a208d2d",
+    "comparisons": 25,
+    "replay": {
+      "command": "focus.py host_build.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/host_build_tests.py": "fc3c21b17b3b01ad063a39a3fed9d7334e585b839ed970b62659584006b643a1",
+        "oracle/host_build_vectors.jsonl": "57da4a82ecf6bcf01dbc4b703b069af46b894354b7dfadd170520aae944ac52d",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "1a0f3f22be7188d7da71218642fb05418fd5de2077cd162a2d9502698c691a97",
+      "replay_cases": 25
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
+  },
+  "metadata.lsrk": {
+    "seeded": 40,
+    "refused": 36,
+    "equivalent": 4,
+    "source_sha256": "25871c69d4505e215fbe96a302ba3f08ac4f4fa195b6359c6e938851c5368254",
+    "providers": {
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/web-bake/json_error.lsrk": "3297d8274670e947b4f53a21ae199f595844a0a4d4b97db7d6f05f012b371dce",
+      "../vendor/web-bake/bytes.lsrk": "539bb766383ca9a0f90eb85c0a4345150add658a402b4d71da273ece8ec127b7",
+      "../vendor/web-bake/errors.lsrk": "6b41a37c216976051968e83fc68e126177eaa5e906692dc3e4428c9b619cc577",
+      "../shared/cargo_messages.lsrk": "26a116ccad9c905550e7c48d7f2479423fc2515e4f869a3ab4753b8d06394a4b",
+      "oracle/metadata_tests.py": "d5392ff8a90545d7baacc3da93b5fd6a442cd68c90c465744ffb411bd44d2341",
+      "oracle/metadata_vectors.jsonl": "52547aa2f43d9fb1bb19d7d3648e9e52ef3b28eb74554503f2f1d3251a39e36e",
+      "oracle/metadata_once.py": "c21110a3925186b3ea9b8c0bcb92316d31f55c96dbb0adc775190b2ac1228f4c"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "d0d32ce2112138c8b5891d263af5d8ad06356783005dc888cf655190301bcd6a",
+    "comparisons": 50,
+    "replay": {
+      "command": "metadata_once.py",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/metadata_once.py": "c21110a3925186b3ea9b8c0bcb92316d31f55c96dbb0adc775190b2ac1228f4c",
+        "oracle/metadata_tests.py": "d5392ff8a90545d7baacc3da93b5fd6a442cd68c90c465744ffb411bd44d2341",
+        "oracle/metadata_vectors.jsonl": "52547aa2f43d9fb1bb19d7d3648e9e52ef3b28eb74554503f2f1d3251a39e36e",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "5c9288b6639896a092bbf13f10d3352bc830fe335e307814f98c50165b0e9826",
+      "replay_cases": 50
+    },
+    "explanations": "2f2a0dd75e335af3f2c6821b9140449443a38b6d9b45d3b521dfe367c5154b22"
+  },
+  "runtime.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "3d3ea7cb8ed0bc7f24820fef245c62cc4ee1f999400b129e6ac69ce64abd4461",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "arguments.lsrk": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "dba1dabd67491741d0aa4b8981031219e66060a328d419c4dea19ee08391e651",
+    "comparisons": 76,
+    "replay": {
+      "command": "focus.py runtime.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/runtime_tests.py": "1d9a3bc56882f6bbbb2fb70fb287ad7ce79fcad38a34b69b2e9951d9ac2fb160",
+        "oracle/runtime_vectors.jsonl": "f5ece156901352423ca05d3c704f01f5cbb26e04c5374c619be2652220f7c39c",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "344f9fb71b3af798c47a7f62d571e92f85d83dda6e62a5c7c78fac0440fd2f9a",
+      "replay_cases": 76
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
+  },
+  "cargo_rows.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "6b17e5dc74f77e01884fb130745f782effc4103079da15cf32b45d8c68fa2624",
+    "providers": {
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "oracle/cargo_rows_tests.py": "c7f76b6c7d0025ffbfa3ab980b2b69b169bea7e46dbbc5f9e2a9d29f6ec6cce7",
+      "oracle/cargo_rows_once.py": "e7b1cfd5c47b6d8bcf11249dba4f8c18dbf0822add1749c2cad025f2b8460a08",
+      "oracle/cargo_rows_vectors.jsonl": "c9aba0b252aae34d4aae96019e268e56e3a68da606d1ccb79d492724ad7b74dd"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "515189b5378f4ec61b384053d57ddc82dc9b416aa34ba183619e03ca5c1d74c5",
+    "comparisons": 27,
+    "replay": {
+      "command": "cargo_rows_once.py",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/cargo_rows_once.py": "e7b1cfd5c47b6d8bcf11249dba4f8c18dbf0822add1749c2cad025f2b8460a08",
+        "oracle/cargo_rows_tests.py": "c7f76b6c7d0025ffbfa3ab980b2b69b169bea7e46dbbc5f9e2a9d29f6ec6cce7",
+        "oracle/cargo_rows_vectors.jsonl": "c9aba0b252aae34d4aae96019e268e56e3a68da606d1ccb79d492724ad7b74dd",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "80ad039b1b37dd8796eeab73d7356f921d40fdad3c965d8da70b8d6a7ffc1209",
+      "replay_cases": 27
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
+  },
+  "handover.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "dd5adc0d75ca460ba1b16a24dedcb99f1b61def7f5d9586370156cd3ab9a11eb",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "ab1bdd640d2c5863bb0aa7b68fd1f32c38a3e1dadc70dc18a8f6cb8b02666571",
+    "comparisons": 101,
+    "replay": {
+      "command": "focus.py handover.lsrk",
+      "scripts": {
+        "../oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "../oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+        "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "../oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/check.py": "1c20c4157ee4a949b4a68327e5a80b18a9827cdbdc6f947b7cd7df2e0fa434f6",
+        "oracle/focus.py": "094f7bfdad7f36df8197c0e33de4f937a8a4adeb74e5089b9c39be3a6fe76149",
+        "oracle/handover_tests.py": "3bd58c0b677962e3b8a06ab291f616b4f72ec334de9702ad897e2d2aa3f6ddfa",
+        "oracle/handover_vectors.jsonl": "504cb6f339b4a099c60f8c622d29bb58875b4167fca730321817171f4ab88f9c",
+        "oracle/recipe_tests.py": "fb8610360ec61311de65ee4989fa5c518714a5a82b4323824240603b7db55104",
+        "oracle/sweep_inputs.py": "40240077933acc4aba41b2e097e526129afd8bd5745302af605dbb06137bd638"
+      },
+      "replay_sha256": "b6b5909ab48bef854e16a1b97326d1ca42cfbc822671de7425c59af31624c710",
+      "replay_cases": 101
+    },
+    "explanations": "e2b84ff8f277a5a6d2ecee18c78f64aea5b753a103616a5bbec78b4dfff77953"
   }
 }

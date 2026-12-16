@@ -323,6 +323,18 @@ fn seam() {
         r#"{"error":"a\"#,
         r#"{"frame":false!"#,
         r#"{"lists":["TQ==","YWI","AAECAw=="],"error":"OK"}"#,
+        r#"{"notes":["a",]}"#,
+        r#"{"lists":["TQ==",]}"#,
+        r#"{"notes":[,"a"]}"#,
+        r#"{"frame":true,}"#,
+        r#"{"error":null,}"#,
+        r#"{"frame":true,"notes":["߿ࠀ","߿ࠀ","ￜ�"],"error":"߿ࠀ"}"#,
+        r#"{"notes":["αβγδεζηθικλμνξοπρστυφχψω߿߿ࠀࠀ"]}"#,
+        r#"{"lists":["YWJjZ","Lw","Wg"],"frame":false}"#,
+        r#"{"frame":false,"notes":["a","b","c"],"error":null,"lists":[] x"#,
+        r#"{"frame":false,"notes":["a","b","c"],"error":null,"lists":[],"frame":tru}"#,
+        r#"{"frame":false,"notes":["a","b","c"],"error":null,"lists":[],"frame":nul}"#,
+        r#"{"frame":false,"notes":["a","b","c"],"error":nul}"#,
     ] {
         inputs.push(s.to_owned());
     }
@@ -334,6 +346,11 @@ fn seam() {
             seed & 65535,
             seed
         ));
+    }
+    // Late syntax errors, so a part that starts past byte 0 reports one.
+    for pad in [11, 20, 31] {
+        inputs.push(" ".repeat(pad) + "{123");
+        inputs.push(format!("{}{{\"frame\":true x", " ".repeat(pad)));
     }
     for s in inputs {
         let mut a = vec![];
@@ -364,6 +381,10 @@ fn seam() {
     }
     for s in [
         "", "9999", "09", "YWI", "A", "AA", "==", "A=B=C=D", "AAECAw==", "/+/+", "!", "é",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
+        "Z", "z", "9", "/", "+", "YWJjZ", "YWJj/", "YWJjz", "YWJj9",
+        "YWJj@", "YWJj[", "YWJj`", "YWJj{", "YWJj:", "YWJj,", "YWJj*", "YWJj.", "YWJj-",
+        "@", "[", "`", "{", ":",
     ] {
         let a = base64_decode(s)
             .map(|b| [vec![0], b].concat())

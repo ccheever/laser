@@ -1,0 +1,8 @@
+pub fn test_cli_reply_loans() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	let raw=b"{\x22Ok\x22:[\x22abcd\x22]}"
+	if cli_command_ts_reply(raw:, edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(2))!=-1: return false
+	for i in 0..<4:
+		if cli_command_ts_reply(raw:, edit dst: dst.as_mut_slice().take_mut(i), edit ends: ends.as_mut_slice())!=-1: return false
+	return cli_command_ts_reply(raw:, edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())==1 and ends[0]==4

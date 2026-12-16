@@ -67,3 +67,23 @@ grid and columns. The job and cold rows still borrow Rust providers,
 and the tree adapter still materializes typed styles and grid views.
 The four modules used by the corpus job probe remain byte-identical
 to their published versions.
+
+## Provider requests at 9103dc16d5
+
+* **layout/api and styles** must compute a borrowed node against its
+  actual parent writing mode, display and text. Supply 57 box and 15 text
+  field payloads, default and inherited line height, exact ratio bits,
+  the three named AuthoredPercentage words and inverse conversion. The
+  reader cannot recover a field value from its ID. Styles also owns the
+  stream of declaration spellings and simpler Property values.
+* **Captures and the host** must expose spawn, write, read, close and wait
+  separately with job, sequence, failure status and response span. A
+  borrowed live browser remains usable across reductions. A failed
+  startup read after spawn must still release the child. Computed and
+  ledger share this contract. Pinned Chrome and Ahem remain required.
+* **Engine and layout/api** must solve a borrowed K tree, retain job and
+  frame ownership until the result is consumed and release both on
+  completion, cancellation or refusal. Apply seed shifts at publication.
+  Ledger, reduction and representatives cannot synthesize that call from
+  the resulting reading. The four modules used by the provider probe are
+  unchanged at this merge.

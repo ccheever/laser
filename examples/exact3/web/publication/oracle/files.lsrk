@@ -12,7 +12,11 @@ pub fn test_web_publication_collect_files() -> bool:
 	if n!=as_i64(expected.len) or split[0]!=40 or not buf.as_slice().eq_at(0,expected): return false
 	if web_publication_collect(assets: b"", table: b"", routes: b"", pages: a, has_table: false, snapshot: false, embedded: true, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())!=10 or split[0]!=10 or not buf.as_slice().eq_at(0,a): return false
 	if web_publication_collect(assets: b"", table: b"t", routes: b"", pages: b"", has_table: true, snapshot: false, embedded: false, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())!=20: return false
-	return buf.as_slice().eq_at(0,b"\x0b\x00\x00\x00routes.json\x01\x00\x00\x00t")
+	if not buf.as_slice().eq_at(0,b"\x0b\x00\x00\x00routes.json\x01\x00\x00\x00t"): return false
+	// An emitted routes.json replaces the table without a duplicate frame.
+	let override=b"\x0b\x00\x00\x00routes.json\x01\x00\x00\x00p"
+	if web_publication_collect(assets: override, table: b"t", routes: b"", pages: override, has_table: true, snapshot: false, embedded: true, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())!=20: return false
+	return split[0]==20 and buf.as_slice().eq_at(0,override)
 
 pub fn test_web_publication_snapshot_files() -> bool:
 	var buf: FixedArray[u8,128]=fixed_new()
@@ -45,6 +49,8 @@ pub fn test_web_publication_document_files() -> bool:
 	var cut: FixedArray[u32,1]=fixed_new()
 	let a=b"\x01\x00\x00\x00a\x00\x00\x00\x00"
 	let t=b"\x01\x00\x00\x00a\x01\x00\x00\x00\x01"
+	if web_publication_seal(flat: a, documents: a, tabs: t.take(9), root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_seal(flat: a, documents: a, tabs: b"\x01\x00\x00\x00\xff\x01\x00\x00\x00\x00", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	if web_publication_seal(flat: b"", documents: a, tabs: b"", root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -5: return false
 	if web_publication_seal(flat: a, documents: a, tabs: b"", root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(9,b"</body></html>"): return false
 	if web_publication_seal(flat: a, documents: a, tabs: b"", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
@@ -52,6 +58,9 @@ pub fn test_web_publication_document_files() -> bool:
 	let n=web_publication_seal(flat: a, documents: a, tabs: t, root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if n<32 or cut[0]+9!=as_u32(n) or not dst.as_slice().eq_at(9,b"<script>document."): return false
 	if not dst.as_slice().eq_at(cut[0]-14,b"</body></html>") or not dst.as_slice().eq_at(cut[0],a): return false
+	let body=b"\x01\x00\x00\x00a\x03\x00\x00\x00abc"
+	let m=web_publication_seal(flat: body, documents: a, tabs: t, root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m!=n+3 or not dst.as_slice().eq_at(9,b"abc<script>document."): return false
 	if web_publication_seal(flat: a, documents: t, tabs: b"", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
 	if web_publication_seal(flat: a, documents: a, tabs: a, root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
 	if web_publication_seal(flat: a, documents: a, tabs: b"\x01\x00\x00\x00a\x01\x00\x00\x00\x02", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
@@ -88,6 +97,7 @@ pub fn test_web_publication_provenance_files() -> bool:
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice().take(6), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af!", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/a", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"\xffaf", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -2: return false
 	r[0]=3
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
 	// A URL may be empty. All three spans can legitimately start at
@@ -100,3 +110,32 @@ pub fn test_web_publication_provenance_files() -> bool:
 	empty[8]=1
 	empty[9]=1
 	return web_publication_provenance(flat: b"", hash: b"h", fields: b"f", ranges: empty.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_publication_snapshot_escapes() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var cut: FixedArray[u32,1]=fixed_new()
+	let routes=b"\x20\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f"
+	let want=b"\x7b\x22\x5c\x75\x30\x30\x30\x30\x5c\x75\x30\x30\x30\x31\x5c\x75\x30\x30\x30\x32\x5c\x75\x30\x30\x30\x33\x5c\x75\x30\x30\x30\x34\x5c\x75\x30\x30\x30\x35\x5c\x75\x30\x30\x30\x36\x5c\x75\x30\x30\x30\x37\x5c\x62\x5c\x74\x5c\x6e\x5c\x75\x30\x30\x30\x62\x5c\x66\x5c\x72\x5c\x75\x30\x30\x30\x65\x5c\x75\x30\x30\x30\x66\x5c\x75\x30\x30\x31\x30\x5c\x75\x30\x30\x31\x31\x5c\x75\x30\x30\x31\x32\x5c\x75\x30\x30\x31\x33\x5c\x75\x30\x30\x31\x34\x5c\x75\x30\x30\x31\x35\x5c\x75\x30\x30\x31\x36\x5c\x75\x30\x30\x31\x37\x5c\x75\x30\x30\x31\x38\x5c\x75\x30\x30\x31\x39\x5c\x75\x30\x30\x31\x61\x5c\x75\x30\x30\x31\x62\x5c\x75\x30\x30\x31\x63\x5c\x75\x30\x30\x31\x64\x5c\x75\x30\x30\x31\x65\x5c\x75\x30\x30\x31\x66\x22\x3a\x22\x5c\x75\x30\x30\x30\x30\x5c\x75\x30\x30\x30\x31\x5c\x75\x30\x30\x30\x32\x5c\x75\x30\x30\x30\x33\x5c\x75\x30\x30\x30\x34\x5c\x75\x30\x30\x30\x35\x5c\x75\x30\x30\x30\x36\x5c\x75\x30\x30\x30\x37\x5c\x62\x5c\x74\x5c\x6e\x5c\x75\x30\x30\x30\x62\x5c\x66\x5c\x72\x5c\x75\x30\x30\x30\x65\x5c\x75\x30\x30\x30\x66\x5c\x75\x30\x30\x31\x30\x5c\x75\x30\x30\x31\x31\x5c\x75\x30\x30\x31\x32\x5c\x75\x30\x30\x31\x33\x5c\x75\x30\x30\x31\x34\x5c\x75\x30\x30\x31\x35\x5c\x75\x30\x30\x31\x36\x5c\x75\x30\x30\x31\x37\x5c\x75\x30\x30\x31\x38\x5c\x75\x30\x30\x31\x39\x5c\x75\x30\x30\x31\x61\x5c\x75\x30\x30\x31\x62\x5c\x75\x30\x30\x31\x63\x5c\x75\x30\x30\x31\x64\x5c\x75\x30\x30\x31\x65\x5c\x75\x30\x30\x31\x66\x22\x7d"
+	let n=web_publication_collect(assets: b"", table: b"", routes:, pages: b"", has_table: false, snapshot: true, embedded: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==19+as_i64(want.len) and cut[0]==as_u32(n) and dst.as_slice().eq_at(19,want)
+
+pub fn test_web_publication_ordered_runs() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var cut: FixedArray[u32,1]=fixed_new()
+	let assets=b"\x01\x00\x00\x00z\x01\x00\x00\x00Z\x01\x00\x00\x00x\x01\x00\x00\x00X\x01\x00\x00\x00b\x01\x00\x00\x00B\x01\x00\x00\x00a\x01\x00\x00\x00A\x0b\x00\x00\x00routes.json\x03\x00\x00\x00old\x00\x00\x00\x00\x01\x00\x00\x000"
+	let pages=b"\x01\x00\x00\x00y\x01\x00\x00\x00Y\x01\x00\x00\x00d\x01\x00\x00\x00D\x01\x00\x00\x00b\x03\x00\x00\x00old\x01\x00\x00\x00c\x01\x00\x00\x00C\x01\x00\x00\x00b\x02\x00\x00\x00B2"
+	let want=b"\x00\x00\x00\x00\x01\x00\x00\x000\x01\x00\x00\x00a\x01\x00\x00\x00A\x01\x00\x00\x00b\x02\x00\x00\x00B2\x01\x00\x00\x00c\x01\x00\x00\x00C\x01\x00\x00\x00d\x01\x00\x00\x00D\x0b\x00\x00\x00routes.json\x03\x00\x00\x00new\x01\x00\x00\x00x\x01\x00\x00\x00X\x01\x00\x00\x00y\x01\x00\x00\x00Y\x01\x00\x00\x00z\x01\x00\x00\x00Z\x01\x00\x00\x00b\x00\x00\x00\x00\x01\x00\x00\x00c\x00\x00\x00\x00\x01\x00\x00\x00d\x00\x00\x00\x00\x01\x00\x00\x00y\x00\x00\x00\x00"
+	let n=web_publication_collect(assets:, table: b"new", routes: b"", pages:, has_table: true, snapshot: false, embedded: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	let docs=b"\x01\x00\x00\x00z\x00\x00\x00\x00\x01\x00\x00\x00b\x00\x00\x00\x00\x01\x00\x00\x00b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let closed=b"\x00\x00\x00\x00\x0f\x00\x00\x000</body></html>\x01\x00\x00\x00a\x01\x00\x00\x00A\x01\x00\x00\x00b\x0f\x00\x00\x00B</body></html>\x0b\x00\x00\x00routes.json\x03\x00\x00\x00old\x01\x00\x00\x00x\x01\x00\x00\x00X\x01\x00\x00\x00z\x0f\x00\x00\x00Z</body></html>"
+	for i in 0..<closed.len:
+		if web_publication_seal(flat: assets, documents: docs, tabs: b"", root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	let m=web_publication_seal(flat: assets, documents: docs, tabs: b"", root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(closed.len))
+	if m!=as_i64(closed.len) or not dst.as_slice().eq_at(0,closed) or cut[0]!=closed.len: return false
+	let present=b"\x01\x00\x00\x00z\x00\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00\x08\x00\x00\x00404.html\x05\x00\x00\x00first\x08\x00\x00\x00404.html\x04\x00\x00\x00last\x00\x00\x00\x00\x00\x00\x00\x00"
+	let sorted=b"\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00404.html\x04\x00\x00\x00last\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00z\x00\x00\x00\x00"
+	if web_publication_missing(flat: present, lang: b"", edit_only: false, embedded: false, edit dst: dst.as_mut_slice())!=as_i64(sorted.len): return false
+	if not dst.as_slice().eq_at(0,sorted): return false
+	let zero=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	return web_publication_missing(flat: zero, lang: b"", edit_only: true, embedded: false, edit dst: dst.as_mut_slice().take_mut(8))==8 and dst.as_slice().eq_at(0,zero)

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+style.lsrk	7	1	!=	==	refused	3	if sizes.len!=values.len: return 18446744073709551615
+style.lsrk	17	1	pos!=keys.len or dir.count>rows.len/6	true	refused	3	if pos!=keys.len or dir.count>rows.len/6: return 18446744073709551615
+style.lsrk	18	1	dir.used>data.len or dir.count>(data.len-dir.used)/4	true	refused	2	if dir.used>data.len or dir.count>(data.len-dir.used)/4: return 18446744073709551615
+style.lsrk	22	1	s.code!=0	true	refused	3	if s.code!=0: return 18446744073709551615
+style.lsrk	34	1	<	<=	refused	0	for j in 0..<item.size: data[pos+j]=bytes.at(item.start+j)
+style.lsrk	37	1	not	(removed)	refused	3	if not gds_write_number(graph:, words: words.as_slice(), edit w: writer, edit stack: stack.as_mut_slice(), edit dst: data, bits: as_u64(item.value)): return 18446744073709551615
+style.lsrk	37	1	not gds_write_number(graph:, words: words.as_slice(), edit w: writer, edit stack: stack.as_mut_slice(), edit dst: data, bits: as_u64(item.value))	false	refused	3	if not gds_write_number(graph:, words: words.as_slice(), edit w: writer, edit stack: stack.as_mut_slice(), edit dst: data, bits: as_u64(item.value)): return 18446744073709551615
+style.lsrk	52	1	c.code!=0	true	refused	3	if c.code!=0: return (as_u64(c.code)<<32)|as_u64(c.at)

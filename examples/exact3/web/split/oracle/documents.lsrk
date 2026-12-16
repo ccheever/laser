@@ -119,3 +119,32 @@ pub fn test_web_split_page_rows() -> bool:
 	r[0]=0
 	r[7]=8
 	return web_split_route_rows(store:, routes: r.as_slice(), matches: ids.as_slice(), edit docs: d.as_mut_slice())==-2
+
+pub fn test_web_split_share_input() -> bool:
+	facets no_gc, fuel
+	let header=b"export default function(regionScript){"
+	if web_split_share_input(count: 0, module: b"")!=0: return false
+	if web_split_share_input(count: 1, module: b"wrong")!=0: return false
+	if web_split_share_input(count: 2, module: b"wrong")!=-3: return false
+	if web_split_share_input(count: 2, module: b"\xff")!=-2: return false
+	if web_split_share_input(count: 2, module: header.take(header.len-1))!=-3: return false
+	if web_split_share_input(count: 2, module: b"export default function(regionScript)!")!=-3: return false
+	if web_split_share_input(count: 2, module: header)!=1: return false
+	return web_split_share_input(count: 4294967295, module: b"export default function(regionScript){}")==1
+
+pub fn test_web_split_short_buffers() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,800]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[1]=1
+	rows[3]=1
+	rows[5]=1
+	rows[7]=1
+	let n=web_split_boot(runtime: b"r", store: b"x", rows: rows.as_slice(), edit dst: dst.as_mut_slice())
+	if n<=0 or n>800: return false
+	for i in 0..<800:
+		if as_i64(i)==n: break
+		if web_split_boot(runtime: b"r", store: b"x", rows: rows.as_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	for i in 0..<110:
+		if web_split_tab(tab: b"x", panel: 1, edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	return web_split_tab(tab: b"x", panel: 1, edit dst: dst.as_mut_slice().take_mut(110))==110

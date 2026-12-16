@@ -19,7 +19,7 @@ pub fn diag_bytes(mode: u32, input: &[u8]) -> Vec<u8> {
             output.truncate(n as usize);
             return output;
         }
-        output.resize(output.len().checked_mul(2).unwrap(), 0);
+        output.resize(grow(output.len()), 0);
     }
 }
 
@@ -28,4 +28,25 @@ pub fn diag_text(mode: u32, a: impl AsRef<str>, b: impl AsRef<str>) -> String {
     w.string(a.as_ref());
     w.string(b.as_ref());
     word(&w.call(mode))
+}
+
+// A K window never exceeds the u32 binding: growth stops at u32::MAX.
+// The callers' inputs are within text_credit, so K fits there.
+#[doc(hidden)]
+pub fn grow(len: usize) -> usize {
+    let limit = u32::MAX as usize;
+    assert!(len < limit, "a K window reached the u32 binding");
+    len.saturating_mul(2).min(limit)
+}
+
+// K's refusal for a diagnostic text or envelope tuple above the reader's
+// limit; None when the size fits.
+#[doc(hidden)]
+pub fn text_credit(size: usize) -> Option<String> {
+    let mut message = [0; 96];
+    match diag_k::at_text_credit(size as u64, &mut message).unwrap() {
+        1 => None,
+        n if (2..=96).contains(&n) => Some(String::from_utf8(message[..n as usize].to_vec()).unwrap()),
+        _ => panic!("invalid text credit"),
+    }
 }

@@ -1,0 +1,245 @@
+
+// Stock Rust's Data for Links and WorldMatrix (codec_vectors.rs) against
+// K's codec (tree/codec.lsrk). Each test declares the shapes into its own
+// memory, as the adapter does once.
+fn gc_tree_codec_ready(edit words: Slice[u64], edit bytes: Slice[u8], edit meta: Slice[u32]) -> bool:
+	let g=gc_tree_codec_declare(edit words:, edit bytes:, edit meta:)
+	return g.code==0 and meta[1]<=words.len and meta[2]<=bytes.len
+
+fn gc_tree_codec_same(a: Slice[u8], b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+// h lines: the wire form, names and type names K gives back.
+fn gc_tree_codec_shape_is(which: u32, wire: Slice[u8], names: Slice[u8], types: Slice[u8]) -> bool:
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	var meta: FixedArray[u32, 6]=fixed_new()
+	if not gc_tree_codec_ready(edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit meta: meta.as_mut_slice()): return false
+	var w: FixedArray[u8, 512]=fixed_new()
+	var n: FixedArray[u8, 512]=fixed_new()
+	var t: FixedArray[u8, 512]=fixed_new()
+	let r=gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice(), meta: meta.as_slice(), which:, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice(), edit types: t.as_mut_slice())
+	if r.wire==GD_NONE or r.names==GD_NONE or r.types==GD_NONE: return false
+	if not gc_tree_codec_same(a: w.as_slice().take(r.wire), b: wire): return false
+	if not gc_tree_codec_same(a: n.as_slice().take(r.names), b: names): return false
+	return gc_tree_codec_same(a: t.as_slice().take(r.types), b: types)
+
+// a lines: the form, the Rust name, and each field's Items depth down to
+// Plain, as the adapter reads K's rows.
+fn gc_tree_codec_about_is(which, form: u32, name: Slice[u8], depths: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 96]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	let a=gc_tree_codec_about(which:, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())
+	if a.rows==0 or a.form!=form or rows[0]!=4 or rows[4]!=depths.len or rows[1]+4>64: return false
+	let len=text.as_slice().read_u32_le(rows[1])
+	if rows[1]+4+len>64 or not gc_tree_codec_same(a: text.as_slice().tail(rows[1]+4).take(len), b: name): return false
+	var i=rows[3]
+	for f in 0..<depths.len:
+		var depth: u8=0
+		for step in 0..<8:
+			if i>=a.rows or rows[i*6]!=3: break
+			depth+=1
+			i=rows[i*6+3]
+		if i>=a.rows or rows[i*6]!=0 or depth!=depths[f]: return false
+		i+=1
+	return i==a.rows
+
+// e and w lines: a value's saved bytes. The buffer is one byte longer
+// than any value, so an overrun shows.
+fn gc_tree_codec_written(which: u32, values: Slice[u64], some: u32, expected: Slice[u8]) -> bool:
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	var meta: FixedArray[u32, 6]=fixed_new()
+	if not gc_tree_codec_ready(edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit meta: meta.as_mut_slice()): return false
+	var buf: FixedArray[u8, 65]=fixed_new()
+	for i in 0..<65: buf[i]=0xa5
+	let n=gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which:, values:, some:, edit dst: buf.as_mut_slice())
+	if n!=expected.len: return false
+	if not gc_tree_codec_same(a: buf.as_slice().take(n), b: expected): return false
+	for i in n..<65:
+		if buf[i]!=0xa5: return false
+	return true
+
+// w lines: sixteen f32 bits, as u64 little endian.
+fn gc_tree_codec_matrix_written(bits: Slice[u8], expected: Slice[u8]) -> bool:
+	if bits.len!=128: return false
+	var values: FixedArray[u64, 16]=fixed_new()
+	for i in 0..<16: values[i]=bits.read_u64_le(8*i)
+	return gc_tree_codec_written(which: 1, values: values.as_slice(), some: 0, expected:)
+
+// c and p lines, packed by replay.py: a count, then for each case the
+// saved tags (u32 MAX for none: the value is read in place) and retired
+// shapes, which, the input, and stock Rust's answer: code, offset, text,
+// tag, type, the reader's position, presence and values. A planned
+// refusal leaves the reader where no caller sees it, so its position is
+// not compared. Returns 0, or the failing case counted from 1.
+fn gc_tree_codec_cases(v: Slice[u8]) -> u32:
+	facets fuel
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	var meta: FixedArray[u32, 6]=fixed_new()
+	if not gc_tree_codec_ready(edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit meta: meta.as_mut_slice()): return GD_NONE
+	let count=v.read_u32_le(0)
+	var at: u32=4
+	for case in 0..<count:
+		let ntags=v.read_u32_le(at)
+		at+=4
+		let planned=ntags!=GD_NONE
+		var tags: FixedArray[u32, 8]=fixed_new()
+		var used: u32=0
+		if planned:
+			if ntags>8: return case+1
+			for i in 0..<ntags: tags[i]=v.read_u32_le(at+4*i)
+			at+=4*ntags
+			used=ntags
+		let skiplen=v.read_u32_le(at)
+		let skips=v.tail(at+4).take(skiplen)
+		at+=4+skiplen
+		let which=v.read_u32_le(at)
+		let inlen=v.read_u32_le(at+4)
+		let src=v.tail(at+8).take(inlen)
+		at+=8+inlen
+		let code=v.read_u32_le(at)
+		let off=v.read_u32_le(at+4)
+		let whatlen=v.read_u32_le(at+8)
+		let what=v.tail(at+12).take(whatlen)
+		at+=12+whatlen
+		let tag=v.read_u32_le(at)
+		let ty=v.read_u64_le(at+4)
+		let read=v.read_u32_le(at+12)
+		let some=v.read_u32_le(at+16)
+		let n=v.read_u32_le(at+20)
+		at+=24
+		var got: FixedArray[u64, 16]=fixed_new()
+		var scratch: FixedArray[u64, 512]=fixed_new()
+		let width: u32=5+11*which
+		if planned and which!=0: return case+1
+		if which>1 or (code==0 and n!=width): return case+1
+		var r=gc_tree_read_ok()
+		if planned:
+			r=gc_tree_links_planned(words: words.as_slice(), meta: meta.as_slice(), src:, saved: tags.as_slice().take(used), skips:, edit scratch: scratch.as_mut_slice(), edit got: got.as_mut_slice().take_mut(5))
+		else:
+			r=gc_tree_codec_read(words: words.as_slice(), meta: meta.as_slice(), which:, src:, edit got: got.as_mut_slice().take_mut(width))
+		if r.code!=code: return case+1
+		if code==0:
+			if r.read!=read or r.some!=some: return case+1
+			for i in 0..<n:
+				if got[i]!=v.read_u64_le(at+8*i): return case+1
+		else:
+			if not planned and r.read!=read: return case+1
+			if (code==1 or code==2 or code==6) and r.at!=off: return case+1
+			if code>=3 and code<=7 and (r.tag!=tag or r.ty!=ty): return case+1
+			if code==6 and r.why!=tag: return case+1
+			if code==2:
+				var text: FixedArray[u8, 96]=fixed_new()
+				let len=gc_tree_codec_what(why: r.why, edit dst: text.as_mut_slice())
+				if len>96 or not gc_tree_codec_same(a: text.as_slice().take(len), b: what): return case+1
+		at+=8*n
+	if at!=v.len: return GD_NONE
+	return 0
+
+// A value K cannot hold is refused, not cut: short room, a wrong count of
+// values, and an unknown type.
+pub fn test_gc_tree_codec_room() -> bool:
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	var meta: FixedArray[u32, 6]=fixed_new()
+	if not gc_tree_codec_ready(edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit meta: meta.as_mut_slice()): return false
+	var values: FixedArray[u64, 16]=fixed_new()
+	var short: FixedArray[u8, 64]=fixed_new()
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 0, values: values.as_slice().take(5), some: 31, edit dst: short.as_mut_slice().take_mut(44))!=GD_NONE: return false
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 0, values: values.as_slice().take(5), some: 31, edit dst: short.as_mut_slice().take_mut(45))!=45: return false
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 0, values: values.as_slice().take(5), some: 0, edit dst: short.as_mut_slice().take_mut(4))!=GD_NONE: return false
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 0, values: values.as_slice().take(5), some: 0, edit dst: short.as_mut_slice().take_mut(5))!=5: return false
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 1, values: values.as_slice(), some: 0, edit dst: short.as_mut_slice().take_mut(63))!=GD_NONE: return false
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 1, values: values.as_slice(), some: 0, edit dst: short.as_mut_slice())!=64: return false
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 0, values: values.as_slice().take(4), some: 0, edit dst: short.as_mut_slice())!=GD_NONE: return false
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 1, values: values.as_slice().take(15), some: 0, edit dst: short.as_mut_slice())!=GD_NONE: return false
+	if gc_tree_codec_write(words: words.as_slice(), meta: meta.as_slice(), which: 2, values: values.as_slice().take(5), some: 0, edit dst: short.as_mut_slice())!=GD_NONE: return false
+	var got: FixedArray[u64, 16]=fixed_new()
+	if gc_tree_codec_read(words: words.as_slice(), meta: meta.as_slice(), which: 0, src: short.as_slice(), edit got: got.as_mut_slice().take_mut(4)).code!=9: return false
+	if gc_tree_codec_read(words: words.as_slice(), meta: meta.as_slice(), which: 2, src: short.as_slice(), edit got: got.as_mut_slice().take_mut(5)).code!=9: return false
+	return gc_tree_codec_read(words: words.as_slice(), meta: meta.as_slice(), which: 1, src: short.as_slice(), edit got: got.as_mut_slice().take_mut(5)).code==9
+
+// The owner is asked for room, by totals that grow until they suffice,
+// and a meta of another size is refused.
+pub fn test_gc_tree_codec_declare_room() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	var meta: FixedArray[u32, 7]=fixed_new()
+	if gc_tree_codec_declare(edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit meta: meta.as_mut_slice()).code!=9: return false
+	var w: u32=0
+	var b: u32=0
+	for round in 0..<4:
+		let g=gc_tree_codec_declare(edit words: words.as_mut_slice().take_mut(w), edit bytes: bytes.as_mut_slice().take_mut(b), edit meta: meta.as_mut_slice().take_mut(6))
+		if g.code==0: return round>0 and g.words<=w and g.bytes<=b and meta[1]==g.words and meta[2]==g.bytes
+		if g.code!=8 or (g.words<=w and g.bytes<=b) or g.words>2048 or g.bytes>1024: return false
+		w=g.words
+		b=g.bytes
+	return false
+
+// A retired shape asks for scratch room by the words it needs.
+pub fn test_gc_tree_codec_scratch_room() -> bool:
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	var meta: FixedArray[u32, 6]=fixed_new()
+	if not gc_tree_codec_ready(edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit meta: meta.as_mut_slice()): return false
+	var tags: FixedArray[u32, 1]=fixed_new()
+	tags[0]=GD_NONE
+	var scratch: FixedArray[u64, 512]=fixed_new()
+	var got: FixedArray[u64, 5]=fixed_new()
+	let src: Slice[u8]=b"\x07"
+	let small=gc_tree_links_planned(words: words.as_slice(), meta: meta.as_slice(), src:, saved: tags.as_slice(), skips: b"\x01", edit scratch: scratch.as_mut_slice().take_mut(0), edit got: got.as_mut_slice())
+	if small.code!=8 or small.at==0 or small.at>512: return false
+	let fits=gc_tree_links_planned(words: words.as_slice(), meta: meta.as_slice(), src:, saved: tags.as_slice(), skips: b"\x01", edit scratch: scratch.as_mut_slice().take_mut(small.at), edit got: got.as_mut_slice())
+	return fits.code==4 and fits.tag==0
+
+// Shape refuses what it cannot answer (codec.lsrk sweep, seed 1): another
+// type or meta, bytes that end before a type's names, and short buffers.
+// Bytes that end where the last type names end still answer. Each shape's
+// names lie before its types, so names past the bytes imply types past
+// them (the two equivalent faults in mutation-survivors.tsv).
+pub fn test_gc_tree_codec_shape_refusals() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	var meta: FixedArray[u32, 6]=fixed_new()
+	if not gc_tree_codec_ready(edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit meta: meta.as_mut_slice()): return false
+	var w: FixedArray[u8, 512]=fixed_new()
+	var n: FixedArray[u8, 512]=fixed_new()
+	var t: FixedArray[u8, 512]=fixed_new()
+	let graph=gc_tree_graph(meta: meta.as_slice())
+	for s in 3..<6:
+		let h=gds_shape_read(graph:, words: words.as_slice(), shape: meta[s])
+		if h.end==0 or h.names+h.names_len>h.types: return false
+	if gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice(), meta: meta.as_slice(), which: 2, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice(), edit types: t.as_mut_slice()).wire!=GD_NONE: return false
+	if gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice(), meta: meta.as_slice().take(5), which: 0, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice(), edit types: t.as_mut_slice()).wire!=GD_NONE: return false
+	let used=meta[2]
+	let fit=gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice().take(used), meta: meta.as_slice(), which: 1, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice(), edit types: t.as_mut_slice())
+	if fit.wire==GD_NONE or fit.names==GD_NONE or fit.types==GD_NONE: return false
+	if gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice().take(used-1), meta: meta.as_slice(), which: 1, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice(), edit types: t.as_mut_slice()).types!=GD_NONE: return false
+	let h=gds_shape_read(graph:, words: words.as_slice(), shape: meta[3])
+	let cut=h.types+h.types_len-1
+	if gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice().take(cut), meta: meta.as_slice(), which: 0, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice(), edit types: t.as_mut_slice()).wire!=GD_NONE: return false
+	if gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice().take(h.names), meta: meta.as_slice(), which: 0, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice(), edit types: t.as_mut_slice()).wire!=GD_NONE: return false
+	if gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice(), meta: meta.as_slice(), which: 0, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice().take_mut(h.names_len-1), edit types: t.as_mut_slice()).wire!=GD_NONE: return false
+	if gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice(), meta: meta.as_slice(), which: 0, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice(), edit types: t.as_mut_slice().take_mut(h.types_len-1)).wire!=GD_NONE: return false
+	let full=gc_tree_codec_shape(words: words.as_slice(), bytes: bytes.as_slice(), meta: meta.as_slice(), which: 0, edit wire: w.as_mut_slice(), edit names: n.as_mut_slice().take_mut(h.names_len), edit types: t.as_mut_slice().take_mut(h.types_len))
+	return full.names==h.names_len and full.types==h.types_len and full.wire!=GD_NONE
+
+// About refuses another type and a short text buffer, and answers with
+// exactly the text it needs.
+pub fn test_gc_tree_codec_about_refusals() -> bool:
+	var rows: FixedArray[u32, 96]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	if gc_tree_codec_about(which: 2, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice()).rows!=0: return false
+	let need=GC_TREE_ABOUT_TEXT.len
+	if gc_tree_codec_about(which: 0, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice().take_mut(need-1)).rows!=0: return false
+	if gc_tree_codec_about(which: 1, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice().take_mut(need-1)).rows!=0: return false
+	if gc_tree_codec_about(which: 0, edit rows: rows.as_mut_slice().take_mut(65), edit text: text.as_mut_slice()).rows!=0: return false
+	return gc_tree_codec_about(which: 1, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice().take_mut(need)).rows==4

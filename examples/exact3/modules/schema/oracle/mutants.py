@@ -87,10 +87,12 @@ def batches(body,parts,mutations,vectors,d,run,laser):
             kinds=[4 if k=='u32' else 1 for k in re.findall(r'Slice\[(u8|u32)\]',signature)[1:]]
             fn.argtypes=[Slice]*(len(kinds)+1)+[c.POINTER(c.c_int64)]
             fn.restype=c.c_uint32
-            failures=[(i,v) for i,v in jobs[job] if differs(fn,v,kinds)]
-            if not failures:
+            ordered=sorted(jobs[job],key=lambda pair:len(pair[1][1])+len(pair[1][3]))
+            for i,v in ordered:
+                if differs(fn,v,kinds):
+                    break
+            else:
                 raise AssertionError(('no changed answer',line))
-            i,v=min(failures,key=lambda pair:len(pair[1][1])+len(pair[1][3]))
             code=replay(i,v)
             test=f'test_seed_{index}_{i}'
             blocks.append(code.replace(f'test_ms_{job}_{i}',test).replace('ms_'+job+'(',root+'('))

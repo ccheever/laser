@@ -1,0 +1,28 @@
+pub fn test_gv_objects_pipeline_bounds() -> bool:
+	var q: FixedArray[u64, 56]=fixed_new()
+	if gv_objects_pipeline(edit q: q.as_mut_slice().take_mut(39))!=3: return false
+	q[0]=6
+	if gv_objects_pipeline(edit q: q.as_mut_slice())!=3: return false
+	q[0]=1
+	q[1]=5
+	if gv_objects_pipeline(edit q: q.as_mut_slice())!=3: return false
+	q[1]=1
+	q[2]=2
+	if gv_objects_pipeline(edit q: q.as_mut_slice())!=3: return false
+	q[2]=1
+	if gv_objects_pipeline(edit q: q.as_mut_slice().take_mut(55))!=3: return false
+	if gv_objects_pipeline(edit q: q.as_mut_slice())!=2: return false
+	q[42]=2
+	if gv_objects_pipeline(edit q: q.as_mut_slice())!=2: return false
+	q[42]=1
+	return gv_objects_pipeline(edit q: q.as_mut_slice())==0
+
+pub fn test_gv_objects_pipeline_overflow() -> bool:
+	var q: FixedArray[u64, 50]=fixed_new()
+	q[0]=18446744073709551615
+	if gv_objects_pipeline(edit q: q.as_mut_slice())!=3: return false
+	q[0]=2
+	q[1]=1
+	q[42]=1
+	q[45]=18446744073709551615
+	return gv_objects_pipeline(edit q: q.as_mut_slice())==2 and q[42]==1

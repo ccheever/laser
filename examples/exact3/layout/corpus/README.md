@@ -24,8 +24,24 @@ native libraries, generated bindings, Wasm, temporary workspaces and logs
 under CARGO_TARGET_DIR/layout-corpus. Node runs Wasm. A Darwin clang shim
 selects the system linker for native tests.
 
-* `./check.sh build` builds both native libraries, native module imports
-  and the portable Wasm library. It reads no Rust source.
+* `./check.sh build` compiles the same portable source as the full check
+  for native and wasm32 with Lean. It also builds the native measurements
+  owner and the geometry and ranges imports. It runs no tests or Rust
+  builds and needs no Rust checkout. Under the output directory,
+  `libcorpus.a` and `corpus.wasm` contain the joined implementation.
+  `build.json` records the ordered sources, source hash, compiler commands
+  and Lean counts only after every build succeeds. An omitted portable
+  file fails the build with the name of its source list and missing path.
+  The full check links
+  inline separately for its Rust adapter and builds the complete portable
+  library under `combined/`.
+* After a build, run
+  `python3 -B oracle/verify_build.py "$CARGO_TARGET_DIR/layout-corpus"`
+  from this directory. With LC_GATE_SLOT set, append `-slot-$LC_GATE_SLOT`
+  to the directory name. This separate regression check reads existing
+  artifacts. It compares each listed source with the current checkout,
+  checks that each body appears once in join order, and verifies shared
+  declarations, both library formats and the Lean build commands.
 * `./check.sh replay` runs the committed inputs on optimized native,
   sanitizer and Pilot builds, the portable tests on Wasm, and an owner
   lifecycle test through generated Rust bindings.
@@ -72,8 +88,8 @@ selects the system linker for native tests.
   landed group script and stores the aggregate in [combined.json](combined.json).
 * [Inline](inline/README.md) has a separate [coverage table](inline/coverage.csv)
   and [evidence](inline/evidence.json). Run `inline/check.sh` to regenerate
-  and replay its independent Rust recordings. Root `build` and `replay`
-  exercise frames within the integrated K library.
+  and replay its independent Rust recordings. Root `build` compiles
+  frames within the integrated K library. Root `replay` exercises them.
 * Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
   `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`,
   `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh`,
@@ -142,22 +158,30 @@ selects continuation, reconstructs legacy ranges, rounds font and scroll
 measurements, validates piece indices and publishes frames. Rust retains
 the live solver, tree traversal, shaping and line attribution.
 
-The capture bridge passes frame fields, JSON, sample requests and pairs of
-files to K. It retains the outer browser message and filesystem access.
-The generation check returns two body offsets or the recomputed key for
-the first bad header. See [capture research](captures/research.md).
+The [capture bridge](captures/research.md) passes request bytes, frame
+fields, JSON and paired files to K. K schedules requests and batches,
+decodes ordered frames and checks digest keys. A held-out span contains
+32 hexadecimal bytes. K checks the span length in lc_capture_put and
+the digits in lc_captures_is_digest. Rust executes the child and file
+operations and still converts some JSON values.
 
 The [computed-value bridge](computed/research.md) passes unmodified
 browser values and engine text to K. K keeps repeated property names
 in row order, expands repetitions and compares numbers and units before
 formatting a disagreement. Rust still reads the engine fields. The
 recorder uses a local response fixture for the disagreement loop.
+The full adapter links every canonical module from shared/ once and uses
+the captures Browser. Computed exercises its instrumented transport in
+its own check. For documents too large for one arena see the paging
+contract in [PLAN.md](PLAN.md#paged-document-rows).
 
 The [ledger adapter](ledger/research.md) uses `lc_shape_key` for both
 ledger shape modes and full cluster keys. It dispatches CLI requests with
 `lc_main_run`, replays both floor grammars and materializes the edit
 instructions from `lc_reduce_edits`. The original cluster provenance is
-checked using the pinned source files. The host performs all live I/O.
+checked using the pinned source files. K also owns the outcome counters,
+candidate order, representative HTML events and command status. The host
+performs live I/O and invokes the external solver.
 
 The [controls writer](controls/research.md) walks mixed text, span and
 measured box events. The host serializes the individual JSON frame values
@@ -196,13 +220,13 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 443 | 2,277 |
+| frames | 579 | 752 | 443 | 2,453 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 632 | 269 | 117 | 142 |
 | engine | 261 | 332 | 143 | 187 |
-| captures | 98 | 488 | 98 | 122 |
-| computed | 76 | 349 | 25 | 118 |
-| ledger | 154 | 521 | 113 | 216 |
+| captures | 868 | 1,392 | 495 | 751 |
+| computed | 210 | 1,349 | 341 | 589 |
+| ledger | 244 | 2,515 | 893 | 937 |
 | controls | 178 | 330 | 71 | 189 |
 | inline | 648 | 286 | 263 | 753 |
 | blocks | 38 | 40 | 69 | 249 |
@@ -212,7 +236,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | position | 12 | 29 | 29 | 156 |
 | replaced | 20 | 22 | 0 | 128 |
 | equivalence | 59 | 233 | 80 | 157 |
-| shared | 0 | 0 | 817 | 26 |
+| shared | 0 | 0 | 873 | 26 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after

@@ -1,0 +1,44 @@
+// One plan session owns the arena. These descriptors have the same layout.
+// Neither the copy nor the replacement can observe edits through an alias.
+from "records.lsrk" import PlanBytes, PlanTable
+from "rows.lsrk" import plan_rows_new, plan_rows_lent, plan_rows_copy, plan_rows_append, plan_rows_get, plan_rows_replace, plan_rows_materialize
+
+fn plan_schema_swap_tables(edit left, edit right: PlanTable) -> bool:
+	facets no_gc
+	if left.width!=right.width or left.wire_size!=right.wire_size: return false
+	let tmp=left
+	left=right
+	right=tmp
+	return true
+
+pub fn test_plan_schema_take_and_swap() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(0)
+	let data=b"AB"
+	var a=plan_rows_new(b"1")
+	if not plan_rows_lent(edit t: a, data:, span: PlanBytes(offset: 0, len: 2), layout: b"1"): return false
+	let lent=a
+	if not plan_rows_materialize(edit t: a, edit cells:, data:, layout: b"1", limit: 2): return false
+	var copy=a
+	if plan_rows_copy(edit t: copy, edit cells:, data:, layout: b"1", limit: 3): return false
+	if cells.len!=2 or copy.first!=a.first: return false
+	if not plan_rows_copy(edit t: copy, edit cells:, data:, layout: b"1", limit: 4): return false
+	var row: FixedArray[u64,1]=fixed_new()
+	row[0]=90
+	if not plan_rows_replace(edit t: a, edit cells:, data:, layout: b"1", id: 0, row: row.as_slice(), limit: 4): return false
+	var wider=plan_rows_new(b"11")
+	if plan_schema_swap_tables(edit left: a, edit right: wider): return false
+	var other=plan_rows_new(b"2")
+	if plan_schema_swap_tables(edit left: a, edit right: other): return false
+	if not plan_schema_swap_tables(edit left: a, edit right: copy): return false
+	var taken=plan_rows_new(b"1")
+	if not plan_schema_swap_tables(edit left: taken, edit right: a): return false
+	if a.lent or a.rows!=0 or copy.lent or taken.lent: return false
+	row[0]=81
+	if not plan_rows_append(edit t: a, edit cells:, data:, layout: b"1", row: row.as_slice(), limit: 5): return false
+	if not plan_rows_get(t: taken, cells:, data:, layout: b"1", id: 0, edit row: row.as_mut_slice()) or row[0]!=65: return false
+	if not plan_rows_get(t: copy, cells:, data:, layout: b"1", id: 0, edit row: row.as_mut_slice()) or row[0]!=90: return false
+	if not plan_rows_get(t: a, cells:, data:, layout: b"1", id: 0, edit row: row.as_mut_slice()) or row[0]!=81: return false
+	if not plan_rows_get(t: lent, cells:, data:, layout: b"1", id: 0, edit row: row.as_mut_slice()) or row[0]!=65: return false
+	if cells.len!=5 or cells.at(1)!=66 or cells.at(3)!=66: return false
+	return lent.lent and taken.rows==2 and copy.rows==2 and a.rows==1

@@ -14,3 +14,5 @@ validate.lsrk	145	>=	>	With exactly three bytes left a matching range delimiter 
 value.lsrk	41	true	false	The initial first flag is overwritten after reading the root tag. Its first use is inside a container after this assignment.
 value.lsrk	91	<	<=	An encoded root has at least one byte. Even an empty array occupies two. Every failure is strictly negative.
 wire.lsrk	96	>=	>	At equality back minus front is exactly the zero that the early return supplies.
+reason.lsrk	109	>	>=	The first extension was selected by its true format_extension flag. At equality the second half of the conjunction is false. With no extension we returned earlier.
+reason.lsrk	284	group==5	true	After shape, version and success exits only groups 5 through 9 remain. For 6 through 9 tables already pass. The general path checks header, enums, ops and std in order with the same helpers, returning the same first error before the table limit.

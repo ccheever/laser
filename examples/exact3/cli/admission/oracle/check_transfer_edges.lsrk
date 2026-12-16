@@ -1,0 +1,89 @@
+pub fn test_xcli_admission_plan() -> bool:
+	var short: FixedArray[u32,4]=fixed_new()
+	var ops: FixedArray[u32,5]=fixed_new()
+	for i in 0..<7:
+		for j in 0..<3:
+			var row=XcliAdmissionPlan(platform: i,plan: 1,source_map: 2,is_origin: j)
+			if xcli_admission_plan(row:,edit ops: short.as_mut_slice()): return false
+			let ok=xcli_admission_plan(row:,edit ops: ops.as_mut_slice())
+			if ok!=(i>0 and i<6 and j<2): return false
+			if not ok: continue
+			if (ops[0]==1)!=(i==1) or (ops[0]==2)!=(j==0 and i!=1): return false
+			if (ops[1]==1)!=(i==2) or (ops[2]==i)!=(i>=2 and i<=4): return false
+			if (ops[3]==1)!=(i==1 and j==1) or (ops[4]==i)!=(j==1 and (i==2 or i==3)): return false
+			row.plan=0
+			if xcli_admission_plan(row:,edit ops: ops.as_mut_slice()): return false
+			row.plan=1
+			row.source_map=0
+			if xcli_admission_plan(row:,edit ops: ops.as_mut_slice()): return false
+	return true
+
+pub fn test_xcli_counts() -> bool:
+	facets fuel
+	var state=XcliReportAccumulator(findings: 0,lines: 0,holes: 0,previous: 0,errors: 0,ok: 0)
+	if not xcli_accumulate(edit state:,phase: 0,findings: 1,lines: 1,holes: 1,errors: 0) or state.ok!=0: return false
+	if not xcli_accumulate(edit state:,phase: 1,findings: 1,lines: 1,holes: 1,errors: 0) or state.ok!=1 or state.previous!=1: return false
+	if not xcli_target_finding(edit state:,errors: 0) or state.ok!=1: return false
+	if not xcli_target_finding(edit state:,errors: 1) or state.ok!=0: return false
+	if xcli_target_finding(edit state:,errors: 2): return false
+	if state.errors!=1 or state.lines!=3 or state.findings!=3: return false
+	let b=b"....\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00\x15\x00\x00\x00\x06\x00\x00\x00........"
+	var row=XcliRefusal(message: 4,key: 9,hint: 4,sites: 13)
+	for n in 0..<b.len:
+		if xcli_refuse(edit state:,row:,b: b.take(n),duplicate: false)!=0: return false
+	if xcli_refuse(edit state:,row:,b:,duplicate: true)!=1 or state.errors!=1: return false
+	if xcli_refuse(edit state:,row:,b:,duplicate: false)!=2: return false
+	row.key=0
+	row.hint=0
+	row.sites=0
+	if xcli_refuse(edit state:,row:,b:,duplicate: true)!=2: return false
+	if state.previous!=1 or state.errors!=3 or state.findings!=5: return false
+	if not xcli_accumulate(edit state:,phase: 2,findings: 5,lines: 5,holes: 1,errors: 3): return false
+	if state.previous!=1 or state.ok!=0: return false
+	state.errors=~0
+	return not xcli_target_finding(edit state:,errors: 1) and xcli_refuse(edit state:,row:,b:,duplicate: false)==0
+
+pub fn test_xcli_edits() -> bool:
+	facets fuel
+	let b=b"....\x00\x00\x00\x00\x01\x00\x00\x00\x10\x00\x00\x00\x04\x00\x00\x00\x04\x00\x00\x00\x1c\x00\x00\x00\x01\x00\x00\x00\x24\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00"
+	var row=XcliDiagnosticEdit(title: 4,applicability: 2,files: 8)
+	var d: FixedArray[u64,9]=fixed_new()
+	for n in 0..<b.len:
+		if xcli_diagnostic_edit(row:,b: b.take(n),edit dst: d.as_mut_slice())!=0: return false
+	var small2: FixedArray[u64,2]=fixed_new()
+	if xcli_diagnostic_edit(row:,b:,edit dst: small2.as_mut_slice())!=0: return false
+	var small3: FixedArray[u64,3]=fixed_new()
+	if xcli_diagnostic_edit(row:,b:,edit dst: small3.as_mut_slice())!=0: return false
+	var small8: FixedArray[u64,8]=fixed_new()
+	if xcli_diagnostic_edit(row:,b:,edit dst: small8.as_mut_slice())!=0: return false
+	if xcli_diagnostic_edit(row:,b:,edit dst: d.as_mut_slice())!=9: return false
+	if d[0]!=4 or d[1]!=2 or d[2]!=1 or d[3]!=4 or d[4]!=4 or d[5]!=1 or d[6]!=4294967296 or d[7]!=4294967297 or d[8]!=4: return false
+	row.applicability=3
+	if xcli_diagnostic_edit(row:,b:,edit dst: d.as_mut_slice())!=0: return false
+	return not xcli_loan_text(b: b"....\x01\x00\x00\x00\xff",at: 4)
+
+pub fn test_xcli_frozen_counts() -> bool:
+	var s=XcliReportAccumulator(findings: 1,lines: 1,holes: 1,previous: 0,errors: 1,ok: 0)
+	if xcli_accumulate(edit state: s,phase: 3,findings: 1,lines: 1,holes: 1,errors: 1): return false
+	if xcli_accumulate(edit state: s,phase: 0,findings: 0,lines: 1,holes: 1,errors: 1): return false
+	if xcli_accumulate(edit state: s,phase: 0,findings: 1,lines: 0,holes: 1,errors: 1): return false
+	if xcli_accumulate(edit state: s,phase: 0,findings: 1,lines: 1,holes: 0,errors: 1): return false
+	if xcli_accumulate(edit state: s,phase: 0,findings: 1,lines: 1,holes: 1,errors: 0): return false
+	s.ok=2
+	if xcli_accumulate(edit state: s,phase: 0,findings: 1,lines: 1,holes: 1,errors: 1): return false
+	s.ok=0
+	s.lines=~0
+	if xcli_target_finding(edit state: s,errors: 0): return false
+	s.lines=1
+	s.findings=~0
+	return not xcli_target_finding(edit state: s,errors: 0)
+
+pub fn test_xcli_edit_capacity() -> bool:
+	facets fuel
+	let row=XcliDiagnosticEdit(title: 4,applicability: 0,files: 8)
+	let empty=b"....\x00\x00\x00\x00\x00\x00\x00\x00"
+	var d: FixedArray[u64,3]=fixed_new()
+	if xcli_diagnostic_edit(row:,b: empty,edit dst: d.as_mut_slice())!=3: return false
+	let reversed=b"....\x00\x00\x00\x00\x01\x00\x00\x00\x10\x00\x00\x00\x04\x00\x00\x00\x04\x00\x00\x00\x1c\x00\x00\x00\x01\x00\x00\x00\x24\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00"
+	var full: FixedArray[u64,9]=fixed_new()
+	return xcli_diagnostic_edit(row:,b: reversed,edit dst: full.as_mut_slice())==0

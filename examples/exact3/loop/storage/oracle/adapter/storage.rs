@@ -62,6 +62,8 @@ struct Driver {
     path: PathBuf,
     state: Vec<u64>,
     scan: Vec<Box<CStr>>,
+    header: [u64; 5],
+    payload: Vec<u8>,
 }
 
 fn code(e: Errno) -> u64 {
@@ -81,7 +83,55 @@ fn os(b: &[u8]) -> &Path {
     Path::new(OsStr::from_bytes(b))
 }
 
+fn loan(mut fill: impl FnMut(&mut [u8]) -> u64) -> Vec<u8> {
+    let mut v = vec![0; 128];
+    loop {
+        let n = fill(&mut v) as usize;
+        if n <= v.len() {
+            v.truncate(n);
+            return v;
+        }
+        v.resize(n.min(u32::MAX as usize), 0);
+        assert!(n <= v.len());
+    }
+}
+
+fn render(kind: u32, bytes: &[u8]) -> String {
+    String::from_utf8(loan(|out| lo_storage_debug(kind, bytes, out).unwrap())).unwrap()
+}
+
 impl Driver {
+    fn event(&mut self, s: &[u64], b: &[u8]) {
+        loop {
+            let need =
+                lo_storage_report(s, b, &mut self.header, &mut self.payload).unwrap() as usize;
+            if need <= self.payload.len() {
+                break;
+            }
+            self.payload.resize(need.min(u32::MAX as usize), 0);
+            assert!(need <= self.payload.len());
+        }
+    }
+
+    fn decode(&mut self) {
+        for item in self.payload[..self.header[0] as usize]
+            .split(|&b| b == 0)
+            .filter(|s| !s.is_empty())
+        {
+            match item[0] {
+                46 | 55 => self
+                    .report
+                    .left
+                    .push(CString::new(&item[1..]).unwrap().into_boxed_c_str()),
+                47 => self
+                    .scan
+                    .push(CString::new(&item[1..]).unwrap().into_boxed_c_str()),
+                56 => self.report.partial.push(os(&item[1..]).to_owned()),
+                _ => unreachable!(),
+            }
+        }
+    }
+
     fn run(
         &mut self,
         job: u32,
@@ -113,12 +163,11 @@ impl Driver {
                 match flag {
                     10 => {
                         let deadline = std::time::Instant::now() + super::deadlines::HELPER_LIMIT;
-                        match capture(
-                            root,
-                            &["git", "rev-parse", "--show-toplevel", "--absolute-git-dir"],
-                            &[],
-                            Some(deadline),
-                        ) {
+                        let args =
+                            loan(|out| lo_storage_route(0, &[], &[], &[], &[], out).unwrap());
+                        let args: Vec<_> =
+                            std::str::from_utf8(&args).unwrap().split('\0').collect();
+                        match capture(root, &args, &[], Some(deadline)) {
                             Ok(answer) => pending = answer.into_bytes(),
                             Err(e) => {
                                 self.error = e;
@@ -127,7 +176,9 @@ impl Driver {
                         }
                     }
                     11 => {
-                        self.path = os(name).join("exact-hourly.lock");
+                        let lock =
+                            loan(|out| lo_storage_route(1, name, &[], &[], &[], out).unwrap());
+                        self.path = os(&lock[1..]).to_owned();
                         self.lock = Some(
                             fs::open(
                                 &self.path,
@@ -190,13 +241,7 @@ impl Driver {
                         r[5] = st.st_dev as u64;
                         pending = st.st_ino.to_le_bytes().to_vec();
                     }
-                    46 | 55 => self
-                        .report
-                        .left
-                        .push(CString::new(name).unwrap().into_boxed_c_str()),
-                    47 => self
-                        .scan
-                        .push(CString::new(name).unwrap().into_boxed_c_str()),
+                    46 | 47 | 55 | 56 => self.event(&s, &b),
                     50 => self.fds.push(descend(
                         self.fds[slot - 1].as_fd(),
                         &CString::new(name).unwrap(),
@@ -210,25 +255,25 @@ impl Driver {
                             AtFlags::empty()
                         },
                     )?,
-                    56 => {
-                        let mut path = PathBuf::from("target/hourly");
-                        for i in 0..s[19] - 1 {
-                            let j = (s[30] + i * 4) as usize;
-                            path.push(os(field(&b, s[j], s[j + 1])));
-                        }
-                        self.report.partial.push(path.join(os(name)));
-                    }
                     59 => {
+                        self.decode();
                         let mut summary = message(
                             &s,
                             59,
                             self.report.left.len() as u64,
-                            &format!("{:?}", self.report.left),
+                            &render(2, &self.payload[..self.header[0] as usize]),
                             "",
                             "",
                         );
                         for path in &self.report.partial {
-                            summary.push_str(&message(&s, 56, 0, &format!("{path:?}"), "", ""));
+                            summary.push_str(&message(
+                                &s,
+                                56,
+                                0,
+                                &render(0, path.as_os_str().as_bytes()),
+                                "",
+                                "",
+                            ));
                         }
                         eprintln!("{summary}");
                     }
@@ -268,10 +313,20 @@ impl Driver {
             }
             reply = r;
         }
+        if job == 2 && s[15] == 0 {
+            self.event(&s, &b);
+            if s[20] == 3 {
+                self.decode();
+            }
+            self.report.directories = self.header[1] as usize;
+            self.report.work = [
+                self.header[2] as usize,
+                self.header[3] as usize,
+                self.header[4] as usize,
+            ];
+        }
         self.state = s;
         let s = &self.state;
-        self.report.directories = s[26] as usize;
-        self.report.work = [s[27] as usize, s[28] as usize, s[29] as usize];
         if s[32] != 0 {
             eprintln!("{}", message(s, 58, 0, "", "", ""));
         }
@@ -280,7 +335,7 @@ impl Driver {
         }
         let (label, path) = if matches!(s[15], 45..=47) {
             let (label, p) = protected[s[38] as usize - 1];
-            (label, format!("{p:?}"))
+            (label, render(0, p.as_os_str().as_bytes()))
         } else {
             ("", self.path.display().to_string())
         };
@@ -359,26 +414,31 @@ pub(super) fn prune_before_run(
     targets: &[String],
     pruning: super::Pruning,
 ) -> std::result::Result<(), String> {
-    let mut buf = [0; 1024];
-    let n = lo_storage_destinations(&mut buf).unwrap();
-    let mut fields = buf[..n as usize].split(|b| *b == 0);
-    let mut paths = vec![units.target.clone(), units.build.clone()];
-    let mut labels = Vec::new();
-    for label in fields.by_ref().take(2) {
-        labels.push(std::str::from_utf8(label).unwrap());
-    }
-    while let Some(label) = fields.next().filter(|s| !s.is_empty()) {
-        labels.push(std::str::from_utf8(label).unwrap());
-        let base = match fields.next().unwrap() {
-            b"cache" => cache,
-            b"root" => root,
-            _ => unreachable!(),
-        };
-        paths.push(base.join(os(fields.next().unwrap())));
-    }
-    let protected: Vec<_> = labels
-        .into_iter()
-        .zip(paths.iter().map(PathBuf::as_path))
+    let rows: Vec<_> = (2..)
+        .map(|index| {
+            loan(|out| {
+                lo_storage_route(
+                    index,
+                    root.as_os_str().as_bytes(),
+                    cache.as_os_str().as_bytes(),
+                    units.target.as_os_str().as_bytes(),
+                    units.build.as_os_str().as_bytes(),
+                    out,
+                )
+                .unwrap()
+            })
+        })
+        .take_while(|row| !row.is_empty())
+        .collect();
+    let protected: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            let end = row.iter().position(|&b| b == 0).unwrap();
+            (
+                std::str::from_utf8(&row[..end]).unwrap(),
+                os(&row[end + 1..]),
+            )
+        })
         .collect();
     let live: Vec<_> = targets.iter().map(String::as_str).collect();
     let policy = match pruning {
@@ -434,11 +494,10 @@ impl Pruned {
     fn scan(&mut self, dir: impl AsFd) -> Result<Vec<Box<CStr>>> {
         let mut d = Driver::default();
         d.fds.push(rustix::io::dup(dir)?);
+        d.header[2..].copy_from_slice(&self.work.map(|v| v as u64));
         d.run(2, Path::new(""), &project(3, 0, &[], &[]), normal, &[])
             .map_err(|_| d.errno.unwrap())?;
-        for (count, n) in self.work.iter_mut().zip(d.report.work) {
-            *count += n;
-        }
+        self.work = d.report.work;
         Ok(d.scan)
     }
 }

@@ -1,0 +1,154 @@
+// Inputs are the held and proposed headers. Root IDs and removal rows
+// remain borrowed. Only status 1 publishes a header without decoding rows.
+pub record SceneHeader:
+	session: u64
+	generation: u32
+	revision: u64
+	roots: u32
+
+fn scene_publication_header(words: Slice[u64], at: u32) -> SceneHeader:
+	return SceneHeader(session: words[at], generation: as_u32(words[at+1]), revision: words[at+2], roots: as_u32(words[at+3]))
+
+// Diagnostics use the same staged convention as the wire decoders.
+fn scene_refusal(fmt: Slice[u8], x, y, z: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=SceneEmitter(split: 0, pos: 0, too_small: false, mod_at: 0, name_at: 0, field_at: 0, ty_at: 0, repeat_count: 0, number: 0)
+	for i in 0..<fmt.len:
+		let c=fmt[i]
+		if c==35:
+			let _=scene_decimal(edit dst:, edit w:, number: x)
+		else if c==36:
+			let _=scene_decimal(edit dst:, edit w:, number: y)
+		else if c==37:
+			let _=scene_decimal(edit dst:, edit w:, number: z)
+		else:
+			let _=scene_emit_byte(edit dst:, edit w:, c:)
+	if w.too_small: return -1
+	return -2-as_i64(w.pos)
+
+fn scene_follow(held, next: SceneHeader, whole: bool, base: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if held.revision==0:
+		if not whole: return scene_refusal(fmt: b"a change before any whole snapshot; publish whole first", x: 0, y: 0, z: 0, edit dst:)
+	else if held.session!=next.session or held.generation!=next.generation:
+		return scene_refusal(fmt: b"another session or generation's revision; restart this consumer", x: 0, y: 0, z: 0, edit dst:)
+	if (not whole and base!=held.revision) or next.revision<=held.revision:
+		return scene_refusal(fmt: b"revision # on base $ does not follow the held %; publish against the last acknowledged", x: next.revision, y: base, z: held.revision, edit dst:)
+	return 0
+
+@export_abi
+fn scene_publication(headers: Slice[u64], schema: u32, names: Slice[u8], roots, children: Slice[u32], removals: Slice[u64], drawing: bool, edit mask: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if headers.len!=14 or mask.len==0 or removals.len%2!=0: return -1
+	let held=scene_publication_header(words: headers, at: 0)
+	let next=scene_publication_header(words: headers, at: 4)
+	let whole=headers[8]!=0
+	if headers[9]!=as_u64(schema):
+		return scene_refusal(fmt: b"schema # is not $; rebuild the host's readers", x: headers[9], y: as_u64(schema), z: 0, edit dst:)
+	let status=scene_follow(held:, next:, whole:, base: headers[10], edit dst:)
+	if status!=0: return status
+	let size=headers[12]
+	let header_size=headers[13]
+	if drawing:
+		if whole or headers[11]!=0 or next.roots!=held.roots or children.len!=next.roots or size<header_size or size-header_size!=4*as_u64(next.roots):
+			return scene_refusal(fmt: b"a drawing-only publication changes the scene; apply its scene rows first", x: 0, y: 0, z: 0, edit dst:)
+		mask[0]=0
+		return 1
+	if whole and removals.len!=0:
+		return scene_refusal(fmt: b"a whole snapshot removes nothing; send removals in a change", x: 0, y: 0, z: 0, edit dst:)
+	var bits: u64=0
+	if removals.len!=0:
+		// Table::SPELLINGS is in discriminant order for each catalogue.
+		var tables: u32=0
+		for i in 0..<names.len:
+			if i==0 or names[i]==32: tables+=1
+		for i in 0..<removals.len/2:
+			let table=removals[2*i]
+			if table>=as_u64(tables):
+				return scene_refusal(fmt: b"removes # from table $, which the scene does not name; rebuild the host's readers", x: removals[2*i+1], y: table, z: 0, edit dst:)
+			bits=bits|scene_table_bit(as_u32(table))
+	mask[0]=bits
+	if whole or next.roots!=roots.len or children.len!=roots.len or size<header_size or size-header_size!=4*as_u64(children.len): return 0
+	for i in 0..<roots.len:
+		if children[i]!=roots[i]: return 0
+	return 1
+
+// A sorted removal map stores (node, original removal position). The
+// position breaks ties so the earliest bad removal wins, even when a
+// duplicate precedes a later generation mismatch. No retained scan.
+fn scene_removed_sift(edit gone: Slice[u64], start, end: u32) -> unit:
+	facets no_gc, fuel
+	var i=start
+	while i<end/2:
+		var j=i*2+1
+		if j+1<end and gone[j]<gone[j+1]: j+=1
+		if gone[i]>=gone[j]: break
+		let old=gone[i]
+		gone[i]=gone[j]
+		gone[j]=old
+		i=j
+
+fn scene_removed_sort(edit gone: Slice[u64], count: u32) -> unit:
+	facets no_gc, fuel
+	var root=count/2
+	while root>0:
+		root-=1
+		scene_removed_sift(edit gone:, start: root, end: count)
+	var end=count
+	while end>1:
+		end-=1
+		let first=gone[0]
+		gone[0]=gone[end]
+		gone[end]=first
+		scene_removed_sift(edit gone:, start: 0, end:)
+
+fn scene_retired(gone: Slice[u64], count, node: u32) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		let key=as_u32(gone[i]>>32)
+		if key==node: return true
+		if key<node:
+			lo=i+1
+		else:
+			hi=i
+	return false
+
+// Held generations are parallel to removals then updates. MAX means
+// absent, distinct from every u32 generation. Discard gone on failure.
+@export_abi
+fn scene_membership(removals, updates, held: Slice[u64], whole: bool, edit gone: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=removals.len/2
+	if removals.len%2!=0 or n>held.len or updates.len!=held.len-n or gone.len<n: return -1
+	var count: u32=0
+	var bad=n
+	for i in 0..<n:
+		if removals[i*2]!=0: continue
+		let key=removals[i*2+1]
+		if held[i]!=(key>>32):
+			bad=i
+			break
+		gone[count]=(as_u64(as_u32(key))<<32)|as_u64(i)
+		count+=1
+	scene_removed_sort(edit gone:, count:)
+	for i in 0..<count:
+		if i!=0 and (gone[i]>>32)==(gone[i-1]>>32):
+			let duplicate=as_u32(gone[i])
+			if duplicate<bad: bad=duplicate
+	if bad<n:
+		let key=removals[bad*2+1]
+		return scene_refusal(fmt: b"removes node # generation $, which is not held; republish whole", x: as_u64(as_u32(key)), y: key>>32, z: 0, edit dst:)
+	for i in 0..<updates.len:
+		let old=held[n+i]
+		if old==18446744073709551615: continue
+		let node=as_u32(updates[i])
+		let generation=updates[i]>>32
+		let removed=scene_retired(gone:, count:, node:)
+		if generation<old or (removed and generation==old):
+			return scene_refusal(fmt: b"node # generation $ is stale against the held %; publish from the settled kernel", x: as_u64(node), y: generation, z: old, edit dst:)
+		if generation>old and not removed and not whole:
+			return scene_refusal(fmt: b"node # generation $ replaces the held % without removing it; remove the old node in the same change", x: as_u64(node), y: generation, z: old, edit dst:)
+	return as_i64(count)
