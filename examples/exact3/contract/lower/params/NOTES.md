@@ -183,8 +183,8 @@ parent projection with this call so new sites stay synchronized.
 
 
 The earlier color vendor conflict is resolved in the lead assembly.
-The 598-file aggregate includes 35 params entries. It verifies
-and builds with 34,440 of 54,734 sites certified.
+The earlier 598-file aggregate included 35 params entries. It verified
+and built with 34,440 of 54,734 sites certified.
 The params body strips its sibling imports before concatenation.
 
 R6 is resolved. The lead ledger now contains just the four foundation

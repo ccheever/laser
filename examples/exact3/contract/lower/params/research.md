@@ -1283,3 +1283,35 @@ a book end of at least 40. The written rerun therefore exited 1
 with 39 refused and one survivor. The metadata rerun exited 0 with
 40 refused. The 11 separate provider, edge and written guards passed
 on three engines. The five capability fixtures passed separately.
+
+### Final evidence on 3214567e
+
+The clean run at 58d372aebe reached 43 different K entry points in
+contract-lower, including written probes and ordered findings. The
+lowerer passed 205 tests with three ignored. The evaluator passed
+25 and origin passed 177 with two ignored. Neither dependent reached
+the new endpoints. The additional contract CLI reached all three,
+including metadata. Its 1,877 reported outcomes match the stock
+control on this pin, but it stopped on six failed targets, including
+a stack overflow. The Notes cost rose from 33,903,785 instructions
+in stock to 37,905,621 through the adapter. Both exceed 33,762,858.
+The fixtures establish no cause for the extra 4,001,836 instructions.
+
+The full check exited 1 with integration exit 101 and zero failed
+mutation checks. Rechecked all 83 complete rejection reports and
+the joined production, sibling import, replay, vector and compiler
+digests before publishing evidence. The 176 tests passed on three
+engines and on Wasm. The Rust-free build and replay passed separately.
+The nine 20,000-name trials had median times of 4,904,042 ns in Rust
+and 3,692,416 ns in K. Combined peak memory was 68,752 KiB. The
+100,000-name display remained slower in K, 97,913,542 ns against
+29,074,292 ns in Rust for identical 236,770-byte outputs.
+
+The lead join at 31a620780c needed the collections linker and two
+matching scale imports removed after it ran. The default and
+collections-only attempts failed with LSR0102 and LSR0202/LSR0203
+respectively. oracle/style.py checks both provider definitions.
+Changing either function's signature caused a refusal. Applying
+the helper twice left the same source. A release build of the staged
+source emitted the archive and ABI with 38,879 of 61,806 sites
+certified. The lead's join is unchanged. See NOTES.md for staging.
