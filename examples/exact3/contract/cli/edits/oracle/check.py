@@ -67,14 +67,14 @@ def sweep(name):
 
 def main():
     stage()
-    import scan,legacy
+    import scan,legacy,batch
     scan.stage(repo,work)
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     assert evidence['compiler_pin'] in run(1,'pin',[laser,'--version'])
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib','--bin','contract','--message-format=json'],cwd=rust)
     import replay,command
-    modules={'span':spans,'formatting':lambda:replay.formatting(answers,lit),'migrate':lambda:command.tests(answers,lit),'slate':lambda:legacy.tests(answers,lit)}
+    modules={'span':spans,'formatting':lambda:replay.formatting(answers,lit),'migrate':lambda:command.tests(answers,lit),'slate':lambda:legacy.tests(answers,lit),'replacements':lambda:batch.tests(answers,lit)}
     if sys.argv[1:]==['bench']: modules={'span':spans}
     for name,generate in modules.items():
         run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])

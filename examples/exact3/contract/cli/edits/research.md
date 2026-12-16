@@ -58,3 +58,14 @@ later checking. The first absent-line mutation also returned no edit on a
 constructor beginning with its name. Starting the negative input with
 an opening parenthesis made the erroneous zero-offset retry observable.
 The K writer can request more backing before publishing metadata.
+
+## Batches and revisions
+
+The Rust harness materializes complete reports and observes the resulting
+files, replacement counts, severity counts and revisions. K validates
+ranges, sorts a permutation, deduplicates adjacent equal edits, skips
+overlaps and writes the accepted prefix. The fixed-size hash scratch
+and base 007 SHA-256 and hex routines replace sha2. Stable insertion
+sort can be quadratic for descending batches, unlike Rust's adaptive
+sort. No speed claim is made. The adapter still flattens the reports and
+Rust owns the per-file grouping and disk loop.

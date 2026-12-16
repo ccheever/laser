@@ -105,6 +105,30 @@
         "exit": 0,
         "approved": 561,
         "residual": 170
+      },
+      {
+        "name": "verify_replacements",
+        "cwd": "$WORK",
+        "command": "$LASER verify replacements.lsrk --lean",
+        "exit": 0,
+        "approved": 52,
+        "residual": 44
+      },
+      {
+        "name": "build_replacements",
+        "cwd": "$WORK",
+        "command": "$LASER build replacements.lsrk --release --lean --emit-abi abi --static-lib libreplacements.a",
+        "exit": 0,
+        "approved": 308,
+        "residual": 143
+      },
+      {
+        "name": "build_replacements_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build replacements_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_replacements_0 --wasm-export laser_test_cli_replacements_1 --wasm-export laser_test_cli_replacements_2 --wasm-export laser_test_cli_replacements_3 --wasm-export laser_test_cli_replacements_4 --wasm-export laser_test_cli_replacements_5 --wasm-export laser_test_cli_replacements_6 --wasm-export laser_test_cli_replacements_7 --wasm-export laser_test_cli_replacements_8 --wasm-export laser_test_cli_replacements_9 --wasm-export laser_test_cli_replacements_10 --wasm-export laser_test_cli_replacements_11 --wasm-export laser_test_cli_replacements_12 --wasm-export laser_test_cli_replacements_13 --wasm-export laser_test_cli_replacements_14 --wasm-export laser_test_cli_replacements_15 --wasm-export laser_test_cli_replacements_16 --wasm-export laser_test_cli_replacements_17 --wasm-export laser_test_cli_replacements_18 --wasm-export laser_test_cli_replacements_19 --wasm-export laser_test_cli_replacements_20 --wasm-export laser_test_cli_replacements_21 --wasm-export laser_test_cli_replacements_22 --wasm-export laser_test_cli_replacements_23 --wasm-export laser_test_cli_replacements_24 --wasm-export laser_test_cli_replacements_25 --wasm-export laser_test_cli_replacements_26 --wasm-export laser_test_cli_replacements_27 --wasm-export laser_test_cli_replacements_28 --wasm-export laser_test_cli_replacements_29 --wasm-export laser_test_cli_replacements_30 --wasm-export laser_test_cli_replacements_31 --wasm-export laser_test_cli_replacements_32 --wasm-export laser_test_cli_replacements_33 --wasm-export laser_test_cli_replacements_34 --wasm-export laser_test_cli_replacements_35 --wasm-export laser_test_cli_replacements_36 --wasm-export laser_test_cli_replacements_37 --wasm-export laser_test_cli_replacements_38 --wasm-export laser_test_cli_replacements_39 --wasm-export laser_test_cli_replacements_40 --wasm-export laser_test_cli_replacements_41 --wasm-export laser_test_cli_replacements_42 --wasm-export laser_test_cli_replacements_43 --wasm-export laser_test_cli_replacements_44 --wasm-export laser_test_cli_replacements_45 --wasm-export laser_test_cli_replacements_46 --wasm-export laser_test_cli_replacements_47 --wasm-export laser_test_cli_replacements_48 --wasm-export laser_test_cli_replacements_49 --wasm-export laser_test_cli_replacements_50 --wasm-export laser_test_cli_replacements_51 --wasm-export laser_test_cli_replacements_52 --wasm-export laser_test_cli_replacements_53 --wasm-export laser_test_cli_replacements_54 --wasm-export laser_test_cli_replacements_55 --wasm-export laser_test_cli_replacements_56 --wasm-export laser_test_cli_replacements_57 --wasm-export laser_test_cli_replacements_58 --wasm-export laser_test_cli_replacements_59 --wasm-export laser_test_cli_replacements_60 --wasm-export laser_test_cli_replacements_61 --wasm-export laser_test_cli_replacements_62 --wasm-export laser_test_cli_replacements_63 --wasm-export laser_test_cli_replacements_64 --wasm-export laser_test_cli_replacements_65 --wasm-export laser_test_cli_replacements_66 --wasm-export laser_test_cli_replacements_67 --wasm-export laser_test_cli_replacements_68 --wasm-export laser_test_cli_replacements_69 --wasm-export laser_test_cli_replacements_70 --wasm-export laser_test_cli_replacements_71 --wasm-export laser_test_cli_replacements_72 --wasm-export laser_test_cli_replacements_73 --wasm-export laser_test_cli_replacements_74 --wasm-export laser_test_cli_replacements_75 --wasm-export laser_test_cli_replacements_76 --wasm-export laser_test_cli_replacements_77 --wasm-export laser_test_cli_replacements_78 --wasm-export laser_test_cli_replacements_79 --wasm-export laser_test_cli_replacements_80 --wasm-export laser_test_cli_replacements_refusals --wasm-export laser_test_cli_batch_refuse_0 --wasm-export laser_test_cli_batch_refuse_1 --wasm-export laser_test_cli_batch_refuse_2 --wasm-export laser_test_cli_batch_refuse_3 --wasm-export laser_test_cli_batch_refuse_4 --wasm-export laser_test_cli_batch_refuse_5 --wasm-export laser_test_cli_batch_refuse_6 --wasm-export laser_test_cli_batch_refuse_7 --wasm-export laser_test_cli_batch_refuse_8 --wasm-export laser_test_cli_batch_exact_prefix -o replacements_wasm.wasm",
+        "exit": 0,
+        "approved": 1980,
+        "residual": 143
       }
     ],
     "2": [
@@ -241,6 +265,36 @@
         "target": "wasm32"
       },
       {
+        "name": "compile_replacements_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @replacements_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "replacements_answers",
+        "cwd": "$WORK",
+        "command": "./replacements_vectors",
+        "exit": 0,
+        "cases": 81
+      },
+      {
+        "name": "test_replacements",
+        "cwd": "$WORK",
+        "command": "$LASER test replacements_test.lsrk",
+        "exit": 0,
+        "passed": 92,
+        "tests": 92
+      },
+      {
+        "name": "wasm_replacements_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js replacements_wasm.wasm test_cli_replacements_0 test_cli_replacements_1 test_cli_replacements_2 test_cli_replacements_3 test_cli_replacements_4 test_cli_replacements_5 test_cli_replacements_6 test_cli_replacements_7 test_cli_replacements_8 test_cli_replacements_9 test_cli_replacements_10 test_cli_replacements_11 test_cli_replacements_12 test_cli_replacements_13 test_cli_replacements_14 test_cli_replacements_15 test_cli_replacements_16 test_cli_replacements_17 test_cli_replacements_18 test_cli_replacements_19 test_cli_replacements_20 test_cli_replacements_21 test_cli_replacements_22 test_cli_replacements_23 test_cli_replacements_24 test_cli_replacements_25 test_cli_replacements_26 test_cli_replacements_27 test_cli_replacements_28 test_cli_replacements_29 test_cli_replacements_30 test_cli_replacements_31 test_cli_replacements_32 test_cli_replacements_33 test_cli_replacements_34 test_cli_replacements_35 test_cli_replacements_36 test_cli_replacements_37 test_cli_replacements_38 test_cli_replacements_39 test_cli_replacements_40 test_cli_replacements_41 test_cli_replacements_42 test_cli_replacements_43 test_cli_replacements_44 test_cli_replacements_45 test_cli_replacements_46 test_cli_replacements_47 test_cli_replacements_48 test_cli_replacements_49 test_cli_replacements_50 test_cli_replacements_51 test_cli_replacements_52 test_cli_replacements_53 test_cli_replacements_54 test_cli_replacements_55 test_cli_replacements_56 test_cli_replacements_57 test_cli_replacements_58 test_cli_replacements_59 test_cli_replacements_60 test_cli_replacements_61 test_cli_replacements_62 test_cli_replacements_63 test_cli_replacements_64 test_cli_replacements_65 test_cli_replacements_66 test_cli_replacements_67 test_cli_replacements_68 test_cli_replacements_69 test_cli_replacements_70 test_cli_replacements_71 test_cli_replacements_72 test_cli_replacements_73 test_cli_replacements_74 test_cli_replacements_75 test_cli_replacements_76 test_cli_replacements_77 test_cli_replacements_78 test_cli_replacements_79 test_cli_replacements_80 test_cli_replacements_refusals test_cli_batch_refuse_0 test_cli_batch_refuse_1 test_cli_batch_refuse_2 test_cli_batch_refuse_3 test_cli_batch_refuse_4 test_cli_batch_refuse_5 test_cli_batch_refuse_6 test_cli_batch_refuse_7 test_cli_batch_refuse_8 test_cli_batch_exact_prefix",
+        "exit": 0,
+        "passed": 92,
+        "tests": 92,
+        "target": "wasm32"
+      },
+      {
         "name": "audit_span",
         "cwd": "$WORK/audit",
         "command": "kmutate span.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/span-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test span_test.lsrk'",
@@ -308,13 +362,38 @@
         "cwd": "$WORK/audit",
         "command": "kmutate slate.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/slate-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test slate_test.lsrk'",
         "exit": 0,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "reused": true,
         "inputs_sha256": "6f2948220c58fe3906b786fe1879fbdf9d47ea36d9d05a740494e411bbb9bd2c",
-        "replay_sha256": "6f2948220c58fe3906b786fe1879fbdf9d47ea36d9d05a740494e411bbb9bd2c",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 503,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_replacements",
+        "cwd": "$WORK/audit",
+        "command": "kmutate replacements.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/replacements-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test replacements_test.lsrk'",
+        "exit": 1,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "3eed962aa18456a0f169a9132293c952b42941546f8d719abcc14d2acfe507e2",
+        "replay_sha256": "3eed962aa18456a0f169a9132293c952b42941546f8d719abcc14d2acfe507e2",
+        "possible": 231,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "replacements.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "return p==s.len or (p<s.len and (s[p]&192)!=128)"
+          }
+        ],
         "timeouts": []
       }
     ],

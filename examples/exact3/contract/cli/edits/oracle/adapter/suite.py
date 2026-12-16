@@ -24,6 +24,11 @@ def install(modules):
     run(3,'link',args)
     replace('edits.rs','pub fn span_byte_range','/// Unambiguous','span.rs')
 
+    if 'replacements' in modules:
+        replace('edits.rs','pub fn sha256_revision','/// Convert a 1-based','sha.rs')
+        replace('edits.rs','    pub fn error_count','    /// Serialize to JSON','count.rs')
+        replace('edits.rs','    pub fn as_str','\n}\n','label.rs')
+        replace('edits.rs','pub(crate) fn apply_replacements','/// Run','replacements.rs')
     shutil.copyfile(adapter/'slate_legacy.rs',src/'edits/slate_legacy.rs')
     for module in ('formatting','migrate'):
         shutil.copyfile(adapter/(module+'.rs'),src/(module+'.rs'))
