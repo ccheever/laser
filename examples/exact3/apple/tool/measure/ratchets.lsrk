@@ -1,0 +1,91 @@
+@export_abi
+pub fn at_measure_page(field: u32, bytes: u64) -> u64:
+	if field==0: return 16384
+	if field==1 or bytes>=16384: return 4096
+	return 1024
+
+@export_abi
+pub fn at_measure_round(bytes, step: u64) -> u64:
+	if bytes%step==0: return bytes
+	return bytes+%(step-(bytes%step))
+
+@export_abi
+pub fn at_measure_aligned(field: u32, ceiling: u64) -> bool:
+	if field<2 and ceiling==0: return false
+	return ceiling%at_measure_page(field:,bytes: ceiling)==0
+
+// Channel 0 passes, 1 fails, 2 advises a reduction. Evaluate the two
+// totals after the ordered component findings from at_ledger_check.
+@export_abi
+pub fn at_ratchets_check_product(field: u32, now, ceiling: u64, edit next: Slice[u64]) -> u32:
+	if field>=2 or next.len==0: return 3
+	if now>ceiling: return 1
+	let page=at_measure_page(field:,bytes: ceiling)
+	if ceiling-now<page: return 0
+	next[0]=at_measure_round(bytes: now,step: page)
+	return 2
+
+// Byte debt uses sign and magnitude to preserve i128 subtraction over
+// the entire u64 domain. Tag 1 refuses missing interim debt, 0 means null.
+@export_abi
+pub fn at_measure_debt(present, interim: bool, owed, measured: u64, edit magnitude: Slice[u64]) -> u32:
+	if not present:
+		if interim: return 1
+		return 0
+	if magnitude.len==0: return 4
+	if measured<owed:
+		magnitude[0]=owed-measured
+		return 3
+	magnitude[0]=measured-owed
+	return 2
+
+@export_abi
+pub fn at_measure_lines(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 0xffffffffffffffff
+	var lines: u64=0
+	for i in 0..<s.len:
+		if s[i]==10: lines+=1
+	if s.len>0 and s[s.len-1]!=10: lines+=1
+	return lines
+
+// Return the line failures in applier then Swift order. Preserve prior
+// product or debt failures, but never let advice set a failure bit.
+@export_abi
+pub fn at_ratchets_check(failures, applier, swift, applier_limit, swift_limit: u64) -> u32:
+	var mask: u32=0
+	if failures!=0: mask=1
+	if applier>applier_limit: mask+=2
+	if swift>swift_limit: mask+=4
+	return mask
+
+// Only leaf names enter from the directory stream. OS bytes that do
+// not decode are eligible for both counts when their extension matches.
+@export_abi
+pub fn at_measure_scope(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if name.len<=6 or not name.eq_at(name.len-6,b".swift"): return 0
+	if at_measure_eq(s: name,word: b"App.swift"): return 1
+	if at_measure_eq(s: name,word: b"AppliedTree.swift"): return 1
+	if at_measure_eq(s: name,word: b"Observation.swift"): return 1
+	if at_measure_eq(s: name,word: b"LaunchMark.swift"): return 1
+	if at_measure_eq(s: name,word: b"OriginStartup.swift"): return 1
+	if at_measure_eq(s: name,word: b"Reference.swift"): return 1
+	if at_measure_eq(s: name,word: b"ImageView.swift"): return 1
+	if at_measure_eq(s: name,word: b"ImageLoader.swift"): return 1
+	if at_measure_eq(s: name,word: b"ImageLoad.swift"): return 1
+	if at_measure_eq(s: name,word: b"Accessibility.swift"): return 1
+	if at_measure_eq(s: name,word: b"TestIdentifiers.swift"): return 1
+	if at_measure_eq(s: name,word: b"Reports.swift"): return 1
+	if at_measure_eq(s: name,word: b"Wake.swift"): return 1
+	if at_measure_eq(s: name,word: b"GestureBridge.swift"): return 1
+	if at_measure_eq(s: name,word: b"LinkOffer.swift"): return 1
+	if at_measure_eq(s: name,word: b"WindowHost.swift"): return 1
+	if at_measure_eq(s: name,word: b"SplitHost.swift"): return 1
+	if at_measure_eq(s: name,word: b"FoldHost.swift"): return 1
+	if at_measure_eq(s: name,word: b"FoldHinge.swift"): return 1
+	if at_measure_eq(s: name,word: b"FoldContinuous.swift"): return 1
+	if at_measure_eq(s: name,word: b"KeyboardHost.swift"): return 1
+	if at_measure_eq(s: name,word: b"GlyphTextView.swift"): return 1
+	if at_measure_eq(s: name,word: b"IbexCarrier.swift"): return 1
+	return 2

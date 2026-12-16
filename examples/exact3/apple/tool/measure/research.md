@@ -33,3 +33,10 @@ suffix bytes are validated before publishing a mark. A 152-case native
 and Wasm run covered the recorded console, nested values and invalid text.
 The harness extracts private Rust functions verbatim into a temporary module.
 Only the original Rust tests exercise child process timing.
+
+The 267-vector replay adds component steps, totals, differential debt,
+Swift filename scope and integer TOML row equality plus exact splice
+locations. Reusing base 007 sorted events required a scratch source join
+to preserve the reader's no_alloc certification. The K archive imports
+the original AtSpan and AtLedgerEntry types. It includes three unchanged
+symbols files for standalone use. The lead join already supplies these.

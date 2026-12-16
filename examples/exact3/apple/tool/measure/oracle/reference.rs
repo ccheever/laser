@@ -1,8 +1,11 @@
+use exact_apple_tool::{root,ledger,build,failure,Failure,Result};
+#[path="apple/tool/src/ratchets.rs"] mod sizing;
 mod phone;
 use exact_apple_tool::launch::*;
 use serde_json::json;
 
 fn main() {
+    sizing::harvest();
     readings();
     phone::harvest();
     let order = schedule();

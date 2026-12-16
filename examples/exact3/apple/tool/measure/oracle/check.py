@@ -35,11 +35,20 @@ def rust(optimized=False):
             matches=[m for m in matches if subprocess.run(["rustc","--emit=metadata","probe.rs",*flags,"--extern",name+"="+str(m)],cwd=work,capture_output=True).returncode==0]
         lib,=matches
         flags.extend(["--extern",name+"="+str(lib)])
+    if not optimized:
+        for name in ["serde","toml"]:
+            lib=next(f for f in reversed(libs) if f.name.startswith("lib"+name+"-") and f.suffix==".rlib")
+            flags.extend(["--extern",name+"="+str(lib)])
     return flags
 
 def harvest():
     flags = rust()
     src=tree/"apple/tool"
+    out=work/"apple/tool/src"
+    out.mkdir(parents=True,exist_ok=True)
+    for f in ["applier_scope.rs","ledger.toml","ratchets.toml"]: shutil.copy(tree/"apple"/f,work/"apple")
+    (out/"ratchets.rs").write_text((src/"src/ratchets.rs").read_text()+'\n#[path="rows.rs"] mod sample;\n'+Path("oracle/ratchets.rs").read_text())
+    (out/"rows.rs").write_text((src/"src/ratchets/recording.rs").read_text()+'\n'+Path("oracle/rows.rs").read_text())
     launch=(src/"src/launch.rs").read_text()
     def section(start,end):
         return launch[launch.index(start):launch.index(end,launch.index(start))]
@@ -47,18 +56,19 @@ def harvest():
     shutil.copy(src/"tests/fixtures/launch-console.txt",work/"console.txt")
     for name in ["reference.rs","phone.rs"]: shutil.copy(Path("oracle")/name,work)
     run(["rustc","--edition=2021","-O","reference.rs",*flags,"-o","reference"])
-    return run(["./reference"])
+    return subprocess.run(["./reference"],cwd=work,capture_output=True,text=True,check=True).stdout
 
 from cases import case
 
 def joined():
-    for item in Path("vendor/base").glob("*.lsrk"):
-        snapshot=Path("../../../base/snapshot/007")/item.name
+    for item in Path("vendor/base").rglob("*.lsrk"):
+        snapshot=Path("../../../base/snapshot/007")/item.relative_to("vendor/base")
         if snapshot.exists(): assert snapshot.read_bytes()==item.read_bytes()
-        shutil.copy(item,work)
-    lines=[l for p in Path("order").read_text().splitlines() for l in Path(p).read_text().splitlines()]
-    return "\n".join(sorted(lines,key=lambda l:not l.startswith("from ")))+"\n"
 
+    shutil.copy(os.getenv("MEASURE_TYPES","../types.lsrk"),work/"types.lsrk")
+    vendors=["vendor/symbols/"+f+".lsrk" for f in ("names","io","ledger")]
+    lines=[l for p in vendors+Path("order").read_text().splitlines() for l in Path(p).read_text().splitlines()]
+    return "\n".join(sorted([l for l in lines if not l.startswith("from ") or l.startswith('from "types.lsrk"')],key=lambda l:not l.startswith("from ")))+"\n"
 def main():
     global work
     if mode=="mutant":
