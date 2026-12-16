@@ -25,8 +25,9 @@ fields with the same K status.
 
 The manifest cursor requests auth before identity and hatches before
 navigation. The host still supplies check_build and hatch_rows, projects
-tool names and manifest values, applies updates and
-constructs top-level CompileError values. The separate K agent join
+tool names and manifest values, applies updates and converts the shared
+K diagnostic into the public Rust type. K resolves source IDs, including
+related locations that already carry a file. The separate K agent join
 supplies the tool signature and digest. The native, manifest, driver,
 analysis and command directories have only inventories. The two
 compiler test files need the producer chain through lowering, encoding,
@@ -61,6 +62,13 @@ provide them. No stubs are linked into the publisher.
 
 ## Friction
 
+* Importing cli_declarations_begin and the other turn functions without
+  their return type gave LSR0203, missing CliDeclarationTurn. Import
+  the record explicitly alongside its functions. The compiler resolves
+  the shared files as siblings. Hard links in scratch keep the imports
+  on the lead's originals. Relative imports from a shared module
+  directory would remove this staging step.
+
 * Joining space-indented base digest with tab-indented modules raised
   a mixed-indentation diagnostic. Normalize indentation in scratch and
   include each declaration once. Module-level imports of private helpers
@@ -91,6 +99,12 @@ provide them. No stubs are linked into the publisher.
 
 
 ## Wide declarations
+
+The lead's CliSourceMap and CliPublicationDeclarations support the
+TypeScript producer in src/map.rs. They carry no structured game
+argument rows, warning map, streaming input or wide Plan directory.
+The supplementary observation exercises that separate producer.
+It cannot remove the game reader's exceptional transport path.
 
 The [minimal entry](repro/wide.lsrk) returns a u64 length. Building
 with `laser build wide.lsrk --release --lean --emit-abi wide-abi --static-lib libwide.a`

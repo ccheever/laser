@@ -1,0 +1,133 @@
+# Origin study
+
+## Baseline
+
+The workload is 1,048,576 updates of the dark preference from a deterministic
+1,024-bit stream. Compare elapsed ns for the entire loop on one thread,
+alternating order with one warmup pair and seven retained pairs. Count actual
+transitions. The Rust executable includes the unedited method on an isolated
+host field, compiled with rustc -O. The K arm uses release static bindings.
+This measures the call boundary as well as a compare and a store. Neither
+method allocates. The reported peak RSS belongs to the joint process.
+
+First run of `./check.sh bench` on Linux x86-64 gave 512001 transitions
+per arm every time. Combined high water was 11520 KiB. These raw ns are
+too noisy for a speed claim. In six pairs the K path took longer.
+
+| Rust | K |
+|---:|---:|
+|1278609|3272393|
+|1267132|2299642|
+|2901476|2375056|
+|1268584|5272294|
+|1229165|2150028|
+|1225850|2270398|
+|1205279|2211069|
+
+## Clock
+
+The invalid and ended cases differ in whether they append a turn. A cutoff
+of zero is legal. The data owner executes a batch, and may give back a halted
+result with the same due time. K retains the first refusal and stops a
+non-progressing refusal. The public trace measures final time and verdict.
+Private replay also supplies stopped batches that the small fixture never
+produces. Session advance and the bounded firing implementation belong to
+core-plan and data respectively. This group only requests those operations.
+
+## Hooks
+
+Use a request code to consume the write, then the fallback only on a
+refusal. Window collection precedes the journal. Window application follows
+it. A second delivery of the same ticket must bypass both callback and
+delivery. The original cases pass using this bridge. The independent small
+trace uses the same three fixture sources and adds a closed write, an
+empty fallback and duplicate delivery. It compares outcomes at the method
+boundary. Core-plan still performs action evaluation, sealing, caching and
+the typed slot transaction. These are external calls, not K implementations
+in this group.
+
+## Reload
+
+Core-plan supplies typed TerminalCarry, live tickets, boot initializers and
+CarryReport. The transfer never edits the live engine. K selects live
+extraction or empty carry, a new sibling, the first URL, a fresh sibling
+for a removed route, and the publication point after projection. A separate
+loan holds the failed shell across retry. The Rust bridge materializes
+these typed loans and error text. Stock Rust on the grid plan carried
+one mutated slot. A routed /detail plan reloaded into that grid reset its
+URL. The same replacement from a closed engine had no reset. These cases
+do not force allocation failure or a refusal by the second shell.
+The private K replay supplies those operation errors. The portable text
+validator comes unchanged from base snapshot 007.
+
+## Companion
+
+The reader lends a projection for one extraction. K decides bitwise opacity
+change, negative tab index, handler and accessibility flags, scroll bottom,
+and host-number order. In-place heap sort uses the original item position
+as a tie breaker, so the last repeated key wins. The typed Rust boundary
+still owns the strings, scene rows and map returned to the caller.
+The stock virtualized list contains row-1 and a scrollable node. A grid
+change to z-index alone emits nothing. Toggling dim emits a revision
+with updated paint opacity. Admission of the constrained absolute child
+is tested by core-link directly, without calling this engine.
+
+A seeded jump from empty delta to extraction skipped the freeze operation.
+All 11 tests initially passed that change. Checking the intermediate
+request fixed this hole and the same mutation now fails. Comparing a
+final revision alone did not constrain this side effect. A first compile
+also rejected two property loans with E0515. Keeping the carried columns
+alive through the lookup removed both errors. No test changed in Rust.
+
+## Inspection and access
+
+Use the engine group's ring and the lead's journal suffix and shell records.
+Use plan/types.lsrk and plan/semantics/sources.lsrk unchanged for host source
+classification. There is no separate origin copy of session evaluation.
+The K geometry pass indexes parent keys and propagates absolute frames and
+scroll offsets in reader order. The bridge still reads styles and names,
+materializes rows, and returns a typed map. Event filtering and ticket
+visit reset operate on borrowed data. Single-field descriptor reads are
+interface glue and carry no independent ownership claim.
+
+A first combined check stopped at `AssertionError: if prior==3: return 4`.
+The engine queue had the same line as the revision selector. Matching the
+next transition as well makes the seeded fault unique. The rerun rejected
+all 22 explicit substitutions. Each must produce a failing test.
+
+## Join, generators and rerun
+
+The first whole graph failed with
+`ValueError: PLAN_HAPTIC_KINDS declared in data/support/haptic.lsrk and origin/vendor/plan/sources.lsrk`.
+The aggregate now takes just the declarations of the host predicate and
+its prerequisites. The standalone compilation still takes the unchanged
+vendor file. The before and after production and test inputs to the
+standalone compiler are byte identical.
+
+The generated input stream compares URL class and ASCII keyword handling
+including malformed bytes. An additional name stream interleaves runner
+and account names with arbitrary bytes, declaration presence, module and
+fetch status, and equal or unequal action candidates. The control uses
+the original plan source predicate from the pinned Rust file. This tests
+individual predicates in isolation. It says nothing about the lifetime
+of a loaded plan or the contents of a real action result.
+
+The final appearance run on 3214567e49a7 gave 512001 changes for every
+pair and peak process RSS 10752 KiB.
+
+| Rust ns | K ns |
+|---:|---:|
+|3482499|2561687|
+|1287473|2497901|
+|1222636|8709708|
+|3921329|2356478|
+|1202596|6041882|
+|3458814|2664571|
+|1256056|5621161|
+
+After the selection, the lead's combined.assemble over the complete
+manifest produced 189 inputs and 34,644 lines. Laser check reported
+zero diagnostics. This is a compilation check. The lead has not installed
+the group bridge in the aggregate Rust test runner. The standalone
+archive built twice, including with RUST_TREE pointing at a missing path.
+The archives compared byte for byte.

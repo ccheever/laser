@@ -1,10 +1,10 @@
 file	line	class	was	became	result	seconds	source
-origin/floor.lsrk	20	1	or	and	refused	4	if current.len!=2 or digest.len!=32 or reason.len<64: return 255
-origin/floor.lsrk	21	1	!=	==	refused	3	if current[0]>2 or (hash.len!=32 and hash.len!=0): return 255
-origin/floor.lsrk	22	1	not timestamp and (current[0]==1 or hash.len==0)	false	refused	3	if not timestamp and (current[0]==1 or hash.len==0): return 255
-origin/floor.lsrk	26	1	==	!=	refused	4	if seq==current[1]:
-origin/floor.lsrk	50	1	>	>=	refused	3	if present and (live or prior>0):
-origin/floor.lsrk	58	1	>	>=	SURVIVED	4	if time_floor>now: state[2]=time_floor
+origin/floor.lsrk	22	1	!=	==	refused	3	if current.len!=2 or digest.len!=32 or reason.len<64: return 255
+origin/floor.lsrk	23	1	or	and	refused	3	if current[0]>2 or (hash.len!=32 and hash.len!=0): return 255
+origin/floor.lsrk	25	1	and	or	refused	3	if timestamp and seq==0 and hash.len==0: return 0
+origin/floor.lsrk	25	1	==	!=	refused	3	if timestamp and seq==0 and hash.len==0: return 0
+origin/floor.lsrk	29	1	==	!=	refused	3	if hash.len==0: return 0
+origin/floor.lsrk	51	1	not xtc_floor_recover(edit row:,head:,now:,prior:,time_floor:,present:,live:)	false	refused	0	if not xtc_floor_recover(edit row:,head:,now:,prior:,time_floor:,present:,live:):
 origin/labels.lsrk	4	1	kind>2 or dst.len<48	false	refused	3	if kind>2 or dst.len<48: return 0
 origin/labels.lsrk	4	1	kind>2 or dst.len<48	true	refused	3	if kind>2 or dst.len<48: return 0
 origin/labels.lsrk	4	1	>	>=	refused	3	if kind>2 or dst.len<48: return 0
@@ -23,15 +23,21 @@ origin/scan.lsrk	74	1	==	!=	refused	4	if op==2 and status!=0:
 origin/scan.lsrk	78	1	op==1	false	refused	3	if op==1: return xtc_origin_next(edit job:,op: 2)
 origin/scan.lsrk	78	1	op==1	true	refused	3	if op==1: return xtc_origin_next(edit job:,op: 2)
 origin/scan.lsrk	81	1	!=	==	refused	3	if base_validate(name)!=as_u64(name.len): return xtc_origin_next(edit job:,op: 2)
-origin/guard.lsrk	24	1	or	and	refused	4	if not xtc_guard_same(left: domain,right: realm) or not xtc_guard_same(left: channel,right: stream):
-origin/guard.lsrk	32	1	not xtc_guard_same(left: chain,right: root_hash)	true	refused	4	if not xtc_guard_same(left: chain,right: root_hash):
-origin/guard.lsrk	67	1	>	>=	refused	4	if values[2]>values[3]:
-origin/guard.lsrk	72	1	values[2]==values[3] and not xtc_guard_same(left: expected,right: actual)	false	refused	4	if values[2]==values[3] and not xtc_guard_same(left: expected,right: actual):
-origin/guard.lsrk	72	1	values[2]==values[3] and not xtc_guard_same(left: expected,right: actual)	true	refused	4	if values[2]==values[3] and not xtc_guard_same(left: expected,right: actual):
-origin/guard.lsrk	75	1	values[4]>values[5]	false	refused	4	if values[4]>values[5]:
+origin/guard.lsrk	19	1	or	and	refused	6	if mode>2 or live.len!=5 or why.len<160: return 255
+origin/guard.lsrk	24	1	targets.len!=32 or stamp.len!=32	true	refused	6	if targets.len!=32 or stamp.len!=32: return 255
+origin/guard.lsrk	48	1	pin[3]>live[4]	false	refused	6	if pin[3]>live[4]: live[4]=pin[3]
+origin/guard.lsrk	56	1	!=	==	refused	7	if values.len!=6 or actual.len!=32 or target.len!=32 or pinned.len!=32: return 255
+origin/guard.lsrk	70	1	not	(removed)	refused	7	if values[2]==values[3] and not xtc_guard_same(left: expected,right: actual):
+origin/guard.lsrk	78	1	==	!=	refused	6	if values[4]==values[5] and not target.eq_at(0,pinned):
 origin/finish.lsrk	45	1	==	!=	refused	2	if (flags&1)==0: return 255
 origin/finish.lsrk	49	1	>	>=	refused	3	if op==0 or op>12 or ticket!=job[1] or job[4]!=as_u64(kind): return 255
 origin/finish.lsrk	49	1	or	and	refused	3	if op==0 or op>12 or ticket!=job[1] or job[4]!=as_u64(kind): return 255
 origin/finish.lsrk	50	1	op>=10	true	refused	3	if op>=10: return xtc_finish_discard(edit job:)
 origin/finish.lsrk	107	1	<	<=	refused	0	for i in 0..<4:
 origin/finish.lsrk	115	1	present==0	false	refused	3	if present==0: n=xtc_origin_put(edit dst:,off: n,text: b" to complete forward recovery")
+origin/chain.lsrk	8	1	dst.len!=32	false	refused	3	if dst.len!=32: return false
+origin/chain.lsrk	11	1	previous	true	refused	3	if previous: prior=2
+origin/chain.lsrk	11	1	previous	false	refused	3	if previous: prior=2
+origin/chain.lsrk	12	1	not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:)	true	refused	0	if not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:): return false
+origin/chain.lsrk	12	1	not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:)	false	refused	0	if not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:): return false
+origin/chain.lsrk	12	1	false	true	refused	3	if not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:): return false

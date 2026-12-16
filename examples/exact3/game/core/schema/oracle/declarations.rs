@@ -101,7 +101,7 @@ mod projection {
     mod transport {
         include!(concat!(
             env!("SCHEMA_DIR"),
-            "/../content/oracle/adapter/description.rs"
+            "/oracle/vendor/description.rs"
         ));
     }
     pub(super) fn record(d: &Description) {

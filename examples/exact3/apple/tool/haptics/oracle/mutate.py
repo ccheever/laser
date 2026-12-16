@@ -10,31 +10,46 @@ def inputs():
     return source,tests
 
 def one():
+    from check import work,lit
+    from precision import precision_tests
+    from typed import typed_tests
     source,tests=inputs()
-    if len(sys.argv)>2 and sys.argv[2]=="ahap":
-        from precision import precision_tests
-        from check import lit
-        tests+=precision_tests(lit)
-    if len(sys.argv)>2 and sys.argv[2]=="value":
-        from typed import typed_tests
-        from check import lit
-        tests+=typed_tests(list(map(json.loads,Path("oracle/vectors.jsonl").read_text().splitlines())),lit)
+    tests+=typed_tests(list(map(json.loads,Path("oracle/vectors.jsonl").read_text().splitlines())),lit)
+    tests+=precision_tests(lit)
     for path in Path("vendor/base").glob("*.lsrk"): shutil.copyfile(path,path.name)
     Path("fault.lsrk").write_text(source+tests)
-    sp.run([os.environ["LASER"],"build","fault.lsrk","--target=wasm32","--lean","--release","-o","test.wasm"],check=True)
-    sp.run(["node","oracle/wasm.js","test.wasm",str(tests.count("pub fn test_"))],check=True)
+    sp.run([os.environ["LASER"],"build","fault.lsrk","--target=wasm32","--lean","--dev","-o","test.wasm"],check=True)
+    sp.run(["node","oracle/wasm.js","test.wasm",str(tests.count("pub fn test_")),work],check=True)
 
 def audit(work,run,names):
+    import csv
     results={}
+    allowed={}
+    explanations=Path("mutation-survivors.tsv")
+    if explanations.exists():
+        with explanations.open() as f:
+            for row in csv.reader(f,delimiter="\t"):
+                if row[0]!="file":
+                    assert len(row)==5 and row[-1].strip()
+                    allowed[tuple(row[:4])]=row[-1]
+    os.environ["TMPDIR"]=str(work)
     for name in names:
         path=work/(name+".tsv")
-        cmd="if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one"+(" "+name if name in ("value","ahap") else "")
-        log,row=run(["kmutate",name+".lsrk","--root",".","--max","4","--seed","41","--run",cmd,"--out",path],name+"_km",Path.cwd(),None)
-        print(name,log[-480:],flush=True)
+        cmd='if [ -n "$CHECK_SHELL_ENV" ]; then . "$CHECK_SHELL_ENV"; fi; python3 -B oracle/mutate.py one'
+        log,row=run(["kmutate",name+".lsrk","--root",".","--seed","41","--jobs","2","--timeout","60","--run",cmd,"--out",path],name+"_km",Path.cwd(),None)
+        print(name,log[-1400:],flush=True)
         stats=re.search(r"(\d+) seeded, (\d+) refused, (\d+) timed out, (\d+) SURVIVED",log)
         if not stats: raise RuntimeError(log[-1000:])
         row.update(zip(("seeded","refused","timeout","survived"),map(int,stats.groups())))
-        if row["survived"] or row["timeout"]: row["findings"]=path.read_text().splitlines()[1:]
+        assert row["exit"]==int(bool(row["survived"])) and row["seeded"]==row["refused"]+row["timeout"]+row["survived"]
+        row.update(compiler_pin=os.environ["K_PIN"],unexplained=0)
+        with path.open() as f:
+            for fault in csv.DictReader(f,delimiter="\t"):
+                if fault["result"]=="refused": continue
+                key=tuple(fault[k] for k in ("file","line","was","became"))
+                reason=allowed.get(key)
+                row.setdefault("findings",[]).append(dict(fault,reason=reason))
+                if not reason: row["unexplained"]+=1
         results[name]=row
     return results
 
@@ -42,12 +57,21 @@ if __name__=="__main__":
     if sys.argv[1]=="one": one()
     else:
         from check import work,run
-        os.environ["TMPDIR"]=str(work)
         audit(work,run,sys.argv[1:])
 
 def explicit(work,run):
     source,tests=inputs()
     changes=[
+        ("A rounded duration","f64_to_f32(duration)>0.0","duration>0.0"),
+        ("B file order","base_compare(a: name, b: log.tail(old.name).take(old.size))","base_compare(a: log.tail(old.name).take(old.size), b: name)"),
+        ("C custom loop","if t.at(looping).tag==8 and not positive:","if false:"),
+        ("D leading newline","for i in 0..<offset:","for i in 1..<offset:"),
+        ("E form feed"," or c==12 or c==13"," or c==13"),
+        ("F unsigned time","i64_to_f64(as_i64((bits>>1)|(bits&1)))*2.0","i64_to_f64(as_i64(bits))"),
+        ("H shortest waveform","name.len<8","name.len<10"),
+        ("I two keys","k==item.next or t.at(k+1).next!=item.next","k==item.next"),
+        ("binary search end","while lo<hi:","while lo<=hi:"),
+        ("escape interval",r'AT_HAPTICS_ESCAPES: Slice[u8]=b"\x01',r'AT_HAPTICS_ESCAPES: Slice[u8]=b"\x02'),
         ("quoted comma","if not escaped and c==34","if escaped and c==34"),
         ("audio flag","result[0]=1","result[0]=0"),
         ("HapticContinuous ceiling","duration>30.0","duration>=30.0"),
@@ -70,43 +94,10 @@ def explicit(work,run):
         assert a in source,a
         (work/"seed.lsrk").write_text(source.replace(a,b,1)+tests)
         run([os.environ["LASER"],"build","seed.lsrk","--target=wasm32","--lean","--release","-o","seed.wasm"],"seed_build")
-        log,row=run(["node",Path("oracle/wasm.js").resolve(),"seed.wasm",str(tests.count("pub fn test_"))],"seed_run",work,False)
+        log,row=run(["node",Path("oracle/wasm.js").resolve(),"seed.wasm",str(tests.count("pub fn test_")),str(work)],"seed_run",work,False)
         failed=re.search(r"Error: (laser_test_\w+)",log)
         if not failed: raise RuntimeError(log[-900:])
+        if name[1]==" ":
+            assert re.match(r"laser_test_(ahap|select|manifest)_\d+$",failed[1]),failed[1]
         row.update(mutation=name,refused_by=failed[1])
     print("Explicit seeds refused",len(changes),flush=True)
-
-def fingerprint(name):
-    import hashlib, inspect
-    from check import case,lit,test_source
-    h=hashlib.sha256()
-    for path in [name+".lsrk","oracle/vectors.jsonl","oracle/private.lsrk","oracle/wasm.js"]:
-        h.update(Path(path).read_bytes())
-    for fn in [case,lit,test_source]:
-        h.update(inspect.getsource(fn).encode())
-    if name=="ahap":
-        for path in ["oracle/precision.py","oracle/precision.jsonl"]:
-            h.update(Path(path).read_bytes())
-    if name=="value":
-        for path in ["oracle/typed.py","oracle/value_checks.lsrk"]:
-            h.update(Path(path).read_bytes())
-    return h.hexdigest()
-
-def retained_audit(work,run,evidence,names):
-    path=Path("oracle/mutations.json")
-    previous=json.loads(path.read_text())
-    results={}
-    for name in names:
-        key=fingerprint(name)
-        row=previous.get(name,{})
-        if row.get("sha256")==key and row.get("compiler_pin") and row["seeded"]==row["refused"] and not row["timeout"] and not row["survived"] and row["exit"]==0:
-            evidence["checks"].append(dict(row,retained=True))
-            print("Retained",name,row["refused"],row["compiler_pin"],flush=True)
-        else:
-            row=audit(work,run,[name])[name]
-            row.update(sha256=key,compiler_pin=evidence["compiler_pin"])
-            if not row["exit"] and not row["timeout"] and not row["survived"]:
-                previous[name]=row
-                path.write_text(json.dumps(previous,indent=2,sort_keys=True)+"\n")
-        results[name]=row
-    return results
