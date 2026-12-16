@@ -274,4 +274,109 @@ fn main() {
             }
         }
     }
+    viewport_cases();
+}
+
+fn viewport_cases() {
+    for id in PropId::ALL {
+        let (kind, keys) = match AttributeLength::of(id) {
+            None => (0, String::new()),
+            Some(a) => (
+                if a.list {
+                    2
+                } else if a.keywords.is_empty() {
+                    1
+                } else if a.keywords[0] == "left" {
+                    3
+                } else {
+                    5
+                },
+                a.keywords.join(" "),
+            ),
+        };
+        emit(14, &keys, "", &[], &[id as u32, kind])
+    }
+    for text in [
+        None,
+        Some(""),
+        Some("-3.5px"),
+        Some("1cm"),
+        Some("105%"),
+        Some("NaN"),
+        Some("1qu"),
+    ] {
+        emit(
+            15,
+            text.unwrap_or_default(),
+            "",
+            &[],
+            &[text.is_some() as u32, length::prop(text, 53.).to_bits()],
+        )
+    }
+    for (name, factor) in Length::ABSOLUTE_UNITS {
+        emit(
+            16,
+            name,
+            length::ATTRIBUTE_LENGTH_DIAGNOSTIC,
+            &[],
+            &[factor.to_bits(), Length::ZERO.resolve(100.).to_bits()],
+        )
+    }
+    let env = Env::default();
+    for (tag, a, b, d) in [
+        (0, 0., 0., D::Auto),
+        (
+            1,
+            0.,
+            0.,
+            D::Intrinsic(exact_kernel_style::style::IntrinsicSize::MinContent),
+        ),
+        (2, -1.25, 0., D::Points(-1.25)),
+        (2, -0., 0., D::Points(-0.)),
+        (3, 15., 0., D::Percent(15.)),
+        (4, -17., 13.5, D::Calc(-17., 13.5)),
+        (
+            8,
+            0.,
+            0.,
+            D::Viewport(exact_kernel_style::style::ViewportUnit::ALL[0], 50.),
+        ),
+    ] {
+        for (w, h) in [(40., 30.), (0., 1.5), (-124., 34.), (1e20, 0.25)] {
+            let vp = Viewport {
+                env: &env,
+                width: w,
+                height: h,
+            };
+            let r = vp.resolve(d.clone(), 71.);
+            let resolved = d.resolve(&env);
+            let (t, v) = match resolved {
+                D::Auto => (0, 0.),
+                D::Points(v) => (2, v),
+                _ => (tag, a),
+            };
+            emit(
+                17,
+                "",
+                "",
+                &[],
+                &[
+                    tag,
+                    (a as f32).to_bits(),
+                    (b as f32).to_bits(),
+                    w.to_bits(),
+                    h.to_bits(),
+                    t,
+                    v.to_bits(),
+                    vp.x(d.clone()).to_bits(),
+                    vp.y(d.clone()).to_bits(),
+                    vp.d(d.clone()).to_bits(),
+                    vp.coord(Some(d.clone()), 0.25, 71.).to_bits(),
+                    r.is_some() as u32,
+                    r.unwrap_or_default().to_bits(),
+                    vp.coord(None, 0.25, 71.).to_bits(),
+                ],
+            )
+        }
+    }
 }

@@ -43,13 +43,11 @@ fn cd_trace_reload() {
     sample.printed = "before boot".into();
     terminal_reload::set_initial_terminal_surface(&mut data, sample.clone());
     assert!(data.terminal_surface.is_none());
-    data.terminal_surface = Some(Box::new(terminal_surface::Samples {
-        sample: Default::default(),
-        rows: vec![2],
-        project: terminal_surface::project,
-    }));
+    let mut state = terminal_surface::Samples::new(Default::default(), terminal_surface::project);
+    state.link(2);
+    data.terminal_surface = Some(Box::new(state));
     terminal_reload::set_initial_terminal_surface(&mut data, sample.clone());
-    assert_eq!(data.terminal_surface.as_ref().unwrap().sample, sample);
+    assert_eq!(data.terminal_surface.as_ref().unwrap().sample(), sample);
     let mut env = exact_core::layout_seam::LayoutEnv::default();
     env.viewport = [101., 202.];
     env.keyboard_height = 35.;

@@ -39,6 +39,9 @@ mod repeat {
 mod candidate {
     include!("../adapter/placement.rs");
     include!("../adapter/occupancy.rs");
+    pub fn retired(p: &Placement) -> bool {
+        p.occupied.session.is_none()
+    }
     pub fn probe_batch() {
         let mut p = Placement::new(
             [65, 1],
@@ -186,7 +189,7 @@ fn placements() -> usize {
             _ => panic!("different constructor result"),
         };
         a.coverage = [Some(BTreeMap::new()), None];
-        b.coverage = [Some(BTreeMap::new()), None];
+        b.repeat_flags = 4;
         loop {
             let done = a.step(&ctx);
             assert_eq!(done, b.step(&ctx));
@@ -196,7 +199,31 @@ fn placements() -> usize {
             }
             if done.is_ok() {
                 assert_eq!(a.out_of_flow, b.out_of_flow);
-                assert_eq!(a.coverage, b.coverage);
+                for axis in 0..2 {
+                    let map = a.coverage[axis].as_ref();
+                    let check = |line| {
+                        let expected = map.and_then(|m| m.get(&line)).copied();
+                        assert_eq!(
+                            b.covered_line(axis, line),
+                            expected,
+                            "coverage mismatch at {axis}/{line}"
+                        );
+                    };
+                    let first = a.first[axis];
+                    let end = a.end[axis];
+                    if end - first <= placement::MAX_GRID_TRACKS as i64 {
+                        (first - 1..=end + 1).for_each(check);
+                    } else {
+                        // The u32::MAX override is sparse. Visit every endpoint
+                        // and the gaps on both sides, including the grid limits.
+                        for line in [first, end]
+                            .into_iter()
+                            .chain(map.into_iter().flat_map(|m| m.keys().copied()))
+                        {
+                            (line - 1..=line + 1).for_each(check);
+                        }
+                    }
+                }
                 assert_eq!(a.items.len(), b.items.len());
                 for (x, y) in a.items.iter().zip(&b.items) {
                     assert_eq!(x.node, y.node);
@@ -211,7 +238,7 @@ fn placements() -> usize {
         let right = FragmentArena::default();
         a.retire(&left);
         b.retire(&right);
-        assert!(b.coverage.iter().all(Option::is_none));
+        assert!(candidate::retired(&b));
         assert_eq!(
             left.release_queue().drain(256),
             right.release_queue().drain(256)

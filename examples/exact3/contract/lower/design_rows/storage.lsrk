@@ -1,3 +1,5 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+
 // Populate a generation's row and place tables in first-offer order.
 // The caller lends one key and one offer per occurrence. Each offer has
 // the seven offer fields followed by the authored span. The value
@@ -22,19 +24,38 @@ pub fn cl_rows_materialize(keys,offers: Slice[u32],edit ids: Slice[u32],edit row
     cursor[i]=start
     rows[i*6+1]=start
     rows[i*6+5]=at
+  // The representative is the parent of every visit, including the
+  // first one. A node indexes the input expression and its offer.
+  // The computed handle identifies the loan of the typing scope.
+  var visits: Arena[ClOccurrence]=arena_new(0)
   for i in 0..<n:
-    let p=i*8
-    let s=ClDesignSaid(attr: offers[p],fonts: offers[p+1],computed: offers[p+2],within: offers[p+3],element: offers[p+4],order: offers[p+5],index: offers[p+6])
     let j=ids[i]
     let r=j*6
     let slot=cursor.at(j)
     cursor[j]=slot+1
+    var scope=offers[i*8+2]
+    if scope==CL_NONE: scope=0
     if slot==rows[r+1]:
-      let row=ClRow(attr: s.attr,places: slot,fonts: s.fonts,computed: s.computed,within: s.within)
-      rows[r]=row.attr
-      rows[r+2]=row.fonts
-      rows[r+3]=row.computed
-      rows[r+4]=row.within
+      let parent=cl_occ_add(edit rows: visits,generation: 1,node: i,parent: CL_NONE,scope:)
+      if parent==CL_NONE: return CL_NONE
+      rows[r]=parent
+    let id=cl_occ_add(edit rows: visits,generation: 1,node: i,parent: rows[r],scope:)
+    if id==CL_NONE: return CL_NONE
+    places[slot*6]=id
+  for i in 0..<count:
+    let r=i*6
+    let rep=visits.at(rows[r])
+    let p=rep.node*8
+    let row=ClRow(attr: offers[p],places: rows[r+1],fonts: offers[p+1],computed: offers[p+2],within: offers[p+3])
+    rows[r]=row.attr
+    rows[r+2]=row.fonts
+    rows[r+3]=row.computed
+    rows[r+4]=row.within
+  for slot in 0..<n:
+    let id=places[slot*6]
+    let i=visits.at(id).node
+    let p=i*8
+    let s=ClDesignSaid(attr: offers[p],fonts: offers[p+1],computed: offers[p+2],within: offers[p+3],element: offers[p+4],order: offers[p+5],index: offers[p+6])
     let literal=keys[i*6+4]
     let kind=keys[i*6+3]
     if kind>2: return CL_NONE

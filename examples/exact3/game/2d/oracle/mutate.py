@@ -51,3 +51,17 @@ def mutants(run,work,laser,src,checks,tests):
             if not failures: raise SystemExit('mutant survived or trapped: '+old)
             refused.append(old)
     return refused
+
+def colour_overflow(run,work,laser,src):
+    """M4 has no wrong scalar answer. Its only difference is a checked trap."""
+    old='y*%as_u64(aw)+%as_u64(x)'
+    assert src.count(old)==1
+    test=Path(__file__).with_name('colour_wrap.lsrk').read_text()
+    changed=src.replace(old,'y*as_u64(aw)+as_u64(x)')
+    (work/'offset.lsrk').write_text(changed+'\n'+test)
+    log=run(laser,'test','offset.lsrk',negative=True)
+    failure,=[s for s in log.splitlines() if 'FAIL test_g2_colour_wrap:' in s]
+    assert 'Trap(Overflow' in failure and '18446744073709551616' in failure,failure
+    for arm in ('arm1','arm2'):
+        assert arm+'=`test_g2_colour_wrap 2 0`' in failure,failure
+    return dict(edit=old,test='test_g2_colour_wrap',observed=failure.strip())

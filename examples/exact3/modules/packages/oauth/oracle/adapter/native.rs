@@ -284,7 +284,10 @@ pub fn constant_time_state_eq(a: &str, b: &str) -> bool {
     k::oa_constant_time_state_eq(a.as_bytes(), b.as_bytes()).unwrap()
 }
 fn bundle(t: &TokenSet) -> Json {
-    json!({"accessToken":t.access_token,"expiresAtSecs":t.expires_at_secs})
+    let reply = bytes(|dst| {
+        k::oa_bundle(t.access_token.as_bytes(), t.expires_at_secs, dst).unwrap()
+    });
+    serde_json::from_slice(&reply).unwrap()
 }
 impl<E: OAuthEdge> fmt::Debug for OAuthNativeHost<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

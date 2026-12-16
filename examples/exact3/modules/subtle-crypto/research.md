@@ -45,3 +45,13 @@
 [observed] On compiler 91ed8193 the clean archive passed 130 reference and 30 supplemental cases on each native arm, Pilot and Wasm. Lean approved 794 sites and retained checks at 419 per target. The full run refused 35 fixed edits, matched 10,000,000 generated comparisons and rejected all 16 Rust bypasses. The adapter passed 6 crate, 10 registry and 4 supplemental tests.
 
 [observed] Seven release pairs for 10,000 AES-GCM seals gave median Rust and K times of 2.151 and 11.891 ms. Median peak RSS was 2,080,768 and 2,064,384 bytes respectively. These measurements replace the earlier baseline on a shared macOS arm64 host.
+
+## Round 4 on compiler 3214567e (Update 7)
+
+[observed] The seeded hmac_verify control executes sc_verify and then returns the original Rust answer. Comparing the public verification result after changing the K status exposes that fault. The cryptographic implementation and its vectors were unchanged. The comparison includes malformed input refusals. SEC1 adds 139,264 separate outcomes. No timing resistance or guaranteed key erasure was established.
+
+[observed] The clean archive of 15ac1eee87 passed 130 reference and 30 supplemental cases on each native arm, Pilot and Wasm. Lean approved 797 sites with 416 residual checks per target. The full run rejected 35 fixed edits and matched 10,000,000 generated inputs. The adapter passed 6 original, 10 registry and 4 supplemental tests. All 16 probes detected a missing K call on Rust and observed a changed answer or effect on the instrumented adapter. The ignored-result control failed as required in calls::verify.
+
+[observed] The per-file sweep totals were 397 seeded, 387 refused immediately, 6 after added tests and 4 equivalent. Each file retains the compiler recorded in mutation-sweep.tsv. Base snapshot 007 matched. The driver in 4a4282029b adds a completion and path check on the single joined file in every laser test call. The K-only run and the fixed fault loop were checked again with this validation.
+
+[observed] Seven alternating release pairs for 10,000 AES-GCM seals gave median Rust and K times of 4.158 and 29.938 ms. Median peak RSS was 2,080,768 and 2,048,000 bytes respectively. The host was shared.

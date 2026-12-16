@@ -1,5 +1,5 @@
 from pathlib import Path
-from join import root, library, check_snapshots
+from join import root, library, check_snapshots, stage_services
 import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 
 env = os.environ
@@ -17,7 +17,7 @@ def run(label, *args, cwd=None, fail=False):
                 .replace(str(oracle),'oracle').replace(laser,'$LASER'))
     result=subprocess.run(args,cwd=cwd or work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(label+'.log')).write_text(result.stdout)
-    if bool(result.returncode)!=fail or (fail and 'FAIL test_cl_' not in result.stdout):
+    if result.returncode != int(fail):
         sys.exit(f'{label} exit {result.returncode}\n'+result.stdout[:3000]+result.stdout[-600:])
     return result.stdout
 
@@ -49,7 +49,7 @@ def run_generated():
     refused=skip.check(work,calls)
     result=run('generated','./generated')
     print(result,flush=True)
-    return dict(altered_result_refused="cl_params_token_name",skips_refused=refused, removed_calls_refused=removed,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
+    return dict(altered_shared_refused=sorted(skip.altered),altered_result_refused="cl_params_token_name",skips_refused=refused, removed_calls_refused=removed,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
@@ -71,12 +71,60 @@ def replay(raw,template=None):
             body+=''.join(group[i:i+8])+'  return true\n'
     return body,{k:len(v) for k,v in cases.items()}
 
+def test_file(label,path,cwd=None,fail=False):
+    raw=run(label,laser,'test',path,'--json','--native-timeout-ms','3600000',cwd=cwd,fail=fail)
+    report=json.loads(raw)
+    entries=report['entries']
+    if (report['test_report_version']!=2 or report['entry_errors'] or len(entries)!=1
+            or entries[0]['path']!=path or entries[0]['status']!='complete'
+            or report['arms']!=['native-o3','native-asan-ubsan','pilot']):
+        sys.exit(f'{label} incomplete parity report: {raw[:1000]}')
+    tests=entries[0]['tests']
+    passed=sum(t['status']=='passed' for t in tests)
+    failed=[t['name'] for t in tests if t['status']=='failed']
+    if (not tests or passed+len(failed)!=len(tests) or report['passed']!=passed
+            or report['failed']!=len(failed) or report['ok']!= (not fail)
+            or bool(failed)!=fail or (fail and not any(t.startswith('test_cl_') for t in failed))):
+        sys.exit(f'{label} unexpected test results: {raw[:1000]}')
+    return passed,len(tests)
+
 def parity(name,src,fail=False):
     (work/(name+'.lsrk')).write_text(src)
-    return run(name,laser,'test',name+'.lsrk',fail=fail)
+    return test_file(name,name+'.lsrk',fail=fail)
 
 def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
+
+def finish(evidence,code,failures):
+    """Complete the Rust checks even if the extra CLI failed."""
+    if hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()!=evidence['compiler_sha256']:
+        sys.exit('Compiler changed during the check, rerun under one pin')
+    log=(work/'integration.log').read_text()
+    print(log,flush=True)
+    integrated=work/'integration.json'
+    if integrated.exists():
+        evidence['rung3']=dict(commands=['python3 -B oracle/adapter/run.py'],exit=code,
+                               **json.loads(integrated.read_text()))
+        rung=evidence['rung3']
+        if 'contract-lower' in rung['suites']:
+            result=work/'origin.json'
+            result.unlink(missing_ok=True)
+            rung['commands'].append('python3 -B oracle/adapter/supplement.py --origin')
+            origin=subprocess.run(['python3','-B',oracle/'adapter/supplement.py','--origin'],cwd=work)
+            rung['origin_exit']=origin.returncode
+            if origin.returncode:
+                code=code or origin.returncode
+                if result.exists():
+                    rung['failed_origin']=json.loads(result.read_text())['origin']
+            else:
+                data=json.loads(result.read_text())['origin']
+                assert data['source_sha256']==evidence['source_sha256']
+                counts=data.pop('counts')
+                rung['suites']['exact-engine-origin']=dict(passed=counts['ok'],ignored=counts.get('ignored',0),
+                    failed=0,**{k:v for k,v in data.items() if k!='failed'})
+    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if code or failures:
+        sys.exit('integration exit %d, %d failed mutation checks'%(code,len(failures)))
 
 if __name__=='__main__':
     snapshots=check_snapshots()
@@ -88,7 +136,8 @@ if __name__=='__main__':
         print(run('native',laser,'build','params.lsrk','--release','--lean','--static-lib','libparams.a','--emit-abi','abi'))
         sys.exit()
     if mode==['replay']:
-        print(parity('parity',source+replay(vectors.read_text())[0]))
+        passed,total=parity('parity',source+replay(vectors.read_text())[0])
+        print(f'3-arm parity {passed}/{total} passed')
         sys.exit()
     assert mode in [[],['bench'],['harvest'],['generated']]
     run('cargo','cargo','build','--offline','--locked','--release','--message-format=json','-p','contract-lower',
@@ -125,16 +174,21 @@ if __name__=='__main__':
         else:
             print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
         sys.exit()
-    evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved)
+    modules=work/'imports'
+    modules.mkdir(exist_ok=True)
+    stage_services(modules)
+    passed,total_direct=test_file('imports','consumer.lsrk',cwd=modules)
+    print(f'3-arm imports {passed}/{total_direct} passed',flush=True)
+    evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved,
+        sibling_tests=passed,imports_sha256={path.name:hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(modules.glob('*.lsrk'))})
     cmds=rust_commands
     evidence['generated']=run_generated()
     template=(oracle/'replay.lsrk').read_text()
     evidence['replay_sha256']=digest(template)
     tests,counts=replay(raw,template)
-    result=parity('parity',source+tests)
-    print(result,flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
-    assert passed==total>0 and '3-arm parity' in result
+    passed,total=parity('parity',source+tests)
+    print(f'3-arm parity {passed}/{total} passed',flush=True)
     # The scratch overlay links only the immutable K library. Mutation
     # and Wasm runs use their own sources and executables.
     (work/'integration.json').unlink(missing_ok=True)
@@ -203,12 +257,23 @@ if __name__=='__main__':
         ('call[end]!=44 and call[end]!=41','call[end]!=44 and call[end]!=42'),
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
+    for before,after in [
+        ('plan[index+2]=i','plan[index+2]=0'),
+        ('job[5]=as_u32(row.designed)','job[5]=0'),
+        ('style: style==1, mentions:', 'style: style==0, mentions:'),
+        ('owners[i]=visits.at(checked).scope','owners[i]=0'),
+        ('inherited&edge&1','inherited|edge|1'),
+        ('if state.merged==CL_NONE: return 2','if state.merged==CL_NONE: return 1'),
+        ('order[n]=row.node','order[n]=n')]:
+        groups.append('shared')
+        mutations.append((before,after))
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):
         assert before in source
         tag=groups[i]
         subset=''.join(line for line in raw.splitlines(True) if line.startswith(tag+'\t'))
+        if tag=='shared': subset=raw  # Keep all fixed comparisons for the cross-row service guards.
         assert subset
         try:
             parity('mut'+str(i),source.replace(before,after,1)+replay(subset,template)[0],True)
@@ -224,14 +289,5 @@ if __name__=='__main__':
     print(run('node','node',oracle/'wasm.js',str(total)))
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     evidence['rung2']=dict(wasm_approved=wa,wasm_residual=wt-wa,mutation_groups=groups,commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations)-len(failures),failures=failures,wasm_tests=total)
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     code=adapter.wait()
-    log=adapter_log.read_text()
-    print(log,flush=True)
-    integrated=work/'integration.json'
-    if integrated.exists():
-        evidence['rung3']=dict(commands=['python3 -B oracle/adapter/run.py'],exit=code,
-                               **json.loads(integrated.read_text()))
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    if code or failures:
-        sys.exit('integration exit %d, %d failed mutation checks'%(code,len(failures)))
+    finish(evidence,code,failures)

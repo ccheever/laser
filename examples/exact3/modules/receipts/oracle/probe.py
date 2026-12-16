@@ -25,6 +25,11 @@ def generated(crate, work, rust, rel, name, oracle, cargo, run, info):
         assert len(added)==1 and next(iter(added))[0]==newname,added
         fixture=(oracle/'compare.rs').read_bytes()
         (crate/'examples/compare.rs').write_bytes(fixture)
+        large=(oracle/'large.rs').read_bytes()
+        (crate/'examples/large.rs').write_bytes(large)
+        result=json.loads(cargo('run','--release','--quiet','-p',name,'--example','large'))
+        info['scan_expansion']={'source_sha256':hashlib.sha256(large).hexdigest(),**result}
+        print('Expanded scan',result,flush=True)
         scale=(oracle/'scale.rs').read_bytes()
         (crate/'examples/scale.rs').write_bytes(scale)
         samples=json.loads(cargo('run','--release','--quiet','-p',name,'--example','scale'))

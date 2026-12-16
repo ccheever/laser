@@ -170,6 +170,12 @@ def check():
             report[name]={'file':path,'sha256':sha(group),'passed':json.loads(group)['passed'],
                           'coverage_sha256':sha((root/name/'coverage.csv').read_bytes())}
     report['rustc']=run(2,'rustc','--version').strip()
+    if mode==['full']:
+        from scope import published, published_receipt
+        report['published']={}
+        for folder in published(root):
+            run(2,folder/'check.sh')
+            report['published'][folder.name]=published_receipt(folder,report)
     fixtures(tree,work)
     for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','unicode.rs','file_cases.rs','wasm.js']:
         shutil.copyfile(oracle/f,work/f)

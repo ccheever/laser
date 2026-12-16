@@ -1,0 +1,82 @@
+// CLI receipt storage. Payloads are immutable provider loans. A nonempty
+// state or native loan means that provider accepted the entire document.
+pub record XcliReceipt:
+	kind: u32
+	length: u32
+
+pub fn xcli_receipt_empty() -> XcliReceipt:
+	return XcliReceipt(kind: 0,length: 0)
+
+// An untagged Receipt tries State first. Never infer a variant just
+// from a field name. A JSON syntax error wins over a shape mismatch.
+pub fn xcli_receipt_choose(edit r: XcliReceipt, state,native,syntax: Slice[u8]) -> unit:
+	requires r.kind==0
+	r.kind=1
+	if syntax.len>0:
+		r.length=syntax.len
+	else if state.len>0:
+		r.kind=2
+		r.length=state.len
+	else if native.len>0:
+		r.kind=3
+		r.length=native.len
+	else:
+		r.length=b"data did not match any variant of untagged enum Receipt".len
+
+pub fn xcli_receipt_find(bytes: Slice[u8]) -> XcliReceipt:
+	if bytes.len<2 or bytes[0]<1 or bytes[0]>3: return xcli_receipt_empty()
+	return XcliReceipt(kind: as_u32(bytes[0]),length: bytes.len-1)
+
+fn xc_receipt_copy(s: Slice[u8], at: u32, edit dst: Slice[u8]) -> unit:
+	facets fuel
+	for i in 0..<s.len: dst[at+i]=s[i]
+
+pub fn xcli_receipt_store(state,native,syntax: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var r=xcli_receipt_empty()
+	xcli_receipt_choose(edit r:,state:,native:,syntax:)
+	if r.length>=dst.len: return 0
+	dst[0]=as_u8(r.kind)
+	if r.kind==2: xc_receipt_copy(s: state,at: 1,edit dst:)
+	else if r.kind==3: xc_receipt_copy(s: native,at: 1,edit dst:)
+	else if syntax.len>0: xc_receipt_copy(s: syntax,at: 1,edit dst:)
+	else: xc_receipt_copy(s: b"data did not match any variant of untagged enum Receipt",at: 1,edit dst:)
+	return r.length+1
+
+fn xc_receipt_word(value,at: u32,edit dst: Slice[u8]) -> unit:
+	dst[at]=as_u8(value)
+	dst[at+1]=as_u8(value>>8)
+	dst[at+2]=as_u8(value>>16)
+	dst[at+3]=as_u8(value>>24)
+
+// Publish the native tuple or the paired evolution packet only when
+// its complete extent fits. Neither provider owns the choice of variant.
+pub fn xcli_receipt_pair(op: u32, left,right: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let a=xcli_receipt_find(left)
+	let b=xcli_receipt_find(right)
+	if a.kind<2 or a.kind!=b.kind or a.kind+1!=op: return 0
+	var header: u32=5
+	if a.kind==2: header=12
+	if dst.len<header or a.length>dst.len-header: return 0
+	let next=header+a.length
+	if b.length>dst.len-next: return 0
+	let n=next+b.length
+	if a.kind==2:
+		xc_receipt_word(value: 1,at: 0,edit dst:)
+		xc_receipt_word(value: next,at: 4,edit dst:)
+		xc_receipt_word(value: 0,at: 8,edit dst:)
+	else:
+		xc_receipt_word(value: n-4,at: 0,edit dst:)
+		dst[4]=7
+	xc_receipt_copy(s: left.tail(1),at: header,edit dst:)
+	xc_receipt_copy(s: right.tail(1),at: next,edit dst:)
+	return n
+
+// The untagged reader checks the first value before asking for EOF.
+// A trailing byte is an error only after the first value matched.
+pub fn xcli_receipt_document(state,native,syntax,trailing: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if syntax.len==0 and trailing.len!=0 and (state.len!=0 or native.len!=0):
+		return xcli_receipt_store(state:,native:,syntax: trailing,edit dst:)
+	return xcli_receipt_store(state:,native:,syntax:,edit dst:)

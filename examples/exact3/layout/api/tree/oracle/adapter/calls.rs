@@ -1,6 +1,7 @@
 use exact_layout::*;
 
 fn main() {
+    if std::env::args().len()==1 {contents_trace();leaf_trace();}
     let mut t=SimpleTree::default();
     let root=t.insert(None,BoxStyle::default());
     let a=t.insert(Some(root),BoxStyle::default());
@@ -51,7 +52,7 @@ fn main() {
     println!("{:?}",s.layout_refusal("x",&TextStyle::default()));
     s.flex_item_keywords.set_basis(Some(IntrinsicSizeKeyword::FitContent));
     println!("{:?} {:?}",s.flex_item_keywords.basis(),LengthValue::Px(-0.).is_zero_px());
-    t.set_text(b,"visible".into());
+    t.set_text(b,format!("{}🦀\n\t\0\u{300}\u{200d}\"\\\r","a".repeat(511)));
     t.set_style(b,s);
     println!("{} {:?}",t.has_unread_keywords(root),t.child_index(b));
     let mut temp=SimpleTree::default();
@@ -74,6 +75,9 @@ fn main() {
     let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
     job.begin_txn();
     job.txn_set_text(a,"other".into());
+    job.txn_set_style(a,BoxStyle{display:Display::Flex,..Default::default()});
+    job.txn_set_text_style(a,TextStyle{white_space:WhiteSpace::Pre,..Default::default()});
+    job.txn_set_text(a,String::new());
     job.txn_reparent(b,a,0);
     for _ in 0..32 {
         if job.rollback_txn(&mut Budget::new(1)).is_some(){break}
@@ -98,4 +102,53 @@ fn main() {
         if ready{break}
     }
     println!("{:?}",second.tree().children(owner).len());
+}
+
+fn contents_trace() {
+    for text in ["x",""," "] {
+        let mut t=SimpleTree::default();
+        let root=t.insert(None,BoxStyle{display:Display::Flex,..Default::default()});
+        let group=t.insert(Some(root),BoxStyle{display:Display::Contents,..Default::default()});
+        t.set_text(group,text.into());
+        t.insert(Some(group),BoxStyle::default());
+        for mut cursor in [BoxChildren::new(root), BoxChildren::measured(root)] {
+            let mut keys=Vec::new();
+            let mut steps=0;
+            while let Some(step)=cursor.step(&t) {
+                steps+=1;
+                if let Some(k)=step {keys.push((k.index,k.generation));}
+            }
+            println!("contents {text:?} {steps} {keys:?}");
+        }
+    }
+}
+
+fn leaf_trace() {
+    struct Leaf;
+    impl MeasureLeaf for Leaf {
+        fn measure(&self,_:[Option<LayoutUnit>;2])->Result<LeafMetrics,LeafFailure>{
+            Ok(LeafMetrics::fixed([LayoutUnit::ZERO;2]))
+        }
+    }
+    let mut t=SimpleTree::default();
+    let node=t.insert(None,BoxStyle::default());
+    let other=t.insert(None,BoxStyle::default());
+    let source:std::rc::Rc<dyn MeasureLeaf>=std::rc::Rc::new(Leaf);
+    t.set_measured_leaf(node,t.epoch(node),Some(source.clone())).unwrap();
+    let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
+    for commit in [false,true] {
+        job.begin_txn();
+        job.txn_set_text_style(node,TextStyle{white_space:WhiteSpace::Pre,..Default::default()});
+        job.txn_set_paragraph_limit(node,core::num::NonZeroU32::new(5));
+        job.txn_set_text(other,"blank".into());
+        for poll in 1..=16 {
+            let ready=if commit {job.commit_txn(&mut Budget::new(1))}
+                else {job.rollback_txn(&mut Budget::new(1)).is_some()};
+            if ready {
+                let present=job.tree().leaf_source(node).unwrap();
+                println!("leaf {commit} {poll} {} {}",present.is_some_and(|s|std::rc::Rc::ptr_eq(s,&source)),std::rc::Rc::strong_count(&source));
+                break
+            }
+        }
+    }
 }

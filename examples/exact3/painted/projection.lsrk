@@ -38,7 +38,7 @@ fn painted_clip(rows: Slice[u8], i: u32, edit dst: Slice[u8], edit w: PaintedWri
 			c.x=frame.x+c.x
 			c.y=frame.y+c.y
 			if have:
-				r=painted_intersect(a: r, b: c)
+				r=painted_intersect(a: r, b: c, ordered: (rows[16]&2)!=0)
 			else:
 				r=c
 				have=true
@@ -132,6 +132,8 @@ fn painted_draw(rows, pool: Slice[u8], i: u32, edit dst: Slice[u8], edit w: Pain
 	var size=PAINTED_NONE
 	if (bits&64)!=0: size=painted_word(rows:, i:, field: 17)
 	if (bits&32)!=0: size=painted_word(rows:, i:, field: 16)
+	// Reserve all-ones for absence. Preserve a present NaN by class.
+	if size==PAINTED_NONE and (bits&96)!=0: size=0x7fc00000
 	let f=painted_put(edit dst:, edit w:, v: size)
 	var role=PAINTED_NONE
 	var flags: u32=0
@@ -178,6 +180,13 @@ pub fn painted_read(revision: u64, full: bool, rows, pool, colour: Slice[u8], ed
 	if rows.len%PAINTED_ROW!=0: return -2
 	for i in 0..<n:
 		if painted_word(rows:, i:, field: 1)>i: return -2
+		// The previous row's ancestor chain is the open preorder path.
+		// A discarded subtree cannot be reopened by a later row.
+		let parent=painted_word(rows:, i:, field: 1)
+		var open=i
+		while open>parent:
+			open=painted_word(rows:, i: open-1, field: 1)
+			if open<parent: return -2
 		for j in 0..<2:
 			let field=10+j*2
 			let len=painted_word(rows:, i:, field: field+1)
@@ -193,16 +202,15 @@ pub fn painted_read(revision: u64, full: bool, rows, pool, colour: Slice[u8], ed
 			return painted_error(edit dst:, first: b"node ", id: painted_word(rows:, i:, field: 0), last: b" lacks its role, name or frame; publish the missing scene fact")
 		if not painted_access(rows:, pool:, i:, edit dst:, edit w:): return -1
 	if not full: return as_i64(w.pos)
+	var order: Arena[u32]=arena_new(0)
+	if not painted_order(rows:, edit slots: order): return -2
 	for pass in 0..<3:
 		let mark=w.pos
 		var count: u32=0
 		if pass!=2:
 			if not painted_put(edit dst:, edit w:, v: 0): return -1
-		var slot: u32=0
 		for j in 0..<n:
-			if slot>=n: return -2
-			let i=slot
-			slot=painted_next(rows:, i:)
+			let i=order.at(j)
 			let id=painted_word(rows:, i:, field: 0)
 			let covered=painted_blocked(rows:, i:, authored: false)
 			if covered:

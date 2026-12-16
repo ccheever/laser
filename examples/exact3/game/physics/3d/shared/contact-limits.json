@@ -1,0 +1,31 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build limits.lsrk --lean --target=wasm32 --dev -o limits.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/contact_limits.mjs",
+      "exit": 0
+    }
+  ],
+  "limits": {
+    "sha256": "6c939860db274fd0f556284128976c48434cc863d5b39ad94337461f28bd847f",
+    "calls": 48,
+    "mutations": 9,
+    "rejected": 8,
+    "equivalent": "ordinary contact also checks p3_scratch_create"
+  }
+}

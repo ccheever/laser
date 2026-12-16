@@ -9,6 +9,7 @@ mod derive;
 mod driver;
 use anchor::{local, trust_state};
 mod generated;
+mod verified;
 #[allow(dead_code, unused_imports)]
 mod xtc;
 struct RootMetadata {

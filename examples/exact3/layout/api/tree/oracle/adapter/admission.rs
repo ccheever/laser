@@ -42,3 +42,15 @@ fn k_class(c:u32)->TextClass {
 fn k_flag(op:u32,child:NodeKey)->Option<(NodeKey,bool)>{
     match op {0|1=>None,2=>Some((child,false)),3=>Some((child,true)),_=>unreachable!()}
 }
+
+fn k_class_pages(bytes:&[u8])->[u64;2] {
+    let mut state=[0;2];
+    for page in bytes.chunks(16384) {
+        match tree_k::la_tree_class_page(&mut state,page).unwrap() {
+            1=>(),
+            2=>break,
+            _=>unreachable!()
+        }
+    }
+    state
+}

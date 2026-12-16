@@ -33,7 +33,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 15499.388
+      "elapsed_ms": 14809.129
     },
     "wasm32": {
       "passed": 210,
@@ -54,7 +54,7 @@
             "was": "false",
             "became": "true",
             "result": "refused",
-            "seconds": "7",
+            "seconds": "4",
             "source": "if not web_modules_put(edit dst:, edit pos:, s: b\"null\"): return false"
           }
         ]
@@ -71,7 +71,7 @@
             "was": "inputs>=doc.len or doc[inputs]!=123",
             "became": "false",
             "result": "refused",
-            "seconds": "7",
+            "seconds": "4",
             "source": "if inputs>=doc.len or doc[inputs]!=123: return -5"
           }
         ]
@@ -88,7 +88,7 @@
             "was": "not",
             "became": "(removed)",
             "result": "refused",
-            "seconds": "5",
+            "seconds": "4",
             "source": "if not web_modules_quote(edit dst:, edit pos:, s: options): return -1"
           }
         ]
