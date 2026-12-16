@@ -1928,3 +1928,13 @@ files from 909cbbf41b. Both targets verified 4,847 sites and retained
 edits, 441 native early returns and three substitutions in the original
 stand-in test. All 173 version 2 entries completed. Four rows with
 2,568 lines are complete, including the animated catalogue.
+
+## Adopting animation work
+
+The [two-record check](shared/checks/animation_work.json) used
+4ffbdc46e8 with providers from 909cbbf41b. The counts per target
+were 4,848 approvals and 3,764 residuals. All 370 batches passed,
+with 1,531 directed changes, 444 early returns and six adapter
+substitutions caught. All 176 version 2 entries completed. This
+accounts for four rows and 1,698 lines. Only the 115-line upload
+row became complete at this step. Three rows still needed playback.
