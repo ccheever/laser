@@ -26,6 +26,7 @@ grep 'CheckIr sites approved' build.log
 # generated interfaces and the library used by every live comparison.
 "$LASER" build "$src/session.lsrk" --owner CtSession --release --lean --emit-abi . --static-lib libsession.a >session.log
 "$LASER" build ct.lsrk --owner CtSession --release --lean --emit-abi . --static-lib libct.a >owner.log
+python3 "$src/oracle/table_abi.py"
 if [[ ${1:-} != bench ]]; then
     bash "$src/oracle/replay.sh" mutations | tee tests.json
     bash "$src/oracle/wasm.sh"

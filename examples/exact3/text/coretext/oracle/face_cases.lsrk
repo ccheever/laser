@@ -98,3 +98,10 @@ pub fn test_ct_clipped_maps() -> bool:
 	if not ct_ascii(d: b"\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x14\x00\x00\x00\x01\x00\x00\x00\x16\xff\xff\x00\x04\x00\x18\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x23\x00\x00\x00\x21\x00\x01\x00\x00",edit mask: mask.as_mut_slice()): return false
 	if mask[0]!=0xe00000000 or mask[1]!=0x0: return false
 	return not ct_ascii(d: b"\x00\x00\x00\x01\x00\x00\xff\xff\x00\x00\x00\x0c\x00\x0c\x00\x00\x00\x00\x00\x1c\x00\x00\x00\x00\x00\x00\x00\x01",edit mask: mask.as_mut_slice())
+
+pub fn test_ct_table_lengths() -> bool:
+	if not ct_table_lengths(cmap: 0xffffffff,kern: 0xffffffff,gpos: 0xffffffff,gsub: 0xffffffff): return false
+	if ct_table_lengths(cmap: 0x100000000,kern: 0,gpos: 0,gsub: 0): return false
+	if ct_table_lengths(cmap: 0,kern: 0x100000000,gpos: 0,gsub: 0): return false
+	if ct_table_lengths(cmap: 0,kern: 0,gpos: 0x100000000,gsub: 0): return false
+	return not ct_table_lengths(cmap: 0,kern: 0,gpos: 0,gsub: 0x100000000)
