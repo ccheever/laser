@@ -489,6 +489,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `box_controls` import `ks_control_metric_lookup` for `control::metric_lookup`.
+- From `font_rows` import `ks_mono_from_style_rows` for `mono_text::FromStyleRows`.
 
 ### roles
 
@@ -512,6 +513,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### storage
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `build_files` import `ks_build_file_requests` for `build::file_requests`.
 
 ### svg
 

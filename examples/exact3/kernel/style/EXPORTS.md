@@ -1035,3 +1035,34 @@ Filter results give the count of six-u32 rows. Clip results carry
 the shapes group's `KsClipPath`. Supply 130 shape words, seven u32
 words per path segment and nine scratch words per authored command.
 A URL borrows its source span until the caller copies it.
+
+## Inherited text and paragraph rows
+
+Select `font_rows`. `ks_mono_request` fills a four-word mask for twelve
+text fields, plus eleven paragraph fields when requested. The index
+in `ks_mono_row_id` follows TextStyle::ROWS then PARAGRAPH_ROWS.
+Initialize the output rows using `ks_mono_from_style_rows` on the
+own snapshot with a zero-length mask. Then use the same call once
+per ancestor snapshot with the four supplied mask words. The entire
+selection must be present. Failure leaves the prior row values intact.
+Keep the owners of all selected handles live.
+
+After inheritance call `ks_mono_resolve_rows` with eight metric words
+for paragraphs or an empty slice for text alone. Read raw scalar
+values and font payloads from the selected rows. Use the returned
+height and physical alignment in place of their authored values.
+Height tag 0 means natural metrics, tag 2 is an explicit resolved
+f32 including zero. Markup and boldText are zero. Status 1 rejects
+insufficient storage, a bad line-height tag or invalid direction or
+alignment. Successful paragraph metrics feed `ks_monospace_measure`.
+
+## Build requests
+
+Select `build_files`. Begin with `ks_build_file_start()` and pass
+completion 0 to `ks_build_file_requests`. It advances the existing
+build protocol and supplies the path or diagnostic in the byte
+buffer at the returned request's first and count. Report success
+with 0, failure with 1 and cancellation with 2. A result of −2
+minus the required length leaves the request unchanged for a retry
+with the same completion. A result of −1 rejects an invalid key.
+Only the requested I/O goes to the host. See README.md for opcodes.

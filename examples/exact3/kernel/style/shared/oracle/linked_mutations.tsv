@@ -25,3 +25,5 @@ borders	wrong_side	let shadowed=side==0 or side==3	let shadowed=side==1 or side=
 grammar_ops	shadow_mode	if mode>2 or not num_utf8(s)	if mode>=2 or not num_utf8(s)
 box_controls	control_switch	key: b"switch-width",col: 0	key: b"switch-height",col: 0
 effect_link	timeline_only	linked: (state.flags&2)!=0	linked: (state.flags&1)!=0
+font_rows	inherited_multiple	if line.payload==1: bits=f32_to_bits	if line.payload==2: bits=f32_to_bits
+build_files	path_limit	if next.key>9: return -1	if next.key>=9: return -1

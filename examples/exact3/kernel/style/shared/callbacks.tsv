@@ -40,3 +40,5 @@ border::color_publication	borders	ks_border_color_publication
 control::metric_lookup	box_controls	ks_control_metric_lookup
 effects::grammar_link	effect_link	ks_effects_grammar_link
 effects::picker	effect_link	ks_effects_picker
+mono_text::FromStyleRows	font_rows	ks_mono_from_style_rows
+build::file_requests	build_files	ks_build_file_requests

@@ -130,7 +130,7 @@ Monospace	object	kernel/style/src/mono_text.rs	537	published
 exact_schema::text::Paragraph	payload	kernel/style/src/mono_text.rs	537	open
 exact_schema::text::TextRun	payload	kernel/style/src/mono_text.rs	537	open
 exact_schema::text::TextStyle	payload	kernel/style/src/mono_text.rs	537	open
-mono_text::FromStyleRows	callback	kernel/style/src/mono_text.rs	537	open
+mono_text::FromStyleRows	callback	kernel/style/src/mono_text.rs	537	published
 mono_text::ParagraphRows	payload	kernel/style/src/mono_text.rs	537	published
 mono_text::TextRows	payload	kernel/style/src/mono_text.rs	537	published
 mono_text::run_offsets	storage	kernel/style/src/mono_text.rs	537	published
@@ -145,7 +145,7 @@ DragTimeline	payload	kernel/style/src/timeline.rs	481	published
 TimelineScope	storage	kernel/style/src/timeline.rs	481	published
 profiled::ProfiledValue	storage	kernel/style/src/style/border.rs,kernel/style/src/style/profiled.rs	473	published
 svg::FilterList	storage	kernel/style/src/style/wide/marks.rs,kernel/style/src/svg/filter.rs	471	published
-build::file_requests	callback	kernel/style/build.rs	451	open
+build::file_requests	callback	kernel/style/build.rs	451	published
 exact_schema::Schema	object	kernel/style/build.rs	451	open
 serde_json::Error	payload	kernel/style/build.rs	451	open
 shadow::Parsers	callback	kernel/style/src/style/shadow.rs	396	open

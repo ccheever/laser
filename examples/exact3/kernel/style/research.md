@@ -2086,3 +2086,28 @@ segment count and URL size. A separate test covers short buffers.
 All 25 cases pass on native O3, ASan and UBSan, Pilot and Node Wasm.
 Testing the timeline flag instead fails all 25. The fast sweep
 rejected all 40 changes.
+
+## Text inheritance and build requests
+
+The Rust generator captures the callback masks for text and paragraphs
+and applies two ancestor selections in order. K matched 36 cases across
+both directions, six text alignments and three height forms. Own rows
+also exercise unitless height. A missing row outside the requested mask
+was added after the first sweep. All 38 cases pass on native and Wasm
+and all 40 final changes fail. The physical alignment declaration
+is copied from the vendored schema enums and checked at replay time.
+
+The build selector packages a request and its path in one step. A short
+buffer can be retried without advancing the state. Both request tests
+passed under native O3, ASan and UBSan, Pilot and Node Wasm. They cover
+the four registrations, read, generation, environment, publication,
+all four diagnostic paths, stable terminal states and cancellation.
+Of 38 faults, 35 fail and three have equivalent path bounds.
+The host adapter still executes filesystem and environment operations.
+
+The clean combined run at 3948ffc5c0 passed all 22 shared clients.
+Native and Wasm Lean approved 8,837 sites and retained 3,974 each.
+Both stock and integrated suites passed 153 style and 30 SVG tests.
+The 235 root faults, 367 skipped calls, five changed answers and
+1,114,112 tree queries passed. The final result remains a failure
+because environment and calc still reject their local receipts.

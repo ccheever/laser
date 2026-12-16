@@ -33,3 +33,6 @@ linked/borders.lsrk	22	range guard becomes false	color_name returns the nonempty
 linked/grammar_ops.lsrk	12	6 becomes 7	ks_len_admits matches kinds zero through five by branch and only kind six in its final expression. Kind seven always fails there.
 linked/box_controls.lsrk	9	id==SC_NONE becomes false	The only four requests resolve to mark-size, switch-width, switch-height and range-height. All four names occur in the vendored schema at indices 103, 128, 129 and 131.
 linked/box_controls.lsrk	9	0 becomes 1	Each lookup name is present in this schema. Missing column values are handled separately by ks_len_metric and never reach this return.
+linked/build_files.lsrk	10	9 becomes 10	Only the ten keys 0 through 9 have names. If a malformed terminal request has key 10 the path lookup returns the same -1 without committing it.
+linked/build_files.lsrk	12	< becomes <=	All paths and diagnostics have nonempty names. The path function returns a positive byte count or a negative refusal. Zero never reaches this comparison.
+linked/build_files.lsrk	12	0 becomes 1	No valid path has zero bytes. All negative retry sizes remain below one.
