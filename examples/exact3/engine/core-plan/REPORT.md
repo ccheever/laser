@@ -2562,3 +2562,12 @@ The pinned Rust fixture added 308 cases, bringing the harvest to
 passed 15/15 and rejected 9/9 edits. The adapter compiled with 15
 warnings. The trace passed 905/905 on each target. LEAN approved
 10,576/14,714 wasm32 sites. Native integration is pending.
+
+## Joined check and layout cursor mutation coverage
+
+The twenty group graph through 8a87126459 passed 128/128 steps.
+Shared tests passed 86/86 on each target. LEAN approved 12,665
+of 21,702 joined sites and left 9,037 residual. Ten native owners
+built and linked. The focused run through 8440e24294 passed
+216/216 tests on each target across 22 units with 21,027
+observations and 183/183 refused mutations.
