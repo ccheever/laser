@@ -43,6 +43,17 @@ def install(src):
     replace("lib.rs","live: HashMap::new(),","live,")
     body("lib.rs","target","self.live.target(cap)")
     replace("lib.rs","let Some((_, target)) = self.live.remove","let Some(target) = self.live.remove")
+    replace("mutations.rs","opening: BTreeMap<usize, usize>","opening: crate::pages::projection::KeyCharges")
+    replace("mutations.rs","    assigned: BTreeSet<usize>,\n    sent: u64,","    sent: u64,")
+    replace("mutations.rs","self.opening.contains_key(&i)","self.opening.staged(i,0)!=0")
+    replace("mutations.rs","result.opening.get(&index).copied().unwrap_or(0)","result.opening.staged(index,0)")
+    replace("mutations.rs","result.opening.remove(&index).is_some()","result.opening.staged(index,2)!=0")
+    replace("mutations.rs","result.assigned.insert(index);","result.opening.staged(index,3);")
+    replace("mutations.rs","            assigned,\n            opens,","            opening,\n            opens,")
+    replace("mutations.rs","assigned.contains(&index)","opening.staged(index,4)!=0")
+    replace("mutations.rs","*self.opening.entry(index).or_default() += 1;","self.opening.staged(index,1);")
+    for file in ("lib.rs","mutations.rs"):
+        replace(file,"prepared.cancelled.sort_unstable();","assert!(crate::k::cd_sort_cancelled(&mut prepared.cancelled).unwrap());")
     replace("mutations.rs","self.fetch_by_source.get(&source.0).copied()","self.live.fetch(source.0)")
     replace("mutations.rs","        assigned: BTreeSet<usize>,","        assigned: impl IntoIterator<Item=usize>,")
     section("book.rs","        let assigned: alloc::collections::BTreeSet", "        if assigned.is_empty()",

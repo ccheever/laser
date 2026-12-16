@@ -76,9 +76,14 @@ def instrument(program,owner=False,prefix="owner_"):
             if not name.startswith(prefix): continue
             start=program.index('pub fn r#'+name[len(prefix):]+'(')
             end=program.index('\n    }',start)
-            at=program.index('status((pair >> 32) as u32)?;',start,end)+len('status((pair >> 32) as u32)?;')
-            fault=(f' let pair = if std::env::var("CD_ALTER_ENTRY").as_deref()==Ok("{name}") {{'
-                   f'eprintln!("CD_ALTERED {name}"); {change} }} else {{pair}};')
+            var='value' if 'Ok(value)' in program[start:end] else 'pair'
+            if var=='value':
+                at=program.index('Ok(value)',start,end)
+            else:
+                status='status((pair >> 32) as u32)?;'
+                at=program.index(status,start,end)+len(status)
+            fault=(f' let {var} = if std::env::var("CD_ALTER_ENTRY").as_deref()==Ok("{name}") {{'
+                   f'eprintln!("CD_ALTERED {name}"); {change} }} else {{{var}}};')
             program=program[:at]+fault+program[at:]
     else:
         for name,change in ALTER.items():
@@ -118,6 +123,7 @@ ALTER = {
     'cd_valid_validator': 'out_ret = 0;',
     'cd_page_transition': 'result[0] ^= 1;',
     'cd_release_view': 'out_ret = 0;',
+    'cd_sort_cancelled': 'out_ret = false;',
     'cd_schema_names': 'out_ret = u32::MAX;',
     **{name: 'out_ret = !out_ret;' for name in (
         'cd_account_cache','cd_conclude','cd_fetch_uses_secret','cd_finite','cd_within_steps')},
@@ -133,6 +139,10 @@ ALTER = {
 }
 
 OWNER_ALTER = {
+    'owner_staged': 'u64::MAX',
+    'owner_first_at': '0',
+    'owner_first_kind': '0',
+    'owner_first_id': '0',
     'index_member_count': '0',
     'index_member_size': 'pair+1',
     'index_copy_member': 'u64::from(u32::MAX)',

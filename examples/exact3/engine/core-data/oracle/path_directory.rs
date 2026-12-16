@@ -70,6 +70,9 @@ fn cd_path_directory() {
     data.due=mutations::Deadlines::new(1);
     data.due.set(0,Some((0,Due::Then(1))));
     assert_eq!(Book::due(&data),Some((0.,Due::Then(1))));
+    data.due.set(0,Some((u64::MAX,Due::Timer(usize::MAX))));
+    assert_eq!(data.due.first(),Some((u64::MAX,Due::Timer(usize::MAX))));
+    data.due.set(0,Some((0,Due::Then(1))));
     data.polls=Some(Box::new(polls::Samples{entries:vec![polls::Entry {
         resource:2,ty,period:10.,next_ms:-0.,seq:0,marker:None,value:Value::NONE,
     }]}));
