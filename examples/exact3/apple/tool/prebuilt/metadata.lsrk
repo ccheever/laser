@@ -1,0 +1,234 @@
+// Cargo tokens borrow decoded strings until both output streams are committed.
+// A node's deps are inspected only on first visit, in Cargo order.
+record AtPrebuiltIdentity:
+	origin: u8
+	member: u8
+	lo: u32
+	hi: u32
+
+fn at_pb_fail(edit d: Slice[u8], msg: Slice[u8]) -> u64:
+	return at_devices_result(code: 1, n: at_devices_put(edit d:,p: 0,s: msg))
+
+fn at_pb_next(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=start
+	while p<s.len:
+		if s[p]==47: p+=1
+		else if s[p]==46 and (s.len-p==1 or s[p+1]==47): p+=1
+		else: break
+	return p
+
+fn at_pb_stop(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=start
+	while p<s.len and s[p]!=47: p+=1
+	return p
+
+fn at_pb_relative(s, workspace: Slice[u8]) -> u32:
+	facets fuel
+	if workspace.len==0: return 0
+	if s.len==0 or (s[0]==47)!=(workspace[0]==47): return at_devices_bad
+	var a: u32=0
+	var b: u32=0
+	if s[0]==47:
+		a=at_pb_next(s:,start: 0)
+		b=at_pb_next(s: workspace,start: 0)
+	while b<workspace.len:
+		let x=at_pb_stop(s:,start: a)
+		let y=at_pb_stop(s: workspace,start: b)
+		if not at_devices_same(a: s.take(x).tail(a),b: workspace.take(y).tail(b)): return at_devices_bad
+		a=at_pb_next(s:,start: x)
+		b=at_pb_next(s: workspace,start: y)
+	return a
+
+fn at_pb_parent(s: Slice[u8]) -> u32:
+	facets fuel
+	if s.len==0: return at_devices_bad
+	var end: u32=0
+	var last: u32=0
+	var pos: u32=0
+	while pos<s.len:
+		last=end
+		end=at_pb_stop(s:,start: pos)
+		pos=at_pb_next(s:,start: end)
+	return last
+
+// Rust orders paths by components. Relative manifest identities instead
+// compare the complete encoded byte sequence.
+fn at_pb_compare(a,b: Slice[u8], paths: bool) -> i32:
+	facets fuel
+	if not paths: return base_compare(a:,b:)
+	var x: u32=0
+	var y: u32=0
+	while x<a.len and y<b.len:
+		let u=at_pb_stop(s: a,start: x)
+		let v=at_pb_stop(s: b,start: y)
+		let c=base_compare(a: a.take(u).tail(x),b: b.take(v).tail(y))
+		if c!=0: return c
+		x=at_pb_next(s: a,start: u)
+		y=at_pb_next(s: b,start: v)
+	if x<a.len: return 1
+	if y<b.len: return -1
+	return 0
+
+fn at_pb_insert(b: Slice[u8], edit rows: Arena[AtPrebuiltIdentity], row: AtPrebuiltIdentity, paths: bool) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let prev=rows.at(mid)
+		var cmp=as_i32(prev.origin)-as_i32(row.origin)
+		if cmp==0:
+			cmp=at_pb_compare(a: b.take(prev.hi).tail(prev.lo),b: b.take(row.hi).tail(row.lo),paths:)
+		if cmp==0:
+			if not paths: rows[mid]=row
+			return true
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	var pos=rows.len
+	if not rows.push(row): return false
+	while pos>lo:
+		let prev=rows.at(pos-1)
+		rows[pos]=prev
+		pos-=1
+	rows[lo]=row
+	return true
+
+fn at_pb_find(b: Slice[u8], t: Arena[AtDevicesToken], list: u32, key, value: Slice[u8], local: bool) -> u32:
+	facets fuel
+	var p=list+1
+	while p<t.at(list).end:
+		if at_devices_has(b:,t:,parent: p,key:,value:):
+			if not local: return p
+			let src=at_devices_member(b:,t:,parent: p,key: b"source")
+			if src==0 or t.at(src).tag==7: return p
+		p=t.at(p).end
+	return 0
+
+fn at_pb_number(edit d: Slice[u8], pos, value: u32) -> u32:
+	if pos>d.len or d.len-pos<8: return at_devices_bad
+	for i in 0..<8: d[pos+i]=as_u8(as_u64(value)>>(i*8))
+	return pos+8
+
+fn at_pb_output(b: Slice[u8], rows: Arena[AtPrebuiltIdentity], paths: bool, start: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=at_pb_number(edit d:,pos: start,value: rows.len)
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if not paths:
+			if p>d.len or d.len-p<2: return at_devices_bad
+			d[p]=r.origin
+			d[p+1]=r.member
+			p+=2
+		p=at_pb_number(edit d:,pos: p,value: r.hi-r.lo)
+		p=at_devices_put(edit d:,p:,s: b.take(r.hi).tail(r.lo))
+	return p
+
+fn at_pb_edges(b: Slice[u8], t: Arena[AtDevicesToken], nodes: u32, id: Slice[u8], edit pending: Arena[u32], edit top: u32, edit d: Slice[u8]) -> u64:
+	facets fuel
+	let node=at_pb_find(b:,t:,list: nodes,key: b"id",value: id,local: false)
+	if node==0: return at_pb_fail(edit d:,msg: b"resolved dependency node is missing")
+	let deps=at_devices_member(b:,t:,parent: node,key: b"deps")
+	if t.at(deps).tag!=1: return at_pb_fail(edit d:,msg: b"resolved dependency list is missing")
+	var p=deps+1
+	while p<t.at(deps).end:
+		let kinds=at_devices_member(b:,t:,parent: p,key: b"dep_kinds")
+		if t.at(kinds).tag!=1: return at_pb_fail(edit d:,msg: b"resolved dependency lacks kind")
+		var take=false
+		var k=kinds+1
+		while k<t.at(kinds).end:
+			if not at_devices_has(b:,t:,parent: k,key: b"kind",value: b"dev"): take=true
+			k=t.at(k).end
+		if take:
+			let target=at_devices_member(b:,t:,parent: p,key: b"pkg")
+			if t.at(target).tag!=6: return at_pb_fail(edit d:,msg: b"resolved dependency lacks package id")
+			if top<pending.len: pending[top]=target
+			else if not pending.push(target): return 0xffffffffffffffff
+			top+=1
+		p=t.at(p).end
+	return 0
+
+fn at_pb_seen(seen: Arena[u32],pkg: u32) -> bool:
+	facets fuel
+	for i in 0..<seen.len:
+		if seen.at(i)==pkg: return true
+	return false
+
+fn at_pb_member(b: Slice[u8],t: Arena[AtDevicesToken],members: u32,id: Slice[u8]) -> u8:
+	facets fuel
+	for m in members+1..<t.at(members).end:
+		if at_devices_eq(b:,token: t.at(m),key: id): return 1
+	return 0
+
+fn at_pb_walk(b: Slice[u8], t: Arena[AtDevicesToken], workspace: Slice[u8], packages,nodes,members: u32, edit pending: Arena[u32], edit d: Slice[u8]) -> u64:
+	facets fuel
+	var seen: Arena[u32]=arena_new(0)
+	var roots: Arena[AtPrebuiltIdentity]=arena_new(0)
+	var map: Arena[AtPrebuiltIdentity]=arena_new(0)
+	var top=pending.len
+	while top>0:
+		top-=1
+		let tok=t.at(pending.at(top))
+		let id=b.take(tok.hi).tail(tok.lo)
+		let pkg=at_pb_find(b:,t:,list: packages,key: b"id",value: id,local: false)
+		if pkg==0: return at_pb_fail(edit d:,msg: b"resolved package is missing")
+		if at_pb_seen(seen:,pkg:): continue
+		if not seen.push(pkg): return 0xffffffffffffffff
+		let member=at_pb_member(b:,t:,members:,id:)
+		var row=AtPrebuiltIdentity(origin: 1,member:,lo: tok.lo,hi: tok.hi)
+		let source=at_devices_member(b:,t:,parent: pkg,key: b"source")
+		if source==0 or t.at(source).tag==7:
+			let path=t.at(at_devices_member(b:,t:,parent: pkg,key: b"manifest_path"))
+			if path.tag!=6: return at_pb_fail(edit d:,msg: b"package lacks manifest")
+			let off=at_pb_relative(s: b.take(path.hi).tail(path.lo),workspace:)
+			if off==at_devices_bad: return at_pb_fail(edit d:,msg: b"prefix not found")
+			let lo=path.lo+off
+			let end=at_pb_parent(s: b.take(path.hi).tail(lo))
+			if end==at_devices_bad: return at_pb_fail(edit d:,msg: b"manifest lacks directory")
+			let root=AtPrebuiltIdentity(origin: 0,member: 0,lo:,hi: lo+end)
+			if not at_pb_insert(b:,edit rows: roots,row: root,paths: true): return 0xffffffffffffffff
+			row=AtPrebuiltIdentity(origin: 0,member:,lo:,hi: path.hi)
+		if not at_pb_insert(b:,edit rows: map,row:,paths: false): return 0xffffffffffffffff
+		let status=at_pb_edges(b:,t:,nodes:,id:,edit pending:,edit top:,edit d:)
+		if status!=0: return status
+	let pos=at_pb_output(b:,rows: roots,paths: true,start: 0,edit d:)
+	return at_devices_result(code: 0,n: at_pb_output(b:,rows: map,paths: false,start: pos,edit d:))
+
+fn at_pb_resolve(b: Slice[u8], t: Arena[AtDevicesToken], workspace, names: Slice[u8], ends: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets fuel
+	let packages=at_devices_member(b:,t:,parent: 1,key: b"packages")
+	if t.at(packages).tag!=1: return at_pb_fail(edit d:,msg: b"cargo metadata lacks packages")
+	let resolve=at_devices_member(b:,t:,parent: 1,key: b"resolve")
+	let nodes=at_devices_member(b:,t:,parent: resolve,key: b"nodes")
+	if t.at(nodes).tag!=1: return at_pb_fail(edit d:,msg: b"cargo metadata lacks resolved dependencies")
+	let members=at_devices_member(b:,t:,parent: 1,key: b"workspace_members")
+	if t.at(members).tag!=1: return at_pb_fail(edit d:,msg: b"cargo metadata lacks workspace members")
+	for m in members+1..<t.at(members).end:
+		if t.at(m).tag!=6: return at_pb_fail(edit d:,msg: b"cargo metadata has an invalid workspace member")
+	var pending: Arena[u32]=arena_new(0)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return 0xffffffffffffffff
+		let name=names.take(end).tail(start)
+		let pkg=at_pb_find(b:,t:,list: packages,key: b"name",value: name,local: true)
+		let id=at_devices_member(b:,t:,parent: pkg,key: b"id")
+		if t.at(id).tag!=6:
+			let pos=at_devices_put(edit d:,p: 0,s: b"missing workspace package ")
+			return at_devices_result(code: 1,n: at_devices_put(edit d:,p: pos,s: name))
+		if not pending.push(id): return 0xffffffffffffffff
+		start=end
+	return at_pb_walk(b:,t:,workspace:,packages:,nodes:,members:,edit pending:,edit d:)
+
+@export_abi
+pub fn at_prebuilt_metadata(raw, workspace, names: Slice[u8], ends: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets fuel
+	if ends.len>0 and ends[ends.len-1]!=names.len: return 0xffffffffffffffff
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var cursor: u32=0
+	if not at_devices_allocate(n: raw.len,edit storage: text): return 0xffffffffffffffff
+	let code=at_devices_parse(s: raw,edit text: text.as_mut_slice(),edit t:,edit cursor:)
+	if code!=0: return at_devices_result(code: 1,n: at_devices_error(s: raw,code:,cursor:,start: 0,edit d:))
+	return at_pb_resolve(b: text.as_slice(),t:,workspace:,names:,ends:,edit d:)

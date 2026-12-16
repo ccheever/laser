@@ -1,0 +1,4 @@
+// A recorded byte count cannot supply the interactive launch events.
+pub fn prebuilt_launch_probe(device, publication: u32) -> u32:
+	facets fuel
+	return at_resident_interactive_session(device:,publication:)
