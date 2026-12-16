@@ -52,11 +52,9 @@ def install(src):
 '''+start))
     path=src/'producer/registrar.rs'
     s=replace(path.read_text(),'        self.registered.pipelines.push(pipeline);','    /// Registers a pipeline for a declared target',file('admit')+'\n')
-    s=replace(s,'        if MIPS || self.registered.layers.is_none()', '        self.registered.arrays.push', '''        self.registered.layers=Some(match k::rc_layer_install(&mut self.registered.hooks,MIPS).unwrap(){
-            1=>&crate::layers::LAYERS, 2=>&crate::layers::MIPS, _=>unreachable!()
-        });
+    s=replace(s,'        if MIPS || self.registered.layers.is_none()', '        self.registered.arrays.push', '''        k::rc_layer_install(&mut self.registered.hooks,MIPS).unwrap();
 ''')
     for name,lit in [('HOOKS','false'),('LIT','true')]:
         s=s.replace(f'self.registered.post = Some(&crate::post::{name});',
-                    f'let tag=k::rc_post_install(&mut self.registered.hooks,{lit},false).unwrap(); self.use_post(tag);')
+                    f'k::rc_post_install(&mut self.registered.hooks,{lit},false).unwrap();')
     path.write_text(s)

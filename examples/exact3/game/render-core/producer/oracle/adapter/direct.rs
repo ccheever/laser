@@ -57,4 +57,12 @@
     let g=k::RcGeometryId{index:4,owner:1,renderer:9};
     assert_eq!(k::rc_sync_geometry(g,9,1,false).unwrap(),4);
 }
+{
+    let mut hooks=k::rc_pass_hooks().unwrap();
+    assert_eq!(k::rc_post_install(&mut hooks,true,true).unwrap(),4);
+    assert_eq!(k::rc_post_actions(hooks).unwrap(),7);
+    assert_eq!(k::rc_layer_install(&mut hooks,true).unwrap(),2);
+    assert_eq!(k::rc_layer_install(&mut hooks,false).unwrap(),2);
+    assert_eq!(hooks.layers,2);
+}
 }

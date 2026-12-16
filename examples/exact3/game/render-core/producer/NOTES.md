@@ -45,3 +45,14 @@ updated user counts and the scope wake list. The published lease has
 neither typed users nor a scoped LookChange accessor. RcProducerCalls
 covers pending and deadline dispatch only. The pending event already
 uses rc_hook_pending before invoking the producer.
+
+### producer.rs
+
+Registered now keeps only RcPassHooks for post and layer dispatch.
+Use rc_post_actions for filter, step and draw selection. Resolve the
+foreign function table at invocation. Keep shared/contracts/passes.lsrk
+and declarations.lsrk in the join. The focused joined probe rejected
+15 replaced results and the overlay passed cargo check. Remaining
+needs are a renderer-lifetime name, layout and texture table for the
+publicly writable Pipeline fields and a scoped call for Producer::layer
+and other external producer methods. RcProducerCalls stores neither.

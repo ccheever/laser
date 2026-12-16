@@ -42,3 +42,32 @@ impl Records<'_> {
     }
 }
 ''')
+    # The registration owns no Rust hook table. Only a consumer that
+    # invokes the foreign implementation resolves a tag to its function.
+    edit(src,'producer',"    pub layers: Option<&'static crate::layers::LayerHooks>,\n",'')
+    edit(src,'producer',"    pub post: Option<&'static crate::post::PostHooks>,\n",'')
+    edit(src,'producer','pass.post.is_some(),self.post.is_some(),all,',
+        'pass.post.is_some(),k::rc_post_actions(self.hooks).unwrap()&4!=0,all,')
+    p=src/'producer.rs'
+    p.write_text(p.read_text()+'''
+impl Registered {
+    pub(crate) fn post_hooks(&self)->Option<&'static crate::post::PostHooks> {
+        match k::rc_post_actions(self.hooks).unwrap() {
+            0=>None,4=>Some(&crate::post::HOOKS),5=>Some(&crate::post::LIT),
+            6=>Some(&crate::post::MULTI),7=>Some(&crate::post::MULTI_LIT),
+            _=>unreachable!(),
+        }
+    }
+    pub(crate) fn layer_hooks(&self)->Option<&'static crate::layers::LayerHooks> {
+        match self.hooks.layers {
+            0=>None,1=>Some(&crate::layers::LAYERS),2=>Some(&crate::layers::MIPS),
+            _=>unreachable!(),
+        }
+    }
+}
+''')
+    for name in ('renderer/world','renderer/sync'):
+        edit(src,name,'slot.registered.post.is_some()','slot.registered.post_hooks().is_some()')
+    edit(src,'renderer','if let Some(hooks) = registered.post {','if let Some(hooks) = registered.post_hooks() {')
+    for name in ('renderer','gpu/pipelines'):
+        edit(src,name,'if let Some(hooks) = registered.layers {','if let Some(hooks) = registered.layer_hooks() {')

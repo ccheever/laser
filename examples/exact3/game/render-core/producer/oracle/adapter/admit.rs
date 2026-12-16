@@ -8,18 +8,9 @@
         PipelineId(id)
     }
 
-    fn use_post(&mut self, tag:u32) {
-        self.registered.post=Some(match tag {
-            1=>&crate::post::HOOKS,2=>&crate::post::LIT,
-            3=>&crate::post::MULTI,4=>&crate::post::MULTI_LIT,
-            _=>unreachable!(),
-        });
-    }
     pub fn multi_post(&mut self) {
-        let tag=k::rc_post_multi(&mut self.registered.hooks).unwrap();
-        self.use_post(tag);
+        k::rc_post_multi(&mut self.registered.hooks).unwrap();
     }
     pub fn post_steps<const LIT: bool>(&mut self) {
-        let tag=k::rc_post_install(&mut self.registered.hooks,LIT,true).unwrap();
-        self.use_post(tag);
+        k::rc_post_install(&mut self.registered.hooks,LIT,true).unwrap();
     }
