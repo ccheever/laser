@@ -69,6 +69,17 @@ Its mechanism_matrix failure passed on a separate rerun in both trees.
 The comparison has no exception for that test or for load. Counts in
 [evidence](evidence.json) are for the recorded Linux run.
 
+One failure in this run is absent from the lead log.
+`every_browser_fixture_script_parses_without_a_browser` fails at
+`web/tests/authored_data.rs:663:5`. Bun cannot load Rolldown's Linux
+native binding. An [independent stock run](oracle/failures/stock-authored_data.txt)
+on the same machine reproduced it. In another fresh copy of the Rust
+pin I ran `cargo test --offline --locked --no-fail-fast -p exact-static-web
+--test authored_data -- --test-threads=2` under the same offline and Node
+wrappers. Both targets had 12 passes, two failures and one ignored case.
+Both panic sites matched using the same comparison. The stock rerun
+does not overwrite the lead's baseline or the failed gate.
+
 ## F5 · Dependency copies
 
 Commit f0afad43b3 refreshed [host/build.lsrk](vendor/host/build.lsrk)
