@@ -321,6 +321,15 @@ def check(c, full):
         result['error'] = traceback.format_exc()[-2000:]
         print(result['error'], flush=True)
     if full:
+        # Long group runs can outlive a merge. Save the finished interface
+        # stage separately, without granting a full or integrated pass.
+        if result['passed']:
+            c.check_pins()
+            stage = dict(c.report, mode='seams', passed=True,
+                         captured_by='full check before standalone groups',
+                         snapshot_sha256=os.environ.get('CE_SNAPSHOT_SHA256'))
+            path = c.scratch / 'seams-evidence.json'
+            path.write_text(json.dumps(stage, indent=2) + '\n')
         group_checks(c, groups, result['groups'])
         result['passed'] &= all(g['passed'] for g in result['groups'].values())
     return result['passed']

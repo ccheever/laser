@@ -40,7 +40,9 @@ def main(args):
         snapshot = fingerprint(root)
         file = root / 'evidence.json'
         file.unlink(missing_ok=True)
-        env = os.environ.copy()
+        env = dict(os.environ, CE_SNAPSHOT_SHA256=snapshot)
+        # A partial report always belongs to this invocation.
+        (scratch / 'seams-evidence.json').unlink(missing_ok=True)
         references = None
         if not args:
             # Snapshot upstream reference files once, before a long group

@@ -386,9 +386,10 @@ separately.
 Use `./check.sh joined` to run the production join and integrated Rust
 checks without repeating each individual group check.
 
-The full check copies each landed group to scratch, runs its check, probes
-the shared declarations and builds the production join in manifest
-order. The root runs paint directly and also checks a standalone paint
+The full check builds the production join in manifest order and tests
+the shared declarations. On success it saves that stage alone in the
+run directory as seams-evidence.json. It then copies each landed group
+to scratch and runs its check. The root runs paint directly and also checks a standalone paint
 driver when one is present. Group evidence is embedded under
 combined.groups. A zero exit still fails the aggregate when a group
 or rung explicitly reports failure or the fresh evidence is missing.
