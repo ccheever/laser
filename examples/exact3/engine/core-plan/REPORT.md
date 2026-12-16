@@ -1653,3 +1653,11 @@ Wasm32 LEAN certified 7,580/10,369 sites. The first metadata check
 mixed different Cargo builds of exact_plan and failed with E0053.
 Using the same dependency set as the clock check passed. The action
 row retains partial status for the scope, fallback and callbacks.
+
+The ac91bb8efc overlay matched all 12,701 vectors byte for byte,
+including AppKit. All 29 fault variants were refused, including
+the two pre-settlement faults. The integration gate exited with
+`RuntimeError: 2 integration runs failed or diverged. See rung 3.`
+Both nonzero entries are the census reported above. The send probe
+now takes its DATA branch explicitly from the pin even when invoked
+from an overlay. A fixture comparison verified identical Rust source.
