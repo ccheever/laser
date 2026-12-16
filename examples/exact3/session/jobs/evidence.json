@@ -1,12 +1,15 @@
 {
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": {
-    "fields.lsrk": "006",
-    "number.lsrk": "006",
-    "text.lsrk": "006"
+    "fields.lsrk": "007",
+    "number.lsrk": "007",
+    "text.lsrk": "007",
+    "pull.lsrk": "007",
+    "json.lsrk": "007",
+    "radix.lsrk": "007"
   },
   "rung1": {
     "commands": [
@@ -16,54 +19,48 @@
       "$LASER build $BUILD/jobs.lsrk --lean --release --target=wasm32 -o $BUILD/jobs.wasm"
     ],
     "native64": {
-      "approved": 119,
-      "residual": 115
+      "approved": 196,
+      "residual": 140
     },
     "wasm32": {
-      "approved": 119,
-      "residual": 115
+      "approved": 196,
+      "residual": 140
     }
   },
   "rung2": {
     "commands": [
-      "cargo build --release --offline --locked -p exact-session --example ses_jobs",
-      "$CARGO_TARGET_DIR/release/examples/ses_jobs",
-      "rustc --edition=2021 -O $BUILD/probe.rs -Lnative=$BUILD -lstatic=jobs -o $BUILD/probe",
-      "$BUILD/probe",
-      "$BUILD/probe skip",
+      "cargo rustc --offline --locked -p exact-session --example ses_jobs -- -Lnative=$BUILD -lstatic=jobs",
+      "$CARGO_TARGET_DIR/debug/examples/ses_jobs",
+      "$CARGO_TARGET_DIR/debug/examples/ses_jobs generated",
+      "rustc --edition=2021 -O $BUILD/probe_build/probe.rs -Lnative=$BUILD/probe_build -lstatic=jobs -o $BUILD/probe_build/probe",
+      "$BUILD/probe_build/probe",
+      "$BUILD/probe_build/probe payloads 1000000",
+      "$BUILD/probe_build/probe skip",
       "$LASER test $BUILD/replay.lsrk --json",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/replay.wasm",
-      "node ../checks/oracle/wasm.js $BUILD/replay.wasm",
-      "$LASER test $BUILD/mutant_0.lsrk --json",
-      "$LASER test $BUILD/mutant_1.lsrk --json",
-      "$LASER test $BUILD/mutant_2.lsrk --json",
-      "$LASER test $BUILD/mutant_3.lsrk --json",
-      "$LASER test $BUILD/mutant_4.lsrk --json",
-      "$LASER test $BUILD/mutant_5.lsrk --json",
-      "$LASER test $BUILD/mutant_6.lsrk --json",
-      "$LASER test $BUILD/mutant_7.lsrk --json",
-      "$LASER test $BUILD/mutant_8.lsrk --json",
-      "$LASER test $BUILD/mutant_9.lsrk --json",
-      "$LASER test $BUILD/mutant_10.lsrk --json",
-      "$LASER test $BUILD/mutant_11.lsrk --json",
-      "$LASER test $BUILD/mutant_12.lsrk --json",
-      "$LASER test $BUILD/mutant_13.lsrk --json",
-      "$LASER test $BUILD/mutant_14.lsrk --json",
-      "$LASER test $BUILD/mutant_15.lsrk --json",
-      "$LASER test $BUILD/mutant_16.lsrk --json",
-      "$LASER test $BUILD/mutant_17.lsrk --json",
-      "$LASER test $BUILD/mutant_18.lsrk --json",
-      "$LASER test $BUILD/mutant_19.lsrk --json",
-      "$LASER test $BUILD/mutant_20.lsrk --json",
-      "$LASER test $BUILD/mutant_21.lsrk --json",
-      "$LASER test $BUILD/mutant_22.lsrk --json",
-      "$LASER test $BUILD/mutant_23.lsrk --json",
-      "$LASER test $BUILD/mutant_24.lsrk --json",
-      "$LASER test $BUILD/mutant_25.lsrk --json",
-      "$LASER test $BUILD/mutant_26.lsrk --json",
-      "$LASER test $BUILD/mutant_27.lsrk --json"
+      "node ../checks/oracle/wasm.js $BUILD/replay.wasm"
     ],
-    "generated": 1000000,
+    "records": {
+      "style": 119987,
+      "token": 105822,
+      "refused": 774191,
+      "seed": "0x70b5"
+    },
+    "manifest": {
+      "found": 755373,
+      "missing": 244627,
+      "role_bytes": 750,
+      "seed": "0x70b5"
+    },
+    "forma": {
+      "resolutions": 1000000,
+      "refused_designs": 33310,
+      "hits": 500078,
+      "seed": "0x70b5"
+    },
+    "stock_vectors": 68,
+    "generated": 2000000,
+    "payloads": 1000000,
     "seed": "0x70b5",
     "skipped_bindings_rejected": [
       "ses_paint_publish",
@@ -80,17 +77,266 @@
       "ses_handle_wait",
       "ses_handle_deadline",
       "ses_handle_wake",
-      "ses_handle_message"
+      "ses_handle_message",
+      "ses_jobs_open",
+      "ses_jobs_opened",
+      "ses_jobs_verify",
+      "ses_jobs_verified",
+      "ses_jobs_bounds",
+      "ses_jobs_join",
+      "ses_jobs_admit",
+      "ses_jobs_complete",
+      "ses_jobs_result",
+      "ses_jobs_sender",
+      "ses_jobs_take",
+      "ses_jobs_permit",
+      "ses_jobs_claim",
+      "ses_jobs_path",
+      "ses_jobs_design",
+      "ses_jobs_cache",
+      "ses_jobs_lines",
+      "ses_jobs_parse",
+      "ses_jobs_index",
+      "ses_jobs_resolve",
+      "ses_jobs_attach",
+      "ses_jobs_store",
+      "ses_jobs_directory",
+      "ses_jobs_field",
+      "ses_jobs_edit",
+      "ses_jobs_roles",
+      "ses_jobs_manifest"
     ],
-    "passed": 66,
+    "replaced_bindings_rejected": [
+      "ses_paint_publish",
+      "ses_paint_offer",
+      "ses_paint_record",
+      "ses_paint_barrier",
+      "ses_handle_valid",
+      "ses_handle_key",
+      "ses_handle_start",
+      "ses_handle_info",
+      "ses_handle_blocked",
+      "ses_handle_finish",
+      "ses_handle_elapsed",
+      "ses_handle_wait",
+      "ses_handle_deadline",
+      "ses_handle_wake",
+      "ses_handle_message",
+      "ses_jobs_open",
+      "ses_jobs_opened",
+      "ses_jobs_verify",
+      "ses_jobs_verified",
+      "ses_jobs_bounds",
+      "ses_jobs_join",
+      "ses_jobs_admit",
+      "ses_jobs_complete",
+      "ses_jobs_result",
+      "ses_jobs_sender",
+      "ses_jobs_take",
+      "ses_jobs_permit",
+      "ses_jobs_claim",
+      "ses_jobs_path",
+      "ses_jobs_design",
+      "ses_jobs_cache",
+      "ses_jobs_lines",
+      "ses_jobs_parse",
+      "ses_jobs_index",
+      "ses_jobs_resolve",
+      "ses_jobs_attach",
+      "ses_jobs_store",
+      "ses_jobs_directory",
+      "ses_jobs_field",
+      "ses_jobs_edit",
+      "ses_jobs_roles",
+      "ses_jobs_manifest"
+    ],
+    "passed": 89,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 66,
-    "vectors": 61,
-    "sha256": "927ef12d3655895a6b4d65b06d2fb2d3f585b6b184ea9cb05413db742f11028a",
+    "wasm": 89,
+    "vectors": 68,
+    "sha256": "6a7d4e1680fe0755e3cdd435615e7d1fc648873f184089b34352d5f775b1b5e3",
+    "sweeps": {
+      "workers": {
+        "inputs": "6f80c4f14632dd9c37cce487c67cace13c93b4549844d660bcad5d60cf162dab",
+        "results": "f6c5b01d4b51f0d0f3de32aba217d32f3d3ca5ed37274ab2f90c5e025c61e8fe",
+        "command": [
+          "kmutate",
+          "workers.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--out",
+          "oracle/workers-sweep.tsv"
+        ],
+        "refused": 38,
+        "equivalent": 2
+      },
+      "registry": {
+        "inputs": "74cdd9f4c41a354eb32ca81a4b1381d7e18abaf7d6104b0c3b3bdbbcf81974a5",
+        "results": "96f7c86dd9934d99a284965f300cc959a0bb2652ee1414ce6d326f1f5318be78",
+        "command": [
+          "kmutate",
+          "registry.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--out",
+          "oracle/registry-sweep.tsv"
+        ],
+        "refused": 40,
+        "equivalent": 0
+      },
+      "ingress": {
+        "inputs": "3b6e7c5982ac74f26bc7207c956a50a8982410db01daf47a9857c0c0d632c252",
+        "results": "43944449b5b3663658df19ced24ebb11e5dc40f90d9b97ee7a3f6a1e971160e4",
+        "command": [
+          "kmutate",
+          "ingress.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--out",
+          "oracle/ingress-sweep.tsv"
+        ],
+        "refused": 40,
+        "equivalent": 0
+      },
+      "declarations": {
+        "inputs": "95d4e1fdccd4e610369cfac98358195aa586415ba16ef40e23dec619797f1334",
+        "results": "1b21ec7d414ac7d1f6aee56d0c50c6585cbedec74d36dbbc626571260899461f",
+        "command": [
+          "kmutate",
+          "declarations.lsrk",
+          "--root",
+          ".",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--out",
+          "oracle/declarations-sweep.tsv"
+        ],
+        "refused": 35,
+        "equivalent": 5
+      },
+      "payloads": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": "96e5a12e8fcd4ac9ca25730d3ddb4efd1bdd0c704d7da321353ec57f4712cb0e",
+        "results": "243422c8d9551302cda98d498d5f6bf2ab2508934c974f88cd97387d7738c375",
+        "command": [
+          "kmutate",
+          "payloads.lsrk",
+          "--root",
+          ".",
+          "--fast",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--out",
+          "oracle/payloads-sweep.tsv"
+        ],
+        "refused": 38,
+        "equivalent": 2
+      },
+      "records": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": "71e65f4a4cd237104c9b6c1ebbf6b82b49587f8a6fe97ca722a20e05541bc872",
+        "results": "78ff80ec14be55d697fb53c5249c47ad3e5c022747a147438eaed3dbf614e411",
+        "command": [
+          "kmutate",
+          "records.lsrk",
+          "--root",
+          ".",
+          "--fast",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--out",
+          "oracle/records-sweep.tsv"
+        ],
+        "refused": 40,
+        "equivalent": 0
+      },
+      "manifest": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": "d3afd3b76e52badc058b86a035d99f0bdf610a87f09eadf1eb7ed5bcaa25a4e7",
+        "results": "66b57c0c85d3c983af7f63a3b6c3e6a093efb3faca3de531553e6bb2ed02cdc6",
+        "command": [
+          "kmutate",
+          "manifest.lsrk",
+          "--root",
+          ".",
+          "--fast",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--out",
+          "oracle/manifest-sweep.tsv"
+        ],
+        "refused": 38,
+        "equivalent": 2
+      },
+      "schema": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": "00184c12ba267b0b0587be4ecf0de18fdffd13368b2b31d405c3f79ca473ecf7",
+        "results": "5d4ebcd86ef44e288497858d76ac79a3154c6bd16347961fd685a16d305b4e79",
+        "command": [
+          "kmutate",
+          "schema.lsrk",
+          "--root",
+          ".",
+          "--fast",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--out",
+          "oracle/schema-sweep.tsv"
+        ],
+        "refused": 27,
+        "equivalent": 4
+      }
+    },
+    "seeded": {
+      "inputs": "d4b65f997a3f014a3f01d3336aad865ac633f8fe778728c34620e66bab21c794",
+      "command": "laser build fixed.lsrk --lean --target=wasm32 --release -o test.wasm && node wasm.js test.wasm"
+    },
     "rejected": [
       "host[0]==46\thost[0]==47",
       "if order<0: low=mid+1\tif order>0: low=mid+1",
@@ -121,5 +367,912 @@
       "row[6]==end\trow[6]!=end",
       "row[0]=0\trow[0]=2"
     ]
+  },
+  "rung3": {
+    "browser": "chromium_headless_shell-1255",
+    "commands": [
+      "cargo build --offline --locked -p exact-cli --bins",
+      "cargo test --offline --locked --no-fail-fast -p exact-session -- --test-threads=1",
+      "cargo test --offline --locked --no-fail-fast -p exact-session-verify -- --test-threads=1",
+      "cargo test --offline --locked --no-fail-fast -p exact-session --test handles_web -- --ignored --test-threads=1",
+      "cargo build --offline --locked -p exact-cli --bins",
+      "cargo test --offline --locked --no-fail-fast -p exact-session -- --test-threads=1",
+      "cargo test --offline --locked --no-fail-fast -p exact-session-verify -- --test-threads=1",
+      "cargo test --offline --locked --no-fail-fast -p exact-session --test handles_web -- --ignored --test-threads=1",
+      "cargo test --offline --locked -p exact-session --lib --no-run --message-format=json",
+      "cargo test --offline --locked -p exact-session --lib --no-run --message-format=json"
+    ],
+    "stock": {
+      "exact-session": {
+        "passed": 432,
+        "failed": 11,
+        "ignored": 76,
+        "nested": {
+          "passed": 1,
+          "failed": 1,
+          "ignored": 0,
+          "cases_failed": [
+            "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+          ]
+        },
+        "cases_failed": [
+          "every_session_id_is_produced_by_its_fixture",
+          "notes_cli",
+          "record_cli",
+          "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+          "seeded_a_why_answered_from_current_state",
+          "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+          "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+          "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+          "verifying_accepts_a_concrete_launcher_in_an_arc"
+        ],
+        "exit": 101,
+        "seconds": 426.188,
+        "job_cases": [
+          "handles::tests::blocked_rejects_edit_host_token_while_start_open_is_running",
+          "paint_requests::tests::seeded_edit_queue_keeps_only_latest_between_barriers",
+          "paint_requests::tests::seeded_token_spellings_coalesce_by_declaration",
+          "handles_survive_clients_and_missed_waits",
+          "pending_host_wait_does_not_resurrect_closed_host_or_duplicate_start_open",
+          "seeded_handle_failures_are_refused"
+        ],
+        "output": "\nfailures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (1069994037) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (1069994684) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (1069996958) panicked at session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 270 passed; 3 failed; 17 ignored; 0 measured; 0 filtered out; finished in 69.48s\n\nfailures:\n\n---- every_session_id_is_produced_by_its_fixture stdout ----\n\nthread 'every_session_id_is_produced_by_its_fixture' (1070089350) panicked at session/tests/fixtures.rs:151:5:\n\nverify.incomplete: exact produces\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\nbut record.json holds\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_session_id_is_produced_by_its_fixture\n\ntest result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 13.15s\n\nfailures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 5.47s\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 30.95s\n\nfailures:\n\n---- notes_cli stdout ----\nengine CLI walk: 34 commands, 2.264s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":1,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'notes_cli' (1070195654) panicked at session/tests/notes_cli.rs:34:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":1,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_cli\n\ntest result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 3.85s\n\nfailures:\n\n---- verifying_accepts_a_concrete_launcher_in_an_arc stdout ----\n\nthread 'verifying_accepts_a_concrete_launcher_in_an_arc' (1070208161) panicked at session/tests/origin_module.rs:68:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    verifying_accepts_a_concrete_launcher_in_an_arc\n\ntest result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.00s\n\nfailures:\n\n---- record_cli stdout ----\n\nthread 'record_cli' (1070235950) panicked at session/tests/record_cli.rs:270:5:\nassertion `left == right` failed\n  left: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site 0 []; site 1 [0]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 1 at 2.16dad2c3c79110a2\\n  input deliver 1 response 200\\n  handler lands list at app.contract:35:3\\n  completed 1\\n  mounted site 4 [0, 1]; site 4 [0, 2]; site 5 [0, 1]; site 5 [0, 2]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 2 at 3.a3748948c4206704\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] at app.contract:57:5\\n  issued 2 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 3 at 4.ebd5b0d0576ab81a\\n  input back\\n  handler router\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] at absent\\n  cancelled 2\\n  unmounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 4 at 5.66105b8df2ac499c\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[2,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],3] at app.contract:57:5\\n  issued 3 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [2]; site 11 [2]; site 12 [2]; site 13 [2]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 5 at 6.dbbaed5b8429d586\\n  input deliver 3 response 200\\n  handler lands detail at app.contract:36:3\\n  completed 3\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 6 at 7.264435565844aae3\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Clean\\\",\\\"\\\",\\\"\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 7 at 8.6880d4c8ab3b900c\\n  input type title \\\"Draft\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 8 at 9.728ba30088b1fced\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 9 at 9.728ba30088b1fced\\n  input type save \\\"x\\\"\\n  handler absent\\n  commit refused: Event(MissingHandler(Input)); nothing changed\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 10 at 10.b80f4e54b0207367\\n  input press save\\n  handler save at app.contract:60:3\\n  issued 4 PATCH https://notes.example/notes/2 for saved\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 11 at 11.af713ee018d8ce24\\n  input deliver 4 response 200\\n  handler lands saved at app.contract:37:3\\n  write saved null -> [2,\\\"Ideas, sorted\\\"] at absent\\n  issued 5 GET https://notes.example/notes for list\\n  completed 4\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\n\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_a_nodes_mount_attributed_to_the_wrong_turn stdout ----\n\nthread 'seeded_a_nodes_mount_attributed_to_the_wrong_turn' (1070239333) panicked at session/tests/record_cli.rs:302:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why a row's title names the turn that mounted it\")\n\n---- seeded_a_why_answered_from_current_state stdout ----\n\nthread 'seeded_a_why_answered_from_current_state' (1070244777) panicked at session/tests/record_cli.rs:318:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why draft names the last write\")\n\n---- seeded_an_absent_node_explained_by_a_condition_that_is_true stdout ----\n\nthread 'seeded_an_absent_node_explained_by_a_condition_that_is_true' (1070246155) panicked at session/tests/record_cli.rs:312:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why the save's error is absent names the condition that keeps it out\")\n\n\nfailures:\n    record_cli\n    seeded_a_nodes_mount_attributed_to_the_wrong_turn\n    seeded_a_why_answered_from_current_state\n    seeded_an_absent_node_explained_by_a_condition_that_is_true\n\ntest result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.53s"
+      },
+      "exact-session-verify": {
+        "passed": 114,
+        "failed": 6,
+        "ignored": 16,
+        "cases_failed": [
+          "closed_statics_and_thread_local_inventory_covers_five_crates",
+          "notes_dropped_save_guards_are_caught",
+          "notes_reaches_each_route_and_names_each_control",
+          "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
+          "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+          "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs"
+        ],
+        "exit": 101,
+        "seconds": 162.298,
+        "job_cases": [],
+        "output": "\nfailures:\n\n---- seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch stdout ----\n\nthread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (1070401943) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 1,\n  \"findings\": [\n    {\n      \"actual\": \"termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n      \"class\": \"finding\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"verify.incomplete\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n          \"title\": \"Read the rule for verify.incomplete\"\n        }\n      ],\n      \"host_fact\": null,\n      \"id\": \"verify.incomplete\",\n      \"lost\": \"The app is not verified until all open obligations are decided.\",\n      \"message\": \"verification coverage is incomplete (1 unknown)\",\n      \"range\": null,\n      \"related\": [],\n      \"severity\": \"error\"\n    }\n  ],\n  \"next\": [\n    {\n      \"applicability\": \"none\",\n      \"argv\": [\n        \"exact\",\n        \"explain\",\n        \"verify.incomplete\"\n      ],\n      \"why\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"receipt\": {\n    \"argv\": [\n      \"exact\",\n      \"verify\",\n      \"--json\"\n    ],\n    \"elapsed_ms\": 295,\n    \"input\": {\n      \"args\": {\n        \"depth\": null,\n        \"merge\": null,\n        \"states\": null\n      },\n      \"flags\": {\n        \"handle\": false,\n        \"help\": false,\n        \"json\": true,\n        \"strict\": false\n      },\n      \"host\": null,\n      \"target\": null\n    },\n    \"tool\": \"exact\",\n    \"version\": \"0.1.0\"\n  },\n  \"result\": {\n    \"app\": \"exact-verify-cli-lost-clear-75563\",\n    \"claims\": [\n      {\n        \"assumes\": [\n          \"a turn refused by name is not a runtime error: the closed list of refusals a source declares (LLP 1172.024 step 3) does not exist yet\",\n          \"the hostless engine's runner is the one a host runs (LLP 1172.024 \u00a71.2 item 3)\"\n        ],\n        \"detail\": \"no input the walk tried panicked the engine (5 inputs over 3 states)\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 152,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"HTTP answers (none arrives)\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\"\n            ]\n          }\n        },\n        \"fact\": \"no-runtime-error\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"The runner refuses an evaluation that exceeds 65,536 list steps. Entries checked by kind (1 main). Bodies visited / in plan:\\nmain entry `app`: actions 6/6, derives 9/9, render bindings 99/99, render regions 10/10, render keys 2/2, handlers 8/8, arguments 3/3, timer expressions 0/0, sequence expressions 0/0, surface arguments 0/0, route guards 0/0, state initializers 3/3, page expressions 0/0, resources 2/2\",\n        \"fact\": \"termination\",\n        \"obligation\": \"app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n        \"verdict\": \"unknown\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"all 3 reached states agree with a cold open on declared URL state\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 152,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"HTTP answers (none arrives)\",\n              \"URL projection: selected tab, destination, declared parent path parameters and declared query values; visit history, local state, requests, scene and node identities are omitted\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\",\n              \"a cold open at every reached state's URL\"\n            ]\n          }\n        },\n        \"fact\": \"urls\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [\n          \"each route parameter takes the value `1`\",\n          \"the scene's entry at a state's URL names the route on top of the selected stack\",\n          \"the hostless engine's runner is the one a host runs (LLP 1172.024 \u00a71.2 item 3)\"\n        ],\n        \"detail\": \"every declared route is reached: notes by `open /`, note by `open /notes/1`, notfound by `open /no-declared-route/x/x`\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 152,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"HTTP answers (none arrives)\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\"\n            ]\n          }\n        },\n        \"fact\": \"reachability\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [\n          \"the scene's names and roles are what each host's accessibility tree exposes (V8; not device-qualified)\",\n          \"the hostless engine's runner is the one a host runs (LLP 1172.024 \u00a71.2 item 3)\"\n        ],\n        \"detail\": \"3 controls across 3 states each have a role and a non-empty name; the compiler refuses a control with no name it can see (LLP 1172.024 V11), so what the walk adds is each name bound to state, read in the states it reached\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 152,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"HTTP answers (none arrives)\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\"\n            ]\n          }\n        },\n        \"fact\": \"controls\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"20 failure outcomes delivered for 4 live HTTP releases; 0 already cancelled at their release boundary\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 152,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"one failure per path; every other HTTP reply is withheld; inspect the settled scene before more input; a release already cancelled at the turn boundary gets no failure\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\",\n              \"each live HTTP capability receives one Network, Timeout, Refused, Status or Decode failure in a separate fork\"\n            ]\n          }\n        },\n        \"fact\": \"requests\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"4 late schedules, 4 duplicate deliveries, 1 newer-first pairs and 4 retired-capability deliveries\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 152,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"one preceding same-target request (otherwise the preceding release), one zero-time later turn if depth permits, and one pair of distinct root requests across a restore; synthetic shape samples, or a refusal for other source forms; all other replies withheld\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\",\n              \"late, duplicate, and newer-first delivery through the one-shot door\"\n            ]\n          }\n        },\n        \"fact\": \"single-results\",\n        \"verdict\": \"held\"\n      }\n    ],\n    \"coverage\": \"incomplete\",\n    \"execution\": \"zero-defects\",\n    \"properties\": [\n      {\n        \"assumes\": [],\n        \"detail\": \"the final tap released no HTTP requests\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 2,\n            \"cut\": 0,\n            \"deepest\": 1,\n            \"depth\": 1,\n            \"elapsed_ms\": 25,\n            \"events\": 1,\n            \"fixed\": [\n              \"open /notes/1\",\n              \"press save\"\n            ],\n            \"merge\": \"path\",\n            \"roots\": [\n              \"/notes/1\"\n            ],\n            \"states\": 2,\n            \"varied\": []\n          }\n        },\n        \"fact\": \"Save before loading or editing releases no rename\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"the final tap released PATCH https://notes.example/notes/1 {\\\"id\\\":\\\"1\\\",\\\"title\\\":\\\"New title\\\"}\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 3,\n            \"cut\": 0,\n            \"deepest\": 2,\n            \"depth\": 2,\n            \"elapsed_ms\": 22,\n            \"events\": 2,\n            \"fixed\": [\n              \"open /notes/1\",\n              \"type title \\\"New title\\\"\",\n              \"press save\"\n            ],\n            \"merge\": \"path\",\n            \"roots\": [\n              \"/notes/1\"\n            ],\n            \"states\": 3,\n            \"varied\": []\n          }\n        },\n        \"fact\": \"Saving an edit sends the note ID and the new title\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"the final tap released PATCH https://notes.example/notes/1 {\\\"id\\\":\\\"1\\\",\\\"title\\\":\\\"\\\"}\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 4,\n            \"cut\": 0,\n            \"deepest\": 3,\n            \"depth\": 3,\n            \"elapsed_ms\": 30,\n            \"events\": 3,\n            \"fixed\": [\n              \"open /notes/1\",\n              \"type title \\\"New title\\\"\",\n              \"type title \\\"\\\"\",\n              \"press save\"\n            ],\n            \"merge\": \"path\",\n            \"roots\": [\n              \"/notes/1\"\n            ],\n            \"states\": 4,\n            \"varied\": []\n          }\n        },\n        \"fact\": \"Saving a deliberate clear sends an empty title\",\n        \"verdict\": \"held\"\n      }\n    ],\n    \"scope\": \"hostless\",\n    \"verdict\": \"incomplete (hostless): 9 held, 0 false, 1 unknown\",\n    \"world\": [\n      \"the session's own engine, with no host, at a 390 x 844 viewport, text measured monospace\",\n      \"HTTP is withheld in the main walk; separate worlds inject failures and late, duplicate and newer-first HTTP replies\",\n      \"time does not move\",\n      \"hostless input eligibility and focus structure only (monospace measurer; visual pixel occlusion requires rendered-pixel or painted ID-pass oracle)\",\n      \"VM lowering partially validated (7 body/bodies outside Stage 2 fragment)\"\n    ]\n  },\n  \"verb\": \"verify\",\n  \"verdict\": \"findings\"\n}\n  left: String(\"incomplete (hostless): 9 held, 0 false, 1 unknown\")\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs stdout ----\n\nthread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (1070402659) panicked at session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value\n\n\nfailures:\n    seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch\n    seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs\n\ntest result: FAILED. 24 passed; 2 failed; 7 ignored; 0 measured; 0 filtered out; finished in 16.14s\n\nfailures:\n\n---- closed_statics_and_thread_local_inventory_covers_five_crates stdout ----\n\nthread 'closed_statics_and_thread_local_inventory_covers_five_crates' (1070432914) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    closed_statics_and_thread_local_inventory_covers_five_crates\n\ntest result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s\n\nfailures:\n\n---- q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier stdout ----\n\nthread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (1070439965) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier\n\ntest result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s\n\nfailures:\n\n---- notes_dropped_save_guards_are_caught stdout ----\n\nthread 'notes_dropped_save_guards_are_caught' (1070444416) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_dropped_save_guards_are_caught\n\ntest result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (1070483012) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 17 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.74s"
+      },
+      "handles_web": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "cases_failed": [],
+        "exit": 0,
+        "seconds": 35.528,
+        "job_cases": [
+          "hourly_handles_web_and_cli_equality"
+        ]
+      }
+    },
+    "linked": {
+      "exact-session": {
+        "passed": 432,
+        "failed": 11,
+        "ignored": 76,
+        "nested": {
+          "passed": 1,
+          "failed": 1,
+          "ignored": 0,
+          "cases_failed": [
+            "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+          ]
+        },
+        "cases_failed": [
+          "every_session_id_is_produced_by_its_fixture",
+          "notes_cli",
+          "record_cli",
+          "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+          "seeded_a_why_answered_from_current_state",
+          "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+          "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+          "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+          "verifying_accepts_a_concrete_launcher_in_an_arc"
+        ],
+        "exit": 101,
+        "seconds": 485.473,
+        "job_cases": [
+          "handles::tests::blocked_rejects_edit_host_token_while_start_open_is_running",
+          "paint_requests::tests::seeded_edit_queue_keeps_only_latest_between_barriers",
+          "paint_requests::tests::seeded_token_spellings_coalesce_by_declaration",
+          "handles_survive_clients_and_missed_waits",
+          "pending_host_wait_does_not_resurrect_closed_host_or_duplicate_start_open",
+          "seeded_handle_failures_are_refused"
+        ],
+        "output": "\nfailures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (1070887421) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (1070888094) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (1070890045) panicked at session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 270 passed; 3 failed; 17 ignored; 0 measured; 0 filtered out; finished in 84.54s\n\nfailures:\n\n---- every_session_id_is_produced_by_its_fixture stdout ----\n\nthread 'every_session_id_is_produced_by_its_fixture' (1070997230) panicked at session/tests/fixtures.rs:151:5:\n\nverify.incomplete: exact produces\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\nbut record.json holds\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_session_id_is_produced_by_its_fixture\n\ntest result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 17.37s\n\nfailures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 4.95s\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 17.40s\n\nfailures:\n\n---- notes_cli stdout ----\nengine CLI walk: 34 commands, 1.679s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":1,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'notes_cli' (1071086052) panicked at session/tests/notes_cli.rs:34:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":1,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_cli\n\ntest result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 3.26s\n\nfailures:\n\n---- verifying_accepts_a_concrete_launcher_in_an_arc stdout ----\n\nthread 'verifying_accepts_a_concrete_launcher_in_an_arc' (1071098928) panicked at session/tests/origin_module.rs:68:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    verifying_accepts_a_concrete_launcher_in_an_arc\n\ntest result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.10s\n\nfailures:\n\n---- record_cli stdout ----\n\nthread 'record_cli' (1071128161) panicked at session/tests/record_cli.rs:270:5:\nassertion `left == right` failed\n  left: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site 0 []; site 1 [0]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 1 at 2.16dad2c3c79110a2\\n  input deliver 1 response 200\\n  handler lands list at app.contract:35:3\\n  completed 1\\n  mounted site 4 [0, 1]; site 4 [0, 2]; site 5 [0, 1]; site 5 [0, 2]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 2 at 3.a3748948c4206704\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] at app.contract:57:5\\n  issued 2 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 3 at 4.ebd5b0d0576ab81a\\n  input back\\n  handler router\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] at absent\\n  cancelled 2\\n  unmounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 4 at 5.66105b8df2ac499c\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[2,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],3] at app.contract:57:5\\n  issued 3 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [2]; site 11 [2]; site 12 [2]; site 13 [2]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 5 at 6.dbbaed5b8429d586\\n  input deliver 3 response 200\\n  handler lands detail at app.contract:36:3\\n  completed 3\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 6 at 7.264435565844aae3\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Clean\\\",\\\"\\\",\\\"\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 7 at 8.6880d4c8ab3b900c\\n  input type title \\\"Draft\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 8 at 9.728ba30088b1fced\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 9 at 9.728ba30088b1fced\\n  input type save \\\"x\\\"\\n  handler absent\\n  commit refused: Event(MissingHandler(Input)); nothing changed\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 10 at 10.b80f4e54b0207367\\n  input press save\\n  handler save at app.contract:60:3\\n  issued 4 PATCH https://notes.example/notes/2 for saved\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 11 at 11.af713ee018d8ce24\\n  input deliver 4 response 200\\n  handler lands saved at app.contract:37:3\\n  write saved null -> [2,\\\"Ideas, sorted\\\"] at absent\\n  issued 5 GET https://notes.example/notes for list\\n  completed 4\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\n\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_a_nodes_mount_attributed_to_the_wrong_turn stdout ----\n\nthread 'seeded_a_nodes_mount_attributed_to_the_wrong_turn' (1071130399) panicked at session/tests/record_cli.rs:302:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why a row's title names the turn that mounted it\")\n\n---- seeded_a_why_answered_from_current_state stdout ----\n\nthread 'seeded_a_why_answered_from_current_state' (1071134413) panicked at session/tests/record_cli.rs:318:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why draft names the last write\")\n\n---- seeded_an_absent_node_explained_by_a_condition_that_is_true stdout ----\n\nthread 'seeded_an_absent_node_explained_by_a_condition_that_is_true' (1071137452) panicked at session/tests/record_cli.rs:312:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why the save's error is absent names the condition that keeps it out\")\n\n\nfailures:\n    record_cli\n    seeded_a_nodes_mount_attributed_to_the_wrong_turn\n    seeded_a_why_answered_from_current_state\n    seeded_an_absent_node_explained_by_a_condition_that_is_true\n\ntest result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.63s"
+      },
+      "exact-session-verify": {
+        "passed": 114,
+        "failed": 6,
+        "ignored": 16,
+        "cases_failed": [
+          "closed_statics_and_thread_local_inventory_covers_five_crates",
+          "notes_dropped_save_guards_are_caught",
+          "notes_reaches_each_route_and_names_each_control",
+          "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
+          "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+          "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs"
+        ],
+        "exit": 101,
+        "seconds": 207.042,
+        "job_cases": [],
+        "output": "\nfailures:\n\n---- seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch stdout ----\n\nthread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (1071358684) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 1,\n  \"findings\": [\n    {\n      \"actual\": \"termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n      \"class\": \"finding\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"verify.incomplete\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n          \"title\": \"Read the rule for verify.incomplete\"\n        }\n      ],\n      \"host_fact\": null,\n      \"id\": \"verify.incomplete\",\n      \"lost\": \"The app is not verified until all open obligations are decided.\",\n      \"message\": \"verification coverage is incomplete (1 unknown)\",\n      \"range\": null,\n      \"related\": [],\n      \"severity\": \"error\"\n    }\n  ],\n  \"next\": [\n    {\n      \"applicability\": \"none\",\n      \"argv\": [\n        \"exact\",\n        \"explain\",\n        \"verify.incomplete\"\n      ],\n      \"why\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"receipt\": {\n    \"argv\": [\n      \"exact\",\n      \"verify\",\n      \"--json\"\n    ],\n    \"elapsed_ms\": 260,\n    \"input\": {\n      \"args\": {\n        \"depth\": null,\n        \"merge\": null,\n        \"states\": null\n      },\n      \"flags\": {\n        \"handle\": false,\n        \"help\": false,\n        \"json\": true,\n        \"strict\": false\n      },\n      \"host\": null,\n      \"target\": null\n    },\n    \"tool\": \"exact\",\n    \"version\": \"0.1.0\"\n  },\n  \"result\": {\n    \"app\": \"exact-verify-cli-lost-clear-58628\",\n    \"claims\": [\n      {\n        \"assumes\": [\n          \"a turn refused by name is not a runtime error: the closed list of refusals a source declares (LLP 1172.024 step 3) does not exist yet\",\n          \"the hostless engine's runner is the one a host runs (LLP 1172.024 \u00a71.2 item 3)\"\n        ],\n        \"detail\": \"no input the walk tried panicked the engine (5 inputs over 3 states)\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 118,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"HTTP answers (none arrives)\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\"\n            ]\n          }\n        },\n        \"fact\": \"no-runtime-error\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"The runner refuses an evaluation that exceeds 65,536 list steps. Entries checked by kind (1 main). Bodies visited / in plan:\\nmain entry `app`: actions 6/6, derives 9/9, render bindings 99/99, render regions 10/10, render keys 2/2, handlers 8/8, arguments 3/3, timer expressions 0/0, sequence expressions 0/0, surface arguments 0/0, route guards 0/0, state initializers 3/3, page expressions 0/0, resources 2/2\",\n        \"fact\": \"termination\",\n        \"obligation\": \"app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n        \"verdict\": \"unknown\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"all 3 reached states agree with a cold open on declared URL state\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 118,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"HTTP answers (none arrives)\",\n              \"URL projection: selected tab, destination, declared parent path parameters and declared query values; visit history, local state, requests, scene and node identities are omitted\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\",\n              \"a cold open at every reached state's URL\"\n            ]\n          }\n        },\n        \"fact\": \"urls\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [\n          \"each route parameter takes the value `1`\",\n          \"the scene's entry at a state's URL names the route on top of the selected stack\",\n          \"the hostless engine's runner is the one a host runs (LLP 1172.024 \u00a71.2 item 3)\"\n        ],\n        \"detail\": \"every declared route is reached: notes by `open /`, note by `open /notes/1`, notfound by `open /no-declared-route/x/x`\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 118,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"HTTP answers (none arrives)\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\"\n            ]\n          }\n        },\n        \"fact\": \"reachability\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [\n          \"the scene's names and roles are what each host's accessibility tree exposes (V8; not device-qualified)\",\n          \"the hostless engine's runner is the one a host runs (LLP 1172.024 \u00a71.2 item 3)\"\n        ],\n        \"detail\": \"3 controls across 3 states each have a role and a non-empty name; the compiler refuses a control with no name it can see (LLP 1172.024 V11), so what the walk adds is each name bound to state, read in the states it reached\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 118,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"HTTP answers (none arrives)\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\"\n            ]\n          }\n        },\n        \"fact\": \"controls\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"20 failure outcomes delivered for 4 live HTTP releases; 0 already cancelled at their release boundary\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 118,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"one failure per path; every other HTTP reply is withheld; inspect the settled scene before more input; a release already cancelled at the turn boundary gets no failure\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\",\n              \"each live HTTP capability receives one Network, Timeout, Refused, Status or Decode failure in a separate fork\"\n            ]\n          }\n        },\n        \"fact\": \"requests\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"4 late schedules, 4 duplicate deliveries, 1 newer-first pairs and 4 retired-capability deliveries\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 400,\n            \"cut\": 0,\n            \"deepest\": 0,\n            \"depth\": 6,\n            \"elapsed_ms\": 118,\n            \"events\": 5,\n            \"fixed\": [\n              \"typed text\",\n              \"scroll positions short of an end\",\n              \"time\",\n              \"one preceding same-target request (otherwise the preceding release), one zero-time later turn if depth permits, and one pair of distinct root requests across a restore; synthetic shape samples, or a refusal for other source forms; all other replies withheld\"\n            ],\n            \"merge\": \"key\",\n            \"roots\": [\n              \"/\",\n              \"/notes/1\",\n              \"/no-declared-route/x/x\"\n            ],\n            \"states\": 3,\n            \"varied\": [\n              \"a press on each control that takes one\",\n              \"a scroll to the end of each list and scroll view\",\n              \"Back\",\n              \"each declared route's URL, opened from launch\",\n              \"late, duplicate, and newer-first delivery through the one-shot door\"\n            ]\n          }\n        },\n        \"fact\": \"single-results\",\n        \"verdict\": \"held\"\n      }\n    ],\n    \"coverage\": \"incomplete\",\n    \"execution\": \"zero-defects\",\n    \"properties\": [\n      {\n        \"assumes\": [],\n        \"detail\": \"the final tap released no HTTP requests\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 2,\n            \"cut\": 0,\n            \"deepest\": 1,\n            \"depth\": 1,\n            \"elapsed_ms\": 20,\n            \"events\": 1,\n            \"fixed\": [\n              \"open /notes/1\",\n              \"press save\"\n            ],\n            \"merge\": \"path\",\n            \"roots\": [\n              \"/notes/1\"\n            ],\n            \"states\": 2,\n            \"varied\": []\n          }\n        },\n        \"fact\": \"Save before loading or editing releases no rename\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"the final tap released PATCH https://notes.example/notes/1 {\\\"id\\\":\\\"1\\\",\\\"title\\\":\\\"New title\\\"}\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 3,\n            \"cut\": 0,\n            \"deepest\": 2,\n            \"depth\": 2,\n            \"elapsed_ms\": 23,\n            \"events\": 2,\n            \"fixed\": [\n              \"open /notes/1\",\n              \"type title \\\"New title\\\"\",\n              \"press save\"\n            ],\n            \"merge\": \"path\",\n            \"roots\": [\n              \"/notes/1\"\n            ],\n            \"states\": 3,\n            \"varied\": []\n          }\n        },\n        \"fact\": \"Saving an edit sends the note ID and the new title\",\n        \"verdict\": \"held\"\n      },\n      {\n        \"assumes\": [],\n        \"detail\": \"the final tap released PATCH https://notes.example/notes/1 {\\\"id\\\":\\\"1\\\",\\\"title\\\":\\\"\\\"}\",\n        \"evidence\": {\n          \"kind\": \"tested\",\n          \"walk\": {\n            \"budget\": 4,\n            \"cut\": 0,\n            \"deepest\": 3,\n            \"depth\": 3,\n            \"elapsed_ms\": 23,\n            \"events\": 3,\n            \"fixed\": [\n              \"open /notes/1\",\n              \"type title \\\"New title\\\"\",\n              \"type title \\\"\\\"\",\n              \"press save\"\n            ],\n            \"merge\": \"path\",\n            \"roots\": [\n              \"/notes/1\"\n            ],\n            \"states\": 4,\n            \"varied\": []\n          }\n        },\n        \"fact\": \"Saving a deliberate clear sends an empty title\",\n        \"verdict\": \"held\"\n      }\n    ],\n    \"scope\": \"hostless\",\n    \"verdict\": \"incomplete (hostless): 9 held, 0 false, 1 unknown\",\n    \"world\": [\n      \"the session's own engine, with no host, at a 390 x 844 viewport, text measured monospace\",\n      \"HTTP is withheld in the main walk; separate worlds inject failures and late, duplicate and newer-first HTTP replies\",\n      \"time does not move\",\n      \"hostless input eligibility and focus structure only (monospace measurer; visual pixel occlusion requires rendered-pixel or painted ID-pass oracle)\",\n      \"VM lowering partially validated (7 body/bodies outside Stage 2 fragment)\"\n    ]\n  },\n  \"verb\": \"verify\",\n  \"verdict\": \"findings\"\n}\n  left: String(\"incomplete (hostless): 9 held, 0 false, 1 unknown\")\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs stdout ----\n\nthread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (1071359054) panicked at session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value\n\n\nfailures:\n    seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch\n    seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs\n\ntest result: FAILED. 24 passed; 2 failed; 7 ignored; 0 measured; 0 filtered out; finished in 20.74s\n\nfailures:\n\n---- closed_statics_and_thread_local_inventory_covers_five_crates stdout ----\n\nthread 'closed_statics_and_thread_local_inventory_covers_five_crates' (1071390977) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    closed_statics_and_thread_local_inventory_covers_five_crates\n\ntest result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.94s\n\nfailures:\n\n---- q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier stdout ----\n\nthread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (1071394922) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier\n\ntest result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\nfailures:\n\n---- notes_dropped_save_guards_are_caught stdout ----\n\nthread 'notes_dropped_save_guards_are_caught' (1071401154) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_dropped_save_guards_are_caught\n\ntest result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (1071444369) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 17 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 18.72s"
+      },
+      "handles_web": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "cases_failed": [],
+        "exit": 0,
+        "seconds": 19.932,
+        "job_cases": [
+          "hourly_handles_web_and_cli_equality"
+        ]
+      }
+    },
+    "original_answers": {
+      "handles::jobs_runtime::workers": "(\"depth Some(0), states Some(3)\", \"passed\", \"recorded\", 42, \"done\")",
+      "paint_requests::jobs_runtime::paint": "(true, false, true)"
+    },
+    "stock_projections": {
+      "open_len": "17",
+      "open_id": "1",
+      "busy_len": "59",
+      "verify_id": "2",
+      "bounds_len": "29",
+      "reply_seq": "42",
+      "reads": "1",
+      "record_action": "2",
+      "roles_len": "750"
+    },
+    "binding_controls": [
+      {
+        "entry": "ses_paint_offer",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_paint_offer",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_paint_offer",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_paint_record",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_paint_record",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_paint_record",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_paint_barrier",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_paint_barrier",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_paint_barrier",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_valid",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_valid",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_valid",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_key",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_key",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_key",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_start",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_start",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_start",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_info",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_info",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_info",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_blocked",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_blocked",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_blocked",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_finish",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_finish",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_finish",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_elapsed",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_elapsed",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_elapsed",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_wait",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_wait",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_wait",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_deadline",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_deadline",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_deadline",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_wake",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_wake",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_wake",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_message",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_message",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_handle_message",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_open",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_open",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_open",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_opened",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_opened",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_opened",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_verify",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_verify",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_verify",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_verified",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_verified",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_verified",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_bounds",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_bounds",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_bounds",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_join",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_join",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_join",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_admit",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_admit",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_admit",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_complete",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_complete",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_complete",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_result",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_result",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_result",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_sender",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_sender",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_sender",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_take",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_take",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_take",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_permit",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_permit",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_permit",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_claim",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_claim",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_claim",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_path",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_path",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_path",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_design",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_design",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_design",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_cache",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_cache",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_cache",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_lines",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_lines",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_lines",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_parse",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_parse",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_parse",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_index",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_index",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_index",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_resolve",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_resolve",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_resolve",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_attach",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_attach",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_attach",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_store",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_store",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_store",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_directory",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_directory",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_directory",
+        "case": "handles::jobs_runtime::workers",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_field",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_field",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_field",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_edit",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_edit",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_edit",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_roles",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_roles",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_roles",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_manifest",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_SKIP",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_manifest",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_REPLACE",
+        "refused": true
+      },
+      {
+        "entry": "ses_jobs_manifest",
+        "case": "paint_requests::jobs_runtime::paint",
+        "fault": "JOBS_RUST",
+        "refused": true
+      }
+    ],
+    "adapter_controls_ok": true,
+    "same_results": true,
+    "passed": false
   }
 }

@@ -1,0 +1,4 @@
+panicked at matrix.rs:77:9:
+assertion `left == right` failed: NaN 0.0
+  left: (Ok(0), [(1, 0, 0), (0, 0, 9221120237041090626)], 2)
+ right: (Ok(0), [(1, 0, 0), (0, 0, 9221120237041090560)], 2)

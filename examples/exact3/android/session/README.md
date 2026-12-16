@@ -50,7 +50,7 @@ Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 
 The interface above describes the intended whole boundary. The actual port
 is partial. The file ledger records the highest rung for the behavior named
-in each row. No whole-crate replacement or independent audit is claimed.
+in each row. See [the audit response](AUDIT-RESPONSE.md) for the regressions and platform limits.
 
 * The native AndroidPlan owner keeps verified bytes in an arena. A failed
   retain rolls back before retry. A second retain cannot replace the first.
@@ -73,7 +73,8 @@ in each row. No whole-crate replacement or independent audit is claimed.
   Rust projects the result buffer into owned records and strings. The
   public Vec can change after decode, so the integrated scrubber lends
   probes from the live vector using 64-bit search bounds. The packed API
-  is also usable directly. Both execute the same K partition and nearest-neighbor rules.
+  is also usable directly. Both follow the pinned Rust partition_point
+  probes, even when the rows are out of order, then choose the nearer row.
 * AndroidQueue stores pending haptic and commit rows and reorder text in K.
   Stable removal compacts both arenas. The host projects the public types
   and still retains the borrowed last-event list. The Motion port supplies
@@ -110,6 +111,15 @@ With CARGO_TARGET_DIR unset, the script allocates a temporary directory.
 | `./check.sh bench` | Compare optimized chart searches and print nine pairs, input sizes and combined peak RSS. |
 | `./check.sh harvest` | Harvest the pinned Rust answers to `results/vectors.tsv` for review. |
 
+The optional environment setting `ANDROID_X86_TOOLCHAIN=stable` adds a
+second edge comparison on Apple silicon. It needs an installed Rust
+toolchain with the Darwin x86-64 target and Rosetta. The supplemental
+compiler version is recorded separately. `ANDROID_ELF_CHECK=1` uses Zig
+and ld.lld to combine all generated Android and Motion C objects into
+one Linux x86-64 relocatable object. Both options apply to the full run.
+The ordinary checks always compare debug and optimized host results and
+require disjoint archive definitions before Cargo links the tests.
+
 The [Android trace](oracle/exact-android-session.tsv) and
 [SDUI trace](oracle/exact-sdui-server.tsv) list successful calls on named
 test threads. Worker calls also appear in the aggregate entry sets in
@@ -128,22 +138,27 @@ function and JNI macro bodies. The Cargo build script checks them before
 type checking. One negative build per changed entry either appends the
 original Rust result after a discarded computation or exits a new helper
 early. These are source-integrity controls. Runtime dependence is measured
-separately by traces, stock comparisons and K mutations.
+separately. [Ten runtime controls](oracle/adapter/behavior.py) rerun
+individual unmodified tests in the same executable with one K answer
+changed after the call. Each test must pass before injection, reach the
+changed result and fail with it. Traces also verify the required returns.
 
 The [mutation cache](oracle/mutation-cache.json) records each sampled file,
 the compiler build, and a SHA-256 fingerprint of its implementation, test
-program, vector-derived cases, named faults and all vendor bytes. Only an
-identical fingerprint reuses the prior sweep. The initial cache records
-the commit that supplied the previous evidence. Shared record declarations
-are hashed with the owners that import them. The runner samples 12 faults
-on a changed file. Eight unchanged files retain six samples each. Two
-[documented equalities](mutation-survivors.tsv) survived. The runner
-requires the exact file, line, change and statement for each equivalence.
+program, vector-derived cases, named faults and the dependencies of that
+replay. The complete vendor tree has a separate digest. The twelve retained
+results include the original fingerprint. Their replay programs and drivers
+were compared with the archived versions. Shared record declarations are
+hashed with the owners that import them. The runner samples up to 40 faults
+per changed file using two jobs and a module check before the full replay.
+Eight unchanged files retain six samples each and four retain twelve.
+Of 216 samples, 212 were refused. The check matches the exact file, line,
+change and statement for the four [equivalent mutations](mutation-survivors.tsv).
 
-Local code comprises 1,031 K implementation lines across 18 files. The
-adapter directory has 977 source lines and the remaining local runner
-and oracle have 2,014 source lines plus 27 shell lines. These counts
+Local code comprises 1,038 K implementation lines across 18 files. The
+adapter directory has 1,030 source lines and the remaining local runner
+and oracle have 2,217 source lines plus 27 shell lines. These counts
 exclude data, manifests, generated bindings, reproducers and vendor code.
-They include probes and benchmarks. Vendored oracle and adapter sources
-add 650 worker lines, 258 delivery lines, 9,111 Motion lines and 1,395
-Plan lines. No scaffolding contributes to the K implementation count.
+They include probes and benchmarks. Vendored Python, Rust, JavaScript
+and shell sources add 650 worker lines, 258 delivery lines, 9,226 Motion
+lines and 1,170 Plan lines. No scaffolding contributes to the K count.

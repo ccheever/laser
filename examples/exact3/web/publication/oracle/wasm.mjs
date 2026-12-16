@@ -65,12 +65,53 @@ function policies() {
     const file=(name,bytes)=>Buffer.concat([word(Buffer.byteLength(name)),Buffer.from(name),
         word(Buffer.byteLength(bytes)),Buffer.from(bytes)])
     const empty=Buffer.alloc(0)
+    check('notes',[Buffer.from('B'),Buffer.from('web.ts-check-skippedAL'),
+        Uint32Array.of(20,21,22),1,Buffer.from('C')],Buffer.from('B\nwarning: AC\nwarning: L'))
+    check('page',[Buffer.from('Vx'),Uint32Array.of(0,0,0,0,0,0,0,0,0,0,0,1,2,2),
+        0,0,0,empty,empty,1,Buffer.from('app'),empty,0,empty,empty,0,
+        new Uint32Array(),empty,empty,0,0,0,new Uint32Array(14)],
+        Buffer.from('<style>@scope (#app){:scope{font:1rem system-ui,sans-serif}}</style>Vx'))
+    {
+        const k=new WebAssembly.Instance(binary).exports
+        const options=k.memory.grow(1)*65536
+        const job=options+16, dev=job+68, census=dev+12, embed=census+84
+        const tag=embed+8,dst=tag+8,ret=dst+8
+        const mem=Buffer.from(k.memory.buffer)
+        mem.writeUInt32LE(1,options)
+        mem.writeUInt32LE(2,options+4)
+        const transition=(name,...args)=>{
+            assert.equal(k['laser_web_publication_'+name](...args),0,name)
+            counts[name]=(counts[name]??0)+1
+            calls++
+        }
+        for(const failed of [0,1]) {
+            transition('cached',options,failed,dev,job)
+            assert.equal(mem.readUInt32LE(job+28),failed)
+            assert.equal(mem.readUInt32LE(dev+4),0)
+            transition('release_cache',job,dev,failed,1,ret)
+            assert.equal(mem[ret],1)
+            assert.equal(mem.readUInt32LE(dev+4),1-failed)
+        }
+        mem.writeUInt32LE(ret+8,tag)
+        mem.writeUInt32LE(ret+8,dst)
+        mem.writeUInt32LE(128,dst+4)
+        transition('embed_request',options,embed,1,tag,census,job,dst,ret)
+        assert.equal(mem.readBigInt64LE(ret),0n)
+        assert.equal(mem.readUInt32LE(census+44),1)
+        mem.writeUInt32LE(1,options+12)
+        transition('embed_request',options,embed,0,tag,census,job,dst,ret)
+        assert.equal(mem.toString('utf8',ret+8,ret+8+Number(mem.readBigInt64LE(ret))),
+            '--embed cannot be combined with --fragment')
+    }
     const key=file('a','')
     const body=file('a',Buffer.from([0,255]))
     const old=file('404.html','')
     check('collect',[body,Buffer.from('cold'),file('/','a'),file('a','ok'),1,1,0,Uint32Array.of(0)],
         Buffer.concat([file('a','ok'),file('routes.json','{"/":"a"}'),key]))
     check('collect',[empty,empty,empty,body,0,0,1,Uint32Array.of(0)],body)
+    const controls=String.fromCharCode(...Array.from({length:32},(_,i)=>i))
+    check('collect',[empty,empty,file(controls,controls),empty,0,1,0,Uint32Array.of(0)],
+        file('routes.json',JSON.stringify({[controls]:controls})))
     check('seal',[file('a','x'),key,empty,empty,0,Uint32Array.of(0)],file('a','x</body></html>'))
     check('seal',[body,key,empty,Buffer.from('root'),1,Uint32Array.of(0)],body)
     check('missing',[old,Buffer.from('en'),0,0],old)

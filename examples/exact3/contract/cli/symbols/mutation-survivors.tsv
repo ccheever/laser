@@ -1,0 +1,8 @@
+file	line	was	became	reason
+graph.lsrk	52	w.status!=0	false	Diagnostic count is bounded before the loop. After an error the put and text helpers immediately return without reading text or touching the loan. cli_sym_length returns the same status.
+partial.lsrk	97	false	true	A u32 row ID widened to u64 always has a clear sign bit. Both branches of base_digits produce the same decimal bytes and length.
+types.lsrk	63	<	<=	The only differing byte is 0xc0. An overlong UTF-8 lead byte is rejected by cli_sym_valid before the alias loop.
+writer.lsrk	31	false	true	The writer always zero extends its u32 argument. The signed flag changes base_digits only when bit 63 is set.
+arguments.lsrk	28	n==2	true	Only the three-argument success reads name. Its last non-flag word has ordinal two. Earlier assignments are overwritten.
+lookup.lsrk	48	w.status!=0	false	Only ID output reaches this branch. Every row was validated before writing. A failed writer ignores subsequent writes and returns its saved status.
+namespace_rows.lsrk	10	<	<=	The only call in the module graph passes the loop ordinal from 0..<count. Equality is unreachable through the exported lookup, even with malformed input. The weaker precondition would differ for a future caller outside this contract.

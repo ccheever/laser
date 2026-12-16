@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "reply_test.lsrk": "a0e26c21e085f7a5974edf5f934bae914eb7ef0c5741d158ea9e1da0466487c6",
+    "reply.lsrk": "cb854820239efb06aad35487926926c0ef5853cab89e89f3e62d0cd733e562cc",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "reply/fixtures.tsv": "0120a2071dc50634a83f9e0f45c8fafa925c45f45b841bddf781b22e502bc63c",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c"
+  },
+  "table": "03af9194ed40a41e71ce7341c70fe7bfa168742680e359fe1ce18ccbfe3be3e7",
+  "fast": true,
+  "step": {
+    "name": "audit_reply",
+    "cwd": "$WORK/sample-reply",
+    "command": "kmutate reply.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/reply-new.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build reply_test.lsrk --release --target=wasm32 --wasm-export laser_test_cli_reply_phases --wasm-export laser_test_cli_reply_refusals --wasm-export laser_test_cli_reply_rust_0 --wasm-export laser_test_cli_reply_rust_1 --wasm-export laser_test_cli_reply_rust_2 --wasm-export laser_test_cli_reply_rust_3 --wasm-export laser_test_cli_reply_rust_4 --wasm-export laser_test_cli_reply_rust_5 --wasm-export laser_test_cli_reply_rust_6 --wasm-export laser_test_cli_reply_rust_7 -o test.wasm && node wasm.js test.wasm test_cli_reply_phases test_cli_reply_refusals test_cli_reply_rust_0 test_cli_reply_rust_1 test_cli_reply_rust_2 test_cli_reply_rust_3 test_cli_reply_rust_4 test_cli_reply_rust_5 test_cli_reply_rust_6 test_cli_reply_rust_7' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test reply_test.lsrk'",
+    "exit": 0,
+    "possible": 78,
+    "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "timeouts": []
+  }
+}

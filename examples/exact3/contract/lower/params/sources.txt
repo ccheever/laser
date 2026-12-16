@@ -33,3 +33,5 @@ packages.lsrk
 timing.lsrk
 vendor/kernel_flat.lsrk
 kernel.lsrk
+written.lsrk
+metadata.lsrk

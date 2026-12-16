@@ -131,7 +131,7 @@ fn cli_manifest_response_dependency() {
             .1 == dir.join(".shells/app.json")
         }
         "read_with_source_in" => {
-            Manifest::read_with_source_in(&dir, None).unwrap_err() == "test: probe"
+            Manifest::read_with_source_in(&dir, None).is_err_and(|e| e == "test: probe")
         }
         "authored_diagnostics" => {
             let folder = std::env::temp_dir().join(format!("mf-authored-{}", std::process::id()));

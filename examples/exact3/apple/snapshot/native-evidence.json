@@ -5,80 +5,142 @@
   "commands": [
     {
       "command": "rustc --version",
-      "seconds": 0.628,
+      "seconds": 0.066,
       "exit": 0
     },
     {
       "command": "$LASER --version",
-      "seconds": 0.125,
+      "seconds": 0.007,
       "exit": 0
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 6.891,
+      "seconds": 0.587,
       "exit": 0
     },
     {
       "command": "$LASER build branches.lsrk --owner AppleBranches --release --lean --emit-abi branchesabi --static-lib ./libbranches.a --json",
-      "seconds": 2.31,
+      "seconds": 0.53,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.566,
+      "seconds": 0.062,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 32.623,
+      "seconds": 9.694,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
-      "seconds": 40.94,
+      "seconds": 9.683,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
-      "seconds": 17.43,
+      "seconds": 5.851,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
-      "seconds": 0.265,
+      "seconds": 0.311,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 16.961,
+      "seconds": 9.122,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
-      "seconds": 33.435,
+      "seconds": 9.035,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
-      "seconds": 17.552,
+      "seconds": 6.021,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
-      "seconds": 0.329,
+      "seconds": 0.264,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_catalogue",
+      "seconds": 6.898,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_catalogue",
+      "seconds": 0.188,
       "exit": 0
     }
   ],
+  "inventory": {
+    "F1": "K binding inventory: missing ['apple_snapshot_parent'], unexpected []",
+    "default": [
+      "apple_snapshot_apply",
+      "apple_snapshot_entries",
+      "apple_snapshot_extent",
+      "apple_snapshot_has_modal",
+      "apple_snapshot_install",
+      "apple_snapshot_list",
+      "apple_snapshot_mask",
+      "apple_snapshot_message",
+      "apple_snapshot_ordinal",
+      "apple_snapshot_parent",
+      "apple_snapshot_place",
+      "apple_snapshot_presentation",
+      "apple_snapshot_render",
+      "apple_snapshot_tables",
+      "apple_snapshot_uikit",
+      "branches_span",
+      "branches_stage"
+    ],
+    "native": [
+      "apple_snapshot_base",
+      "apple_snapshot_finish",
+      "apple_snapshot_inert",
+      "apple_snapshot_measure",
+      "apple_snapshot_next",
+      "apple_snapshot_pixels",
+      "apple_snapshot_title",
+      "apple_snapshot_visit",
+      "apple_snapshot_visit_reorders",
+      "scene_sparse_update"
+    ]
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": "007",
+  "vendor_sha256": {
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/scene/bytes.lsrk": "04563fab4d81429ea8d7bff6c3bbf4c5029220e98608c749c761211c26cab272",
+    "vendor/scene/entry_index.lsrk": "4fa228540381b9cb22c67f28601e672463508ab4698c5c5979b27aaa10e95762",
+    "vendor/scene/pixel_grid.lsrk": "5217644d3c003057577cfbc65f52d8ced87d93cfbcd60922cae22c11805cd533",
+    "vendor/scene/read.lsrk": "1df17f52da1d76607e4e208a07a483c3aa2f4392b0321c312cee796e969f3e60",
+    "vendor/scene/reorder_payload.lsrk": "b895eb04dc5a44f1c0ad4726a4f1b8b13197a52effcaaa56b902ec5ba2efa36d",
+    "vendor/scene/revision.lsrk": "fd90df14496a3b144aa972ff9fd565790b11235404febce43c350297ae08c77b",
+    "vendor/scene/sides.lsrk": "8b8e2dcea2f34accf0b8cc6d0a3e0e3d30457c07d47f0d8d8176250cfec7bac3",
+    "vendor/scene/snapshot.lsrk": "e8ae7d60f68ce60f4cfd712f2b911ae93fa8b0ae82086f17e144e7ac1eb68237",
+    "vendor/scene/tier.lsrk": "506f6064dc5bf1057f6bcd9b1345311091997b208cf0c102ee0f10d956a88290",
+    "vendor/scene/types.lsrk": "c14dcb49de2d4b34af145678c557b494ab1f7ecc60d120e55988732c568d832e"
+  },
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 1110
+    "lean_approved": 1171
   },
   "lean": {
-    "approved": 1110,
-    "residual": 1121
+    "approved": 1171,
+    "residual": 1171
   },
   "branches": {
     "approved": 31,
@@ -135,6 +197,11 @@
     "1 4 1116143616 0 [108, 105, 115, 116, 98, 111, 97, 114, 100]",
     "1"
   ],
+  "catalogue": {
+    "tables": 61,
+    "tiers": 19642,
+    "membership": 427
+  },
   "adapter_calls": {
     "apple_snapshot_base": 1,
     "apple_snapshot_finish": 1,

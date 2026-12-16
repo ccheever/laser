@@ -41,6 +41,22 @@ def generated(crate, work, rust, rel, name, oracle, cargo, run, info):
         assert data and all(n>=1000000 for n in data.values()),data
         info['comparison']={'source_sha256':hashlib.sha256(fixture).hexdigest(),'counts':data}
         print('Rust vs adapter',data,flush=True)
+        # Force the page path on ordinary generated fixtures too. Only the
+        # scratch adapter's transfer threshold and loop count are changed.
+        pages=crate/'src/pages.rs'
+        saved_pages=pages.read_bytes()
+        assert saved_pages.count(b'64 * WINDOW')==1
+        assert fixture.count(b'1_000_000')==1
+        try:
+            pages.write_bytes(saved_pages.replace(b'64 * WINDOW',b'128'))
+            (crate/'examples/compare.rs').write_bytes(fixture.replace(b'1_000_000',b'20_000'))
+            smaller=json.loads(cargo('run','--release','--quiet','-p',name,'--example','compare'))
+            assert smaller==dict.fromkeys(data,20000)
+            info['small_page_control']=dict(threshold=128,counts=smaller)
+            print('Small page control',smaller,flush=True)
+        finally:
+            pages.write_bytes(saved_pages)
+            (crate/'examples/compare.rs').write_bytes(fixture)
     finally:
         manifest.write_text(saved)
         lock.write_text(before)
@@ -51,10 +67,10 @@ def bypass(crate, work, name, files, cargo, info):
     binding=crate/'src/k.rs'
     original=binding.read_text()
     names=sorted(set(re.findall(r'\bk::((?:oa|db|nt|rc)_\w+)\(', '\n'.join(p.read_text() for p in files))))
-    assert names==['rc_run']
+    names.remove('rc_run')
     # The constant roster is public Rust data. Each callable dispatch
     # code gets its own fault, including the stand-alone receipt bar.
-    names=['rc_run.'+op for op in sorted(set(re.findall(r'\brun\((\d+),', '\n'.join(p.read_text() for p in files))))]
+    names+=['rc_run.'+op for op in sorted(set(re.findall(r'\brun\(\s*(\d+),', '\n'.join(p.read_text() for p in files))))]
     assert names
     def inject(match):
         return match[0]+"""
@@ -65,6 +81,17 @@ def bypass(crate, work, name, files, cargo, info):
     }"""
     modified,n=re.subn(r'(pub fn rc_run\([^\n]+\{)',inject,original)
     assert n==1
+    for entry in names:
+        if entry.startswith('rc_run.'):
+            continue
+        def fault(m):
+            return m[0]+f"""
+    if std::env::var("MODULE_SKIP_K").as_deref()==Ok("{entry}") {{
+        eprintln!("skipped entry {entry}");
+        return Ok(Default::default());
+    }}"""
+        modified,n=re.subn(r'(pub fn '+entry+r'\([^\n]+\{)',fault,modified)
+        assert n==1,entry
     try:
         binding.write_text(modified)
         extra=Path('oracle/boundary.rs')

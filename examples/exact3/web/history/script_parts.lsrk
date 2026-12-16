@@ -3,9 +3,11 @@
 // is verified in pieces, with no edit published until K accepts it.
 // Scanner state is the quote byte, an escape bit and the preceding
 // identifier bit. Bit 10 requests a comparison at the returned offset.
+// First byte 256 stands for an empty key: Rust's code_replace makes no
+// progress at any unquoted character, so any unquoted byte is a hit.
 fn web_history_seek(m: Slice[u32], s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
 	if base_validate(s)!=as_u64(s.len): return -2
 	var quote=as_u8(m[2]&255)
 	var escaped=(m[2]&256)!=0
@@ -19,6 +21,8 @@ fn web_history_seek(m: Slice[u32], s: Slice[u8], edit dst: Slice[u8]) -> i64:
 			else if ch==quote: quote=0
 		else if m[1]==1 and (ch==39 or ch==34 or ch==96):
 			quote=ch
+		else if m[4]==256:
+			return web_history_progress(edit dst:, used: i, carry: 1024, size: 0)
 		else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
 			if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
 				return web_history_progress(edit dst:, used: i, carry: 1024, size: 0)

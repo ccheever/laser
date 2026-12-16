@@ -1,0 +1,130 @@
+// Enumerate light-side combinations stably by the number of
+// non-default axes. The matching dark side follows by one stride.
+fn forma_dp_weight(tab: Slice[u32],combo: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<tab[0]:
+		let h=FORMA_DP_AXES+i*4
+		if (combo/tab[h+2])%tab[h+1]!=0: n+=1
+	return n
+
+fn forma_dp_combos(tab: Slice[u32],edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if tab[1]>order.len/2: return false
+	for t in 1..<tab[1]:
+		let count=forma_dp_weight(tab:,combo: t)
+		var i=2*t
+		while i>2 and order[i-1]>count:
+			order[i]=order[i-2]
+			order[i+1]=order[i-1]
+			i-=2
+		order[i]=t
+		order[i+1]=count
+	return true
+
+fn forma_dp_matches(tab: Slice[u32],candidate,combo: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<tab[0]:
+		let h=FORMA_DP_AXES+i*4
+		let mode=(candidate/tab[h+2])%tab[h+1]
+		if mode!=0 and mode!=(combo/tab[h+2])%tab[h+1]: return false
+	return true
+
+fn forma_dp_selected(tab,lines: Slice[u32],combo,base: u32) -> u32:
+	facets no_gc, fuel
+	var chosen=base
+	var rank: u32=0
+	for i in 0..<lines.len/3:
+		if not forma_dp_matches(tab:,candidate: lines[i*3],combo:): continue
+		let n=lines[i*3+1]
+		if n==rank: chosen=0
+		else if n>rank:
+			rank=n
+			chosen=lines[i*3+2]
+	return chosen
+
+fn forma_dp_conditions(s: Slice[u8],tab: Slice[u32],combo,count,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=forma_write(edit dst:,pos:,v: count)
+	for i in 0..<tab[0]:
+		let h=FORMA_DP_AXES+4*i
+		let v=forma_dp_pick(tab:,base: h,tuple: combo)
+		if v==tab[tab[h+3]]: continue
+		let axis=tab[h]
+		p=forma_add(edit dst:,pos: p,s: s.tail(axis).take(4+s.read_u32_le(axis)))
+		p=forma_add(edit dst:,pos: p,s: s.tail(v).take(4+s.read_u32_le(v)))
+	return p
+
+fn forma_dp_pair(pool: Slice[u8],tab: Slice[u32],path,combo: u32,edit tmp: Slice[u8]) -> u32:
+	let cell=forma_dp_cell(tab:,path:,tuple: combo)
+	let light=tab[cell]
+	if tab[2]==0: return forma_dp_add(s: pool,field: light,pos: 0,edit dst: tmp)
+	let dark=tab[cell+tab[1]*3]
+	if forma_dt_cmp(s: pool,a: light,b: dark)==1: return forma_dp_add(s: pool,field: light,pos: 0,edit dst: tmp)
+	var p=forma_add(edit dst: tmp,pos: 0,s: b"light-dark(")
+	p=forma_dp_add(s: pool,field: light,pos: p,edit dst: tmp)
+	p=forma_add(edit dst: tmp,pos: p,s: b", ")
+	p=forma_dp_add(s: pool,field: dark,pos: p,edit dst: tmp)
+	return forma_add(edit dst: tmp,pos: p,s: b")")
+
+// A token has its path index, kind, name, default spelling and a
+// counted sequence of condition lists followed by their values.
+fn forma_dp_choice(s,pool: Slice[u8],tab,order: Slice[u32],path,pos: u32,edit budget: Slice[u64],edit lines: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let row=tab[6]+path*FORMA_DP_PATH
+	let name=tab[row+2]
+	var p=forma_write(edit dst:,pos:,v: path)
+	p=forma_write(edit dst:,pos: p,v: tab[row+4]-1)
+	let base=forma_add(edit dst:,pos: p,s: s.tail(name).take(4+s.read_u32_le(name)))
+	if base==FORMA_SHORT: return base
+	let first=forma_dp_pair(pool:,tab:,path:,combo: 0,edit tmp:)
+	if first==FORMA_SHORT: return first
+	let mark=forma_string(edit dst:,pos: base,s: tmp.take(first))
+	p=forma_write(edit dst:,pos: mark,v: 0)
+	if p==FORMA_SHORT: return p
+	var count: u32=0
+	var step: u32=1
+	while step<tab[1]:
+		let i=step
+		step+=1
+		if forma_spend(edit state: budget,amount: 1+as_u64(count))!=0: return 0
+		let combo=order[2*i]
+		let want=forma_dp_pair(pool:,tab:,path:,combo:,edit tmp:)
+		if want==FORMA_SHORT: return want
+		let at=forma_dp_selected(tab:,lines: lines.take(3*count),combo:,base:)
+		if at!=0 and dst.read_u32_le(at)==want and dst.eq_at(at+4,tmp.take(want)): continue
+		if count>=lines.len/3: return FORMA_SHORT
+		let weight=order[2*i+1]
+		let next=forma_dp_conditions(s:,tab:,combo:,count: weight,pos: p,edit dst:)
+		p=forma_string(edit dst:,pos: next,s: tmp.take(want))
+		if p==FORMA_SHORT: return p
+		lines[3*count]=combo
+		lines[3*count+1]=weight
+		lines[3*count+2]=next
+		count+=1
+	let wrote=forma_write(edit dst:,pos: mark,v: count)
+	return p
+
+@export_abi
+pub fn forma_dtcg_choices(s,pool: Slice[u8],tab: Slice[u32],edit state: Slice[u64],edit order: Slice[u32],edit lines: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or not forma_dp_combos(tab:,edit order:): return FORMA_SHORT
+	var budget: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4: budget[j]=state[j]
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	if p==FORMA_SHORT: return p
+	var path: u32=0
+	while path<tab[7]:
+		let i=path
+		path+=1
+		if not forma_dp_made(tab:,path: i): continue
+		p=forma_dp_choice(s:,pool:,tab:,order:,path: i,pos: p,edit budget: budget.as_mut_slice(),edit lines:,edit tmp:,edit dst:)
+		if p==FORMA_SHORT: return p
+		if p==0:
+			let a=forma_write(edit dst:,pos: 0,v: 1)
+			let n=forma_dp_charge_error(budget: budget.as_slice(),edit tmp:,edit err: dst.tail_mut(a))
+			if n==FORMA_SHORT: return n
+			p=n+a
+			break
+	for j in 0..<4: state[j]=budget[j]
+	return p

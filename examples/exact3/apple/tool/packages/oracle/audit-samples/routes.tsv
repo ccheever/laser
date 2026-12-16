@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+routes.lsrk	25	1	c==13	true	refused	13	if c==13: return at_packages_append(edit dst:, edit n:, v: b"\\r")
+routes.lsrk	34	1	v[i]<32	false	refused	11	if v[i]<32:
+routes.lsrk	34	1	v[i]<32	true	refused	10	if v[i]<32:
+routes.lsrk	39	1	v[i]==34 or v[i]==92	false	refused	10	if v[i]==34 or v[i]==92:
+routes.lsrk	48	1	separate	true	refused	12	if separate:

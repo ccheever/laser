@@ -7,6 +7,7 @@ fn portable_answers() {
     macro_rules! emit {
         ($key:ident, $answer:expr) => { println!("ANSWER {} {:?}", stringify!($key), $answer) };
     }
+    emit!(callback, callback_probe::observe());
     emit!(canvas_descriptor, canvas_config(Size{width:79,height:33}));
     emit!(format, cv::format(d::Format::Rgba8Unorm));
     emit!(compare, cv::compare(d::Compare::Always));

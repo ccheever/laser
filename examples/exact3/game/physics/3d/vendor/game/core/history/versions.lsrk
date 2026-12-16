@@ -1,0 +1,58 @@
+// Cost is assessed for the whole registration before the first
+// checkpoint callback. The destination is private until it succeeds.
+fn gc_history_take_caps(edit rows: Arena[GcCapability], edit saved: Arena[GcCapabilityState], budget: u64) -> GcHistoryDecision:
+	facets fuel
+	var total: u64=0
+	if saved.len!=0: return GcHistoryDecision(status: 3, value: 0)
+	for i in 0..<rows.len:
+		let cost=gc_capability_cost(rows.at(i).body)
+		if cost==GD_NONE: return GcHistoryDecision(status: 3, value: as_u64(i))
+		let charge=gc_history_charge(bytes: total, cost: as_u64(cost), budget:)
+		if charge.status!=0: return charge
+		total=charge.value
+	for i in 0..<rows.len:
+		if not saved.push(gc_capability_checkpoint(rows.at(i))):
+			for j in 0..<i:
+				saved.pop()
+			return GcHistoryDecision(status: GC_HISTORY_FULL, value: total)
+	return GcHistoryDecision(status: 0, value: total)
+
+// Open a fresh registration without running setup. Even a stateless
+// capability must occupy its original slot.
+fn gc_history_open_caps(edit rows: Arena[GcCapability], edit saved: Arena[GcCapabilityState]) -> bool:
+	facets fuel
+	if rows.len!=0: return false
+	for i in 0..<saved.len:
+		if gc_capability_make(edit rows:, body: saved.at(i).body)!=i:
+			for j in 0..<i:
+				rows.pop()
+			return false
+	return gc_history_restore_caps(edit rows:, edit saved:, interrupt: false)==1
+
+// The caller keeps the outgoing directory alive through all capability
+// installs and the boundary, then releases it. A failed hook or callback
+// quarantines that directory. The source checkpoint remains reusable.
+fn gc_history_install_pages(edit live: GsCaptureState, saved: GsCaptureState, edit old: GsCaptureState, edit links: Arena[u32], edit pages: Arena[GsColumnPage], limit: u32) -> u64:
+	facets fuel
+	if old.held!=0: return GC_HISTORY_NONE
+	var next=gs_capture_pin(source: saved, edit links:, edit pages:, limit:)
+	if next.held==0: return GC_HISTORY_NONE
+	let changed=gs_capture_restore(edit live:, edit candidate: next, edit links:, edit pages:)
+	if changed==GC_HISTORY_NONE:
+		let dropped=gs_capture_release(edit state: next, edit links:, edit pages:)
+		return changed
+	old=next
+	return changed
+
+// Install an admitted typed value into a detached, empty page. No
+// live directory is changed. The stage verifies the registered layout
+// and page version before the write.
+fn gc_history_install_cell(edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], item: GsRegistration, id, row, consumed: u32, cell: GsColumnValue, owner: u64) -> bool:
+	facets fuel
+	if id>=pages.len: return false
+	var stage: GsDetached=gs_stage_begin(owner:, count: 1)
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	if not gs_stage_put(state: stage, owner:, edit journal:, registration: item, page: pages.at(id), id:, row:, ordinal: 0, value: cell, consumed:, length: cell.length): return false
+	if gs_stage_install(edit state: stage, owner:, edit journal:, edit pages:, edit values:): return true
+	let rolled=gs_stage_rollback(edit state: stage, owner:, edit journal:)
+	return false

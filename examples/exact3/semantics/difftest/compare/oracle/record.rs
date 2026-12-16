@@ -33,6 +33,17 @@ fn main(){
         serde_json::from_value(c["lean"].clone()).unwrap())).collect::<Vec<_>>();
     assert_eq!(original,check(&real,record["inputs"].as_str().unwrap()));
     let pool=["","a","\r\n","\\\"","🦊","\0\x01\x08\x0c\x1f","é","a/b","\t","end","x\u{2028}y"];
+    let long=format!("{}🦊{}{}","x".repeat(1023),"\0".repeat(2048),"\r\n\\\"é".repeat(900));
+    check(&[(long.clone(),long.clone(),vec![long.clone(),String::new(),long.clone()])],&long);
+    let scripts=[Scripted{case:Case{name:"one".into()}},Scripted{case:Case{name:"two".into()}}];
+    let prepared=[Prepared{lean:"a".into()},Prepared{lean:"b".into()}];
+    let lines=[vec!["line".to_string()],vec![]];
+    for a in 0..=2 {for b in 0..=2 {for c in 0..=2 {
+        let args=(&scripts[..a],&prepared[..b],&lines[..c]);
+        let mut bytes=vec![];
+        dt_encode_into(args.0,args.1,args.2,"",&programs(),&mut bytes).unwrap();
+        assert_eq!(stock(args.0,args.1,args.2,"").unwrap().as_bytes(),bytes);
+    }}}
     let mut seed=42;
     for i in 0..rounds {
         let mut pick=||pool[random(&mut seed,pool.len())].to_string();
@@ -61,6 +72,12 @@ fn main(){
         let n=dt_ffi::dt_record(text.as_bytes(),&ends,&ns,&mut [0;64],&mut buf).unwrap();
         assert_eq!(n,buf.len() as i64,"{expected}");
         assert_eq!(buf,expected.as_bytes(),"{expected}");
+        let scripts=items.iter().map(|(name,_,_)|Scripted{case:Case{name:name.clone()}}).collect::<Vec<_>>();
+        let prepared=items.iter().map(|(_,replay,_)|Prepared{lean:replay.clone()}).collect::<Vec<_>>();
+        let observations=items.iter().map(|(_,_,lines)|lines.clone()).collect::<Vec<_>>();
+        let mut stream=vec![];
+        dt_encode_into(&scripts,&prepared,&observations,&digest,&programs,&mut stream).unwrap();
+        assert_eq!(stream,buf,"stream differed on {expected}");
         if i<32{
             check(&items,&digest);
             println!("{}\t{}\t{}\t{}",hex(text.as_bytes()),hex(&sizes),hex(&counts),hex(&buf));

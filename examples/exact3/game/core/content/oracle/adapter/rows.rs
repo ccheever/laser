@@ -1,4 +1,7 @@
 use crate::content_k as k;
+// Shared by all the slots of one explicitly bound declaration.
+// This holds the conversion function only. All values live in K's byte pool.
+struct StyleBinding<T>(fn(u32) -> T);
 #[derive(Clone, Default)]
 pub struct LookRows(
     Vec<((), (), Rc<dyn Any>)>,
@@ -10,8 +13,46 @@ impl LookRows {
     pub(crate) fn directory(&self) -> &[u64] {
         &self.2
     }
-    pub(crate) fn payload<T: LookRow>(&self, slot: u32) -> Option<T> {
-        self.0[slot as usize].2.downcast_ref().cloned()
+    pub fn styles<T: LookRow>(
+        entries: impl Iterator<Item = (&'static str, u32)>,
+        bind: fn(u32) -> T,
+    ) -> Option<Self> {
+        let (mut sizes, mut keys, mut values) = (Vec::new(), Vec::new(), Vec::new());
+        for (key, value) in entries {
+            sizes.push(u32::try_from(key.len()).ok()?);
+            keys.extend_from_slice(key.as_bytes());
+            values.push(value);
+        }
+        let mut rows = Self::default();
+        rows.2.resize(values.len() * 6, 0);
+        rows.3.resize(values.len() * 4 + keys.len(), 0);
+        let extent = k::gc_content_style_rows(
+            k::gd_fnv1a(T::NAME.as_bytes()).unwrap(),
+            &sizes,
+            &keys,
+            &values,
+            &mut rows.2,
+            &mut rows.3,
+        )
+        .unwrap();
+        if extent == u64::MAX {
+            return None;
+        }
+        let count = (extent >> 32) as usize;
+        rows.2.truncate(count * 6);
+        rows.3.truncate(extent as u32 as usize);
+        let binding: Rc<dyn Any> = Rc::new(StyleBinding(bind));
+        rows.0.resize(count, ((), (), binding));
+        Some(rows)
+    }
+    pub(crate) fn payload<T: LookRow>(&self, read: &k::GcContentRead) -> Option<T> {
+        let slot = &self.0[read.slot as usize].2;
+        if let Some(binding) = slot.downcast_ref::<StyleBinding<T>>() {
+            let bytes = &self.3[read.first as usize..][..read.count as usize];
+            let word = k::gc_content_style_read(bytes).unwrap();
+            return Some((binding.0)(u32::try_from(word).ok()?));
+        }
+        slot.downcast_ref().cloned()
     }
     pub(crate) fn probes(&self, count: u32) {
         self.charge(count, false);
@@ -72,7 +113,7 @@ impl LookRows {
         bake: Option<crate::authoring::LookBake>,
         key: &str,
     ) -> T {
-        crate::look_read::read(rows, bake, key, 2, |_| unreachable!())
+        crate::look_read::read(rows, bake, key, 2, None)
     }
 }
 impl Sim {

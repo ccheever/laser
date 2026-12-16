@@ -72,7 +72,7 @@ pub(crate) fn emit_zero(l:&mut Lowerer<'_>,asm:&mut Asm,ty:&Ty)->Result<(),Lower
     let mut requests=vec![0;types.len()];
     let size=loop {
         let r=cl_ffi::cl_expr_zero_plan(&rows,&mut requests).unwrap();
-        match r>>32 {0=>break r as usize,1=>requests.resize(requests.len()*2,0),_=>panic!("cyclic zero")}
+        match r>>32 {0=>break r as usize,1=>requests.resize(crate::expr::grow_projection(requests.len()),0),_=>panic!("cyclic zero")}
     };
     for request in &requests[..size] {
         let t=&types[*request as u32 as usize];

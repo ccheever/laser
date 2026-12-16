@@ -1,0 +1,87 @@
+from "shared.lsrk" import GvSpan
+from "shader.lsrk" import GvShaderEntry, gv_shader_find, gv_shader_store, gv_shader_commit
+
+// A registry entry retains its own names, words, module handles and
+// workgroup sizes for the entire device generation. Reflection indexes
+// refer to the first module. The entry count is the number of stages.
+record GvObjectsModule:
+	stage: u32
+	name: GvSpan
+	code: GvSpan
+	native: u64
+	x: u32
+	y: u32
+	z: u32
+
+fn gv_objects_span(span: GvSpan, limit: u32) -> bool:
+	return span.start<=limit and span.count<=limit-span.start
+
+fn gv_objects_copy_module(edit modules: Arena[GvObjectsModule], edit names: Arena[u8], edit words: Arena[u32], item: GvObjectsModule, text: Slice[u8], code: Slice[u32]) -> u32:
+	facets fuel
+	if item.native==0 or item.stage==2 or item.stage>3: return 2
+	let name=item.name
+	let body=item.code
+	if not gv_objects_span(span: name, limit: text.len): return 2
+	if not gv_objects_span(span: body, limit: code.len): return 2
+	var saved=item
+	saved.name=GvSpan(start: names.len, count: name.count)
+	saved.code=GvSpan(start: words.len, count: body.count)
+	for i in 0..<name.count:
+		let b=text[name.start+i]
+		if b==0: return 2
+		if not names.push(b): return 3
+	if not names.push(0): return 3
+	for i in 0..<body.count:
+		if not words.push(code[body.start+i]): return 3
+	if not modules.push(saved): return 3
+	return 0
+
+// The provider lends verified inputs only for this call. A rejected
+// insert leaves all four arenas unchanged and the handles with the caller.
+fn gv_objects_register(edit registry: Arena[GvShaderEntry], edit modules: Arena[GvObjectsModule], edit names: Arena[u8], edit words: Arena[u32], key, generation: u32, capabilities: u64, entries: Slice[GvObjectsModule], text: Slice[u8], code: Slice[u32]) -> u32:
+	facets fuel
+	if gv_shader_find(rows: registry, key:, generation:)!=registry.len: return 4
+	let first=modules.len
+	let start=names.len
+	let base=words.len
+	var status: u32=0
+	for i in 0..<entries.len:
+		status=gv_objects_copy_module(edit modules:, edit names:, edit words:, item: entries[i], text:, code:)
+		if status!=0: break
+	if status==0:
+		var row=GvShaderEntry(key:, generation:, capabilities:, stages: entries.len, words: base, word_count: words.len-base, reflection: first, published: 0)
+		let _=gv_shader_commit(edit row:, generation:)
+		if gv_shader_store(edit rows: registry, item: row): return 0
+		status=3
+	let added=modules.len-first
+	let bytes=names.len-start
+	let copied=words.len-base
+	for i in 0..<added: modules.pop()
+	for i in 0..<bytes: names.pop()
+	for i in 0..<copied: words.pop()
+	return status
+
+fn gv_objects_same_name(names: Arena[u8], name: GvSpan, frame: Slice[u8], request: GvSpan) -> bool:
+	facets fuel
+	if name.count!=request.count: return false
+	for i in 0..<name.count:
+		if names.at(name.start+i)!=frame[request.start+i]: return false
+	return true
+
+// Select the first reflected entry by stage and exact byte name. Return
+// its stable row, which also identifies the module for a compute pipeline.
+fn gv_objects_entry(registry: Arena[GvShaderEntry], modules: Arena[GvObjectsModule], names: Arena[u8], key, generation, stage: u32, frame: Slice[u8], request: GvSpan, edit selected: u32) -> u32:
+	facets fuel
+	if not gv_objects_span(span: request, limit: frame.len): return 2
+	let slot=gv_shader_find(rows: registry, key:, generation:)
+	if slot==registry.len: return 4
+	let shader=registry.at(slot)
+	if shader.published==0: return 4
+	for i in 0..<shader.stages:
+		let idx=shader.reflection+i
+		let item=modules.at(idx)
+		if item.stage!=stage: continue
+		if gv_objects_same_name(names:, name: item.name, frame:, request:):
+			selected=idx
+			return 0
+	return 2

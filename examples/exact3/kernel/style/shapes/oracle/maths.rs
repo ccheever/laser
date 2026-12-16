@@ -6,6 +6,16 @@ fn note(i: usize, a: u64, b: u64) {
     let mut m = STATS.lock().unwrap();
     let r = &mut m[i];
     r.0 += 1;
+    let nan = |bits: u64| {
+        if i < 2 {
+            f32::from_bits(u32::try_from(bits).unwrap()).is_nan()
+        } else {
+            f64::from_bits(bits).is_nan()
+        }
+    };
+    if nan(a) && nan(b) {
+        return;
+    }
     let ordered = |v: u64| if v >> 63 != 0 { !v } else { v | (1 << 63) };
     if a != b {
         r.1 += 1;
@@ -20,9 +30,7 @@ impl KMath for f32 {
     fn ks_powf(self, b: Self) -> Self {
         let r = libm::powf(self, b);
         let p = self.powf(b);
-        if !(p.is_nan() && r.is_nan()) {
-            note(0, p.to_bits() as u64, r.to_bits() as u64)
-        }
+        note(0, p.to_bits() as u64, r.to_bits() as u64);
         r
     }
     fn ks_ceil(self) -> Self {

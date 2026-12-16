@@ -93,6 +93,6 @@ fn resolve(r: &routes::Routes, raw: &str) -> Value {
                 .collect::<Vec<_>>();
             return Value::str(std::str::from_utf8(&bytes).unwrap());
         }
-        a.resize(a.len() * 2, 0);
+        a.resize(grown(a.len()), 0);
     }
 }

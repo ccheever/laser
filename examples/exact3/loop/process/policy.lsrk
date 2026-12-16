@@ -1,4 +1,5 @@
 from "text.lsrk" import base_find, base_whitespace
+from "process_output.lsrk" import lo_output_budget, lo_output_stopped, lo_output_put
 const LO_PROCESS_ROW: Slice[u8]=b"EXACT_HOURLY_GUARD_ROOT"
 const LO_PROCESS_GROUPS: Slice[u8]=b"EXACT_HOURLY_CHILD_GROUPS"
 const LO_PROCESS_MACHINE: Slice[u8]=b"machine-limit:"
@@ -45,9 +46,16 @@ pub fn lo_process_scrubbed(s: Slice[u8]) -> bool:
 // 1 stops the run without promoting it. 0 leaves the result unchanged.
 @export_abi
 pub fn lo_process_reason(s: Slice[u8]) -> u32:
-	if lo_process_prefix(s:, key: b"budget-exceeded"): return 2
+	if lo_output_budget(error: s): return 2
 	if lo_process_prefix(s:, key: b"interrupted") or lo_process_prefix(s:, key: LO_PROCESS_MACHINE): return 1
 	return 0
+
+// command_output: a budget stop becomes the shared timed-out row, its log
+// being span 0 (the error text). 1 with the row in w, 0 leaves the error.
+@export_abi
+pub fn lo_process_command_output(error: Slice[u8], edit w: Slice[u64]) -> u32:
+	if w.len<6 or not lo_output_budget(error:): return 0
+	return lo_output_put(o: lo_output_stopped(log: 0), edit w:, row: 0)
 
 // Return a borrowed UTF-8 suffix by offset. Input is the validated log.
 @export_abi

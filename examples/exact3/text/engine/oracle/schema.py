@@ -41,8 +41,12 @@ def check(run):
     run("./probe", cwd=d)
     from test_report import checked
     checked(run, laser, "native.lsrk", cwd=d)
+    from row_probe import exercise
+    transfer = exercise(run, d, rows)
     cases = {name: ("check", name + ".lsrk") for name in
-             ("argument", "change", "result", "layout", "metric", "boolean", "sum_use")}
+             ("argument", "change", "result", "layout", "metric", "boolean", "sum_use", "choice_producer", "choice_consumer", "payload_choice", "result_missing",
+              "layout_missing", "flag_slice", "row_window")}
+    cases["owned_result"] = ("build", "owned_result.lsrk", "--owner", "Example", "--lean", "--release", "--emit-abi", "bad")
     cases["owned"] = ("build", "owned.lsrk", "--owner", "Example", "--lean", "--release", "--emit-abi", "own")
     for target in ("native64", "wasm32"):
         cases[target] = ("build", "native.lsrk", "--lean", "--target=" + target,
@@ -53,7 +57,10 @@ def check(run):
         p = run(laser, *args, cwd=d, probe=True)
         assert p.returncode >= 0
         diag = next((l for l in p.stdout.splitlines() if "[LSR0203]" in l),
-                    p.stdout.splitlines()[0] if p.stdout else "")
+                    next((l for l in p.stdout.splitlines() if "[LSR" in l),
+                         p.stdout.splitlines()[0] if p.stdout else ""))
         results[name] = "supported" if not p.returncode else diag.replace(str(d)+"/", "")
-    return dict(records=len(rows), fields=count, sha256=hashlib.sha256(schema.read_bytes()).hexdigest(),
+    for name in ("argument","result","layout","change","metric","boolean","owned","native64","wasm32"):
+        assert results[name]=="supported", results[name]
+    return dict(transfer=transfer, records=len(rows), fields=count, sha256=hashlib.sha256(schema.read_bytes()).hexdigest(),
                 probes=results)

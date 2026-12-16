@@ -8,26 +8,26 @@ the physical child, channel and file handles until release.
 
 | Rust public item | K target | State and release |
 | --- | --- | --- |
-| HumanSimulator {udid,name,runtime,state,device_type} | AtHumanSimulator | Inventory job retains text spans for the lifetime of the result |
+| HumanSimulator {udid,name,runtime,state,device_type} | AtHumanSimulator, AtDiscoveryBytes | Inventory job retains text spans for the lifetime of the result |
 | is_booted, is_iphone, os_label | is_booted, is_iphone, os_label | Borrow one row, caller takes label |
-| Selection {Chosen,Ambiguous,NotFound} | AtSelection | Selection job returns one index and match flag, ordered indices or diagnostic |
+| Selection {Chosen,Ambiguous,NotFound} | AtSelection, AtHumanChoice | Selection job returns one index and match flag, ordered indices or diagnostic |
 | parse_ios_version | parse_ios_version | Borrow text, publish triple on success |
 | sort_candidates, select_simulator | rank_rows, sort_candidates, select_simulator | Job owns stable index order, borrows installation and memory sets |
 | parse_available_simulators | available_rows, parse_available_simulators | Inventory job filters before publication, releases parser scratch |
 | read_remembered, write_remembered | read_remembered, write_remembered | App owns memory after rename |
 | parse_launch_pid, log_predicate | parse_launch_pid, log_predicate | Borrow output, publish positive PID or absent, caller owns predicate bytes |
-| read_pool_udids, list_available, installed_on | read_pool_udids, pool_merge, list_available, installed_on | Discovery job owns deduplicated IDs and probes, pool retains devices |
+| read_pool_udids, list_available, installed_on | read_pool_udids, pool_merge, list_available, installed_on, devices_installed_set | Discovery job owns deduplicated IDs and probes, pool retains devices |
 | boot_and_raise, launch_interactive, spawn_log_stream | boot_and_raise, human_args, human_launch, spawn_log_stream | Human retains device and takes returned log child |
-| Seen {App,Refusal,SystemAlert}, Events, next, Drop | AtSeen, AtEvents, events_next, events_close | Stream owns deadline, child and receive queue until kill and wait |
-| simctl | simctl, simctl_output, devices_message | Command owns captures and child through timeout and reap |
+| Seen {App,Refusal,SystemAlert}, Events, next, Drop | AtObservedEvent, AtEventStream, events_next, devices_stream_close | Stream owns deadline, child and receive queue until kill and wait |
+| simctl | AtDeviceCommand, devices_spawn, simctl_wait, devices_capture, simctl_output, devices_message | Command owns captures and child through timeout and reap |
 | INVENTORY_ARGS, pin, SimulatorPin {runtime,device_type}, validate | inventory_args, pin, AtSimulatorPin, simulator_pin_validate | Static pin, borrowed inventory, caller takes result |
 | dispose | dispose | Device owner releases after delete |
-| Simulator {id}, create, named, fresh_named, named_for_automation | AtSimulator, simulator_create, simulator_named, simulator_fresh_named, simulator_named_for_automation | Simulator owns only created device |
+| Simulator {id}, create, named, fresh_named, named_for_automation | AtSimulator, devices_lend, devices_commit, simulator_create, simulator_named, simulator_fresh_named, simulator_named_for_automation | Simulator owns only created device |
 | delete, Drop, restart | simulator_delete, simulator_restart | Drain PIDs first, retain installed paths across recovery |
 | install, start, adopt, stop | simulator_install, simulator_remember, simulator_stored, simulator_start, simulator_adopt, simulator_stop | Simulator owns unique paths and PID list, remove after successful termination |
 | documents, launch, tree, tree_in, free_first | simulator_documents, simulator_launch, simulator_tree, simulator_tree_in, simulator_free_first | Launch owns stale removal and document deadline, evidence survives |
 | content_size, events, open_url, screenshot | simulator_content_size, simulator_events, simulator_open_url, simulator_screenshot | Caller takes stream and evidence path |
-| leases, leases_command, record_lease, claim_lease | leases, leases_command, lease_output, record_lease, claim_lease | Lease owner takes exclusive file on publication, unlink on failed record |
+| leases, leases_command, record_lease, claim_lease | leases, leases_command, devices_lease_list, record_lease, claim_lease | Lease owner takes exclusive file on publication, unlink on failed record |
 
 ## Running the group
 
@@ -53,7 +53,7 @@ the macOS 26 SDK selection on a host with newer TAPI stubs.
 | `./check.sh replay` | Use committed inputs without invoking Cargo |
 | `./check.sh harvest` | Refresh vectors deliberately, then run three-arm parity |
 | `./check.sh differential` | Run through explicit mutations, record rungs 1 and 2 only |
-| `./check.sh survey` | Resample all 18 production and three fixture files with seed 1 |
+| `./check.sh survey` | Resample the 20 production and three fixture files with seed 1. Pass filenames to limit a refresh |
 | `./check.sh integration` | Link the two module filters, iOS pool and simulator binary |
 | `./check.sh full` | Compare both full libraries to stock with the process exclusion below |
 | `./check.sh generated` | Run the deterministic million-input stream per entry against stock Rust |
@@ -61,13 +61,20 @@ the macOS 26 SDK selection on a host with newer TAPI stubs.
 | `./check.sh bench` | Print optimized paired PID timings and peak RSS with a shared checksum |
 
 The build joins the private functions listed in order. Import the unchanged
-AtHumanSimulator and AtSpan declarations from the lead's types.lsrk. Seven modules
+records from the lead's types.lsrk and shared/ modules. Seven modules
 under vendor/base match snapshot 007. Nothing is generated from Rust for
 the K build. The harness adds examples to a separate scratch copy. Linked
 tests use another copy and Cargo target, with only production bodies
 spliced. The original module tests and integration tests remain Rust.
 The command fixture runs with a temporary HOME and a PATH containing
 only its own xcrun. It never requests a real device.
+
+The candidate index checks each complete five-field frame. Discovery
+appends strings to one byte table. A five-slot span window feeds the
+shared HumanSimulator constructor. K keeps permanent token ranges for
+every row until ranking ends. The choice record retains the returned
+count, variant and substring bit against the capacity of the matching
+output loan. Sorting bypasses choice publication.
 
 ## Call boundaries
 
@@ -106,9 +113,9 @@ retry and cleanup cells, and tree.lsrk for checkpoint retention.
 The retained bundle allocation is a locked byte vector. K compares Unix
 path components and preserves the first spelling for each reinstall.
 K emits the index and length of a loan into this vector. The caller
-keeps it alive through the copy. Pool files use a sorted K arena of
-AtSpan rows with a binary search for the next insertion. The public
-BTreeSet is materialized only on return. Lease JSON is emitted by K.
+keeps it alive through the copy. Pool files and successful installation
+probes use the lead's ordered AtInputName arenas. K emits sorted unique
+IDs. Rust materializes the public BTreeSet only on return. Lease JSON is emitted by K.
 A stable merge sort keeps the last value of duplicate object keys.
 
 The native API still returns serde_json::Value. The K parser publishes
@@ -125,7 +132,9 @@ native calls. A committed set of required calls for each scenario makes
 a skipped call fail even when the returned bytes match. Each exercised
 entry is then bypassed separately. The probe saves its first return
 value and writes to mutable arguments during a stock-matching run.
-On replay it substitutes these from scratch without making that call.
+One replay substitutes them without making that call. Another makes
+the call and replaces its answer from the same tape. The probe counts
+completed calls and returned K answers separately.
 The check requires identical public results and command traces and
 exactly one unmatched request for that entry. Normal Rust test binaries
 use the original bindings. The separate generator counts successful
@@ -133,7 +142,9 @@ native rank calls for both sort and selection on every input.
 
 The mutation cache includes the compiler pin, production join, individual
 sources, shared types, vendor bytes, replay text, vectors and survey
-runner. A mismatch refreshes the whole sample. The checker verifies
+runner. Each implementation retains its original sweep identity. A changed
+implementation or imported module refreshes the affected sample. A
+compiler, shared type or vendor change invalidates all samples. The checker verifies
 the latest numeric base snapshot by file content and prints each match.
 
 Generation uses seed 0xf14dd38a. See evidence.json for entry names,
@@ -180,8 +191,8 @@ The brief permits signals only to processes started by this lane.
 This leaves rung 3 unclaimed independently of the two stock failures.
 The scripted commands run only against the local xcrun fixture.
 
-The 18 production K sources total 1,836 lines excluding vendor. Under
-oracle there are 1,274 Rust adapter lines, 1,207 other Rust lines, 1,224
-Python lines, 11 JavaScript lines and 1,100 K test lines. Ten minimal
+The 20 production K sources total 2,136 lines excluding vendor. Under
+oracle there are 1,353 Rust adapter lines, 1,277 other Rust lines, 1,298
+Python lines, 11 JavaScript lines and 1,258 K test lines. Ten minimal
 probes under repro add 49 K lines. The launcher, generated bindings,
 vectors and vendor copies are excluded. Scaffolding earns no credit.

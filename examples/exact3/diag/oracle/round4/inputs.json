@@ -1,0 +1,136 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "equivalent": {
+    "api_dg.lsrk 50 false true": "The embedded list can only fail on storage refusal. The outer dispatcher checks p.err before using the returned boolean.",
+    "api_dg.lsrk 68 as_u64(dg_count(t:, n: list))>t[list+7] false": "The committed constant table has 61 rows within its fixed budget. This operation accepts no external table."
+  },
+  "follow_up": {
+    "oracle/followup.py": "98f435c9a74f998020c13f0758849f430f5b2df377a806b9f249cfb0a7d65a36",
+    "oracle/round4/witness.lsrk": "ceba9071bcb4797a26e7578e5334857320baa17b6d850c64f9542185f579e6c5"
+  },
+  "inputs": {
+    "api_dg.lsrk": "c9a39815e5e136079d45f697a250ced4bf197f6834d3c181e000c27dfa58eae3",
+    "apply.lsrk": "06020a96c1b01d5b504ee8b05db179b15b0d1d5b70e3f88708ceb39d1f62e5f4",
+    "bridge.lsrk": "c1af73e6ebb391d7ada18f8b54a8d1340f2dfc87597c3807779ab55ec27cd06c",
+    "build.lsrk": "357be29069562da75d022d8ed367021e21cd8d5c674785a0e5681911ddc4025a",
+    "catalog.lsrk": "297909c181e9a4951d33bc46eea096e916505913bbd974e43b7e327a21dbf609",
+    "data.lsrk": "a00d3900aea0c2a0f9b9332372a5823625ce13ddc413d2f1ea1774bd1c5318a4",
+    "emit.lsrk": "ffa000cf2ced9f4eaadb1488a1bfcd513aa2dfba3f07402b0fd309bed5df3a4e",
+    "fixture.lsrk": "8c8f8131960500bd33d2ffe9c1643543c450a0c1477666af555c029354d920d3",
+    "ingest.lsrk": "f10acace5ca037d542f5a8c29206f07bc3d10096753f9e8227cabaa76b0e25ae",
+    "json.lsrk": "285a5eeba2833bd2283761f9feb2360e42da6bad5262cdc22077ff6c02acabe5",
+    "oracle/env.sh": "d0d59a49d2a8f73b6e7db514e628d881ff0b1443cb65ba905f2210b175da05b0",
+    "oracle/fault.sh": "d9b1b5df0410fd31cbcb0b0af23773a2b98a2cf4b78469f899976e2d63005b82",
+    "oracle/focus.py": "afc87df462f0429529bc0abbdc7de811b8cd6cfdd9ccf47b8814bcd6dacffe4d",
+    "oracle/join.py": "082da3f57359fbd3e5127b4d41d88ec42084c814eba442bcc0d09f010002ce64",
+    "oracle/private/api.lsrk": "5b7bc609e65649a957a5bb977d22ba1978a77b5a8571afe589bd87d524f23d0a",
+    "oracle/private/apply.lsrk": "929fd3700a5881beb4b873a22e8df7a95b100fbdb168bc503e73979bdbdd33f9",
+    "oracle/private/bridge.lsrk": "ee3bd6de544c7e4ca69b5eddcec450253508f3a64089daa57b9c7869a4b0f092",
+    "oracle/private/build.lsrk": "b93f70a634263455d9b4bb94c54879d086ff61a51fae568b97debbfca361399f",
+    "oracle/private/catalog.lsrk": "4c1e6c207ae716c0a5ff59c4dcb1781b2562ae694d3db576d3431371bbbee821",
+    "oracle/private/emit.lsrk": "c2f9a84007b29721a0230a11785169b3f21fc81f6400a6cd6b0c26774f3be297",
+    "oracle/private/ingest.lsrk": "f0187ad5d209f1f2731c60c4b625cc9c4b3a585385bff2be100183a621529078",
+    "oracle/private/json.lsrk": "4c4f138812e75b096b525b7ceea59809211c807731a0bc98bb067062cd5a1a4c",
+    "oracle/private/parse.lsrk": "3c7116ccffff68440fdb486809f8e4bcc17e6dfcdd5fc0d7c64f10e24d52ef04",
+    "oracle/private/pool.lsrk": "36231ca10e67d5d9e2460c6d45aa38bb45bc124088c68cc2685d7a2bd825d283",
+    "oracle/private/queue.lsrk": "42b71f59c8bc6cc651c40eab0fae319b62f0e11b74deb8dfa58af64039761747",
+    "oracle/private/record.lsrk": "5e8c139f4ffefc00e8458208af91e91adbb69564c4d62a807ce0be22d10bdcc3",
+    "oracle/private/render.lsrk": "507f47219291b4c91241279de309d0d6e9cac7dbd2b8879bce25e2b99d4877e6",
+    "oracle/private/revision.lsrk": "2362397b41eb1abda7e05f7dc868934d8aeda81e8cf02a39776a99be9ba983d5",
+    "oracle/private/text.lsrk": "78cff6681600242d9c5c06c332bc5c092dd6bc64e74aed39bd57ffb447fff779",
+    "oracle/private/transport.lsrk": "0e6c4c94736dd2b37e0d6eee7b72e4b04dc58934b9723d207e9f5a6218b32fa1",
+    "oracle/private/trees.lsrk": "1c7b521df775be993c3cbd32f65b04b51061cafe84c9fe3b12f62a8fa1cef3c1",
+    "oracle/private/walk.lsrk": "b118f1473f534959f961888442e631b32c6e279eb2ceb5355e968f8e00326dbb",
+    "oracle/replay.lsrk": "6b38e9a676db1eda3923205a2d62801a98c977209593ed59baae9717f92f6cd2",
+    "oracle/vectors": "9ed063998e705916f863c153b69ad3327d973ac19aeae7feba0d7663f0214dac",
+    "oracle/wasm.js": "75ba31c2971d2b11efd020a6355f4056b89cf4c9b393af01e21b0e3c8e5dd5d4",
+    "parse.lsrk": "a4745354833229dcf80db7b47f9991b2eef53641bb9d77227c7b53ea1855c3e2",
+    "pool.lsrk": "5d47a9e228edb2f5b1d2145d0644212fe5b4c759903aa475794bfa9b60b3cb64",
+    "queue.lsrk": "bc0fdeddc051591ac91ed1fcbd26bf886fb694281ee6453e8c74f43bd3a80c7b",
+    "record.lsrk": "323291186c8f96ce7f729e3138660569ac64caaaa7283333b2ade92ec5eae5b9",
+    "refusal.lsrk": "8d394d03d9c9c4b2df59fadaa84f259f9b0582f6f74507176149effb7e667702",
+    "render.lsrk": "cd16862a997bbd218b86028dc680089bea986c6c3e07165fbe6c3ac5455713f1",
+    "revision.lsrk": "4c2bcd284d4d735caf669b77e034faf7c91bc711d7e9773500a4a2cfec959d84",
+    "schema.lsrk": "eff067e7c34034af89567d10189d200ead70c34a387eda45fc539fce56c071bc",
+    "shared-toml/diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8",
+    "shared-toml/projection.lsrk": "9c27adff5c14d3c1e7870786ba5ab2ddb2e7e5006e5e97d2bf2fe83479f6b301",
+    "shared-toml/render.lsrk": "86db5ca44aff9b4e8938a1efefb195e34f43b031f020895f7394c05efdb56006",
+    "tests.lsrk": "327f1da1223d71eeba6725b461db09ce382e92b7374fb730c78af8e074d344e9",
+    "text.lsrk": "446bb2744d7be6ec46ead2ce8c55c5878dec390617c6044905c4650323e00eb0",
+    "transport.lsrk": "9a7592909cdf61cfa7b0fb6f813eb96593283f834cdf1f9768d66b703bb91e54",
+    "trees.lsrk": "1985fd2c89d246f522771aa613fd0bad5b443c85ba86a782fe48439e22d1dfba",
+    "types.lsrk": "0e9d89e821defcf3c1772f3bcc3decf3c10ca3ccd96a6f7585e02bae5065fb28",
+    "vendor/base/SNAPSHOT": "70be6091bfff95fcafecf103cdee441f6da5cd3c622f08a0c8e5ebfb976c7633",
+    "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "vendor/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7",
+    "walk.lsrk": "dd8db9cd2fe33fc4cee990f2203c602d439cf3a2b3fe3a185ab477ed6c2376b9"
+  },
+  "named": {
+    "mutate.py": "affb1d26c9c30d93c83f52e8141a1ad66b32c71fa02782aff0696182048154fb",
+    "mutations.tsv": "012438e77476c9dd670f546625b5f94d3af4c9c24e7853263882e4a642ecbce9"
+  },
+  "refused_again": {
+    "api_dg.lsrk:72 n==0 -> false": [
+      "test_render_invalid_record"
+    ],
+    "refusal.lsrk:32 false -> true": [
+      "test_inventory_spelling"
+    ],
+    "walk.lsrk:23 false -> true": [
+      "test_walk_prefixed_capacity"
+    ],
+    "walk.lsrk:24 false -> true": [
+      "test_walk_prefixed_capacity"
+    ]
+  },
+  "runs": {
+    "api_dg.lsrk": {
+      "command": "kmutate api_dg.lsrk --root . --fast 'bash oracle/fault.sh api_dg' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 3,
+        "refused": 37
+      },
+      "result_sha256": "381fa75612fae41523dc27deb00ddc4473d7525ea6c30fc78fc724c3390580e0",
+      "seeded": 40
+    },
+    "emit.lsrk": {
+      "command": "kmutate emit.lsrk --root . --fast 'bash oracle/fault.sh emit' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "refused": 40
+      },
+      "result_sha256": "67877525147459eaf577c19c9abaca9c0c2b9479982f24a27f598212ab93c344",
+      "seeded": 40
+    },
+    "refusal.lsrk": {
+      "command": "kmutate refusal.lsrk --root . --fast 'bash oracle/fault.sh refusal' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 1,
+        "refused": 39
+      },
+      "result_sha256": "a9a9af79a9556bba5196746e8ce3254b534873e70b2d6ca8e99c725fd8a2932e",
+      "seeded": 40
+    },
+    "trees.lsrk": {
+      "command": "kmutate trees.lsrk --root . --fast 'bash oracle/fault.sh trees' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "refused": 40
+      },
+      "result_sha256": "db1431a263e662071a067fbdf81a31189fcabb3c308023856c26e8ffbd92eb66",
+      "seeded": 40
+    },
+    "walk.lsrk": {
+      "command": "kmutate walk.lsrk --root . --fast 'bash oracle/fault.sh walk' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 2,
+        "refused": 38
+      },
+      "result_sha256": "5c1575e3e92f8104288a2be3a63439c1eceab4391de33b091b2bc1e968923f25",
+      "seeded": 40
+    }
+  }
+}

@@ -18,7 +18,8 @@ pub fn schema_observe<R: Resource + AsRef<[u8]>>(r: Registration, id: u64, value
     println!("owner {}", matches!(s.owner(core), registry::Owner::Core));
     println!("cue {}", s.has_cue(CueKind::named("schema-observation")));
     println!("name {:?}", s.name(id));
-    println!("kinds {}", s.kinds()[0].0 .0);
+    let kinds = s.kinds();
+    println!("kinds {} {}", kinds[0].0 .0, kinds[0].1.len());
 }
 pub fn schema_marks<C: Stored + AsRef<[u8]>>(w: &mut World, e: Entity) {
     let key = engine::EngineKey::of(None);

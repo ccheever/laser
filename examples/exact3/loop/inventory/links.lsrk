@@ -1,0 +1,47 @@
+// canonicalize supplies an absolute Unix path without trailing separators
+// or dot components. strip_prefix compares components of the original
+// root, which can still contain repeated separators and dots. A parent
+// component is literal in strip_prefix, so it cannot match here.
+fn lo_inventory_relative(root, target: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if root.len==0: return 0
+	if root[0]!=47 or target.len==0 or target[0]!=47: return 0x100000000
+	var i: u32=1
+	var at: u32=1
+	while i<root.len:
+		if root[i]==47:
+			i+=1
+			continue
+		let start=i
+		i+=1
+		while i<root.len and root[i]!=47:
+			i+=1
+		let n=i-start
+		if n==1 and root[start]==46: continue
+		if n>target.len-at: return 0x100000000
+		if not target.eq_at(at,root.tail(start).take(n)): return 0x100000000
+		at+=n
+		if at<target.len:
+			if target[at]!=47: return 0x100000000
+			at+=1
+	return as_u64(at)
+
+// Low bit means error. Remaining bits encode the required byte length,
+// including when the destination must grow. On OS failure target holds
+// the OS message. Only the relative suffix must be valid UTF-8.
+@export_abi
+pub fn lo_inventory_resolve_link(root, name, target: Slice[u8], failed: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if failed:
+		let at=lo_inventory_put(edit dst:,pos:0,s:name)
+		let end=lo_inventory_put(edit dst:,pos:at,s:b": resolve source link: ")
+		return 2*lo_inventory_put(edit dst:,pos:end,s:target)+1
+	let cut=lo_inventory_relative(root:,target:)
+	if cut>as_u64(target.len):
+		let at=lo_inventory_put(edit dst:,pos:0,s:name)
+		return 2*lo_inventory_put(edit dst:,pos:at,s:b": link escapes the repository")+1
+	let path=target.tail(as_u32(cut))
+	if base_validate(path)!=as_u64(path.len):
+		let at=lo_inventory_put(edit dst:,pos:0,s:name)
+		return 2*lo_inventory_put(edit dst:,pos:at,s:b": link target is not UTF-8")+1
+	return 2*lo_inventory_put(edit dst:,pos:0,s:path)

@@ -18,3 +18,13 @@
 		let loan=loans.at(i)
 		let item=loan.projection
 		return (as_u64(loan.native_tables)<<32)|as_u64(item.dialogs)
+
+	// Simulate a retired loan while the view still names its numbers.
+	fn retire_projection() -> bool:
+		if views.len==0: return false
+		let view=views.at(0)
+		if view.last==0 or view.last>loans.len: return false
+		var item=loans.at(view.last-1)
+		item.live=0
+		loans[view.last-1]=item
+		return true

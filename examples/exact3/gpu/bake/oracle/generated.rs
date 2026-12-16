@@ -3,6 +3,7 @@ use exact_gpu_device::*;
 include!(concat!(env!("S"), "/more_original.rs"));
 
 pub fn run(count: usize) {
+    crate::variants::scale(count);
     let mut seed = 8193u32;
     for i in 0..count {
         let mut next = || {

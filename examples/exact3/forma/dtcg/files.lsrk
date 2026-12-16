@@ -1,0 +1,81 @@
+// Each file has a pair of offsets in the tree directory, one to a
+// counted file name and one to its JSON node. Document handles are
+// the offsets of those pairs. Preserve input order and duplicate names.
+fn forma_dt_reason(file,reason: Slice[u8],edit err: Slice[u8]) -> u64:
+	let a=forma_add(edit dst: err,pos: 0,s: file)
+	let b=forma_add(edit dst: err,pos: a,s: b": ")
+	return forma_dt_why(forma_add(edit dst: err,pos: b,s: reason))
+
+fn forma_dt_files(s: Slice[u8],edit tree: Slice[u8],edit words: Slice[u32],edit json: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let count=s.read_u32_le(0)
+	if tree.len<4 or count>(tree.len-4)/8: return FORMA_DT_SHORT
+	var index=forma_write(edit dst: tree,pos: 0,v: count)
+	var p: u32=4+count*8
+	var i: u32=4
+	for j in 0..<count:
+		let name=s.tail(i+4).take(s.read_u32_le(i))
+		i+=4+name.len
+		let raw=s.tail(i+4).take(s.read_u32_le(i))
+		i+=4+raw.len
+		let n=forma_import_json(s: raw,bounded: false,edit tape: words,edit err:,edit dst: json)
+		if n==FORMA_SHORT: return FORMA_DT_SHORT
+		if json.read_u32_le(0)!=0: return forma_dt_reason(file: name,reason: json.take(n).tail(4),edit err:)
+		index=forma_write(edit dst: tree,pos: index,v: p)
+		p=forma_string(edit dst: tree,pos: p,s: name)
+		index=forma_write(edit dst: tree,pos: index,v: p)
+		p=forma_dt_dump(s: json,at: 4,pos: p,edit dst: tree)
+		if p==FORMA_SHORT: return FORMA_DT_SHORT
+	return as_u64(p)
+
+fn forma_dt_file(s,path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=s.read_u32_le(0)
+	for i in 0..<n:
+		let doc=4+8*i
+		let name=s.read_u32_le(doc)
+		if s.read_u32_le(name)==path.len and s.eq_at(name+4,path): return doc
+	return 0
+
+fn forma_dt_absent(s: Slice[u8],file: bool,edit err: Slice[u8]) -> u64:
+	var p: u32=0
+	if file: p=forma_add(edit dst: err,pos: p,s: b"no file `")
+	else: p=forma_add(edit dst: err,pos: p,s: b"no `")
+	p=forma_add(edit dst: err,pos: p,s:)
+	if file: p=forma_add(edit dst: err,pos: p,s: b"` among the sources")
+	else: p=forma_add(edit dst: err,pos: p,s: b"`")
+	return forma_dt_why(p)
+
+// Unlike token paths, a resolver pointer is literal. Whitespace
+// before or after a slash segment belongs to its key.
+fn forma_dt_fragment(s: Slice[u8],root: u32,path: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=root
+	var i: u32=0
+	while i<path.len:
+		if path[i]!=47: return 0
+		let end=forma_find(s: path,start: i+1,byte: 47)
+		let n=forma_dt_unescape(key: path.tail(i+1).take(end-i-1),edit dst: tmp,pos: 0)
+		if n==FORMA_SHORT: return n
+		if s.read_u32_le(at)==1: at=forma_dt_index(s:,at:,key: tmp.take(n))
+		else: at=forma_dt_get(s:,at:,key: tmp.take(n))
+		if at==0: return 0
+		i=end
+	return at
+
+fn forma_dt_follow(s: Slice[u8],doc: u32,r: Slice[u8],edit tmp: Slice[u8],edit err: Slice[u8]) -> u64:
+	let h=forma_find(s: r,start: 0,byte: 35)
+	var target=doc
+	if h!=0:
+		let at=s.read_u32_le(doc)
+		let name=s.tail(at+4).take(s.read_u32_le(at))
+		let path=forma_dt_relative(name:,path: r.take(h),edit dst: tmp,edit err:)
+		if path==FORMA_DT_SHORT or (path>>32)==1: return path
+		target=forma_dt_file(s:,path: tmp.take(as_u32(path)))
+		if target==0: return forma_dt_absent(s: tmp.take(as_u32(path)),file: true,edit err:)
+	var node=s.read_u32_le(target+4)
+	if h<r.len:
+		node=forma_dt_fragment(s:,root: node,path: r.tail(h+1),edit tmp:)
+		if node==FORMA_SHORT: return FORMA_DT_SHORT
+		if node==0: return forma_dt_absent(s: r,file: false,edit err:)
+	return (as_u64(target)<<32)|as_u64(node)

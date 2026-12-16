@@ -458,3 +458,106 @@ The Apple snapshot is sensitive to file replacement during a build.
 Leave the active workspace alone for the full Cargo run. The cache
 marker certifying inputs was absent after the refusal. No marker was
 added by the harness.
+
+## Last integration at compiler update 7
+
+The local upstream reached aa4e82d684. The newly published carrier
+factory and ten more session edit modules are in the provider inventory.
+They supply builder requests, source edits and selection checks. Their
+own coverage still assigns callback objects, opaque replies, component
+discovery and proof to Rust. There is no corresponding local copy of
+those algorithms to remove. I compared all four joined K sources with
+the files under test after the refresh. Each matched byte for byte.
+
+The resident build ran alone this time. It published the host in
+the private home. The iOS result was 73 passed, 2 failed and 87 ignored.
+It includes ios_private_refusals. One original was filtered for its
+hard-coded external path. The 2,370 completed ABI calls came from 53
+thread names. For example, the pool cases execute in two targets.
+Only 23 of the 25 unit cases ran K. The missing pinned runtime returns
+earlier, and the shard census checks the test harness. The sole design
+case had 19 prepare, 5 change, 3 fold, 5 plan and 2 values returns.
+It includes forward and inverse colours, no change, invalid colour,
+absent token and light-dark cases. The test retained the Rust compiler,
+Forma processing and decode comparison.
+
+Both failures are visible without changing any expectations.
+
+* The navigation anchor failed again in the unmodified and mixed runs.
+  The literal expected by apple/tool/tests/navigation_forms/products.rs
+  ends after save. The app contract continues with a colon.
+* The resident case passed the no-output assertion. It then failed at
+  resident_tests.rs line 723. It wanted the relative name
+  `captured compiler input design/ink.forma:`. The error contained
+  `[forma-unreadable]` and the absolute temporary design path instead.
+  There were no completed iOS K calls in this test thread.
+  replace_publication calls the Apple publication's replace_in directly.
+  It does not perform the CompilerInputs check used in relaunch.
+
+I added a separate stock-resident mode to isolate that failure. It
+removes the private adapter build file, restores the workspace from the
+reference, checks each original Rust source and runs just the unchanged
+library test. It also failed at 723 with the same diagnostic (exit 101).
+See [the stock run](stock-resident.json). The default overlay check
+exited 1. Its old failure field truncated the assertions in favour of
+the last 4,000 characters of warnings. I verified that tail against the
+saved Cargo log and reapplied the new failure formatter to that same
+log. The evidence now preserves both failure blocks with scratch paths
+normalized. No command, status, count or trace was inferred or changed.
+
+The selected dependent targets had 69 passes and no observed K calls.
+The separate preflight through the actual exact executable produced
+exit 2 on an app with its own Swift, then exit 0 on close. It reached
+ios_launch_at once and ios_setup three times. The 14 leases comparisons
+recorded 86 command calls, 4 usage calls and 15 JSON calls. The harness
+checked 56 test files byte for byte, including the shared canvas inputs.
+These checks cannot establish end-to-end equivalence for the dependent.
+
+With the latest compiler, all three K arms and Wasm ran 256 checks
+each (217 Rust cases and 39 private tests). The registry added 225
+approved and 133 residual sites on each target. Core had 598 and 401,
+Plan had 381 and 204. The 41 named faults were all detected. Native
+comparison covered a million JSON inputs including 413,224 invalid,
+and a million container path inputs. In the ten paired idle expiry
+samples the medians were about 2.27 ms Rust and 33.60 ms K for one
+million calls with 640,000 hits. Both separate processes peaked at
+1,933,312 bytes. Shared-machine contention made individual samples
+highly variable. See bench.json for raw order and timings.
+
+The separate checks during this run passed all seven cap categories,
+22 tests, issue format and 2,296 references across 59,921 files with
+337 LLP documents, zero errors and zero unchecked references.
+
+## Final repository checks
+
+With all files tracked at the last merge, npm run check ran the caps,
+their tests and issue format successfully. Its remaining output was
+
+~~~
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+~~~
+
+All four commands then exited zero separately. The caps check inspected
+seven categories, all 22 cap tests passed, and issue format passed.
+ref-check reported 337 LLP docs and 2,371 refs in 66,348 files with
+zero errors and zero unchecked. I compared all 89 vendor files to their
+providers, all four joined source hashes with the run, ten implementation
+hashes with the mutation inventory, and every Rust row and line count
+with the brief and reference. These checks passed. The combined npm
+command and the integrated test command both remain nonzero.
+
+## Steer baseline
+
+After merging 31a620780c, the first check stopped immediately at
+`AssertionError: vendor/apple/tool/devices/events.lsrk`. Ten provider
+files had changed. Copying them verbatim restored the content check.
+The full rerun on 3214567e passed the same 231 core, two Plan and 23
+registry cases on each arm and Wasm. Lean counts held at 598/401,
+381/204 and 225/133 respectively. Both millions and all 41 seeded
+faults ran again. The mixed iOS run passed 73, failed 2 and ignored
+87. The same two stock disagreements remain, the CLI passed 69, and
+the old driver exited 1 with `Cargo test failure, see rung3`.

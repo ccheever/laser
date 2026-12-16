@@ -48,6 +48,10 @@ def run(*args, cwd=here, negative=False, env=None, test_entry=False):
             entry['invalidated']=True
             return p.stdout
         assert p.returncode==int(negative), (entry,result)
+    if env and 'PT_PROBE' in env:
+        entry.update(probe=env['PT_PROBE'],binding=cmd[-1])
+        assert p.returncode==0,(entry,p.stdout[-1000:])
+        return p.stdout
     if alter:
         entry["alter"]=alter
         assert p.returncode==0 or (p.returncode==101 and "test result: FAILED" in p.stdout),entry
@@ -257,6 +261,7 @@ fn trace(name:&'static str) -> bool {
     rejected={}
     env.pop("PT_SKIP",None)
     env.pop("PT_ALTER",None)
+    env.pop("PT_DISCARD",None)
     for crate in ['exact-game-playtest','exact-game-drift']:
         env["PT_TRACE"]=str(work/(crate+'.calls'))
         result=run('cargo','test','--offline','--locked','-p',crate,cwd=copy,env=env)
@@ -294,7 +299,7 @@ fn trace(name:&'static str) -> bool {
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
     report['skip_rejected']=rejected
     from cases import compare
-    traces,report['quote_bypass'],report['output_rejected']=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    traces,report['quote_bypass'],report['output_rejected']=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts,rust_args)
     report['provider']=traces.pop('provider_reset_and_sync')
     report['supplemental']=traces.pop('supplemental_wire_cases')
     report["traces"]=traces
@@ -361,6 +366,9 @@ def inventory(suite):
 def main():
     report["vendor"]=verify_vendor()
     assert report["compiler"], 'set LASER_PIN to the compiler commit'
+    from receipts import verify
+    report["cached_mutations"]=verify(report["compiler"])
+    print("verified mutation records",report["cached_mutations"],flush=True)
     report["rustc"]=run("rustc","--version",cwd=game).strip()
     assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
     from adapter.overlay import overlay
@@ -422,16 +430,16 @@ def main():
     total=suite.read_text().count('pub fn test_')
     assert native_total==total and wasm.startswith(str(total)+' ')
     shutil.copy(work/'abi/pt.rs',work/'fast.rs')
+    report['rungs'][2]=dict(tests=total,wasm=wasm.strip(),vectors=sum(report['vectors'].values()))
     # The Rust build gets its configured two jobs. Each K loop is serial.
     with ThreadPoolExecutor(max_workers=2) as pool:
         comparison=pool.submit(integrated)
-        independent=pool.submit(audit,body)
-        mutations(body,replay,groups,total,wasm)
+        independent=pool.submit(audit)
         independent.result()
         comparison.result()
     inventory(suite.read_text())
 
-def audit(body):
+def audit():
     generated()
     guard=work/'guard.lsrk'
     guard.write_text(focus(joined(['gd_fields'])+Path('oracle/audit.lsrk').read_text(),'guard'))
@@ -440,26 +448,7 @@ def audit(body):
     wasm=work/'guard.wasm'
     run(laser,'build',guard,'--lean','--target=wasm32','--release','-o',wasm)
     assert run('node','oracle/wasm.mjs',wasm).startswith(f'{total} ')
-    result=run('python3','-B','oracle/audit.py')
-    print(result.splitlines()[-1],flush=True)
-    table=(work/'independent.tsv').read_bytes()
-    report['independent']=dict(guard=total,guard_wasm=total,seed=1,per_file=4,
-        refused=table.count(b'\trefused\t'),sha256=hashlib.sha256(table).hexdigest())
-
-def mutations(body,replay,groups,total,wasm):
-    killed=[]
-    for line in Path('oracle/mutations.tsv').read_text().splitlines():
-        family,old,new=line.split('\t')
-        old,new=(v.replace(r'\n\t','\n\t') for v in (old,new))
-        assert body.count(old)==1,old
-        mutant=work/'mutant.lsrk'
-        mutant.write_text(focus(body.replace(old,new)+replay+groups[family],family))
-        native_tests(mutant,family)
-        killed.append(line)
-        if len(killed)%25==0:print("mutations checked",len(killed),flush=True)
-    report['rungs'][2]=dict(tests=total,wasm=wasm.strip(),
-                            vectors=sum(report['vectors'].values()),mutations=killed)
-    print('mutations refused',len(killed),flush=True)
+    report['guards']=dict(native=total,wasm=total)
 
 if __name__ == "__main__":
     try:
@@ -471,6 +460,6 @@ if __name__ == "__main__":
     finally:
         if not bench:
             for index,entry in enumerate(report['commands']):
-                entry['rung']=1 if index<4 else 3 if '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
+                entry['rung']=1 if index<4 else 3 if 'probe' in entry or '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
             report['counts']={i:sum(c['rung']==i for c in report['commands']) for i in [1,2,3]}
             (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

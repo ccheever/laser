@@ -8,8 +8,8 @@ This experimental port is partial. The table covers the public Rust surface. See
 | TargetKind.parse, name, capabilities, target_format, metal_target | gb_parse, gb_name, gb_caps, gb_format, gb_metal | caller lends UTF-8 input and output storage |
 | ProbeStep, BakeSpec, AssetBakeSpec | gb_probe and gb_capture job | job holds cursor and requests world, producer and frame effects |
 | ComputeShaderDecl, RenderShaderDecl, add_compute_keys, add_render_keys | gb_declare | builder stages validated selections before publication |
-| CapturedModule, CapturedShaders, expected_pairs | gb_intern, gb_project, gb_next_layout, gb_finalize, Rust expected_pairs | capture owns ordered text, layout and key sets |
-| BakeReport, VerifyReport, bundle_sha256_hex, manifest_sha256_hex, hex_encode, meta_text | gb_hex, gb_meta | caller receives encoded bytes and counts |
+| CapturedModule, CapturedShaders, expected_pairs | gb_growth, gb_intern, gb_project, gb_next_layout, gb_finalize, Rust expected_pairs | capture owns ordered text, layout and key sets |
+| BakeReport, VerifyReport, bundle_sha256_hex, manifest_sha256_hex, hex_encode, meta_text | gb_hex, gb_meta, gb_chunked, gb_chunk | caller receives encoded bytes and counts |
 | open_pinned_spirv_validator, open_spirv_validator_at | Rust validator calls | host owns environment, process and path |
 | expected_table, expected_table_with_assets | Rust renderer and TableBuilder | renderer supplies rows to job |
 | capture_from_frames, capture_render_decls, capture_shaders, capture_shaders_with_assets | gb_capture, gb_range, gb_bind, gb_lookup | job owns ordered capture and handle map |
@@ -30,8 +30,12 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The full check exits unsuccessfully if the stock tests fail, including when spirv-val is absent. See evidence.json for both sets of failures.
+The reference and adapter must agree on test totals, exit status and the names of all failed tests. The four Vulkan failures remain visible in evidence.json on a host without the pinned spirv-val.
 
-The harness has 517 lines of Rust, Python and JavaScript, including 221 Rust lines. The adapter has 337 additional lines including its installation scripts. The committed vectors occupy 186 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 712 lines of Rust, Python and JavaScript, including 259 Rust lines. The adapter has 367 additional lines including its installation scripts. The committed vectors and contract probes occupy 186 lines. These counts exclude generated bindings. None count as ported code.
 
-The shared GbEntry and GbStore records live in fields.lsrk. K owns both directories, their used lengths and offsets into the two byte loans. The adapter converts VertexLayout fields and grows the loans on request. The static target names come from a build of gb_name. No Rust name cache is retained.
+The shared GbEntry and GbStore records live in fields.lsrk. K owns both directories, their used lengths and offsets into the two byte loans. The adapter converts VertexLayout fields and grows the loans on request. Every directory and byte loan is limited to u32::MAX elements. The host reports exhaustion if the catalog cannot grow further. Target errors and metadata use 4 KiB field windows. The static target names come from a build of gb_name. No Rust name cache is retained.
+
+## Audit checks
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the rerun and limits. The full check verifies the installed Rust bodies against oracle/entries.json and compiles one bypass per entry. After changing an adapter, review each changed body before updating its SHA-256 digest. The behavioral comparisons run independently. Use `./check.sh replay` for the committed K vectors alone. On macOS without Metal the default check announces the skipped Rust comparison and runs the K stages without replacing the integration evidence.

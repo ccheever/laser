@@ -1,0 +1,84 @@
+// One contiguous part of a run. Only canonical initialized scalar bytes
+// cross this boundary. A short or invalid value rolls back the private
+// journal before any of its rows can reach the pinned directory.
+fn gc_saves_page(kind: GsRegistration, tag, page, first, count: u32, src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires kind.rows==64 or kind.rows==512
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let rows=kind.rows
+	let stride=as_u32(kind.stride)
+	if gs_column_allocate(edit pages:, edit values:, column: 0, page:, rows:, kind: kind.id, version: 0, limit: rows)!=0: return false
+	let slot=gs_slot_claim(edit bytes:, id: 0, rows:, stride:, limit: as_u32(kind.size))
+	var staged=gs_stage_begin(owner: kind.id, count:)
+	var buf: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<count:
+		let row=first+i
+		let data=src.tail(i*stride).take(stride)
+		if not gs_slot_write(edit bytes:, slot:, row:, value: data): return false
+		if not gs_slot_read(edit bytes:, slot:, row:, edit dst: buf.as_mut_slice().take_mut(stride)): return false
+		let value=gs_stage_scalar(tag:, data: buf.as_slice().take(stride))
+		if not gs_stage_put(state: staged, owner: kind.id, edit journal:, registration: kind, page: pages.at(0), id: 0, row:, ordinal: i, value:, consumed: stride, length: data.len):
+			for j in 0..<i+1:
+				if not gs_slot_erase(edit bytes:, slot:, row: first+j): return false
+			if not gs_stage_rollback(edit state: staged, owner: kind.id, edit journal:): return false
+			return false
+	if not gs_stage_install(edit state: staged, owner: kind.id, edit journal:, edit pages:, edit values:): return false
+	if not links.push(0): return false
+	var source=gs_capture_empty(schema: kind.id, components: 1)
+	source.held=1
+	source.count=1
+	source.len=count
+	var candidate=gs_capture_pin(source:, edit links:, edit pages:, limit: 2)
+	var live=gs_capture_empty(schema: kind.id, components: 1)
+	live.held=1
+	if gs_capture_restore(edit live:, edit candidate:, edit links:, edit pages:)!=1: return false
+	if not gs_capture_release(edit state: candidate, edit links:, edit pages:): return false
+	if not gs_capture_release(edit state: source, edit links:, edit pages:): return false
+	let installed=pages.at(links.at(live.first))
+	if installed.refs!=1: return false
+	let run=gs_column_run(page: installed, edit values:, from_row: 0)
+	if run.first!=first or run.count!=count: return false
+	for i in 0..<run.count:
+		let word=values.at(installed.start+run.first+i).low
+		for j in 0..<stride:
+			dst[i*stride+j]=as_u8((word>>(j*8))&255)
+	return gs_capture_release(edit state: live, edit links:, edit pages:)
+
+@export_abi
+pub fn gc_saves_column(id: u64, rows, tag: u32, src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if tag<1 or tag>4 or src.len<4 or src.len!=dst.len: return false
+	var stride: u32=1
+	if tag==3: stride=4
+	if tag==4: stride=8
+	var layout: FixedArray[u64, 3]=fixed_new()
+	layout[0]=8
+	layout[1]=64
+	layout[2]=64+as_u64(rows)*as_u64(stride)
+	var kind=gs_kind_empty()
+	if not gs_kind_install(edit item: kind, id:, stride: as_u64(stride), rows:, class: 0, owned: 0, drops: 0, codec: 1, layout: layout.as_slice()): return false
+	let runs=src.read_u32_le(0)
+	if runs>(src.len-4)/8: return false
+	let head=4+8*runs
+	var at=head
+	var end: u32=0
+	for i in 0..<runs:
+		var start=src.read_u32_le(4+8*i)
+		let n=src.read_u32_le(8+8*i)
+		if start<end or n==0 or n>4294967295-start or n>(src.len-at)/stride: return false
+		end=start+n
+		while start<end:
+			let first=start%rows
+			var count=rows-first
+			if count>end-start: count=end-start
+			let size=count*stride
+			if not gc_saves_page(kind:, tag:, page: start/rows, first:, count:, src: src.tail(at).take(size), edit dst: dst.tail_mut(at).take_mut(size)): return false
+			at+=size
+			start+=count
+	if at!=src.len: return false
+	for i in 0..<head: dst[i]=src[i]
+	return true

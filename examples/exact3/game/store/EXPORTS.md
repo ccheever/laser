@@ -176,6 +176,23 @@ The first two rows use [shared/lifecycle.lsrk](shared/lifecycle.lsrk). The remai
 
 For clone and drop, iterate word numbers 0 through (rows / 64) − 1. A GsRowStep state of 1 carries an absolute row and the next mask. State 0 ends that word. State 2 refuses an invalid width, word number or copied prefix. No published bit precedes a successful clone. See [the client](shared/lifecycle_test.lsrk). The owner calls the registered type-specific operation. A panicking callback must not resume this iteration.
 
+## Component identity, locations and watch events
+
+Import the names below from [operations.lsrk](shared/groups/operations.lsrk) and the records from [fields.lsrk](shared/groups/fields.lsrk). The [client](shared/groups/operations_test.lsrk) exercises them with repeated IDs and repeated watches. The [native owner client](oracle/identity/session.lsrk) and [Rust witness table](oracle/identity/witness.rs) show how to keep original Rust values on the typed side of the boundary.
+
+* **Component identity.** Create empty parallel arenas of u64 keys and GsComponent values for one schema. Assign a stable nonzero key to each concrete TypeId. Give gs_type_bind the macro's ID, LIST, INDEX and CLASS, the nonzero schema number and the maximum number of bindings. A repeat must agree in every field. A separate type may have the same ID and LIST. Resolve with gs_type_resolve using both key and schema. Failure preserves the previous output. Keep gs_listed_lookup for first-base selection and check the actual column type before borrowing it. Keep the schema and its witnesses alive through every capture and query.
+* **Source locations.** gs_at_intern accepts an append-only GsAt arena, a file byte arena, the UTF-8 file spelling, one-based line and column, and the byte limit. The same triple receives the same index. A refusal returns 4294967295 without extending either arena. gs_at_resolve checks the index before it writes its result. Retain the original static Location in the parallel host table for callers that return a Rust reference. Keep the table and both arenas live through the last hold, tie or taken event.
+* **Watch selection.** gs_watch_select searches only the sorted range in GsWatching.rows. It returns the absolute slot of the last matching registration or 4294967295. Preserve duplicate rows. Skip a poisoned close before checking the column unless WatchReadsPoison is active. A close needs a prior value. WatchEveryRow falls back to the first registration. Charge membership at the caller and repeat the search for WatchExtraWork. The typed column still owns the codec and the open guard.
+* **Events.** After encoding, call gs_wrote_publish with the number of registered sites and a valid site index. Use the frozen How values 0 through 4. Pass had and has separately from the byte slices. A missing image requires zero bytes and uses first = 4294967295. A present image may encode to zero bytes. The limit applies to the entire byte bank. Refusal of either copy or event insertion restores the prior byte prefix. Take events together with their byte bank and retain the independent site registry.
+
+## Borrowed column references
+
+The [host lookup](oracle/identity/columns.rs) keeps the original store borrow and column slice together. Bind it with an optional via reference while the store allows table access. The reference must belong to this table. Two stores can have matching column IDs and layouts. Only the original table gives the right reference.
+
+Use the reply from the current `GsHolds.gs_probe` call immediately. The low word carries the continuation, including the fallback request. The high word selects the primary column. The host checks that index and resolves a requested fallback through the same store's binding. A terminal result, a retired slot's refusal, a missing fallback and an out-of-range column yield no reference. Discard old replies when a slot is released or reused. Neither the reply nor the lookup replaces a row guard.
+
+The [native client](oracle/identity/hold_client.rs) uses the original Rust table with the generated K holds session. The [lifetime control](oracle/identity/escape.rs) must fail with E0515 when it tries to return a reference outside the lookup's borrow. The scoped lookup requires a live Store reference and permission for the whole-store checks in columns and fallback.
+
 ## Typed group operations
 
 Import [fields.lsrk](shared/groups/fields.lsrk) and [operations.lsrk](shared/groups/operations.lsrk) side by side for the group operations below. Keep these imports in your group source. The crate join validates the public names and stages the two modules when used. The [standalone client](shared/groups/operations_test.lsrk) shows six imported nested run records lent for one call. For an operation linked to a core provider, use its vendor set above. Each owner retains its storage and any live holds while the consumer uses a returned offset. The group that holds a Rust reference still projects that reference and calls any foreign visitor.
@@ -192,3 +209,28 @@ Import [fields.lsrk](shared/groups/fields.lsrk) and [operations.lsrk](shared/gro
 | `query::ReadObserver.column` | 1,018 | [gs_fetch_open](shared/core/fetch.lsrk) | Supply observer scratch before acquisition. The observed ids are ordered by data terms then filters. |
 | `prepared::PreparedMap.assign` | 936 | [gs_banks_batch](shared/core/banks.lsrk) | Apply the ordered projected assignments under the caller’s epoch. Settle or abort before reusing storage. |
 | `Page.for_each_run` | 625 | [gs_page_visit](shared/groups/operations.lsrk) | Return 1 for primary, 2 for fallback, 0 for end and 3 for invalid bounds. Pass zero fallback words when absent. Resume at first plus count. |
+
+## Remaining store callbacks
+
+Import each operation from [callbacks.lsrk](shared/groups/callbacks.lsrk) with [fields.lsrk](shared/groups/fields.lsrk) beside it. The [client](shared/groups/callbacks_test.lsrk) shows legal calls. These are concrete operations on registered projections, immutable handles and row loans. Arbitrary Rust trait implementations still need the typed host boundary. Publication alone does not promote a file in the coverage ledger.
+
+| Rust callback | Waiting lines | K operation | Contract |
+|---|---:|---|---|
+| `K::Ord.cmp` | 1,106 | `gs_order_bytes` | Compare two order-preserving byte projections. Return 0, 1 or 2 for less, equal or greater. Use a distinct wire projection for Data. |
+| `T::Drop.drop` | 1,091 | `gs_value_drop` | Check generation and decrement references in the immutable value bank. Return 0 on refusal, 1 for a remaining owner or 2 to schedule destruction. Finish destruction before slot reuse. |
+| `K::Clone.clone` | 1,053 | `gs_key_clone` | Acquire an immutable key handle. Reject stale generations, dead slots and reference-count overflow before the increment. A mutable key needs a typed clone. |
+| `paged::Walk.visit` | 750 | `gs_walk_visit` | Append the physical index when presence differs or two present canonical values differ. The caller supplies rows in walk order. Retry on allocation failure. |
+| `indexed::Key.write` | 514 | `gs_key_write` | Write the canonical bytes directly for a Data key. For an already validated str, prefix the UTF-8 with its four-byte length. On insufficient space return 2^32 and keep the output unchanged. |
+| `indexed::Bands.key` | 514 | `gs_partition_key` | Choose the high bits of an unsigned projected key. Use a shift of 64 for one band. The projection must preserve key order. |
+| `indexed::Indexed.find` | 382 | `gs_band_find` | Search sorted unsigned keys in a published band. GsProjection carries the lower-bound rank and an equality bit. The insertion point after the last key is valid. |
+| `indexed::Indexed.found` | 382 | `gs_arrival_found` | Publish destination slot, hit flag, predecessor slot and lower-bound slot in four words. Supply the reserved slot for a miss. The absent neighbor is u32::MAX. |
+| `Column.derive_whole.test` | 194 | `gs_whole_test` | After the presence and watch gates, test every registered u64 row against the supplied mask and expected pattern. |
+| `Column.derive_whole.copy` | 194 | `gs_whole_copy` | Check the complete predicate and destination space before copying selected bits. Publish the new presence only after success. |
+| `staging::Staging.live` | 170 | `gs_stage_live` | Test the live bitmap at an old slot. Occupancy is separate from declaration count. |
+| `staging::Staging.remap` | 170 | `gs_stage_remap` | Emit old slots in new slot order. Require all live bits and sufficient space before writing. An old slot can be valid even with zero declarations. |
+| `staging::Staging.count` | 170 | `gs_declaration_count` | Read the length of a checked declaration span. Return 2^32 on a bad extent. An empty suffix is valid. |
+| `staging::Staging.key` | 170 | `gs_declaration_key` | Resolve a declaration offset to its u64 key with a separate presence bit, including a key of u64::MAX. |
+| `staging::Staging.kept` | 170 | `gs_declaration_kept` | Use an absolute declaration bitmap. Return 1 to keep, 0 to sort or 2 for an invalid offset or missing word. |
+| `guard::Mut.set_if_neq` | 159 | `gs_set_if_neq` | Compare the scalar in a held row before writing and report whether it changed. Mark only on change. |
+| `Query.best.key` | 102 | `gs_best_key` | Project a registered u64 field in an interleaved row before calling gs_best. Keep the item under its loan. |
+| `Query.nearest.position` | 102 | `gs_nearest_position` | Validate the requested f32 axes and copy the entire point before gs_distance. Checked mode rejects infinities and NaN without a partial write. |

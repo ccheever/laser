@@ -3,12 +3,13 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "setup": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example environment"
     ],
     "base": {
       "snapshot": "007",
+      "vendored": "007",
       "files": {
         "INDEX.md": "44021e79261805a1c93dca24eaed5b99d9c6873f2e30855b80aa4c2dea532ee8",
         "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
@@ -44,23 +45,43 @@
         "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
       }
     },
+    "coverage": [
+      {
+        "rust_path": "kernel/style/src/style/cells.rs",
+        "rust_lines": "237",
+        "kind": "src",
+        "status": "complete",
+        "rung": "3",
+        "k_paths": "environment/cells.lsrk environment/comparison.lsrk environment/units.lsrk environment/typed.lsrk shared/linked/value.lsrk shared/linked/dimension.lsrk shared/comparison.lsrk shared/records.lsrk calc/value.lsrk shared/types.lsrk",
+        "notes": "K requests external Dimension resolution and owns row policy and both basis evaluations. Group overlay only."
+      },
+      {
+        "rust_path": "kernel/style/src/style/env.rs",
+        "rust_lines": "936",
+        "kind": "src",
+        "status": "partial",
+        "rung": "3",
+        "k_paths": "environment/env.lsrk environment/snapshot.lsrk environment/names.lsrk environment/session.lsrk environment/browser.lsrk environment/readers.lsrk environment/resolve.lsrk environment/project.lsrk shared/environment.lsrk shared/records.lsrk shared/props.lsrk shared/linked/dimension.lsrk shared/types.lsrk shared/comparison.lsrk",
+        "notes": "K lays out typed inset and font rows and publishes grid edits. Host calls std::sync::Mutex and std::env::var_os for EXACT_STRICT_LOCAL_INSETS and eprintln! or panic! for K diagnostics. Rust exposes Vec and String. Env::new and Rect::new lose const fn at the generated ABI. See BLOCKERS.md and the double NaN observation in research.md."
+      }
+    ],
     "vectors": {
       "count": 5241,
       "sha256": "2c954e1923cafcf1cfc14ea5f9329c203e9f3dac4262ceb7b04a8ff55a6783bc"
     }
   },
   "rung1": {
-    "sha256": "8540933c7e64eb86dfdb1af97c0688cb3f56549ca1889d4811db7bda701f3d1d",
+    "sha256": "df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/environment-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/environment-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/environment-run/abi --static-lib $CARGO_TARGET_DIR/environment-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 7371,
-      "residual": 3142,
-      "functions": 1354,
-      "verified": 784
+      "approved": 7431,
+      "residual": 3148,
+      "functions": 1368,
+      "verified": 796
     }
   },
   "rung2": {
@@ -73,6 +94,8 @@
       "$LASER build $CARGO_TARGET_DIR/environment-run/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/environment-run/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/environment-run/replay.wasm",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --example grammar -p exact-kernel-style",
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --example float --example float_call -p exact-kernel-style",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --example float --example float_call -p exact-kernel-style",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_core_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_pool_control.lsrk --json",
@@ -82,6 +105,7 @@
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_readers_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_resolve_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_typed_control.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_project_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_segment_index.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_segment_count.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_unlinked.lsrk --json",
@@ -208,16 +232,159 @@
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_enabled.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_root.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_screen.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_length.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_length.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_offsets.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_scale.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_buttons.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_size.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_regions.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_screen.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_title.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_arena.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_grid.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_copy.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_finite.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_sample.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_plus.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_parse.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_named.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_project_notify.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_payload.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_quiet.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_priority.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_sign.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_offer_width.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_screen_width.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_title_limit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_quad_limit.lsrk --json"
     ],
-    "passed": 118,
+    "passed": 142,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "generated": "compared 1000000 seed ae11fad823763007",
-    "tests": 118,
+    "floats": {
+      "ceil": {
+        "stock_float": {
+          "cases": 65536,
+          "differences": 0,
+          "max_ulp": 0
+        },
+        "stock_float_call": {
+          "cases": 65536,
+          "differences": 0,
+          "max_ulp": 0
+        },
+        "integrated_float": {
+          "cases": 65536,
+          "differences": 0,
+          "max_ulp": 0
+        },
+        "integrated_float_call": {
+          "cases": 65536,
+          "differences": 0,
+          "max_ulp": 0
+        }
+      },
+      "seed": "5ba771813139278f",
+      "comparison": "NaNs by class, other values by bits",
+      "float": {
+        "cases": 16384,
+        "bytes": 16681644,
+        "stock_sha256": "29fec3f01221c200dee67c713e864de628ac23e368e58400c920489619ccb928",
+        "overlay_sha256": "edad5eaf5da4866c123296136284e81b2b9a1e8b4c921b4cbd4490a540963b95",
+        "nan_bit_differences": [
+          {
+            "case": 113,
+            "word": 15,
+            "stock": "0xffc00030",
+            "overlay": "0x7fc00001"
+          },
+          {
+            "case": 113,
+            "word": 16,
+            "stock": "0xffc00030",
+            "overlay": "0x7fc00001"
+          },
+          {
+            "case": 114,
+            "word": 15,
+            "stock": "0x7fc00011",
+            "overlay": "0x7fc00001"
+          },
+          {
+            "case": 114,
+            "word": 16,
+            "stock": "0x7fc00011",
+            "overlay": "0x7fc00001"
+          },
+          {
+            "case": 117,
+            "word": 15,
+            "stock": "0x7fc00001",
+            "overlay": "0xffc00030"
+          },
+          {
+            "case": 117,
+            "word": 16,
+            "stock": "0x7fc00001",
+            "overlay": "0xffc00030"
+          },
+          {
+            "case": 119,
+            "word": 15,
+            "stock": "0x7fc00011",
+            "overlay": "0xffc00030"
+          },
+          {
+            "case": 119,
+            "word": 16,
+            "stock": "0x7fc00011",
+            "overlay": "0xffc00030"
+          },
+          {
+            "case": 122,
+            "word": 15,
+            "stock": "0x7fc00001",
+            "overlay": "0x7fc00011"
+          },
+          {
+            "case": 122,
+            "word": 16,
+            "stock": "0x7fc00001",
+            "overlay": "0x7fc00011"
+          },
+          {
+            "case": 123,
+            "word": 15,
+            "stock": "0xffc00030",
+            "overlay": "0x7fc00011"
+          },
+          {
+            "case": 123,
+            "word": 16,
+            "stock": "0xffc00030",
+            "overlay": "0x7fc00011"
+          },
+          {
+            "case": 11025,
+            "word": 15,
+            "stock": "0x7feefe6a",
+            "overlay": "0x7fe41817"
+          }
+        ]
+      },
+      "float_call": {
+        "cases": 16384,
+        "bytes": 16681644,
+        "stock_sha256": "edad5eaf5da4866c123296136284e81b2b9a1e8b4c921b4cbd4490a540963b95",
+        "overlay_sha256": "edad5eaf5da4866c123296136284e81b2b9a1e8b4c921b4cbd4490a540963b95",
+        "nan_bit_differences": []
+      }
+    },
+    "tests": 142,
     "refused": [
       "segment_index",
       "segment_count",
@@ -345,7 +512,31 @@
       "typed_enabled",
       "typed_root",
       "typed_screen",
-      "typed_length"
+      "typed_length",
+      "project_offsets",
+      "project_scale",
+      "project_buttons",
+      "project_size",
+      "project_regions",
+      "project_screen",
+      "project_title",
+      "project_arena",
+      "project_grid",
+      "project_copy",
+      "project_finite",
+      "project_sample",
+      "project_plus",
+      "project_parse",
+      "project_named",
+      "project_notify",
+      "nan_payload",
+      "nan_quiet",
+      "nan_priority",
+      "nan_sign",
+      "snap_offer_width",
+      "snap_screen_width",
+      "snap_title_limit",
+      "snap_quad_limit"
     ]
   },
   "rung3": {
@@ -354,7 +545,9 @@
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture",
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file -- --nocapture",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/environment-run/trace_exact-kernel-style cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style -- --nocapture",
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/environment-run/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture"
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/environment-run/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture",
+      "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/environment-run/entry-controls/binding/style.rs -Lnative=$CARGO_TARGET_DIR/environment-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/environment-run/entry-controls/binding",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/entry-controls/binding --extern=laser_style=$CARGO_TARGET_DIR/environment-run/entry-controls/binding/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/entry-controls/binding --extern=laser_style=$CARGO_TARGET_DIR/environment-run/entry-controls/binding/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/entry-controls/Cargo.toml --target-dir $CARGO_TARGET_DIR/entry-controls --example environment -p exact-kernel-style"
     ],
     "vectors": {
       "count": 5241,
@@ -371,17 +564,16 @@
         "ks_cells_evaluate",
         "ks_cells_reason",
         "ks_env_label",
-        "ks_env_measure",
-        "ks_env_named",
+        "ks_env_named_term",
         "ks_env_new",
         "ks_env_ordinal",
+        "ks_env_parse_term",
+        "ks_env_project",
         "ks_env_read",
-        "ks_env_replace",
+        "ks_env_sample",
         "ks_env_session",
-        "ks_env_term",
         "ks_style_cells_parse",
         "ks_style_cells_space",
-        "ks_style_env_parse",
         "ks_style_env_reads_local_region",
         "ks_title_bar_var_from_name"
       ],
@@ -428,7 +620,7 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_env_diagnostic": {
+      "ks_env_finite_rows": {
         "exit": 0,
         "output_changed": true
       },
@@ -436,35 +628,31 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_env_grid_slot": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_env_is_finite": {
-        "exit": 0,
-        "output_changed": true
-      },
       "ks_env_label": {
         "exit": 101,
         "output_changed": true
       },
-      "ks_env_measure": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_env_named": {
-        "exit": 0,
+      "ks_env_named_term": {
+        "exit": 101,
         "output_changed": true
       },
       "ks_env_new": {
         "exit": 101,
         "output_changed": true
       },
+      "ks_env_notify": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_env_ordinal": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_env_publish": {
+      "ks_env_parse_term": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_env_project": {
         "exit": 101,
         "output_changed": true
       },
@@ -472,11 +660,15 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_env_replace": {
+      "ks_env_sample": {
         "exit": 101,
         "output_changed": true
       },
       "ks_env_scan": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_env_segment": {
         "exit": 0,
         "output_changed": true
       },
@@ -488,8 +680,8 @@
         "exit": 101,
         "output_changed": true
       },
-      "ks_env_term": {
-        "exit": 101,
+      "ks_env_target_side": {
+        "exit": 0,
         "output_changed": true
       },
       "ks_env_titlebar": {
@@ -501,7 +693,7 @@
         "output_changed": true
       },
       "ks_rect_new": {
-        "exit": 0,
+        "exit": 101,
         "output_changed": true
       },
       "ks_region_from_name": {
@@ -509,10 +701,6 @@
         "output_changed": true
       },
       "ks_segment_var_from_name": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_segment_var_of": {
         "exit": 0,
         "output_changed": true
       },
@@ -536,10 +724,6 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_style_env_parse": {
-        "exit": 0,
-        "output_changed": true
-      },
       "ks_style_env_reads_local_region": {
         "exit": 0,
         "output_changed": true
@@ -552,6 +736,68 @@
         "exit": 0,
         "output_changed": true
       }
+    },
+    "entry_controls": {
+      "entries": 57,
+      "refused": {
+        "cells::Dimension::spaced": "ks_cells_basis",
+        "cells::border": "ks_style_cells_border",
+        "cells::gap": "ks_cells_gap_env",
+        "cells::of": "ks_cells_convert",
+        "cells::parse": "ks_style_cells_parse",
+        "cells::space": "ks_style_cells_space",
+        "env::Edge::from_index": "ks_env_ordinal",
+        "env::Edge::from_name": "ks_edge_from_name",
+        "env::Edge::name": "ks_env_label",
+        "env::Env::clone": "ks_env_project",
+        "env::Env::default": "ks_env_new",
+        "env::Env::inset": "ks_env_read",
+        "env::Env::is_finite": "ks_env_finite_rows",
+        "env::Env::local_inset": "ks_env_read",
+        "env::Env::new": "ks_env_new",
+        "env::Env::region_inset": "ks_env_read",
+        "env::Env::root_inset": "ks_env_read",
+        "env::Env::segment": "ks_env_segment",
+        "env::Env::segments_consistent": "ks_env_segments_consistent",
+        "env::Env::titlebar": "ks_env_titlebar",
+        "env::Env::with_cell_borders": "ks_env_project",
+        "env::Env::with_cell_spaces": "ks_env_project",
+        "env::Env::with_insets": "ks_env_project",
+        "env::Env::with_regions": "ks_env_project",
+        "env::Env::with_screen": "ks_env_project",
+        "env::Env::with_segments": "ks_env_project",
+        "env::Env::with_titlebar_area": "ks_env_project",
+        "env::Env::with_viewport": "ks_env_project",
+        "env::EnvRefusal::reason": "ks_env_label",
+        "env::Rect::is_finite": "ks_rect_is_finite",
+        "env::Rect::new": "ks_rect_new",
+        "env::Region::from_index": "ks_env_ordinal",
+        "env::Region::from_name": "ks_region_from_name",
+        "env::Region::prefix": "ks_env_label",
+        "env::SegmentVar::from_index": "ks_env_ordinal",
+        "env::SegmentVar::from_name": "ks_segment_var_from_name",
+        "env::SegmentVar::name": "ks_env_label",
+        "env::SegmentVar::of": "ks_env_target_side",
+        "env::TitleBarVar::from_index": "ks_env_ordinal",
+        "env::TitleBarVar::from_name": "ks_title_bar_var_from_name",
+        "env::TitleBarVar::name": "ks_env_label",
+        "env::TitleBarVar::of": "ks_title_bar_var_of",
+        "env::browser_css": "ks_style_env_browser_css",
+        "env::css": "ks_style_env_css",
+        "env::decode": "ks_env_decode",
+        "env::enable_strict_local_insets": "ks_env_session",
+        "env::link": "ks_env_session",
+        "env::linked": "ks_env_session",
+        "env::named": "ks_env_named_term",
+        "env::parse": "ks_env_parse_term",
+        "env::reads_local_region": "ks_style_env_reads_local_region",
+        "env::resolve": "ks_env_sample",
+        "env::resolve_inset": "ks_env_sample",
+        "env::resolve_wide": "ks_env_sample",
+        "env::root_font_readers": "ks_env_scan",
+        "env::term": "ks_env_parse_term",
+        "env::uses_env": "ks_env_scan"
+      }
     }
   },
   "wasm32": {
@@ -561,15 +807,17 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/environment-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/environment-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/environment-run/abi"
     ],
     "wasm32": {
-      "approved": 7371,
-      "residual": 3142,
-      "functions": 1354,
-      "verified": 784
+      "approved": 7431,
+      "residual": 3148,
+      "functions": 1368,
+      "verified": 796
     },
     "tests": [
       "laser_test_ks_env_transaction",
       "laser_test_ks_env_invalid_snapshot",
       "laser_test_ks_env_grid_publication",
+      "laser_test_ks_env_axis_boundary",
+      "laser_test_ks_env_word_boundaries",
       "laser_test_ks_snap_0",
       "laser_test_ks_snap_60",
       "laser_test_ks_snap_120",
@@ -585,6 +833,26 @@
       "laser_test_ks_snap_720",
       "laser_test_ks_snap_780",
       "laser_test_ks_snap_840",
+      "laser_test_ks_project_snapshot",
+      "laser_test_ks_project_terms",
+      "laser_test_ks_project_notify",
+      "laser_test_ks_project_guards",
+      "laser_test_ks_project_0",
+      "laser_test_ks_project_50",
+      "laser_test_ks_project_100",
+      "laser_test_ks_project_150",
+      "laser_test_ks_project_200",
+      "laser_test_ks_project_250",
+      "laser_test_ks_project_300",
+      "laser_test_ks_project_350",
+      "laser_test_ks_project_insets_6",
+      "laser_test_ks_project_insets_8",
+      "laser_test_ks_project_fonts_6",
+      "laser_test_ks_project_fonts_8",
+      "laser_test_ks_project_data_42",
+      "laser_test_ks_project_data_44",
+      "laser_test_ks_project_arena_1",
+      "laser_test_ks_project_arena_3",
       "laser_test_ks_typed_bounds",
       "laser_test_ks_typed_screen",
       "laser_test_ks_typed_0",
@@ -634,6 +902,8 @@
       "laser_test_ks_labels",
       "laser_test_ks_environment_short",
       "laser_test_ks_ec_bounds",
+      "laser_test_ks_env_nan_payload",
+      "laser_test_ks_cells_ties",
       "laser_test_ks_environment_0",
       "laser_test_ks_environment_80",
       "laser_test_ks_environment_160",
@@ -691,5 +961,7 @@
   "failures": [],
   "group": "environment",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "release_lto": "false"
 }
