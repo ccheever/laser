@@ -80,7 +80,7 @@ limitations and the observed test failures.
 
 The fourteen top-level K files contain 1,662 physical lines, excluding
 vendor. Under oracle/ the Rust adapter snippets account for 896 lines.
-The other 4,436 lines of scaffolding include the Python overlays, Rust
+The other 4,508 lines of scaffolding include the Python overlays, Rust
 harness, K vectors and assertions, JavaScript and shell drivers. The Python overlay and Rust adapter hold typed storage and carry
 out callbacks. Their code and generated bindings are excluded from the
 implementation count. The slot replacement still relies on three typed
