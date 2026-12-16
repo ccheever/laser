@@ -158,6 +158,25 @@ publishes a whole tree it uses the generator tape. An adapter that
 still evaluates the node template stays partial. The native harness
 compares the ordered result to a private copy of the original function.
 
+## Paged document rows
+
+A 44-byte LcNode or 24-byte LcProperty can exhaust an arena's byte
+budget well before exhausting u32 row IDs. For observe.rs the caller
+owns pages for nodes, property lists and child slots. The base for each
+page is the number of earlier rows of that kind. Pass row counts, never
+byte offsets. Keep the pages alive through the final read.
+
+Use lc_prop_set for a single sorted list, then lc_page_properties to
+append it and stamp the draft node. Each list and each node's children
+must fit one page of their respective kind. Use lc_page_node to reserve
+child slots and append the node. The return value is the global row ID.
+A failed push can leave an unpublished prefix. Discard the draft page
+and retry with enough space. For lc_page_link lend the parent's node
+and edge pages and the exclusive count of published nodes. The child can
+be on another page. The missing ID is 0xffffffff. No byte multiplication
+is needed across pages. The caller owns the page directory. The tests
+use tiny pages with large base indices to exercise this addressing.
+
 ## Combined checks
 
 Use `./check.sh build` for the fleet's combined build. In manifest order

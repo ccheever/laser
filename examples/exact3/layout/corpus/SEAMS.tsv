@@ -23,5 +23,6 @@ Digest selector	callback	layout/corpus/src/ledger.rs	1000	adopted
 Distinct document and shape keys	map	layout/corpus/src/ledger.rs	1000	adopted
 Named case index	map	layout/corpus/src/controls/place_space.rs,layout/corpus/src/controls/tests.rs	906	published
 Rewrite Rule, span map and owners	map	layout/corpus/src/controls/equivalent.rs,layout/corpus/src/controls/equivalent_tests.rs	830	published
+Paged document rows	storage	layout/corpus/src/observe.rs	769	published
 Reduced candidate and Witness	object	layout/corpus/src/reduce.rs,layout/corpus/src/reduce_tests.rs	635	adopted
 Representative HTML reader	object	layout/corpus/src/representatives.rs	230	adopted

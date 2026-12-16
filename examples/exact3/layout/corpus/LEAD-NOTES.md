@@ -44,8 +44,10 @@ repro/reader_loan.lsrk. The reader bank projects indices only. For
 declarations use lc_declaration_set with the spelling and simpler values
 supplied by styles. Keep the ignored collector unchanged. Use the same
 five transport completions as ledger. The capture provider owns actual
-child I/O. The request for pages beyond one arena's byte budget is
-accepted with global u32 row indices and unchanged records.
+child I/O. For large documents import shared/pages.lsrk. Use lc_page_properties
+on each sorted draft, then lc_page_node and lc_page_link. The frozen
+record shapes and global u32 indices are unchanged. See PLAN.md for
+page lifetimes and the cross-page example in shared/tests/pages.lsrk.
 
 ## Ledger
 
@@ -218,6 +220,7 @@ The viewport_direction producer uses lc_case_append from shared/cases.lsrk. It r
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `observe.rs`.
 * Import `shared/declarations.lsrk` for Property lookup by declaration. Index name:value spans in the immutable declaration tape. Collect generated and simpler values into a dedicated property arena. A repeated spelling replaces its payload without changing its row ID. Use `lc_declaration_find`, `lc_declaration_set` in `observe.rs`.
 * Import `shared/readers.lsrk` for Computed Read table. Replace the 72 stored Read pointers with K dispatch over the box and text projection banks. Supply each bank in ROWS order. Keep duplicate align and wrap observations independent. Fetch the four browser border styles by the companion index before lc_computed_browser. Use `lc_read_style`, `lc_read_columns` in `computed.rs`, `observe.rs`.
+* Import `shared/pages.lsrk` for Paged document rows. Append nodes and sorted properties into page-local arenas while preserving global row IDs. Link a child on a later page using the parent page and the exclusive published bound. Discard failed drafts. Use `lc_page_node`, `lc_page_link`, `lc_page_properties` in `observe.rs`.
 
 ### controls
 
