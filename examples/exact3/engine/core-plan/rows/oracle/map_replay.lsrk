@@ -21,24 +21,24 @@ pub fn test_cp_rows_maps() -> u32:
 			cp_rows_discard(edit root: p, edit store:, edit nodes:)
 			p=sp
 			sp=cp_rows_blank()
-		let cell=data.read_u32_le(at)
-		let value=data.read_u64_le(at+4)
-		let pos=data.read_u64_le(at+12)
-		let length=data.read_u32_le(at+20)
-		let count=as_u32(data[at+24])
-		let k=as_u32(data[at+25])
-		let c=as_u32(data[at+26])
-		let n=as_u32(data[at+27])
-		let present=as_u64(data[at+28])
-		at+=29
+		let cell=data.read_u64_le(at)
+		let value=data.read_u64_le(at+8)
+		let pos=data.read_u64_le(at+16)
+		let length=data.read_u32_le(at+24)
+		let count=as_u32(data[at+28])
+		let k=as_u32(data[at+29])
+		let c=as_u32(data[at+30])
+		let n=as_u32(data[at+31])
+		let present=as_u64(data[at+32])
+		at+=33
 		let key=data.tail(at).take(k)
 		let cells=data.tail(at+k).take(c)
 		let ids=data.tail(at+k+c).take(n)
 		var on: u64=0
 		if value!=0: on=1
 		if not cp_rows_check(edit root: r, edit store:, edit nodes:, cell:, key:, value: on, position: present, cells:, ids:, count:): return 3*i+1
-		if cp_rows_change(edit root: p, edit store:, edit nodes:, cell: 0, key:, value:)!=0: return 3*i+2
-		if cp_rows_position(tree: p.tree, nodes:, cell: 0, key:)!=pos or cp_rows_count(tree: p.tree, nodes:, cell: 0)!=length: return 3*i+3
+		if cp_rows_test_change(edit root: p, edit store:, edit nodes:, cell: 0, key:, value:)!=0: return 3*i+2
+		if cp_rows_test_position(tree: p.tree, nodes:, cell: 0, key:)!=pos or cp_rows_count(tree: p.tree, nodes:, cell: 0)!=length: return 3*i+3
 		at+=k+c+n
 		i+=1
 	cp_rows_discard(edit root: p, edit store:, edit nodes:)
