@@ -10,18 +10,11 @@ CE_BAD, CE_SPACE and ce_instruction. Keep each root with its owner.
 
 ## For the lead
 
-Use the existing CpRows, CpKept and CpRowPatch layouts. The remaining
-request is for operations on their handles. Supply one live generation
-for CpKept.item/key and CpRows.context per mounted session. Provide
-borrow and release for arbitrary Value including heap identity, keyed
-collection rows (parent, slot and generation), Scope read sets with
-save/restore, render callbacks with nested frames, and Instances.patch
-with commit or discard under the session. A page landing needs its
-suffix, read cell and mutable ledger until the append comparison
-completes. This overlaps the parent NEEDS.md requests for exact-plan,
-exact-core, exact-core-eval, exact-core-regions and exact-core-data.
-Keep the owner lifetime separate from the session until those loans
-exist. No frozen declaration change.
+Keep the frozen CpRows, CpKept and CpRowPatch layouts. The kept
+and value loan operations are in use. The outstanding product loans
+below overlap the parent NEEDS.md requests for exact-plan, exact-core,
+exact-core-eval, exact-core-regions and exact-core-data. The persistent
+index remains separate from the session until those providers arrive.
 
 The joined graph now uses the parent core-eval ce_equal provider.
 CpRowsPayload and CpRowsPatch are private owners. The latter holds
@@ -96,3 +89,19 @@ flag and key charge from the published CpKept. The direct comparison
 uses the same batch bridge as the product overlay. identity_index
 keeps using the joined position owner. No extra kept operation is
 needed for this row. Its existing rung 2 status is unchanged.
+
+### append.rs
+
+The linked argument is &dyn Kept. It can be Recurring, list::Standing
+or Fresh. Appended requests unique_len(true) and the regions provider
+uses identity_index for suffix collisions. Neither operation exposes a
+CpKept or a generation. The rows implementation already uses K for both
+queries. A suffix contains candidate Keyed values. No CpKept exists for
+them until rendering supplies the reads, slots and enclosing path.
+
+Provide a generation-scoped page landing that lends the Book suffix,
+prefix charge and read cell, a membership lookup for all three callers,
+Forest::appended with the original mutable Scope and a key ledger that
+can be recorded once on success. A committed projection also needs a
+borrow of the original aggregate. Synthesizing retained rows here
+would lose the distinction between candidates and mounted occurrences.

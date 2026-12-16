@@ -57,6 +57,14 @@ mod adapted {
         }
         let tracker=super::Recurring(old,Default::default());
         assert_eq!(k.unique_len(false),tracker.unique_len(false));
+        // The linked page path asks for the prefix length and looks up
+        // new identities before accepting a suffix. Neither visits a row.
+        assert_eq!(k.unique_len(true),tracker.unique_len(true));
+        for (_,added) in keyed {
+            assert_eq!(k.identity_index(&added.identity),tracker.identity_index(&added.identity));
+        }
+        assert_eq!(k.1.get(),0);
+        assert_eq!(tracker.1.get(),0);
         for (i,key) in old.kept.iter().enumerate(){
             assert_eq!(run.map_old(i),reference.map_old(i));
             assert_eq!(k.identity_index(&key.identity),tracker.identity_index(&key.identity));
