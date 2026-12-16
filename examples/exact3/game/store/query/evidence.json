@@ -27,8 +27,8 @@
   "coverage": {
     "by_rung": {
       "0": {
-        "files": 3,
-        "rust_lines": 788
+        "files": 2,
+        "rust_lines": 655
       },
       "1": {
         "files": 0,
@@ -39,8 +39,8 @@
         "rust_lines": 0
       },
       "3": {
-        "files": 3,
-        "rust_lines": 1456
+        "files": 4,
+        "rust_lines": 1589
       },
       "4": {
         "files": 0,
@@ -49,7 +49,8 @@
     },
     "statuses": {
       "partial": 3,
-      "untouched": 3
+      "untouched": 2,
+      "replayed": 1
     },
     "ledgers": {
       "query/coverage.csv": 6
@@ -365,6 +366,165 @@
         "accepted": 294837,
         "refused": 705163
       }
+    },
+    "case_replay": {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "exact-game-store",
+        "--no-run",
+        "--test",
+        "dense",
+        "--test",
+        "shells"
+      ],
+      "sources": {
+        "tests/common/padded.rs": "15330544a474f176db52019e1e654412a1e104b4cb6eada6b3a17ebaf8807bf9",
+        "tests/dense.rs": "5e185425fbed43704651511b69a21e58c8683540202067d3548dc8fb8b2fc50e",
+        "tests/shells.rs": "7dd6dfbfedb527230bf2e7e245385c082679f9ce88b9ca1b0116c09a842a3128"
+      },
+      "host_only": [],
+      "plan_sha256": "69bcb649bb87ea502c20267058f4e41b05a44d7253f6bae5fcd46ae02533ff60",
+      "cases": {
+        "dense/a_dense_traversal_marks_what_the_ordinary_one_marks_and_no_absent_row": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 43
+        },
+        "dense/a_dense_traversal_pays_a_page_once_and_a_traversal_one_revision": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "dense/a_panic_leaves_the_page_marked_its_hash_cleared_and_the_store_as_a_rows_write": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 45
+        },
+        "dense/a_partial_page_is_marked_in_one_pass": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "dense/a_reader_inside_the_traversal_finds_every_page_marked_after_it": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "dense/a_shared_page_is_copied_once_before_it_is_lent": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 42
+        },
+        "dense/a_traversal_that_matches_no_row_leaves_the_revision": {
+          "rejected": [
+            "store.gs_query_matching",
+            "store.gs_plan_add"
+          ],
+          "reached": 32
+        },
+        "dense/a_watched_row_written_before_a_panic_is_recorded_by_both_forms": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 38
+        },
+        "dense/a_written_column_is_held_whole_and_an_unrelated_one_is_not": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 37
+        },
+        "dense/runs_are_the_consecutive_rows_present_in_every_term": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "dense/seeded_a_mark_a_row_is_refused": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 37
+        },
+        "dense/seeded_a_runs_last_row_unmarked_is_refused": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 38
+        },
+        "dense/seeded_a_slice_over_a_shared_page_is_refused": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 40
+        },
+        "dense/seeded_the_hash_cleared_after_the_call_is_refused": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 45
+        },
+        "dense/seeded_the_per_shape_hold_is_refused": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 39
+        },
+        "dense/seeded_the_revision_taken_before_the_first_call_is_refused": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "shells/a_seeded_matcher_that_drops_a_row_is_refused": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 44
+        },
+        "shells/seeded_short_runs_are_refused_for_padded_and_owned_rows": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 44
+        },
+        "shells/shared_shells_keep_padded_and_owned_rows_typed": {
+          "rejected": [
+            "store.gs_dense_next",
+            "store.gs_query_matching"
+          ],
+          "reached": 43
+        }
+      },
+      "passed": 19,
+      "omissions": 38
     }
   },
   "commands": {

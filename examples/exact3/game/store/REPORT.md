@@ -6,18 +6,18 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 | Highest rung | Files | Physical Rust lines in those files |
 |---|---:|---:|
-| 0 | 12 | 3,302 |
+| 0 | 11 | 3,169 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 49 | 15,283 |
+| 3 | 50 | 15,416 |
 | 4 | 0 | 0 |
 | Total | 61 | 18,585 |
 
-The ledgers report 3 complete sources, 27 partial sources, 19 replayed test files and 12 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
+The ledgers report 3 complete sources, 27 partial sources, 20 replayed test files and 11 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
 
 ## Staffing and case replay
 
-The coordinator had no group lanes available after the earlier handoff. The lead took base, index, holds, store, save, marks in dependency order. Still open in the ledger are query, paged. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
+The coordinator had no group lanes available after the earlier handoff. The lead took base, index, holds, store, save, marks, query in dependency order. Still open in the ledger are paged. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
 
 | Group | Cases traced individually | Omissions detected |
 |---|---:|---:|
@@ -27,7 +27,8 @@ The coordinator had no group lanes available after the earlier handoff. The lead
 | [store](store/evidence.json) | 71 | 140 |
 | [save](save/evidence.json) | 16 | 31 |
 | [marks](marks/evidence.json) | 11 | 17 |
-| Total | 305 | 613 |
+| [query](query/evidence.json) | 19 | 38 |
+| Total | 324 | 651 |
 
 Case counts overlap the workspace tests. Their probes are independent reruns, with separate calls for each test. A Rust-only case earns no K credit. An omission must fail a test or change a checked verdict histogram. Files with unreplayed Miri-only cases remain at rung 0 even where every native case passed.
 
@@ -96,7 +97,7 @@ The original eight group directories contain their own checks, ledgers and evide
 | [store](store/coverage.csv) | 6 of 7 | 4 | 343 | 8 |
 | [save](save/coverage.csv) | 9 of 10 | 6 | 1,432 | 7 |
 | [marks](marks/coverage.csv) | 6 of 7 | 5 | 204 | 11 |
-| [query](query/coverage.csv) | 3 of 6 | 5 | 281 | 8 |
+| [query](query/coverage.csv) | 4 of 6 | 5 | 281 | 8 |
 | [paged](paged/coverage.csv) | 3 of 8 | 6 | 1,997 | 10 |
 
 Store and save both exercise the same 316 allocator vectors. The integrated totals count that family once. The group tables count portable families separately from native owner checks. The three vendored files from snapshot 006 also match the latest base snapshot, 007, byte for byte.
