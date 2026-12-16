@@ -22,6 +22,7 @@
     "shared/keys.lsrk": "2cc84327e726e85c7dadf4980d0e7c22b4f0dce3d285101c34b11088cd34b26e",
     "shared/messages.lsrk": "5738f1a4038b26924effad1a22bee0b7cfd7da5f3b52632f4a172099e42a4dcd",
     "shared/nodes.lsrk": "3cec27d24d779fd79b6ceb940cfbd3343fc473a2cf201e57a5881e1ccb55fc24",
+    "shared/pages.lsrk": "a7b3fc442bf13e72b8c2d19a194506735bd684d73a0860843005a58223c53854",
     "shared/paragraphs.lsrk": "7d370ca634747a341bc028c7334e1f2826ba19e78f3a23e39f245f078c98be1f",
     "shared/properties.lsrk": "279c6f6b6774cac0b80f8582c759b4c3c43db1405e449cb79fbbd67a4c5297ad",
     "shared/readers.lsrk": "60cf7e2f429a57fdaa76d293672a046c2ae954ca5552eb3cb682c963d4819ae7",
@@ -46,18 +47,18 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 47,
+    "passed": 50,
     "failed": 0
   },
   "native": {
-    "approved": 359,
-    "total": 558,
-    "residual": 199
+    "approved": 378,
+    "total": 590,
+    "residual": 212
   },
   "wasm32": {
-    "approved": 359,
-    "total": 558,
-    "residual": 199
+    "approved": 378,
+    "total": 590,
+    "residual": 212
   },
-  "wasm_tests": 47
+  "wasm_tests": 50
 }
