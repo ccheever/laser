@@ -19,7 +19,7 @@ test lines. The release overlay preserves all original test bodies.
   installation, interning, resolution and one-row rollback. K pages
   slot access and writes every byte of StoredText. Rust supplies
   borrowed expression and nested style views and still coordinates
-  high-level insertion, anonymous style construction and structural
+  high-level insertion, lazy anonymous storage and structural
   changes. Calculation rows and the style heap still have u32 word
   spans. An oversized snapshot retains its u64 page ticket separately.
 * style/undo.rs now uses shared node tickets and source depth checks
@@ -33,6 +33,13 @@ test lines. The release overlay preserves all original test bodies.
   K formats scalar and supported nested values. For unsupported fields
   the adapter supplies individual Debug values. These include grids,
   columns, shared properties, some lengths and arbitrary floats.
+
+## Current audit checkpoint
+
+The packed NaN case, insertion threshold and append faults now fail
+directly. The child cursor uses one frame at a time and K chooses the
+anonymous style fields. The new sweeps and the clean build are in
+progress. The previous run below remains the last completed gate.
 
 ## Verification
 
