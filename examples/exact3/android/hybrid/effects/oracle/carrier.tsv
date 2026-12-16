@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+effects/carrier.lsrk	9	1	<	<=	refused	4	if end<start or end>names.len: return -2
+effects/carrier.lsrk	9	1	end<start or end>names.len	false	refused	4	if end<start or end>names.len: return -2
+effects/carrier.lsrk	9	1	>	>=	refused	3	if end<start or end>names.len: return -2
+effects/carrier.lsrk	10	1	and	or	refused	5	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
+effects/carrier.lsrk	10	1	end-start==target.len and names.eq_at(start,target)	false	refused	4	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
+effects/carrier.lsrk	12	1	start!=names.len	true	refused	4	if start!=names.len: return -2
+effects/carrier.lsrk	20	1	==	!=	refused	6	if scripts.len==0 or scripts[0]>=as_u64(scripts.len) or id==0: return -2
+effects/carrier.lsrk	20	1	or	and	refused	4	if scripts.len==0 or scripts[0]>=as_u64(scripts.len) or id==0: return -2
+effects/carrier.lsrk	20	1	or	and	refused	4	if scripts.len==0 or scripts[0]>=as_u64(scripts.len) or id==0: return -2
+effects/carrier.lsrk	23	1	!=	==	refused	6	if scripts[i+1]!=id: continue
+effects/carrier.lsrk	24	1	retain	true	refused	7	if retain: return -2
+effects/carrier.lsrk	24	1	retain	false	refused	5	if retain: return -2
+effects/carrier.lsrk	25	1	<	<=	refused	0	for j in i+1..<n:
+effects/carrier.lsrk	29	1	not	(removed)	refused	4	if not retain: return -3
+effects/carrier.lsrk	30	1	==	!=	refused	4	if n+1==scripts.len: return -1
+effects/carrier.lsrk	30	1	n+1==scripts.len	true	refused	3	if n+1==scripts.len: return -1
+effects/carrier.lsrk	30	1	n+1==scripts.len	false	refused	4	if n+1==scripts.len: return -1
+effects/carrier.lsrk	40	1	==	!=	refused	7	if scripts.len==0 or scripts[0]>=as_u64(scripts.len) or scripts[0]!=as_u64(admitted.len): return -2
+effects/carrier.lsrk	40	1	!=	==	refused	5	if scripts.len==0 or scripts[0]>=as_u64(scripts.len) or scripts[0]!=as_u64(admitted.len): return -2
+effects/carrier.lsrk	41	1	<	<=	refused	4	if keep.len<admitted.len: return -1
+effects/carrier.lsrk	41	1	keep.len<admitted.len	false	refused	4	if keep.len<admitted.len: return -1
+effects/carrier.lsrk	44	1	admitted[i]!=0	true	refused	4	if admitted[i]!=0:
+effects/carrier.lsrk	44	1	!=	==	refused	4	if admitted[i]!=0:
+effects/carrier.lsrk	56	1	==	!=	refused	4	if phase==0:
+effects/carrier.lsrk	57	1	not	(removed)	refused	4	if not accepted: return 0
+effects/carrier.lsrk	58	1	!=	==	refused	6	if script!=0: return 3
+effects/carrier.lsrk	62	1	accepted	true	refused	6	if accepted: return 3
+effects/carrier.lsrk	64	1	and	or	refused	6	if phase==2 and accepted: return 1
+effects/carrier.lsrk	64	1	phase==2 and accepted	false	refused	4	if phase==2 and accepted: return 1
+effects/carrier.lsrk	64	1	==	!=	refused	4	if phase==2 and accepted: return 1
+effects/carrier.lsrk	64	1	phase==2 and accepted	true	refused	4	if phase==2 and accepted: return 1
+effects/carrier.lsrk	71	1	not ms_put(edit dst:, edit n:, v: b"Android module operation failed")	true	refused	4	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1

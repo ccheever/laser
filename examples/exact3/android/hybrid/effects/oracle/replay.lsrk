@@ -526,6 +526,7 @@ fn ah_effects_named(x, want: Slice[u8]) -> bool:
 @export_abi
 pub fn test_ah_effects_names() -> bool:
 	var ends: FixedArray[u32,3]=fixed_new()
+	if ah_local_named(names: b"",ends: ends.as_slice().take(1),target: b"")!=0: return false
 	ends[0]=1
 	ends[1]=2
 	ends[2]=3
@@ -572,3 +573,32 @@ pub fn test_ah_effects_replies() -> bool:
 	if ah_local_result(phase: 2,accepted: true,bytes: false,script: 0)!=1: return false
 	if ah_local_result(phase: 2,accepted: false,bytes: false,script: 0)!=0: return false
 	return ah_local_result(phase: 3,accepted: true,bytes: false,script: 0)==0
+
+@export_abi
+pub fn test_ah_effects_retire_distinct_slots() -> bool:
+	var st: FixedArray[u64,14]=fixed_new()
+	var aborts: FixedArray[u64,3]=fixed_new()
+	var result: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4:
+		if ah_http_start(edit st: st.as_mut_slice(),ticket: 20+as_u64(i))==0: return false
+	if ah_http_retire(edit st: st.as_mut_slice(),value: 2,aborting: false,edit release: result.as_mut_slice(),edit aborts: aborts.as_mut_slice())!=1 or result[2]!=1: return false
+	if ah_http_retire(edit st: st.as_mut_slice(),value: 23,aborting: true,edit release: result.as_mut_slice(),edit aborts: aborts.as_mut_slice())!=1: return false
+	return result[0]==4 and result[1]==0 and result[2]==2 and result[3]==3
+
+@export_abi
+pub fn test_ah_effects_invalid_local_state() -> bool:
+	var st: FixedArray[u64,13]=fixed_new()
+	var frames: FixedArray[u8,24]=fixed_new()
+	var slot: FixedArray[u32,1]=fixed_new()
+	var released: FixedArray[u64,4]=fixed_new()
+	st[2]=24
+	if ah_local_issue(edit st: st.as_mut_slice(),edit frames: frames.as_mut_slice(),cap: 1,activation: 0,mutation: false,live: true,package: b"",name: b"",args: b"",script: 0,request: 0)!=-1: return false
+	st[2]=25
+	if ah_local_issue(edit st: st.as_mut_slice(),edit frames: frames.as_mut_slice(),cap: 1,activation: 0,mutation: false,live: true,package: b"",name: b"",args: b"",script: 0,request: 0)!=-2: return false
+	st[2]=0
+	st[1]=2
+	st[5]=7
+	st[7]=1
+	if ah_local_calls_publish_local_sample(edit st: st.as_mut_slice(),id: 7,sequence: 1,phase: 2,edit slot: slot.as_mut_slice()): return false
+	if ah_local_calls_complete_local_call(edit st: st.as_mut_slice(),id: 7,edit released: released.as_mut_slice())!=-2: return false
+	return st[1]==2 and st[8]==0 and st[0]==0

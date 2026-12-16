@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 android/hybrid/src/clipboard.rs,121,src,complete,2,clipboard.lsrk,Mount identity FIFO serial and one outstanding writer. Host lends storage.
 android/hybrid/src/local_calls.rs,268,src,partial,2,local_calls.lsrk carrier.lsrk,K owns ticket and script slots and grants and sample decode. Host pumps engine and Ibex and drives script advancement. Concurrent Promise path lacks a real fixture.
 android/hybrid/src/http.rs,230,src,partial,2,http.lsrk transport.lsrk pending.lsrk,K stores pending payloads and aborts and drives framing and launch. Host lends opaque Exchange objects and contiguous buffers. Wide buffers and serial wrap remain open.
-android/hybrid/src/deadlines.rs,259,src,partial,2,deadlines.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,K stores the arm and clock and drives wake and diagnostics. Host samples Instant and lends an opaque engine stamp. Adapter verification pending.
+android/hybrid/src/deadlines.rs,259,src,complete,2,deadlines.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,K stores the arm and clock and drives wake and diagnostics. Host samples Instant and lends an opaque engine stamp.
 android/hybrid/tests/http_transport.rs,123,test,untouched,0,,Kotlin source contracts have no HTTP codec input.
-android/hybrid/tests/deadlines.rs,406,test,untouched,0,,Engine steps replayed. Kotlin scheduling source checks have no K deadline call.
-android/hybrid/tests/apps/capability_door.rs,132,test,untouched,0,,Transport steps replayed. Engine settlement and history are outside the ticket owner.
+android/hybrid/tests/deadlines.rs,406,test,partial,0,deadlines.lsrk,Three runtime cases replayed. One Kotlin and JNI source check has no K deadline call.
+android/hybrid/tests/apps/capability_door.rs,132,test,replayed,2,transport.lsrk pending.lsrk ../flight/state.lsrk ../flight/take.lsrk ../session/input.lsrk,All three cases use the joined session and flight and effects adapters. Transport replay runs independently.

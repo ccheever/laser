@@ -1,3 +1,5 @@
+WASM_TEST_FLAGS=["--wasm-ld-arg=-zstack-size=524288"]
+
 def prepare(pkg, oracle):
     clip = pkg / "src/clipboard.rs"
     text = clip.read_text()
@@ -112,7 +114,15 @@ def install(pkg, oracle):
     content=p.read_text()
     p.write_text(content[:content.index("#[derive(Default)]")]+
                  adapter("local_calls")+adapter("value"))
-    return FAULTS
+    import os
+    import runpy
+    controls = FAULTS.copy()
+    if os.environ.get("AH_EFFECTS_JOINED"):
+        for group in ("flight","session"):
+            sibling=oracle.parents[1]/group/"oracle"
+            entries=runpy.run_path(str(sibling/"setup.py"))["install"](pkg,sibling)
+            controls.update(entries)
+    return controls
 
 
 TARGETS=["--no-fail-fast"]
