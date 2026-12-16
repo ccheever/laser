@@ -30,7 +30,7 @@ ScopeInvalidations traversal stack	storage	android/hybrid/src/delta.rs,android/h
 HybridGestureSession frame	callback	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
 HybridGestureSession handle	object	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
 HybridGestureSession pending_commits	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
-HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	open
+HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
 AndroidApp registration	object	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	open
 JniWakeBox wake	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	open
 Window before_open	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	open

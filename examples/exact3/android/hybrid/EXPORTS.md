@@ -496,3 +496,15 @@ node, variant, six payload words and byte length. Reorder uses four
 lengths and a presence bit to distinguish an absent key from an empty
 string. A nonzero size packs required words above required bytes. All
 ones indicates refusal. Retire only after copying the indicated range.
+
+## Gesture haptic cues
+
+[shared/haptics.lsrk](shared/haptics.lsrk) defines `AhCueRequest(op:
+u32, node: u64)`. Its operations are `ah_cue_create`, `ah_cue_find`,
+`ah_cue_bind`, `ah_cue_space`.
+
+[shared/haptics_api.lsrk](shared/haptics_api.lsrk) exposes
+`ah_event_space`, `ah_cue_post`, `ah_cue_take`. Use MotionHapticCue from
+the unchanged motion declarations and `ah_gestures_record` from
+`motion/gestures.lsrk`. Request space before adding a three-word event.
+A short drain returns minus one and preserves the queue.

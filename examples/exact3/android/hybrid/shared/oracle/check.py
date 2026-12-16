@@ -49,6 +49,8 @@ def audit(path,kind):
                 dep=Path("motion/vendor/motion/types.lsrk")
                 (dst/dep).parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(root/dep,dst/dep)
+                if kind=="haptics":
+                    shutil.copyfile(root/"motion/gestures.lsrk",dst/"motion/gestures.lsrk")
             log=work/archive.name
             cmd=["kmutate",relative,"--root",".","--run","./shared/oracle/mutant.sh "+kind,
                  "--jobs","2","--max",str(len(recorded)),"--out",str(log)]
@@ -97,7 +99,7 @@ def build(kind,compare):
     if kind in ("commits","haptics"):
         from motiontype import declaration
         header,body=src.split("\n",1)
-        src=header+"\n"+declaration(root,kind)+body
+        src=header+"\n"+declaration(root,kind,True)+body
     if kind=="arm":
         from deadline import declaration
         header,body=src.split("\n",1)
@@ -199,11 +201,14 @@ binding["native"]=dict(comparisons=n,accepted=accepted,seeded=seeded,named=named
 commits,(n,starts,drops,reordered,growth)=build("commits","commits_compare.rs")
 assert n>=1000000 and min(starts,drops,reordered,growth)>0
 commits["native"]=dict(comparisons=n,starts=starts,drops=drops,reordered=reordered,growth=growth)
+haptics,(n,posted,drains,removed)=build("haptics","haptics_compare.rs")
+assert n>=1000000 and min(posted,drains,removed)>0
+haptics["native"]=dict(comparisons=n,posted=posted,drains=drains,removed=removed)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,haptics=haptics,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

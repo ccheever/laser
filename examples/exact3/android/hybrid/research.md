@@ -1438,3 +1438,14 @@ bypasses of `ah_commit_keep`, `ah_commit_view`, `ah_commit_retire`. All
 5 K tests passed on three arms and wasm32. A million native comparisons
 covered 500,009 starts, 499,991 retirements, 55,334 reorders and 416
 growth requests.
+
+## Isolated trial for haptics — Gesture haptic cues
+
+The mixed K queue now owns haptic code selection, insertion and drain. A
+focused test interleaves a cue and a commit and checks both drains. The
+capture passed 50 with one ignored and preserved all 125 vectors.
+
+The motion adapter passed 48 tests with one ignored. It rejected
+bypasses of `ah_event_space`, `ah_cue_post`, `ah_cue_take`. All 2 K
+tests passed on three arms and wasm32. A million native comparisons
+covered 737,774 posted cues, 77,221 drains and 96,671 removals.

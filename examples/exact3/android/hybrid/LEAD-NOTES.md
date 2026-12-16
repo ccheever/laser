@@ -836,3 +836,16 @@ compaction or growth.
 
 For jni/gestures.rs project the payload returned by the motion drain. Do
 not retain references into a bank across callbacks.
+
+## Gesture haptic cues
+
+### Motion
+
+Import `shared/haptics_api.lsrk`. In gestures.rs size the mixed event
+bank with `ah_event_space`, append with `ah_cue_post` and drain with
+`ah_cue_take`. The queue retains commit order across a cue drain.
+
+### JNI
+
+In jni/gestures.rs hand off only the returned cue prefix. The code
+already represents the provider cue kind.
