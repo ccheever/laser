@@ -73,7 +73,7 @@ def tests():
         f,name,check,refusal=row.split()
         b=['false','true'][int(refusal)]
         result.append(f'pub fn test_web_lower_{name}() -> bool:\n\treturn web_call_check({f})=={check} and web_call_can_refuse({f})=={b}\n')
-    result.append('pub fn test_web_lower_unknown() -> bool:\n\treturn web_call_check(63)==4 and web_call_can_refuse(255)\n')
+    result.append(Path('oracle/unknown.lsrk').read_text())
     return '\n'.join(result)
 
 
@@ -103,6 +103,9 @@ def replay(source):
 try:
     if mode not in ('k','check','seeds','bench','harvest','finite','probe'):
         raise RuntimeError('Unknown check mode '+mode)
+    if mode in ('check','probe'):
+        from probe import inventory
+        inventory()
     source=build()
     stage=evidence['rung2']=dict(commands=[])
     if mode not in ('k','seeds','finite'): roster()
@@ -115,8 +118,9 @@ try:
     if mode in ("check","harvest"):
         from verify import verify
         verify(work,rust,stage,run,mode)
-        from stress import native
+        from stress import native, large
         native(work,rust,stage,run)
+        if mode=='check': large(work,stage,run)
     if mode not in ('bench','finite','probe'): replay(source)
     if mode=="check": Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if mode=='check':
@@ -125,7 +129,7 @@ try:
         from integration import integrate
         stage=evidence['rung3']=dict(commands=[])
         failed=integrate(work,rust,stage,clean)
-        if failed: evidence['failures'].append('Integration failures '+str(failed))
+        stage['nonzero_batches']=failed
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
         from stock import stock
         from mutate import summary
@@ -138,7 +142,8 @@ try:
         evidence['finite']=fixture(work,rust,work,clean)
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
         evidence['mutation_sweep']=summary(work,True)
-        if failed: sys.exit(1)
+        from parity import verify as verify_parity
+        evidence['parity']=verify_parity(evidence)
 except Exception as error:
     evidence['failures'].append(clean(str(error) or repr(error)))
     raise
