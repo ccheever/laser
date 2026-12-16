@@ -11,14 +11,18 @@ import sys
 root = Path.cwd()
 sys.path.insert(0, str(root.parent / 'oracle'))
 import fault_run as faults
+import challenges
 
+focus = sys.argv[2:] if sys.argv[1:2]==['focus'] else []
+if focus:
+    del sys.argv[1:]
 bench = sys.argv[1:] == ['bench']
 linked = sys.argv[1:] == ['link']
 if bench or linked:
     sys.argv.pop()
 import group as g
 
-scratch = g.S / ('linked' if linked else 'extended')
+scratch = g.S / ('focus' if focus else 'linked' if linked else 'extended')
 scratch.mkdir(exist_ok=True)
 work = scratch / 'windows'
 work.mkdir(exist_ok=True)
@@ -77,7 +81,7 @@ def campaigns(old):
 
 save = Path('evidence.json')
 old = json.loads(save.read_text()) if save.exists() else {}
-if not bench and not linked:
+if not bench and not linked and not focus:
     g.main()
     if g.mode!='test':
         baseline = json.loads(save.read_text())
@@ -88,8 +92,10 @@ g.commands = []
 for name in ['stage.py','config.in','lifetime.in','timing.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-sources = ['config','extra','chain','sync','drawer','draw','xlib','fixtures','parts','adapter/rotation']
-(oracle/'config.in').write_bytes(b''.join(Path('oracle',name+'.in').read_bytes() for name in sources))
+sources = ['config','extra','chain','sync','drawer','draw','xlib','fixtures','parts']
+adapter,controls=challenges.instrument((root/'oracle/adapter/rotation.in').read_text())
+adapter=adapter.replace('// FIXTURE CONSTANTS',(root/'oracle/challenges.in').read_text())
+(oracle/'config.in').write_bytes(b''.join(Path('oracle',name+'.in').read_bytes() for name in sources).replace(b'// HISTORY',Path('oracle/history.in').read_bytes())+adapter.encode())
 vectors = Path('oracle/extended.vectors')
 if vectors.exists():
     shutil.copyfile(vectors,oracle/'vectors')
@@ -114,7 +120,7 @@ if not bench:
     for entry in entries:
         pos=binding.index('{',binding.index('pub fn '+entry+'('))+1
         binding=binding[:pos]+f'\n    if std::env::var("GV_BYPASS").as_deref()==Ok("{entry}"){{return Ok(0)}}\n'+binding[pos:]
-    (scratch/'bridge.rs').write_text(binding)
+    (scratch/'bridge.rs').write_text(challenges.challenge(binding))
     g.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','bridge',scratch/'bridge.rs',
            '-L',f'native={scratch}','-lstatic=unit','-o',scratch/'libbridge.rlib'],'bridge')
 if bench:
@@ -143,7 +149,21 @@ if bench:
             print(i,lang,500000,ns,total,r.ru_maxrss*(1 if sys.platform=='darwin' else 1024),sep=',')
         assert len(seen)==1
     sys.exit()
+if focus:
+    # Limit development runs to named Rust tests. Never publish their results.
+    g.mode='record'
+    run=g.run
+    def selected(args,name,*rest,**kwargs):
+        if name=='native': args=[*args,*focus]
+        return run(args,name,*rest,**kwargs)
+    g.run=selected
+    g.native([])
+    names=sorted({json.loads(line)[0] for line in (oracle/'vectors').read_text().splitlines()})
+    (oracle/'guards.lsrk').write_text('')
+    print(g.replay(names))
+    sys.exit()
 native = g.native(entries)
+native['rust_substitutions_refused']=challenges.verify(g,scratch,controls)
 native['adapter_controls'] = native.pop('rust_controls')
 assert len(native['adapter_controls'])==2
 for test in native['adapter_controls']:

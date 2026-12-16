@@ -50,6 +50,7 @@ def stage(crate):
         capacity=next(l.split("const ",1)[1] for l in (src.parent/"timing.rs").read_text().splitlines() if "const MAX_TIMING_INFOS:" in l)
         prefix+="mod timing { pub const "+capacity+"}\n"
         body=body.replace("// RELEASE",present[present.index("#[derive",present.index("/// The rule a swapchain")):present.index("/// How long one closure")])
+        boundary=boundary.replace("pub fn present_fence(","fn rust_present_fence(").replace("pub fn simulated_reset(","fn rust_simulated_reset(")
         boundary=boundary.replace("pub fn check_releases(","pub fn stock_check_releases(")
         body=body.replace("// BOUNDARY",boundary+Path("oracle/lifetime.in").read_text())
         host=(support/"host_window.rs").read_text()

@@ -589,3 +589,63 @@ pub fn test_gv_windows_parts_header() -> bool:
 	header[1]=2
 	if gv_windows_parts(edit q: truncated.as_mut_slice())!=3: return false
 	return gv_windows_parts(edit q: header.as_mut_slice())==4
+
+pub fn test_gv_windows_boundary_short() -> bool:
+	var q: FixedArray[u64,3]=fixed_new()
+	if gv_windows_status(edit q: q.as_mut_slice())!=3: return false
+	if gv_windows_wait(edit q: q.as_mut_slice())!=3: return false
+	if gv_windows_release(edit q: q.as_mut_slice())!=11: return false
+	var odd: FixedArray[u64,7]=fixed_new()
+	return gv_windows_wait(edit q: odd.as_mut_slice())==3
+
+pub fn test_gv_windows_status_immediate() -> bool:
+	var q: FixedArray[u64,4]=fixed_new()
+	q[0]=1
+	q[1]=4
+	q[2]=2
+	if gv_windows_status(edit q: q.as_mut_slice())!=0 or q[3]!=2: return false
+	q[0]=0
+	q[1]=0
+	if gv_windows_status(edit q: q.as_mut_slice())!=0: return false
+	return q[1]==0 and q[3]==2
+
+pub fn test_gv_windows_arm_native() -> bool:
+	var q: FixedArray[u64,10]=fixed_new()
+	q[6]=4
+	if gv_windows_arm(edit q: q.as_mut_slice())!=0 or q[6]!=4 or q[4]!=1: return false
+	q[0]=4294967283
+	if gv_windows_arm(edit q: q.as_mut_slice())!=0 or q[6]!=4: return false
+	q[2]=1
+	if gv_windows_arm(edit q: q.as_mut_slice())!=0 or q[6]!=2: return false
+	q[0]=0
+	if gv_windows_arm(edit q: q.as_mut_slice())!=0 or q[6]!=2: return false
+	var short: FixedArray[u64,9]=fixed_new()
+	return gv_windows_arm(edit q: short.as_mut_slice())==3
+pub fn test_gv_windows_wait_uncertain() -> bool:
+	var q: FixedArray[u64,8]=fixed_new()
+	q[0]=2
+	q[6]=15
+	return gv_windows_wait(edit q: q.as_mut_slice())==2 and q[0]==2
+
+pub fn test_gv_windows_release_independent_handles() -> bool:
+	var q: FixedArray[u64,41]=fixed_new()
+	// The semaphore and fence namespaces may share the same raw bits.
+	q[1]=7
+	q[9]=6
+	q[12]=7
+	q[17]=11
+	q[18]=7
+	q[33]=17
+	q[35]=1
+	if gv_windows_release(edit q: q.as_mut_slice())!=8: return false
+	// A simulated signal alone cannot release a queued image.
+	q[17]=10
+	q[18]=0
+	q[20]=8
+	q[25]=11
+	q[26]=8
+	if gv_windows_release(edit q: q.as_mut_slice())!=8: return false
+	// Signalling the second of two acquire fences leaves the first live.
+	q[9]=9
+	q[17]=9
+	return gv_windows_release(edit q: q.as_mut_slice())==10

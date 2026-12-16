@@ -3,6 +3,7 @@
         impl Boundary{
             fn check_releases(&self)->Result<(),String>{
                 let answer=self.stock_check_releases();
+                self.replay_history(&answer);
                 let none=u32::MAX as u64;
                 if let [Event::Retire(c),Event::AcquireFence(a,_,_)]=self.events.as_slice(){
                     let q=[2,c.as_raw(),none,c.as_raw(),0,none];

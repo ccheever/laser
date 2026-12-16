@@ -23,6 +23,7 @@ mod fixtures {
         use super::{vk,Point,Handle};
         // RELEASE
         // BOUNDARY
+        // HISTORY
         fn queued(result:&Result<bool,vk::Result>)->Queued{
             let answer=rust_queued(result);
             let code=match result{Ok(false)=>vk::Result::SUCCESS,Ok(true)=>vk::Result::SUBOPTIMAL_KHR,Err(e)=>*e};
@@ -34,14 +35,23 @@ mod fixtures {
         }
         impl ChainModel{
             fn answer(&mut self,p:Profile,r:Result<(),vk::Result>)->Result<(),vk::Result>{
+                let raw=|r:Option<vk::Result>| r.map_or(0,super::raw);
+                let q=[(p==Profile::Immediate) as u64,raw(self.status),raw(r.err()),0];
                 let answer=self.rust_answer(p,r);
+                let mut e=q;e[1]=raw(self.status);e[3]=raw(answer.err());
+                compare!(gv_windows_status,q,e,0);
                 super::completion(1,1,answer.err().unwrap_or(vk::Result::SUCCESS),0);
                 answer
             }
         }
         impl Boundary{
             fn simulated_wait(&mut self,f:vk::Fence,t:u64)->Option<Result<(),vk::Result>>{
+                let q=self.wait_row(f,t,false);
                 let answer=self.rust_simulated_wait(f,t);
+                let row=self.wait_row(f,t,false);
+                let mut e=q.clone();e[0]=row[0];e[4]=row[4];if row[0]==0{e[2]=row[2]}
+                let code=match answer{None=>4,Some(Ok(()))=>0,Some(Err(_))=>2};
+                compare!(gv_windows_wait,q,e,code);
                 if let Some(result)=answer{super::completion(7,f.as_raw(),result.err().unwrap_or(vk::Result::SUCCESS),0)}
                 answer
             }

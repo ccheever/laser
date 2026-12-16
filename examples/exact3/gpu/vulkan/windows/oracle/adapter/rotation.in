@@ -31,8 +31,7 @@ mod isolated {
         assert_eq!(bridge::gv_windows_shader(&mut q).unwrap(),0);
         q[3..].iter().map(|&x|x as u32).collect()
     }
-    static PRESENT_VS_SPV:std::sync::LazyLock<Vec<u32>>=std::sync::LazyLock::new(||shader(0));
-    static PRESENT_FS_SPV:std::sync::LazyLock<Vec<u32>>=std::sync::LazyLock::new(||shader(1));
+    // FIXTURE CONSTANTS
     // TRANSFORM TEST
     // ROTATION TEST
 }
