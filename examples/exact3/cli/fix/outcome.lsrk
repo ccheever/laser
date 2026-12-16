@@ -1,0 +1,17 @@
+from "fix_item.lsrk" import XcliFixItem
+from "fix_outcome.lsrk" import XcliFixResults, XcliFixOutcome, xcli_results_open, xcli_results_save, xcli_results_get
+
+@export_abi
+pub fn xcli_outcome_open() -> XcliFixResults:
+	return xcli_results_open()
+
+@export_abi
+pub fn xcli_outcome_save(edit s: XcliFixResults,state: Slice[u64],payload: Slice[u8],edit table: Slice[u32],edit data: Slice[u8]) -> bool:
+	requires s.used<=data.len
+	facets fuel
+	return xcli_results_save(edit s:,state:,payload:,edit table:,edit data:)
+
+@export_abi
+pub fn xcli_outcome_get(s: XcliFixResults,table: Slice[u32],item: XcliFixItem,tail: Slice[u8]) -> XcliFixOutcome:
+	requires s.count<=table.len
+	return xcli_results_get(s:,table:,item:,tail:)

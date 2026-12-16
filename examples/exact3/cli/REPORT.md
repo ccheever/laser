@@ -634,3 +634,20 @@ a walk. The walk interval is inconclusive. See release/research.md.
 
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.
+
+## December 15 handoff and fix recovery
+
+Manual and parse are done. Fix is the only lead group. Catalog,
+admission and release are open to inherit the existing code. All seven
+open groups are ready. The imported records test passed 13 original
+types and 16 new transfer types in all three modes. The new declarations
+cover 61 fields. The Contract graph driver still needs its provider.
+
+The fix comparison matched 4,007 model cases, 48 decisions, 20 schedules,
+40 path cases and 84 handler inputs. The item and outcome build passed
+456 three-arm tests, 12,457 Wasm calls and both million-input generators.
+Each of the two shared sweeps rejected 39 of 40 mutations. The remaining
+comparisons are equivalent. The boundaries are in mutation-survivors.tsv.
+A scratch comparison initially failed with FileNotFoundError for
+cli/admit-input/input.log when invoked by a relative path. The retry
+uses the absolute script path. Neither partial file gains coverage yet.

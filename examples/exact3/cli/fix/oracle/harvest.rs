@@ -32,6 +32,17 @@ fn append_names(d: &mut Vec<u8>, item: &Item) -> (u32,u32) {
     part(d,item.file.written.as_bytes());
     (first,second)
 }
+fn append_item(d: &mut Vec<u8>, words: [u32;14]) -> u32 {
+    let at=d.len().try_into().unwrap();
+    for word in words { d.extend(word.to_le_bytes()); }
+    at
+}
+fn commit_items(d:&mut Vec<u8>, offsets:&[u32]) {
+    let list=u32::try_from(d.len()).unwrap();
+    put(d,offsets.len());
+    for off in offsets { d.extend(off.to_le_bytes()); }
+    d[..4].copy_from_slice(&list.to_le_bytes());
+}
 fn render(items: &[Item], records: &[&Diagnostic], dry: bool) -> (Vec<u8>, Vec<u8>) {
     let producer = dry.then(|| vec!["exact".to_string(), "check".into(), "file".into()]);
     let mut data = loan::Data::items(items, records);

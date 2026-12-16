@@ -376,3 +376,81 @@ measurement in bytes. A negative change means a faster batch.
 Scheduling regressed. The other three intervals cross zero. The
 unchanged Rust controls also varied substantially. Leave Rust in
 place and repeat under lower load before deciding on adoption.
+
+## Item list
+
+[observed] The [comparison](item-comparison.json) matched 4,007
+lists, 48 decisions, 20 schedules, 40 path examples and 84 input
+examples. Skipping the item index and substituting an empty index
+both changed the 14 nonempty results. All 20 schedules retained
+their input records and final file contents under those controls.
+
+[correctness] The first shared sweep missed a final zero-length
+reason and an empty index filling the final four bytes after
+the header. Added both cases. The boundary at used was already
+refused by the following four-byte check. The client sweep caught
+all four changes. The additional Wasm replay executes 115 calls.
+
+[ergonomics] The generated Rust ABI borrows the 14-field projection
+by reference. The initial by-value call failed with E0308. Passing
+the reference preserves the source record. The index is four
+bytes per edit on both targets. The Rust materialization still
+copies fields that could stay borrowed across projections.
+
+The [paired timings](oracle/item-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| rows | 4,007 | 2.609 | 13.764 | +374.51 [-18.86, +965.91] | -1.09 [-57.00, +79.60] | 3,047,424 / 3,702,784 |
+| envelope | 4,007 | 94.272 | 86.385 | -7.01 [-39.74, +74.40] | +6.88 [-62.45, +18.26] | 3,899,392 / 4,243,456 |
+| apply | 4 | 188.898 | 218.436 | +16.62 [-11.36, +22.05] | +9.10 [-23.73, +35.32] | 3,014,656 / 3,440,640 |
+| dry | 4 | 169.127 | 142.628 | -9.47 [-29.74, +34.25] | +11.55 [-30.70, +22.15] | 3,096,576 / 3,424,256 |
+| handler | 4 | 193.907 | 184.516 | -11.06 [-18.49, +11.99] | -17.83 [-24.29, +12.20] | 7,913,472 / 8,601,600 |
+
+The intervals cross zero on every workload and the row median
+is much slower. The Rust controls varied widely too. The comparison
+remains unresolved. Keep Rust in production.
+
+## One outcome per decided file
+
+[observed] The [comparison](outcome-comparison.json) matched all
+4,007 model inputs, 48 file decisions, 20 schedules, 40 paths and
+84 input cases. Replacing or skipping the outcome lookup changed
+all 48 decision results and 14 nonempty schedules. Neither control
+changed the input or the resulting file bytes. An earlier control
+reported rehearsal after a real write and tripped the oracle's
+unchanged-file assertion. The final substitute is an empty Applied
+payload. This preserves the ability to compare the side effects.
+
+K stores six words per decided file and one copy of its payload.
+Skipped non-machine edits keep their offsets into the group tail.
+A short reserve commits neither the table nor its bytes. K checks
+the source phase, tag and reason before writing. Rust retains
+foreign allocations and materializes the typed values. The API
+uses six explicit words because a shared payload sum cannot cross
+the ABI. No additional language change is proposed in this trial.
+The three reviewers remain unavailable under the lane brief.
+
+The [paired timings](oracle/outcome-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| apply | 4 | 94.304 | 109.448 | -7.73 [-21.07, +92.28] | +31.27 [-32.14, +191.32] | 3,031,040 / 3,424,256 |
+| dry | 4 | 188.764 | 204.779 | +18.24 [-7.36, +36.37] | +4.89 [-16.01, +62.11] | 3,031,040 / 3,473,408 |
+| handler | 4 | 523.309 | 514.792 | -3.27 [-31.45, +36.35] | -4.50 [-35.53, +32.38] | 7,979,008 / 8,765,440 |
+
+All three intervals cross zero. The control also varies substantially.
+Keep shipping Rust. On the final item and outcome build 456 replays
+passed on all three arms and Wasm made 12,457 calls. The first outcome
+sweep missed a stale byte count on tag 2 and an empty skip detail.
+The expanded checks rejected both changes, leaving one equivalent
+comparison at the end of the suffix. Both client mutations failed.
+See [the final log](../shared/fix_outcome-sweep.log).

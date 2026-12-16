@@ -238,3 +238,35 @@ needs a consumer.
 
 The joined check tests all fields in separate producer and consumer
 modules, including edits of local arrays through row slices.
+
+## shared/fix_item.lsrk
+
+XcliFixItems holds count and used. XcliFixItem holds the zero-based
+ask, a one-based group or zero, and the offset of a skip detail
+when group is zero. Pass the bound XcliFixAsks, completed group
+count, the final count and item suffix of xcli_fix_groups, and
+one writable u32 slot per request to xcli_items_index. The table
+is scratch until a nonzero used size is returned. Keep the suffix
+and slots immutable for xcli_items_get. Its absent ask is 0xffffffff.
+
+XcliFixProjection holds the 14 u32 fields of a typed item loan in
+wire order. xcli_items_append writes exactly 56 bytes at a valid
+destination position. xcli_items_commit publishes the ordered
+offset list after a 12-byte header and updates its first word.
+The caller retains the data and every referenced diagnostic.
+
+## shared/fix_outcome.lsrk
+
+XcliFixResults holds count and used. Initialize with xcli_results_open.
+Lend six u32 slots per group and one byte store to xcli_results_save.
+Supply the terminal file state and its payload. False leaves both
+prefixes and the cursor unchanged. Grow and retry a capacity failure
+without repeating the filesystem call.
+
+xcli_results_get takes that state, the table, the XcliFixItem and
+the immutable item suffix. It returns XcliFixOutcome. Tags 0 through
+3 follow the Rust declaration order. Tag 4 refuses lookup. Read
+size bytes from start in the byte store for ids 0 through 3 or in
+the suffix for id 4. Id 0 carries a revision and a byte count in low
+and high words. Ids 1 through 4 mean I/O, stale revision, invalid edit
+and reader required.

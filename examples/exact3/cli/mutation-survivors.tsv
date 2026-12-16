@@ -47,3 +47,5 @@ admission/guidance.lsrk	13	0	1	After completion the request is 0 or 2. A zero re
 shared/fix_file.lsrk	36	>	>=	At equality the remaining size is zero. The next disjunct already rejects every suffix shorter than eight bytes.
 shared/fix_asked.lsrk	35	<	<=	At four bytes the quotient is zero and every unsigned index fails the second condition.
 shared/fix_asked.lsrk	53	<	<=	A validated identity contains at least its four-byte length. With four bytes free for the level the second condition already refuses the edit.
+shared/fix_item.lsrk	41	>	>=	At used there are no remaining bytes. The adjacent check already rejects all suffixes shorter than four.
+shared/fix_outcome.lsrk	49	>	>=	At the end of the tail no length prefix fits. The next guard already rejects fewer than four remaining bytes.

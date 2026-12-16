@@ -213,3 +213,15 @@ Keep the ordinal suffix from xcli_fix_schedule. Use xcli_asks_get
 to borrow the edit while its path is pending and xcli_asks_bind
 to add that path to the group input and link it to the request.
 The adapter retains the byte loans between calls.
+
+Use shared/fix_item.lsrk for fix.rs and fix/model.rs (591 lines).
+xcli_items_index validates the complete item suffix against the
+number of bound requests and completed groups. xcli_items_get
+resolves the edit link and outcome reference without a Rust
+iterator over group bytes. xcli_items_append and xcli_items_commit
+also handle projections of typed examples supplied independently
+of the file controller.
+
+Use shared/fix_outcome.lsrk for the decision table in fix.rs and
+fix/model.rs. Keep the final item suffix and both result loans live
+until the last projection. A failed reservation cannot repeat a write.

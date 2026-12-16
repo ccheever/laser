@@ -160,3 +160,20 @@ and a column of file offsets. The shared K owner supplies pending
 edits in order and copies the level and identity into the grouping
 packet as path lookups finish. A failed reservation never consumes
 an edit. All three loans stay alive through file decisions.
+
+## Item list
+
+item.lsrk indexes the final group packet once. The index and
+packet are borrowed together to produce the Rust-facing Item
+values. A skipped edit borrows its length-prefixed detail. Other
+edits carry one-based references to the file decisions. K also
+publishes the item rows and offset table used by the projections.
+The independent stock serializer still feeds the same rows.bin.
+
+## Outcome storage
+
+The file controller passes terminal decisions to xcli_outcome_save
+in file order. The outcome table and payload bytes stay live until
+xcli_outcome_get resolves every item. The same file decision can
+serve several edits. Reader-only reasons borrow the grouping packet.
+See [the shared API](../EXPORTS.md) for the tags and failure contract.

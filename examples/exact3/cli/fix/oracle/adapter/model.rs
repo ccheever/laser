@@ -12,6 +12,22 @@ fn append_names(d: &mut Vec<u8>, item: &Item) -> (u32,u32) {
     (f.identity,f.written)
 }
 
+fn append_item(d: &mut Vec<u8>, words: [u32;14]) -> u32 {
+    use crate::bridge::library::{XcliFixProjection,xcli_item_append};
+    let [identity,written,tag,id,detail,low,high,category,severity,title,record_id,fix_id,revision,step]=words;
+    let row=XcliFixProjection{ identity,written,tag,id,detail,low,high,category,severity,title,record_id,fix_id,revision,step };
+    let at=d.len().try_into().unwrap();
+    d.resize(d.len()+56,0);
+    assert!(xcli_item_append(&row,at,d).unwrap());
+    at
+}
+
+fn commit_items(d:&mut Vec<u8>, offsets:&[u32]) {
+    let at=d.len().try_into().unwrap();
+    d.resize(d.len()+4+offsets.len()*4,0);
+    assert!(crate::bridge::library::xcli_item_commit(offsets,at,d).unwrap());
+}
+
 // The source item slice outlives every borrowed row. K returns offsets
 // into that slice and never receives a native pointer.
 fn project(items: &[Item], records: &[&Diagnostic], dry: bool, query: u32) -> Vec<u8> {

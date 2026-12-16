@@ -1,3 +1,5 @@
+import {checkOutcome} from './outcome.mjs'
+import {checkItem} from './item.mjs'
 import {checkAsked} from './asked.mjs'
 import {checkNames} from './file_name.mjs'
 import assert from 'node:assert/strict'
@@ -531,4 +533,4 @@ for(const path of ['','-','--','x','-input']){
         assert.equal(read(path,0,0),-2)
     }
 }
-console.log(calls+checkNames(k)+checkAsked(k))
+console.log(calls+checkNames(k)+checkAsked(k)+checkItem(k)+checkOutcome(k))

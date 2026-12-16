@@ -732,3 +732,9 @@ Wasm case now checks a byte that ordinary path lengths never set.
 K retains the original edit ordinals and binds each path once.
 The [paired measurements](fix/research.md) show a scheduling
 regression. The other three comparisons remain unresolved.
+
+## Edit results
+
+K checks the number of edit results against the fully bound list
+and indexes each outcome for projection. The [five workloads](fix/research.md)
+remain unresolved, including a large row slowdown at the median.

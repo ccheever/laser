@@ -92,7 +92,7 @@ impl Data {
             let fix = d.text(&item.fix.title);
             let step = d.fix(item.fix);
             let revision = d.text(&item.edit.revision);
-            offsets.push(d.words(&[
+            offsets.push(super::append_item(&mut d.0,[
                 identity,
                 written,
                 tag,
@@ -109,8 +109,7 @@ impl Data {
                 step,
             ]));
         }
-        let list = d.list(&offsets);
-        d.0[..4].copy_from_slice(&list.to_le_bytes());
+        super::commit_items(&mut d.0,&offsets);
         let mut offsets = vec![];
         for record in records {
             let id = d.text(&record.id);
