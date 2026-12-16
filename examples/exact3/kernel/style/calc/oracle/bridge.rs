@@ -280,19 +280,28 @@ pub(super) fn css(n: &Node, out: &mut String) {
     out.push_str(std::str::from_utf8(&bytes[..count]).unwrap());
 }
 
-pub(super) fn parsed(text: &str, mode: u32, limited: bool) -> Result<Node, u32> {
-    let mut tree = vec![0; 64];
+pub(super) fn build(text: &str, mode: u32) -> Result<Vec<u64>, u32> {
+    let mut capacity = 64;
     loop {
-        let v = k::ks_calc_parse(text.as_bytes(), mode, limited, env::linked(), &mut tree).unwrap();
-        if v == u32::MAX as u64 {
-            tree.resize(grow(tree.len()), 0);
+        let mut dst = vec![0; capacity];
+        let result = k::ks_calc_build(
+            text.as_bytes(), mode, env::linked(), &mut vec![0; capacity],
+            &mut vec![0; 4 * capacity + 4], &mut dst, &mut vec![0; capacity/2],
+        ).unwrap();
+        if result == u32::MAX as u64 {
+            capacity = grow(capacity);
             continue;
         }
-        if v >> 32 == 0 {
-            return Err(v as u32);
+        if result >> 32 == 0 {
+            return Err(result as u32);
         }
-        return Ok(reduce(&tree[..(v >> 32) as usize * 2]));
+        dst.truncate((result >> 32) as usize * 2);
+        return Ok(dst);
     }
+}
+
+pub(super) fn parsed(text: &str, mode: u32) -> Result<Node, u32> {
+    build(text, mode).map(|pairs| unpack(&mut pairs.chunks_exact(2)))
 }
 
 pub(super) fn compact(tree: Node) -> Dimension {

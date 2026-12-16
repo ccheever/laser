@@ -8,7 +8,7 @@ sys.path.insert(0, str(here.parents[1]/"oracle"))
 import check as c, test_report
 
 calc = runpy.run_path(str(here/"run.py"))
-body, fixture = calc["code"](), calc["tests"]()
+body, fixture = calc["core"](), calc["tests"]()
 work = c.work/"calc-faults"
 work.mkdir(parents=True, exist_ok=True)
 jobs = int(os.environ.get("KS_FAULT_JOBS", "1"))

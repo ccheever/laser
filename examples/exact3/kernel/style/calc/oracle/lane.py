@@ -78,7 +78,16 @@ def replay():
     wasm(work/"style.lsrk")
     c.stage["tests"] = json.loads(run("node","oracle/wasm.mjs",wasm(src)))
     assert len(c.stage["tests"]) == result["passed"]
-    print("replay", result["passed"], flush=True)
+    actions = work/"actions.lsrk"
+    actions.write_text(calc["code"]() + (here/"actions/replay.lsrk").read_text())
+    c.stage = report["rung2"]
+    added = json.loads(run(las,"test",actions,"--json"))
+    assert added["ok"] and added["arms"] == c.arms and added["passed"]>0
+    c.stage["actions"] = added["passed"]
+    c.stage = report["wasm32"]
+    c.stage["actions"] = json.loads(run("node","oracle/wasm.mjs",wasm(actions)))
+    assert len(c.stage["actions"]) == added["passed"]
+    print("replay", result["passed"], "+", added["passed"], flush=True)
 
 
 def vectors(folder, env):
@@ -199,7 +208,7 @@ def main():
     assert faults.wait()==0, "negative controls failed"
     result=json.loads((work/"calc-faults/results.json").read_text())
     c.stage["commands"].extend(result.pop("commands"))
-    assert result["source"]==hashlib.sha256((work/"replay.lsrk").read_bytes()).hexdigest()
+    assert result["source"]==hashlib.sha256((calc["core"]()+calc["tests"]()).encode()).hexdigest()
     assert result["tests"]==c.stage["passed"]
     c.stage["mutations"]=result
     c.stage["refused"]=result["refused"]

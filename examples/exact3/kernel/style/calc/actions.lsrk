@@ -1,0 +1,23 @@
+from "types.lsrk" import KsDimension, KsCalcState
+
+// A canonical grid or from_css checks author limits on the reduced
+// tree. All other entry points use their own grammar's parse limits.
+// A retry (0xffffffff) discards all scratch and restarts at byte zero.
+@export_abi
+fn ks_calc_build(s: Slice[u8],mode: u32,linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit dst: Slice[u64],edit levels: Slice[u32]) -> u64:
+	facets fuel
+	var grammar=mode
+	if mode==7: grammar=1
+	if mode==8: grammar=0
+	let limited=mode!=0 and mode<7
+	let read=ks_calc_parse(s:,mode: grammar,limited:,linked:,edit tree: raw)
+	if (read>>32)==0: return read
+	let n=ks_calc_simplify(tree: raw.take(as_u32(read>>32)*2),edit work:,edit dst:)
+	if n==0xffffffff: return 0xffffffff
+	if n==0: return 12
+	if mode>=7:
+		if levels.len<n: return 0xffffffff
+		let tree=dst.take(2*n)
+		if not ks_calc_limits(nodes: tree,edit levels:): return 15
+		if mode==8 and ks_calc_as_dimension(tree).tag!=9: return 12
+	return as_u64(n)<<32

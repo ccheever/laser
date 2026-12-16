@@ -185,6 +185,7 @@ fn expressions(n: usize, totals: &mut [usize]) {
     let mut tree = [0; 256];
     let mut bytes = [0; 1280];
 
+    let mut built = [0; 256];
     for i in 0..n {
         let a = g.roll(10001);
         let x = g.one(&[
@@ -213,6 +214,8 @@ fn expressions(n: usize, totals: &mut [usize]) {
         };
         let rc = k::ks_calc_parse(s.as_bytes(), 5, true, true, &mut raw).unwrap();
         assert_eq!(rc as u32 as u64, q::decision(&s), "decision {i}: {s}");
+        let decision = k::ks_calc_build(s.as_bytes(), 5, true, &mut raw, &mut work, &mut built, &mut [0;128]).unwrap();
+        assert_eq!(decision as u32 as u64, q::decision(&s), "built decision {i}: {s}");
         for (index, mode) in [0, 1, 2, 6, 7].into_iter().enumerate() {
             // The canonical grid entry uses wire limits before reduction
             // and then checks author limits on the reduced tree.
@@ -247,6 +250,10 @@ fn expressions(n: usize, totals: &mut [usize]) {
                 }
             }
             assert_eq!(count != 0, expected.is_some(), "mode {mode}, case {i}: {s}");
+            let reduced = k::ks_calc_build(s.as_bytes(), mode, true, &mut raw, &mut work, &mut built, &mut [0;128]).unwrap();
+            assert_ne!(reduced, u32::MAX as u64, "build capacity {i}: {s}");
+            assert_eq!(reduced >> 32, count as u64, "build {mode} {i}: {s}");
+            assert_eq!(&built[..count as usize*2], &tree[..count as usize*2], "built pairs {mode} {i}: {s}");
             if let Some(expected) = expected {
                 let size =
                     k::ks_calc_write(&tree[..2 * count as usize], &mut work, &mut bytes).unwrap();

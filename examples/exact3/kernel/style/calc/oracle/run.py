@@ -18,7 +18,7 @@ def tests():
         i+=count
     return text
 
-def code():
+def core():
     from focus import focus
     import re,runpy
     def source(files):
@@ -26,8 +26,13 @@ def code():
     base="vendor/base/snapshot/007/"
     body=source([base+"text",base+"radix",base+"libm/integral","shared/records","shared/comparison","shared/types","shared/linked/dimension","shared/environment","shared/props","shared/linked/value","words","ratio","style_viewport","environment/env"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
-    main=source(["calc/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
+    main=source(["calc/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines() if p!='actions.lsrk'])
     return focus(body+main,main,tests())
+
+def code():
+    import re
+    actions=(here.parent/"actions.lsrk").read_text()
+    return core()+re.sub('^from .* import .*$', '',actions,flags=re.M)+'\n'
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()
