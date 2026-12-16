@@ -4,28 +4,6 @@ fn lc_spans(flags: u32) -> bool:
 	facets no_gc
 	return (flags&15)==9
 
-@export_abi
-fn lc_register_columns() -> u32:
-	facets no_gc
-	return LA_SOLVER_COLUMNS
-
-@export_abi
-fn lc_columns_factory(kind: u32) -> u32:
-	facets no_gc
-	if kind==2: return 2
-	return 1
-
-@export_abi
-fn lc_fitted_button(kind: u32, fixed,definite: bool) -> u32:
-	facets no_gc
-	if kind!=2 and not fixed and definite: return 0
-	return lc_columns_factory(kind)
-
-@export_abi
-fn lc_fit(offer,lower,upper: i32) -> i32:
-	facets no_gc
-	return lc_max(x: lower,y: lc_min(x: offer,y: upper))
-
 fn lc_same(a,b: LaNodeKey) -> bool:
 	facets no_gc
 	return a.index==b.index and a.generation==b.generation

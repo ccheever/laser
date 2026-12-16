@@ -1,0 +1,140 @@
+from "frames.lsrk" import LaFramePayload, LaFrameOwner, LaFrameCall, LaChildResult, la_frame_owner, la_frame_payload, la_frame_blank, la_frame_push, la_frame_begin, la_frame_end, la_frame_finish, la_child_take, la_child_empty
+from "solvers.lsrk" import LaSolverReply, LaSolverTurn, la_solver_open, la_solver_return
+from "layout_walk.lsrk" import LaLayoutFragment, LaLayoutWalk, la_layout_walk
+
+// The client keeps its lowered styles, measurement services, question
+// spaces and provider continuations in K arenas for this job's lifetime.
+// A node key packs generation above index. Slot zero is ordinary.
+pub record LaLayoutNode:
+	key: u64
+	style: u32
+	display: u32
+	measured: u32
+	source: u32
+
+// Phase 0 new, 1 running, 2 accepted, 3 refused, 4 needs shaping.
+// The session and serial together identify one run and its loans.
+pub record LaLayoutJobState:
+	owner: LaFrameOwner
+	phase: u32
+	root: u32
+	batch: u64
+	error: LaChildResult
+
+pub record LaLayoutOffer:
+	call: LaFrameCall
+	node: LaLayoutNode
+	operation: u32
+
+pub fn la_layout_node(edit nodes: Arena[LaLayoutNode], key: u64, style,display: u32, measured: bool, source: u32) -> bool:
+	if as_u32(key)!=nodes.len or display>14: return false
+	var present: u32=0
+	if measured: present=1
+	return nodes.push(LaLayoutNode(key:, style:, display:, measured: present, source:))
+
+pub fn la_layout_has(nodes: Arena[LaLayoutNode], key: u64) -> bool:
+	let index=as_u32(key)
+	return index<nodes.len and nodes.at(index).key==key
+
+pub fn la_layout_solver(display: u32) -> u32:
+	if display==5 or display==6: return 1
+	if display>=7 and display<=10: return 2
+	return 0
+
+pub fn la_layout_new(session,generation,job: u64, tree,arena: u32) -> LaLayoutJobState:
+	return LaLayoutJobState(owner: la_frame_owner(session:, generation:, job:, tree:, arena:), phase: 0, root: 0xffffffff, batch: 0, error: la_child_empty())
+
+pub fn la_layout_start(edit state: LaLayoutJobState, nodes: Arena[LaLayoutNode], edit stack: Arena[LaFramePayload], root: u64, space: u32) -> bool:
+	if state.phase!=0 or not la_layout_has(nodes:, key: root): return false
+	let solver=la_layout_solver(nodes.at(as_u32(root)).display)
+	var f=la_frame_payload(node: root, solver:, continuation: 0, kind: 0)
+	f.space=space
+	var owner=state.owner
+	if not la_frame_push(edit owner:, edit stack:, frame: f): return false
+	state.owner=owner
+	state.phase=1
+	return true
+
+pub fn la_layout_offer() -> LaLayoutOffer:
+	return LaLayoutOffer(call: la_frame_blank(), node: LaLayoutNode(key: 0, style: 0, display: 0, measured: 0, source: 0), operation: 0)
+
+// The leaf provider takes precedence even for a flex or grid question.
+// One live offer at a time. Zero remaining means yield with no edits.
+pub fn la_layout_poll(edit state: LaLayoutJobState, nodes: Arena[LaLayoutNode], stack: Arena[LaFramePayload], remaining: u32, edit offer: LaLayoutOffer) -> bool:
+	if state.phase!=1 or remaining==0: return false
+	var owner=state.owner
+	var call=la_frame_blank()
+	if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining:, edit call:): return false
+	if not la_layout_has(nodes:, key: call.frame.node): return false
+	let node=nodes.at(as_u32(call.frame.node))
+	var operation=call.frame.solver
+	if node.measured!=0: operation=3
+	state.owner=owner
+	offer=LaLayoutOffer(call:, node:, operation:)
+	return true
+
+// The named provider replies with Continue, Ask, Shape, Finish or
+// Refuse. Its continuation is an index in that provider's own arena.
+// Resolve child holds only after the parent has seen the borrowed answer.
+pub fn la_layout_reply(edit state: LaLayoutJobState, nodes: Arena[LaLayoutNode], edit stack: Arena[LaFramePayload], fragments: Arena[LaLayoutFragment], offer: LaLayoutOffer, reply: LaSolverReply, continuation,left: u32, edit budget: Slice[u32]) -> bool:
+	requires budget.len>0
+	if state.phase!=1 or state.owner.depth==0 or state.owner.depth>stack.len: return false
+	let call=offer.call
+	var owner=state.owner
+	let at=owner.depth-1
+	var top=stack.at(at)
+	if top.node!=call.frame.node or top.kind!=call.frame.kind or top.solver!=call.frame.solver: return false
+	var turn=la_solver_open(call:, mode: 0, allow: false, opt_in: false)
+	if la_solver_return(edit turn:, owner:, mode: 0, left:, reply:)!=1 or budget[0]!=call.remaining: return false
+	var child=la_frame_payload(node: reply.node, solver: reply.solver, continuation: 0, kind: reply.kind)
+	if reply.tag==1:
+		if reply.solver>2 or not la_layout_has(nodes:, key: reply.node): return false
+		child.has_caller=1
+		child.caller=top.node
+		child.caller_solver=top.solver
+		if reply.kind==2: child.intrinsic=reply.question
+		else: child.space=reply.question
+		// Reserve before debiting or consuming an answer.
+		if owner.depth==stack.len and not stack.push(child): return false
+	if reply.tag==3 and reply.answer.tag==1:
+		let id=reply.answer.fragment
+		if id>=fragments.len or fragments.at(id).node!=top.node or reply.answer.proof==0: return false
+	if not la_frame_end(edit owner:, call:, left:, edit budget:): return false
+	if (reply.tag==1 or reply.tag>=3) and owner.answer.tag!=0:
+		var old=la_child_empty()
+		if not la_child_take(edit owner:, edit answer: old): return false
+	top.continuation=continuation
+	stack[at]=top
+	if reply.tag==1:
+		if not la_frame_push(edit owner:, edit stack:, frame: child): return false
+	if reply.tag==2:
+		state.batch=reply.shape
+		state.phase=4
+	if reply.tag==3:
+		var popped=top
+		if not la_frame_finish(edit owner:, edit stack:, answer: reply.answer, has_revision: false, revision: 0, edit popped:): return false
+		if owner.depth==0:
+			state.root=reply.answer.fragment
+			state.phase=2
+	if reply.tag==4:
+		state.error=reply.answer
+		state.phase=3
+	state.owner=owner
+	return true
+
+// A batch reply belongs to the exact suspended step, in request order.
+pub fn la_layout_deliver(edit state: LaLayoutJobState, edit stack: Arena[LaFramePayload], session,job,ticket,shaping: u64) -> bool:
+	if state.phase!=4 or state.owner.session!=session or state.owner.job!=job or state.owner.issued!=ticket: return false
+	if state.owner.depth==0 or state.owner.depth>stack.len or (shaping>>32)!=(state.batch>>32): return false
+	let index=state.owner.depth-1
+	var frame=stack.at(index)
+	frame.shaping=shaping
+	stack[index]=frame
+	state.batch=0
+	state.phase=1
+	return true
+
+pub fn la_layout_borrow(state: LaLayoutJobState, edit walk: LaLayoutWalk) -> bool:
+	if state.phase!=2: return false
+	walk=la_layout_walk(session: state.owner.session, job: state.owner.job, root: state.root)
+	return true

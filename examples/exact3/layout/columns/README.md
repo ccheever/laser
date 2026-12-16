@@ -6,6 +6,8 @@ fa6a2bcc for the experiment. The [coverage table](coverage.csv) maps all
 separate direct K replay from calls through the native host.
 The [audit response](AUDIT-RESPONSE.md) maps each finding to its regression.
 
+See [EXPORTS.md](EXPORTS.md) for the K factory, fit and frame providers.
+
 ## Run
 
 Run from this directory. Set LASER to the pinned binary,
@@ -45,7 +47,8 @@ scratch and seeds each implementation file in turn. Use
 Reports go under CARGO_TARGET_DIR/columns-sweep. The command in each copy
 builds a joined native K owner from that copy and checks admission,
 gap, frame and refusal results. Owner faults also run the Rust bridge
-tests. The [survivor table](mutation-survivors.tsv) explains equivalent
+tests. The three shared modules use the sibling consumer tests in
+oracle/providers.py. The [survivor table](mutation-survivors.tsv) explains equivalent
 changes. A sweep samples up to 40 faults per file with seed 1.
 The [file totals](mutation-results.tsv) count each implementation file once.
 The [replay log](oracle/retrials.tsv) identifies each initial survivor by
@@ -67,7 +70,7 @@ flags and includes records with 4,096 open boxes. The two implementations
 run on the same bytes and report the first disagreement.
 
 The native entry check adds counters to a separate copy of the emitted C
-in scratch. Each local function must run at least once across the native
+in scratch. Each native solver function must run at least once across the native
 replays, private tests and host exercises. The integration suites use
 the ordinary uninstrumented archive. Entry coverage does not measure
 branch coverage.
@@ -88,12 +91,12 @@ analysis](research.md#additional-block-checks).
 
 | Rust surface | K counterpart | State and transfer |
 |---|---|---|
-| register_columns | lc_register_columns | The caller owns SolverRegistry and installs the selected factory in its columns slot. |
-| columns_factory | lc_columns_factory, LcSolver.begin | K selects the intrinsic or layout pipeline. The service bridge preserves the measure tag. The job owns the frame until finish or cancellation. |
-| fitted_button | lc_fitted_button | K selects fit admission for a definite inline offer without a fixed size, otherwise the ordinary factory. |
-| SolverFrame::step for Columns | LcSolver.request, LcSolver.advance, lc_step | K owns credit checks, phase, row, segments, tracks, cuts, balancing probes, anchors, positioned work, child and record publication. Block, tree and graph services answer requests. |
-| SolverFrame::step for Intrinsic | lc_intrinsic_step | K owns the charged child cursor, request and size calculation. The job transfers the child answer. |
-| Drop for Columns | LcSolver.cancel, LcSolver.retire | K orders release of outstanding holds and an unpublished root. Finish transfers one root hold to the job. |
+| register_columns | lc_register_columns, lc_columns_register | The caller owns SolverRegistry and installs the selected factory in its columns slot. |
+| columns_factory | lc_columns_factory, lc_columns_open, LcSolver.begin | K selects the intrinsic or layout pipeline. The service bridge preserves the measure tag. The job owns the frame until finish or cancellation. |
+| fitted_button | lc_fitted_button, lc_fit, lc_columns_request | K selects fit admission for a definite inline offer without a fixed size, otherwise the ordinary factory. |
+| SolverFrame::step for Columns | LcSolver.request, LcSolver.advance, lc_step, lc_frame_enter, lc_frame_resume, lc_frame_finish | K owns credit checks, phase, row, segments, tracks, cuts, balancing probes, anchors, positioned work, child and record publication. Block, tree and graph services answer requests. |
+| SolverFrame::step for Intrinsic | lc_intrinsic_step, lc_columns_intrinsic | K owns the charged child cursor, request and size calculation. The job transfers the child answer. |
+| Drop for Columns | LcSolver.cancel, LcSolver.retire, lc_frame_release | K orders release of outstanding holds and an unpublished root. Finish transfers one root hold to the job. |
 
 The modules below are private to the crate. Their visible items share the
 same frame lifetime.
@@ -144,11 +147,11 @@ and generated binding calls succeed, as discussed in the study notes.
 
 ## Sources and scaffolding
 
-The 16 local production files contain 2,569 K lines. The shared records
-are in types.lsrk. The join order is in oracle/check.py. The layout API
+The 19 local production files contain 2,733 K lines. The shared records
+are in types.lsrk. The join order is in shared/stage.py. The layout API
 schema, its pinned unit library, API groups and block schema, geometry and bands
 come from their respective producers. The continuation writer uses base
-snapshot 006. Before joining, the check runs the base producer's
+snapshot 007. Before joining, the check runs the base producer's
 refresh.py in read-only mode. Every vendored base file must match
 the latest snapshot, including the complete libm group and license.
 The join removes the resolved
@@ -165,12 +168,13 @@ bindings, build output, evidence and vendored code are excluded.
 |---|---:|
 | oracle/adapter/*.rs | 1,296 |
 | oracle/*.rs including observer and benchmark | 1,209 |
-| oracle/*.py | 760 |
-| oracle/*.lsrk | 2,224 |
+| oracle/*.py | 789 |
+| shared/stage.py | 59 |
+| oracle/*.lsrk | 2,550 |
 | oracle/*.c | 59 |
 | oracle/wasm.js | 11 |
 | check.sh | 11 |
-| Total scaffold | 5,570 |
+| Total scaffold | 5,984 |
 
 ## Vector format
 

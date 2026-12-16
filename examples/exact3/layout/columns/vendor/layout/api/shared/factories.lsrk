@@ -1,0 +1,84 @@
+from "frames.lsrk" import LaFramePayload, la_frame_payload
+
+// The jobs registry selects handles. A binding ties each such handle
+// to the consumer's K operation and optional captured service data.
+// Zero is a valid handle and operation. Absent is a separate state.
+pub record LaFactoryBinding:
+	present: u32
+	operation: u32
+	service: u32
+
+// Stage 0 unlinked, 1 configured, 2 ordinary, 3 measured leaf,
+// 4 created, 5 refusal. Only the configured provider may decline.
+pub record LaFactoryCall:
+	stage: u32
+	target: LaFactoryBinding
+	ordinary: LaFactoryBinding
+	frame: LaFramePayload
+	error: u32
+
+pub fn la_factory_absent() -> LaFactoryBinding:
+	return LaFactoryBinding(present: 0, operation: 0, service: 0)
+
+pub fn la_factory_binding(operation, service: u32) -> LaFactoryBinding:
+	return LaFactoryBinding(present: 1, operation:, service:)
+
+pub fn la_factory_store(edit providers: Arena[LaFactoryBinding], handle: u32, target: LaFactoryBinding) -> bool:
+	if handle>providers.len or target.present>1: return false
+	if handle==providers.len: return providers.push(target)
+	providers[handle]=target
+	return true
+
+pub fn la_factory_load(providers: Arena[LaFactoryBinding], present: bool, handle: u32) -> LaFactoryBinding:
+	if not present or handle>=providers.len: return la_factory_absent()
+	return providers.at(handle)
+
+// A guarded inactive override still suppresses normal recycling.
+// The guard controls fast paths, never the frame_non_leaf lookup.
+pub fn la_factory_default(configured: LaFactoryBinding, guarded,active: bool) -> bool:
+	return configured.present==0 or (guarded and not active)
+
+pub fn la_factory_begin(node: u64, solver,kind: u32, ordinary,configured,leaf: LaFactoryBinding, measured: bool) -> LaFactoryCall:
+	requires solver<=7 and kind<=2
+	let frame=la_frame_payload(node:, solver:, continuation: 0, kind:)
+	var call=LaFactoryCall(stage: 0, target: ordinary, ordinary:, frame:, error: solver)
+	if measured:
+		call.target=leaf
+		call.error=8
+		if leaf.present!=0: call.stage=3
+	else:
+		if configured.present!=0:
+			call.stage=1
+			call.target=configured
+		else:
+			if ordinary.present!=0: call.stage=2
+	return call
+
+sum LaFactoryResult:
+	Decline
+	Created
+	Refused
+
+fn la_factory_result(tag: u32) -> LaFactoryResult:
+	if tag==0: return LaFactoryResult.Decline
+	if tag==1: return LaFactoryResult.Created
+	return LaFactoryResult.Refused
+
+// Apply the response of the selected operation. The value carries a
+// continuation index or the consumer's full refusal handle.
+pub fn la_factory_answer(edit call: LaFactoryCall, tag,value: u32) -> bool:
+	requires tag<=2
+	if call.stage==0 or call.stage>3: return false
+	match la_factory_result(tag):
+		LaFactoryResult.Decline:
+			if call.stage!=1: return false
+			call.target=call.ordinary
+			call.stage=0
+			if call.target.present!=0: call.stage=2
+		LaFactoryResult.Created:
+			call.stage=4
+			call.frame.continuation=value
+		LaFactoryResult.Refused:
+			call.stage=5
+			call.error=value
+	return true

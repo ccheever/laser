@@ -91,8 +91,8 @@ def probe(directory, cover, owner):
     if cover:
         codec(directory)
         hits = set((directory/'hits').read_text().splitlines())
-        names = {name for p in Path('.').glob('*.lsrk')
-                 for name in re.findall(r'^\s*fn (\w+)\(', p.read_text(), re.M)}
+        names = {name for p in [*Path('.').glob('*.lsrk'), Path('shared/columns_factory.lsrk')]
+                 for name in re.findall(r'^\s*(?:pub )?fn (\w+)\(', p.read_text(), re.M)}
         print(len(hits & names), 'of', len(names), 'entered. Missing', sorted(names - hits))
         assert names <= hits, sorted(names-hits)
         (cache/'hits').write_text('\n'.join(sorted(names & hits))+'\n')

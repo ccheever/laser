@@ -1,0 +1,220 @@
+from "frames.lsrk" import LaFrameCall, LaFramePayload, LaChildResult, LaFrameOwner, la_frame_push, la_frame_blank, la_child_empty
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+from "factories.lsrk" import LaFactoryCall, LaFactoryBinding, la_factory_absent, la_factory_begin
+from "layout_walk.lsrk" import LaLayoutFragment, LaLayoutEdge, la_layout_publish, la_layout_place
+from "layout_job.lsrk" import LaLayoutNode, LaLayoutJobState, LaLayoutOffer, la_layout_node, la_layout_new, la_layout_offer, la_layout_poll, la_layout_reply
+from "columns_binding.lsrk" import LcEntry, lc_columns_register, lc_columns_open, lc_columns_current, lc_columns_request
+from "columns.lsrk" import LaNodeKey, LaLayoutRect, LaOptionalUnit, LaBaselines, LcFrame, LcResume, LcBreak, LcBox, LcStyle, LcLine, LcRun, LcColumn, LcOpen, LcPiece, LcPlaced, LcScroll, LcFlow, lc_load_frame, lc_load_box, lc_style, lc_frame_enter, lc_frame_resume, lc_frame_finish, lc_frame_release, lc_columns_intrinsic, lc_intrinsic_step
+
+fn test_lc_job() -> u32:
+	facets fuel
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var entries: Arena[LcEntry]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	if not lc_columns_register(edit providers:,handle: 0,service: 2): return 1
+	let none=la_factory_absent()
+	var factory=la_factory_begin(node: 0,solver: 5,kind: 0,ordinary: providers.at(0),configured: none,leaf: none,measured: false)
+	if not lc_columns_open(edit entries:,edit call: factory,button: false,fixed: true,definite: true,width: 100): return 2
+	var state=la_layout_new(session: 2,generation: 1,job: 3,tree: 0,arena: 0)
+	if not la_layout_node(edit nodes:,key: 0,style: 2,display: 1,measured: false,source: 0): return 3
+	var owner=state.owner
+	if not la_frame_push(edit owner:,edit stack:,frame: factory.frame): return 4
+	state.owner=owner
+	state.phase=1
+	var d: FixedArray[i32,80]=fixed_new()
+	var budget: FixedArray[u32,1]=fixed_new()
+	var frames: Arena[LcFrame]=arena_new(0)
+	var tree: Arena[LcStyle]=arena_new(0)
+	var boxes: Arena[LcBox]=arena_new(0)
+	var refs: Arena[u32]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var places: Arena[LcPlaced]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var flows: Arena[LcFlow]=arena_new(0)
+	var cols: Arena[LcColumn]=arena_new(0)
+	var scroll: Arena[LcScroll]=arena_new(0)
+	var old: Arena[LcColumn]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	if not tree.push(lc_style(d.as_slice())) or not tree.push(lc_style(d.as_slice())): return 5
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	root.auto_fill=true
+	var child=lc_load_box(d.as_slice())
+	child.node=LaNodeKey(index: 1,generation: 0)
+	child.id=42
+	child.display=1
+	child.h=150
+	if not boxes.push(root) or not boxes.push(child): return 6
+	d[0]=50
+	d[1]=2
+	d[2]=100
+	d[3]=100
+	d[6]=100
+	d[9]=100
+	d[11]=1
+	var offer=la_layout_offer()
+	var done=false
+	for i in 0..<18:
+		if la_layout_poll(edit state:,nodes:,stack:,remaining: 0,edit offer:): return 7
+		budget[0]=1
+		if not la_layout_poll(edit state:,nodes:,stack:,remaining: 1,edit offer:): return 8
+		let call=offer.call
+		var r=la_solver_reply(0)
+		if i==1:
+			if offer.operation!=0 or call.frame.space!=12 or call.frame.caller_solver!=5: return 9
+			let content=la_layout_publish(edit fragments:,edges:,node: 0,width: 50,height: 150,first: 0,count: 0)
+			if content!=0: return 10
+			r=la_solver_reply(3)
+			r.answer.tag=1
+			r.answer.fragment=content
+			r.answer.proof=1
+		else:
+			if offer.operation!=5: return 11
+			if i==0:
+				if not lc_columns_request(edit entries:,call:,question: 12,edit reply: r): return 12
+			if i==2:
+				if not lc_frame_enter(edit entries:,call:,edit frames:,tree:,metrics: d.as_slice(),boxes:,edit refs:): return 13
+				if entries.at(0).stage!=5 or refs.len!=1 or refs.at(0)!=0 or frames.at(0).phase!=0: return 14
+			if i>2:
+				if done:
+					if lc_frame_finish(edit entries:,call:,refs:,root: 3,proof: 1,edit reply: r): return 15
+					if places.len!=2 or cols.len!=2: return 16
+					for j in 0..<2:
+						let p=places.at(j)
+						let h=pieces.at(p.piece).h
+						if (j==0 and (h!=100 or p.x!=0)) or (j==1 and (h!=50 or p.x!=50)): return 17
+						let id=la_layout_publish(edit fragments:,edges:,node: 1,width: 50,height: h,first: 0,count: 0)
+						if not la_layout_place(edit edges:,fragment: id,x: p.x,y: p.y): return 18
+					let id=la_layout_publish(edit fragments:,edges:,node: 0,width: 100,height: 100,first: 0,count: 2)
+					if lc_frame_release(edit entries:,index: 0,edit refs:,cancel: false)!=0: return 19
+					if lc_frame_release(edit entries:,index: 0,edit refs:,cancel: false)!=0xffffffff: return 20
+					if not lc_frame_finish(edit entries:,call:,refs:,root: id,proof: 2,edit reply: r): return 21
+					if r.answer.fragment!=3 or r.answer.proof!=2 or entries.at(0).stage!=7: return 22
+				else:
+					let code=lc_frame_resume(edit entries:,call:,edit frames:,boxes:,lines:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,feedback: d.as_slice())
+					if code!=0 and code!=2: return 23
+					if lc_columns_current(entries:,call:): return 24
+					if code==2:
+						if frames.at(0).phase!=7 or entries.at(0).stage!=6: return 25
+						done=true
+		if not la_layout_reply(edit state:,nodes:,edit stack:,fragments:,offer:,reply: r,continuation: 0,left: 0,edit budget: budget.as_mut_slice()): return 26
+		if budget[0]!=0: return 27
+		if state.phase==2:
+			if not done or state.root!=3 or state.owner.depth!=0 or edges.len!=2: return 28
+			return 0
+	return 29
+
+fn test_lc_intrinsic_provider() -> bool:
+	var entries: Arena[LcEntry]=arena_new(0)
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	if not lc_columns_register(edit providers:,handle: 0,service: 0): return false
+	let none=la_factory_absent()
+	var factory=la_factory_begin(node: 0,solver: 5,kind: 2,ordinary: providers.at(0),configured: none,leaf: none,measured: false)
+	if not lc_columns_open(edit entries:,edit call: factory,button: true,fixed: false,definite: true,width: 0): return false
+	var cursor: FixedArray[u32,4]=fixed_new()
+	cursor[2]=1
+	if lc_intrinsic_step(edit cursor: cursor.as_mut_slice(),children: 2,flags: 0)!=0: return false
+	cursor[2]=1
+	if lc_intrinsic_step(edit cursor: cursor.as_mut_slice(),children: 2,flags: 0)!=1: return false
+	var call=la_frame_blank()
+	call.frame=factory.frame
+	call.sequence=1
+	call.remaining=1
+	var child=la_child_empty()
+	child.tag=2
+	child.minimum=20
+	child.maximum=50
+	call.child=child
+	var r=la_solver_reply(0)
+	if not lc_columns_intrinsic(edit entries:,call:,edges: 0,minimum: 0,maximum: 500,size: 0,fixed: false,grows: false,width: 0,preferred: false,columns: 2,gaps: 10,edit reply: r): return false
+	if entries.at(0).stage!=7 or r.tag!=3 or r.answer.tag!=2 or r.answer.proof!=0: return false
+	return r.answer.minimum==50 and r.answer.maximum==110
+
+fn test_lc_cancel() -> bool:
+	var entries: Arena[LcEntry]=arena_new(0)
+	var refs: Arena[u32]=arena_new(0)
+	if not entries.push(LcEntry(node: 0,kind: 0,stage: 5,width: 0,fixed: true,sequence: 1)): return false
+	if not refs.push(0) or not refs.push(3): return false
+	if lc_frame_release(edit entries:,index: 0,edit refs:,cancel: false)!=0xffffffff: return false
+	if lc_frame_release(edit entries:,index: 1,edit refs:,cancel: true)!=0xffffffff: return false
+	if lc_frame_release(edit entries:,index: 0,edit refs:,cancel: true)!=3 or entries.at(0).stage!=8: return false
+	if lc_frame_release(edit entries:,index: 0,edit refs:,cancel: true)!=0: return false
+	if lc_frame_release(edit entries:,index: 0,edit refs:,cancel: true)!=0xffffffff or entries.at(0).stage!=7: return false
+	return refs.len==0 and lc_frame_release(edit entries:,index: 0,edit refs:,cancel: true)==0xffffffff
+
+fn lc_entry_guard(i: u32) -> bool:
+	var entries: Arena[LcEntry]=arena_new(0)
+	var frames: Arena[LcFrame]=arena_new(0)
+	var tree: Arena[LcStyle]=arena_new(0)
+	var boxes: Arena[LcBox]=arena_new(0)
+	var refs: Arena[u32]=arena_new(0)
+	var d: FixedArray[i32,80]=fixed_new()
+	var metrics: FixedArray[i32,19]=fixed_new()
+	var small: FixedArray[i32,18]=fixed_new()
+	var call=la_frame_blank()
+	call.frame.solver=5
+	call.sequence=2
+	call.remaining=1
+	call.child.tag=1
+	if i==0: call.sequence=1
+	if i==1: call.child.tag=2
+	if i==2: call.child.fragment=1
+	var e=LcEntry(node: 0,kind: 0,stage: 4,width: 0,fixed: true,sequence: 1)
+	if i==3: e.stage=1
+	if not entries.push(e) or not tree.push(lc_style(d.as_slice())): return false
+	if i!=4 and not tree.push(lc_style(d.as_slice())): return false
+	if i!=5 and not boxes.push(lc_load_box(d.as_slice())): return false
+	if i==6 and not refs.push(0): return false
+	metrics[1]=1
+	if i==7: metrics[1]=0
+	if i==8: metrics[1]=-1
+	if i==9 and not frames.push(lc_load_frame(metrics.as_slice())): return false
+	var ok=false
+	if i==10:
+		ok=lc_frame_enter(edit entries:,call:,edit frames:,tree:,metrics: small.as_slice(),boxes:,edit refs:)
+	else:
+		ok=lc_frame_enter(edit entries:,call:,edit frames:,tree:,metrics: metrics.as_slice(),boxes:,edit refs:)
+	if ok!=(i==11): return false
+	if i!=11 and entries.at(0).sequence!=1: return false
+	if i==11 and (entries.at(0).sequence!=2 or refs.len!=1): return false
+	return true
+
+fn test_lc_entry_guards() -> bool:
+	facets fuel
+	for i in 0..<12:
+		if not lc_entry_guard(i): return false
+	return true
+
+fn lc_finish_guard(i: u32) -> bool:
+	var entries: Arena[LcEntry]=arena_new(0)
+	var refs: Arena[u32]=arena_new(0)
+	var call=la_frame_blank()
+	call.frame.solver=5
+	call.sequence=2
+	call.remaining=1
+	var e=LcEntry(node: 0,kind: 0,stage: 6,width: 0,fixed: true,sequence: 1)
+	var root: u32=0
+	var proof: u32=3
+	if i==0: call.remaining=0
+	if i==1: e.stage=5
+	if i==2: root=0xffffffff
+	if i==3: proof=0
+	if i==4: proof=4
+	if i==5: proof=1
+	if not entries.push(e): return false
+	var r=la_solver_reply(4)
+	if lc_frame_finish(edit entries:,call:,refs:,root:,proof:,edit reply: r)!=(i>=5): return false
+	if i<5 and (r.tag!=4 or entries.at(0).sequence!=1): return false
+	if i>=5 and (r.tag!=3 or r.answer.fragment!=0 or entries.at(0).sequence!=2): return false
+	return true
+
+fn test_lc_finish_guards() -> bool:
+	facets fuel
+	for i in 0..<7:
+		if not lc_finish_guard(i): return false
+	return true
