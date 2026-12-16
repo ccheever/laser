@@ -23,7 +23,13 @@ def install():
     with (src/'forma_ops.rs').open('a') as f:f.write((ad/'requests.rs').read_text())
     p=src/'forma_ops.rs'
     p.write_text(p.read_text().replace('contract_lower::params::Resolver::new','FeResolver::new')+(ad/'resolver.rs').read_text())
-    replace('history','commented',(ad/'state_projection.rs').read_text().replace('state_projection','history_projection')+(ad/'commented.rs').read_text()+(ad/'comment_query.rs').read_text())
+    # Capture appends the same projection to stock Rust, without an ABI.
+    # Replace only the linked adapter's style query.
+    comment=(ad/'commented.rs').read_text()
+    find='f.styles.iter().find(|s|s.name==k.0)'
+    assert comment.count(find)==1
+    comment=comment.replace(find,'crate::fe_packet::FeKeys::style(f,&k.0)')
+    replace('history','commented',(ad/'state_projection.rs').read_text().replace('state_projection','history_projection')+comment+(ad/'comment_query.rs').read_text())
     replace('history','pairs',(ad/'pairs.rs').read_text())
     replace('ops','parse_ops',(ad/'ops.rs').read_text())
     p=src/'forma_ops.rs'
