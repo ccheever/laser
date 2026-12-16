@@ -90,6 +90,9 @@ def suites():
     if 'observe' in sys.argv: cases=cases[:1]
     tmp=Path(env['LANE_ROOT'])/'scratch/t' if 'LANE_ROOT' in env else work
     tmp.mkdir(parents=True,exist_ok=True)
+    # routes/check.rs writes URL comparisons relative to its manifest,
+    # independently of Cargo's configured build directory.
+    (root/'target').mkdir(exist_ok=True)
     for name,args in cases:
         if 'resume' in sys.argv and name not in sys.argv[2:]: continue
         calls=work/(name+'.trace')

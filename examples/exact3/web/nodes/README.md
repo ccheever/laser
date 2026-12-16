@@ -91,7 +91,7 @@ error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
 The oracle code outside the adapter has 1,706 lines including the K
-replay checks. Adapter sources have 946 lines including 208 lines of
+replay checks. Adapter sources have 949 lines including 211 lines of
 Python for scratch assembly and test execution. The two primary vector files
 hold 1,175 rows. early.tsv holds another seven pre-projection inputs. None of these counts toward production coverage.
 
