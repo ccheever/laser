@@ -131,7 +131,7 @@ pub fn style_cases() -> [usize; 4] {
         }
     }
     let bad = LengthValue::AuthoredPercent("1e-18".parse().unwrap());
-    for row in 0..4 {
+    for row in 0..5 {
         let mut b = BoxStyle::default();
         let mut t = TextStyle::default();
         match row {
@@ -141,6 +141,15 @@ pub fn style_cases() -> [usize; 4] {
                 .columns
                 .push(GridTrackSize::MinLength([LengthValue::Auto, bad])),
             2 => t.vertical_align = VerticalAlign::Length(bad),
+            3 => {
+                b.grid.columns.push(GridTrackSize::Length(bad));
+                let other = LengthValue::AuthoredPercent("2e-18".parse().unwrap());
+                b.grid_container.auto_repeat[0] = Some(GridAutoRepeat {
+                    at: 0,
+                    fit: true,
+                    tracks: vec![GridTrackSize::Length(other)],
+                });
+            }
             _ => b.aspect_ratio = Some(AspectRatio::new(f32::NAN, 1.0)),
         }
         assert_eq!(a::row(0, &b, &t), c::ROWS[0].1(&b, &t));

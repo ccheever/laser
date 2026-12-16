@@ -71,8 +71,10 @@ fn lcm_repeat(body: Slice[u8], whole: Slice[u8], edit dst: Slice[u8], edit pos: 
 	let tracks=body.tail(i+2)
 	let space=as_u64(dst.len-pos[0])
 	if count>(space+1)/(as_u64(tracks.len)+1): return -1
-	for j in 0..<as_u32(count):
-		if j!=0 and not base_append(s: b" ", edit dst:, edit state: pos): return -1
+	// With empty tracks, 2^32 repetitions fit in exactly 2^32-1 bytes.
+	if not base_append(s: tracks, edit dst:, edit state: pos): return -1
+	for j in 0..<as_u32(count-1):
+		if not base_append(s: b" ", edit dst:, edit state: pos): return -1
 		if not base_append(s: tracks, edit dst:, edit state: pos): return -1
 	return 0
 

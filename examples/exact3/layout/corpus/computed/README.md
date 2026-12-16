@@ -1,26 +1,71 @@
 # Computed styles and browser observations
 
-Run `./check.sh` with the Exact3 reference in RUST_TREE and the pinned
-tool environment. The corpus crate is a binary. Both modules compile
-only in tests. See coverage.csv for what is implemented at this revision.
-The following is the interface for this group.
+This group covers the two test-only modules in the layout corpus binary.
+Run `./check.sh` here with the pinned tools, `RUST_TREE`, `CARGO_TARGET_DIR`
+and `LASER_CACHE_DIR` from the port environment. The lane script supplies
+the Rust path when `LANE_ROOT` is set. The gate checks regenerated Rust
+observations against committed vectors, runs K on native and Wasm, probes
+the native bindings, seeds faults, then compares stock and adapted Cargo
+tests. [Evidence](evidence.json) separates equality with stock from a
+passing integration suite. See [coverage](coverage.csv) for the claim.
 
-| Rust item | K entry | Owner |
+Use `./check.sh replay` for the three test arms, `./check.sh faults` for
+the seeded faults, `./check.sh probes` for native differentials and bypass
+controls, `./check.sh integration` for both Cargo runs and `./check.sh bench`
+for raw paired samples. Only `./check.sh harvest` replaces the vectors.
+Use `./oracle/sweep.sh tracks.lsrk` to sample mutations on a copied source
+tree with the Wasm replay. The default is four per file, set by MUTATIONS.
+
+## Interface and ownership
+
+| Rust item | K entry | Responsibility |
 |---|---|---|
-| computed::ROWS and Read | lc_computed_names, lc_read_columns, lc_computed_engine | K selects the property, style bank and formatter. The layout provider lends typed fields. Repeated names keep independent row IDs. |
+| computed::ROWS and Read | lc_read_columns, lc_computed_row, lc_computed_field | K dispatches one of 72 readers. The host lends the box and text banks. Each duplicate name retains its own row. |
 | names | lc_computed_count, lc_computed_names | K owns the ordered names including four companion styles. The ABI caller retains returned strings. |
-| engine | lc_computed_engine | K writes computed text from typed field payloads, with scratch for nested grid sizes. |
-| browser | lc_computed_browser, lc_computed_border_index | K normalizes a row using browser bytes and its optional companion. |
-| agree | lc_computed_agree | K scans UTF-8 words and compares numbers and units without retaining the loan. |
-| percentage_failures | lc_computed_percentage_failures | K checks exact storage and spelling. Test code supplies writer cases and keeps ordered errors. |
-| written_percentage, binary_fraction_percentage | lc_computed_percentage | K constructs the width payload. The layout provider owns the remaining default fields. |
+| engine | lc_computed_engine | K writes all computed values, using a scratch stack for nested grid sizes. |
+| browser | lc_computed_browser_rows, lc_computed_browser, lc_read_style | K resolves optional companions, normalizes values and expands repeats in observation order. |
+| agree | lc_computed_agree | K scans UTF-8 words and compares numbers and units. |
+| percentage_failures | lc_computed_width_row, lc_computed_percentage_failures | K selects the width and checks storage and spelling. The caller invokes the writer and collects each ordered result. |
+| written_percentage, binary_fraction_percentage | lc_computed_percentage | K constructs the exact or binary width payload. The layout provider owns the remaining defaults. |
 | observe::engine_rows (private) | lc_observe_engine_rows | K schedules parent-before-child reads. The document provider computes styles. |
-| disagreements (private) | lc_observe_disagreements | K compares and writes the diagnostic. Browser I/O belongs to captures. |
-| declared, threshold (private) | lc_observe_declared, lc_observe_threshold | K supplies the authored child and threshold dimensions. |
-| direction_control (private) | lc_observe_direction_control | K constructs the cases and checks extents under each rule. |
+| disagreements (private) | lc_observe_compare, lc_observe_disagreements | K compares the common prefix and writes ordered diagnostics. Browser I/O belongs to captures. |
+| declared, threshold (private) | lc_observe_declared, lc_observe_control, lc_observe_threshold | K constructs the authored and threshold trees. |
+| direction_control (private) | lc_observe_control, lc_observe_direction_control | K constructs 32 trees and checks captured extents under each rule. |
 
-All output storage is lent for one call. A short buffer returns -1.
-Discard the draft on failure. Only the successful prefix is published.
-The Rust test functions remain the reference. The host currently supplies
-engine styles, document arrangements, live captures and output allocation.
-Scaffolding under oracle is excluded from coverage.
+All slices are lent for one call. K reserves and writes the draft. The
+caller owns the backing storage and publishes the indicated prefix only
+on success. A capacity refusal (-1) permits a larger buffer and retry.
+Discard the draft on every failure, including a trap. The computed text
+writers distinguish unmatched parentheses (-2), missing separator (-3),
+repeat capacity overflow (-4), bad UTF-8 (-5), invalid rows or spans (-6),
+unrepresentable decimals (-7), missing ratio terms (-8 or -9) and short
+track stacks (-10). An engine status at or below -1000 encodes the failing
+length offset as -1000 minus status. Browser batches use the same encoding
+for a missing input index. Invalid observation shapes return -2.
+
+The 57 box and 15 text offsets index a tape of length-prefixed u32
+fields. Floats travel as bits and layout units as signed raw values.
+The adapter supplies private layout fields via public methods and named
+Debug fields, keeps the static Rust callback lifetimes and translates
+K results to Rust values. The test overlay retains the original test
+bodies, writer callbacks, live document style computation and browser
+transport. The recording harness can lend deterministic captures.
+See [research](research.md) for missing provider and browser coverage.
+
+## Scaffolding
+
+Physical lines under this group, excluded from coverage, before importing
+the shared oracle helpers and generating bindings:
+
+| Part | Lines |
+|---|---:|
+| Rust adapter, fields and rows | 572 |
+| Rust recording, probes and benchmark | 893 |
+| Python overlay and integration | 114 |
+| Other Python drivers | 298 |
+| K replay helpers and boundary tests | 233 |
+| Shell gate and mutation driver | 30 |
+
+The production join uses [join.txt](join.txt). The full check compares
+each vendored K file with its owner by content. The lead can drop
+byte-identical duplicates in the combined translation unit.

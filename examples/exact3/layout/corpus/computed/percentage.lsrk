@@ -56,3 +56,13 @@ pub fn lc_computed_percentage_failures(p: u32, width: Slice[u32], debug, read, b
 		ends[n]=pos[0]
 		n+=1
 	return as_i64(n)
+
+// Resolve the observed field from the same name table as the callbacks.
+@export_abi
+pub fn lc_computed_width_row() -> u32:
+	facets fuel
+	var name: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<72:
+		let n=lc_computed_names(index: i, edit dst: name.as_mut_slice())
+		if n==5 and name.as_slice().eq_at(0, b"width"): return i
+	return 0xffffffff

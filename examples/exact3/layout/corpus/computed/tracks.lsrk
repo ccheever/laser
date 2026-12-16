@@ -73,6 +73,7 @@ fn lcm_template(automatic: bool, f: Slice[u32], edit stack: Slice[u32], edit dst
 	var at: u32=0
 	var cursor: u32=5
 	var rep=split
+	var deferred: i64=0
 	for i in 0..<count+1:
 		if i==insert and kind!=0:
 			if at>0:
@@ -92,6 +93,11 @@ fn lcm_template(automatic: bool, f: Slice[u32], edit stack: Slice[u32], edit dst
 					dst[at]=32
 					at+=1
 				let n=lcm_track(f:, edit cursor: rep, edit stack:, edit dst: dst.tail_mut(at))
+				// Rust constructs all explicit tracks before inserting the
+				// repeat. A later explicit refusal takes priority over this one.
+				if n<= -1000:
+					deferred=n
+					break
 				if n<0: return n
 				at+=as_u32(n)
 			if at>=dst.len: return -1
@@ -105,6 +111,7 @@ fn lcm_template(automatic: bool, f: Slice[u32], edit stack: Slice[u32], edit dst
 		let n=lcm_track(f: f.take(split), edit cursor:, edit stack:, edit dst: dst.tail_mut(at))
 		if n<0: return n
 		at+=as_u32(n)
+	if deferred!=0: return deferred
 	if cursor!=split or rep!=f.len: return -6
 	if at!=0: return as_i64(at)
 	if automatic: return lcm_copy(s: b"auto", edit dst:)

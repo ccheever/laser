@@ -85,3 +85,11 @@ array reports the first missing index. The tests include an invalid width
 beside a valid display, short slices, missing and empty strings, invalid
 offsets and a final nonempty row. The three-arm and Wasm replays passed
 1,064 checks.
+
+## Error priority
+
+Two malformed authored percentages in one grid template exposed an order
+difference. Explicit tracks are evaluated before repeated tracks in Rust,
+even when the repeat is printed first. K now defers the first repeat
+refusal until the explicit list has finished. The native check compares the
+panic message and the K check compares both failing word offsets.

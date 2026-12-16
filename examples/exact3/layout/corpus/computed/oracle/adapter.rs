@@ -187,6 +187,7 @@ pub fn percentage(p: u16, binary: bool) -> BoxStyle {
 }
 
 pub fn percentage_failures(write: fn(u16) -> BoxStyle, browser: &[(u16, String)]) -> Vec<String> {
+    let row = k::lc_computed_width_row().unwrap() as usize;
     let mut failures = Vec::new();
     for (p, value) in browser {
         let style = write(*p);
@@ -200,7 +201,7 @@ pub fn percentage_failures(write: fn(u16) -> BoxStyle, browser: &[(u16, String)]
                 (*p).into(),
                 &width,
                 debug.as_bytes(),
-                values[8].as_bytes(),
+                values[row].as_bytes(),
                 value.as_bytes(),
                 &mut ends,
                 &mut buf,
