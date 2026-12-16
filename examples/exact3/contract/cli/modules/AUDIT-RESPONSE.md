@@ -69,6 +69,14 @@ CLI_MODULES_RESAMPLE=bounds.lsrk,json.lsrk,rewrite.lsrk ./check.sh
 
 An ordinary `./check.sh` runs all fifteen files from the current checkout.
 
+All 41 targeted faults failed named tests. The installed binding
+observed operations 0, 2, 3 and 6 in the unfiltered Rust suite. An
+additional comparison of records observed operation 4 and matched
+stock Rust. The stock and adapted contract suites each failed the same
+116 tests outside the group. Both passed all ten assigned tests and all
+19 dependent tests. The only failed step was integration. See the
+[report](REPORT.md) and [full evidence](evidence.json).
+
 ## Round 2
 
 The [ledger](coverage.csv) marked modules.rs and shape_schema.rs partial
