@@ -1,23 +1,23 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/registry/src/bin/export_declarations.rs,10,src,partial,1,main.lsrk,Usage and exit decisions verified
-modules/registry/src/lib.rs,240,src,untouched,0,,Pending
-modules/registry/src/tests.rs,1132,test,untouched,0,,Pending
-modules/registry/tests/android_hooks.rs,664,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s1_android.rs,573,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s1_apple.rs,205,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s1_parity.rs,423,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s1_qualification.rs,512,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s1_release.rs,451,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s1_seam.rs,277,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s2_android.rs,963,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s2_apple.rs,670,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s2_apple/harness.rs,346,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s2_apple/identity.rs,295,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s2_apple/seeds.rs,104,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s2_apple/surfaces.rs,405,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s2_apple/system.rs,284,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s3_media_edge/mod.rs,103,test,untouched,0,,Pending
-modules/registry/tests/betapkg_s3_qualification.rs,1405,test,untouched,0,,Pending
-modules/registry/tests/export.rs,16,test,replayed,1,main.lsrk,Destination refusal
-modules/registry/tests/kotlin_tools/mod.rs,153,test,untouched,0,,Pending
-modules/registry/tests/package_codegen.rs,535,test,untouched,0,,Pending
+modules/registry/src/bin/export_declarations.rs,10,src,complete,3,main.lsrk,Argument policy and error rendering in K. Host supplies args and stderr.
+modules/registry/src/lib.rs,240,src,partial,3,codec.lsrk roster.lsrk manifest.lsrk release.lsrk declaration.lsrk filesystem.lsrk,All functions and compact JSON in K. Generic Serde stays in Rust. Single u32 loans.
+modules/registry/src/tests.rs,1132,test,replayed,3,roster.lsrk manifest.lsrk release.lsrk declaration.lsrk filesystem.lsrk,All registry inputs. Other cases exercise dependency APIs only.
+modules/registry/tests/android_hooks.rs,664,test,replayed,3,roster.lsrk,Full roster. Kotlin header parsing has no registry input.
+modules/registry/tests/betapkg_s1_android.rs,573,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s1_apple.rs,205,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s1_parity.rs,423,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s1_qualification.rs,512,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s1_release.rs,451,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s1_seam.rs,277,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s2_android.rs,963,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s2_apple.rs,670,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s2_apple/harness.rs,346,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s2_apple/identity.rs,295,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s2_apple/seeds.rs,104,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s2_apple/surfaces.rs,405,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s2_apple/system.rs,284,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s3_media_edge/mod.rs,103,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/betapkg_s3_qualification.rs,1405,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/export.rs,16,test,replayed,3,main.lsrk,Original destination argument case plus multiple arguments.
+modules/registry/tests/kotlin_tools/mod.rs,153,test,untouched,0,,No registry call. Rust tests or helpers for package and platform dependencies.
+modules/registry/tests/package_codegen.rs,535,test,replayed,3,roster.lsrk,Only registry input is the locked roster. Platform compilation retains its upstream ignore.
