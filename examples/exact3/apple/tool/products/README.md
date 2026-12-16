@@ -94,14 +94,11 @@ Build policy, app-specific fixture flags, names, output and session selection
 live in build.lsrk, fixtures.lsrk, identity.lsrk and session.lsrk.
 The linked overlay borrows the landed world contact and canvas admission
 implementations in writer order. K owns their call decisions. Rust still
-holds the typed values. features.lsrk and assembly.lsrk own build_at from
-the vector bake to TestIdentifiers (below). The rest of build_at stays
-Rust: the compile and admission block before the bake (plan compilation,
-haptics, app-source and admission refusals, which call other groups),
-the SwiftHooks record after TestIdentifiers with window, menu, haptic,
-launch and staging calls, the Links.h, Links.swift, Scene and asset
-writes, transport selection, and the original swift_link
-compile_and_link child.
+holds the typed values. features.lsrk, assembly.lsrk and staging.lsrk own
+build_at from the vector bake through the launch sources (below). The
+rest of build_at stays Rust: the compile and admission block before the
+bake (plan compilation, haptics, app-source and admission refusals, which
+call other groups) and the original swift_link compile_and_link child.
 
 ## Feature lattice
 
@@ -155,6 +152,33 @@ with a test seed after lookup. Bit 4 selects the simulator SDK and bit
 retains the path handles, runs the requested operations and holds the
 manifest loan.
 
+## Swift staging
+
+staging.lsrk owns build.rs from `let ordinary_resident` through
+publication::add_launch_sources: all 87 boolean fields of the SwiftHooks
+record, the window host configuration, header search, chrome badges, menu
+and context-popover choice, pinned headers, the haptic action prefix and
+press feedback, clipboard and haptic links, the transport and launch
+decisions, the Links.h, Links.swift, hello.sites, hello.selections,
+font-stacks, fixtures and Scene writes, the asset refresh, the wire and
+Applier sources, the transport carrier prefix and the navigation and
+development sources, in order. `at_products_staging` takes the lattice
+words, the assembly result word and its second word, and a third word
+(resident kind draws, Canvas clock and fixture, package calls, clipboard
+writer, transport, app fonts, plan fetches, route splits, the action and
+whether a plan was compiled). It uses the assembly protocol. Effect 110
+publishes the record as one byte per boolean in the literal's order; the
+caller fills the six data fields (image events, owner, world surface,
+contacts, and the delivery and auth hooks it computed for requests 126
+and 127). Effect 203 writes a file whose payload is the path, a newline
+and the content, where `\x01header` and `\x01registry` name the text
+under construction. The outcome word publishes has_acceptance,
+launch_marks, transport, launch_transport, haptic commands, press
+feedback and pinned headers. Without a compiled plan K asks only for
+Reference.swift and the launch sources. Rust still owns the 40 provider
+bodies, the record's methods (swift_hooks belongs to another group), the
+returned text and the file system.
+
 ## Reproduction and scaffolding
 
 * Run `./check.sh` to regenerate and compare Rust answers, build with
@@ -172,7 +196,7 @@ manifest loan.
   produced joined.json. The group checker separately builds the smaller
   provider set used at runtime. The frozen shared declarations are unchanged.
 
-The eight Rust oracle and benchmark sources total 1270 lines. The five
-Rust adapter sources total 791 lines. Generated bindings, fixture drivers
+The nine Rust oracle and benchmark sources total 1646 lines. The six
+Rust adapter sources total 1033 lines. Generated bindings, fixture drivers
 and original sibling adapters are excluded. None count as K. The Python
 scripts prepare and run the comparison. They carry no production K data.

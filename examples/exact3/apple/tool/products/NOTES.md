@@ -24,6 +24,19 @@ or collection result described by PLAN.md. Capture supplies its optional
 descriptor and dialog edits. Distribution retains delivery and auth
 results through staging. Do not credit these absent providers to products.
 
+Three resumable exports now cover build_at from the vector bake through
+the launch sources: at_products_features, at_products_assembly and
+at_products_staging. Each replays from the start over the answers so far
+and returns a packed word (payload length, status, request count) or the
+negative window size it needs. The caller performs only the pending
+request. No shared type is involved. A consumer of the SwiftHooks
+record (the swift writer) can read effect 110: one byte per boolean field
+in the order of the original literal at the pin. If that literal gains
+or reorders a field, the products oracle fails until the K record is
+updated. The staging overlay still calls swift_hooks methods
+(configure_window_hosts, has_acceptance, the selections and emit) as
+providers.
+
 The at_products_need_root call consumes the raw shared list before
 looking up the workspace. Hand its inverse to at_product_directory as
 the private presence bit with an empty list. at_products_output exposes
