@@ -222,13 +222,9 @@ def main():
             results = work/'audit/counts.json'
             if results.exists():
                 report['rung2']['kmutate'] = json.loads(results.read_text())
-                from hashlib import sha256
-                prior = json.loads(Path('oracle/prior-mutations.json').read_text())
-                carried = {k:v for k,v in prior.items() if k not in report['rung2']['kmutate']}
-                assert all(sha256(Path(k).read_bytes()).hexdigest()==v['sha256'] for k,v in carried.items())
-                report['rung2']['prior_kmutate'] = carried
-                if not status:
-                    assert set(carried)|set(report['rung2']['kmutate']) == {f for f in Path('order').read_text().split() if not f.startswith('vendor/')}
+            if not status:
+                files={f for f in Path('order').read_text().split() if not f.startswith('vendor/')}
+                assert set(report['rung2']['kmutate'])==files
             if status:
                 report['failures'].append(clean((work/'mutation.log').read_text()[-2500:]))
                 raise RuntimeError('Mutation audit failed')
@@ -253,7 +249,9 @@ def compare():
         harvest(rust)
         (work/'before-integration.json').write_text(json.dumps(report,indent=2)+'\n')
         log = (work/'mutation.log').open('w')
-        audit = subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=log,stderr=subprocess.STDOUT)
+        cmd=[sys.executable,'-B','oracle/audit.py']
+        stage['commands'].append(clean(shlex.join(cmd)))
+        audit = subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT)
         from integration import integrate
         stage = report['rung3'] = dict(commands=[])
         try:

@@ -1,0 +1,62 @@
+[
+  {
+    "batch": "assigned",
+    "package": "exact-static-web",
+    "targets": 4,
+    "omitted_detected": 4
+  },
+  {
+    "batch": "dependent",
+    "package": "exact-web-routes-check",
+    "targets": 1,
+    "omitted_detected": 1
+  },
+  {
+    "batch": "web-00",
+    "package": "exact-static-web",
+    "targets": 12,
+    "omitted_detected": 12
+  },
+  {
+    "batch": "web-12",
+    "package": "exact-static-web",
+    "targets": 12,
+    "omitted_detected": 12
+  },
+  {
+    "batch": "web-24",
+    "package": "exact-static-web",
+    "targets": 12,
+    "omitted_detected": 12
+  },
+  {
+    "batch": "web-36",
+    "package": "exact-static-web",
+    "targets": 12,
+    "omitted_detected": 12
+  },
+  {
+    "batch": "web-48",
+    "package": "exact-static-web",
+    "targets": 12,
+    "omitted_detected": 12
+  },
+  {
+    "batch": "web-60",
+    "package": "exact-static-web",
+    "targets": 12,
+    "omitted_detected": 12
+  },
+  {
+    "batch": "web-72",
+    "package": "exact-static-web",
+    "targets": 11,
+    "omitted_detected": 11
+  },
+  {
+    "batch": "docs",
+    "package": "exact-static-web",
+    "targets": 1,
+    "omitted_detected": 1
+  }
+]

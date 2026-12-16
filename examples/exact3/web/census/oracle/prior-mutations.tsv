@@ -1,0 +1,1329 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	7	3	0	1	refused	2	var seen: Arena[u8]=arena_new(0)
+admission.lsrk	8	3	0	1	refused	0	var todo: Arena[u32]=arena_new(0)
+admission.lsrk	13	1	edges.len%9!=0	true	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	13	1	edges.len%9!=0	false	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	13	1	!=	==	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	13	2	-	+	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	13	3	9	10	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	13	3	3	2	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	13	3	0	1	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	13	3	9	8	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	13	3	3	4	refused	0	if edges.len%9!=0: return -3
+admission.lsrk	14	3	9	8	refused	0	let count=edges.len/9
+admission.lsrk	14	3	9	10	refused	0	let count=edges.len/9
+admission.lsrk	15	1	<	<=	refused	1	for i in 0..<count:
+admission.lsrk	16	1	not seen.push(0)	true	refused	0	if not seen.push(0): return -1
+admission.lsrk	16	1	not	(removed)	refused	0	if not seen.push(0): return -1
+admission.lsrk	16	1	not seen.push(0)	false	refused	0	if not seen.push(0): return -1
+admission.lsrk	16	2	-	+	refused	2	if not seen.push(0): return -1
+admission.lsrk	16	3	1	0	refused	0	if not seen.push(0): return -1
+admission.lsrk	16	3	1	2	refused	0	if not seen.push(0): return -1
+admission.lsrk	16	3	0	1	refused	0	if not seen.push(0): return -1
+admission.lsrk	17	1	not todo.push(arm)	false	refused	0	if not todo.push(arm): return -1
+admission.lsrk	17	1	not todo.push(arm)	true	refused	0	if not todo.push(arm): return -1
+admission.lsrk	17	1	not	(removed)	refused	0	if not todo.push(arm): return -1
+admission.lsrk	17	2	-	+	refused	2	if not todo.push(arm): return -1
+admission.lsrk	17	3	1	2	refused	0	if not todo.push(arm): return -1
+admission.lsrk	17	3	1	0	refused	1	if not todo.push(arm): return -1
+admission.lsrk	18	1	not todo.push(parent)	false	refused	0	if not todo.push(parent): return -1
+admission.lsrk	18	1	not	(removed)	refused	0	if not todo.push(parent): return -1
+admission.lsrk	18	1	not todo.push(parent)	true	refused	0	if not todo.push(parent): return -1
+admission.lsrk	18	2	-	+	refused	0	if not todo.push(parent): return -1
+admission.lsrk	18	3	1	2	refused	0	if not todo.push(parent): return -1
+admission.lsrk	18	3	1	0	refused	0	if not todo.push(parent): return -1
+admission.lsrk	19	1	todo.len!=0	false	refused	0	while todo.len!=0:
+admission.lsrk	19	1	!=	==	refused	0	while todo.len!=0:
+admission.lsrk	19	3	0	1	refused	1	while todo.len!=0:
+admission.lsrk	20	2	-	+	refused	0	let id=todo.at(todo.len-1)
+admission.lsrk	20	3	1	2	refused	0	let id=todo.at(todo.len-1)
+admission.lsrk	20	3	1	0	refused	0	let id=todo.at(todo.len-1)
+admission.lsrk	22	1	id==0	false	refused	0	if id==0: continue
+admission.lsrk	22	1	==	!=	refused	0	if id==0: continue
+admission.lsrk	22	1	id==0	true	refused	0	if id==0: continue
+admission.lsrk	22	3	0	1	refused	0	if id==0: continue
+admission.lsrk	23	1	id>count	true	refused	0	if id>count: return -3
+admission.lsrk	23	1	id>count	false	refused	1	if id>count: return -3
+admission.lsrk	23	1	>	>=	refused	0	if id>count: return -3
+admission.lsrk	23	2	-	+	refused	1	if id>count: return -3
+admission.lsrk	23	3	3	4	refused	0	if id>count: return -3
+admission.lsrk	23	3	3	2	refused	0	if id>count: return -3
+admission.lsrk	24	1	!=	==	refused	0	if seen.at(id-1)!=0: continue
+admission.lsrk	24	1	seen.at(id-1)!=0	true	refused	0	if seen.at(id-1)!=0: continue
+admission.lsrk	24	1	seen.at(id-1)!=0	false	refused	63	if seen.at(id-1)!=0: continue
+admission.lsrk	24	2	-	+	refused	0	if seen.at(id-1)!=0: continue
+admission.lsrk	24	3	0	1	refused	0	if seen.at(id-1)!=0: continue
+admission.lsrk	24	3	1	0	refused	2	if seen.at(id-1)!=0: continue
+admission.lsrk	24	3	1	2	refused	0	if seen.at(id-1)!=0: continue
+admission.lsrk	25	2	-	+	refused	1	seen[id-1]=1
+admission.lsrk	25	3	1	0	refused	63	seen[id-1]=1
+admission.lsrk	25	3	1	2	SURVIVED	0	seen[id-1]=1
+admission.lsrk	25	3	1	2	refused	4	seen[id-1]=1
+admission.lsrk	25	3	1	0	refused	0	seen[id-1]=1
+admission.lsrk	26	2	-	+	refused	0	let at=(id-1)*9
+admission.lsrk	26	3	1	2	refused	0	let at=(id-1)*9
+admission.lsrk	26	3	1	0	refused	0	let at=(id-1)*9
+admission.lsrk	26	3	9	10	refused	0	let at=(id-1)*9
+admission.lsrk	26	3	9	8	refused	0	let at=(id-1)*9
+admission.lsrk	27	1	edges[at+8]>1	true	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	1	>	>=	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	1	edges[at+8]>1	false	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	2	+	-	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	2	-	+	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	3	1	0	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	3	8	7	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	3	1	2	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	3	8	9	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	3	3	4	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	27	3	3	2	refused	0	if edges[at+8]>1: return -3
+admission.lsrk	28	1	edges[at+8]==1	true	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	1	==	!=	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	1	edges[at+8]==1	false	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	2	+	-	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	3	1	0	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	3	1	0	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	3	1	2	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	3	8	9	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	3	1	2	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	28	3	8	7	refused	0	if edges[at+8]==1: return 1
+admission.lsrk	29	1	not todo.push(edges.read_u32_le(at+4))	false	refused	0	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	29	1	not	(removed)	refused	0	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	29	1	not todo.push(edges.read_u32_le(at+4))	true	refused	0	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	29	2	+	-	refused	0	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	29	2	-	+	refused	0	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	29	3	1	0	SURVIVED	0	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	29	3	1	2	SURVIVED	2	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	29	3	4	3	refused	0	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	29	3	4	5	refused	0	if not todo.push(edges.read_u32_le(at+4)): return -1
+admission.lsrk	30	1	not	(removed)	refused	0	if not todo.push(edges.read_u32_le(at)): return -1
+admission.lsrk	30	1	not todo.push(edges.read_u32_le(at))	false	refused	0	if not todo.push(edges.read_u32_le(at)): return -1
+admission.lsrk	30	1	not todo.push(edges.read_u32_le(at))	true	refused	0	if not todo.push(edges.read_u32_le(at)): return -1
+admission.lsrk	30	2	-	+	refused	0	if not todo.push(edges.read_u32_le(at)): return -1
+admission.lsrk	30	3	1	0	refused	0	if not todo.push(edges.read_u32_le(at)): return -1
+admission.lsrk	30	3	1	2	refused	0	if not todo.push(edges.read_u32_le(at)): return -1
+admission.lsrk	31	3	0	1	refused	0	return 0
+admission.lsrk	35	1	and	or	refused	0	return not inert and not dataset and not fixed and reads_state
+admission.lsrk	35	1	and	or	refused	0	return not inert and not dataset and not fixed and reads_state
+admission.lsrk	35	1	not	(removed)	refused	2	return not inert and not dataset and not fixed and reads_state
+admission.lsrk	35	1	not	(removed)	refused	0	return not inert and not dataset and not fixed and reads_state
+admission.lsrk	35	1	and	or	refused	0	return not inert and not dataset and not fixed and reads_state
+admission.lsrk	35	1	not	(removed)	refused	0	return not inert and not dataset and not fixed and reads_state
+admission.lsrk	39	1	or	and	refused	0	return (handlers or active) and repeated and not dead
+admission.lsrk	39	1	and	or	refused	1	return (handlers or active) and repeated and not dead
+admission.lsrk	39	1	and	or	refused	0	return (handlers or active) and repeated and not dead
+admission.lsrk	39	1	not	(removed)	refused	1	return (handlers or active) and repeated and not dead
+admission.lsrk	43	1	not	(removed)	refused	0	return present and (snapshot or fragment or (not drawing and not world))
+admission.lsrk	43	1	not	(removed)	refused	0	return present and (snapshot or fragment or (not drawing and not world))
+admission.lsrk	43	1	and	or	refused	0	return present and (snapshot or fragment or (not drawing and not world))
+admission.lsrk	43	1	or	and	refused	1	return present and (snapshot or fragment or (not drawing and not world))
+admission.lsrk	43	1	or	and	refused	0	return present and (snapshot or fragment or (not drawing and not world))
+admission.lsrk	43	1	and	or	refused	2	return present and (snapshot or fragment or (not drawing and not world))
+admission.lsrk	47	1	or	and	refused	0	return not (platform or world or module or esm or fetched)
+admission.lsrk	47	1	or	and	refused	1	return not (platform or world or module or esm or fetched)
+admission.lsrk	47	1	not	(removed)	refused	1	return not (platform or world or module or esm or fetched)
+admission.lsrk	47	1	or	and	refused	0	return not (platform or world or module or esm or fetched)
+admission.lsrk	47	1	or	and	refused	0	return not (platform or world or module or esm or fetched)
+admission.lsrk	54	1	not	(removed)	refused	0	let standalone=not snapshot and not fragment and not embed
+admission.lsrk	54	1	not	(removed)	refused	0	let standalone=not snapshot and not fragment and not embed
+admission.lsrk	54	1	and	or	refused	0	let standalone=not snapshot and not fragment and not embed
+admission.lsrk	54	1	and	or	refused	0	let standalone=not snapshot and not fragment and not embed
+admission.lsrk	54	1	not	(removed)	refused	0	let standalone=not snapshot and not fragment and not embed
+admission.lsrk	55	3	0	1	refused	0	var requests: u32=0
+admission.lsrk	56	1	not	(removed)	refused	0	if not standalone and root_font: requests=requests|1
+admission.lsrk	56	1	not standalone and root_font	true	refused	0	if not standalone and root_font: requests=requests|1
+admission.lsrk	56	1	and	or	refused	0	if not standalone and root_font: requests=requests|1
+admission.lsrk	56	1	not standalone and root_font	false	refused	0	if not standalone and root_font: requests=requests|1
+admission.lsrk	56	2	|	&	refused	1	if not standalone and root_font: requests=requests|1
+admission.lsrk	56	3	1	2	refused	0	if not standalone and root_font: requests=requests|1
+admission.lsrk	56	3	1	0	refused	0	if not standalone and root_font: requests=requests|1
+admission.lsrk	57	1	not	(removed)	refused	0	if not standalone and scheme: requests=requests|2
+admission.lsrk	57	1	and	or	refused	0	if not standalone and scheme: requests=requests|2
+admission.lsrk	57	1	not standalone and scheme	false	refused	0	if not standalone and scheme: requests=requests|2
+admission.lsrk	57	1	not standalone and scheme	true	refused	0	if not standalone and scheme: requests=requests|2
+admission.lsrk	57	2	|	&	refused	0	if not standalone and scheme: requests=requests|2
+admission.lsrk	57	3	2	3	refused	0	if not standalone and scheme: requests=requests|2
+admission.lsrk	57	3	2	1	refused	1	if not standalone and scheme: requests=requests|2
+admission.lsrk	58	1	and	or	refused	0	if live and unsupported_resource: requests=requests|4
+admission.lsrk	58	1	live and unsupported_resource	true	refused	1	if live and unsupported_resource: requests=requests|4
+admission.lsrk	58	1	live and unsupported_resource	false	refused	0	if live and unsupported_resource: requests=requests|4
+admission.lsrk	58	2	|	&	refused	0	if live and unsupported_resource: requests=requests|4
+admission.lsrk	58	3	4	3	refused	0	if live and unsupported_resource: requests=requests|4
+admission.lsrk	58	3	4	5	refused	1	if live and unsupported_resource: requests=requests|4
+admission.lsrk	59	1	clock	false	refused	0	if clock: requests=requests|8
+admission.lsrk	59	1	clock	true	refused	0	if clock: requests=requests|8
+admission.lsrk	59	2	|	&	refused	3	if clock: requests=requests|8
+admission.lsrk	59	3	8	9	refused	0	if clock: requests=requests|8
+admission.lsrk	59	3	8	7	refused	3	if clock: requests=requests|8
+admission.lsrk	60	1	sequences	false	refused	0	if sequences: requests=requests|16
+admission.lsrk	60	1	sequences	true	refused	1	if sequences: requests=requests|16
+admission.lsrk	60	2	|	&	refused	0	if sequences: requests=requests|16
+admission.lsrk	60	3	16	15	refused	0	if sequences: requests=requests|16
+admission.lsrk	60	3	16	17	refused	0	if sequences: requests=requests|16
+admission.lsrk	61	1	and	or	refused	0	if module_events and not modules: requests=requests|32
+admission.lsrk	61	1	not	(removed)	refused	0	if module_events and not modules: requests=requests|32
+admission.lsrk	61	1	module_events and not modules	true	refused	0	if module_events and not modules: requests=requests|32
+admission.lsrk	61	1	module_events and not modules	false	refused	0	if module_events and not modules: requests=requests|32
+admission.lsrk	61	2	|	&	refused	0	if module_events and not modules: requests=requests|32
+admission.lsrk	61	3	32	33	refused	0	if module_events and not modules: requests=requests|32
+admission.lsrk	61	3	32	31	refused	0	if module_events and not modules: requests=requests|32
+admission.lsrk	62	1	surface	true	refused	1	if surface: requests=requests|64
+admission.lsrk	62	1	surface	false	refused	2	if surface: requests=requests|64
+admission.lsrk	62	2	|	&	refused	0	if surface: requests=requests|64
+admission.lsrk	62	3	64	65	refused	0	if surface: requests=requests|64
+admission.lsrk	62	3	64	63	refused	0	if surface: requests=requests|64
+admission.lsrk	63	1	faces and (fragment or embed)	false	refused	0	if faces and (fragment or embed): requests=requests|128
+admission.lsrk	63	1	faces and (fragment or embed)	true	refused	0	if faces and (fragment or embed): requests=requests|128
+admission.lsrk	63	1	or	and	refused	0	if faces and (fragment or embed): requests=requests|128
+admission.lsrk	63	1	and	or	refused	2	if faces and (fragment or embed): requests=requests|128
+admission.lsrk	63	2	|	&	refused	0	if faces and (fragment or embed): requests=requests|128
+admission.lsrk	63	3	128	127	refused	0	if faces and (fragment or embed): requests=requests|128
+admission.lsrk	63	3	128	129	refused	0	if faces and (fragment or embed): requests=requests|128
+admission.lsrk	64	1	keyframes and fragment	true	refused	0	if keyframes and fragment: requests=requests|256
+admission.lsrk	64	1	keyframes and fragment	false	refused	0	if keyframes and fragment: requests=requests|256
+admission.lsrk	64	1	and	or	refused	0	if keyframes and fragment: requests=requests|256
+admission.lsrk	64	2	|	&	refused	3	if keyframes and fragment: requests=requests|256
+admission.lsrk	64	3	256	257	refused	0	if keyframes and fragment: requests=requests|256
+admission.lsrk	64	3	256	255	refused	2	if keyframes and fragment: requests=requests|256
+admission.lsrk	65	1	not	(removed)	refused	0	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	65	1	not live and (snapshot or not style_candidate)	true	refused	0	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	65	1	not	(removed)	refused	0	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	65	1	not live and (snapshot or not style_candidate)	false	refused	1	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	65	1	or	and	refused	0	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	65	1	and	or	refused	0	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	65	2	|	&	refused	0	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	65	3	512	511	refused	0	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	65	3	512	513	refused	0	if not live and (snapshot or not style_candidate): requests=requests|512
+admission.lsrk	66	1	and	or	refused	0	if routes and not snapshot: requests=requests|1024
+admission.lsrk	66	1	routes and not snapshot	false	refused	0	if routes and not snapshot: requests=requests|1024
+admission.lsrk	66	1	routes and not snapshot	true	refused	0	if routes and not snapshot: requests=requests|1024
+admission.lsrk	66	1	not	(removed)	refused	1	if routes and not snapshot: requests=requests|1024
+admission.lsrk	66	2	|	&	refused	0	if routes and not snapshot: requests=requests|1024
+admission.lsrk	66	3	1024	1025	refused	0	if routes and not snapshot: requests=requests|1024
+admission.lsrk	66	3	1024	1023	refused	0	if routes and not snapshot: requests=requests|1024
+admission.lsrk	72	1	index==0	false	refused	0	"if index==0: return web_census_put(edit dst:,pos: 0,s: b""setRootFontSize on a live standalone document"")"
+admission.lsrk	72	1	==	!=	refused	0	"if index==0: return web_census_put(edit dst:,pos: 0,s: b""setRootFontSize on a live standalone document"")"
+admission.lsrk	72	1	index==0	true	refused	1	"if index==0: return web_census_put(edit dst:,pos: 0,s: b""setRootFontSize on a live standalone document"")"
+admission.lsrk	72	3	0	1	refused	0	"if index==0: return web_census_put(edit dst:,pos: 0,s: b""setRootFontSize on a live standalone document"")"
+admission.lsrk	72	3	0	1	refused	0	"if index==0: return web_census_put(edit dst:,pos: 0,s: b""setRootFontSize on a live standalone document"")"
+admission.lsrk	73	1	==	!=	refused	0	"if index==1: return web_census_put(edit dst:,pos: 0,s: b""setScheme on a live standalone document"")"
+admission.lsrk	73	1	index==1	true	refused	0	"if index==1: return web_census_put(edit dst:,pos: 0,s: b""setScheme on a live standalone document"")"
+admission.lsrk	73	1	index==1	false	refused	0	"if index==1: return web_census_put(edit dst:,pos: 0,s: b""setScheme on a live standalone document"")"
+admission.lsrk	73	3	1	0	refused	0	"if index==1: return web_census_put(edit dst:,pos: 0,s: b""setScheme on a live standalone document"")"
+admission.lsrk	73	3	0	1	refused	3	"if index==1: return web_census_put(edit dst:,pos: 0,s: b""setScheme on a live standalone document"")"
+admission.lsrk	73	3	1	2	refused	2	"if index==1: return web_census_put(edit dst:,pos: 0,s: b""setScheme on a live standalone document"")"
+admission.lsrk	74	1	==	!=	refused	1	"if index==2: return web_census_put(edit dst:,pos: 0,s: b""a resource answer or refresh"")"
+admission.lsrk	74	1	index==2	true	refused	0	"if index==2: return web_census_put(edit dst:,pos: 0,s: b""a resource answer or refresh"")"
+admission.lsrk	74	1	index==2	false	refused	0	"if index==2: return web_census_put(edit dst:,pos: 0,s: b""a resource answer or refresh"")"
+admission.lsrk	74	3	2	1	refused	0	"if index==2: return web_census_put(edit dst:,pos: 0,s: b""a resource answer or refresh"")"
+admission.lsrk	74	3	2	3	refused	0	"if index==2: return web_census_put(edit dst:,pos: 0,s: b""a resource answer or refresh"")"
+admission.lsrk	74	3	0	1	refused	0	"if index==2: return web_census_put(edit dst:,pos: 0,s: b""a resource answer or refresh"")"
+admission.lsrk	75	1	==	!=	refused	0	if index==3:
+admission.lsrk	75	1	index==3	true	refused	1	if index==3:
+admission.lsrk	75	1	index==3	false	refused	0	if index==3:
+admission.lsrk	75	3	3	2	refused	0	if index==3:
+admission.lsrk	75	3	3	4	refused	0	if index==3:
+admission.lsrk	76	1	base_validate(clock)!=as_u64(clock.len)	false	refused	0	if base_validate(clock)!=as_u64(clock.len): return -2
+admission.lsrk	76	1	!=	==	refused	0	if base_validate(clock)!=as_u64(clock.len): return -2
+admission.lsrk	76	1	base_validate(clock)!=as_u64(clock.len)	true	refused	0	if base_validate(clock)!=as_u64(clock.len): return -2
+admission.lsrk	76	2	-	+	refused	0	if base_validate(clock)!=as_u64(clock.len): return -2
+admission.lsrk	76	3	2	1	refused	0	if base_validate(clock)!=as_u64(clock.len): return -2
+admission.lsrk	76	3	2	3	refused	3	if base_validate(clock)!=as_u64(clock.len): return -2
+admission.lsrk	77	3	0	1	refused	1	return web_census_put(edit dst:,pos: 0,s: clock)
+admission.lsrk	78	1	index==4	true	refused	0	"if index==4: return web_census_put(edit dst:,pos: 0,s: b""a sequence clock"")"
+admission.lsrk	78	1	==	!=	refused	0	"if index==4: return web_census_put(edit dst:,pos: 0,s: b""a sequence clock"")"
+admission.lsrk	78	1	index==4	false	refused	1	"if index==4: return web_census_put(edit dst:,pos: 0,s: b""a sequence clock"")"
+admission.lsrk	78	3	4	5	refused	0	"if index==4: return web_census_put(edit dst:,pos: 0,s: b""a sequence clock"")"
+admission.lsrk	78	3	0	1	refused	0	"if index==4: return web_census_put(edit dst:,pos: 0,s: b""a sequence clock"")"
+admission.lsrk	78	3	4	3	refused	0	"if index==4: return web_census_put(edit dst:,pos: 0,s: b""a sequence clock"")"
+admission.lsrk	79	1	index==5	false	refused	0	"if index==5: return web_census_put(edit dst:,pos: 0,s: b""a module event"")"
+admission.lsrk	79	1	==	!=	refused	0	"if index==5: return web_census_put(edit dst:,pos: 0,s: b""a module event"")"
+admission.lsrk	79	1	index==5	true	refused	0	"if index==5: return web_census_put(edit dst:,pos: 0,s: b""a module event"")"
+admission.lsrk	79	3	5	6	refused	0	"if index==5: return web_census_put(edit dst:,pos: 0,s: b""a module event"")"
+admission.lsrk	79	3	0	1	refused	1	"if index==5: return web_census_put(edit dst:,pos: 0,s: b""a module event"")"
+admission.lsrk	79	3	5	4	refused	0	"if index==5: return web_census_put(edit dst:,pos: 0,s: b""a module event"")"
+admission.lsrk	80	1	==	!=	refused	0	"if index==6: return web_census_put(edit dst:,pos: 0,s: b""a drawing surface"")"
+admission.lsrk	80	1	index==6	true	refused	0	"if index==6: return web_census_put(edit dst:,pos: 0,s: b""a drawing surface"")"
+admission.lsrk	80	1	index==6	false	refused	0	"if index==6: return web_census_put(edit dst:,pos: 0,s: b""a drawing surface"")"
+admission.lsrk	80	3	0	1	refused	0	"if index==6: return web_census_put(edit dst:,pos: 0,s: b""a drawing surface"")"
+admission.lsrk	80	3	6	7	refused	0	"if index==6: return web_census_put(edit dst:,pos: 0,s: b""a drawing surface"")"
+admission.lsrk	80	3	6	5	refused	0	"if index==6: return web_census_put(edit dst:,pos: 0,s: b""a drawing surface"")"
+admission.lsrk	81	1	index==7	false	refused	0	"if index==7: return web_census_put(edit dst:,pos: 0,s: b""an external font in an embedded document"")"
+admission.lsrk	81	1	index==7	true	refused	0	"if index==7: return web_census_put(edit dst:,pos: 0,s: b""an external font in an embedded document"")"
+admission.lsrk	81	1	==	!=	refused	0	"if index==7: return web_census_put(edit dst:,pos: 0,s: b""an external font in an embedded document"")"
+admission.lsrk	81	3	7	8	refused	0	"if index==7: return web_census_put(edit dst:,pos: 0,s: b""an external font in an embedded document"")"
+admission.lsrk	81	3	7	6	refused	0	"if index==7: return web_census_put(edit dst:,pos: 0,s: b""an external font in an embedded document"")"
+admission.lsrk	81	3	0	1	refused	0	"if index==7: return web_census_put(edit dst:,pos: 0,s: b""an external font in an embedded document"")"
+admission.lsrk	82	1	index==8	false	refused	1	"if index==8: return web_census_put(edit dst:,pos: 0,s: b""standalone document scope for CSS keyframes"")"
+admission.lsrk	82	1	index==8	true	refused	0	"if index==8: return web_census_put(edit dst:,pos: 0,s: b""standalone document scope for CSS keyframes"")"
+admission.lsrk	82	1	==	!=	refused	0	"if index==8: return web_census_put(edit dst:,pos: 0,s: b""standalone document scope for CSS keyframes"")"
+admission.lsrk	82	3	8	9	refused	0	"if index==8: return web_census_put(edit dst:,pos: 0,s: b""standalone document scope for CSS keyframes"")"
+admission.lsrk	82	3	0	1	refused	0	"if index==8: return web_census_put(edit dst:,pos: 0,s: b""standalone document scope for CSS keyframes"")"
+admission.lsrk	82	3	8	7	refused	0	"if index==8: return web_census_put(edit dst:,pos: 0,s: b""standalone document scope for CSS keyframes"")"
+admission.lsrk	83	2	-	+	refused	0	return -3
+admission.lsrk	83	3	3	2	refused	0	return -3
+admission.lsrk	83	3	3	4	refused	0	return -3
+admission.lsrk	88	1	or	and	refused	0	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	1	base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len)	false	refused	1	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	1	!=	==	refused	1	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	1	base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len)	true	refused	0	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	1	or	and	refused	0	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	1	!=	==	refused	0	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	1	!=	==	refused	0	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	2	-	+	refused	2	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	3	2	3	refused	0	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	88	3	2	1	refused	0	if base_validate(name)!=as_u64(name.len) or base_validate(need)!=as_u64(need.len) or base_validate(error)!=as_u64(error.len): return -2
+admission.lsrk	89	3	0	1	refused	0	var pos: i64=0
+admission.lsrk	90	1	kind==0	true	refused	0	if kind==0:
+admission.lsrk	90	1	kind==0	false	refused	0	if kind==0:
+admission.lsrk	90	1	==	!=	refused	0	if kind==0:
+admission.lsrk	90	3	0	1	refused	0	if kind==0:
+admission.lsrk	92	1	kind==1	false	refused	0	else if kind==1:
+admission.lsrk	92	1	kind==1	true	refused	1	else if kind==1:
+admission.lsrk	92	1	==	!=	refused	0	else if kind==1:
+admission.lsrk	92	3	1	2	refused	0	else if kind==1:
+admission.lsrk	92	3	1	0	refused	0	else if kind==1:
+admission.lsrk	95	1	==	!=	refused	0	else if kind==2:
+admission.lsrk	95	1	kind==2	true	refused	0	else if kind==2:
+admission.lsrk	95	1	kind==2	false	refused	0	else if kind==2:
+admission.lsrk	95	3	2	1	refused	0	else if kind==2:
+admission.lsrk	95	3	2	3	refused	0	else if kind==2:
+admission.lsrk	99	2	-	+	refused	1	return -3
+admission.lsrk	99	3	3	2	refused	0	return -3
+admission.lsrk	99	3	3	4	refused	0	return -3
+admission.lsrk	102	1	failed	true	refused	0	if failed:
+admission.lsrk	102	1	failed	false	refused	1	if failed:
+admission.lsrk	111	1	not present	true	refused	0	if not present: return 0
+admission.lsrk	111	1	not present	false	refused	0	if not present: return 0
+admission.lsrk	111	1	not	(removed)	refused	0	if not present: return 0
+admission.lsrk	111	3	0	1	refused	1	if not present: return 0
+admission.lsrk	112	1	not literal	true	refused	0	if not literal: return 3
+admission.lsrk	112	1	not	(removed)	refused	0	if not literal: return 3
+admission.lsrk	112	1	not literal	false	refused	0	if not literal: return 3
+admission.lsrk	112	3	3	4	refused	0	if not literal: return 3
+admission.lsrk	112	3	3	2	refused	0	if not literal: return 3
+admission.lsrk	113	1	web	false	refused	0	if web: return 2
+admission.lsrk	113	1	web	true	refused	0	if web: return 2
+admission.lsrk	113	3	2	1	refused	0	if web: return 2
+admission.lsrk	113	3	2	3	refused	0	if web: return 2
+admission.lsrk	114	3	1	2	refused	0	return 1
+admission.lsrk	114	3	1	0	refused	0	return 1
+admission.lsrk	119	1	base_validate(name)!=as_u64(name.len)	true	refused	0	if base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	119	1	base_validate(name)!=as_u64(name.len)	false	refused	0	if base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	119	1	!=	==	refused	0	if base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	119	2	-	+	refused	1	if base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	119	3	2	1	refused	0	if base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	119	3	2	3	refused	0	if base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	120	3	0	1	refused	0	let pos=web_census_put(edit dst:,pos: 0,s: name)
+admission.lsrk	128	1	base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len)	true	refused	0	if base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return 0xffffffffffffffff
+admission.lsrk	128	1	base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len)	false	refused	0	if base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return 0xffffffffffffffff
+admission.lsrk	128	1	!=	==	refused	0	if base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return 0xffffffffffffffff
+admission.lsrk	128	1	!=	==	refused	0	if base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return 0xffffffffffffffff
+admission.lsrk	128	1	or	and	refused	0	if base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return 0xffffffffffffffff
+admission.lsrk	128	3	0xffffffffffffffff	0x10000000000000000	refused	0	if base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return 0xffffffffffffffff
+admission.lsrk	128	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return 0xffffffffffffffff
+admission.lsrk	129	1	"web_census_equal(a: id,b: b""target-account-unsupported"")"	false	refused	1	"if web_census_equal(a: id,b: b""target-account-unsupported""):"
+admission.lsrk	129	1	"web_census_equal(a: id,b: b""target-account-unsupported"")"	true	refused	1	"if web_census_equal(a: id,b: b""target-account-unsupported""):"
+admission.lsrk	130	1	>=	>	refused	0	if message.len>=2:
+admission.lsrk	130	1	message.len>=2	true	refused	0	if message.len>=2:
+admission.lsrk	130	1	message.len>=2	false	refused	0	if message.len>=2:
+admission.lsrk	130	3	2	3	refused	0	if message.len>=2:
+admission.lsrk	130	3	2	1	refused	0	if message.len>=2:
+admission.lsrk	131	2	-	+	refused	0	let n=message.len-2
+admission.lsrk	131	3	2	3	refused	0	let n=message.len-2
+admission.lsrk	131	3	2	1	refused	1	let n=message.len-2
+admission.lsrk	132	1	and	or	refused	0	"if n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix):"
+admission.lsrk	132	1	and	or	refused	0	"if n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix):"
+admission.lsrk	132	1	"n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix)"	true	refused	0	"if n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix):"
+admission.lsrk	132	1	"n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix)"	false	refused	0	"if n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix):"
+admission.lsrk	132	1	>=	>	refused	0	"if n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix):"
+admission.lsrk	132	2	-	+	refused	0	"if n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix):"
+admission.lsrk	132	2	-	+	refused	0	"if n>=fix.len and message.eq_at(n-fix.len,b"". "") and message.eq_at(message.len-fix.len,fix):"
+admission.lsrk	133	2	+	-	refused	0	return 0x100000000+as_u64(n-fix.len)
+admission.lsrk	133	2	-	+	refused	0	return 0x100000000+as_u64(n-fix.len)
+admission.lsrk	133	3	0x100000000	0x100000001	refused	1	return 0x100000000+as_u64(n-fix.len)
+admission.lsrk	133	3	0x100000000	0xffffffff	refused	0	return 0x100000000+as_u64(n-fix.len)
+admission.lsrk	134	1	>=	>	refused	0	"if n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths):"
+admission.lsrk	134	1	and	or	refused	0	"if n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths):"
+admission.lsrk	134	1	and	or	refused	0	"if n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths):"
+admission.lsrk	134	1	"n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths)"	true	refused	0	"if n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths):"
+admission.lsrk	134	1	"n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths)"	false	refused	1	"if n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths):"
+admission.lsrk	134	2	-	+	refused	0	"if n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths):"
+admission.lsrk	134	2	-	+	refused	1	"if n>=paths.len and message.eq_at(n-paths.len,b"". "") and message.eq_at(message.len-paths.len,paths):"
+admission.lsrk	135	2	+	-	refused	0	return 0x200000000+as_u64(n-paths.len)
+admission.lsrk	135	2	-	+	refused	0	return 0x200000000+as_u64(n-paths.len)
+admission.lsrk	135	3	0x200000000	0x200000001	refused	3	return 0x200000000+as_u64(n-paths.len)
+admission.lsrk	135	3	0x200000000	0x1ffffffff	refused	0	return 0x200000000+as_u64(n-paths.len)
+admission.lsrk	136	2	+	-	refused	0	return 0x100000000+as_u64(message.len)
+admission.lsrk	136	3	0x100000000	0x100000001	refused	0	return 0x100000000+as_u64(message.len)
+admission.lsrk	136	3	0x100000000	0xffffffff	refused	0	return 0x100000000+as_u64(message.len)
+admission.lsrk	137	1	"web_census_equal(a: id,b: b""app-auth-required"")"	false	refused	1	"if web_census_equal(a: id,b: b""app-auth-required""):"
+admission.lsrk	137	1	"web_census_equal(a: id,b: b""app-auth-required"")"	true	refused	0	"if web_census_equal(a: id,b: b""app-auth-required""):"
+admission.lsrk	139	1	end>=5	false	refused	0	while end>=5:
+admission.lsrk	139	1	>=	>	refused	0	while end>=5:
+admission.lsrk	139	3	5	6	refused	1	while end>=5:
+admission.lsrk	139	3	5	4	refused	0	while end>=5:
+admission.lsrk	140	1	"message.eq_at(end-5,b"" for "")"	true	refused	0	"if message.eq_at(end-5,b"" for ""): return 0x300000000+as_u64(end)"
+admission.lsrk	140	1	"message.eq_at(end-5,b"" for "")"	false	refused	0	"if message.eq_at(end-5,b"" for ""): return 0x300000000+as_u64(end)"
+admission.lsrk	140	2	+	-	refused	0	"if message.eq_at(end-5,b"" for ""): return 0x300000000+as_u64(end)"
+admission.lsrk	140	2	-	+	refused	0	"if message.eq_at(end-5,b"" for ""): return 0x300000000+as_u64(end)"
+admission.lsrk	140	3	0x300000000	0x300000001	refused	0	"if message.eq_at(end-5,b"" for ""): return 0x300000000+as_u64(end)"
+admission.lsrk	140	3	5	6	refused	0	"if message.eq_at(end-5,b"" for ""): return 0x300000000+as_u64(end)"
+admission.lsrk	140	3	0x300000000	0x2ffffffff	refused	0	"if message.eq_at(end-5,b"" for ""): return 0x300000000+as_u64(end)"
+admission.lsrk	140	3	5	4	refused	0	"if message.eq_at(end-5,b"" for ""): return 0x300000000+as_u64(end)"
+admission.lsrk	141	2	-	+	refused	0	end=end-1
+admission.lsrk	141	3	1	2	refused	0	end=end-1
+admission.lsrk	141	3	1	0	refused	61	end=end-1
+admission.lsrk	142	3	0x300000000	0x300000001	refused	0	return 0x300000000
+admission.lsrk	142	3	0x300000000	0x2ffffffff	refused	0	return 0x300000000
+admission.lsrk	143	3	0	1	refused	0	return 0
+admission.lsrk	148	1	!=	==	refused	0	if base_validate(text)!=as_u64(text.len): return -2
+admission.lsrk	148	1	base_validate(text)!=as_u64(text.len)	false	refused	0	if base_validate(text)!=as_u64(text.len): return -2
+admission.lsrk	148	1	base_validate(text)!=as_u64(text.len)	true	refused	0	if base_validate(text)!=as_u64(text.len): return -2
+admission.lsrk	148	2	-	+	refused	0	if base_validate(text)!=as_u64(text.len): return -2
+admission.lsrk	148	3	2	3	refused	0	if base_validate(text)!=as_u64(text.len): return -2
+admission.lsrk	148	3	2	1	refused	0	if base_validate(text)!=as_u64(text.len): return -2
+admission.lsrk	149	3	1	2	refused	2	var current: u32=1
+admission.lsrk	149	3	1	0	refused	0	var current: u32=1
+admission.lsrk	150	1	<	<=	refused	0	for i in 0..<text.len:
+admission.lsrk	151	1	>=	>	refused	0	if current>=line: return as_i64(i)
+admission.lsrk	151	1	current>=line	false	refused	0	if current>=line: return as_i64(i)
+admission.lsrk	151	1	current>=line	true	refused	0	if current>=line: return as_i64(i)
+admission.lsrk	152	1	text[i]==10	true	refused	0	if text[i]==10: current+=1
+admission.lsrk	152	1	text[i]==10	false	refused	0	if text[i]==10: current+=1
+admission.lsrk	152	1	==	!=	refused	0	if text[i]==10: current+=1
+admission.lsrk	152	3	10	9	refused	0	if text[i]==10: current+=1
+admission.lsrk	152	3	1	2	refused	0	if text[i]==10: current+=1
+admission.lsrk	152	3	1	0	refused	0	if text[i]==10: current+=1
+admission.lsrk	152	3	10	11	refused	0	if text[i]==10: current+=1
+admission.lsrk	160	1	or	and	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	1	base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len)	true	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	1	!=	==	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	1	or	and	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	1	!=	==	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	1	base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len)	false	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	1	!=	==	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	2	-	+	refused	2	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	3	2	1	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	160	3	2	3	refused	0	if base_validate(entry)!=as_u64(entry.len) or base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+admission.lsrk	161	1	name.len==0	false	refused	0	if name.len==0: return web_census_put(edit dst:,pos: 0,s: entry)
+admission.lsrk	161	1	name.len==0	true	refused	0	if name.len==0: return web_census_put(edit dst:,pos: 0,s: entry)
+admission.lsrk	161	1	==	!=	refused	0	if name.len==0: return web_census_put(edit dst:,pos: 0,s: entry)
+admission.lsrk	161	3	0	1	refused	2	if name.len==0: return web_census_put(edit dst:,pos: 0,s: entry)
+admission.lsrk	161	3	0	1	refused	0	if name.len==0: return web_census_put(edit dst:,pos: 0,s: entry)
+admission.lsrk	162	3	0	1	refused	0	var pos=web_census_put(edit dst:,pos: 0,s: root)
+admission.lsrk	163	1	!=	==	refused	0	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	1	root.len!=0 and root[root.len-1]!=47	false	refused	0	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	1	root.len!=0 and root[root.len-1]!=47	true	refused	0	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	1	and	or	refused	0	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	1	!=	==	refused	0	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	2	-	+	refused	0	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	3	1	0	refused	0	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	3	47	48	refused	1	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	3	0	1	refused	0	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	3	47	46	refused	1	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	163	3	1	2	refused	3	if root.len!=0 and root[root.len-1]!=47:
+admission.lsrk	172	1	base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len)	true	refused	0	if base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len): return -2
+admission.lsrk	172	1	base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len)	false	refused	0	if base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len): return -2
+admission.lsrk	172	1	!=	==	refused	0	if base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len): return -2
+admission.lsrk	172	1	or	and	refused	0	if base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len): return -2
+admission.lsrk	172	1	!=	==	refused	0	if base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len): return -2
+admission.lsrk	172	2	-	+	refused	3	if base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len): return -2
+admission.lsrk	172	3	2	3	refused	0	if base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len): return -2
+admission.lsrk	172	3	2	1	refused	0	if base_validate(root)!=as_u64(root.len) or base_validate(file)!=as_u64(file.len): return -2
+admission.lsrk	173	1	false	true	refused	1	let relative=web_records_path(app: root,path: file,display: false)
+admission.lsrk	174	1	relative<0	true	refused	0	if relative<0: return -1
+admission.lsrk	174	1	<	<=	refused	0	if relative<0: return -1
+admission.lsrk	174	1	relative<0	false	SURVIVED	0	if relative<0: return -1
+admission.lsrk	174	2	-	+	refused	0	if relative<0: return -1
+admission.lsrk	174	3	1	2	refused	1	if relative<0: return -1
+admission.lsrk	174	3	0	1	refused	0	if relative<0: return -1
+admission.lsrk	174	3	1	0	refused	0	if relative<0: return -1
+admission.lsrk	175	1	true	false	refused	0	let display=web_records_path(app: root,path: file,display: true)
+admission.lsrk	176	1	display<0	true	refused	0	if display<0: return -1
+admission.lsrk	176	1	<	<=	refused	0	if display<0: return -1
+admission.lsrk	176	1	display<0	false	SURVIVED	0	if display<0: return -1
+admission.lsrk	176	2	-	+	refused	0	if display<0: return -1
+admission.lsrk	176	3	1	0	SURVIVED	0	if display<0: return -1
+admission.lsrk	176	3	0	1	refused	0	if display<0: return -1
+admission.lsrk	176	3	1	2	SURVIVED	0	if display<0: return -1
+admission.lsrk	177	2	|	&	refused	0	return as_i64((as_u64(display)<<32)|as_u64(relative))
+admission.lsrk	177	2	<<	>>	refused	0	return as_i64((as_u64(display)<<32)|as_u64(relative))
+admission.lsrk	177	3	32	33	refused	0	return as_i64((as_u64(display)<<32)|as_u64(relative))
+admission.lsrk	177	3	32	31	refused	0	return as_i64((as_u64(display)<<32)|as_u64(relative))
+admission.lsrk	188	1	or	and	refused	0	if base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len): return -2
+admission.lsrk	188	1	!=	==	refused	0	if base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len): return -2
+admission.lsrk	188	1	base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len)	true	refused	0	if base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len): return -2
+admission.lsrk	188	1	base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len)	false	refused	0	if base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len): return -2
+admission.lsrk	188	1	!=	==	refused	0	if base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len): return -2
+admission.lsrk	188	2	-	+	refused	0	if base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len): return -2
+admission.lsrk	188	3	2	1	refused	0	if base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len): return -2
+admission.lsrk	188	3	2	3	refused	0	if base_validate(route)!=as_u64(route.len) or base_validate(detail)!=as_u64(detail.len): return -2
+admission.lsrk	189	1	not	(removed)	refused	0	if not failure and detail.len==0: return 0
+admission.lsrk	189	1	and	or	refused	1	if not failure and detail.len==0: return 0
+admission.lsrk	189	1	not failure and detail.len==0	true	refused	0	if not failure and detail.len==0: return 0
+admission.lsrk	189	1	==	!=	refused	0	if not failure and detail.len==0: return 0
+admission.lsrk	189	1	not failure and detail.len==0	false	refused	0	if not failure and detail.len==0: return 0
+admission.lsrk	189	3	0	1	refused	0	if not failure and detail.len==0: return 0
+admission.lsrk	189	3	0	1	refused	0	if not failure and detail.len==0: return 0
+admission.lsrk	190	3	0	1	refused	1	var pos: i64=0
+admission.lsrk	191	1	fix	true	refused	0	if fix:
+admission.lsrk	191	1	fix	false	refused	0	if fix:
+admission.lsrk	195	1	failure	false	refused	0	if failure:
+admission.lsrk	195	1	failure	true	refused	0	if failure:
+admit_issue.lsrk	13	1	not read_ok or base_validate(text)!=as_u64(text.len)	false	refused	28	if not read_ok or base_validate(text)!=as_u64(text.len): return -4
+admit_issue.lsrk	13	1	!=	==	refused	17	if not read_ok or base_validate(text)!=as_u64(text.len): return -4
+admit_issue.lsrk	13	1	not	(removed)	refused	18	if not read_ok or base_validate(text)!=as_u64(text.len): return -4
+admit_issue.lsrk	13	1	or	and	refused	19	if not read_ok or base_validate(text)!=as_u64(text.len): return -4
+admit_issue.lsrk	14	1	not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row)	true	refused	26	if not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row): return -1
+admit_issue.lsrk	14	1	not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row)	false	refused	17	if not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row): return -1
+admit_issue.lsrk	15	1	false	true	refused	34	let first=web_records_path(app:,path: file,display: false)
+admit_issue.lsrk	16	1	first<0	false	refused	15	if first<0: return web_records_key(path: file,windows: false,edit dst: name)
+admit_issue.lsrk	16	1	first<0	true	refused	32	if first<0: return web_records_key(path: file,windows: false,edit dst: name)
+admit_issue.lsrk	16	1	<	<=	refused	15	if first<0: return web_records_key(path: file,windows: false,edit dst: name)
+admit_issue.lsrk	16	1	false	true	refused	49	if first<0: return web_records_key(path: file,windows: false,edit dst: name)
+admit_issue.lsrk	19	1	false	true	refused	22	return web_records_key(path: file.tail(begin).take(end-begin),windows: false,edit dst: name)
+admit_issue.lsrk	31	1	!=	==	refused	19	if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2
+admit_issue.lsrk	31	1	base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len)	true	refused	17	if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2
+admit_issue.lsrk	31	1	!=	==	refused	18	if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2
+admit_issue.lsrk	31	1	base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len)	false	refused	48	if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2
+census.lsrk	4	1	count<=1	true	refused	0	if count<=1: return 0
+census.lsrk	4	1	<=	<	refused	0	if count<=1: return 0
+census.lsrk	4	1	count<=1	false	refused	0	if count<=1: return 0
+census.lsrk	4	3	1	0	refused	0	if count<=1: return 0
+census.lsrk	4	3	1	2	refused	0	if count<=1: return 0
+census.lsrk	4	3	0	1	refused	0	if count<=1: return 0
+census.lsrk	6	1	dst.len<why.len	true	refused	0	if dst.len<why.len: return -1
+census.lsrk	6	1	dst.len<why.len	false	refused	0	if dst.len<why.len: return -1
+census.lsrk	6	1	<	<=	refused	0	if dst.len<why.len: return -1
+census.lsrk	6	2	-	+	refused	0	if dst.len<why.len: return -1
+census.lsrk	6	3	1	0	refused	0	if dst.len<why.len: return -1
+census.lsrk	6	3	1	2	refused	0	if dst.len<why.len: return -1
+census.lsrk	7	1	<	<=	refused	0	for i in 0..<why.len:
+census.lsrk	16	1	base_validate(key)!=as_u64(key.len)	false	refused	0	if base_validate(key)!=as_u64(key.len): return 0
+census.lsrk	16	1	base_validate(key)!=as_u64(key.len)	true	refused	0	if base_validate(key)!=as_u64(key.len): return 0
+census.lsrk	16	1	!=	==	refused	0	if base_validate(key)!=as_u64(key.len): return 0
+census.lsrk	16	3	0	1	refused	0	if base_validate(key)!=as_u64(key.len): return 0
+census.lsrk	17	1	>=	>	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	17	1	and	or	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	17	1	"key.len>=8 and key.eq_at(0,b""handler "")"	true	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	17	1	"key.len>=8 and key.eq_at(0,b""handler "")"	false	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	17	3	8	9	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	17	3	3	4	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	17	3	0	1	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	17	3	8	7	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	17	3	3	2	refused	0	"if key.len>=8 and key.eq_at(0,b""handler ""): return 3"
+census.lsrk	18	3	1	0	refused	0	return 1
+census.lsrk	18	3	1	2	refused	0	return 1
+census.lsrk	23	3	0	1	refused	0	var pos: i64=0
+census.lsrk	24	1	==	!=	refused	0	if kind==0:
+census.lsrk	24	1	kind==0	true	refused	0	if kind==0:
+census.lsrk	24	1	kind==0	false	refused	1	if kind==0:
+census.lsrk	24	3	0	1	refused	0	if kind==0:
+census.lsrk	26	1	==	!=	refused	0	else if kind==1:
+census.lsrk	26	1	kind==1	true	refused	0	else if kind==1:
+census.lsrk	26	1	kind==1	false	refused	1	else if kind==1:
+census.lsrk	26	3	1	0	refused	0	else if kind==1:
+census.lsrk	26	3	1	2	refused	0	else if kind==1:
+census.lsrk	28	1	kind==2	true	refused	0	else if kind==2:
+census.lsrk	28	1	==	!=	refused	0	else if kind==2:
+census.lsrk	28	1	kind==2	false	refused	0	else if kind==2:
+census.lsrk	28	3	2	3	refused	0	else if kind==2:
+census.lsrk	28	3	2	1	refused	0	else if kind==2:
+census.lsrk	31	2	-	+	refused	1	return -3
+census.lsrk	31	3	3	4	refused	0	return -3
+census.lsrk	31	3	3	2	refused	0	return -3
+census.lsrk	36	1	and	or	refused	0	return enabled and web_census_equal(a: key,b: omit)
+census.lsrk	40	1	and	or	refused	0	return (not baked or dead_length) and not omitted
+census.lsrk	40	1	not	(removed)	refused	0	return (not baked or dead_length) and not omitted
+census.lsrk	40	1	or	and	refused	0	return (not baked or dead_length) and not omitted
+census.lsrk	40	1	not	(removed)	refused	0	return (not baked or dead_length) and not omitted
+census.lsrk	59	1	end>0	true	refused	0	if end>0:
+census.lsrk	59	1	>	>=	refused	0	if end>0:
+census.lsrk	59	1	end>0	false	refused	0	if end>0:
+census.lsrk	59	3	0	1	refused	0	if end>0:
+census.lsrk	60	2	-	+	refused	0	let prev=rows.at(end-1)
+census.lsrk	60	3	1	0	refused	0	let prev=rows.at(end-1)
+census.lsrk	60	3	1	2	refused	0	let prev=rows.at(end-1)
+census.lsrk	61	1	and	or	refused	0	if prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count)): return end-1
+census.lsrk	61	1	==	!=	refused	0	if prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count)): return end-1
+census.lsrk	61	1	prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count))	false	refused	0	if prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count)): return end-1
+census.lsrk	61	1	prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count))	true	refused	0	if prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count)): return end-1
+census.lsrk	61	2	-	+	refused	0	if prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count)): return end-1
+census.lsrk	61	3	1	0	refused	0	if prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count)): return end-1
+census.lsrk	61	3	1	2	refused	0	if prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count)): return end-1
+census.lsrk	62	1	false	true	refused	0	let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build: false, constant: 0)
+census.lsrk	62	1	false	true	refused	0	let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build: false, constant: 0)
+census.lsrk	62	3	0	1	SURVIVED	0	let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build: false, constant: 0)
+census.lsrk	62	3	0	1	refused	0	let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build: false, constant: 0)
+census.lsrk	62	3	0	1	SURVIVED	0	let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build: false, constant: 0)
+census.lsrk	62	3	0	1	refused	0	let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build: false, constant: 0)
+census.lsrk	63	1	not rows.push(row)	false	refused	0	if not rows.push(row): return rows.len
+census.lsrk	63	1	not rows.push(row)	true	refused	0	if not rows.push(row): return rows.len
+census.lsrk	63	1	not	(removed)	refused	0	if not rows.push(row): return rows.len
+census.lsrk	70	1	true	false	refused	0	"if web_census_equal(a: name,b: b""build""): row.build=true"
+census.lsrk	70	1	"web_census_equal(a: name,b: b""build"")"	true	refused	0	"if web_census_equal(a: name,b: b""build""): row.build=true"
+census.lsrk	70	1	"web_census_equal(a: name,b: b""build"")"	false	refused	0	"if web_census_equal(a: name,b: b""build""): row.build=true"
+census.lsrk	71	1	==	!=	refused	0	if row.classes==0:
+census.lsrk	71	1	row.classes==0	false	refused	0	if row.classes==0:
+census.lsrk	71	1	row.classes==0	true	refused	0	if row.classes==0:
+census.lsrk	71	3	0	1	refused	0	if row.classes==0:
+census.lsrk	74	3	1	0	refused	0	row.classes=1
+census.lsrk	74	3	1	2	refused	0	row.classes=1
+census.lsrk	77	1	web_census_equal(a: name,b: first)	true	refused	0	if web_census_equal(a: name,b: first): return row
+census.lsrk	77	1	web_census_equal(a: name,b: first)	false	refused	0	if web_census_equal(a: name,b: first): return row
+census.lsrk	80	1	"(script and web_census_equal(a: first,b: b""markup"")) or (markup and web_census_equal(a: first,b: b""script""))"	true	refused	0	"if (script and web_census_equal(a: first,b: b""markup"")) or (markup and web_census_equal(a: first,b: b""script"")):"
+census.lsrk	80	1	or	and	refused	0	"if (script and web_census_equal(a: first,b: b""markup"")) or (markup and web_census_equal(a: first,b: b""script"")):"
+census.lsrk	80	1	and	or	refused	0	"if (script and web_census_equal(a: first,b: b""markup"")) or (markup and web_census_equal(a: first,b: b""script"")):"
+census.lsrk	80	1	"(script and web_census_equal(a: first,b: b""markup"")) or (markup and web_census_equal(a: first,b: b""script""))"	false	refused	0	"if (script and web_census_equal(a: first,b: b""markup"")) or (markup and web_census_equal(a: first,b: b""script"")):"
+census.lsrk	80	1	and	or	refused	0	"if (script and web_census_equal(a: first,b: b""markup"")) or (markup and web_census_equal(a: first,b: b""script"")):"
+census.lsrk	81	1	row.classes==1	false	refused	0	if row.classes==1: row.classes=2
+census.lsrk	81	1	==	!=	refused	0	if row.classes==1: row.classes=2
+census.lsrk	81	1	row.classes==1	true	refused	0	if row.classes==1: row.classes=2
+census.lsrk	81	3	2	1	refused	0	if row.classes==1: row.classes=2
+census.lsrk	81	3	1	0	refused	0	if row.classes==1: row.classes=2
+census.lsrk	81	3	2	3	refused	0	if row.classes==1: row.classes=2
+census.lsrk	81	3	1	2	refused	0	if row.classes==1: row.classes=2
+census.lsrk	83	3	3	4	SURVIVED	0	row.classes=3
+census.lsrk	83	3	3	2	refused	0	row.classes=3
+census.lsrk	91	3	0	1	refused	0	var pos: u32=0
+census.lsrk	92	3	0	1	refused	0	var ordinal: u32=0
+census.lsrk	94	1	<	<=	refused	0	while pos<data.len:
+census.lsrk	94	1	pos<data.len	false	refused	0	while pos<data.len:
+census.lsrk	95	1	data.len-pos<9	false	refused	0	if data.len-pos<9: return -3
+census.lsrk	95	1	data.len-pos<9	true	refused	0	if data.len-pos<9: return -3
+census.lsrk	95	1	<	<=	refused	1	if data.len-pos<9: return -3
+census.lsrk	95	2	-	+	refused	0	if data.len-pos<9: return -3
+census.lsrk	95	2	-	+	refused	0	if data.len-pos<9: return -3
+census.lsrk	95	3	9	10	refused	0	if data.len-pos<9: return -3
+census.lsrk	95	3	3	2	refused	0	if data.len-pos<9: return -3
+census.lsrk	95	3	9	8	refused	0	if data.len-pos<9: return -3
+census.lsrk	95	3	3	4	refused	0	if data.len-pos<9: return -3
+census.lsrk	97	2	+	-	refused	0	let n=data.read_u32_le(pos+1)
+census.lsrk	97	3	1	2	refused	0	let n=data.read_u32_le(pos+1)
+census.lsrk	97	3	1	0	refused	0	let n=data.read_u32_le(pos+1)
+census.lsrk	98	2	+	-	refused	0	let m=data.read_u32_le(pos+5)
+census.lsrk	98	3	5	6	refused	0	let m=data.read_u32_le(pos+5)
+census.lsrk	98	3	5	4	refused	0	let m=data.read_u32_le(pos+5)
+census.lsrk	99	3	9	10	refused	0	pos+=9
+census.lsrk	99	3	9	8	refused	0	pos+=9
+census.lsrk	100	1	and	or	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	1	>	>=	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	1	tag>3 or (tag!=1 and m!=0)	true	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	1	or	and	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	1	tag>3 or (tag!=1 and m!=0)	false	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	1	!=	==	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	1	!=	==	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	2	-	+	refused	1	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	3	1	0	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	3	3	2	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	3	3	4	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	3	0	1	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	3	1	2	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	3	3	2	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	100	3	3	4	refused	0	if tag>3 or (tag!=1 and m!=0): return -3
+census.lsrk	101	1	n>data.len-pos	false	refused	0	if n>data.len-pos: return -3
+census.lsrk	101	1	n>data.len-pos	true	refused	0	if n>data.len-pos: return -3
+census.lsrk	101	1	>	>=	refused	0	if n>data.len-pos: return -3
+census.lsrk	101	2	-	+	refused	0	if n>data.len-pos: return -3
+census.lsrk	101	2	-	+	refused	0	if n>data.len-pos: return -3
+census.lsrk	101	3	3	2	refused	0	if n>data.len-pos: return -3
+census.lsrk	101	3	3	4	refused	0	if n>data.len-pos: return -3
+census.lsrk	103	1	==	!=	refused	0	if web_census_record(data.tail(pos).take(n))==0: return -2
+census.lsrk	103	1	web_census_record(data.tail(pos).take(n))==0	true	refused	0	if web_census_record(data.tail(pos).take(n))==0: return -2
+census.lsrk	103	1	web_census_record(data.tail(pos).take(n))==0	false	refused	0	if web_census_record(data.tail(pos).take(n))==0: return -2
+census.lsrk	103	2	-	+	refused	1	if web_census_record(data.tail(pos).take(n))==0: return -2
+census.lsrk	103	3	2	1	refused	0	if web_census_record(data.tail(pos).take(n))==0: return -2
+census.lsrk	103	3	0	1	refused	0	if web_census_record(data.tail(pos).take(n))==0: return -2
+census.lsrk	103	3	2	3	refused	0	if web_census_record(data.tail(pos).take(n))==0: return -2
+census.lsrk	105	1	m>data.len-pos	false	refused	0	if m>data.len-pos: return -3
+census.lsrk	105	1	m>data.len-pos	true	refused	0	if m>data.len-pos: return -3
+census.lsrk	105	1	>	>=	refused	0	if m>data.len-pos: return -3
+census.lsrk	105	2	-	+	refused	0	if m>data.len-pos: return -3
+census.lsrk	105	2	-	+	refused	0	if m>data.len-pos: return -3
+census.lsrk	105	3	3	4	refused	0	if m>data.len-pos: return -3
+census.lsrk	105	3	3	2	refused	0	if m>data.len-pos: return -3
+census.lsrk	107	1	base_validate(data.tail(pos).take(m))!=as_u64(m)	false	refused	0	if base_validate(data.tail(pos).take(m))!=as_u64(m): return -2
+census.lsrk	107	1	base_validate(data.tail(pos).take(m))!=as_u64(m)	true	refused	0	if base_validate(data.tail(pos).take(m))!=as_u64(m): return -2
+census.lsrk	107	1	!=	==	refused	0	if base_validate(data.tail(pos).take(m))!=as_u64(m): return -2
+census.lsrk	107	2	-	+	refused	0	if base_validate(data.tail(pos).take(m))!=as_u64(m): return -2
+census.lsrk	107	3	2	3	refused	0	if base_validate(data.tail(pos).take(m))!=as_u64(m): return -2
+census.lsrk	107	3	2	1	refused	0	if base_validate(data.tail(pos).take(m))!=as_u64(m): return -2
+census.lsrk	109	1	tag>=2	false	refused	0	if tag>=2: ordinal+=1
+census.lsrk	109	1	>=	>	refused	0	if tag>=2: ordinal+=1
+census.lsrk	109	1	tag>=2	true	refused	0	if tag>=2: ordinal+=1
+census.lsrk	109	3	1	0	refused	0	if tag>=2: ordinal+=1
+census.lsrk	109	3	2	1	refused	0	if tag>=2: ordinal+=1
+census.lsrk	109	3	1	2	refused	0	if tag>=2: ordinal+=1
+census.lsrk	109	3	2	3	refused	0	if tag>=2: ordinal+=1
+census.lsrk	110	1	not	(removed)	refused	0	if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+census.lsrk	110	1	not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:))	true	refused	0	if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+census.lsrk	110	1	not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:))	false	refused	0	if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+census.lsrk	110	2	-	+	refused	1	if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+census.lsrk	110	3	1	2	refused	0	if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+census.lsrk	110	3	1	0	refused	0	if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+census.lsrk	111	1	not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:)	false	refused	0	if not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:): return -1
+census.lsrk	111	1	not	(removed)	refused	0	if not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:): return -1
+census.lsrk	111	1	not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:)	true	refused	0	if not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:): return -1
+census.lsrk	111	2	-	+	refused	1	if not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:): return -1
+census.lsrk	111	3	1	0	refused	0	if not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:): return -1
+census.lsrk	111	3	0	1	refused	0	if not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:): return -1
+census.lsrk	111	3	1	2	refused	0	if not web_census_merge(data:,mode: 0,edit rows: events,edit scratch:): return -1
+census.lsrk	112	1	<	<=	refused	0	for i in 0..<events.len:
+census.lsrk	114	2	-	+	refused	0	let tag=data[event.start-9]
+census.lsrk	114	3	9	10	refused	0	let tag=data[event.start-9]
+census.lsrk	114	3	9	8	refused	0	let tag=data[event.start-9]
+census.lsrk	115	2	-	+	refused	0	let key=WebSpan(start: event.start,count: event.middle-event.start)
+census.lsrk	116	2	-	+	refused	0	let label=WebSpan(start: event.middle,count: event.end-event.middle)
+census.lsrk	118	1	at==rows.len	true	refused	0	if at==rows.len: return -1
+census.lsrk	118	1	==	!=	refused	0	if at==rows.len: return -1
+census.lsrk	118	1	at==rows.len	false	refused	0	if at==rows.len: return -1
+census.lsrk	118	2	-	+	refused	1	if at==rows.len: return -1
+census.lsrk	118	3	1	2	refused	0	if at==rows.len: return -1
+census.lsrk	118	3	1	0	refused	0	if at==rows.len: return -1
+census.lsrk	120	1	==	!=	refused	0	if tag==0:
+census.lsrk	120	1	tag==0	false	refused	0	if tag==0:
+census.lsrk	120	1	tag==0	true	refused	0	if tag==0:
+census.lsrk	120	3	0	1	refused	0	if tag==0:
+census.lsrk	121	1	true	false	refused	0	row.wanted=true
+census.lsrk	122	1	tag==1	true	refused	0	else if tag==1:
+census.lsrk	122	1	tag==1	false	refused	0	else if tag==1:
+census.lsrk	122	1	==	!=	refused	0	else if tag==1:
+census.lsrk	122	3	1	2	refused	0	else if tag==1:
+census.lsrk	122	3	1	0	refused	0	else if tag==1:
+census.lsrk	124	1	tag==2 and row.constant==0	false	refused	0	else if tag==2 and row.constant==0: row.constant=event.ordinal
+census.lsrk	124	1	==	!=	refused	0	else if tag==2 and row.constant==0: row.constant=event.ordinal
+census.lsrk	124	1	==	!=	refused	0	else if tag==2 and row.constant==0: row.constant=event.ordinal
+census.lsrk	124	1	and	or	refused	1	else if tag==2 and row.constant==0: row.constant=event.ordinal
+census.lsrk	124	1	tag==2 and row.constant==0	true	refused	0	else if tag==2 and row.constant==0: row.constant=event.ordinal
+census.lsrk	124	3	2	3	refused	0	else if tag==2 and row.constant==0: row.constant=event.ordinal
+census.lsrk	124	3	2	1	refused	0	else if tag==2 and row.constant==0: row.constant=event.ordinal
+census.lsrk	124	3	0	1	refused	0	else if tag==2 and row.constant==0: row.constant=event.ordinal
+census.lsrk	131	3	0	1	refused	0	var rows: Arena[WebCensusItem]=arena_new(0)
+census.lsrk	133	1	count<0	true	refused	1	if count<0: return count
+census.lsrk	133	1	<	<=	refused	0	if count<0: return count
+census.lsrk	133	1	count<0	false	refused	0	if count<0: return count
+census.lsrk	133	3	0	1	refused	0	if count<0: return count
+census.lsrk	134	1	>	>=	refused	0	if count>as_i64(settled.len): return -1
+census.lsrk	134	1	count>as_i64(settled.len)	true	refused	0	if count>as_i64(settled.len): return -1
+census.lsrk	134	1	count>as_i64(settled.len)	false	refused	0	if count>as_i64(settled.len): return -1
+census.lsrk	134	2	-	+	refused	0	if count>as_i64(settled.len): return -1
+census.lsrk	134	3	1	0	refused	0	if count>as_i64(settled.len): return -1
+census.lsrk	134	3	1	2	refused	0	if count>as_i64(settled.len): return -1
+census.lsrk	135	1	<	<=	refused	0	for i in 0..<as_u32(count):
+census.lsrk	136	3	0	1	refused	0	settled[i]=0
+census.lsrk	137	3	0	1	refused	0	var pos: i64=0
+census.lsrk	138	1	<	<=	refused	1	for i in 0..<rows.len:
+census.lsrk	140	1	!=	==	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	1	not	(removed)	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	1	and	or	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	1	or	and	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	1	row.classes==0 and row.constant!=0 and (not live or mixed)	true	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	1	row.classes==0 and row.constant!=0 and (not live or mixed)	false	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	1	and	or	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	1	==	!=	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	3	0	1	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	140	3	0	1	refused	0	if row.classes==0 and row.constant!=0 and (not live or mixed):
+census.lsrk	141	2	-	+	refused	0	settled[row.constant-1]=1
+census.lsrk	141	3	1	2	refused	0	settled[row.constant-1]=1
+census.lsrk	141	3	1	0	refused	0	settled[row.constant-1]=1
+census.lsrk	141	3	1	2	refused	0	settled[row.constant-1]=1
+census.lsrk	141	3	1	0	refused	0	settled[row.constant-1]=1
+census.lsrk	143	1	or	and	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	1	not row.wanted or row.classes==1 or (mixed and row.classes==2)	false	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	1	==	!=	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	1	or	and	refused	1	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	1	and	or	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	1	not	(removed)	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	1	==	!=	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	1	not row.wanted or row.classes==1 or (mixed and row.classes==2)	true	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	3	1	2	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	3	1	0	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	3	2	1	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	143	3	2	3	refused	0	if not row.wanted or row.classes==1 or (mixed and row.classes==2): continue
+census.lsrk	144	1	pos==0	false	refused	0	if pos==0:
+census.lsrk	144	1	pos==0	true	refused	0	if pos==0:
+census.lsrk	144	1	==	!=	refused	0	if pos==0:
+census.lsrk	144	3	0	1	refused	0	if pos==0:
+census.lsrk	149	1	pos<0	true	refused	0	if pos<0: return pos
+census.lsrk	149	1	<	<=	SURVIVED	0	if pos<0: return pos
+census.lsrk	149	1	pos<0	false	SURVIVED	0	if pos<0: return pos
+census.lsrk	149	3	0	1	SURVIVED	0	if pos<0: return pos
+census.lsrk	157	3	0	1	refused	0	var rows: Arena[WebCensusItem]=arena_new(0)
+census.lsrk	159	1	result<0	true	refused	0	if result<0: return result
+census.lsrk	159	1	result<0	false	refused	0	if result<0: return result
+census.lsrk	159	1	<	<=	refused	0	if result<0: return result
+census.lsrk	159	3	0	1	refused	0	if result<0: return result
+census.lsrk	160	3	0	1	refused	0	var recorded: u32=0
+census.lsrk	161	1	<	<=	refused	1	for i in 0..<rows.len:
+census.lsrk	163	1	and	or	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	1	and	or	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	1	"row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler "")"	true	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	1	"row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler "")"	false	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	1	not	(removed)	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	1	!=	==	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	1	>=	>	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	1	and	or	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	3	1	0	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	3	1	2	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	3	8	9	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	3	0	1	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	163	3	8	7	refused	0	"if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b""handler ""): recorded+=1"
+census.lsrk	165	1	routed	false	refused	0	if routed: planned=as_u64(selected)
+census.lsrk	165	1	routed	true	refused	0	if routed: planned=as_u64(selected)
+census.lsrk	166	1	<	<=	refused	1	for i in 0..<dead.len:
+census.lsrk	168	1	bits>7	true	refused	0	if bits>7: return -3
+census.lsrk	168	1	bits>7	false	refused	0	if bits>7: return -3
+census.lsrk	168	1	>	>=	refused	0	if bits>7: return -3
+census.lsrk	168	2	-	+	refused	0	if bits>7: return -3
+census.lsrk	168	3	3	2	refused	0	if bits>7: return -3
+census.lsrk	168	3	3	4	refused	0	if bits>7: return -3
+census.lsrk	168	3	7	8	refused	0	if bits>7: return -3
+census.lsrk	168	3	7	6	refused	0	if bits>7: return -3
+census.lsrk	169	1	(bits&3)==3 and (not cold or (bits&4)==0)	false	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	1	not	(removed)	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	1	or	and	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	1	and	or	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	1	==	!=	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	1	(bits&3)==3 and (not cold or (bits&4)==0)	true	refused	1	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	1	==	!=	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	2	&	|	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	2	&	|	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	3	3	2	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	3	4	5	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	3	3	4	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	3	3	4	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	3	0	1	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	3	3	2	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	169	3	4	3	refused	0	if (bits&3)==3 and (not cold or (bits&4)==0):
+census.lsrk	170	1	planned==0	true	refused	0	if planned==0:
+census.lsrk	170	1	==	!=	refused	0	if planned==0:
+census.lsrk	170	1	planned==0	false	refused	0	if planned==0:
+census.lsrk	170	3	0	1	refused	0	if planned==0:
+census.lsrk	171	1	checked	true	refused	0	if checked: return -3
+census.lsrk	171	1	checked	false	refused	0	if checked: return -3
+census.lsrk	171	2	-	+	refused	1	if checked: return -3
+census.lsrk	171	3	3	2	refused	0	if checked: return -3
+census.lsrk	171	3	3	4	refused	0	if checked: return -3
+census.lsrk	172	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	planned=0xffffffffffffffff
+census.lsrk	172	3	0xffffffffffffffff	0x10000000000000000	refused	0	planned=0xffffffffffffffff
+census.lsrk	174	2	-	+	refused	0	planned=planned-1
+census.lsrk	174	3	1	2	refused	0	planned=planned-1
+census.lsrk	174	3	1	0	refused	0	planned=planned-1
+census.lsrk	175	1	==	!=	refused	0	if count==recorded and as_u64(count)==planned: return 0
+census.lsrk	175	1	count==recorded and as_u64(count)==planned	false	refused	0	if count==recorded and as_u64(count)==planned: return 0
+census.lsrk	175	1	and	or	refused	0	if count==recorded and as_u64(count)==planned: return 0
+census.lsrk	175	1	==	!=	refused	0	if count==recorded and as_u64(count)==planned: return 0
+census.lsrk	175	1	count==recorded and as_u64(count)==planned	true	refused	0	if count==recorded and as_u64(count)==planned: return 0
+census.lsrk	175	3	0	1	refused	0	if count==recorded and as_u64(count)==planned: return 0
+census.lsrk	176	3	0	1	refused	0	"var pos=web_census_put(edit dst:,pos: 0,s: b""Handler census: "")"
+census.lsrk	181	3	20	21	SURVIVED	0	var digits: FixedArray[u8,20]=fixed_new()
+census.lsrk	181	3	20	19	refused	0	var digits: FixedArray[u8,20]=fixed_new()
+census.lsrk	182	1	false	true	refused	0	let size=base_digits(bits: planned,is_signed: false,edit dst: digits.as_mut_slice())
+census.lsrk	188	3	0	1	refused	0	var events: Arena[WebCensusEntry]=arena_new(0)
+census.lsrk	189	3	0	1	refused	0	var scratch: Arena[WebCensusEntry]=arena_new(0)
+claims.lsrk	8	3	2	3	refused	2	let count=nodes.len/2
+claims.lsrk	9	1	nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count	false	refused	1	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	1	or	and	refused	1	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	1	!=	==	refused	3	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	1	or	and	refused	3	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	1	!=	==	refused	5	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	1	!=	==	refused	4	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	1	nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count	true	refused	1	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	2	-	+	refused	0	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	3	2	1	refused	1	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	3	5	6	refused	1	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	3	3	4	refused	4	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	3	2	3	refused	3	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	3	5	4	refused	5	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	3	3	2	refused	6	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	9	3	0	1	refused	7	if nodes.len%2!=0 or regions.len%5!=0 or dead.len!=count: return -3
+claims.lsrk	10	1	flags.len<count	false	refused	2	if flags.len<count: return -1
+claims.lsrk	10	1	flags.len<count	true	refused	4	if flags.len<count: return -1
+claims.lsrk	10	1	<	<=	refused	3	if flags.len<count: return -1
+claims.lsrk	10	2	-	+	refused	0	if flags.len<count: return -1
+claims.lsrk	10	3	1	0	refused	2	if flags.len<count: return -1
+claims.lsrk	10	3	1	2	refused	3	if flags.len<count: return -1
+claims.lsrk	11	1	<	<=	refused	0	for i in 0..<count:
+claims.lsrk	12	1	dead[i]>1	false	refused	2	if dead[i]>1: return -3
+claims.lsrk	12	1	>	>=	refused	3	if dead[i]>1: return -3
+claims.lsrk	12	1	dead[i]>1	true	refused	2	if dead[i]>1: return -3
+claims.lsrk	12	2	-	+	refused	0	if dead[i]>1: return -3
+claims.lsrk	12	3	3	4	refused	1	if dead[i]>1: return -3
+claims.lsrk	12	3	1	0	refused	4	if dead[i]>1: return -3
+claims.lsrk	12	3	3	2	refused	3	if dead[i]>1: return -3
+claims.lsrk	13	2	+	-	refused	1	let baked=web_plan_baked_path(parent: nodes[2*i],arm: nodes[2*i+1],nodes:,regions:,arms:)
+claims.lsrk	13	3	2	1	refused	1	let baked=web_plan_baked_path(parent: nodes[2*i],arm: nodes[2*i+1],nodes:,regions:,arms:)
+claims.lsrk	13	3	1	0	refused	4	let baked=web_plan_baked_path(parent: nodes[2*i],arm: nodes[2*i+1],nodes:,regions:,arms:)
+claims.lsrk	13	3	2	3	refused	3	let baked=web_plan_baked_path(parent: nodes[2*i],arm: nodes[2*i+1],nodes:,regions:,arms:)
+claims.lsrk	13	3	2	1	refused	6	let baked=web_plan_baked_path(parent: nodes[2*i],arm: nodes[2*i+1],nodes:,regions:,arms:)
+claims.lsrk	14	3	0	1	refused	4	var mask: u8=0
+claims.lsrk	15	1	baked	false	refused	2	if baked: mask=1
+claims.lsrk	15	1	baked	true	refused	3	if baked: mask=1
+claims.lsrk	16	1	web_census_dead(baked:,dead_length: dead[i]==1,omitted: false)	true	refused	1	if web_census_dead(baked:,dead_length: dead[i]==1,omitted: false): mask=mask|2
+claims.lsrk	16	1	web_census_dead(baked:,dead_length: dead[i]==1,omitted: false)	false	refused	2	if web_census_dead(baked:,dead_length: dead[i]==1,omitted: false): mask=mask|2
+claims.lsrk	16	1	==	!=	refused	4	if web_census_dead(baked:,dead_length: dead[i]==1,omitted: false): mask=mask|2
+claims.lsrk	16	1	false	true	refused	3	if web_census_dead(baked:,dead_length: dead[i]==1,omitted: false): mask=mask|2
+claims.lsrk	16	2	|	&	refused	1	if web_census_dead(baked:,dead_length: dead[i]==1,omitted: false): mask=mask|2
+claims.lsrk	16	3	1	0	refused	4	if web_census_dead(baked:,dead_length: dead[i]==1,omitted: false): mask=mask|2
+claims.lsrk	16	3	2	1	refused	3	if web_census_dead(baked:,dead_length: dead[i]==1,omitted: false): mask=mask|2
+common.lsrk	7	1	and	or	refused	4	return a.len==b.len and a.eq_at(0,b)
+common.lsrk	7	1	==	!=	refused	3	return a.len==b.len and a.eq_at(0,b)
+common.lsrk	7	3	0	1	refused	4	return a.len==b.len and a.eq_at(0,b)
+common.lsrk	11	1	<	<=	refused	7	if pos<0: return pos
+common.lsrk	11	1	pos<0	false	refused	5	if pos<0: return pos
+common.lsrk	11	1	pos<0	true	refused	6	if pos<0: return pos
+common.lsrk	11	3	0	1	refused	7	if pos<0: return pos
+common.lsrk	13	1	s.len>dst.len-at	true	refused	5	if s.len>dst.len-at: return -1
+common.lsrk	13	1	>	>=	refused	4	if s.len>dst.len-at: return -1
+common.lsrk	13	1	s.len>dst.len-at	false	refused	3	if s.len>dst.len-at: return -1
+common.lsrk	13	2	-	+	refused	0	if s.len>dst.len-at: return -1
+common.lsrk	13	2	-	+	refused	4	if s.len>dst.len-at: return -1
+common.lsrk	13	3	1	2	refused	5	if s.len>dst.len-at: return -1
+common.lsrk	13	3	1	0	refused	4	if s.len>dst.len-at: return -1
+common.lsrk	14	1	<	<=	refused	0	for i in 0..<s.len:
+common.lsrk	15	2	+	-	refused	4	dst[at+i]=s[i]
+common.lsrk	16	2	+	-	refused	3	return as_i64(at+s.len)
+common.lsrk	20	3	10	11	SURVIVED	2	var digits: FixedArray[u8,10]=fixed_new()
+common.lsrk	20	3	10	9	refused	3	var digits: FixedArray[u8,10]=fixed_new()
+common.lsrk	21	1	false	true	SURVIVED	3	let size=base_digits(bits: as_u64(n), is_signed: false, edit dst: digits.as_mut_slice())
+data.lsrk	8	1	start<words.len	false	refused	2	while start<words.len:
+data.lsrk	10	1	<	<=	SURVIVED	0	if found<0: return false
+data.lsrk	10	1	found<0	false	refused	0	if found<0: return false
+data.lsrk	12	1	i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124	false	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	true	false	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	and	or	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	==	!=	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	<	<=	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	and	or	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	and	or	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	==	!=	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	>	>=	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	12	1	i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124	true	refused	0	if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+data.lsrk	14	1	false	true	refused	0	return false
+data.lsrk	17	1	and	or	refused	0	return word.len>=prefix.len and word.eq_at(0,prefix) and (word.len==prefix.len or word[prefix.len]==45)
+data.lsrk	17	1	>=	>	refused	0	return word.len>=prefix.len and word.eq_at(0,prefix) and (word.len==prefix.len or word[prefix.len]==45)
+data.lsrk	17	1	==	!=	refused	0	return word.len>=prefix.len and word.eq_at(0,prefix) and (word.len==prefix.len or word[prefix.len]==45)
+data.lsrk	22	1	base_validate(word)!=as_u64(word.len)	false	refused	0	if base_validate(word)!=as_u64(word.len): return -2
+data.lsrk	22	1	base_validate(word)!=as_u64(word.len)	true	refused	0	if base_validate(word)!=as_u64(word.len): return -2
+data.lsrk	22	1	!=	==	refused	0	if base_validate(word)!=as_u64(word.len): return -2
+data.lsrk	24	1	<	<=	refused	0	for i in 0..<word.len:
+data.lsrk	26	1	>=	>	refused	0	if c>=97 and c<=122:
+data.lsrk	26	1	and	or	refused	0	if c>=97 and c<=122:
+data.lsrk	26	1	c>=97 and c<=122	false	refused	0	if c>=97 and c<=122:
+data.lsrk	26	1	c>=97 and c<=122	true	refused	0	if c>=97 and c<=122:
+data.lsrk	27	1	false	true	refused	0	initial=false
+data.lsrk	28	1	not initial and c==45	true	refused	0	else if not initial and c==45:
+data.lsrk	28	1	not initial and c==45	false	refused	0	else if not initial and c==45:
+data.lsrk	28	1	and	or	refused	0	else if not initial and c==45:
+data.lsrk	28	1	not	(removed)	refused	0	else if not initial and c==45:
+data.lsrk	29	1	true	false	refused	2	initial=true
+data.lsrk	30	1	or	and	refused	0	else if initial or c<48 or c>57:
+data.lsrk	30	1	initial or c<48 or c>57	true	refused	0	else if initial or c<48 or c>57:
+data.lsrk	30	1	>	>=	refused	0	else if initial or c<48 or c>57:
+data.lsrk	31	1	true	false	refused	0	initial=true
+data.lsrk	33	1	not	(removed)	refused	0	if not initial:
+data.lsrk	33	1	not initial	true	refused	0	if not initial:
+data.lsrk	34	1	or	and	refused	0	"let reserved=web_census_under(word:,prefix: b""exact"") or web_census_under(word:,prefix: b""bitmap"") or web_census_under(word:,prefix: b""symbol"") or web_census_contains(words: WEB_CENSUS_RESERVED,key: word)"
+data.lsrk	34	1	or	and	refused	0	"let reserved=web_census_under(word:,prefix: b""exact"") or web_census_under(word:,prefix: b""bitmap"") or web_census_under(word:,prefix: b""symbol"") or web_census_contains(words: WEB_CENSUS_RESERVED,key: word)"
+data.lsrk	34	1	or	and	refused	0	"let reserved=web_census_under(word:,prefix: b""exact"") or web_census_under(word:,prefix: b""bitmap"") or web_census_under(word:,prefix: b""symbol"") or web_census_contains(words: WEB_CENSUS_RESERVED,key: word)"
+data.lsrk	35	1	or	and	refused	0	if not reserved or web_census_contains(words: WEB_CENSUS_PAINT,key: word): return 0
+data.lsrk	35	1	not reserved or web_census_contains(words: WEB_CENSUS_PAINT,key: word)	true	refused	0	if not reserved or web_census_contains(words: WEB_CENSUS_PAINT,key: word): return 0
+data.lsrk	35	1	not reserved or web_census_contains(words: WEB_CENSUS_PAINT,key: word)	false	refused	1	if not reserved or web_census_contains(words: WEB_CENSUS_PAINT,key: word): return 0
+data.lsrk	38	1	initial	false	refused	0	if initial:
+data.lsrk	38	1	initial	true	refused	0	if initial:
+deltas.lsrk	13	1	spans.len%2!=0	true	refused	5	if spans.len%2!=0: return -3
+deltas.lsrk	13	1	spans.len%2!=0	false	refused	4	if spans.len%2!=0: return -3
+deltas.lsrk	13	1	!=	==	refused	4	if spans.len%2!=0: return -3
+deltas.lsrk	15	1	>=	>	refused	4	if row.key>=count or row.class_name>=count: return -3
+deltas.lsrk	15	1	or	and	refused	6	if row.key>=count or row.class_name>=count: return -3
+deltas.lsrk	15	1	row.key>=count or row.class_name>=count	true	refused	5	if row.key>=count or row.class_name>=count: return -3
+deltas.lsrk	15	1	row.key>=count or row.class_name>=count	false	refused	3	if row.key>=count or row.class_name>=count: return -3
+deltas.lsrk	15	1	>=	>	refused	4	if row.key>=count or row.class_name>=count: return -3
+deltas.lsrk	20	1	a>store.len or n>store.len-a	false	refused	5	if a>store.len or n>store.len-a: return -3
+deltas.lsrk	20	1	>	>=	refused	5	if a>store.len or n>store.len-a: return -3
+deltas.lsrk	20	1	a>store.len or n>store.len-a	true	refused	5	if a>store.len or n>store.len-a: return -3
+deltas.lsrk	20	1	>	>=	refused	4	if a>store.len or n>store.len-a: return -3
+deltas.lsrk	21	1	>	>=	refused	5	if b>store.len or m>store.len-b: return -3
+deltas.lsrk	21	1	>	>=	refused	7	if b>store.len or m>store.len-b: return -3
+deltas.lsrk	21	1	or	and	refused	7	if b>store.len or m>store.len-b: return -3
+deltas.lsrk	21	1	b>store.len or m>store.len-b	false	refused	3	if b>store.len or m>store.len-b: return -3
+deltas.lsrk	21	1	b>store.len or m>store.len-b	true	refused	3	if b>store.len or m>store.len-b: return -3
+deltas.lsrk	25	1	or	and	refused	5	if allowed==0 or base_validate(name)!=as_u64(m): return -2
+deltas.lsrk	25	1	allowed==0 or base_validate(name)!=as_u64(m)	false	refused	5	if allowed==0 or base_validate(name)!=as_u64(m): return -2
+deltas.lsrk	25	1	==	!=	refused	6	if allowed==0 or base_validate(name)!=as_u64(m): return -2
+deltas.lsrk	25	1	!=	==	refused	3	if allowed==0 or base_validate(name)!=as_u64(m): return -2
+deltas.lsrk	25	1	allowed==0 or base_validate(name)!=as_u64(m)	true	refused	4	if allowed==0 or base_validate(name)!=as_u64(m): return -2
+deltas.lsrk	27	1	mask==0 or (mask&allowed)!=mask	false	refused	7	if mask==0 or (mask&allowed)!=mask: return -3
+deltas.lsrk	27	1	mask==0 or (mask&allowed)!=mask	true	refused	5	if mask==0 or (mask&allowed)!=mask: return -3
+deltas.lsrk	27	1	==	!=	refused	4	if mask==0 or (mask&allowed)!=mask: return -3
+deltas.lsrk	27	1	!=	==	refused	3	if mask==0 or (mask&allowed)!=mask: return -3
+deltas.lsrk	27	1	or	and	refused	3	if mask==0 or (mask&allowed)!=mask: return -3
+deltas.lsrk	29	1	row.document==current and (mask&2)!=0	true	refused	4	if row.document==current and (mask&2)!=0:
+deltas.lsrk	29	1	!=	==	refused	4	if row.document==current and (mask&2)!=0:
+deltas.lsrk	29	1	and	or	refused	4	if row.document==current and (mask&2)!=0:
+deltas.lsrk	29	1	row.document==current and (mask&2)!=0	false	refused	4	if row.document==current and (mask&2)!=0:
+deltas.lsrk	29	1	==	!=	refused	4	if row.document==current and (mask&2)!=0:
+deltas.lsrk	31	1	mask==3	true	refused	7	if mask==3: tag=1
+deltas.lsrk	31	1	==	!=	refused	4	if mask==3: tag=1
+deltas.lsrk	31	1	mask==3	false	refused	3	if mask==3: tag=1
+deltas.lsrk	32	1	mask==2	false	refused	5	else if mask==2:
+deltas.lsrk	32	1	mask==2	true	refused	4	else if mask==2:
+deltas.lsrk	32	1	==	!=	refused	4	else if mask==2:
+deltas.lsrk	34	1	dst.len<9 or n>dst.len-9 or m>dst.len-9-n	true	refused	3	if dst.len<9 or n>dst.len-9 or m>dst.len-9-n: return -1
+deltas.lsrk	34	1	<	<=	refused	4	if dst.len<9 or n>dst.len-9 or m>dst.len-9-n: return -1
+deltas.lsrk	34	1	>	>=	refused	4	if dst.len<9 or n>dst.len-9 or m>dst.len-9-n: return -1
+deltas.lsrk	34	1	or	and	refused	4	if dst.len<9 or n>dst.len-9 or m>dst.len-9-n: return -1
+deltas.lsrk	34	1	dst.len<9 or n>dst.len-9 or m>dst.len-9-n	false	refused	7	if dst.len<9 or n>dst.len-9 or m>dst.len-9-n: return -1
+deltas.lsrk	34	1	>	>=	refused	4	if dst.len<9 or n>dst.len-9 or m>dst.len-9-n: return -1
+deltas.lsrk	34	1	or	and	refused	4	if dst.len<9 or n>dst.len-9 or m>dst.len-9-n: return -1
+diagnostics.lsrk	4	1	keep	true	refused	1	if keep: return true
+diagnostics.lsrk	4	1	true	false	refused	2	if keep: return true
+diagnostics.lsrk	6	1	true	false	refused	0	if sites[i]!=0: return true
+diagnostics.lsrk	6	1	sites[i]!=0	true	refused	1	if sites[i]!=0: return true
+diagnostics.lsrk	6	1	!=	==	refused	2	if sites[i]!=0: return true
+diagnostics.lsrk	7	1	false	true	refused	2	return false
+diagnostics.lsrk	13	1	original	true	refused	2	if original: return 1
+diagnostics.lsrk	13	1	original	false	refused	3	if original: return 1
+diagnostics.lsrk	14	1	command	false	refused	1	if command: return 2
+diagnostics.lsrk	14	1	command	true	refused	2	if command: return 2
+diagnostics.lsrk	15	1	authored	false	refused	3	if authored: return 3
+diagnostics.lsrk	15	1	authored	true	refused	3	if authored: return 3
+diagnostics.lsrk	16	1	node	false	refused	1	if node: return 4
+diagnostics.lsrk	17	1	declared	false	refused	4	if declared: return 5
+diagnostics.lsrk	23	1	and	or	refused	1	"return style and resource and base_find(s: message,needle: b""replace the unbounded result with literal arms"",start: 0)>=0"
+diagnostics.lsrk	23	1	and	or	refused	1	"return style and resource and base_find(s: message,needle: b""replace the unbounded result with literal arms"",start: 0)>=0"
+diagnostics.lsrk	23	1	>=	>	refused	3	"return style and resource and base_find(s: message,needle: b""replace the unbounded result with literal arms"",start: 0)>=0"
+diagnostics.lsrk	28	1	base_validate(name)!=as_u64(name.len) or base_validate(site)!=as_u64(site.len)	true	refused	2	if base_validate(name)!=as_u64(name.len) or base_validate(site)!=as_u64(site.len): return -2
+diagnostics.lsrk	28	1	or	and	refused	2	if base_validate(name)!=as_u64(name.len) or base_validate(site)!=as_u64(site.len): return -2
+diagnostics.lsrk	28	1	!=	==	refused	2	if base_validate(name)!=as_u64(name.len) or base_validate(site)!=as_u64(site.len): return -2
+diagnostics.lsrk	30	1	style	false	refused	1	if style:
+diagnostics.lsrk	30	1	style	true	refused	1	if style:
+diagnostics.lsrk	41	1	and	or	refused	1	if first_only and index!=0: return 0
+diagnostics.lsrk	41	1	first_only and index!=0	true	refused	5	if first_only and index!=0: return 0
+diagnostics.lsrk	42	1	action and command	true	refused	4	if action and command: return 2
+diagnostics.lsrk	42	1	action and command	false	refused	2	if action and command: return 2
+diagnostics.lsrk	47	1	ok	true	refused	0	if ok: return value
+diagnostics.lsrk	47	1	ok	false	refused	1	if ok: return value
+diagnostics.lsrk	52	1	false	true	refused	4	if counts.len<3: return false
+diagnostics.lsrk	52	1	counts.len<3	true	refused	6	if counts.len<3: return false
+diagnostics.lsrk	52	1	<	<=	refused	4	if counts.len<3: return false
+diagnostics.lsrk	52	1	counts.len<3	false	refused	7	if counts.len<3: return false
+diagnostics.lsrk	54	1	counts[0]>limit	false	refused	3	if counts[0]>limit:
+diagnostics.lsrk	54	1	counts[0]>limit	true	refused	4	if counts[0]>limit:
+diagnostics.lsrk	55	1	checked	true	refused	3	if checked: return false
+diagnostics.lsrk	55	1	checked	false	refused	3	if checked: return false
+diagnostics.lsrk	59	1	==	!=	refused	5	if counts[1]==0xffffffffffffffff:
+diagnostics.lsrk	59	1	counts[1]==0xffffffffffffffff	true	refused	6	if counts[1]==0xffffffffffffffff:
+diagnostics.lsrk	60	1	false	true	refused	3	if checked: return false
+diagnostics.lsrk	60	1	checked	true	refused	7	if checked: return false
+diagnostics.lsrk	60	1	checked	false	refused	3	if checked: return false
+diagnostics.lsrk	64	1	<	<=	SURVIVED	4	if counts[2]<bytes: counts[2]=bytes
+diagnostics.lsrk	64	1	counts[2]<bytes	false	refused	5	if counts[2]<bytes: counts[2]=bytes
+diagnostics.lsrk	64	1	counts[2]<bytes	true	refused	5	if counts[2]<bytes: counts[2]=bytes
+diagnostics.lsrk	65	1	true	false	refused	7	return true
+entries.lsrk	15	1	!=	==	refused	0	if key!=0 or mode==0: return key
+entries.lsrk	15	1	==	!=	refused	0	if key!=0 or mode==0: return key
+entries.lsrk	17	1	==	!=	refused	0	if value!=0 or mode==1: return value
+entries.lsrk	17	1	!=	==	refused	0	if value!=0 or mode==1: return value
+entries.lsrk	31	1	>	>=	SURVIVED	0	if end>rows.len: end=rows.len
+entries.lsrk	32	1	>	>=	refused	0	if web_census_order(data:,a: rows.at(mid-1),b: rows.at(mid),mode:)>0:
+entries.lsrk	33	1	<	<=	refused	1	for i in 0..<width:
+entries.lsrk	35	1	i==scratch.len	false	refused	0	if i==scratch.len:
+entries.lsrk	35	1	==	!=	refused	0	if i==scratch.len:
+entries.lsrk	36	1	not scratch.push(item)	true	refused	0	if not scratch.push(item): return false
+entries.lsrk	36	1	not	(removed)	refused	0	if not scratch.push(item): return false
+entries.lsrk	44	1	right<end and web_census_order(data:,a: rows.at(right),b: item,mode:)<0	false	refused	0	if right<end and web_census_order(data:,a: rows.at(right),b: item,mode:)<0:
+entries.lsrk	60	1	and	or	refused	0	if rows.len>0 and web_census_order(data:,a: rows.at(rows.len-1),b: entry,mode: 1)==0: return true
+entries.lsrk	60	1	==	!=	refused	0	if rows.len>0 and web_census_order(data:,a: rows.at(rows.len-1),b: entry,mode: 1)==0: return true
+entries.lsrk	60	1	rows.len>0 and web_census_order(data:,a: rows.at(rows.len-1),b: entry,mode: 1)==0	true	refused	0	if rows.len>0 and web_census_order(data:,a: rows.at(rows.len-1),b: entry,mode: 1)==0: return true
+entries.lsrk	60	1	>	>=	refused	0	if rows.len>0 and web_census_order(data:,a: rows.at(rows.len-1),b: entry,mode: 1)==0: return true
+entries.lsrk	60	1	rows.len>0 and web_census_order(data:,a: rows.at(rows.len-1),b: entry,mode: 1)==0	false	refused	0	if rows.len>0 and web_census_order(data:,a: rows.at(rows.len-1),b: entry,mode: 1)==0: return true
+entries.lsrk	68	1	>	>=	refused	0	if destination>2: return -3
+entries.lsrk	72	1	data.len-pos<9	true	refused	0	if data.len-pos<9: return -3
+entries.lsrk	72	1	<	<=	refused	0	if data.len-pos<9: return -3
+entries.lsrk	77	1	>	>=	refused	0	if n>data.len-start: return -3
+entries.lsrk	77	1	n>data.len-start	true	refused	0	if n>data.len-start: return -3
+entries.lsrk	83	1	targets==0 or base_validate(data.tail(middle).take(m))!=as_u64(m)	false	refused	0	if targets==0 or base_validate(data.tail(middle).take(m))!=as_u64(m): return -2
+entries.lsrk	83	1	or	and	refused	0	if targets==0 or base_validate(data.tail(middle).take(m))!=as_u64(m): return -2
+entries.lsrk	84	1	false	true	refused	0	var accept=false
+entries.lsrk	85	1	tag==0	true	refused	0	if tag==0:
+entries.lsrk	85	1	tag==0	false	refused	0	if tag==0:
+entries.lsrk	86	1	m!=0	false	refused	0	if m!=0: return -3
+entries.lsrk	86	1	!=	==	refused	0	if m!=0: return -3
+entries.lsrk	88	1	tag==1	false	refused	0	else if tag==1:
+entries.lsrk	90	1	tag==4	true	refused	0	else if tag==4:
+entries.lsrk	92	1	destination==2	false	refused	0	if destination==2:
+entries.lsrk	98	1	!=	==	refused	0	if targets!=3: return -3
+entries.lsrk	99	1	==	!=	refused	0	accept=destination==2
+entries.lsrk	102	1	accept	false	refused	0	if accept:
+entries.lsrk	104	1	not web_census_insert(data:,entry:,edit rows:)	true	refused	0	if not web_census_insert(data:,entry:,edit rows:): return -1
+entries.lsrk	106	1	not	(removed)	refused	0	if not web_census_sort(data:,mode: 1,edit rows:): return -1
+entries.lsrk	106	1	not web_census_sort(data:,mode: 1,edit rows:)	false	refused	0	if not web_census_sort(data:,mode: 1,edit rows:): return -1
+entries.lsrk	108	1	<	<=	refused	1	for i in 0..<rows.len:
+entries.lsrk	113	1	rows.len>kept	false	refused	0	while rows.len>kept:
+entries.lsrk	122	1	<	<=	SURVIVED	0	if count<0: return count
+entries.lsrk	123	1	rows.len>order.len	false	refused	0	if rows.len>order.len: return -1
+entries.lsrk	123	1	rows.len>order.len	true	refused	0	if rows.len>order.len: return -1
+entries.lsrk	123	1	>	>=	refused	0	if rows.len>order.len: return -1
+entries.lsrk	143	1	n>dst.len-pos	false	refused	0	if n>dst.len-pos: return -1
+groups.lsrk	6	1	spans.len%2!=0	false	refused	1	if spans.len%2!=0: return -3
+groups.lsrk	6	1	!=	==	refused	2	if spans.len%2!=0: return -3
+groups.lsrk	6	1	spans.len%2!=0	true	refused	1	if spans.len%2!=0: return -3
+groups.lsrk	6	2	-	+	refused	0	if spans.len%2!=0: return -3
+groups.lsrk	6	3	0	1	refused	4	if spans.len%2!=0: return -3
+groups.lsrk	6	3	2	3	refused	4	if spans.len%2!=0: return -3
+groups.lsrk	6	3	2	1	refused	2	if spans.len%2!=0: return -3
+groups.lsrk	6	3	3	4	refused	6	if spans.len%2!=0: return -3
+groups.lsrk	6	3	3	2	refused	8	if spans.len%2!=0: return -3
+groups.lsrk	7	3	2	1	refused	2	let n=spans.len/2
+groups.lsrk	7	3	2	3	refused	1	let n=spans.len/2
+groups.lsrk	8	1	heads.len<n	false	refused	3	if heads.len<n: return -1
+groups.lsrk	8	1	<	<=	refused	3	if heads.len<n: return -1
+groups.lsrk	8	1	heads.len<n	true	refused	2	if heads.len<n: return -1
+groups.lsrk	8	2	-	+	refused	0	if heads.len<n: return -1
+groups.lsrk	8	3	1	2	refused	2	if heads.len<n: return -1
+groups.lsrk	8	3	1	0	refused	3	if heads.len<n: return -1
+groups.lsrk	9	3	0	1	refused	1	var count: i64=0
+groups.lsrk	10	1	<	<=	refused	0	for i in 0..<n:
+groups.lsrk	11	3	2	3	refused	1	let at=2*i
+groups.lsrk	11	3	2	1	refused	4	let at=2*i
+groups.lsrk	13	2	+	-	refused	9	let size=spans[at+1]
+groups.lsrk	13	3	1	2	refused	1	let size=spans[at+1]
+groups.lsrk	13	3	1	0	refused	2	let size=spans[at+1]
+groups.lsrk	14	1	>	>=	refused	2	if start>store.len or size>store.len-start: return -3
+groups.lsrk	14	1	start>store.len or size>store.len-start	false	refused	2	if start>store.len or size>store.len-start: return -3
+groups.lsrk	14	1	start>store.len or size>store.len-start	true	refused	2	if start>store.len or size>store.len-start: return -3
+groups.lsrk	14	1	>	>=	refused	4	if start>store.len or size>store.len-start: return -3
+groups.lsrk	14	1	or	and	refused	1	if start>store.len or size>store.len-start: return -3
+groups.lsrk	14	2	-	+	refused	1	if start>store.len or size>store.len-start: return -3
+groups.lsrk	14	2	-	+	refused	1	if start>store.len or size>store.len-start: return -3
+groups.lsrk	14	3	3	4	refused	2	if start>store.len or size>store.len-start: return -3
+groups.lsrk	14	3	3	2	refused	4	if start>store.len or size>store.len-start: return -3
+groups.lsrk	16	1	base_validate(key)!=as_u64(size)	true	refused	2	if base_validate(key)!=as_u64(size): return -2
+groups.lsrk	16	1	base_validate(key)!=as_u64(size)	false	refused	2	if base_validate(key)!=as_u64(size): return -2
+groups.lsrk	16	1	!=	==	refused	2	if base_validate(key)!=as_u64(size): return -2
+groups.lsrk	16	2	-	+	refused	1	if base_validate(key)!=as_u64(size): return -2
+groups.lsrk	16	3	2	3	refused	4	if base_validate(key)!=as_u64(size): return -2
+groups.lsrk	16	3	2	1	refused	1	if base_validate(key)!=as_u64(size): return -2
+groups.lsrk	17	1	i>0	true	refused	2	if i>0:
+groups.lsrk	17	1	>	>=	refused	2	if i>0:
+groups.lsrk	17	1	i>0	false	refused	3	if i>0:
+groups.lsrk	17	3	0	1	refused	5	if i>0:
+groups.lsrk	18	2	-	+	refused	2	let previous=store.tail(spans[at-2]).take(spans[at-1])
+groups.lsrk	18	2	-	+	refused	1	let previous=store.tail(spans[at-2]).take(spans[at-1])
+groups.lsrk	18	3	1	0	refused	3	let previous=store.tail(spans[at-2]).take(spans[at-1])
+groups.lsrk	18	3	2	1	refused	2	let previous=store.tail(spans[at-2]).take(spans[at-1])
+groups.lsrk	18	3	2	3	refused	1	let previous=store.tail(spans[at-2]).take(spans[at-1])
+groups.lsrk	18	3	1	2	refused	0	let previous=store.tail(spans[at-2]).take(spans[at-1])
+groups.lsrk	20	1	cmp>0	false	refused	3	if cmp>0: return -3
+groups.lsrk	20	1	>	>=	refused	2	if cmp>0: return -3
+groups.lsrk	20	1	cmp>0	true	refused	2	if cmp>0: return -3
+groups.lsrk	20	2	-	+	refused	1	if cmp>0: return -3
+groups.lsrk	20	3	0	1	refused	1	if cmp>0: return -3
+groups.lsrk	20	3	3	4	refused	8	if cmp>0: return -3
+groups.lsrk	20	3	3	2	refused	1	if cmp>0: return -3
+groups.lsrk	21	1	cmp==0	true	refused	3	if cmp==0:
+groups.lsrk	21	1	cmp==0	false	refused	1	if cmp==0:
+groups.lsrk	21	1	==	!=	refused	2	if cmp==0:
+groups.lsrk	21	3	0	1	refused	1	if cmp==0:
+groups.lsrk	22	3	0	1	refused	1	heads[i]=0
+groups.lsrk	24	3	1	2	refused	2	heads[i]=1
+groups.lsrk	24	3	1	0	refused	4	heads[i]=1
+groups.lsrk	25	3	1	0	refused	2	count+=1
+groups.lsrk	25	3	1	2	refused	1	count+=1
+issue.lsrk	9	1	actual	false	refused	19	if actual: a=1
+issue.lsrk	10	1	located	true	refused	14	if located: r=1
+issue.lsrk	19	1	kind==4	true	refused	20	if kind==4: tag=2
+issue.lsrk	25	1	kind==2	true	refused	25	if kind==2:
+issue.lsrk	29	1	==	!=	refused	20	if kind==4:
+issue.lsrk	31	1	kind==5	false	refused	26	if kind==5:
+issue.lsrk	33	1	kind==6	false	refused	16	if kind==6:
+issue.lsrk	49	1	==	!=	refused	10	if row.source_range==0: return 0
+issue.lsrk	50	1	base_validate(location)!=as_u64(location.len)	false	refused	38	if base_validate(location)!=as_u64(location.len): return -2
+issue.lsrk	53	1	step==1	true	refused	10	else if step==1:
+issue.lsrk	53	1	==	!=	refused	24	else if step==1:
+issue.lsrk	54	1	row.actual==0	true	refused	19	if row.actual==0: return 0
+issue.lsrk	57	1	==	!=	refused	25	else if step==2:
+issue.lsrk	58	1	row.help==0	true	refused	30	if row.help==0: return 0
+issue.lsrk	66	1	<	<=	SURVIVED	16	if n<0: return n
+issue.lsrk	66	1	n<0	false	refused	21	if n<0: return n
+quote.lsrk	7	1	spans.len%2!=0	false	refused	1	if spans.len%2!=0: return -3
+quote.lsrk	7	1	spans.len%2!=0	true	refused	2	if spans.len%2!=0: return -3
+quote.lsrk	7	1	!=	==	refused	1	if spans.len%2!=0: return -3
+quote.lsrk	7	2	-	+	refused	0	if spans.len%2!=0: return -3
+quote.lsrk	7	3	3	4	refused	3	if spans.len%2!=0: return -3
+quote.lsrk	7	3	3	2	refused	6	if spans.len%2!=0: return -3
+quote.lsrk	7	3	0	1	refused	3	if spans.len%2!=0: return -3
+quote.lsrk	7	3	2	3	refused	10	if spans.len%2!=0: return -3
+quote.lsrk	7	3	2	1	refused	6	if spans.len%2!=0: return -3
+quote.lsrk	8	3	0	1	refused	2	var pos: u64=0
+quote.lsrk	9	1	<	<=	refused	0	for i in 0..<spans.len/2:
+quote.lsrk	9	3	2	3	refused	3	for i in 0..<spans.len/2:
+quote.lsrk	9	3	2	1	refused	6	for i in 0..<spans.len/2:
+quote.lsrk	10	3	2	1	refused	2	let start=spans[i*2]
+quote.lsrk	10	3	2	3	refused	3	let start=spans[i*2]
+quote.lsrk	11	2	+	-	refused	6	let size=spans[i*2+1]
+quote.lsrk	11	3	2	3	refused	2	let size=spans[i*2+1]
+quote.lsrk	11	3	2	1	refused	1	let size=spans[i*2+1]
+quote.lsrk	11	3	1	0	refused	3	let size=spans[i*2+1]
+quote.lsrk	11	3	1	2	refused	2	let size=spans[i*2+1]
+quote.lsrk	12	1	or	and	refused	3	if start>store.len or size>store.len-start: return -3
+quote.lsrk	12	1	start>store.len or size>store.len-start	false	refused	5	if start>store.len or size>store.len-start: return -3
+quote.lsrk	12	1	>	>=	refused	2	if start>store.len or size>store.len-start: return -3
+quote.lsrk	12	1	>	>=	refused	1	if start>store.len or size>store.len-start: return -3
+quote.lsrk	12	1	start>store.len or size>store.len-start	true	refused	1	if start>store.len or size>store.len-start: return -3
+quote.lsrk	12	2	-	+	refused	3	if start>store.len or size>store.len-start: return -3
+quote.lsrk	12	2	-	+	refused	4	if start>store.len or size>store.len-start: return -3
+quote.lsrk	12	3	3	4	refused	3	if start>store.len or size>store.len-start: return -3
+quote.lsrk	12	3	3	2	refused	3	if start>store.len or size>store.len-start: return -3
+quote.lsrk	14	1	base_validate(word)!=as_u64(size)	false	refused	2	if base_validate(word)!=as_u64(size): return -2
+quote.lsrk	14	1	!=	==	refused	1	if base_validate(word)!=as_u64(size): return -2
+quote.lsrk	14	1	base_validate(word)!=as_u64(size)	true	refused	1	if base_validate(word)!=as_u64(size): return -2
+quote.lsrk	14	2	-	+	refused	0	if base_validate(word)!=as_u64(size): return -2
+quote.lsrk	14	3	2	3	refused	4	if base_validate(word)!=as_u64(size): return -2
+quote.lsrk	14	3	2	1	refused	7	if base_validate(word)!=as_u64(size): return -2
+quote.lsrk	15	1	i!=0	true	refused	2	"if i!=0: pos=ks_append(edit dst:,pos:,word: b"", "")"
+quote.lsrk	15	1	!=	==	refused	2	"if i!=0: pos=ks_append(edit dst:,pos:,word: b"", "")"
+quote.lsrk	15	1	i!=0	false	refused	3	"if i!=0: pos=ks_append(edit dst:,pos:,word: b"", "")"
+quote.lsrk	15	3	0	1	refused	3	"if i!=0: pos=ks_append(edit dst:,pos:,word: b"", "")"
+quote.lsrk	17	1	pos>as_u64(dst.len)	true	refused	2	if pos>as_u64(dst.len): return -1
+quote.lsrk	17	1	>	>=	refused	2	if pos>as_u64(dst.len): return -1
+quote.lsrk	17	1	pos>as_u64(dst.len)	false	refused	1	if pos>as_u64(dst.len): return -1
+quote.lsrk	17	2	-	+	refused	0	if pos>as_u64(dst.len): return -1
+quote.lsrk	17	3	1	0	refused	9	if pos>as_u64(dst.len): return -1
+quote.lsrk	17	3	1	2	refused	2	if pos>as_u64(dst.len): return -1
+refusals.lsrk	7	1	first<second	true	refused	1	if first<second: return -1
+refusals.lsrk	7	1	<	<=	refused	0	if first<second: return -1
+refusals.lsrk	8	1	first>second	true	refused	1	if first>second: return 1
+refusals.lsrk	9	1	==	!=	refused	0	if first==0: return 0
+refusals.lsrk	9	1	first==0	true	refused	0	if first==0: return 0
+refusals.lsrk	9	1	first==0	false	refused	0	if first==0: return 0
+refusals.lsrk	12	1	action<other	false	refused	0	if action<other: return -1
+refusals.lsrk	12	1	<	<=	refused	0	if action<other: return -1
+refusals.lsrk	12	1	action<other	true	refused	1	if action<other: return -1
+refusals.lsrk	13	1	action>other	false	refused	0	if action>other: return 1
+refusals.lsrk	13	1	action>other	true	refused	0	if action>other: return 1
+refusals.lsrk	13	1	>	>=	refused	0	if action>other: return 1
+refusals.lsrk	16	1	pc<next	false	refused	1	if pc<next: return -1
+refusals.lsrk	17	1	pc>next	false	refused	0	if pc>next: return 1
+refusals.lsrk	17	1	>	>=	refused	0	if pc>next: return 1
+refusals.lsrk	33	1	<	<=	refused	0	while pos<store.len:
+refusals.lsrk	33	1	pos<store.len	false	refused	0	while pos<store.len:
+refusals.lsrk	34	1	<	<=	refused	0	if store.len-pos<17: return -3
+refusals.lsrk	34	1	store.len-pos<17	false	refused	1	if store.len-pos<17: return -3
+refusals.lsrk	36	1	tag>3	true	refused	0	if tag>3: return -3
+refusals.lsrk	36	1	>	>=	refused	0	if tag>3: return -3
+refusals.lsrk	36	1	tag>3	false	refused	0	if tag>3: return -3
+refusals.lsrk	40	1	>	>=	refused	0	if n>store.len-site: return -3
+refusals.lsrk	40	1	n>store.len-site	false	refused	0	if n>store.len-site: return -3
+refusals.lsrk	42	1	m>store.len-message	false	refused	1	if m>store.len-message: return -3
+refusals.lsrk	42	1	>	>=	refused	0	if m>store.len-message: return -3
+refusals.lsrk	42	1	m>store.len-message	true	refused	0	if m>store.len-message: return -3
+refusals.lsrk	43	1	base_validate(store.tail(site).take(n))!=as_u64(n)	false	refused	0	if base_validate(store.tail(site).take(n))!=as_u64(n): return -2
+refusals.lsrk	43	1	base_validate(store.tail(site).take(n))!=as_u64(n)	true	refused	0	if base_validate(store.tail(site).take(n))!=as_u64(n): return -2
+refusals.lsrk	44	1	base_validate(store.tail(message).take(m))!=as_u64(m)	false	refused	0	if base_validate(store.tail(message).take(m))!=as_u64(m): return -2
+refusals.lsrk	44	1	base_validate(store.tail(message).take(m))!=as_u64(m)	true	refused	0	if base_validate(store.tail(message).take(m))!=as_u64(m): return -2
+refusals.lsrk	47	1	not web_census_refusal_insert(row:,edit rows:)	true	refused	1	if not web_census_refusal_insert(row:,edit rows:): return -1
+refusals.lsrk	47	1	not web_census_refusal_insert(row:,edit rows:)	false	refused	0	if not web_census_refusal_insert(row:,edit rows:): return -1
+refusals.lsrk	49	1	not	(removed)	refused	0	if not web_census_sort(data: store,mode: 2,edit rows:): return -1
+refusals.lsrk	49	1	not web_census_sort(data: store,mode: 2,edit rows:)	true	refused	0	if not web_census_sort(data: store,mode: 2,edit rows:): return -1
+refusals.lsrk	51	1	<	<=	refused	1	for i in 0..<rows.len:
+refusals.lsrk	53	1	and	or	refused	0	if kept!=0 and web_census_order(data: store,a: rows.at(i-1),b: row,mode: 2)==0:
+refusals.lsrk	53	1	==	!=	refused	0	if kept!=0 and web_census_order(data: store,a: rows.at(i-1),b: row,mode: 2)==0:
+refusals.lsrk	53	1	kept!=0 and web_census_order(data: store,a: rows.at(i-1),b: row,mode: 2)==0	true	refused	0	if kept!=0 and web_census_order(data: store,a: rows.at(i-1),b: row,mode: 2)==0:
+refusals.lsrk	53	1	!=	==	refused	0	if kept!=0 and web_census_order(data: store,a: rows.at(i-1),b: row,mode: 2)==0:
+refusals.lsrk	55	1	replace	true	refused	0	if replace: order[kept-1]=row.ordinal
+refusals.lsrk	55	1	replace	false	refused	0	if replace: order[kept-1]=row.ordinal
+refusals.lsrk	57	1	kept==order.len	false	refused	1	if kept==order.len: return -1
+refusals.lsrk	57	1	kept==order.len	true	refused	0	if kept==order.len: return -1
+refusals.lsrk	57	1	==	!=	refused	0	if kept==order.len: return -1
+session.lsrk	7	1	==	!=	refused	2	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	or	and	refused	8	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	!=	==	refused	7	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0	true	refused	4	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	or	and	refused	5	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	!=	==	refused	4	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	!=	==	refused	5	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0	false	refused	4	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	!=	==	refused	1	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	or	and	refused	4	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	7	1	!=	==	refused	3	if request.epoch==0 or reply.epoch!=request.epoch or reply.serial!=request.serial or reply.handle!=request.handle or reply.count!=0 or reply.bytes!=0 or reply.payload!=0:
+session.lsrk	9	1	==	!=	refused	6	if reply.status==4:
+session.lsrk	11	1	and	or	refused	3	if reply.status!=0 and reply.status!=5:
+session.lsrk	11	1	!=	==	refused	7	if reply.status!=0 and reply.status!=5:
+session.lsrk	15	1	request.operation==2	true	refused	4	if request.operation==2:
+session.lsrk	18	1	reply.status==5	true	refused	3	if reply.status==5: return WebProgress(status: 5,attempted: 1,published: 0,remaining: 0,detail: 6)
+session.lsrk	18	1	reply.status==5	false	refused	6	if reply.status==5: return WebProgress(status: 5,attempted: 1,published: 0,remaining: 0,detail: 6)
+session.lsrk	23	1	state.len<5	true	refused	1	if state.len<5: return 1
+session.lsrk	23	1	<	<=	refused	4	if state.len<5: return 1
+session.lsrk	23	1	state.len<5	false	refused	5	if state.len<5: return 1
+session.lsrk	24	1	epoch==0 or handle==0	false	refused	2	if epoch==0 or handle==0: return 2
+session.lsrk	34	1	state.len<5	false	refused	3	if state.len<5: return 1
+session.lsrk	35	1	or	and	refused	5	if (state[4]>>32)!=3 or state[1]<1 or state[1]>3 or as_u64(as_u32(state[4]))!=state[1] or state[2]==0 or state[2]>0xffffffff: return 2
+session.lsrk	35	1	>	>=	refused	6	if (state[4]>>32)!=3 or state[1]<1 or state[1]>3 or as_u64(as_u32(state[4]))!=state[1] or state[2]==0 or state[2]>0xffffffff: return 2
+session.lsrk	35	1	!=	==	refused	5	if (state[4]>>32)!=3 or state[1]<1 or state[1]>3 or as_u64(as_u32(state[4]))!=state[1] or state[2]==0 or state[2]>0xffffffff: return 2
+session.lsrk	35	1	or	and	refused	8	if (state[4]>>32)!=3 or state[1]<1 or state[1]>3 or as_u64(as_u32(state[4]))!=state[1] or state[2]==0 or state[2]>0xffffffff: return 2
+session.lsrk	35	1	or	and	refused	2	if (state[4]>>32)!=3 or state[1]<1 or state[1]>3 or as_u64(as_u32(state[4]))!=state[1] or state[2]==0 or state[2]>0xffffffff: return 2
+session.lsrk	35	1	!=	==	refused	2	if (state[4]>>32)!=3 or state[1]<1 or state[1]>3 or as_u64(as_u32(state[4]))!=state[1] or state[2]==0 or state[2]>0xffffffff: return 2
+session.lsrk	35	1	or	and	refused	6	if (state[4]>>32)!=3 or state[1]<1 or state[1]>3 or as_u64(as_u32(state[4]))!=state[1] or state[2]==0 or state[2]>0xffffffff: return 2
+session.lsrk	35	1	<	<=	refused	3	if (state[4]>>32)!=3 or state[1]<1 or state[1]>3 or as_u64(as_u32(state[4]))!=state[1] or state[2]==0 or state[2]>0xffffffff: return 2
+session.lsrk	39	1	progress.status==2	true	refused	4	if progress.status==2: return 2
+session.lsrk	40	1	request.operation==1 and status==5	true	refused	7	if request.operation==1 and status==5: state[3]=1
+session.lsrk	40	1	==	!=	refused	4	if request.operation==1 and status==5: state[3]=1
+session.lsrk	40	1	and	or	refused	5	if request.operation==1 and status==5: state[3]=1
+session.lsrk	40	1	request.operation==1 and status==5	false	refused	2	if request.operation==1 and status==5: state[3]=1
+session.lsrk	54	1	>	>=	refused	5	if end<start or end>store.len: return -3
+session.lsrk	54	1	<	<=	refused	9	if end<start or end>store.len: return -3
+session.lsrk	54	1	end<start or end>store.len	true	refused	3	if end<start or end>store.len: return -3
+session.lsrk	54	1	end<start or end>store.len	false	refused	8	if end<start or end>store.len: return -3
+session.lsrk	56	1	false	true	refused	1	let rest=web_records_path(app: key,path: name,display: false)
+session.lsrk	57	1	rest==as_i64(name.len)	true	refused	7	if rest==as_i64(name.len): chosen=as_i64(i)
+session.lsrk	57	1	rest==as_i64(name.len)	false	refused	5	if rest==as_i64(name.len): chosen=as_i64(i)
+session.lsrk	59	1	start!=store.len	false	refused	3	if start!=store.len: return -3
+session.lsrk	59	1	!=	==	refused	2	if start!=store.len: return -3
+session.lsrk	59	1	start!=store.len	true	refused	7	if start!=store.len: return -3
+sites.lsrk	7	1	base_validate(site)!=as_u64(site.len)	true	refused	3	if base_validate(site)!=as_u64(site.len): return -2
+sites.lsrk	8	1	==	!=	refused	2	if index.len==0: return -1
+sites.lsrk	10	1	<	<=	refused	2	if sep<0: return 0
+sites.lsrk	10	1	sep<0	true	refused	2	if sep<0: return 0
+sites.lsrk	10	1	sep<0	false	refused	1	if sep<0: return 0
+sites.lsrk	16	1	base_integer(s: tail.take(size),is_signed: false,edit dst: index)!=0	true	refused	2	if base_integer(s: tail.take(size),is_signed: false,edit dst: index)!=0: return 0
+sites.lsrk	16	1	base_integer(s: tail.take(size),is_signed: false,edit dst: index)!=0	false	refused	2	if base_integer(s: tail.take(size),is_signed: false,edit dst: index)!=0: return 0
+sites.lsrk	16	1	false	true	refused	5	if base_integer(s: tail.take(size),is_signed: false,edit dst: index)!=0: return 0
+sites.lsrk	17	1	"web_census_equal(a: kind,b: b""node"")"	true	refused	3	"if web_census_equal(a: kind,b: b""node""): return 1"
+sites.lsrk	17	1	"web_census_equal(a: kind,b: b""node"")"	false	refused	1	"if web_census_equal(a: kind,b: b""node""): return 1"
+sites.lsrk	18	1	"web_census_equal(a: kind,b: b""binding"")"	false	refused	1	"if web_census_equal(a: kind,b: b""binding""): return 2"
+sites.lsrk	19	1	"web_census_equal(a: kind,b: b""handler"")"	false	refused	3	"if web_census_equal(a: kind,b: b""handler""): return 3"
+sites.lsrk	20	1	"web_census_equal(a: kind,b: b""mutation"")"	false	refused	2	"if web_census_equal(a: kind,b: b""mutation""): return 4"
+sites.lsrk	31	1	<	<=	refused	0	for node in 0..<ends.len:
+sites.lsrk	33	1	end<start or end>ids.len	true	refused	2	if end<start or end>ids.len: return -3
+sites.lsrk	33	1	>	>=	refused	2	if end<start or end>ids.len: return -3
+sites.lsrk	33	1	or	and	refused	1	if end<start or end>ids.len: return -3
+sites.lsrk	33	1	end<start or end>ids.len	false	refused	3	if end<start or end>ids.len: return -3
+sites.lsrk	34	1	<	<=	refused	0	for i in start..<end:
+sites.lsrk	35	1	found<0 and as_u64(ids[i])==id	true	refused	1	if found<0 and as_u64(ids[i])==id: found=as_i64(node)
+sites.lsrk	35	1	found<0 and as_u64(ids[i])==id	false	refused	3	if found<0 and as_u64(ids[i])==id: found=as_i64(node)
+sites.lsrk	35	1	==	!=	refused	1	if found<0 and as_u64(ids[i])==id: found=as_i64(node)
+sites.lsrk	37	1	start!=ids.len	true	refused	2	if start!=ids.len: return -3
+sites.lsrk	37	1	start!=ids.len	false	refused	3	if start!=ids.len: return -3
+sites.lsrk	50	1	<	<=	refused	0	for node in 0..<ends.len:
+sites.lsrk	52	1	or	and	refused	2	if end<start or end>kinds.len: return -3
+sites.lsrk	52	1	>	>=	refused	2	if end<start or end>kinds.len: return -3
+sites.lsrk	52	1	<	<=	refused	3	if end<start or end>kinds.len: return -3
+sites.lsrk	52	1	end<start or end>kinds.len	true	refused	2	if end<start or end>kinds.len: return -3
+sites.lsrk	54	1	<	<=	refused	0	for i in start..<end:
+sites.lsrk	56	1	>	>=	refused	2	if kind>4: return -3
+sites.lsrk	58	1	hatch==end and kind>0 and kind<4	false	refused	2	if hatch==end and kind>0 and kind<4: hatch=i
+sites.lsrk	58	1	and	or	refused	1	if hatch==end and kind>0 and kind<4: hatch=i
+sites.lsrk	58	1	>	>=	refused	2	if hatch==end and kind>0 and kind<4: hatch=i
+sites.lsrk	58	1	hatch==end and kind>0 and kind<4	true	refused	1	if hatch==end and kind>0 and kind<4: hatch=i
+sites.lsrk	59	1	and	or	refused	4	if present and hatch<end and kinds[hatch]==1:
+sites.lsrk	59	1	<	<=	refused	2	if present and hatch<end and kinds[hatch]==1:
+sites.lsrk	59	1	and	or	refused	3	if present and hatch<end and kinds[hatch]==1:
+sites.lsrk	59	1	present and hatch<end and kinds[hatch]==1	false	refused	2	if present and hatch<end and kinds[hatch]==1:
+sites.lsrk	60	1	<	<=	refused	0	for j in start..<end:
+sites.lsrk	61	1	kinds[j]==4	true	refused	1	if kinds[j]==4:
+sites.lsrk	61	1	kinds[j]==4	false	refused	3	if kinds[j]==4:
+sites.lsrk	65	1	start!=kinds.len	false	refused	1	if start!=kinds.len: return -3
+sites.lsrk	65	1	start!=kinds.len	true	refused	3	if start!=kinds.len: return -3
+sites.lsrk	65	1	!=	==	refused	2	if start!=kinds.len: return -3

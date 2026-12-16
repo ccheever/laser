@@ -154,6 +154,11 @@ uses their committed vector bytes. An unchanged input runs first for
 each file. Trial reuse requires the same mutated source, emitted unit,
 vendored files, compiler pin, driver and Wasm runner. The saved sweeps
 in oracle/prior-mutations.json have separate pins and dependency hashes.
+The corresponding [raw trials](oracle/prior-mutations.tsv) supply the
+results and survivor identities. The driver checks them against the
+summary and mutation-survivors.tsv. To force a fresh file run, invoke
+python3 -B oracle/audit.py with the name of the implementation file
+and TMPDIR set to the check scratch directory's tmp subdirectory.
 A change to a reachable declaration, vector or test invalidates that entry.
 The unmodified full comparison always uses the complete replay.
 
@@ -168,5 +173,5 @@ The Rust harness uses 669 lines for harvesting, 151 for diagnostics,
 94 for binding controls, 27 for the editor, 30 for the benchmark, 31
 for scale and 27 for overflow. Rust adapter fragments total 707 lines.
 The K transport has 5 lines. The installer and integration driver have
-120 and 214 lines, the assigned runner 115, editor and controls 56 each
+120 and 232 lines, the assigned runner 115, editor and controls 56 each
 and diagnostic fault injection 61. These are test and integration code.

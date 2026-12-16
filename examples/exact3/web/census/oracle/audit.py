@@ -30,6 +30,9 @@ cache.mkdir(exist_ok=True)
 env['WEB_TRIALS'] = str(cache)
 results = {}
 previous = json.loads(Path('oracle/prior-mutations.json').read_text())
+with Path('oracle/prior-mutations.tsv').open() as saved:
+    samples=list(csv.DictReader(saved,delimiter='\t'))
+retained=set()
 (work/'counts.json').unlink(missing_ok=True)
 for name in sources:
     if name.startswith('vendor/'):
@@ -46,7 +49,13 @@ for name in sources:
     prior=previous.get(name,{})
     if (not sys.argv[1:] and prior.get('sha256')==digest and prior.get('pin')==os.environ['K_PIN']
             and prior.get('inputs_sha256')==identity.hexdigest()):
-        print('Unchanged',name,previous[name]['pin'],flush=True)
+        rows=[r for r in samples if r['file']==name]
+        counts=Counter(r['result'] for r in rows)
+        assert counts and not counts.keys()-{'refused','SURVIVED'}
+        assert all(counts[k]==prior.get(k,0) for k in ('refused','SURVIVED'))
+        retained.add(name)
+        results[name]=dict(prior,retained=True)
+        print('Unchanged',name,previous[name]['pin'],counts,flush=True)
         continue
     output = work/(name+'.tsv')
     env['WEB_FILE']=name
@@ -77,8 +86,13 @@ def signature(row):
 
 with Path('mutation-survivors.tsv').open() as f:
     allowed = Counter(signature(r) for r in csv.DictReader(f,delimiter='\t'))
+(work/'counts.json').write_text(json.dumps(results,indent=2)+'\n')
 for name in results:
-    with (work/(name+'.tsv')).open() as f:
-        observed = Counter(signature(r) for r in csv.DictReader(f,delimiter='\t') if r['result']=='SURVIVED')
+    if name in retained:
+        rows=[r for r in samples if r['file']==name]
+    else:
+        with (work/(name+'.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+    observed=Counter(signature(r) for r in rows if r['result']=='SURVIVED')
     if observed-allowed:
         raise RuntimeError(f'Unexpected mutation survivors: {observed-allowed}')
