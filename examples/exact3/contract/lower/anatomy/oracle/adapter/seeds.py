@@ -6,6 +6,7 @@ from pathlib import Path
 
 PARTS = 'anatomy::a_component_with_parts_compiles_and_part_reaches_no_plan'
 CASES = {
+    'placement': 'anatomy_slot::the_slot_is_placed_once_unconditionally_never_forwarded',
     'elements': 'anatomy::a_class_brings_a_part_only_its_groups_rows',
     'label': 'library_rules::a_library_button_is_named_and_says_the_state_its_look_shows',
     'word': PARTS,
@@ -23,7 +24,7 @@ CASES = {
 
 
 def instrument(lower):
-    modules = {'slot_reach':'slot', 'slot_attrs':'slot', 'viewport':'platform',
+    modules = {'placement':'slot', 'slot_reach':'slot', 'slot_attrs':'slot', 'viewport':'platform',
                'library_knob':'library'}
     for name in CASES:
         path = 'anatomy/'+modules[name]+'.rs' if name in modules else 'anatomy.rs'
@@ -48,6 +49,8 @@ def instrument(lower):
                 }
             }
         }'''.replace('NAME',name).replace('CALL',text[start:end])
+        if name=='placement':
+            body = body.replace('0u32','0u64')
         if name in ('word','control_rows','library_knob'):
             body = body.replace('0u32','false')
         file.write_text(text[:start]+'('+body+')'+text[end:])

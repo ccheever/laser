@@ -75,3 +75,62 @@ pub fn cl_anatomy_elements(data, payload: Slice[u32], span: u32, edit dst: Slice
     n+=1
     if span!=CL_NONE: break
   return n
+
+// Project the sealed syntax tree into the slot walk. List events remain
+// transparent ancestors, so every result still indexes the raw stream.
+fn cl_anatomy_path_kind(kind: u32) -> u32:
+  if kind==0: return 1
+  if kind==1: return 3
+  if kind==2: return 2
+  if kind==3: return 4
+  if kind==4: return 5
+  if kind==5 or kind==6: return 6
+  return 0
+
+fn cl_anatomy_placement_message(comp: Slice[u8], code, line, pos: u32, edit dst: Slice[u8]) -> u32:
+  var at=pos
+  if code>=3: at=cl_put(edit dst:,pos: at,part: b"`children` in ")
+  at=cl_put(edit dst:,pos: at,part: b"`")
+  at=cl_put(edit dst:,pos: at,part: comp)
+  if code==1:
+    return cl_put(edit dst:,pos: at,part: b"` declares `slot` and places no `children`: a library component places its slot once (LLP 1139 D4)")
+  if code==2:
+    at=cl_put(edit dst:,pos: at,part: b"` places `children` again (the first at line ")
+    if at==CL_NONE: return CL_NONE
+    at=cl_decimal(edit dst:,pos: at,value: line)
+    return cl_put(edit dst:,pos: at,part: b"): a library component places its slot once (LLP 1139 D4)")
+  at=cl_put(edit dst:,pos: at,part: b"` is ")
+  if code==3: at=cl_put(edit dst:,pos: at,part: b"passed into another component's slot (no forwarding in v1)")
+  if code==4: at=cl_put(edit dst:,pos: at,part: b"inside an `if`")
+  if code==5: at=cl_put(edit dst:,pos: at,part: b"inside a `for`")
+  if code==6: at=cl_put(edit dst:,pos: at,part: b"inside a `match`")
+  return cl_put(edit dst:,pos: at,part: b": a library component places its slot unconditionally (LLP 1139 D4)")
+
+// Status in the low word. On refusal, errors holds (message end,
+// occurrence) pairs with CL_NONE selecting the component declaration.
+@export_abi
+pub fn cl_anatomy_placement(data, payload, lines: Slice[u32], comp: Slice[u8], edit triples: Slice[u32], edit path: Slice[u32], edit errors: Slice[u32], edit messages: Slice[u8]) -> u64:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if not cl_text(comp) or not cl_anatomy_forest(data:,payload:,edit rows:): return 5
+  if triples.len/3<rows.len: return 2
+  var first=CL_NONE
+  var line: u32=0
+  for i in 0..<rows.len:
+    let row=rows.at(i)
+    triples[3*i]=row.parent
+    triples[3*i+1]=cl_anatomy_path_kind(row.kind)
+    triples[3*i+2]=i
+    if row.kind==2 and first==CL_NONE:
+      first=i
+      let span=data[7*i+3]
+      if span>=lines.len: return 5
+      line=lines[span]
+  let result=cl_anatomy_slot_chain(nodes: triples.take(3*rows.len),edit path:,edit errors:)
+  if as_u32(result)!=1: return result
+  var pos: u32=0
+  for i in 0..<as_u32(result>>32):
+    pos=cl_anatomy_placement_message(comp:,code: errors[2*i],line:,pos:,edit dst: messages)
+    if pos==CL_NONE: return 2
+    errors[2*i]=pos
+  return result

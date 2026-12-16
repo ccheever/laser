@@ -275,3 +275,12 @@ The adapter also supplies the returned attribute lists to both library
 element visitors. The harness clones the whole root in half the cases
 and compares the selected node identity against the original element
 and element_spans walkers. All lists are retained for scope checks.
+
+## Placement in the integrated walk
+
+K converts the preorder child-list stream to slot triples, keeping
+lists transparent. The original placement function provides the
+reference for paths, spans and exact message bytes. The integrated
+adapter now retries on a short message buffer and translates handles
+back to Node and Span. The kernel check of the resulting chain remains
+external to this change.

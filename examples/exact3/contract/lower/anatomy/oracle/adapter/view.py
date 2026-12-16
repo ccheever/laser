@@ -29,3 +29,8 @@ def install(a):
             f(attrs);
         }
     }"""+text[end:])
+    slot=a.parent/'anatomy/slot.rs'
+    text=slot.read_text()
+    start=text.index("fn placement<'c>")
+    end=text.index('\n}',start)+2
+    slot.write_text(text[:start]+(here/'placement.rs').read_text()+text[end:])
