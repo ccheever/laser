@@ -372,3 +372,61 @@ pub fn test_web_history_part_9200() -> bool:
 	if web_history_part(m: m.as_slice(), data: b"verdict='Accepted';", edit dst: d.as_mut_slice())!=27: return false
 	m[3]=2
 	return web_history_part(m: m.as_slice(), data: piece, edit dst: d.as_mut_slice())==-3
+
+// Drive the part protocol of web_history_part the way the adapter does,
+// in parts of `part` bytes, and compare the assembled stream with a Rust
+// answer. Words: operation then the writer's own arguments.
+fn web_test_word(d: Slice[u8], at: u32) -> u32:
+	if d.len<8 or at>4: return 0
+	return as_u32(d[at])|(as_u32(d[at+1])<<8)|(as_u32(d[at+2])<<16)|(as_u32(d[at+3])<<24)
+
+fn web_test_append(edit stream: Arena[u8], d: Slice[u8], n: i64) -> bool:
+	if n<8 or n>as_i64(d.len): return false
+	let tail=d.tail(8)
+	let text=tail.take(as_u32(n)-8)
+	for i in 0..<text.len:
+		if not stream.push(text[i]): return false
+	return true
+
+fn web_test_part_stream(m: Slice[u32], data: Slice[u8], want: Slice[u8], part: u32) -> bool:
+	var args: FixedArray[u32,16]=fixed_new()
+	if m.len>12 or m.len==0 or part<32: return false
+	args[0]=m[0]
+	args[1]=1
+	for i in 1..<m.len: args[3+i]=m[i]
+	var stream: Arena[u8]=arena_new(0)
+	if m[0]==2:
+		if not stream.push(0): return false
+	var draft: Arena[u8]=arena_new(0)
+	for i in 0..<(part*8+4096):
+		if not draft.push(0): return false
+	var at: u32=0
+	for step in 0..<(data.len+2):
+		if at>data.len: return false
+		var end=data.len
+		if data.len-at>part: end=at+part
+		args[2]=0
+		if end==data.len: args[2]=1
+		var n: i64=0
+		if true:
+			let words=args.as_slice()
+			let rest=data.tail(at)
+			n=web_history_part(m: words.take(m.len+3), data: rest.take(end-at), edit dst: draft.as_mut_slice())
+		let d=draft.as_slice()
+		let used=web_test_word(d:, at: 0)
+		args[3]=web_test_word(d:, at: 4)
+		if n<8 or used>end-at or (used==0 and at!=end): return false
+		if m[0]==2 and args[3]==2:
+			// A refused hook replaces everything streamed so far.
+			var fresh: Arena[u8]=arena_new(0)
+			if not fresh.push(1): return false
+			if not web_test_append(edit stream: fresh, d:, n:): return false
+			let got=fresh.as_slice()
+			return got.len==want.len and got.eq_at(0,want)
+		if not web_test_append(edit stream:, d:, n:): return false
+		at+=used
+		if at==data.len:
+			let got=stream.as_slice()
+			return got.len==want.len and got.eq_at(0,want)
+		args[1]=0
+	return false

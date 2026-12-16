@@ -92,7 +92,7 @@ def audit(names):
             rows[name]=cached
             updates[name]=entry
             continue
-        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$HISTORY_GROUP/oracle/faults.py" '+groups[name]
+        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$HISTORY_GROUP/oracle/faults.py" --reach '+name+'.lsrk'
         count=sample_size(name)
         args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','1','--max',str(count),'--out',str(work/(name+'.tsv')),'--run',command]
         p=subprocess.run(args,env=dict(os.environ,HISTORY_GROUP=str(Path.cwd())),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

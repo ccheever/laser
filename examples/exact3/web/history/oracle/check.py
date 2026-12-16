@@ -103,6 +103,26 @@ def rust():
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
+def streams(lines):
+    # Every Rust answer a part-wise writer reproduces, streamed through
+    # web_history_part in parts of 32, 33 and 47 bytes.
+    code=''
+    for i,line in enumerate(lines):
+        name,m,data,want=line.split('\t')
+        words=[int(x) for x in m.split(',')] if m else []
+        if name=='persist_commit': op=[0]+words
+        elif name=='persist_init': op=[1]+words
+        elif name=='fragment_href': op=[2]
+        elif name=='tab_emit' and words[-1:]==[1]: op=[3]+words
+        else: continue
+        if len(data)//2<=32 or len(op)>12: continue
+        for k,part in enumerate((32,33,47)):
+            code+=f'\npub fn test_web_history_part_{20000+3*i+k}() -> bool:\n'
+            code+=f'\tvar a: FixedArray[u32,{len(op)}]=fixed_new()\n'
+            for j,x in enumerate(op): code+=f'\ta[{j}]={x}\n'
+            code+=f'\treturn web_test_part_stream(m: a.as_slice(), data: {literal(data)}, want: {literal(want)}, part: {part})\n'
+    return code
+
 def tests():
     code=Path('oracle/extra.lsrk').read_text()
     lines=Path('oracle/vectors.tsv').read_text().splitlines()
@@ -120,10 +140,16 @@ def tests():
             assert int(want)<-1
             code+=f'\treturn {call}d.as_mut_slice())=={int(want)}\n'
             continue
-        if count:
-            code+=f'\tif true:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut({count-1}))!=-1: return false\n'
+        # Every short destination is refused with -1, at the edges of the
+        # header words and of the answer, so no capacity guard goes untested.
+        caps=sorted({c for c in (0,1,2,3,4,7,8,9,count//4,count//2,count-2,count-1) if 0<=c<count})
+        if caps:
+            code+=f'\tvar caps: FixedArray[u32,{len(caps)}]=fixed_new()\n'
+            for j,c in enumerate(caps): code+=f'\tcaps[{j}]={c}\n'
+            code+=f'\tfor k in 0..<{len(caps)}:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut(caps[k]))!=-1: return false\n'
         code+=f'\tif {call}d.as_mut_slice())!={count}: return false\n'
         code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want)})\n'
+    code+=streams(lines)
     phase.update(vectors=len(lines),abi_refusals=len(refusals),refusal_digest=hashlib.sha256('\n'.join(refusals).encode()).hexdigest(),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
     return code
 

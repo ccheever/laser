@@ -37,7 +37,7 @@ def main(args):
             rel=name+'.lsrk'
             src=(root/rel).read_text()
             faults=[f for f in km.faults(src) if f[0]==cls]
-            command='python3 -B "$HISTORY_GROUP/oracle/faults.py" '+groups[name]
+            command='python3 -B "$HISTORY_GROUP/oracle/faults.py" --reach '+rel
             base=tmp/'base'
             shutil.copytree(root,base,ignore=skip)
             code,secs=km.run(command,str(base),600)
