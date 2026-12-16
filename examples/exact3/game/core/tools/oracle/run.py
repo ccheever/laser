@@ -158,6 +158,12 @@ if mode=='integrated':
     sys.exit()
 if mode=='harvest': harvest()
 assert mode in ('check','build')
+def compiler_pair():
+    def digest(name):
+        return hashlib.sha256(Path(os.environ[name]).read_bytes()).hexdigest()
+    return dict(binary_sha256=digest('LASER'),lean_checker_sha256=digest('LASER_LEAN_CHECK'))
+
+pair=compiler_pair()
 snapshot=vendor()
 lean=build()
 if mode=='build':
@@ -166,12 +172,14 @@ pin=re.search(r'Exact3 .([0-9a-f]{40})', (core.parents[1]/'PORTING.md').read_tex
 assert os.environ.get('EXACT3_PIN',pin)==pin
 receipt = dict(host=platform.platform(),compiler_pin=re.search('git=([0-9a-f]{40})',run(laser,'--version'))[1],
                exact3_pin=pin,rustc=run('rustc','--version').strip())
+receipt.update(pair)
 receipt['rungs'] = {'1':dict(lean=lean,commands=commands.copy(),base=snapshot)}
 commands.clear()
 harvest()
 import fixed
 fixed.commands=commands
 n=replay()
+assert json.loads(Path('tests.json').read_text())['entry_errors']==0
 extra=extended.test()
 result=generated()
 targeted=seeds()
@@ -182,4 +190,5 @@ commands.clear()
 receipt['rungs']['3']=dict(integrated(),commands=commands.copy())
 
 receipt['rungs']['2']['sweeps']=verify()
+assert pair==compiler_pair()
 (home/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')

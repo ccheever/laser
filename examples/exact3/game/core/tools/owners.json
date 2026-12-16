@@ -22,5 +22,11 @@
     "refused": 15,
     "results": "cc89e65fcc020eeaf60efe6498f32f31f4c6d08a441447a628213547bdfb10dd",
     "tried": 16
+  },
+  "trial": {
+    "inputs": "6b60482ea86bf58ede8c6ca9bed2305f8e328a09566b05a1fb082e9bc8e0f8bc",
+    "refused": 16,
+    "results": "c2489c4c32244e0c9d3daffca22bd456c56e0fefd27156bd1d84525c1cb9c953",
+    "tried": 16
   }
 }

@@ -78,6 +78,10 @@ def exercised(names):
 
 def bypass():
     names=Path('entries').read_text().splitlines()
+    required=(here/'required.txt').read_text().splitlines()
+    # Discovering calls from the adapter alone would also shrink the
+    # expected set when an entire K call is replaced with Rust.
+    assert names==required,(set(required)-set(names),set(names)-set(required))
     run=['./adapter_probe','--test-threads=1','--nocapture']
     calls={}
     fallback={}

@@ -53,6 +53,18 @@ fn answer(r: Result<Option<Difference>, LoadError>) -> (u32, u32) {
 }
 
 fn main() {
+    // Invalid loan sizes cannot be passed from a well-typed K caller.
+    // Exercise both entry contracts through the generated native ABI.
+    let mut trial = [GcToolsTrial::default(); 2];
+    let mut ops = [GcOrderDependence::default(); 1];
+    assert!(gc_tools_batch(&mut trial[..1], false, 0, &mut []).is_err());
+    assert!(gc_tools_batch(&mut trial, false, 0, &mut ops).is_err());
+    assert!(gc_tools_batch(&mut [], false, 0, &mut ops).is_err());
+    assert_eq!(
+        gc_tools_batch(&mut trial[..1], false, 0, &mut ops).unwrap(),
+        1
+    );
+    assert_eq!(ops[0].command, 1);
     let mut prefix = b"EXACT3GS".to_vec();
     prefix.extend(5u32.to_le_bytes());
     prefix.extend([0; 16]);

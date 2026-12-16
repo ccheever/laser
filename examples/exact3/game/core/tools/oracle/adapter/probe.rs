@@ -113,11 +113,21 @@ fn live_reports() {
                 }
             }
         });
+        let mut meter = Sim::new::<tools::Meter>((), seed, Identity::default()).unwrap();
+        let mut twin = meter.permuted(seed.rotate_left(5));
+        if seed & 2 != 0 {
+            twin.edit(|w| w.require_mut::<Gauge>(e(0)).peak = 99);
+        }
+        let script = Script {
+            events,
+            ticks: (seed >> 8) % 6,
+        };
+        let order = first_order_dependence(&meter, &twin, &script);
         let before = sim.why_awake();
         sim.step((seed >> 13) % 20);
         let after = sim.why_awake();
         println!(
-            "LIVE {seed} {before:?} {after:?} {:?} {:?}",
+            "LIVE {seed} {order:?} {before:?} {after:?} {:?} {:?}",
             sim.watched(&watch),
             sim.warnings()
         );
