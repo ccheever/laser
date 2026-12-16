@@ -63,6 +63,7 @@ ash_lookup
 ash_moment
 ash_motion
 ash_motion_index
+ash_motion_reply
 ash_move_read
 ash_move_slot
 ash_move_store

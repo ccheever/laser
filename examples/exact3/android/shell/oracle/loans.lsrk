@@ -203,3 +203,11 @@ pub fn test_ash_surfaces() -> bool:
 	if ash_visit(start: 0, staged: true, live: false)!=1: return false
 	if ash_visit(start: 1, staged: true, live: false)!=0: return false
 	return ash_visit(start: 0, staged: false, live: false)==0
+
+pub fn test_ash_motion_reply() -> bool:
+	var result: FixedArray[bool,1]=fixed_new()
+	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: false, current: false)!=2 or result[0]: return false
+	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: false, current: true)!=3 or result[0]: return false
+	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: true, current: false)!=2 or not result[0]: return false
+	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: true, current: true)!=4: return false
+	return ash_motion_reply(edit result: result.as_mut_slice(), accepted: false, current: true)==4 and result[0]
