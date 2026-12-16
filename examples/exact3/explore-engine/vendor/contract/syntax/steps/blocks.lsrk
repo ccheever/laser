@@ -1,0 +1,256 @@
+// A pending child is (first token, row). Fetch selectors compare a
+// method only when present. Other launch payloads use the first field.
+fn cs_st_selector(id, tag, field: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  if field==1 and tag!=9: return CS_NONE
+  if tag!=7 and tag!=9 and tag!=10 and tag!=11: return CS_NONE
+  return cs_tree_cell(id:, field:, rows:, cells:)
+
+fn cs_st_same(left, right: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8]) -> bool:
+  let a=cs_tree_tag(id: left, rows:)
+  let b=cs_tree_tag(id: right, rows:)
+  let x=cs_st_selector(id: left, tag: a, field: 0, rows:, cells:)
+  let y=cs_st_selector(id: right, tag: b, field: 0, rows:, cells:)
+  let xm=cs_st_selector(id: left, tag: a, field: 1, rows:, cells:)
+  let ym=cs_st_selector(id: right, tag: b, field: 1, rows:, cells:)
+  let rx=cs_tree_range(id: x, ranges:)
+  let ry=cs_tree_range(id: y, ranges:)
+  let mx=cs_tree_range(id: xm, ranges:)
+  let my=cs_tree_range(id: ym, ranges:)
+  let xt=buf.tail(rx.start)
+  let yt=buf.tail(ry.start)
+  let mt=buf.tail(mx.start)
+  let nt=buf.tail(my.start)
+  return cs_same_launch(a:, x: xt.take(rx.end-rx.start), xm: mt.take(mx.end-mx.start), xhas: xm!=CS_NONE, b:, y: yt.take(ry.end-ry.start), ym: nt.take(my.end-my.start), yhas: ym!=CS_NONE)
+
+fn cs_st_test_check(edit s: CsSteps, tokens, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], edit msg: Slice[u8], stack: Slice[u32], base: u32) -> u32:
+  facets no_gc, fuel
+  var word: FixedArray[u8,16]=fixed_new()
+  var leading=base
+  var first_count=CS_NONE
+  var measured=false
+  var i=base
+  while i<s.top:
+    let tag=cs_tree_tag(id: stack[i+1], rows:)
+    if tag==42: measured=true
+    if tag==43 and not measured and first_count==CS_NONE: first_count=stack[i]
+    if cs_is_launch(tag):
+      if i==leading: leading+=2
+      else if tag!=7 and tag!=9 and tag!=10 and tag!=11:
+        let n=cs_launch_word(tag:, edit dst: word.as_mut_slice())
+        var message0: u32=0
+        message0=cs_bytes(edit dst: msg, pos: message0, src: b"`")
+        message0=cs_bytes(edit dst: msg, pos: message0, src: word.as_slice().take(n))
+        message0=cs_bytes(edit dst: msg, pos: message0, src: b"` leads a test's steps: its session opens with it, before any other step")
+        cs_st_error(edit s:, code: 501, idx: stack[i], end: message0)
+        return CS_NONE
+    i+=2
+  i=base
+  while i<leading:
+    var j=base
+    while j<i:
+      if cs_st_same(left: stack[i+1], right: stack[j+1], rows:, cells:, ranges:, buf:):
+        let t=cs_token_at(tokens:, idx: stack[j])
+        let tag=cs_tree_tag(id: stack[i+1], rows:)
+        let n=cs_launch_word(tag:, edit dst: word.as_mut_slice())
+        let size=cs_p_duplicate(what: b"launch line", name: word.as_slice().take(n), first: t.span, edit dst: msg)
+        cs_st_error(edit s:, code: 509, idx: stack[i], end: size)
+        return CS_NONE
+      j+=2
+    i+=2
+  if first_count!=CS_NONE:
+    var message1: u32=0
+    message1=cs_bytes(edit dst: msg, pos: message1, src: b"`expect perf` reads the counts of a `perf` block before it, and this test has none yet")
+    cs_st_error(edit s:, code: 501, idx: first_count, end: message1)
+    return CS_NONE
+  return 0
+
+fn cs_st_perf_check(edit s: CsSteps, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], edit msg: Slice[u8], stack: Slice[u32], base, start: u32) -> u32:
+  facets no_gc, fuel
+  if s.top==base:
+    var message2: u32=0
+    message2=cs_bytes(edit dst: msg, pos: message2, src: b"``perf`` needs a non-empty indented body")
+    cs_st_error(edit s:, code: 510, idx: start, end: message2)
+    return CS_NONE
+  var i=base
+  while i<s.top:
+    let id=stack[i+1]
+    let tag=cs_tree_tag(id:, rows:)
+    let idx=stack[i]
+    if tag==42 or tag==43:
+      var message3: u32=0
+      message3=cs_bytes(edit dst: msg, pos: message3, src: b"a `perf` block measures steps; its `expect perf` lines follow it, and blocks do not nest")
+      cs_st_error(edit s:, code: 501, idx: idx, end: message3)
+      return CS_NONE
+    if tag==22:
+      var message4: u32=0
+      message4=cs_bytes(edit dst: msg, pos: message4, src: b"`rotate` waits for the scene on the wall clock, so it cannot run in a `perf` block")
+      cs_st_error(edit s:, code: 501, idx: idx, end: message4)
+      return CS_NONE
+    if tag==23:
+      var message5: u32=0
+      message5=cs_bytes(edit dst: msg, pos: message5, src: b"`fold` waits for the simulator hinge on the wall clock, so it cannot run in a `perf` block")
+      cs_st_error(edit s:, code: 501, idx: idx, end: message5)
+      return CS_NONE
+    if tag==24:
+      var message6: u32=0
+      message6=cs_bytes(edit dst: msg, pos: message6, src: b"`await keyboard` waits on the wall clock, so it cannot run in a `perf` block")
+      cs_st_error(edit s:, code: 501, idx: idx, end: message6)
+      return CS_NONE
+    if tag==21:
+      let arg=cs_tree_cell(id:, field: 0, rows:, cells:)
+      let r=cs_tree_range(id: arg, ranges:)
+      let tail=buf.tail(r.start)
+      let value=tail.take(r.end-r.start)
+      if cs_p_suffix(path: value, ext: b" real") or cs_st_equal(x: value, y: b"held") or cs_matches(data: value, pos: 0, word: b"held ") or cs_matches(data: value, pos: 0, word: b"until "):
+        var message7: u32=0
+        message7=cs_bytes(edit dst: msg, pos: message7, src: b"`clock ")
+        message7=cs_bytes(edit dst: msg, pos: message7, src: value)
+        message7=cs_bytes(edit dst: msg, pos: message7, src: b"` lets the wall clock run, so the counts would depend on the machine's speed; step the agent's clock (`clock +N`, `clock data`, `clock settle`)")
+        cs_st_error(edit s:, code: 501, idx: idx, end: message7)
+        return CS_NONE
+    if cs_is_launch(tag):
+      var word: FixedArray[u8,16]=fixed_new()
+      let size=cs_launch_word(tag:, edit dst: word.as_mut_slice())
+      var message8: u32=0
+      message8=cs_bytes(edit dst: msg, pos: message8, src: b"`")
+      message8=cs_bytes(edit dst: msg, pos: message8, src: word.as_slice().take(size))
+      message8=cs_bytes(edit dst: msg, pos: message8, src: b"` is a launch line and leads the test, not a `perf` block")
+      cs_st_error(edit s:, code: 501, idx: idx, end: message8)
+      return CS_NONE
+    i+=2
+  return 0
+
+fn cs_st_pack(edit s: CsSteps, edit stack: Slice[u32], base: u32) -> unit:
+  facets no_gc, fuel
+  let n=(s.top-base)/2
+  for i in 0..<n: stack[base+i]=stack[base+i*2+1]
+  s.top=base+n
+  return
+
+// Parse one step. A perf frame stores its parent's base and opening
+// token just below the child pairs. The outer caller owns earlier words.
+fn cs_st_step(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let root=s.top
+  var base=root
+  while true:
+    var start=p.pos
+    var child=CS_NONE
+    if cs_st_eat(edit p:, tokens:, text:, word: b"perf"):
+      cs_st_newline(edit p:, edit s:, tokens:, text:, edit msg:)
+      if s.code!=0: return CS_NONE
+      if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT:
+        var message9: u32=0
+        message9=cs_bytes(edit dst: msg, pos: message9, src: b"``perf`` needs a non-empty indented body")
+        cs_st_error(edit s:, code: 510, idx: start, end: message9)
+        return CS_NONE
+      let indent=cs_p_next(edit p:, tokens:)
+      cs_st_push(edit s:, edit stack:, id: base)
+      cs_st_push(edit s:, edit stack:, id: start)
+      if s.code!=0: return CS_NONE
+      base=s.top
+      if cs_p_block_more(edit p:, tokens:): continue
+      var message10: u32=0
+      message10=cs_bytes(edit dst: msg, pos: message10, src: b"``perf`` needs a non-empty indented body")
+      cs_st_error(edit s:, code: 510, idx: start, end: message10)
+      return CS_NONE
+    let span=cs_st_span(edit s:, edit rows:, edit cells:, ranges:, kinds:, edges:, tokens:, occurrence: 0, idx: start)
+    if s.code!=0: return CS_NONE
+    child=cs_st_line(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, start:, span:)
+    if s.code!=0: return CS_NONE
+    cs_st_newline(edit p:, edit s:, tokens:, text:, edit msg:)
+    if s.code!=0: return CS_NONE
+    while base!=root:
+      cs_st_push(edit s:, edit stack:, id: start)
+      cs_st_push(edit s:, edit stack:, id: child)
+      if s.code!=0: return CS_NONE
+      if cs_p_block_more(edit p:, tokens:): break
+      start=stack[base-1]
+      let checked=cs_st_perf_check(edit s:, rows:, cells:, ranges:, buf:, edit msg:, stack:, base:, start:)
+      if s.code!=0: return CS_NONE
+      cs_st_pack(edit s:, edit stack:, base:)
+      let items=cs_st_list(edit s:, edit ranges:, edit kinds:, edit edges:, stack:, start: base)
+      if s.code!=0: return CS_NONE
+      s.top=base-2
+      base=stack[base-2]
+      let head=cs_st_span(edit s:, edit rows:, edit cells:, ranges:, kinds:, edges:, tokens:, occurrence: 0, idx: start)
+      if s.code!=0: return CS_NONE
+      var payload11: FixedArray[u64, 2]=fixed_new()
+      payload11[0]=as_u64(items)
+      payload11[1]=as_u64(head)
+      child=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 42, payload: payload11.as_slice())
+      if s.code!=0: return CS_NONE
+    if base==root: return child
+  return CS_NONE
+
+fn cs_st_hosts(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let start=s.top
+  if cs_st_eat(edit p:, tokens:, text:, word: b"on"):
+    while true:
+      if not cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"web macos ios tvos linux windows android"):
+        var message12: u32=0
+        message12=cs_bytes(edit dst: msg, pos: message12, src: b"expected a host (web, macos, ios, tvos, linux, windows, android), found ")
+        message12=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message12)
+        cs_st_error(edit s:, code: 504, idx: p.pos, end: message12)
+        return CS_NONE
+      let idx=p.pos
+      let host=cs_p_next(edit p:, tokens:)
+      let tail=text.tail(host.text.start)
+      let word=tail.take(host.text.end-host.text.start)
+      let stop=s.top
+      for i in start..<stop:
+        let prev=cs_token_at(tokens:, idx: stack[i])
+        if cs_token_word(t: prev, text:, word:):
+          var message13: u32=0
+          message13=cs_bytes(edit dst: msg, pos: message13, src: b"`")
+          message13=cs_bytes(edit dst: msg, pos: message13, src: word)
+          message13=cs_bytes(edit dst: msg, pos: message13, src: b"` is named twice")
+          cs_st_error(edit s:, code: 504, idx: idx, end: message13)
+          return CS_NONE
+      cs_st_push(edit s:, edit stack:, id: idx)
+      if s.code!=0: return CS_NONE
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+    let end=s.top
+    for j in start..<end:
+      let id=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: stack[j])
+      if s.code!=0: return CS_NONE
+      stack[j]=id
+  return cs_st_list(edit s:, edit ranges:, edit kinds:, edit edges:, stack:, start: start)
+
+fn cs_st_test(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let start=p.pos
+  cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: false, word: b"test")
+  if s.code!=0: return CS_NONE
+  let idx=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the test's name")
+  if s.code!=0: return CS_NONE
+  let name=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  if s.code!=0: return CS_NONE
+  let hosts=cs_st_hosts(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+  if s.code!=0: return CS_NONE
+  cs_st_block_line(edit p:, edit s:, tokens:, text:, edit msg:)
+  if s.code!=0: return CS_NONE
+  let base=s.top
+  if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+    let indent=cs_p_next(edit p:, tokens:)
+    while cs_p_block_more(edit p:, tokens:):
+      let head=p.pos
+      let step=cs_st_step(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+      if s.code!=0: return CS_NONE
+      cs_st_push(edit s:, edit stack:, id: head)
+      cs_st_push(edit s:, edit stack:, id: step)
+      if s.code!=0: return CS_NONE
+  let valid=cs_st_test_check(edit s:, tokens:, rows:, cells:, ranges:, buf:, edit msg:, stack:, base:)
+  if s.code!=0: return CS_NONE
+  cs_st_pack(edit s:, edit stack:, base:)
+  let items=cs_st_list(edit s:, edit ranges:, edit kinds:, edit edges:, stack:, start: base)
+  if s.code!=0: return CS_NONE
+  let span=cs_st_span(edit s:, edit rows:, edit cells:, ranges:, kinds:, edges:, tokens:, occurrence: 0, idx: start)
+  if s.code!=0: return CS_NONE
+  var payload14: FixedArray[u64, 4]=fixed_new()
+  payload14[0]=as_u64(name)
+  payload14[1]=as_u64(hosts)
+  payload14[2]=as_u64(items)
+  payload14[3]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 161, tag: 0, payload: payload14.as_slice())

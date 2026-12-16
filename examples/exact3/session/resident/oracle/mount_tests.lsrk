@@ -1,0 +1,76 @@
+pub fn test_ses_resident_mount_vectors() -> bool:
+	var rows: FixedArray[SesResidentMountKey,9]=fixed_new()
+	var words: FixedArray[SesSpan,4]=fixed_new()
+	var plus: FixedArray[u32,5]=fixed_new()
+	var minus: FixedArray[u32,4]=fixed_new()
+	words[0]=SesSpan(first: 0, count: 1)
+	words[1]=SesSpan(first: 1, count: 1)
+	words[2]=SesSpan(first: 0, count: 2)
+	words[3]=SesSpan(first: 2, count: 0)
+	let pair=SesSpan(first: 0, count: 2)
+	let first=SesSpan(first: 0, count: 1)
+	let one=SesSpan(first: 2, count: 1)
+	let empty=SesSpan(first: 3, count: 1)
+	let none=SesSpan(first: 4, count: 0)
+	rows[0]=SesResidentMountKey(address: 8, keys: pair)
+	rows[1]=SesResidentMountKey(address: 3, keys: one)
+	rows[2]=SesResidentMountKey(address: 3, keys: first)
+	rows[3]=rows[1]
+	rows[4]=SesResidentMountKey(address: 3, keys: pair)
+	rows[5]=SesResidentMountKey(address: 3, keys: empty)
+	rows[6]=rows[2]
+	rows[7]=SesResidentMountKey(address: 3, keys: none)
+	rows[8]=SesResidentMountKey(address: 0, keys: one)
+	let d=ses_resident_mount_delta(rows: rows.as_slice(), cut: 4, words: words.as_slice(), data: b"ab", edit added: plus.as_mut_slice(), edit removed: minus.as_mut_slice())
+	if d.ended!=1 or d.added!=4 or d.removed!=2: return false
+	if plus[0]!=4 or plus[1]!=3 or plus[2]!=1 or plus[3]!=0: return false
+	if (minus[0]!=1 and minus[0]!=3) or minus[1]!=0: return false
+	let rev=ses_resident_mount_delta(rows: rows.as_slice(), cut: 5, words: words.as_slice(), data: b"ab", edit added: plus.as_mut_slice(), edit removed: minus.as_mut_slice())
+	return rev.ended==0 and minus[1]==0
+
+pub fn test_ses_resident_mount_limits() -> bool:
+	var rows: FixedArray[SesResidentMountKey,1]=fixed_new()
+	var words: FixedArray[SesSpan,1]=fixed_new()
+	var plus: FixedArray[u32,1]=fixed_new()
+	var minus: FixedArray[u32,1]=fixed_new()
+	var data: FixedArray[u8,1]=fixed_new()
+	plus[0]=11
+	minus[0]=12
+	for i in 0..<7:
+		var cut: u32=0
+		var capacity: u32=1
+		var field=SesSpan(first: 0, count: 1)
+		var key=field
+		data[0]=65
+		if i==0: cut=2
+		if i==1: capacity=0
+		if i==2: field.first=2
+		if i==3: field.count=2
+		if i==4: key.first=2
+		if i==5: key.count=2
+		if i==6: data[0]=255
+		words[0]=field
+		rows[0]=SesResidentMountKey(address: 0, keys: key)
+		let bad=ses_resident_mount_delta(rows: rows.as_slice(), cut:, words: words.as_slice(), data: data.as_slice(), edit added: plus.as_mut_slice().take_mut(capacity), edit removed: minus.as_mut_slice())
+		if bad.ended!=0 or bad.added!=0 or bad.removed!=0 or plus[0]!=11 or minus[0]!=12: return false
+	data[0]=65
+	let add=ses_resident_mount_delta(rows: rows.as_slice(), cut: 0, words: words.as_slice(), data: data.as_slice(), edit added: plus.as_mut_slice(), edit removed: minus.as_mut_slice())
+	if add.ended!=1 or add.added!=1 or add.removed!=0 or plus[0]!=0: return false
+	let drop=ses_resident_mount_delta(rows: rows.as_slice(), cut: 1, words: words.as_slice(), data: data.as_slice(), edit added: plus.as_mut_slice(), edit removed: minus.as_mut_slice())
+	return drop.ended==1 and drop.removed==1 and drop.added==0 and minus[0]==0
+
+pub fn test_ses_resident_mount_cut() -> bool:
+	var rows: FixedArray[SesResidentMountKey,2]=fixed_new()
+	var words: FixedArray[SesSpan,1]=fixed_new()
+	var plus: FixedArray[u32,2]=fixed_new()
+	var minus: FixedArray[u32,2]=fixed_new()
+	let none=SesSpan(first: 0, count: 0)
+	rows[0]=SesResidentMountKey(address: 1, keys: none)
+	rows[1]=SesResidentMountKey(address: 2, keys: none)
+	let ordered=ses_resident_mount_delta(rows: rows.as_slice(), cut: 0, words: words.as_slice(), data: b"", edit added: plus.as_mut_slice(), edit removed: minus.as_mut_slice())
+	if ordered.ended!=1 or ordered.added!=2 or plus[0]!=0 or plus[1]!=1: return false
+	rows[1]=rows[0]
+	let duplicate=ses_resident_mount_delta(rows: rows.as_slice(), cut: 0, words: words.as_slice(), data: b"", edit added: plus.as_mut_slice(), edit removed: minus.as_mut_slice())
+	if duplicate.ended!=1 or duplicate.added!=1 or duplicate.removed!=0: return false
+	let both=ses_resident_mount_delta(rows: rows.as_slice(), cut: 1, words: words.as_slice(), data: b"", edit added: plus.as_mut_slice(), edit removed: minus.as_mut_slice())
+	return both.ended==1 and both.added==0 and both.removed==0

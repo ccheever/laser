@@ -13,11 +13,12 @@ The K-only build works with no Rust tree or lane variables. The
 implementation retains the source join in oracle/vectors.py for the
 shared geometry graph. Update 4 supports flat public floating-point
 records across modules. Builds set -ffp-contract=off and disable Cargo
-release LTO for the direct Rust links. On compiler 335a4d45 the engine
-has 1,581 Lean-certified sites and 1,009 residual checks. The totals
-were 1,579 and 1,007 on 9d7587d8 and 91ed8193. The new operations
-include the four-word transparent output and a helper that preserves
-the sign of a rounded zero.
+release LTO for the direct Rust links. On 3214567e the engine has
+1,601 Lean-certified sites and 1,047 residual checks. Before the
+publication change the same compiler approved 1,582 with 1,008
+residual checks, up one approval from 335a4d45. The new publication
+pass and the standalone definition added checked indexing. The
+difference between those two builds includes the new code.
 The area helper retains checked products and additions
 on the 32-bit halves. The generated C checks those operations before using
 the results. Tests include a zero side, an exact maximum and area overflow.
@@ -37,8 +38,15 @@ The compacting collector follows reference bitmaps, relocates roots and
 drops transient commands after export. One retained handle is released
 when its last K state disappears. A successful list owns its own handles.
 
-The Rust boundary reconstructs GPU painter types, deduplicates Arc paths
-and snapshots within one returned list, and dispatches trait objects.
+K relinks the command chain in paint order. While the collector is
+idle, K uses the forwarding word of each path and snapshot to number
+distinct objects, then clears the temporary marks. Publication takes
+linear time in the command count and constant additional K storage.
+Rust creates and clones Arc handles at K's request. Two vectors hold
+these opaque handles until the last command is converted. The old
+path and gradient hash maps, revision address comparison, duplicate
+Kind field and reversal of the paint list in Rust are gone.
+The Rust boundary reconstructs GPU painter types and dispatches trait objects.
 It lends decoded immutable pixels to K samplers. Counters in private Rust
 tests read K's work fields, including verb visits during materialization.
 The tests can force low credit by writing their retained field. The
@@ -47,7 +55,7 @@ canvas opcode, quotes source strings with the pinned Unicode data and
 assembles Display text. Rust interns static reasons at runtime.
 
 Vendor copies use the shared canvas list, matrix and opcode definitions
-including canvas/codes, base snapshot 006 text validation and libm,
+including canvas/codes, base snapshot 007 text validation and libm,
 and the GPU painter. During
 the port, local stroke expansion and blur estimation filled two missing
 dependencies. After merging 4c2a6677 the adapters in strokes.lsrk and
@@ -108,8 +116,8 @@ rounding. The compiler update now suffixes f32 literals in
 C. Four invalid texture maps exposed differences in quiet NaN signs.
 The two trace producers normalize NaNs for comparison only.
 
-The 462 engine and solid tests cover 327 compact sessions (404 callbacks),
-34 solid vectors, 33 boundary groups and 68 private and edge checks.
+The 464 engine and solid tests cover 327 compact sessions (404 callbacks),
+34 solid vectors, 33 boundary groups and 70 private and edge checks.
 A separate compiler regression checks binary32 interpolation.
 Session selection excludes the large hostile
 streams, unit exchanges and multi-list callbacks, and samples repeated
@@ -141,6 +149,15 @@ clipping and repeated callbacks. Variable payloads use representative
 lengths. The private comparison checks offsets before interpolation, colors
 before dithering and samples after it. A missing offset corresponds to the
 binding's NaN sentinel. The Rust reference uses libm 0.2.16.
+
+A separate [revision comparison](oracle/revisions.rs) includes the
+original Rust gradient module directly. It tests one million paints
+of an axis-aligned linear gradient, including duplicate keys, removals
+of present and absent keys, exact and insufficient budgets and reuse
+with no credit. K supplies the normalized key and decides whether the
+caller must materialize a new snapshot. The comparison checks the
+remaining credit, revision decision, stop ordering and every stop and
+sample channel. The private Rust tests also check Arc identity.
 
 The binding still lends its Vec to the K graph. The K allocation cursor,
 reachability walk, forwarding addresses and reuse policy govern every
@@ -221,6 +238,15 @@ equivalent. In particular the collector must unlink a shadowed definition
 while keeping a different live ID between two versions. The public
 probe separately checks the compaction call and lifetime of commands.
 
+Update 7 retains the previous results for the twelve unchanged files
+on 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. Their 192 edits included
+six equivalent changes. For gradient.lsrk and store.lsrk on
+3214567e49a7c269f30b969994aa3e2fde1541a2, seed 7 selected 40 and
+16 edits respectively. The [two survivors](oracle/update7-faults.tsv)
+both failed after adding checks for a negative-radius root and a sample
+before the first stop. Both failed again in isolation on all three arms.
+All 56 fresh edits were rejected. No sweep timed out.
+
 ## Timing and memory
 
 The named workload is solid source-over conversion. Each batch sweeps
@@ -229,15 +255,15 @@ Rust uses the original private solid body extracted verbatim at build
 time. K includes the native binding call. The shared host ran one warmup
 and nine paired optimized batches with alternating order and a second
 Rust sweep as noise control. The medians in oracle/bench.csv are
-2,197,775 ns for Rust, 1,807,661 ns for K and 2,151,127 ns for control.
-Paired K/Rust ratios range from 0.601 to 2.262 with median 0.814.
-Control/Rust ranges from 0.684 to 1.240. Every checksum agreed.
+2,076,747 ns for Rust, 1,842,707 ns for K and 4,044,559 ns for control.
+Paired K/Rust ratios range from 0.347 to 2.166 with median 0.897.
+Control/Rust ranges from 0.726 to 2.226. Every checksum agreed.
 The wide variation even between Rust sweeps on this shared machine
 precludes drawing a speed conclusion from the medians.
 Each loop uses a 16-byte output array and a scalar mode with zero heap
 allocation by construction. This loop count excludes stack spills and
 surrounding runtime costs. Running GNU time with format %M on the built
-bench executable three more times measured 2,220, 2,176 and 2,180 KiB of
+bench executable three more times measured 2,304, 2,308 and 2,336 KiB of
 peak RSS for the combined process. Those readings include both engines
 and the harness. They do not isolate either engine's footprint or measure
 end-to-end callbacks.

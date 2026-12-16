@@ -50,50 +50,50 @@
   },
   "retained.lsrk": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "source": "3ac87b08514ab2448b9295928dbf00fae4018b014c55fa9d89f1a390156f21c3",
-    "tests": "d7bc7ca09a9c25eaafbb8393bebb9bdb16b72332194b66ebf1575f21a4301f01",
+    "source": "c70fa7b4ef7e9a29bcb767827803bb0b5c595de8454930b9c20f60eec26a5312",
+    "tests": "5d71a39e567a330ade011f5ecbed1392482c2ea5618310883ee7091aa8d0e0b5",
     "vectors": "b93014c1858a0beffeaaa95d082cb11207f74e01f617c4bd77292ddd1e3a5606",
-    "command": "kmutate retained.lsrk --root . --seed 1121 --max 4 --out $WORK/retained.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "command": "kmutate retained.lsrk --root . --seed 1121 --max 4 --out $WORK/retained.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk file_input.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
     "cases": [
       {
         "file": "retained.lsrk",
         "line": "4",
         "class": "1",
-        "was": "==",
-        "became": "!=",
+        "was": "and",
+        "became": "or",
         "result": "refused",
-        "seconds": "25",
+        "seconds": "38",
         "source": "return offer.declared==declared and offer.views==views and offer.carried_rows==carried"
       },
       {
         "file": "retained.lsrk",
-        "line": "15",
+        "line": "72",
         "class": "1",
-        "was": "cl_design_snapshot_equal(offer: old, declared:, views:, carried:)",
-        "became": "false",
+        "was": ">",
+        "became": ">=",
         "result": "refused",
-        "seconds": "29",
-        "source": "if cl_design_snapshot_equal(offer: old, declared:, views:, carried:): action=3"
+        "seconds": "59",
+        "source": "if name==CL_NONE or old[p+2]>1: return CL_NONE"
       },
       {
         "file": "retained.lsrk",
-        "line": "35",
+        "line": "74",
         "class": "1",
-        "was": "or",
-        "became": "and",
+        "was": "id==CL_NONE",
+        "became": "false",
         "result": "refused",
-        "seconds": "26",
-        "source": "if prior.len!=current.len or not prior.eq_at(0,current): views=2"
+        "seconds": "35",
+        "source": "if id==CL_NONE: return CL_NONE"
       },
       {
         "file": "retained.lsrk",
-        "line": "39",
+        "line": "85",
         "class": "1",
-        "was": "(action&2)!=0",
-        "became": "false",
+        "was": "!=",
+        "became": "==",
         "result": "refused",
-        "seconds": "31",
-        "source": "if (action&2)!=0:"
+        "seconds": "41",
+        "source": "if old[row.original+1]!=live[p+1] or old[row.original+2]!=live[p+2]: changed=true"
       }
     ]
   },
@@ -197,50 +197,50 @@
   },
   "bind.lsrk": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "source": "5f8894112a00ddd975a872417189f186b0b27e5a045b7ffabe34e825ec92d8f0",
-    "tests": "d8a82e0315a1632f7d1c10a4df0c707bd04c71531cf521d091fd7a4cf767a4e2",
+    "source": "3d916e86c0c2a71094ebc22938b61871b9ead0e785f09728e358dd84a5f8fb96",
+    "tests": "963d9ae8b449fe7e9f92265547fc3ab73176d14ee597e8253196421e91ef3bd3",
     "vectors": "3eef2dbc9340faf4e68028e25a8fe9ceea52f50a3668b1794ef8ef8002c5231e",
-    "command": "kmutate bind.lsrk --root . --seed 1121 --max 4 --out $WORK/bind.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "command": "kmutate bind.lsrk --root . --seed 1121 --max 4 --out $WORK/bind.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk file_input.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
     "cases": [
       {
         "file": "bind.lsrk",
-        "line": "27",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<strict.len:"
-      },
-      {
-        "file": "bind.lsrk",
-        "line": "119",
+        "line": "28",
         "class": "1",
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "34",
-        "source": "if rows.len%5!=0 or count>result.len/2: return CL_NONE"
+        "seconds": "41",
+        "source": "if kept[i]!=CL_NONE:"
       },
       {
         "file": "bind.lsrk",
-        "line": "123",
+        "line": "80",
         "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<links: work[i]=CL_NONE"
-      },
-      {
-        "file": "bind.lsrk",
-        "line": "150",
-        "class": "1",
-        "was": "origin==CL_NONE",
+        "was": "work[base+j]<=value",
         "became": "false",
         "result": "refused",
-        "seconds": "31",
-        "source": "if origin==CL_NONE: origin=i"
+        "seconds": "46",
+        "source": "if work[base+j]<=value: break"
+      },
+      {
+        "file": "bind.lsrk",
+        "line": "115",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "45",
+        "source": "if name>=keys or key>=keys or end==0: return CL_NONE"
+      },
+      {
+        "file": "bind.lsrk",
+        "line": "118",
+        "class": "1",
+        "was": "rows[p+2]==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "38",
+        "source": "if rows[p+2]==0: continue"
       }
     ]
   },
@@ -731,6 +731,104 @@
         "result": "refused",
         "seconds": "32",
         "source": "if end<start or end>pool.len: return CL_NONE"
+      }
+    ]
+  },
+  "forest.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "3cddf57ebfdb3687b9fd368e987c09e9cae5c56c4796f59eff2e7444cdc75b84",
+    "tests": "8b6c3a05a736fabfcb51c81de07694d61fbc258842d9fa49dd93a62f6013cc01",
+    "vectors": "e8d4c4e09086ecbf6dbce29d05948a8747f7b64831c0397736df235c688caf34",
+    "command": "kmutate forest.lsrk --root . --seed 1121 --max 4 --out $WORK/forest.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "cases": [
+      {
+        "file": "forest.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "not stack.push(0)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if not stack.push(0): return CL_NONE"
+      },
+      {
+        "file": "forest.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<width:"
+      },
+      {
+        "file": "forest.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "31",
+        "source": "if raw.len!=names.len or projection.len%4!=0 or projection.len/4!=names.len: return CL_NONE"
+      },
+      {
+        "file": "forest.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "id==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation:,handle: 1,id:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if id==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation:,handle: 1,id:): return CL_NONE"
+      }
+    ]
+  },
+  "file_input.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "a0dc46f39ea86c06d182e1e6b1a1cd6563e624230536da09b85e7ff6de06d484",
+    "tests": "0a209214ed30349df9da07775ee0efa3d77524cb4c2fd78e758f4a89d1150dd9",
+    "vectors": "1161731bb8077140baf7df96d1c044c78543b86879b522d04484c50f0f9febe0",
+    "command": "kmutate file_input.lsrk --root . --seed 1121 --max 4 --out $WORK/file_input.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk file_input.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "cases": [
+      {
+        "file": "file_input.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "37",
+        "source": "if lease.rows==0: return CL_NONE"
+      },
+      {
+        "file": "file_input.lsrk",
+        "line": "57",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "38",
+        "source": "if not attr.attr: continue"
+      },
+      {
+        "file": "file_input.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "answer==0xffffffffffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "40",
+        "source": "if answer==0xffffffffffffffff: return CL_NONE"
+      },
+      {
+        "file": "file_input.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "used==CL_NONE",
+        "became": "true",
+        "result": "refused",
+        "seconds": "29",
+        "source": "if used==CL_NONE: return CL_NONE"
       }
     ]
   }

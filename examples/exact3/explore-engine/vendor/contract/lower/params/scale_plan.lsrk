@@ -1,0 +1,112 @@
+// K owns word boundaries, kernel column substitution and the order of
+// length requests. The caller supplies one fold reply per shadow item.
+fn cl_params_math_name(name, lower: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if name.len!=lower.len: return false
+  for i in 0..<lower.len:
+    if (name[i]|32)!=lower[i]: return false
+  return true
+
+fn cl_params_shadow_base(item: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let opening=base_find(s: item, needle: b"(", start: 0)
+  // Other bare lengths (0 and px) never contain a base name.
+  if opening<0: return cl_params_scale_row(item)!=CL_NONE
+  let f=item.take(as_u32(opening))
+  if not cl_params_math_name(name: f, lower: b"calc") and not cl_params_math_name(name: f, lower: b"min") and not cl_params_math_name(name: f, lower: b"max") and not cl_params_math_name(name: f, lower: b"clamp"): return false
+  var at: u32=0
+  while at<item.len:
+    if not cl_params_word(item[at]):
+      at=at+1
+      continue
+    let start=at
+    while at<item.len and cl_params_word(item[at]): at=at+1
+    if cl_params_scale_row(item.tail(start).take(at-start))!=CL_NONE: return true
+  return false
+
+fn cl_params_substitute(s: Slice[u8], column, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=pos
+  var copied: u32=0
+  var at: u32=0
+  while at<s.len:
+    if not cl_params_word(s[at]):
+      at=at+1
+      continue
+    let start=at
+    while at<s.len and cl_params_word(s[at]): at=at+1
+    let row=cl_params_scale_row(s.tail(start).take(at-start))
+    if row==CL_NONE: continue
+    n=cl_put(edit dst:, pos: n, part: s.tail(copied).take(start-copied))
+    let t=cl_params_tenths(row:, col: column)
+    if column==4:
+      n=cl_params_size(edit dst:, pos: n, tenths: t/8)
+      n=cl_put(edit dst:, pos: n, part: b"ch")
+    else:
+      n=cl_params_size(edit dst:, pos: n, tenths: t)
+      n=cl_put(edit dst:, pos: n, part: b"px")
+    copied=at
+  return cl_put(edit dst:, pos: n, part: s.tail(copied))
+
+// A row holds two half-open byte ranges, one in value, one in dst.
+// Plain lengths always produce one request. Shadow text outside a
+// request is kept byte for byte, including separators and colours.
+@export_abi
+pub fn cl_scale_plan(value: Slice[u8], column: u32, shadow: bool, edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if column>=5 or not cl_text(value): return CL_NONE
+  var i: u32=0
+  var start: u32=0
+  var depth: u32=0
+  var n: u32=0
+  var pos: u32=0
+  if not shadow: i=value.len
+  while true:
+    var next=i
+    if i<value.len:
+      let scalar=base_scalar(s: value, at: i)
+      let c=as_u32(scalar)
+      next=as_u32(scalar>>32)
+      if c==40: depth=depth+1
+      if c==41 and depth>0: depth=depth-1
+      if depth!=0 or (c!=44 and not base_whitespace(c)):
+        i=next
+        continue
+    let item=value.tail(start).take(i-start)
+    if not shadow or cl_params_shadow_base(item):
+      if rows.len-n<4: return CL_NONE
+      rows[n]=start
+      rows[n+1]=i
+      rows[n+2]=pos
+      if shadow: pos=cl_put(edit dst:, pos:, part: b"calc(")
+      pos=cl_params_substitute(s: item, column:, pos:, edit dst:)
+      if shadow: pos=cl_put(edit dst:, pos:, part: b")")
+      if pos==CL_NONE: return CL_NONE
+      rows[n+3]=pos
+      n=n+4
+    if i==value.len: break
+    start=next
+    i=next
+  return n/4
+
+// Consume a successful reply batch in the generation that issued it.
+// Each reply is the raw binary32 value returned by the kernel.
+@export_abi
+pub fn cl_scale_finish(value: Slice[u8], rows, replies: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(value) or rows.len%4!=0 or replies.len!=rows.len/4: return CL_NONE
+  var copied: u32=0
+  var pos: u32=0
+  for i in 0..<replies.len:
+    let start=rows[4*i]
+    let end=rows[4*i+1]
+    if start<copied or end<=start or end>value.len: return CL_NONE
+    let unchanged=value.tail(copied).take(start-copied)
+    if not cl_text(unchanged) or not cl_text(value.tail(start).take(end-start)): return CL_NONE
+    pos=cl_put(edit dst:, pos:, part: unchanged)
+    if pos==CL_NONE: return CL_NONE
+    let size=cl_scale_px(bits: replies[i], edit dst: dst.tail_mut(pos))
+    if size==CL_NONE: return CL_NONE
+    pos=pos+size
+    copied=end
+  return cl_put(edit dst:, pos:, part: value.tail(copied))

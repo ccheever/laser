@@ -1,0 +1,84 @@
+pub fn test_la_grid_tree_borrow() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 136]=fixed_new()
+	var h: FixedArray[u64, 2052]=fixed_new()
+	var page: FixedArray[u8, 16384]=fixed_new()
+	var walk: FixedArray[u32, 5]=fixed_new()
+	var checkpoint: FixedArray[u64, 9]=fixed_new()
+	var item: FixedArray[u32, 2]=fixed_new()
+	let tree=LaGridTree(identity: 0x300000001, turn: 8)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: tree.identity): return false
+	m[0]=8
+	m[1]=2
+	m[24]=7
+	m[25]=1
+	m[31]=3
+	m[32]=16385
+	m[33]=0x100000009
+	m[41]=2
+	m[42]=1
+	m[80]=12
+	m[81]=1
+	m[107]=as_u64(LA_DISPLAY_BLOCK)
+	h[2]=0xc00000001
+	for i in 3..<2051: h[i]=0x2020202020202020
+	h[2051]=65
+	if not la_box_children_new(edit walk: walk.as_mut_slice(), index: 0, generation: 7): return false
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice().take_mut(16383), edit item: item.as_mut_slice())!=LA_TREE_GROW: return false
+	if checkpoint[0]!=0 or walk[4]!=LA_TREE_BEFORE: return false
+	for i in 0..<2:
+		if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_SKIP: return false
+		if checkpoint[0]!=16384 or checkpoint[1]!=tree.identity or checkpoint[2]!=0 or checkpoint[3]!=7 or checkpoint[4]!=3 or checkpoint[5]!=16385 or checkpoint[6]!=m[33] or checkpoint[8]!=1 or walk[4]!=LA_TREE_BEFORE: return false
+		if i==0: m[33]=9
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice().take(2051), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_GROW: return false
+	if checkpoint[0]!=16384: return false
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_ANONYMOUS: return false
+	if item[0]!=0 or item[1]!=0x80000007 or checkpoint[0]!=0 or walk[4]!=0: return false
+	for i in 0..<4:
+		if i==0: m[4]=1
+		if i==1: m[0]=9
+		if i==2: m[24]=8
+		if i==3: m[80]=13
+		if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_GRID_TREE_STALE: return false
+		if walk[4]!=0: return false
+		m[4]=tree.identity
+		m[0]=8
+		m[24]=7
+		m[80]=12
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice().take(2), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_GROW: return false
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_ITEM: return false
+	if item[0]!=1 or item[1]!=12 or walk[4]!=1: return false
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_SKIP: return false
+	return la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())==LA_TREE_DONE
+
+pub fn test_la_grid_tree_short_loans() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 30]=fixed_new()
+	var page: FixedArray[u8, 1]=fixed_new()
+	var walk: FixedArray[u32, 5]=fixed_new()
+	var checkpoint: FixedArray[u64, 9]=fixed_new()
+	var item: FixedArray[u32, 2]=fixed_new()
+	let tree=LaGridTree(identity: 17, turn: 8)
+	m[0]=8
+	m[1]=1
+	m[4]=17
+	m[24]=7
+	m[25]=1
+	m[30]=3
+	m[31]=2
+	m[32]=1
+	m[33]=4
+	h[2]=10
+	h[9]=as_u64(LA_WHITE_SPACE_PRE_LINE)
+	if not la_box_children_new(edit walk: walk.as_mut_slice(), index: 0, generation: 7): return false
+	if la_grid_tree_step(tree:, m: m.as_slice().take(23), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_GROW: return false
+	if la_grid_tree_step(tree:, m: m.as_slice().take(24), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_GRID_TREE_STALE: return false
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice().take_mut(1))!=LA_TREE_GROW: return false
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice().take_mut(8), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_GROW: return false
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice().take(29), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_GROW: return false
+	if la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice(), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())!=LA_TREE_ANONYMOUS: return false
+	m[41]=2
+	m[42]=2
+	walk[4]=1
+	return la_grid_tree_step(tree:, m: m.as_slice(), h: h.as_slice().take(3), edit walk: walk.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice(), edit page: page.as_mut_slice(), edit item: item.as_mut_slice())==LA_TREE_GROW

@@ -198,7 +198,7 @@ fn cl_g_parts(x: Slice[u8], attrs,children: u32, stack,lines,field,destructive: 
         no=yes
         cond=CL_NONE
         let frame=ClGroupsLines(finish: cl_g_end(x:, p: i), other: cl_g_end(x:, p: left), node: i, start: yes, yes: 0, known: 0)
-        if not frames.push(frame): return CL_NONE
+        if not frames.push(frame): return CL_NONE-2
         pos=cl_put(edit dst:, pos:, part: b"B")
         i=cl_g_body(x:, p: left)
         continue

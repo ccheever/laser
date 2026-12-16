@@ -1,13 +1,11 @@
-                    // Each use supplies one lexical binding for its definition.
-                    // An inner use with no slot must shadow the caller too.
-                    let mut links=Vec::with_capacity(slot_links.len()*7);
-                    let mut defs=Vec::with_capacity(slot_links.len()*4);
-                    for (i,link) in slot_links.iter().enumerate() {
-                        let handle=i as u32+1;
-                        links.extend([3,i as u32,0,0,link.def.0,0,0]);
-                        defs.extend([handle,5,link.def.0,i as u32]);
+                    let mut row=[0;5];
+                    let status=storage(self.sites.k.borrow_mut().slot(0,slot_links,sl.def.0,&mut row))?;
+                    match status {
+                        0=>{},
+                        1=>{
+                            let [prev,arm,leaf,caller,present]=row;
+                            let caller=(present!=0).then(||ComponentUsesId(caller));
+                            out.extend(self.collect_children(None,Some(ArmsId(arm)),leaf,prev,tuple,caller)?);
+                        }
+                        _=>return Err("invalid snapshot slot link".into()),
                     }
-                    let selected=snapshot_abi::snapshot::ce_snapshot_scope_read(
-                        &links,&[],&defs,slot_links.len() as u32,5,sl.def.0,false).unwrap();
-                    assert!(selected>= -1);
-                    if let Ok(pos)=usize::try_from(selected) {

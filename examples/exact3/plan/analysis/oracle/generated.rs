@@ -149,14 +149,17 @@ fn delivery(i: usize, r: &mut Rng, stock: &a::delivery::Delivery, adapted: &k::d
         y::refuse_analysis(&s),
         "analysis {i} {s:?}"
     );
+    let (a, b) = (
+        x::BuildAuthority::development_linked(),
+        y::BuildAuthority::development_linked(),
+    );
+    assert_eq!(a.is_development(), b.is_development(), "linked {i}");
     let (a, b) = if i % 2 == 0 {
         (x::BuildAuthority::PRODUCTION, y::BuildAuthority::PRODUCTION)
     } else {
-        (
-            x::BuildAuthority::development_linked(),
-            y::BuildAuthority::development_linked(),
-        )
+        (a, b)
     };
+    assert_eq!(a.is_development(), b.is_development(), "selected {i}");
     assert_eq!(
         x::development_admitted(Some(&s), a),
         y::development_admitted(Some(&s), b),
@@ -490,7 +493,9 @@ fn scale() {
         println!("descending slots {n} Rust {rust:?} K {elapsed:?}");
     }
 }
+mod floats;
 fn main() {
+    floats::compare();
     let mut r = Rng(0x5eed12345678);
     println!("seed {:x}", r.0);
     scale();

@@ -163,6 +163,8 @@ struct Sample {
     text: Code,
     root: NodesId,
     label: NodesId,
+    caption: NodesId,
+    caption_bindings: u32,
     cond: Code,
     unit: Code,
     region: RegionsId,
@@ -216,6 +218,21 @@ fn sample(b: &mut PlanBuilder) -> Sample {
         &[(EventKind::Press, tick, &[])],
         None,
     );
+    // contract/lower stages these rows in its own table and attaches them
+    // (plan_builder_attach_bindings, then plan_builder_node_attached).
+    let caption = b.node(
+        1,
+        Some(root),
+        None,
+        2,
+        &[
+            BindingsRow { kind: BindingKind::Prop, id: 3, expr: text, written: false },
+            BindingsRow { kind: BindingKind::Style, id: 7, expr: text, written: true },
+        ],
+        &[(EventKind::Press, tick, &[])],
+        None,
+    );
+    let caption_bindings = b.plan().nodes.get(caption.0 as usize).unwrap().bindings.start;
     let mut cond = Asm::new();
     cond.load_slot(count).number(3.0).simple(Opcode::Gt);
     let cond = b.code(cond);
@@ -247,7 +264,7 @@ fn sample(b: &mut PlanBuilder) -> Sample {
     let lookup = b.str("lookup");
     Sample {
         number, string, station, stations, maybe, capped, choice, zero, count, body, doubled, arg, res,
-        blob, none, inc, tick, timer, text, root, label, cond, unit, region, arm: arms[0], inner, source,
+        blob, none, inc, tick, timer, text, root, label, caption, caption_bindings, cond, unit, region, arm: arms[0], inner, source,
         module, tool, accent, lookup,
     }
 }
@@ -261,10 +278,16 @@ fn build_test(k: &mut String) {
     let again = resumed.str("lookup");
     let fresh = resumed.str("brand new");
     let number = resumed.primitive(TypeKind::Number);
+    // Bool is a new type row, so resuming must have restored each
+    // table's capacity for the append.
+    let boolean = resumed.primitive(TypeKind::Bool);
+    assert!(boolean.0 > number.0 && boolean.0 > s.string.0);
     let (tnum, tstr) = (TypeKind::Number as u8, TypeKind::String as u8);
+    let tbool = TypeKind::Bool as u8;
     let (mul, add, gt) = (Opcode::Mul as u8, Opcode::Add as u8, Opcode::Gt as u8);
     let call = Stdlib::ToString as u8;
     let (prop, press, when) = (BindingKind::Prop as u8, EventKind::Press as u8, RegionKind::When as u8);
+    let style = BindingKind::Style as u8;
     write!(
         k,
         "fn plan_fixture_code(a: PlanCode, offset, len: u32) -> bool:
@@ -376,6 +399,16 @@ pub fn test_plan_shared_build() -> bool:
 \tif not events.push(PlanHandlersRow(event: PlanEventKind(wire: {press}), action: tick, args: PlanRange(start: 0, len: 0))): return false
 \tlet label=plan_builder_node(edit tables:, edit cells:, edit capacity:, node_type: 1, parent: root, arm: PLAN_NONE, order: 0, items: binds, events:, exprs: no_exprs, surface: PLAN_NONE)
 \tif root!={root} or label!={label}: return false
+\tvar staged=plan_bindings_new()
+\tvar staged_cells: Arena[u64]=arena_new(0)
+\tif not plan_bindings_append(edit t: staged, edit cells: staged_cells, data: b\"\", value: PlanBindingsRow(kind: PlanBindingKind(wire: {prop}), id: 99, expr: shown, written: true), limit: PLAN_NONE): return false
+\tif not plan_bindings_append(edit t: staged, edit cells: staged_cells, data: b\"\", value: PlanBindingsRow(kind: PlanBindingKind(wire: {prop}), id: 3, expr: shown, written: false), limit: PLAN_NONE): return false
+\tif not plan_bindings_append(edit t: staged, edit cells: staged_cells, data: b\"\", value: PlanBindingsRow(kind: PlanBindingKind(wire: {style}), id: 7, expr: shown, written: true), limit: PLAN_NONE): return false
+\tif plan_builder_attach_bindings(edit tables:, edit cells:, edit capacity:, staged:, staged_cells:, data: b\"\", part: PlanRange(start: 2, len: 2)).start!=PLAN_NONE: return false
+\tlet attached=plan_builder_attach_bindings(edit tables:, edit cells:, edit capacity:, staged:, staged_cells:, data: b\"\", part: PlanRange(start: 1, len: 2))
+\tif attached.start!={caption_bindings} or attached.len!=2: return false
+\tif plan_builder_node_attached(edit tables:, edit cells:, edit capacity:, node_type: 1, parent: root, arm: PLAN_NONE, order: 2, bindings: PlanRange(start: attached.start, len: 3), events:, exprs: no_exprs, surface: PLAN_NONE)!=PLAN_NONE: return false
+\tif plan_builder_node_attached(edit tables:, edit cells:, edit capacity:, node_type: 1, parent: root, arm: PLAN_NONE, order: 2, bindings: attached, events:, exprs: no_exprs, surface: PLAN_NONE)!={caption}: return false
 \tvar s4=plan_asm_new()
 \tvar a4: Arena[u8]=arena_new(0)
 \tif not plan_asm_load_slot(state: s4, edit dst: a4, value: count) or not plan_asm_number(state: s4, edit dst: a4, value: {three}): return false
@@ -414,7 +447,8 @@ pub fn test_plan_shared_build() -> bool:
 \tif not plan_builder_from_plan(edit b: again, tables:, cells:, edit capacity: capacity2, pool:, spans:, text:, edit index: index2, bodies: bodies2, links: links2): return false
 \tif plan_builder_str(edit pool:, edit spans:, edit text:, edit index: index2, s: b\"lookup\")!={again_id}: return false
 \tif plan_builder_str(edit pool:, edit spans:, edit text:, edit index: index2, s: b\"brand new\")!={fresh_id}: return false
-\treturn plan_builder_primitive(edit b: again, edit tables:, edit cells:, edit capacity: capacity2, edit keys: keys2, edit pool:, edit spans:, edit text:, edit index: index2, kind: {tnum})=={resumed_number}
+\tif plan_builder_primitive(edit b: again, edit tables:, edit cells:, edit capacity: capacity2, edit keys: keys2, edit pool:, edit spans:, edit text:, edit index: index2, kind: {tnum})!={resumed_number}: return false
+\treturn plan_builder_primitive(edit b: again, edit tables:, edit cells:, edit capacity: capacity2, edit keys: keys2, edit pool:, edit spans:, edit text:, edit index: index2, kind: {tbool})=={resumed_bool}
 
 ",
         kernel = 0xdead_beefu64,
@@ -443,6 +477,8 @@ pub fn test_plan_shared_build() -> bool:
         text_code = format!("offset: {}, len: {}", s.text.offset, s.text.len),
         root = s.root.0,
         label = s.label.0,
+        caption = s.caption.0,
+        caption_bindings = s.caption_bindings,
         three = bits(3.0),
         cond = format!("offset: {}, len: {}", s.cond.offset, s.cond.len),
         unit = format!("offset: {}, len: {}", s.unit.offset, s.unit.len),
@@ -458,6 +494,7 @@ pub fn test_plan_shared_build() -> bool:
         again_id = again.0,
         fresh_id = fresh.0,
         resumed_number = number.0,
+        resumed_bool = boolean.0,
     )
     .unwrap();
 }

@@ -1,0 +1,208 @@
+// A trie node owns a wildcard child, literal/child pairs and terminal
+// rows in declaration order. Domain checks apply to all captures.
+fn rtNode(edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let node=rtNew(kind: RT_LIST, edit h: h)
+  let ignored4=rtAdd(a: node, v: 0, edit h: h)
+  let ignored5=rtAdd(a: node, v: rtNew(kind: RT_LIST, edit h: h), edit h: h)
+  return rtAdd(a: node, v: rtNew(kind: RT_LIST, edit h: h), edit h: h)
+
+fn rtChild(node, segment: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let edges=rtAt(a: node, i: 1, h: h)
+  let limit10=rtLen(a: edges, h: h)/2
+  for i in 0..<limit10:
+    if rtEq(a: rtAt(a: edges, i: i*2, h: h), b: segment, h: h): return rtAt(a: edges, i: i*2+1, h: h)
+  return 0
+
+fn rtIndex(t: u32, launch: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let root=rtNode(edit h: h)
+  let limit16=rtCount(t: t, h: h)
+  for i in 0..<limit16:
+    if launch:
+      let ignored18=rtTick(t: t, slot: 10, edit h: h)
+    if rtFlag(a: rtRow(t: t, i: i, h: h), key: b"notfound", h: h): continue
+    let allowed=rtAt(a: rtAt(a: t, i: 5, h: h), i: i, h: h)
+    if allowed!=0 and rtLen(a: allowed, h: h)==0: continue
+    let parts=rtPat(t: t, i: i, h: h)
+    var node=root
+    let limit24=rtLen(a: parts, h: h)
+    for j in 0..<limit24:
+      let ignored25=rtTick(t: t, slot: 10, edit h: h)
+      let seg=rtAt(a: parts, i: j, h: h)
+      var child: u32=0
+      if rtWild(part: seg, h: h):
+        child=rtAt(a: node, i: 0, h: h)
+        if child==0:
+          child=rtNode(edit h: h)
+          let ignored32=rtSet(a: node, i: 0, v: child, edit h: h)
+      else:
+        child=rtChild(node: node, segment: seg, h: h)
+        if child==0:
+          child=rtNode(edit h: h)
+          let ignored37=rtPair(a: rtAt(a: node, i: 1, h: h), k: seg, v: child, edit h: h)
+      node=child
+    let ignored39=rtTick(t: t, slot: 10, edit h: h)
+    let ignored40=rtAdd(a: rtAt(a: node, i: 2, h: h), v: i, edit h: h)
+  return rtSet(a: t, i: 8, v: root, edit h: h)
+
+fn rtLookup(t, parts: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let todo=rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: rtAt(a: t, i: 8, h: h), v: 0, edit h: h)
+  var best=RT_NONE
+  while true:
+    invariant best>=0
+    if h[5]!=0 or rtLen(a: todo, h: h)<2: break
+    let p=rtLen(a: todo, h: h)-2
+    let node=rtAt(a: todo, i: p, h: h)
+    let depth=rtAt(a: todo, i: p+1, h: h)
+    let ignored51=rtCut(a: todo, n: p, edit h: h)
+    let ignored52=rtTick(t: t, slot: 10, edit h: h)
+    if depth==rtLen(a: parts, h: h):
+      let rows=rtAt(a: node, i: 2, h: h)
+      let limit55=rtLen(a: rows, h: h)
+      for j in 0..<limit55:
+        let i=rtAt(a: rows, i: j, h: h)
+        if i<best and rtAccept(t: t, row: i, parts: parts, symbolic: false, h: h): best=i
+    else:
+      let seg=rtAt(a: parts, i: depth, h: h)
+      if rtLen(a: seg, h: h)>0 and rtAt(a: node, i: 0, h: h)!=0:
+        let ignored61=rtPair(a: todo, k: rtAt(a: node, i: 0, h: h), v: depth+1, edit h: h)
+      let child=rtChild(node: node, segment: seg, h: h)
+      if child!=0:
+        let ignored64=rtPair(a: todo, k: child, v: depth+1, edit h: h)
+  return best
+
+// Only linear matching applies Rust's raw first-component filter before
+// canonicalization. Escapes and non-ASCII bytes bypass it.
+fn rtFirst(raw, parts: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if rtLen(a: parts, h: h)==0 or rtAt(a: raw, i: 0, h: h)!=47: return true
+  let first=rtAt(a: parts, i: 0, h: h)
+  let end=rtFind(a: raw, pos: 1, c: 47, h: h)
+  var same=end-1==rtLen(a: first, h: h)
+  for j in 1..<end:
+    let c=rtAt(a: raw, i: j, h: h)
+    if not loc_alpha(c) and (c<48 or c>57) and c!=45 and c!=95: return true
+    if c!=rtAt(a: first, i: j-1, h: h): same=false
+  return same
+
+fn rtResolve(t, url: u32, fallback: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let end=rtFind(a: url, pos: 0, c: 63, h: h)
+  let indexed=rtAt(a: t, i: 8, h: h)!=0
+  if end<=1 or rtAt(a: url, i: end-1, h: h)!=47:
+    let parts=rtParts(path: url, query: true, edit h: h)
+    if indexed:
+      let row=rtLookup(t: t, parts: parts, edit h: h)
+      if row!=RT_NONE: return row
+    else:
+      let limit76=rtCount(t: t, h: h)
+      for i in 0..<limit76:
+        let ignored77=rtTick(t: t, slot: 10, edit h: h)
+        if rtFlag(a: rtRow(t: t, i: i, h: h), key: b"notfound", h: h): continue
+        let raw=rtGet(a: rtRow(t: t, i: i, h: h), key: b"pattern", h: h)
+        if not rtFirst(raw: raw, parts: parts, h: h): continue
+        if rtAccept(t: t, row: i, parts: parts, symbolic: false, h: h): return i
+  if not fallback: return RT_NONE
+  if not indexed:
+    let limit82=rtCount(t: t, h: h)
+    for i in 0..<limit82:
+      let ignored83=rtTick(t: t, slot: 10, edit h: h)
+      if rtFlag(a: rtRow(t: t, i: i, h: h), key: b"notfound", h: h): break
+  return rtAt(a: t, i: 7, h: h)
+
+fn rtBind(t, row, url: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let params=rtCopy(a: rtAt(a: t, i: 3, h: h), edit h: h)
+  if rtFlag(a: rtRow(t: t, i: row, h: h), key: b"notfound", h: h): return params
+  let pat=rtPat(t: t, i: row, h: h)
+  let parts=rtParts(path: url, query: true, edit h: h)
+  let limit91=rtLen(a: pat, h: h)
+  for i in 0..<limit91:
+    let p=rtAt(a: pat, i: i, h: h)
+    if not rtWild(part: p, h: h): continue
+    let v=rtAt(a: parts, i: i, h: h)
+    let ignored95=rtInsert(a: params, key: rtSub(a: p, lo: 1, hi: rtLen(a: p, h: h), edit h: h), v: rtLoc(mode: 8, a: v, key: 0, tmpl: 0, edit h: h), edit h: h)
+  return params
+
+fn rtMatch(t, url: u32, fallback: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let row=rtResolve(t: t, url: url, fallback: fallback, edit h: h)
+  if row==RT_NONE: return 0
+  let m=rtNew(kind: RT_MAP, edit h: h)
+  let ignored102=rtPut(a: m, key: b"name", v: rtName(row: rtRow(t: t, i: row, h: h), h: h), edit h: h)
+  return rtPut(a: m, key: b"params", v: rtBind(t: t, row: row, url: url, edit h: h), edit h: h)
+
+fn rtPathError(msg: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtError(code: b"route-unknown", row: RT_NONE, msg: msg, edit h: h)
+
+fn rtBacktick(dst, s: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtAdd(a: rtAppend(dst: rtAdd(a: dst, v: 96, edit h: h), a: s, edit h: h), v: 96, edit h: h)
+
+fn rtPath(t, name, args: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var row=RT_NONE
+  let limit113=rtCount(t: t, h: h)
+  for i in 0..<limit113:
+    let r=rtRow(t: t, i: i, h: h)
+    if rtEq(a: rtName(row: r, h: h), b: name, h: h) and not rtFlag(a: r, key: b"notfound", h: h):
+      row=i
+      break
+  if row==RT_NONE:
+    let msg=rtBacktick(dst: rtStr(s: b"unknown path route ", edit h: h), s: name, edit h: h)
+    let ignored120=rtWrite(dst: msg, s: b"; ", edit h: h)
+    var first=true
+    let limit122=rtCount(t: t, h: h)
+    for i in 0..<limit122:
+      let r=rtRow(t: t, i: i, h: h)
+      if rtFlag(a: r, key: b"notfound", h: h): continue
+      if first:
+        let ignored126=rtWrite(dst: msg, s: b"available routes: ", edit h: h)
+      else:
+        let ignored128=rtWrite(dst: msg, s: b", ", edit h: h)
+      first=false
+      let ignored130=rtBacktick(dst: msg, s: rtName(row: r, h: h), edit h: h)
+    if first:
+      let ignored132=rtWrite(dst: msg, s: b"no routes can be used with path", edit h: h)
+    return rtPathError(msg: msg, edit h: h)
+  let keys=rtKeys(t: t, i: row, h: h)
+  let n=rtLen(a: keys, h: h)
+  if n!=rtLen(a: args, h: h):
+    let msg=rtBacktick(dst: rtStr(s: b"", edit h: h), s: name, edit h: h)
+    let ignored138=rtWrite(dst: msg, s: b" expects ", edit h: h)
+    let ignored139=rtDecimal(dst: msg, n: as_u64(n), edit h: h)
+    let ignored140=rtWrite(dst: msg, s: b" path parameter", edit h: h)
+    if n!=1:
+      let ignored142=rtAdd(a: msg, v: 115, edit h: h)
+    if n>0:
+      let ignored144=rtWrite(dst: msg, s: b" (", edit h: h)
+      for j in 0..<n:
+        if j>0:
+          let ignored147=rtWrite(dst: msg, s: b", ", edit h: h)
+        let ignored148=rtBacktick(dst: msg, s: rtAt(a: keys, i: j, h: h), edit h: h)
+      let ignored149=rtAdd(a: msg, v: 41, edit h: h)
+    let ignored150=rtWrite(dst: msg, s: b", received ", edit h: h)
+    let ignored151=rtDecimal(dst: msg, n: as_u64(rtLen(a: args, h: h)), edit h: h)
+    return rtPathError(msg: msg, edit h: h)
+  let raw=rtGet(a: rtRow(t: t, i: row, h: h), key: b"pattern", h: h)
+  let dst=rtStr(s: b"", edit h: h)
+  var lo: u32=0
+  var pos: u32=0
+  let limit157=rtLen(a: raw, h: h)+1
+  for j in 0..<limit157:
+    if j!=rtLen(a: raw, h: h) and rtAt(a: raw, i: j, h: h)!=47: continue
+    if lo>0:
+      let ignored160=rtAdd(a: dst, v: 47, edit h: h)
+    if rtAt(a: raw, i: lo, h: h)==58:
+      let enc=rtSegment(a: rtAt(a: args, i: pos, h: h), edit h: h)
+      if enc==0: return rtPathError(msg: rtStr(s: b"a path parameter cannot be empty, `.` or `..`", edit h: h), edit h: h)
+      let ignored164=rtAppend(dst: dst, a: enc, edit h: h)
+      pos+=1
+    else:
+      let ignored167=rtRange(a: raw, lo: lo, hi: j, dst: dst, edit h: h)
+    lo=j+1
+  return dst

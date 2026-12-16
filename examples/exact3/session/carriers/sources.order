@@ -2,3 +2,4 @@ vendor/base/text.lsrk
 startup.lsrk
 wake.lsrk
 channel.lsrk
+factory.lsrk

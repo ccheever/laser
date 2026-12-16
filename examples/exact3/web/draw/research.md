@@ -56,9 +56,26 @@ ABI declarations, evaluates i32 expressions with wrapping arithmetic,
 checks available space and strips custom sections into a private arena.
 The type reader follows typed reference indices and non-i32 global
 initializers. Two SIMD vectors initially failed because the upstream
-reader rejects the opcode. K now reports the same hexadecimal offset. The trial does not
-replace wasmparser's general validation or all reference types. Calling
-the K reader alone on arbitrary bytes does not certify a safe module.
+reader rejects the opcode. K now reports the same hexadecimal offset.
+
+[Observed] The second audit found that the reader refused valid modules
+with an explicit recursion group or an `i31ref` global (the adapter then
+panicked). `module::check` reads types with wasmparser 0.228's
+`into_iter_err_on_gc_types`: a group must hold one final function type
+without a supertype, otherwise the error names the group's offset. K now
+does the same and writes the same text. Non-i32 globals are skipped over
+every constant operator the 0.228 validator admits ahead of that refusal
+(i32, i64 and float constants, i32 and i64 add/sub/mul, `global.get`,
+`ref.null`, `ref.func`, `ref.i31`). `any.convert_extern` and
+`extern.convert_any` are not constant in 0.228; a vector written with them
+came back from Rust as a validator error. `wat` writes `sub final` without
+supertypes as a bare `0x60`, so three vectors splice the explicit forms in
+as bytes. A seeded binary grammar (oracle/module_grammar.rs) now compares
+one million validated modules on every byte; on the pre-fix reader it
+finds 861,884 differences.
+
+The trial does not replace wasmparser's general validation. Calling the K
+reader alone on arbitrary bytes does not certify a safe module.
 Cargo panicked with “did not find features” for an isolated build of wat.
 The working harness takes the exact locked dev dependencies from Cargo's
 JSON output for the original commit-window-drawing test binary.

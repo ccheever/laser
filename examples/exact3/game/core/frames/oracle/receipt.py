@@ -60,6 +60,9 @@ def finish(result,output,integrated):
     assert samples>=1_000_000 and valid and refused and valid+refused==samples
     r['key_inputs']=dict(per_entry=samples,valid_utf8=valid,invalid_utf8=refused)
     r['arms']=['native -O3','ASan/UBSan forced checks','Pilot','wasm32']
+    inputs,equal,short=map(int,(output/'owners.log').read_text().split())
+    assert inputs>=1_000_000 and 0<equal<inputs and 0<short<=inputs
+    r['owner_inputs']=dict(per_entry=inputs,equal=equal,short_pool_refusals=short)
     r['replay_sha256']=hashlib.sha256((output/'tests.lsrk').read_bytes()).hexdigest()
     r['extra_sha256']=hashlib.sha256((output/'extra/tests.lsrk').read_bytes()).hexdigest()
     r['warm_sha256']=hashlib.sha256((output/'warm/tests.lsrk').read_bytes()).hexdigest()
