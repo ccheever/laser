@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/hourly/storage.rs,328,src,untouched,0,,Interface only
+loop/src/hourly/storage_tests.rs,275,test,untouched,0,,Interface only
+loop/src/hourly/logs.rs,237,src,untouched,0,,Interface only
+loop/src/hourly/log_tests.rs,207,test,untouched,0,,Interface only
+loop/tests/hourly_prune.rs,925,test,untouched,0,,Interface only
