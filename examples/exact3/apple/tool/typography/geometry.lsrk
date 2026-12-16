@@ -1,0 +1,28 @@
+// A missing or nonnumeric scalar has a quiet NaN payload. Exact fields
+// are independent canonical value loans. Empty denotes JSON null.
+const at_typography_width: f64=0.015625001
+
+fn at_typography_close(a, b, tolerance: f64) -> bool:
+	let delta=a-b
+	return delta>=0.0-tolerance and delta<=tolerance
+
+fn at_typography_exact(a, b: Slice[u8]) -> bool:
+	return a.len!=0 and a.len==b.len and a.eq_at(0,b)
+
+// Six actual/expected pairs of little-endian double payloads.
+// Flags follow kernelHeight, labelHeight, frameHeight, kernelBaseline,
+// labelBaseline, lineCount, baselines, pixels. 256 means a bad row.
+@export_abi
+pub fn at_typography_geometry(pairs, baselines, expected_baselines, pixels, expected_pixels: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if pairs.len!=96: return 256
+	var errors: u32=0
+	for i in 0..<6:
+		let a=f64_from_bits(pairs.read_u64_le(i*16))
+		let b=f64_from_bits(pairs.read_u64_le(i*16+8))
+		if not at_typography_close(a:, b:, tolerance: at_typography_width):
+			errors=errors|(as_u32(1)<<i)
+	if not at_typography_exact(a: baselines, b: expected_baselines): errors=errors|64
+	if not at_typography_exact(a: pixels, b: expected_pixels): errors=errors|128
+	return errors

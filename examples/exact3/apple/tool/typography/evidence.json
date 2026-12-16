@@ -1,0 +1,43 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "command": "laser build typography.lsrk --release --lean --static-lib libtypography.a --emit-abi abi",
+    "approved": 5,
+    "residual": 4
+  },
+  "geometry_adapter": {
+    "command": "rustc --test adapted.rs -L . -lstatic=typography; ./adapted --nocapture",
+    "original_test": "line_height_readback_refuses_measure_only_and_draw_only_seeds",
+    "calls": 6,
+    "bypass_calls": 0,
+    "entries": 1,
+    "refused": 1
+  },
+  "source_sha256": "33a58ba1d8fa51932785e44b985ac5ea940fc50a7fcf9598840968739681216c",
+  "differential": {
+    "oracle": "cargo test --offline --locked -p exact-apple-tool --test text_styles --no-run --message-format=json; rustc reference.rs; ./reference",
+    "vectors": 45,
+    "command": "laser test tests.lsrk --json --pilot-fuel 200000000",
+    "passed": 45,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "approved": 50,
+      "residual": 4,
+      "passed": 45
+    },
+    "refused": {
+      "inclusive tolerance": 1,
+      "baseline array": 7,
+      "pixel identity": 8
+    }
+  }
+}

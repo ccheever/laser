@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/tests/typography/ink.rs,177,test,untouched,0,,Fixture pending
-apple/tool/tests/typography/line_height.rs,210,test,untouched,0,,Fixture pending
+apple/tool/tests/typography/line_height.rs,210,test,partial,2,geometry.lsrk,Geometry only. Device and resident checks pending
 apple/tool/tests/typography/multiline.rs,1164,test,untouched,0,,Fixture pending
 apple/tool/tests/typography/paragraph.rs,238,test,untouched,0,,Fixture pending
 apple/tool/tests/typography/recycled_label.rs,733,test,untouched,0,,Fixture pending
