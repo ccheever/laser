@@ -20,9 +20,9 @@ pub fn cli_sites(rows: Slice[u32], split: u32, edit holds: Slice[u8]) -> bool:
 	facets fuel
 	if split>holds.len: return false
 	for i in 0..<holds.len: holds[i]=0
-	var moved=true
-	while moved:
-		moved=false
+	var rounds: u32=0
+	while true:
+		var moved=false
 		var p: u32=0
 		while p<rows.len:
 			if rows.len-p<4: return false
@@ -41,6 +41,8 @@ pub fn cli_sites(rows: Slice[u32], split: u32, edit holds: Slice[u8]) -> bool:
 			if named!=0 or cli_fp_origin(slots:,derives:,split:,holds: holds)!=0:
 				holds[target]=1
 				moved=true
+		if not moved or rounds==holds.len: break
+		rounds+=1
 	return true
 
 // A role match is supplied by the style vocabulary. Prefer a direct

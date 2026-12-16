@@ -37,20 +37,11 @@ fn buffer(mut fill: impl FnMut(&mut [u8]) -> i64) -> Option<String> {
     }
 }
 
-fn failed_load(
-    read: u32,
-    rooted: bool,
-    roots: impl FnOnce() -> Vec<std::path::PathBuf>,
-) -> AppParams {
+fn failed_load(read: u32, rooted: bool) -> AppParams {
     match cli_k::cli_params_of(read, rooted, false).unwrap() {
         1 => AppParams::default(),
         2 => AppParams {
             failed: true,
-            ..AppParams::default()
-        },
-        3 => AppParams {
-            failed: true,
-            package_roots: roots(),
             ..AppParams::default()
         },
         _ => unreachable!(),

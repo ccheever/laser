@@ -26,7 +26,7 @@ levels.lsrk	89	1	next.value==CLI_FP_NONE	true	refused	1	if next.value==CLI_FP_NO
 levels.lsrk	101	1	width==0 or total>CLI_FP_NONE/width	true	refused	1	if width==0 or total>CLI_FP_NONE/width: return 0
 levels.lsrk	101	1	or	and	refused	1	if width==0 or total>CLI_FP_NONE/width: return 0
 levels.lsrk	101	1	==	!=	refused	1	if width==0 or total>CLI_FP_NONE/width: return 0
-levels.lsrk	101	1	>	>=	SURVIVED	3	if width==0 or total>CLI_FP_NONE/width: return 0
+levels.lsrk	101	1	>	>=	refused	1	if width==0 or total>CLI_FP_NONE/width: return 0
 levels.lsrk	112	1	step.level!=4	false	refused	1	if step.level!=4: return CLI_FP_NONE
 levels.lsrk	113	1	!=	==	refused	1	if base!=CLI_FP_NONE:
 levels.lsrk	116	1	not	(removed)	refused	1	if x.size!=y.size or not b.eq_at(x.start,b.tail(y.start).take(y.size)): return CLI_FP_NONE

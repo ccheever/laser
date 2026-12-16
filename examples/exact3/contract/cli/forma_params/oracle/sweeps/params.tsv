@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+params.lsrk	10	1	or	and	refused	1	if status==CLI_FP_NONE or path==CLI_FP_NONE or empty==CLI_FP_NONE: return CLI_FP_NONE
+params.lsrk	10	1	==	!=	refused	1	if status==CLI_FP_NONE or path==CLI_FP_NONE or empty==CLI_FP_NONE: return CLI_FP_NONE
+params.lsrk	11	1	not cli_app_params_set(edit entries:,path:,status:,empty:,loaded: candidate)	true	refused	0	if not cli_app_params_set(edit entries:,path:,status:,empty:,loaded: candidate): return CLI_FP_NONE
+params.lsrk	11	1	not cli_app_params_set(edit entries:,path:,status:,empty:,loaded: candidate)	false	refused	0	if not cli_app_params_set(edit entries:,path:,status:,empty:,loaded: candidate): return CLI_FP_NONE
+params.lsrk	16	1	read>2	false	refused	1	if read>2: return CLI_FP_NONE
+params.lsrk	16	1	read>2	true	refused	1	if read>2: return CLI_FP_NONE
+params.lsrk	17	1	!=	==	refused	1	if read!=0: return read
+params.lsrk	18	1	not rooted	true	refused	1	if not rooted: return 2
+params.lsrk	18	1	not rooted	false	refused	1	if not rooted: return 2
+params.lsrk	19	1	not loaded	false	refused	1	if not loaded: return 3
+params.lsrk	19	1	not	(removed)	refused	1	if not loaded: return 3
+params.lsrk	43	1	base_validate(message)!=as_u64(message.len)	true	refused	1	if base_validate(message)!=as_u64(message.len): return -2
+params.lsrk	45	1	n==CLI_FP_NONE	false	refused	1	if n==CLI_FP_NONE: return -1
+params.lsrk	45	1	==	!=	refused	1	if n==CLI_FP_NONE: return -1
+params.lsrk	45	1	n==CLI_FP_NONE	true	refused	1	if n==CLI_FP_NONE: return -1
+params.lsrk	51	1	!=	==	refused	1	if base_validate(text)!=as_u64(text.len): return -2
+params.lsrk	51	1	base_validate(text)!=as_u64(text.len)	true	refused	2	if base_validate(text)!=as_u64(text.len): return -2
+params.lsrk	53	1	==	!=	refused	1	if n==CLI_FP_NONE: return -1
+params.lsrk	61	1	<	<=	refused	1	if pos.len<2: return -1
+params.lsrk	61	1	pos.len<2	true	refused	1	if pos.len<2: return -1
+params.lsrk	61	1	pos.len<2	false	refused	1	if pos.len<2: return -1
+params.lsrk	69	1	band!=0xffffffffffffffff	false	refused	1	if band!=0xffffffffffffffff:
+params.lsrk	72	1	i>=b.read_u32_le(list)	false	refused	1	if i>=b.read_u32_le(list): return -4
+params.lsrk	79	1	line<536870912	false	refused	1	if line<536870912: return -4
+params.lsrk	82	1	i>=b.read_u32_le(list)	true	refused	1	if i>=b.read_u32_le(list): return -4
+params.lsrk	90	1	sep!=0	true	refused	1	if sep!=0: length=sep-1
+params.lsrk	90	1	!=	==	refused	1	if sep!=0: length=sep-1
+params.lsrk	90	1	sep!=0	false	refused	1	if sep!=0: length=sep-1
+params.lsrk	91	1	<	<=	refused	1	if id<b.read_u32_le(files):
+params.lsrk	94	1	length>dst.len	false	refused	1	if length>dst.len: return -1
+params.lsrk	94	1	>	>=	refused	1	if length>dst.len: return -1
+params.lsrk	94	1	length>dst.len	true	refused	1	if length>dst.len: return -1
+params.lsrk	95	1	<	<=	refused	0	for i in 0..<length: dst[i]=b[fallback+4+i]
+params.lsrk	101	1	!=	==	refused	1	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+params.lsrk	101	1	base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len)	true	refused	1	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+params.lsrk	101	1	or	and	refused	2	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+params.lsrk	101	1	!=	==	refused	1	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+params.lsrk	101	1	or	and	refused	1	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+params.lsrk	101	1	!=	==	refused	1	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+params.lsrk	116	1	and	or	refused	1	return name.len>=6 and name.eq_at(0,b"param.")

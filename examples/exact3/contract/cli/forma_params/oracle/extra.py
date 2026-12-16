@@ -24,7 +24,7 @@ def tests(oracle,literal):
         body+=f'\n@export_abi\npub fn test_cli_fp_extra_{i}() -> bool:\n'
         for x in cases[i:i+8]:body+=f'\tif not ({x}): return false\n'
         body+='\treturn true\n'
-    return body+selection(literal)
+    return body+selection(literal)+fallback(literal)
 
 # Private selection tests. Model the loader's admitted string and list loans.
 class Packet:
@@ -60,4 +60,21 @@ def selection(literal):
         pp=[p.row(p.string(i),p.string(n),p.string(t)) for i,n,t in [('i','y','r'),('i','x','t'),('j','x','wrong')]]
         b=p.finish(p.string('i'),p.strings(['brand','icon']),p.ids(pp),p.strings(names))
         body+=f'\tif cli_icon_sites({literal(b)})!={y}: return false\n'
+    p=Packet(4)
+    b=p.finish(p.string('i'),p.ids([]),p.ids([p.row(p.string('i'),p.string(''),p.string('unused'))]),p.strings(['symbol:param.']))
+    body+=f'\tif cli_icon_sites({literal(b)})!=0: return false\n'
     return body+'\treturn true\n'
+
+def fallback(literal):
+    p=Packet(3)
+    b=p.finish(p.ids([]),p.ids([]),p.ids([p.row(2,3,0,p.string('file'))]))
+    return f"""
+@export_abi
+pub fn test_cli_fp_fallback() -> bool:
+	let b={literal(b)}
+	var pos: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if cli_relocate(b:,line: 536870912,col: 9,edit pos: pos.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	if cli_relocate(b:,line: 536870912,col: 9,edit pos: pos.as_mut_slice(),edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0,b"file") and pos[0]==2 and pos[1]==3
+"""

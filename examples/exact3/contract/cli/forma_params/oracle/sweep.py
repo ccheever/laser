@@ -12,9 +12,13 @@ def sweep(name,update):
             subset=['width','reads']
             (root/'width.lsrk').write_text(Path('vendor/core-eval/wire.lsrk').read_text().splitlines()[0]+'\n'+next(l for l in Path('index.lsrk').read_text().splitlines() if l.startswith('const CLI_FP_NONE'))+'\n')
             tests=bytecode.tests(c.oracle,c.literal)
+        elif name=='components':
+            import components
+            subset=base+['components']
+            tests=components.tests(c.oracle,c.literal)
         elif name=='sites':
             import sites
-            subset=['words','index','sites']
+            subset=base+['sites']
             tests=sites.tests(c.oracle,c.literal)
         elif name in ['params','uses']:
             import providers,extra
@@ -33,6 +37,9 @@ def sweep(name,update):
         for f in subset:
             if f!='width': shutil.copy(f+'.lsrk',root)
         for f in ('fault.py','wasm.js'): shutil.copy(c.oracle/f,root)
+        if name in ('components','sites'):
+            runner=root/'fault.py'
+            runner.write_text(runner.read_text().replace('args,text=True','args,text=True,timeout=8 if args[0]=="node" else 90'))
         (root/'vectors').write_text(tests)
         (root/'order').write_text(''.join(m+'.lsrk\n' for m in subset)+'vectors\n')
         archive=c.oracle/'sweeps'

@@ -73,3 +73,15 @@ derive reads over initializers, action stores and derive bodies, then
 returns the first matching source in read order. Role matching, style
 admission, binding traversal and the mapped site's JSON remain providers.
 The scoped integration run passed 73 of 73 with this bridge.
+
+## Component reads
+
+K selects group ordinals and unique suffixes in source order. The folded
+token names precede icons, so the first equal token contributes the edge
+list. The breadth-first walk also follows the first authored icon alias
+and the current parameter value. Each branch removes retained names from
+consideration for that branch only. A name lost once is reported exactly
+once, at the first loss, even when a later branch keeps it. A new test
+initially expected [0,1] for the default "a/#b,c a". The first branch x
+also loses c, so the correct order is [3,0,1]. Both native arms and Pilot
+rejected that test expectation. The original 73 integration cases passed.

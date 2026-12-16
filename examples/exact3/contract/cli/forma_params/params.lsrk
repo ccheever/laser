@@ -6,26 +6,17 @@ from "lower.lsrk" import cl_params_shown_new, cl_params_shown_text, cl_theme_pac
 // and a failed loader may still have discovered protected roots.
 fn cli_params_of_in(edit entries: Arena[CliAppParamEntry], path, empty, read: u32, rooted, loaded: bool, candidate: CliAppParams) -> u32:
 	facets fuel
-	var status=read
-	if read>2: return CLI_FP_NONE
-	if read==0:
-		if not rooted: status=2
-		else if not loaded: status=3
+	let status=cli_params_of(read:,rooted:,loaded:)
+	if status==CLI_FP_NONE or path==CLI_FP_NONE or empty==CLI_FP_NONE: return CLI_FP_NONE
 	if not cli_app_params_set(edit entries:,path:,status:,empty:,loaded: candidate): return CLI_FP_NONE
 	return cli_app_params_find(entries:,path:)
 
 @export_abi
 pub fn cli_params_of(read: u32, rooted, loaded: bool) -> u32:
-	facets fuel
-	var entries: Arena[CliAppParamEntry]=arena_new(0)
-	let candidate=CliAppParams(tokens: 1,library: 2,identities: 3,files: 4,paths: 5,failed: 0,packages: 6,inline_bit: 0,package_roots: 7,shown_index: 0)
-	let id=cli_params_of_in(edit entries:,path: 1,empty: 0,read:,rooted:,loaded:,candidate:)
-	if id==CLI_FP_NONE: return CLI_FP_NONE
-	let a=entries.at(id).params
-	if a.failed==1:
-		if a.package_roots!=0: return 3
-		return 2
-	if a.tokens==0: return 1
+	if read>2: return CLI_FP_NONE
+	if read!=0: return read
+	if not rooted: return 2
+	if not loaded: return 3
 	return 0
 
 @export_abi

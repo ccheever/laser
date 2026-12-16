@@ -1,18 +1,18 @@
 file	line	class	was	became	result	seconds	source
 queries.lsrk	7	1	==	!=	refused	1	if line==CLI_FP_NONE: return CLI_FP_NONE
 queries.lsrk	7	1	line==CLI_FP_NONE	true	refused	1	if line==CLI_FP_NONE: return CLI_FP_NONE
-queries.lsrk	7	1	line==CLI_FP_NONE	false	SURVIVED	4	if line==CLI_FP_NONE: return CLI_FP_NONE
+queries.lsrk	7	1	line==CLI_FP_NONE	false	SURVIVED	6	if line==CLI_FP_NONE: return CLI_FP_NONE
 queries.lsrk	8	2	+	-	refused	1	let list=b.read_u32_le(b.read_u32_le(12)+8)
 queries.lsrk	10	1	<	<=	refused	0	for i in 0..<n:
 queries.lsrk	11	1	cli_fp_at(b:,list:,i:)==line	false	refused	1	if cli_fp_at(b:,list:,i:)==line: return i
 queries.lsrk	11	1	==	!=	refused	1	if cli_fp_at(b:,list:,i:)==line: return i
 queries.lsrk	11	1	cli_fp_at(b:,list:,i:)==line	true	refused	1	if cli_fp_at(b:,list:,i:)==line: return i
 queries.lsrk	17	1	base_validate(key)!=as_u64(key.len)	true	refused	1	if base_validate(key)!=as_u64(key.len): return CLI_FP_NONE
-queries.lsrk	17	1	base_validate(key)!=as_u64(key.len)	false	SURVIVED	4	if base_validate(key)!=as_u64(key.len): return CLI_FP_NONE
+queries.lsrk	17	1	base_validate(key)!=as_u64(key.len)	false	SURVIVED	5	if base_validate(key)!=as_u64(key.len): return CLI_FP_NONE
 queries.lsrk	17	1	!=	==	refused	1	if base_validate(key)!=as_u64(key.len): return CLI_FP_NONE
 queries.lsrk	18	1	true	false	refused	1	let role=cli_designs_role(b:,key:,alias: true)
 queries.lsrk	19	1	==	!=	refused	1	if role==CLI_FP_NONE: return CLI_FP_NONE
-queries.lsrk	19	1	role==CLI_FP_NONE	false	SURVIVED	4	if role==CLI_FP_NONE: return CLI_FP_NONE
+queries.lsrk	19	1	role==CLI_FP_NONE	false	SURVIVED	5	if role==CLI_FP_NONE: return CLI_FP_NONE
 queries.lsrk	19	1	role==CLI_FP_NONE	true	refused	1	if role==CLI_FP_NONE: return CLI_FP_NONE
 queries.lsrk	22	1	<	<=	refused	0	for i in 0..<n:
 queries.lsrk	23	1	cli_fp_at(b:,list:,i:)==role	false	refused	1	if cli_fp_at(b:,list:,i:)==role: return i

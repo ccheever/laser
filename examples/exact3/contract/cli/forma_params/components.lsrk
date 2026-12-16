@@ -1,0 +1,99 @@
+// Preserve first-seen component order and member order. The input has
+// the same parameter and identity lists as a Designs packet.
+@export_abi
+pub fn cli_components(b: Slice[u8], edit groups: Slice[u32], edit shorts: Slice[u32]) -> i64:
+	facets fuel
+	let list=b.read_u32_le(4)
+	let n=b.read_u32_le(list)
+	if n>groups.len or n>shorts.len: return -1
+	var count: u32=0
+	for i in 0..<n:
+		let id=b.read_u32_le(cli_fp_at(b:,list:,i:)+12)
+		var g=count
+		for j in 0..<i:
+			let other=b.read_u32_le(cli_fp_at(b:,list:,i: j)+12)
+			if cli_fp_same(b:,x: id,y: other):
+				g=groups[j]
+				break
+		groups[i]=g
+		if g==count: count+=1
+		let name=b.tail(id+4).take(b.read_u32_le(id))
+		let start=cli_fp_last(s: name,sep: 35)
+		shorts[i]=CLI_FP_NONE
+		if cli_fp_unique(b:,owner: name.tail(start)): shorts[i]=start
+	return as_i64(count)
+
+// Names are indexed by first occurrence in the folded token/icon pool.
+// The pending suffix of seen is a breadth-first queue. Aliases in the
+// authored icon definitions and current param values add further edges.
+fn cli_fp_enqueue(b, word: Slice[u8], edit seen: Arena[u32]) -> bool:
+	facets fuel
+	let list=b.read_u32_le(0)
+	let n=b.read_u32_le(list)
+	for i in 0..<n:
+		let row=cli_fp_at(b:,list:,i:)
+		if not cli_fp_equal(b:,id: b.read_u32_le(row),key: word): continue
+		for j in 0..<seen.len:
+			if seen.at(j)==i: return true
+		return seen.push(i)
+	return true
+
+fn cli_fp_scan(b: Slice[u8], id: u32, edit seen: Arena[u32]) -> bool:
+	facets fuel
+	let s=b.tail(id+4).take(b.read_u32_le(id))
+	var i: u32=0
+	while i<s.len:
+		if not cli_fp_part(s[i]):
+			i+=1
+			continue
+		let start=i
+		while i<s.len and cli_fp_part(s[i]): i+=1
+		if not cli_fp_enqueue(b:,word: s.tail(start).take(i-start),edit seen:): return false
+	return true
+
+fn cli_fp_expand(b: Slice[u8], edit seen: Arena[u32]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<seen.len:
+		let row=cli_fp_at(b:,list: b.read_u32_le(0),i: seen.at(i))
+		i+=1
+		let names=b.read_u32_le(row+4)
+		let n=b.read_u32_le(names)
+		for j in 0..<n:
+			let id=cli_fp_at(b:,list: names,i: j)
+			if not cli_fp_enqueue(b:,word: b.tail(id+4).take(b.read_u32_le(id)),edit seen:): return false
+		for kind in 1..<3:
+			let list=b.read_u32_le(kind*4)
+			let size=b.read_u32_le(list)
+			for k in 0..<size:
+				let edge=cli_fp_at(b:,list:,i: k)
+				if not cli_fp_same(b:,x: b.read_u32_le(row),y: b.read_u32_le(edge)): continue
+				if not cli_fp_scan(b:,id: b.read_u32_le(edge+4),edit seen:): return false
+				break
+	return true
+
+// Emit each direct default name on the first branch which loses it.
+@export_abi
+pub fn cli_fp_pinned(b: Slice[u8], value, branches: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var direct: Arena[u32]=arena_new(0)
+	if not cli_fp_scan(b:,id: value,edit seen: direct): return -2
+	var count: u32=0
+	let size=b.read_u32_le(branches)
+	var kept: Arena[u32]=arena_new(0)
+	for i in 0..<size:
+		kept.clear()
+		if not cli_fp_scan(b:,id: cli_fp_at(b:,list: branches,i:),edit seen: kept): return -2
+		if not cli_fp_expand(b:,edit seen: kept): return -2
+		for j in 0..<direct.len:
+			let id=direct.at(j)
+			if id==CLI_FP_NONE: continue
+			var found=false
+			for k in 0..<kept.len:
+				if kept.at(k)==id: found=true
+			if found: continue
+			if count>=dst.len: return -1
+			dst[count]=id
+			count+=1
+			direct[j]=CLI_FP_NONE
+	return as_i64(count)

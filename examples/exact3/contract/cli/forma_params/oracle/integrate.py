@@ -77,6 +77,8 @@ def run():
     result=dict(runs=[stock,adapted])
     a,b=[set(r['failures']+r['aborted']) for r in [stock,adapted]]
     result.update(only_stock=sorted(a-b),only_adapted=sorted(b-a))
+    result['rung3']=False
+    (here/'oracle/integration.json').write_text(json.dumps(result,indent=2).replace(str(work),'$WORK').replace(str(tmp),'$FIXTURES')+'\n')
     if not adapted['missing']:
         result['calls']=trace()
     result['rung3']=all(not r['exit'] and not r['missing'] and not r['aborted'] and not r['failures'] and r['exact-agent-mcp']['passed'] for r in result['runs'])
