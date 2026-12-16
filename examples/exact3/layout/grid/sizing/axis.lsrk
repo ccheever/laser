@@ -45,8 +45,10 @@ record GdSzState:
 	empty_first: u32
 	empty_last: u32
 	empty_group: bool
-	// Set where Rust panics on an index with its state unchanged.
+	// Set where Rust panics on an index with its state unchanged; fault is
+	// the track index Rust reads.
 	trapped: bool
+	fault: u32
 	serial: u32
 	node: u32
 	stage: u32
@@ -73,7 +75,7 @@ fn gd_axis_sizing_new(first: i64, count: u32, gap: i32, definite: bool, basis, l
 	let search=gd_sz_find_new(span: empty, target: 0, gaps: 0)
 	let spread=gd_sz_spread_new(span: empty, stage: 0, target: 0, gap: 0, flexible: false, group: 0)
 	let zero: f32=0.0
-	return GdSzState(axis:, first:, definite:, simple: false, checked: false, overflow: 0, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, collected: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, empty_first: GD_SZ_NIL, empty_last: GD_SZ_NIL, empty_group: false, trapped: false, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
+	return GdSzState(axis:, first:, definite:, simple: false, checked: false, overflow: 0, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, collected: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, empty_first: GD_SZ_NIL, empty_last: GD_SZ_NIL, empty_group: false, trapped: false, fault: 0, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
 
 fn gd_sz_gaps(gap: i32, n: u32) -> i64:
 	if n<2: return 0
@@ -210,6 +212,10 @@ fn gd_sz_flex(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates: A
 		let status=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: s.definite)
 		s.search=f
 		if f.overflow!=0 and s.overflow==0: s.overflow=f.overflow
+		if status==4:
+			s.trapped=true
+			s.fault=f.index
+			return false
 		if status==2 or status==3: return false
 		if status==1:
 			// A finished search answers 1 again, so a checked stop on the
@@ -228,7 +234,7 @@ fn gd_sz_flex(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates: A
 			flexes.pop()
 			let span=item.span
 			let a=s.axis
-			s.search=gd_sz_find_new(span:, target: as_i64(item.target), gaps: gd_sz_gaps(gap: a.gap, n: span.end-span.start))
+			s.search=gd_sz_find_new(span:, target: as_i64(item.target), gaps: gd_sz_gaps(gap: a.gap, n: gd_sz_len(span)))
 			s.searching=true
 	return true
 

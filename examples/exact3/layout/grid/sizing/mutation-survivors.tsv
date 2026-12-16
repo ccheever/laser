@@ -36,7 +36,6 @@ groups.lsrk	76	p.flex+1	p.flex+2	The flex prefix is only compared between endpoi
 groups.lsrk	79	p.unfixed+1	p.unfixed+2	The unfixed prefix is only compared between endpoints.
 groups.lsrk	133	c.has_fixed_max=1	c.has_fixed_max=2	has_fixed_max is only tested with !=0 (groups.lsrk 110, tracks/stages.lsrk 102).
 groups.lsrk	147	c.has_fixed_max=1	c.has_fixed_max=2	has_fixed_max is only tested with !=0.
-groups.lsrk	167	r.start==span.start and r.end==span.end	or	A nonflexible group holds spans of one length, so two spans in it with the same start have the same end and the converse.
 groups.lsrk	211	(f&6)	(f&7)	The extra bit is bit 0 (value 1), and when it is set the first disjunct (f&1)!=0 already makes the stage active.
 owner.lsrk	4	data[1], data[2], data[3]	an adjacent index	These words decode to min_raw, min_weight_lo and min_weight_hi, which no sizing function reads. A Fixed minimum arrives as the base word. The casts truncate and cannot trap.
 spread.lsrk	44	cap: 0, beyond: 0, weight: lu_wide(0), proposal: 0	1 in any one field	gd_sz_scan overwrites cap, beyond and weight before any read, and gd_sz_plan writes proposal when it first marks the row dirty.

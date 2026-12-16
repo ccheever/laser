@@ -24,6 +24,8 @@ fn main() {
     assert!(!s.contribute(0, 0, 1, &baseline).unwrap());
     assert_eq!(s.need(0, 0, 1).unwrap(), u32::MAX);
     assert!(!s.wrapping(0).unwrap());
+    // A poisoned draft names no row, so the adapter reports the allocation.
+    assert!(!s.fault(0, &mut [0; 2]).unwrap());
     s.destroy(0).unwrap();
 
     // An allocation failure in a step poisons the draft: in the first

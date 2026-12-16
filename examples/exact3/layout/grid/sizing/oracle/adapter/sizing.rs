@@ -36,6 +36,21 @@ fn overflow(kind: u64) {
     }
 }
 
+// Rust indexes past a row where K answered false, and K reported the row's
+// length and the index. The adapter performs that index with Rust's own
+// bounds check, so the panic is Rust's, with Rust's message. A poisoned
+// session (K could not allocate) reports no row.
+fn out_of_bounds(s: &mut Session) -> ! {
+    use core::hint::black_box;
+    let mut row = [0; 2];
+    if !s.fault(0, &mut row).unwrap() {
+        panic!("axis allocation failure");
+    }
+    let rows = vec![(); usize::try_from(row[0]).unwrap()];
+    let _ = rows[black_box(usize::try_from(row[1]).unwrap())];
+    unreachable!("K reported an index inside the rows")
+}
+
 fn session(checked: bool) -> Session {
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
@@ -200,8 +215,8 @@ impl AxisSizing {
         }
         match result[0] {
             0 if result[1] == u64::from(u32::MAX) => panic!("axis allocation failure"),
-            // Rust indexes past its tracks here; K changed nothing.
-            5 => panic!("track index out of bounds"),
+            // Rust indexes past its tracks here.
+            5 => out_of_bounds(s),
             0 => Progress::Refused(error.unwrap()),
             1 => Progress::Continue,
             2 => Progress::Collect(usize::try_from(result[1]).unwrap()),
@@ -211,37 +226,27 @@ impl AxisSizing {
     }
 
     pub fn intrinsic_or_flexible(&self, span: &Range<usize>) -> bool {
-        match self
-            .session
-            .borrow_mut()
-            .intrinsic(
-                0,
-                span.start.try_into().unwrap(),
-                span.end.try_into().unwrap(),
-            )
+        let s = &mut *self.session.borrow_mut();
+        match s
+            .intrinsic(0, span.start.try_into().unwrap(), span.end.try_into().unwrap())
             .unwrap()
         {
             0 => false,
             1 => true,
-            _ => panic!("intrinsic span out of bounds"),
+            _ => out_of_bounds(s),
         }
     }
 
     pub fn contribution_need(&self, span: &Range<usize>) -> ContributionNeed {
-        match self
-            .session
-            .borrow_mut()
-            .need(
-                0,
-                span.start.try_into().unwrap(),
-                span.end.try_into().unwrap(),
-            )
+        let s = &mut *self.session.borrow_mut();
+        match s
+            .need(0, span.start.try_into().unwrap(), span.end.try_into().unwrap())
             .unwrap()
         {
             0 => ContributionNeed::None,
             1 => ContributionNeed::MinOnly,
             2 => ContributionNeed::Full,
-            _ => panic!("contribution span out of bounds"),
+            _ => out_of_bounds(s),
         }
     }
 
@@ -262,16 +267,13 @@ impl AxisSizing {
             c.fixed_max.is_some() as u64,
             c.fixed_max.unwrap_or_default().raw() as u64,
         ];
-        assert!(self
-            .session
-            .get_mut()
-            .contribute(
-                0,
-                span.start.try_into().unwrap(),
-                span.end.try_into().unwrap(),
-                &data
-            )
-            .unwrap());
+        let s = self.session.get_mut();
+        if !s
+            .contribute(0, span.start.try_into().unwrap(), span.end.try_into().unwrap(), &data)
+            .unwrap()
+        {
+            out_of_bounds(s);
+        }
     }
 
     pub fn needs_definite_pass(&self) -> bool {
@@ -280,22 +282,16 @@ impl AxisSizing {
 
     pub fn area(&self, span: Range<usize>) -> (i64, LayoutUnit) {
         let mut dst = [0; 2];
-        let found = self
-            .session
-            .borrow_mut()
-            .area(
-                0,
-                span.start.try_into().unwrap(),
-                span.end.try_into().unwrap(),
-                &mut dst,
-            )
+        let s = &mut *self.session.borrow_mut();
+        let found = s
+            .area(0, span.start.try_into().unwrap(), span.end.try_into().unwrap(), &mut dst)
             .unwrap();
         if !found {
             if dst[0] == 4 {
                 // Rust subtracts one from an end of zero before indexing.
                 overflow(4);
             }
-            panic!("track index out of bounds");
+            out_of_bounds(s);
         }
         (dst[0] as i64, LayoutUnit::from_raw(dst[1] as i32))
     }

@@ -40,12 +40,24 @@ audit	F4 -5 5	19	done	168	false	Some([0, 168])	(0, LayoutUnit(168))	false	Some(0
 audit	F4 0 0	11	done	168	false	Some([168, 168])	(168, LayoutUnit(0))	false	Some(168) Some(168) Some(168) Some(168) Some(168) Some(168) None Some(168)
 audit	F5 0..0	26	done	168	false	Some([0, 168])	(0, LayoutUnit(168))	false	Some(0) Some(0) Some(80) Some(87) Some(168) Some(168) None Some(168)
 audit	F5 1..1	26	done	168	false	Some([0, 168])	(0, LayoutUnit(168))	false	Some(0) Some(0) Some(80) Some(87) Some(168) Some(168) None Some(168)
-audit	F5 2..2	9	panic	0	false	Some([0, 0])	(0, LayoutUnit(0))	false	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	F5 2..2	9	panic index out of bounds: the len is 2 but the index is 2	0	false	Some([0, 0])	(0, LayoutUnit(0))	false	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
 audit	F5 0..2	24	done	168	false	Some([0, 168])	(0, LayoutUnit(168))	false	Some(0) Some(0) Some(80) Some(87) Some(168) Some(168) None Some(168)
-audit	F5 items 4294967295	5	done	168	false	None	panic	false	None None None None
-audit	F5 items 4294967296	5	done	168	false	None	panic	false	None None None None
-audit	F5 items 4294967297	5	done	168	false	None	panic	false	None None None None
-audit	F5 items 18446744073709551615	5	done	168	false	None	panic	false	None None None None
+audit	reversed 1..0	13	panic index out of bounds: the len is 3 but the index is 3	0	false	Some([0, 0])	(0, LayoutUnit(0))	false	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed indefinite 1..0	13	panic index out of bounds: the len is 3 but the index is 3	0	false	Some([0, 0])	(0, LayoutUnit(0))	true	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed 2..1	12	panic index out of bounds: the len is 3 but the index is 3	0	false	Some([0, 0])	(0, LayoutUnit(0))	false	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed indefinite 2..1	12	panic index out of bounds: the len is 3 but the index is 3	0	false	Some([0, 0])	(0, LayoutUnit(0))	true	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed 2..0	12	panic index out of bounds: the len is 3 but the index is 3	0	false	Some([0, 0])	(0, LayoutUnit(0))	false	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed indefinite 2..0	12	panic index out of bounds: the len is 3 but the index is 3	0	false	Some([0, 0])	(0, LayoutUnit(0))	true	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed 3..1	11	panic index out of bounds: the len is 3 but the index is 3	0	false	Some([0, 0])	(0, LayoutUnit(0))	false	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed indefinite 3..1	11	panic index out of bounds: the len is 3 but the index is 3	0	false	Some([0, 0])	(0, LayoutUnit(0))	true	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed 0..3	29	done	168	false	Some([0, 167])	(0, LayoutUnit(167))	false	Some(0) Some(0) Some(51) Some(58) Some(109) Some(116) Some(167) Some(167) None Some(167)
+audit	reversed indefinite 0..3	31	done	14	false	Some([0, 14])	(0, LayoutUnit(14))	false	Some(0) Some(0) Some(0) Some(7) Some(7) Some(14) Some(14) Some(14) None Some(14)
+audit	reversed 4..0	6	contribution panic index out of bounds: the len is 4 but the index is 4	0	false	Some([0, 0])	(0, LayoutUnit(0))	false	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	reversed indefinite 4..0	6	contribution panic index out of bounds: the len is 4 but the index is 4	0	false	Some([0, 0])	(0, LayoutUnit(0))	true	Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) Some(0) None Some(0)
+audit	F5 items 4294967295	5	done	168	false	None	panic index out of bounds: the len is 0 but the index is 0	false	None None None None
+audit	F5 items 4294967296	5	done	168	false	None	panic index out of bounds: the len is 0 but the index is 0	false	None None None None
+audit	F5 items 4294967297	5	done	168	false	None	panic index out of bounds: the len is 0 but the index is 0	false	None None None None
+audit	F5 items 18446744073709551615	5	done	168	false	None	panic index out of bounds: the len is 0 but the index is 0	false	None None None None
 collect	0	Full	true
 axis	10	3	20	(0, LayoutUnit(3))	Some([0, 3])	false	100
 edge	10	-9223372036854775808	false	none

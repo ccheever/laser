@@ -38,6 +38,12 @@ fn gd_sz_overflow(x: i64, y: LuWide) -> bool:
 const GD_SZ_MUL: u32=1
 const GD_SZ_ADD: u32=2
 const GD_SZ_NEG: u32=3
+const GD_SZ_SUB: u32=4
+
+// Rust's Range::len: zero for a reversed span.
+fn gd_sz_len(span: GdRange) -> u32:
+	if span.end<span.start: return 0
+	return span.end-span.start
 
 // Keep the first overflow. Return true when a checked search stops on it.
 fn gd_sz_seen(edit f: GdSzSearch, kind: u32) -> bool:
@@ -67,7 +73,8 @@ record GdSzSearch:
 fn gd_sz_find_new(span: GdRange, target, gaps: i64) -> GdSzSearch:
 	return GdSzSearch(end: span.end, index: span.start, remaining: target-gaps, weights: lu_wide(0), checked: false, overflow: 0, pending: 0, held: lu_wide(0), freezing: false, fraction: gd_sz_fraction(n: 0, d: lu_wide(0)), changed: false, count: 0)
 
-// Return 0 for more, 1 for ready 2 for an allocation refusal and 3 for overflow.
+// Return 0 for more, 1 for ready, 2 for an allocation refusal, 3 for overflow
+// and 4 where Rust indexes past the tracks at f.index.
 // An unchecked search records the first overflow in f.overflow and wraps.
 // A checked search stops where Rust panics, with Rust's partial state, and
 // can then resume unchecked from that point.
@@ -109,8 +116,11 @@ fn gd_sz_find_step(edit f: GdSzSearch, edit tracks: Arena[GdTrack], edit candida
 			f.weights=next
 			f.changed=true
 		return 0
-	if not f.freezing and f.index<f.end:
+	// Rust stops at the end of the range. A reversed range never meets its
+	// end, so Rust walks on until it indexes past the tracks.
+	if not f.freezing and f.index!=f.end:
 		let at=f.index
+		if at>=tracks.len: return 4
 		var t=tracks[at]
 		let w=gd_track_bits(gd_track_weight(t))
 		if w.lo!=0 or w.hi!=0:

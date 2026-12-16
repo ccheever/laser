@@ -19,7 +19,7 @@ record GdSzSpread:
 
 fn gd_sz_spread_new(span: GdRange, stage: u32, target, gap: i32, flexible: bool, group: u32) -> GdSzSpread:
 	let zero=lu_wide(0)
-	let space=as_i64(target)-gd_sz_gaps(gap:, n: span.end-span.start)
+	let space=as_i64(target)-gd_sz_gaps(gap:, n: gd_sz_len(span))
 	return GdSzSpread(span:, stage:, flexible:, group:, space:, cursor: span.start, affected: 0, factors: zero, weight: zero, next_weight: zero, prefix: zero, distributed: 0, applied: 0, targets: 0, phase: 0)
 
 fn gd_sz_apply(edit tracks: Arena[GdTrack], at, stage, group: u32, value: i32) -> bool:
@@ -56,7 +56,8 @@ fn gd_sz_plan(edit entry: GdSzPlan, edit dirty: Arena[u32], index: u32, value: i
 fn gd_sz_scan(edit p: GdSzSpread, edit entry: GdSzPlan, t: GdTrack, edit dirty: Arena[u32]) -> bool:
 	facets no_gc, fuel
 	let span=p.span
-	let spanning=span.end-span.start>1
+	// A reversed span wraps Rust's end-first, which is then above one.
+	let spanning=span.end<span.start or span.end-span.start>1
 	let fit=gd_track_fit(t)
 	entry.size=t.base
 	if p.stage>=4: entry.size=gd_track_limit(t)
@@ -141,6 +142,17 @@ fn gd_sz_spread_step(edit s: GdSzState, tracks: Arena[GdTrack], edit plans: Aren
 		let done=gd_sz_round(edit p:)
 		s.spreading=not done
 	else:
+		if p.phase==0:
+			// A reversed span never meets its end: Rust scans on until it
+			// indexes past the tracks. Each scan subtracts first from end
+			// in usize, which overflows for a reversed span. The checked stop
+			// comes before the scan changes anything.
+			if at>=tracks.len:
+				s.trapped=true
+				s.fault=at
+				return false
+			if span.end<span.start:
+				if gd_sz_overflowed(edit s:, kind: GD_SZ_SUB): return false
 		var entry=plans[at]
 		if p.phase==0:
 			if p.stage>=4: s.limit_steps=s.limit_steps+1

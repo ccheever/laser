@@ -15,7 +15,7 @@ recent	group sequence	if group.first!=GD_SZ_NIL:\n\t\t\t\ts.serial=s.serial+1	if
 axis_11	stage minimum	(f&1)!=0 or (key!=1	false or (key!=1
 axis_11	min limit step	if p.stage>=4: s.limit_steps=s.limit_steps+1	if p.stage>=4: s.limit_steps=s.limit_steps+2
 axis_11	single limit	\t\ts.limit_steps=s.limit_steps+1	\t\ts.limit_steps=s.limit_steps+2
-axis_56	spread stage	let spanning=span.end-span.start>1\n\tlet fit	let spanning=false\n\tlet fit
+axis_56	spread stage	let spanning=span.end<span.start or span.end-span.start>1\n\tlet fit	let spanning=false\n\tlet fit
 axis_12	commit	value: planned.proposal	value: 0
 axis_11	summarize limits	t.base=gd_track_limit(t)	t.base=t.base
 axis_18	maximize share	s.free, weight: gd_track_wide(as_u64(s.prefix))	s.free, weight: gd_track_wide(as_u64(s.growth))
@@ -69,7 +69,7 @@ signed_simple	negative freeze	gd_sz_signed_less(a: gd_sz_cross(x: q.n, y: weight
 wrap	line before subtraction	as_i64(i)<0 or tracks.len	line<s.first or tracks.len
 initial	initial change flag	changed: false, count: 0)	changed: true, count: 0)
 initial	empty around distribution	align==4 and count>0:	align==4 and count>=0:
-exact_boundary	prefix end guard	span.end>=slots.len or span.start>span.end: return false	span.end>slots.len or span.start>span.end: return false
+exact_boundary	prefix end guard	if span.start>=slots.len or span.end>=slots.len: return false	if span.start>=slots.len or span.end>slots.len: return false
 plan_state	blank preference	preferred: false, dirty: false	preferred: true, dirty: false
 plan_state	preferred maxima	p.stage==2 or p.stage==3: entry.preferred	p.stage==2 and p.stage==3: entry.preferred
 plan_state	only adjust flexible weights	p.targets==0 and p.flexible and lu_less	p.targets==0 or p.flexible and lu_less
@@ -101,7 +101,7 @@ distribute_room	skip entries without room	if entry.room==0 or (w.lo==0 and w.hi=
 distribute_room	zero share stays clean	\tif inc==0: return true	\tif false: return true
 distribute_room	zero share result	\tif inc==0: return true	\tif inc==0: return false
 last_target	stop after last target class	if p.targets==3: return true	if false: return true
-empty_span	refuse reversed span	span.end>=slots.len or span.start>span.end: return false	span.end>=slots.len or span.start>span.end+1: return false
+reversed_group	reversed flexible group	let empty=not flexible and len==0	let empty=len==0
 scan_refusal	limit scan refusal	if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return false	if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return true
 resume_coverage	coverage sign test	if ((s.covered^covered)&(input.delta^covered))<0:	if ((s.covered^covered)|(input.delta^covered))<0:
 exact_boundary	empty span merge	if not flexible and len!=1 and a.count>4096:	if not flexible and len!=0 and a.count>4096:
@@ -110,3 +110,6 @@ first_kind	last overflow kind	if s.overflow==0: s.overflow=kind	if true: s.overf
 first_kind	search kind overwrite	if f.overflow!=0 and s.overflow==0: s.overflow=f.overflow	if f.overflow!=0 or s.overflow==0: s.overflow=f.overflow
 first_kind	search kind cleared	if f.overflow!=0 and s.overflow==0: s.overflow=f.overflow	if true: s.overflow=f.overflow
 group_order	empty group without singles	if k==0: break\n\t\t\tif k==1: empty=true	if k==0: break\n\t\t\tif false: empty=true
+reversed_spread	spread usize subtraction	kind: GD_SZ_SUB	kind: GD_SZ_ADD
+reversed_search	search walks past its end	if not f.freezing and f.index!=f.end:	if not f.freezing and f.index<f.end:
+reversed_search	search index past the tracks	if at>=tracks.len: return 4	if at>tracks.len: return 4

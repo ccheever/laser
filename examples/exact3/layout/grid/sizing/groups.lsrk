@@ -123,12 +123,13 @@ fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], e
 		else: start.descent=gd_track_max(a: start.descent, b: c.baseline_min)
 		slots[span.start]=start
 		return baselines.push(GdSzNode(span: GdRange(start: span.start, end: span.start), value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL))
-	if span.end>=slots.len or span.start>span.end: return false
+	// Rust reads both prefix rows. A reversed span is filed with length 0.
+	if span.start>=slots.len or span.end>=slots.len: return false
 	var start=slots[span.start]
 	let a=s.axis
 	let end=slots[span.end]
 	let flexible=start.flex!=end.flex
-	let len=span.end-span.start
+	let len=gd_sz_len(span)
 	if c.cap_automatic_minimum!=0 and start.unfixed==end.unfixed:
 		c.has_fixed_max=1
 		c.fixed_max=lu_narrow(end.fixed-start.fixed+gd_sz_gaps(gap: a.gap, n: len))
@@ -153,9 +154,12 @@ fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], e
 		if flexible: s.has_span=true
 	var key=len
 	if flexible: key=0
+	// Rust's length-0 group holds the nonflexible empty and reversed spans.
+	// A reversed span across flexible tracks joins the flexible group.
+	let empty=not flexible and len==0
 	// Read after updating the single slot. The group may occupy that row.
 	var group=slots[key]
-	if len==0:
+	if empty:
 		group.first=s.empty_first
 		group.last=s.empty_last
 	if not flexible and len!=1 and a.count>4096:
@@ -174,7 +178,7 @@ fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], e
 		tail.next=index
 		items[group.last]=tail
 	group.last=index
-	if len==0:
+	if empty:
 		s.empty_first=group.first
 		s.empty_last=group.last
 		return true

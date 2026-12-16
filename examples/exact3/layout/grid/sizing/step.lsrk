@@ -20,13 +20,14 @@ fn gd_sz_intrinsic(edit s: GdSzState, edit tracks: Arena[GdTrack], slots: Arena[
 	s.node=item.next
 	let span=item.span
 	let flexible=s.key==0
-	let spanning=span.end-span.start>1
+	let spanning=gd_sz_len(span)>1
 	let target=gd_intrinsic_stage_value(stage: s.stage, c: item.value, constrained: not s.definite, max_content: not s.definite and not s.min_content, spanning:, flexible:)
 	if not spanning and not (flexible and s.has_span):
 		// An empty span at the end line indexes past Rust's tracks, which
 		// panics there with nothing changed.
 		if span.start>=tracks.len:
 			s.trapped=true
+			s.fault=span.start
 			return false
 		var t=tracks[span.start]
 		if s.stage<4:
