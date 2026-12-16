@@ -74,7 +74,7 @@ None of these lines count toward the port.
 |---|---:|
 | Rust bridge, diagnostic strings and border adapter | 274 |
 | Python overlay and link adapter | 138 |
-| Rust example, reference, access observer, generator, math observer and bench | 923 |
+| Rust example, reference, access observer, generator, math observer and bench | 929 |
 | K replay and private state tests | 379 |
 | Python drivers, generation, instrumentation and mutation tools | 565 |
 | Shell entry point | 15 |

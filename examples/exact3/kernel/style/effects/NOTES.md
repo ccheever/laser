@@ -80,3 +80,11 @@ if missing. Otherwise send the halves as five u64 words each
 wide registry to intern that CSS. Event 2 supplies the new color or
 absence at capacity. Tag 9 is a malformed input. All other replies
 are finished packed colors.
+
+The December 16 merge publishes the named callbacks. The current
+group pass uses shared/vendor.py through the production join. The
+older shared inventory error above predates this merge. The concrete
+effects picker accepts only filter and clip-path. The public Rust
+parse<T> also accepts a caller-defined grammar with an arbitrary
+result. Please supply an ABI for a runtime-selected picker and its
+opaque result if this public API must move in full.

@@ -243,6 +243,12 @@ fn check_sides() {
     let source = st::wide::wide(original).unwrap().dark.unwrap();
     assert_eq!(value.dark.unwrap().c.map(f64::to_bits), source.linear_srgb().map(f64::to_bits));
     assert_eq!(colors[3], current);
+    let platform = ColorValue::parse_light_dark("-exact-platform-color(macos labelColor, #808080)").unwrap();
+    s.border_color_top = Some(platform);
+    s.border_color_right = Some(platform);
+    let sides = s.border_colors(current);
+    assert_eq!(sides[0], ColorValue::Fixed(Color(0x2c2c2cff)));
+    assert_eq!(sides[1], ColorValue::Fixed(Color(0xd4d4d4ff)));
 }
 
 fn main() {
@@ -263,6 +269,7 @@ fn main() {
     for line in include_str!("effects_cases.inc").lines() {
         let (tag, s) = line.split_once(' ').unwrap_or((line, ""));
         let s = s
+            .replace("\\s", " ")
             .replace("\\t", "\t")
             .replace("\\v", "\x0b")
             .replace("\\n", "\n");
@@ -328,4 +335,3 @@ fn main() {
     check_sides();
     color_test();
 }
-

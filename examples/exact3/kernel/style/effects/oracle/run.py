@@ -20,17 +20,19 @@ def tests():
 
 def code():
     from focus import focus
-    import re,runpy
-    def source(files):
-        return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
-    base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"libm/integral","types","words","ratio","style_viewport"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
-    body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
-    from schema import provider as schema
-    body+=schema()+runpy.run_path(str(here/"provider.py"))["providers"](source)
-    body+=source(['shared/color','shared/linked/shadows','environment/cells']+['svg/'+p[:-5] for p in (root/'svg/SOURCES.txt').read_text().splitlines()])
-    main=source(["effects/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
-    return focus(body+main,main,tests())
+    import re
+    # The published callbacks themselves call effects. Use the lead's
+    # declaration order, then retain only the reachable declarations.
+    saved=sys.argv
+    try:
+        sys.argv=[saved[0],'build']
+        import check
+    finally:
+        sys.argv=saved
+    body=check.production(check.prepare(check.work,{},False))
+    main=check.source(['effects/'+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
+    assert body.count(main)==1
+    return focus(body,main,tests())
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()

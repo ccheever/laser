@@ -207,13 +207,64 @@
       "border_samples": 1000000,
       "threshold_triples": 16777216
     },
-    "passed": 153,
+    "sampled_mutations": [
+      {
+        "file": "space.lsrk",
+        "seeded": "40",
+        "refused": "39",
+        "timeout": "0",
+        "equivalent": "1"
+      },
+      {
+        "file": "backdrop.lsrk",
+        "seeded": "40",
+        "refused": "38",
+        "timeout": "0",
+        "equivalent": "2"
+      },
+      {
+        "file": "paint.lsrk",
+        "seeded": "40",
+        "refused": "40",
+        "timeout": "0",
+        "equivalent": "0"
+      },
+      {
+        "file": "border.lsrk",
+        "seeded": "40",
+        "refused": "34",
+        "timeout": "0",
+        "equivalent": "6"
+      },
+      {
+        "file": "links.lsrk",
+        "seeded": "35",
+        "refused": "34",
+        "timeout": "0",
+        "equivalent": "1"
+      },
+      {
+        "file": "layers.lsrk",
+        "seeded": "40",
+        "refused": "37",
+        "timeout": "0",
+        "equivalent": "3"
+      },
+      {
+        "file": "sides.lsrk",
+        "seeded": "40",
+        "refused": "39",
+        "timeout": "0",
+        "equivalent": "1"
+      }
+    ],
+    "passed": 154,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 153,
+    "tests": 154,
     "refused": [
       "axisZero",
       "axisWord",
@@ -435,6 +486,7 @@
       "laser_test_ks_fx_retry",
       "laser_test_ks_fx_layer_refusals",
       "laser_test_ks_fx_palette_limit",
+      "laser_test_ks_fx_invalid_resume",
       "laser_test_ks_fx_requests",
       "laser_test_ks_fx_wide_output",
       "laser_test_ks_effects_0",
@@ -587,5 +639,6 @@
   "failures": [],
   "group": "effects",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "group_rung3": true
 }
