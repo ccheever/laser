@@ -1,0 +1,10 @@
+pub fn test_gv_present_platform_limits() -> bool:
+	var short: FixedArray[u64,196]=fixed_new()
+	if gv_present_platform(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,197]=fixed_new()
+	if gv_present_platform(edit q: q.as_mut_slice())!=4: return false
+	q[0]=5
+	if gv_present_platform(edit q: q.as_mut_slice())!=4: return false
+	q[0]=1
+	q[1]=3
+	return gv_present_platform(edit q: q.as_mut_slice())==4

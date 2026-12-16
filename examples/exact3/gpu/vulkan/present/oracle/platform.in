@@ -1,0 +1,42 @@
+#[test]
+fn platform_probes() {
+    use SurfacePlatform::*;
+    for p in [Headless, Xlib, Wayland, Android] {
+        for (op, name) in p.extensions().iter().enumerate() {
+            let mut q = [0u64; 197];
+            q[0] = p as u64 + 1;
+            q[1] = op as u64;
+            let mut expected = q;
+            expected[4] = name.to_bytes().len() as u64;
+            for (i, byte) in name.to_bytes().iter().enumerate() {
+                expected[5 + i] = *byte as u64;
+            }
+            compare!(gv_present_platform, q, expected, 0);
+        }
+        for mask in 0..4 {
+            let mut q = [0u64; 197];
+            q[0] = p as u64 + 1;
+            q[1] = 2;
+            q[2] = mask;
+            let calls = std::cell::Cell::new(0);
+            let result = p.listed(|name| {
+                let index = calls.get();
+                assert_eq!(p.extensions()[index], name);
+                calls.set(index + 1);
+                mask & (1 << index) != 0
+            });
+            let mut expected = q;
+            expected[3] = calls.get() as u64;
+            let status = if let Err(reason) = result {
+                expected[4] = reason.len() as u64;
+                for (i, byte) in reason.bytes().enumerate() {
+                    expected[5 + i] = byte as u64;
+                }
+                2
+            } else {
+                0
+            };
+            compare!(gv_present_platform, q, expected, status);
+        }
+    }
+}

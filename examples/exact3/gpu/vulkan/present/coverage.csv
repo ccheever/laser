@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/present.rs,1057,src,partial,2,present.lsrk,"K owns acquisition requests and queued and extent decisions. Rust still owns chain recreation, release and fault and timing delivery."
-gpu/vulkan/tests/support/surface_android.rs,1454,test,untouched,0,,"Android WSI fixtures need native callbacks, images and a working platform build."
+gpu/vulkan/src/present.rs,1057,src,partial,2,present.lsrk platform.lsrk,"K owns extension listing and acquisition requests and queued and extent decisions. Rust still owns chain recreation, release and fault and timing delivery."
+gpu/vulkan/tests/support/surface_android.rs,1454,test,partial,2,platform.lsrk,"Two extension cases supply the probe matrix. Android WSI fixtures need native callbacks, images and a working platform build."
 gpu/vulkan/tests/support/surface_fences.rs,429,test,untouched,0,,Fence suite requires native acquire and present completion.
 gpu/vulkan/tests/support/surface_recreation.rs,628,test,untouched,0,,Recreation tests need surface replacement and platform handles.
 gpu/vulkan/tests/support/surface_lifetimes.rs,466,test,untouched,0,,Lifetime suite requires actual device releases and image completion.

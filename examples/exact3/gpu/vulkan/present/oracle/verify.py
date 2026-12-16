@@ -1,0 +1,141 @@
+"""Extend the lead's unchanged present runner with per-module fixed vectors."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+
+root = Path.cwd()
+sys.path.insert(0, str(root.parent / "oracle"))
+import group as g
+import fault_run as faults
+
+base = g.S
+extra = base / "policy"
+extra.mkdir(exist_ok=True)
+modules = Path("join.txt").read_text().splitlines()[1:]
+
+
+def exports(src):
+    return re.findall(r"@export_abi\npub fn (gv_\w+)", src)
+
+
+def build():
+    src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
+    (extra / "unit.lsrk").write_text(src)
+    result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
+                    "--emit-abi", extra/"abi", "--static-lib", extra/"libpolicy.a"], "policy")
+    approved, total = map(int, re.search(r"(\d+)/(\d+) CheckIr", result).groups())
+    return dict(approved=approved, total=total, residual=total-approved,
+                sha256=faults.digest(src.encode()))
+
+
+def native():
+    ws = base / "gpu"
+    crate = ws / "vulkan"
+    src = crate / "src/present.rs"
+    shutil.copyfile(g.rust/"gpu/vulkan/src/present.rs", src)
+    with src.open("a") as handle:
+        for filename in modules:
+            handle.write("\n" + Path("oracle", Path(filename).stem+".in").read_text())
+    body = (crate / "tests/presentation.rs").read_text()
+    android = (crate/"tests/support/surface_android.rs").read_text()
+    probes = []
+    for name in ("android_platform_enables", "a_missing_window"):
+        start = android.index("#[test]\nfn " + name)
+        probes.append(android[start:android.index("\n}", start)+2])
+    (crate/"tests/gv_policy.rs").write_text(
+        Path("../oracle/compare.in").read_text()+body[body.index("use ash::vk;"):]+"\n"+"\n".join(probes))
+    binding = (extra/"abi/unit.rs").read_text()
+    def bypass(match):
+        return match[0] + '\n    if std::env::var("GV_BYPASS").as_deref()==Ok("'+match[1]+'"){return Ok(0)}\n'
+    (extra/"bridge.rs").write_text(re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{", bypass, binding))
+    g.run(["rustc", "--edition=2024", "--crate-type=rlib", "--crate-name", "bridge",
+           extra/"bridge.rs", "-L", f"native={extra}", "-lstatic=policy", "-o", extra/"libbridge.rlib"], "policy-bridge")
+    output = g.run(["cargo", "rustc", "--offline", "--locked", "--release", "--manifest-path",
+                    ws/"Cargo.toml", "-p", "exact-gpu-vulkan", "--test", "gv_policy",
+                    "--features", "surface-tests", "--message-format=json", "--", "--extern",
+                    f"bridge={extra}/libbridge.rlib"], "policy-cargo")
+    binary = next(a["executable"] for a in map(json.loads, output.splitlines())
+                  if a.get("executable") and a["target"]["name"]=="gv_policy")
+    args = [binary, "--test-threads=1"]
+    capture, calls = extra/"capture", extra/"calls"
+    for path in (capture, calls):
+        path.unlink(missing_ok=True)
+    log = g.run(args, "policy-native", env={"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
+    cases = re.findall(r"^test (.*?) \.\.\. ok$", log, re.M)
+    assert len(calls.read_text().splitlines()) == len(capture.read_text().splitlines())
+    pairs = list(zip(calls.read_text().splitlines(), capture.read_text().splitlines()))
+    seen = {json.loads(row)[0]:case for case,row in pairs}
+    for entry, case in seen.items():
+        result = g.run([*args, "--exact", case], "bypass-"+entry, (101,), {"GV_BYPASS":entry})
+        assert "differential "+entry in result and " ... FAILED" in result
+    for filename in modules:
+        names = exports(Path(filename).read_text())
+        assert names and set(names) <= seen.keys()
+        rows = dict.fromkeys(row for _,row in pairs if json.loads(row)[0] in names)
+        saved = Path("oracle", Path(filename).stem+"-vectors")
+        data = "\n".join(rows)+"\n"
+        if g.mode=="record":
+            saved.write_text(data)
+        assert saved.read_text()==data, saved
+    return dict(cases=cases, comparisons=len(pairs), bypasses_refused=seen)
+
+
+def replay(filename, prior):
+    stem = Path(filename).stem
+    work = extra/stem
+    (work/"oracle").mkdir(exist_ok=True, parents=True)
+    source = Path(filename).read_bytes()
+    prefix = b""
+    (work/"unit.lsrk").write_bytes(prefix+source)
+    shutil.copyfile(Path("oracle",stem+"-vectors"),work/"oracle/vectors")
+    shutil.copyfile(Path("oracle",stem+".lsrk"),work/"oracle/guards.lsrk")
+    g.S = work
+    os.chdir(work)
+    result = g.replay(exports(source.decode()))
+    os.chdir(root)
+    g.S = base
+    tests = faults.test_exports((work/"tests").read_bytes())
+    files = {"prefix":prefix, filename:source, "tests":tests,
+             "wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
+    (work/"wasm.lsrk").write_bytes(prefix+source+b"\n"+tests)
+    g.run([g.laser,"build",work/"wasm.lsrk","--target=wasm32","--release","--lean","-o",work/"wasm.wasm"],stem+"-wasm")
+    count = int(g.run(["node","../oracle/wasm.cjs",work/"wasm.wasm"],stem+"-wasm-tests"))
+    assert count == result["tests"]
+    result["wasm"] = count
+    result["vectors_sha256"] = faults.digest((work/"oracle/vectors").read_bytes())
+    if g.mode=="test":
+        return result
+    cmds = faults.commands(f"cat prefix {filename} tests > mutated.lsrk && ")
+    key = "present/"+stem
+    saved = prior.get("mutations")
+    if saved and saved["compiler"]==os.environ["K_PIN"] and faults.matches(key,saved,files,cmds):
+        result["mutations"]=saved
+    else:
+        report, survivors = faults.campaign(key,filename,files,cmds)
+        assert not survivors, survivors
+        result["mutations"]=dict(report,equivalent=[])
+    return result
+
+
+def main():
+    version = g.run([g.laser, "--version"], "compiler")
+    pin = re.search(r"git=([0-9a-f]+)",version)[1]
+    assert pin == os.environ["K_PIN"]
+    path = root/"evidence.json"
+    old = json.loads(path.read_text()).get("policy", {})
+    g.main()
+    data = json.loads(path.read_text())
+    policy = dict(lean=build(), native=native())
+    for filename in modules:
+        policy[filename]=replay(filename,old.get(filename,{}))
+    if g.mode!="test":
+        data.update(policy=policy, commands=g.commands, compiler=pin)
+        path.write_text(json.dumps(data,indent=2)+"\n")
+
+
+if __name__=="__main__":
+    main()

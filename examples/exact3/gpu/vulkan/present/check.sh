@@ -19,4 +19,4 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
-exec python3 ../oracle/group.py "$@"
+exec python3 oracle/verify.py "$@"
