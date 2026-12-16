@@ -33,5 +33,6 @@
     "shell.lsrk": "b039ff44b35b85c6cbffd094dddbd752df653dc93cd84553da1acff5423c06e2",
     "projection_store.lsrk": "ed7d875629757c3f69fe5af41f75cf2148b004ae08de6cff380c173760da1cbd",
     "web.lsrk": "f45d88323c150c9a3d5fd5079aaaffbcf9670fb28afb0b6a369495f3a0f87bb2"
-  }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

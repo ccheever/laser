@@ -390,11 +390,11 @@ for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit. Use `oracle/web/check.sh` for the products fixture
 and `traces/check.sh` for the generated turn campaigns.
 
-The lead oracle contains 5,349 lines of scaffolding, excluding the
+The lead oracle contains 5,351 lines of scaffolding, excluding the
 3,346 lines in oracle/adapter. The engine oracle has 4,990 lines.
 Shared drivers, tests and mutation tooling account for another 2,384
-lines. Geometry adds 1,320 lines under geometry/oracle. The traces
-runner adds 83 lines under traces/oracle. These totals count Rust, K, Python, JavaScript and shell code.
+lines. Geometry adds 1,322 lines under geometry/oracle. The traces
+runner adds 85 lines under traces/oracle. These totals count Rust, K, Python, JavaScript and shell code.
 They exclude generated bindings and data files. The lead and engine
 check.sh scripts add 14 and 10 lines respectively.
 

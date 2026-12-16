@@ -70,11 +70,12 @@ tests. For layout_env_1245.rs, exact-core-layout needs the scalar
 environment path of math::eval_ops and contract-lower needs the
 keyboardgeometrychange placement rule from nodes.rs. The geometry
 group has temporary providers for those two paths. The owners test
-uses the attribute and value checks from contract-lower. For grouped,
-the missing combined operation is compile_path_source_mapped with
-class-origin spans and the shorthand failure. For inspector it is the
-combination of route lowering, inspector validation and Plan decoding
-after edits to the inspector rows.
+uses the attribute and value checks from contract-lower. The grouped
+replay checks mapped origins and shorthand errors on projected
+declarations. The inspector replay checks route lowering and edited
+plan decoding. The six cases have differential evidence. Replacing
+the capture harness still requires complete mapped source compilation
+and the combined route and plan providers.
 
 ## Origin and inspection at 03cc742837
 

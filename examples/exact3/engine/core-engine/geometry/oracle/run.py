@@ -70,6 +70,8 @@ install(*map(Path,sys.argv[1:]))
 
 def main():
     c.check_pins()
+    c.report['rustc'] = c.run('rustc', '--version', cwd=c.rust).strip()
+    assert c.report['rustc'].startswith('rustc 1.100.1 ')
     c.report.update(mode='geometry', integration={}, capture={})
     c.report['compiler_sha256'] = c.compiler_hash()
     roster = collect.cases(c.rust / 'engine/core-engine/tests')

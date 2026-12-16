@@ -22,6 +22,8 @@ def main():
     c.report.update(mode='traces',compiler_sha256=c.compiler_hash(),integration={})
     c.report['files'] = cases.inventory()
     c.check_pins()
+    c.report['rustc'] = c.run('rustc', '--version', cwd=c.rust).strip()
+    assert c.report['rustc'].startswith('rustc 1.100.1 ')
     h.reset()
     integration=c.report['integration']
     integration['original']=cases.run('original')

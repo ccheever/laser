@@ -856,5 +856,6 @@
     "engine/core-engine/tests/layout_env_1245/inspector.rs",
     "engine/core-engine/tests/layout_env_1245/local_regions.rs",
     "engine/core-engine/tests/layout_env_1245/owners.rs"
-  ]
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

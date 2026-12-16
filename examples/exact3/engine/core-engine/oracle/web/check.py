@@ -99,6 +99,8 @@ def build(trace):
 
 
 def verify(trace, cmd):
+    rustc = subprocess.check_output(['rustc', '--version'], cwd=rust, text=True).strip()
+    assert rustc.startswith('rustc 1.100.1 ')
     counts = build(trace)
     tests = [laser, 'test', 'products.lsrk', '--json', '--native-timeout-ms', '3600000']
 
@@ -113,7 +115,7 @@ def verify(trace, cmd):
     results = test(False)
     assert results['passed'] == counts['cases']
     evidence = dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'], exact3=os.environ['EXACT3_PIN'],
-                    capture=cmd, counts=counts, arms=results['arms'], passed=results['passed'])
+                    capture=cmd, rustc=rustc, counts=counts, arms=results['arms'], passed=results['passed'])
     for target in ('native64', 'wasm32'):
         stats = json.loads(subprocess.check_output([laser, 'verify', 'products.lsrk', '--lean',
                                                     '--target=' + target, '--json'], cwd=work))
