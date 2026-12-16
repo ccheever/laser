@@ -1546,13 +1546,13 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 2126 |
+| oracle/*.py excluding bench.py | 2171 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2619 |
 | oracle/adapter sources | 1775 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 3056 |
-| oracle/seam-sweep.sh | 44 |
-| shared/*_tests.lsrk | 2100 |
+| oracle/storage sources | 3101 |
+| oracle/seam-sweep.sh | 50 |
+| shared/*_tests.lsrk | 2170 |
 | core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

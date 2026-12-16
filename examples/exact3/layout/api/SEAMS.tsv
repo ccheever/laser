@@ -18,7 +18,7 @@ CalcTable and CalcValue	object	layout/api/src/incremental.rs,layout/api/src/styl
 ShapeResult and posting payloads	payload	layout/api/src/job.rs,layout/api/src/shaper.rs,layout/api/tests/jobs.rs	2638	published
 LayoutJob queued Write<T>	callback	layout/api/src/job.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	2492	published
 ColdContext and ColdObsSink	object	layout/api/src/job.rs,layout/api/src/job/cold.rs	2420	published
-InlineCacheSlot	object	layout/api/src/job.rs,layout/api/src/lines.rs	2068	open
+InlineCacheSlot	object	layout/api/src/job.rs,layout/api/src/lines.rs	2068	published
 TxnUndo and Chunked<T>	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs	1848	open
 AncestorUndo	object	layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	1622	open
 Bookmark.overlays ordered view	map	layout/api/src/incremental/children.rs,layout/api/src/job/cold.rs	1432	published

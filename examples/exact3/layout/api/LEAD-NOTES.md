@@ -1642,3 +1642,23 @@ The stack retains just lengths and the previous fragment. The checked
 transfer through la_session_cold_mark and la_session_keep is in
 oracle/storage/cold_context_tests.lsrk. A declined child rewinds
 records and marks. The allocated serial stays spent.
+
+## InlineCacheSlot
+
+### jobs
+
+Include shared/inline_cache.lsrk with text/intern.lsrk and the named
+provider. Use la_inline_new once per session, put its owner.slot in
+the StepContext optional id and leave that id absent on unsupported
+paths. la_inline_with replaces the boxed downcast and exclusive
+borrow. la_inline_close transfers the provider handle for retirement
+exactly once. The existing text slot type and its kind stay intact.
+
+### text
+
+Keep la_inline_cache_slot_with_if_present, with_or_init and
+la_inline_cache_table_close as the underlying operations. The
+session service now supplies the identity, lazy initializer, visit
+and close functions. The consumer trial uses layout/block's actual
+lb_cache_open, lb_cache_apply and lb_cache_close. The provider owns
+evicted payloads until the retirement handoff in NEEDS.md.

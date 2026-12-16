@@ -56,6 +56,9 @@ def main(e):
     from imports import probe
     combined(e,checkpoint=checkpoint)
     e["imports"]=probe()
+    if (API.parent/"block/shaping/cache.lsrk").is_file():
+        from block_cache import check as check_block_cache
+        e["block_cache"]=check_block_cache()
     if "RUST_TREE" not in os.environ:
         raise RuntimeError("set RUST_TREE for the differential and integrated tests")
     e["rust_files_sha256"]=scope()

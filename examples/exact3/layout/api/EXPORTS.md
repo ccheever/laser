@@ -441,3 +441,32 @@ zero for absence or bit 32 set above a u32 handle for presence.
   them. la_cold_clear clears a closed stack's sink. Set reset to replace
   the pass serial too. la_cold_take_counts returns the accumulated
   question counts and clears them. The second count is debug-only.
+
+## shared/inline_cache.lsrk
+
+Include beside text/intern.lsrk and the provider's named operations.
+Create one la_inline_new service from a LaInlineOwner containing
+session, generation, fragment arena and slot. The service holds
+the original LaInlineCacheSlot. A present handle may be zero.
+
+Use la_inline_with with the current owner, full u64 kind, initialize
+flag, byte request, table, event buffer, result and named visit.
+The visit receives action and handle (u32), request, editable table
+and editable events. On action 0 initialize once and return the new
+handle in the low word and a storage request in the high word.
+On action 1 use the handle and return the provider's u32 result.
+The table stays under one exclusive loan for both actions.
+
+| Status | Meaning |
+| --- | --- |
+| 0 | with_if_present found no matching table |
+| 1 | The provider visited the table and set result |
+| 2 | with_or_init found another type already installed |
+| 3 | The owner identity differs |
+| 4 | The constructor requested space in result. The slot is still empty |
+
+Reserve retirement capacity first. la_inline_close checks the owner
+and kind, takes the table once, then calls the provider with handle,
+fragment arena, editable table and retirement buffer. Its u32 result
+is the transferred count. See oracle/storage/inline_cache_tests.lsrk
+for a binding to the block group's K operations.

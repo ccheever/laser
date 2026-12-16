@@ -80,6 +80,12 @@ def entry_tests():
     return "\n".join(body)+"\n",sum(map(len,cases))//32
 
 
+def inline_cache():
+    producer=Path("text/intern.lsrk").read_text()
+    start=producer.index("record LaInlineCacheTable:")
+    return producer[start:]+"\n"+Path("shared/inline_cache.lsrk").read_text()
+
+
 def cold_context():
     # Keep the original cursor, eight-word codec and truncation rules.
     producer=Path("jobs/cold.lsrk").read_text()
@@ -137,6 +143,7 @@ def check():
     tests+="\n"+Path("oracle/storage/receipt_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/leaf_save_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/fields_tests.lsrk").read_text()
+    tests+="\n"+inline_cache()
     tests+="\n"+cold_context()
     tests+="\n"+Path("oracle/storage/cold_context_tests.lsrk").read_text()
     tests+="\n"+Path("shared/writes.lsrk").read_text()
@@ -237,6 +244,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("replace_inline_request",r'request: b"B", edit table:', 'request: b"C", edit table:', "test_la_inline_lifetime"),
             ("keep_declined",r"id: child, accepted: false\): return false\n\tla_cold_context_set_last_serial", "id: child, accepted: true): return false\n\tla_cold_context_set_last_serial", "test_la_shared_cold_sink"),
             ("replace_write", r"apply: la_write_epoch\)", "apply: la_write_skip)", "test_la_write_consumer"),
             ("replace_shape_input",r"index: item.index, input: id\)", "index: item.index, input: id+1)", "test_la_post_consumer"),

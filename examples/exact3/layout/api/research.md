@@ -2050,3 +2050,27 @@ serial, kept the allocated child serial spent and transferred the
 parent once. Suppressing the decline failed this test. The 83 shared
 tests and 22 negative controls passed. Lean approved 3,542/5,268 sites
 on each target before the additional truncated cursor tests.
+
+## Inline preparation cache
+
+With the block sibling present, python3 -B oracle/block_cache.py
+runs an additional consumer. It uses the owner's existing cache
+and shared key definitions. A budget of 128 bytes held two minimum
+cost entries. The third insert evicted one, a lookup located the
+remaining newest entry, and close returned two. The three test arms
+and import-free Wasm passed. Lean approved 117/223 sites with 106
+residual per target for this probe. The block provider must still
+retire the actual prepared cores. This test tracks the slot events.
+
+The first callback signature used an edited scalar result, which a
+named function parameter cannot take. A separate constructor and
+visit in one signature failed with LSR0105. The final form uses
+one named operation and a packed constructor result. It keeps both
+actions under a single exclusive loan. All 40 inline slot mutations
+were detected without a timeout.
+
+The cold stack initially detected 36/40. Tests for a cursor truncated
+before its saved mark raised that to 39/40. The remaining unreachable
+refusal follows the same capacity check in the callee. Together with
+the 40/40 inline sweep there are 916 detected faults of 931 seeded,
+15 equivalent survivors and no timeouts over 24 shared implementations.
