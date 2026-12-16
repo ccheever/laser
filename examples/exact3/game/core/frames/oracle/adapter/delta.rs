@@ -4,10 +4,12 @@
                     let same = match d.action {
                         1..=4 => before[d.i as usize] == after[d.j as usize],
                         5 => {
+                            g.invalidate_users();
                             g.users.remove(self.scopes.epoch, &(before[d.i as usize], run.scope.1));
                             false
                         }
                         6 => {
+                            g.invalidate_users();
                             g.users.stage_insert(self.scopes.epoch, (after[d.j as usize], run.scope.1), ());
                             false
                         }

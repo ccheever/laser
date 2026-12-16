@@ -1,0 +1,47 @@
+// One immutable sorted snapshot per group. Replaced only on a changed
+// publication. Rows carry (scope, tag, a, b) with the full u64 Look id.
+owner GcFrameUsers:
+	cells: Arena[GsMapEdit]=arena_new(0)
+	published: Arena[GsPreparedBanks]=arena_new(0)
+	users: Arena[GcWakeUser]=arena_new(0)
+	wake: Arena[GcWakeIndex]=arena_new(0)
+	hits: Arena[u32]=arena_new(0)
+
+	fn load(bank: Slice[u64], installed: bool) -> bool:
+		facets fuel
+		if published.len!=0 or bank.len%4!=0: return false
+		let n=bank.len/4
+		var batch: Arena[GsMapEdit]=arena_new(0)
+		var state=gs_banks_new()
+		if not gs_banks_reserve(edit cells:, count: n, limit: n): return false
+		for i in 0..<n:
+			let at=i*4
+			if bank[at]>4294967295 or bank[at+1]>10: return false
+			var op=gs_banks_blank()
+			op.key=gc_dep_key(tag: as_u32(bank[at+1]), a: bank[at+2], b: bank[at+3], scope: as_u32(bank[at]))
+			if op.key.tag>10 or not batch.push(op): return false
+		if not gs_banks_batch(edit state:, edit cells:, pool: b"", epoch: 1, edit batch:): return false
+		if not gs_banks_commit(edit state:, epoch: 1) or state.held!=n: return false
+		let deadlines=gc_wake_build(edit users:, installed:, bank:, count: n)
+		if not deadlines.ready or not wake.push(deadlines): return false
+		return published.push(state)
+
+	fn select(tag: u32, a, b, now: u64, scan: bool, edit dst: Slice[u32], edit work: Slice[u64]) -> u32:
+		facets fuel
+		let bad: u32=4294967295
+		if published.len==0 or work.len!=1: return bad
+		if tag==10 and not scan:
+			let result=gc_wake_due(state: wake.at(0), edit users:, prior: a, now:, outside: false, group: 0, count: 0, edit targets: dst)
+			if not result.ok: return bad
+			work[0]=result.steps
+			return result.count
+		hits.clear()
+		let key=gc_dep_key(tag:, a:, b:, scope: 0)
+		let walk=gc_frames_users(state: published.at(0), edit cells:, key:, before: tag==10, now:, scan:, edit targets: hits)
+		if not walk.complete or hits.len>dst.len: return bad
+		for i in 0..<hits.len: dst[i]=hits.at(i)
+		work[0]=walk.probes
+		// The fault charges each scanned row and each appended key.
+		// The positioned cursor already includes its matches in steps.
+		if scan: work[0]+=as_u64(walk.appended)
+		return hits.len

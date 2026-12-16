@@ -26,14 +26,6 @@ def signature(name):
     after=outcomes(folder/'confirmed'/(name+'.tsv'))
     with (oracle/(name+'.tsv')).open() as f:
         fixes={tuple(r.values()) for r in csv.DictReader(f,delimiter='\t')}
-    if name=='readers':
-        second=outcomes(folder/'readers-before-pressure.tsv')
-        changes=[(a,b) for a,b in zip(before,second,strict=True) if a!=b]
-        fault=('readers.lsrk','61','false','true')
-        if changes!=[(fault+('refused',),fault+('SURVIVED',))]:
-            sys.exit('Unexpected difference before meter pressure control')
-        before=second
-        fixes.add(fault)
     if not before or len(before)>40:
         sys.exit(f'{name} invalid sample size')
     for old,new in zip(before,after,strict=True):
@@ -47,7 +39,7 @@ def signature(name):
     paths.extend(sorted(oracle.glob('*.py')))
     paths.extend([oracle/'adapter/receipt.py',oracle/'adapter/artifacts.py'])
     if name=='readers':
-        paths.extend([folder/'pressure.py',folder/'readers-before-pressure.tsv',
+        paths.extend([folder/'pressure.py',
                       oracle/'table.txt',oracle/'table.lsrk'])
     if name=='copies':
         core=home.parent

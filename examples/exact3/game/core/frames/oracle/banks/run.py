@@ -15,6 +15,12 @@ def provider(part):
     return runpy.run_path(str(base/(part+'_provider.py')))['source'](core)
 
 def parts(name):
+    if name in ('live_users','live_pages'):
+        import directories
+        body=directories.source(name[5:])+'\n'
+        src=(here/(name+'.lsrk')).read_text()
+        if name=='live_users': return body+vector('depusers',src)
+        return body+(here/'inspect.lsrk').read_text()+'\n'+src
     if name=='mixed':
         first,mixed,entity,*_=(here.parent/'fixes.txt').read_text().splitlines()
         scope,raw=first.split('|')

@@ -10,3 +10,5 @@ readers.lsrk	143	loan.count	0
 readers.lsrk	117	fallback:,	fallback: primary,
 readers.lsrk	83	if reset and	if false and reset and
 readers.lsrk	142	if not gs_fetch_collect	if false and not gs_fetch_collect
+readers.lsrk	34	c.code!=1	false
+readers.lsrk	40	row.tag!=key.tag	false

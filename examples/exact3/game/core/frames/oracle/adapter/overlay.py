@@ -256,3 +256,25 @@ section('present/scopes','#[derive(Default)]\npub(super) struct Declarations',
         Path(__file__).with_name('run_owner.rs').read_text())
 section('present','        (run.same, run.declared, run.published) =',
         '        // A run that aborted', '        run.prepare_directory();\n')
+
+change(s,'pub(super) type ScopeTable = exact_game_store::Sparse<Scope>;',
+       Path(__file__).with_name('pages.rs').read_text()+'\n'+Path(__file__).with_name('users.rs').read_text())
+change(s,'pub(super) users: PreparedMap', 'pub(super) readers: Readers,\n    pub(super) users: PreparedMap')
+change(s,'users: PreparedMap::default(),', 'readers: Readers::default(),\n                users: PreparedMap::default(),')
+change(s,'std::mem::swap(&mut old.reads, &mut run.reads);',
+       'std::mem::swap(&mut old.reads, &mut run.reads);\n                if run.scope.1!=u32::MAX { g.scopes.sync(run.scope.1); }')
+change('present/publish','g.scopes.resize(key, false, true);',
+       'g.scopes.resize(key, false, true);\n            } else {\n                g.scopes.sync(key);')
+change('present/publish','g.users.commit(self.scopes.epoch);','''g.users.commit(self.scopes.epoch);
+            g.publish_users(self.read.recorder.unwrap().wake.get().is_some());''')
+section(s,'    let now = crate::read::tick_key', '    let Some(group) = group else', '')
+section(s,'    let users = &scopes.groups[group].users;', '\n    None\n}', '''    if scopes.fault(PresentFault::ScanResourceUsers) {
+        for (dep, key) in scopes.groups[group].users.keys() {
+            scopes.count(|c| c.user_steps += 1);
+            if matches!(dep, Dep::Before(tick) if due(*tick)) { targets.push(*key); }
+        }
+    } else {
+        scopes.groups[group].select(Dep::Before(crate::read::tick_key(scopes.tick)),read.world.tick().0,scopes,targets);
+    }''')
+section(t,'        #[cfg(debug_assertions)]\n        let before = g.users.comparisons();',
+        '\n    }\n\n    pub(super) fn order','        g.select(dep,0,self.scopes,targets);')

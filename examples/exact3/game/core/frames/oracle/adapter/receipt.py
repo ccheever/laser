@@ -14,6 +14,8 @@ def adapter_digest():
     source=runpy.run_path(str(Path(__file__).with_name('notices.py')))['source']
     h.update(source().encode())
     h.update(runpy.run_path(str(Path(__file__).with_name('run_owner.py')))['source']().encode())
+    dirs=runpy.run_path(str(Path(__file__).with_name('directories.py')))
+    for name in dirs['methods']: h.update(dirs['source'](name).encode())
     return h.hexdigest()
 
 
@@ -71,7 +73,9 @@ def integration(folder):
     seen=sorted(f.name for f in (folder/'calls').iterdir() if f.read_bytes()==b'called')
     notices=['notice_create','notice_new','notice_update']
     runs=['run_'+n for n in ('new','create','prepare','declare','retire')]
-    for name in notices+runs: seen.remove(name)
+    from .directories import methods
+    dirs=[group+'_'+n for group,ops in methods.items() for n in ['new','create']+ops]
+    for name in notices+runs+dirs: seen.remove(name)
     assert seen==sorted(skipped), (set(skipped)-set(seen),set(seen)-set(skipped))
     # Match the original test names and exclude nested modules assigned to Looks.
     text=(folder/'core.log').read_text()
@@ -98,13 +102,15 @@ def integration(folder):
         rows[rel]=dict(passed=matched.count('ok'),ignored=matched.count('ignored'))
     assert timings['passed']==sum(item['ignored'] for item in rows.values())
     return dict(files=['game/core/'+shared], shared_tests=names,
-                run_methods=runs, run_substitutions=3, notification_methods=notices, substituted_slot_refused=True, runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
+                directory_methods=dirs, directory_substitutions=8, run_methods=runs, run_substitutions=3, notification_methods=notices, substituted_slot_refused=True, runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
                 source_sha256=hashlib.sha256(bridge().encode()).hexdigest(),
                 core=core,drift=drift,assigned=rows,release_ignored_run=timings,
                 commands=['laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a',
                           'bash oracle/adapter/check.sh',
                           'python3 -B oracle/adapter/notices.py audit',
                           'python3 -B oracle/adapter/audit.py',
+                          'python3 -B oracle/adapter/directories.py audit',
+                          'python3 -B oracle/adapter/run_owner.py audit',
                           'rustc --edition=2021 -Lnative=. -lstatic=frames oracle/adapter/probes.rs',
                           './probes and one SKIP_ENTRY run for each generated frame binding',
                           'cargo test --offline --locked -p exact-game-core',

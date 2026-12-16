@@ -1,0 +1,10 @@
+
+	// Private state of the typed page after a sync. The native API
+	// exposes only addresses and page order.
+	fn checked(id: u32) -> bool:
+		let row=gc_scope_get(t: tables.at(0), edit links:, edit rows:, index: id)
+		let slot=gc_scope_slot(edit links:, index: id)
+		if row.stage!=77 or row.epoch!=4294967296 or row.first!=9223372036854775808: return false
+		if row.keys.start!=slot or row.own.start!=slot or row.other.start!=slot: return false
+		if row.keys.count!=3 or row.keys.capacity!=4 or row.own.count!=5 or row.own.capacity!=6: return false
+		return row.other.count==7 and row.other.capacity==8

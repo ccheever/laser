@@ -64,6 +64,21 @@ capture the Outside iterator, its branch in the producer, the cell
 in Carried or the panic payload. Please lend the captured callback
 and the actual producer name and site for the proof failure.
 
+For src/present/scopes.rs the native GcFramePages session now owns
+the directory, slot placement, page order, removal reserve and
+compaction budget. The native GcFrameUsers session owns the immutable
+sorted projection and Wake index. It rebuilds from the committed
+PreparedMap on change. It seeks exact dependencies through the shared
+cursor. A cloned proof receives private page and reader roots.
+Please expose a single transferable root for the three typed lists,
+including allocation capacities, and an incremental projection from
+the same committed Store edit journal as PreparedMap. Current
+projection construction still enumerates every key of a changed
+group. The Rust map is visible to the original peak and replay
+observers. Removing that map needs the same spare replay, peak and
+contraction observations from K. The segmented proof loan pins Look
+claims but does not carry the typed list allocations or callbacks.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each
