@@ -151,7 +151,23 @@ def wasm_replay(source, expected):
 
 
 def main(e):
-    from groups import names
+    from groups import read_source
+    def names(sources):
+        # The lead's groups.names moved into its module linker; keep the
+        # same duplicate and unresolved-call diagnosis for this join.
+        declarations={}
+        calls=set()
+        for path in sources:
+            src=re.sub(r"//[^\n]*","",read_source(path))
+            for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
+                if symbol in declarations:
+                    raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
+                declarations[symbol]=path
+            calls.update(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",src))
+        missing=sorted(calls-declarations.keys())
+        if missing:
+            raise ValueError(f"unresolved joined calls {missing}")
+        return len(declarations)
     from traces import child_tests
     import mutate
     from adapter.integrate import adapt
