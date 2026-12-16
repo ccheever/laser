@@ -585,3 +585,13 @@ settings and row-pair helpers. The gesture owner uses the full hook
 module and the registry needs two bodies. The registry join now makes
 those two local definitions private. Their bodies and the shared module
 are unchanged. All 13 archives then linked with every object forced in.
+
+Stopping the obsolete joined run during snapshot preparation left
+shot_vectors.rs and two include files under the disposable Apple
+examples directory. Cargo discovered that example in the next default
+suite, without the gestures feature, and emitted six E0422/E0425 errors.
+Both sides ran zero cases, so those results do not establish parity.
+The lead restore step now removes those generated files and any interrupted
+wire generator only when they are absent from stock. A scratch check
+inserted all four leftovers, reran preparation and verified their removal
+and the exact bytes of apple_vectors.rs.
