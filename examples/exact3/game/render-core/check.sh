@@ -28,6 +28,7 @@ case "$mode" in
         python3 oracle/aggregate.py "$work" build
         python3 oracle/schedule/check.py "$work" "$mode"
         if [[ "$mode" == bench ]]; then
+            python3 device/stream/check.py "$work" bench
             python3 oracle/uniform_bench.py "$work"
             python3 oracle/sections.py "$work" hook_section lease_section slot_section epoch_section zero_section emit_section cache_section msaa_section name_section lazy_section allocation_section hint_section
             (cd storage && ./check.sh bench)
@@ -50,6 +51,7 @@ else
     python3 oracle/schedule/check.py "$work" "$mode" || failed=1
 fi
 if [[ "$failed" == 1 ]]; then exit 1; fi
+python3 device/stream/check.py "$work"
 if [[ "$mode" == check ]]; then
     python3 oracle/publish.py "$work"
 fi

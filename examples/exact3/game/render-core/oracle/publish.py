@@ -38,6 +38,7 @@ def publish(work):
     # Run it on the same linked graph before exporting any group evidence.
     subprocess.run(['node',root/'shared/edges.js'],cwd=work/'shared',check=True)
     joined['shared']['commands'].append('node $crate/shared/edges.js')
+    joined['shader_stream'] = json.loads((work/'stream/result.json').read_text())
     joined['coverage_by_rung'] = counts
     integration = report['rungs']['3']
     integration['trace_summary'] = check(work)

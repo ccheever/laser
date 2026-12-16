@@ -781,3 +781,31 @@ is already present in keys/prepared.lsrk. Do not add a second codec.
   lookups use pixel_key with the same convention. Stop all reads
   before the next installation. Bytes beyond table_end + 32 times
   slots are spare capacity, including after a shorter replacement.
+
+## Staging shader commands
+
+The device group links three unmodified sibling modules from the
+GPU provider. See shared/vendor/gpu/device/shared/handle.lsrk for
+GdHandles and GdHandleSlot, shared/vendor/gpu/device/shared/shader_key.lsrk
+for GdShaderKey and shared/vendor/gpu/device/shared/command.lsrk for
+GdStream. Keep a single stream and two disjoint backing buffers for
+the lifetime of the frame. Never edit the provider files here.
+
+In device/stream/module.lsrk, rc_module_push takes the current handle
+table and its rows, the stream, command storage, byte storage, shader
+text and a borrowed key. An empty key selects source. A present key
+has 32 bytes. The text fault forces source. For an installed key, use
+the offset from rc_key_at or the nonzero pixel_key in RcKeySession.
+Pass the empty key for the page executor. On success, the new handle
+is staged. A refusal leaves the old handle, rows, command storage
+and arena unchanged. Return codes 112 and 113 request more storage,
+114 flags an invalid key or exhausted counter and 115 a closed frame.
+A duplicate handle reports the provider's 41.
+
+Use rc_module_frame to finish and encode the complete stream as a
+recording or a live handoff. Keep the frame and its storage unchanged
+until submission returns. Use rc_module_decide once with that result.
+Success requires a finished frame. Cancellation clears staged resources
+and both lengths. It does not reissue indices. The frame owner still
+needs all command producers on that same stream before switching the
+host submission path.

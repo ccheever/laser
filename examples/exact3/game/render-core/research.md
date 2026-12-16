@@ -1704,3 +1704,92 @@ changing these K files or vectors. The normal check compares the
 receipt, including the staged key codec, against the current sources.
 A stale-vector control failed as expected. No shared declarations
 changed. This handoff does not change production performance claims.
+
+## Shader module command stream
+
+The shader publication experiment uses the actual joined archive
+and Wasm. It links the GPU provider's typed command writer, shader
+key and handle table unchanged. K allocates the handle, selects
+source or baked commands, stages a command of up to 48 bytes,
+checks the destination and inserts the handle before publishing.
+A text copy does not count as a buffer upload. Cancellation drops
+the command and byte prefixes and the pending rows. Consumed
+indices stay consumed. The Rust host still supplies the other
+commands in the live renderer. This experiment does not replace it.
+
+### Correctness and ownership
+
+[The driver](device/stream/check.py) builds exact-gpu-device from
+the pinned GPU workspace with Cargo locked and offline. Its Rust
+client uses the real Frame encoder and live encoder. Each of 120
+cases constructs a fresh table at generation 91 and index 17. They
+cross five command counts including zero, four base text lengths,
+three key modes and two encodings. Both linked targets matched
+1,146,408 bytes across 1,776 commands. The native client also
+compares committed handle rows with an independent Rust model.
+The smaller 72 packets replay under the three-arm K test runner and
+Wasm. Four more tests cover short loans, refusals without edits,
+zero capacity, pre-finish commit, forced text, cancellation and
+publication. [The receipt](device/stream/results.json) gives the
+two Lean counts. There is no extra rung claim.
+
+The first mutation pass missed two changes to capacity checks
+and one change to an unreachable cancellation failure. The first
+comparison for command capacity was redundant since every command
+is nonempty. Replace both arithmetic conditions with widened bounds,
+exercise true zero capacity and use the provider's cancellation
+result directly. Subsequent passes before and after the copy change
+rejected 39 of 40 faults. The [survivor](mutation-survivors.tsv)
+skips the error return from a fresh open encoder with exactly
+48 available bytes and no command longer than 48. Keep the check
+for future provider changes. Neither spelling can reach the branch
+today. The sweep uses one job and stops at the first refusal.
+
+### Comparison and separate profile
+
+[Raw observations](device/stream/comparison.json) include both
+implementations of the K copy. Apply [the initial patch](device/stream/initial.patch)
+to module.lsrk in scratch to reconstruct the slower source. Each
+measurement handles 64 modules and finishes a frame. Thirty paired
+rounds follow three warmups. The six execution orders rotate.
+Each sample averages 350 frames or 50 for the largest payload.
+Intervals resample paired percentage changes 5,000 times and take
+the central 95 percent of medians. They do not describe other machines.
+
+| Workload | Initial K ns | Revised K ns | Matched Rust ns | Rust device ns | K vs matched, 95% | K vs device, 95% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baked keys, recording | 7,856 | 6,707 | 3,093 | 4,124 | +107.42% [+37.63, +108.10] | +57.37% [+52.59, +122.09] |
+| Source, 4 KiB, live | 106,604 | 14,626 | 11,600 | 14,862 | +25.48% [+24.01, +26.44] | −1.63% [−2.79, −0.92] |
+| Mixed, recording | 19,726 | 17,483 | 12,802 | 16,443 | +21.90% [+8.14, +22.13] | +4.95% [+3.36, +25.09] |
+
+The first four times are medians of each arm. The paired median
+need not equal the ratio of these medians. The K and matched Rust
+arms reuse fixed backing buffers and a staged handle table. Rust
+can inline the matched operation. K crosses the generated ABI for
+each producer. The device control constructs the corresponding Rust
+commands and fresh vectors and calls the shipping wire encoder. It
+omits the handle transaction. It measures encoding, not a full game
+or submission. This distinction matters for both memory and timing.
+
+| Workload | K and matched storage B | Rust device storage B | Output B |
+| --- | ---: | ---: | ---: |
+| Baked | 7,696 | 12,360 | 3,104 |
+| Source | 529,164 | 796,454 | 263,838 |
+| Mixed | 27,818 | 37,877 | 13,165 |
+
+These are retained capacities including container headers and output.
+They exclude inputs, temporary allocations, allocator metadata, code
+and stacks. They are not a peak RSS measurement. The local command
+uses up to another 48 bytes of stack storage before compiler reuse.
+
+A separate profile times issue, encoding and commit. For the live
+case their initial medians were 109,500, 6,375 and 42 ns. Copying
+through a bounded suffix reduced them to 8,708, 6,166 and 42 ns.
+The final program passed the same packets. See [the offset copy
+proposal](offset-copy.rfc.md). The measured cost still exceeds
+matched optimized Rust on every primary case. Keep Rust. Integrated
+measurements of the shipping renderer remain separate.
+
+Astra 6.3, Fable and Neon remain unfilled review seats. The lane
+brief prohibits reviewers and remote commands. No substitute
+review or external model was used.

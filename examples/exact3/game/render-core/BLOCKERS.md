@@ -21,6 +21,24 @@ the actual production graph.
 * The Rust development suite requires Bun 1.4.5 and the other test
   programs built together. See REPORT.md for the original failures.
 
+### Imported return types in generated tests
+
+The stream packet test initially omitted the explicit types of the
+locals inferred from imported constructors. The following is the
+relevant reduction using the unchanged GPU provider.
+
+```text
+from "handle.lsrk" import gd_handles_new
+pub fn test_rc_creation() -> bool:
+	let t=gd_handles_new(generation: 9,first: 0)
+	return t.next==0
+```
+
+LSR0203 reported a missing GdHandles and an inconsistent imported
+layout. Name GdHandles directly in the import even if the local has
+no type annotation. The same applies to GdStream. The production
+test in device/stream/vectors.lsrk does both.
+
 ### Current boundaries on 3214567e
 
 The earlier plain record import and edit errors are resolved.

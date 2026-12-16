@@ -5,3 +5,6 @@ payload.lsrk
 slots.lsrk
 epoch.lsrk
 contracts/attachments.lsrk
+vendor/gpu/device/shared/handle.lsrk
+vendor/gpu/device/shared/shader_key.lsrk
+vendor/gpu/device/shared/command.lsrk

@@ -1,0 +1,57 @@
+from "handle.lsrk" import GdHandles, GdHandle, GdHandleSlot, gd_handle_take, gd_handle_create, gd_handles_commit, gd_handles_cancel
+from "shader_key.lsrk" import GdShaderKey, gd_shader_key_from
+from "command.lsrk" import GdStream, GdByteRange, gd_stream_new, gd_cmd_create_shader_module, gd_cmd_create_baked_shader_module, gd_stream_finish, gd_stream_cancel
+from "preparation.lsrk" import rc_prepare_keyed
+
+fn rc_module_copy(edit dst: Slice[u8], src: Slice[u8]) -> u32:
+	requires dst.len>=src.len
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return src.len
+
+// Keep the new handle and command private until every store can proceed.
+// A native key is a 32-byte loan. Page builds lend the empty key slice.
+pub fn rc_module_push(edit handles: GdHandles, edit rows: Slice[GdHandleSlot], edit stream: GdStream, edit commands: Slice[u8], edit bytes: Slice[u8], text,key: Slice[u8], force_text: bool, edit shader: GdHandle) -> u32:
+	facets no_gc, fuel
+	if stream.finished!=0: return 115
+	if key.len!=0 and key.len!=32: return 114
+	if stream.commands==0xffffffffffffffff: return 114
+	let baked=rc_prepare_keyed(available: key.len==32,text: force_text)
+	var size=text.len
+	if baked: size=0
+	if as_u64(stream.arena)+as_u64(size)>as_u64(bytes.len): return 113
+	var t=handles
+	var h=GdHandle(kind: 4,index: 0,generation: 0)
+	if not gd_handle_take(edit t:,kind: 4,edit h:): return 114
+	var staged=gd_stream_new()
+	var command: FixedArray[u8,48]=fixed_new()
+	var result: u32=0
+	if baked:
+		let k=gd_shader_key_from(bytes: key)
+		result=gd_cmd_create_baked_shader_module(edit s: staged,edit cmds: command.as_mut_slice(),h:,key: k,requires: 0)
+	else:
+		let source=GdByteRange(offset: stream.arena,length: size)
+		result=gd_cmd_create_shader_module(edit s: staged,edit cmds: command.as_mut_slice(),h:,source:,requires: 0)
+	if result!=0: return result
+	if as_u64(stream.used)+as_u64(staged.used)>as_u64(commands.len): return 112
+	let code=gd_handle_create(edit t:,edit rows:,h:,value: h.index)
+	if code!=0: return code
+	stream.used+=rc_module_copy(edit dst: commands.tail_mut(stream.used),src: command.as_slice().take(staged.used))
+	if not baked:
+		stream.arena+=rc_module_copy(edit dst: bytes.tail_mut(stream.arena),src: text)
+	stream.commands+=1
+	handles=t
+	shader=h
+	return 0
+
+pub fn rc_module_frame(edit stream: GdStream, commands,bytes: Slice[u8], edit frame: Slice[u8], live: bool) -> u32:
+	facets no_gc, fuel
+	return gd_stream_finish(edit s: stream,cmds: commands,bytes:,edit frame:,live:)
+
+pub fn rc_module_decide(edit handles: GdHandles, edit rows: Slice[GdHandleSlot], edit stream: GdStream, accepted: bool) -> bool:
+	facets no_gc, fuel
+	if accepted:
+		if stream.finished!=1: return false
+		return gd_handles_commit(edit t: handles,edit rows:)
+	return gd_handles_cancel(edit t: handles,edit rows:) and gd_stream_cancel(edit s: stream)

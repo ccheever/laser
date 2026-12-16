@@ -18,6 +18,8 @@ def source(directory):
     units = [(root/'types.lsrk').read_text(),index_data(),
              (root/'storage/index.lsrk').read_text(),
              (root/'shared/contracts/attachments.lsrk').read_text()]
+    gpu = root/'shared/vendor/gpu/device/shared'
+    units.extend((gpu/name).read_text() for name in ('handle.lsrk','shader_key.lsrk','command.lsrk'))
     units.extend(p.read_text() for p in group.sources(directory))
     return re.sub(r'^from .*','', '\n'.join(units), flags=re.M)
 

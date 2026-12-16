@@ -1,0 +1,41 @@
+file	line	was	became	result	reason
+device/stream/module.lsrk	9	<	<=	refused	-
+device/stream/module.lsrk	17	!=	==	refused	-
+device/stream/module.lsrk	17	stream.finished!=0	true	refused	-
+device/stream/module.lsrk	17	stream.finished!=0	false	refused	-
+device/stream/module.lsrk	18	key.len!=0 and key.len!=32	false	refused	-
+device/stream/module.lsrk	18	!=	==	refused	-
+device/stream/module.lsrk	18	key.len!=0 and key.len!=32	true	refused	-
+device/stream/module.lsrk	18	and	or	refused	-
+device/stream/module.lsrk	19	stream.commands==0xffffffffffffffff	true	refused	-
+device/stream/module.lsrk	19	stream.commands==0xffffffffffffffff	false	refused	-
+device/stream/module.lsrk	19	==	!=	refused	-
+device/stream/module.lsrk	20	==	!=	refused	-
+device/stream/module.lsrk	22	baked	true	refused	-
+device/stream/module.lsrk	22	baked	false	refused	-
+device/stream/module.lsrk	23	as_u64(stream.arena)+as_u64(size)>as_u64(bytes.len)	true	refused	-
+device/stream/module.lsrk	23	>	>=	refused	-
+device/stream/module.lsrk	23	as_u64(stream.arena)+as_u64(size)>as_u64(bytes.len)	false	refused	-
+device/stream/module.lsrk	26	not gd_handle_take(edit t:,kind: 4,edit h:)	true	refused	-
+device/stream/module.lsrk	26	not	(removed)	refused	-
+device/stream/module.lsrk	26	not gd_handle_take(edit t:,kind: 4,edit h:)	false	refused	-
+device/stream/module.lsrk	30	baked	true	refused	-
+device/stream/module.lsrk	30	baked	false	refused	-
+device/stream/module.lsrk	36	!=	==	refused	-
+device/stream/module.lsrk	36	result!=0	false	SURVIVED	Fresh open stream at offset zero with 48 bytes. The two provider commands need 24 or 48 bytes, so gd_open always succeeds.
+device/stream/module.lsrk	36	result!=0	true	refused	-
+device/stream/module.lsrk	37	>	>=	refused	-
+device/stream/module.lsrk	37	as_u64(stream.used)+as_u64(staged.used)>as_u64(commands.len)	false	refused	-
+device/stream/module.lsrk	37	as_u64(stream.used)+as_u64(staged.used)>as_u64(commands.len)	true	refused	-
+device/stream/module.lsrk	39	code!=0	true	refused	-
+device/stream/module.lsrk	39	!=	==	refused	-
+device/stream/module.lsrk	41	not	(removed)	refused	-
+device/stream/module.lsrk	41	not baked	false	refused	-
+device/stream/module.lsrk	41	not baked	true	refused	-
+device/stream/module.lsrk	54	accepted	false	refused	-
+device/stream/module.lsrk	54	accepted	true	refused	-
+device/stream/module.lsrk	55	stream.finished!=1	false	refused	-
+device/stream/module.lsrk	55	stream.finished!=1	true	refused	-
+device/stream/module.lsrk	55	!=	==	refused	-
+device/stream/module.lsrk	55	false	true	refused	-
+device/stream/module.lsrk	57	and	or	refused	-

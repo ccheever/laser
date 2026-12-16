@@ -72,3 +72,14 @@ into a typed descriptor, producer callback, buffer loan or device
 command. A rebuild discards variant tables and target views while
 retaining the producer's immutable bytes.
 See [the comparisons](../research.md#pipeline-and-image-preparation-on-3214567e).
+
+## Shader command stream
+
+[The K stream](stream/module.lsrk) takes a source or a borrowed
+32-byte key and issues a typed shader command with a staged GPU
+handle. It can encode the frame, commit on acceptance and cancel
+on refusal. [Results](stream/results.json) cover direct release ABI
+calls and sibling module tests. See the [ownership rules](../EXPORTS.md#staging-shader-commands)
+before adding another writer. The unmodified renderer still submits
+its other commands through Rust. The trial gives no extra coverage
+credit to gpu.rs or gpu/pipelines.rs.

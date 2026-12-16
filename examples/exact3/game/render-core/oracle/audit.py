@@ -7,6 +7,10 @@ import re
 from pathlib import Path
 
 from aggregate import manifest
+from foreign import inventory as verify_snapshot
+
+GPU_MODULES = {'shared/vendor/gpu/device/shared/'+name+'.lsrk'
+               for name in ('handle','shader_key','command')}
 
 
 def audit_seams(rows, combined, joined):
@@ -60,9 +64,22 @@ def audit_seams(rows, combined, joined):
     # the original programs register at most one in a renderer.
     public=Path('EXPORTS.md').read_text()
     exercised=set(combined['refused_bypasses']) | set(combined['direct_probes']['refused'])
+    verify_snapshot()
+    assert GPU_MODULES <= set(joined['sources'])
+    stream = joined['shader_stream']
+    assert stream['archive_sha256']==combined['archive_sha256']
+    assert stream['frames']==dict(frames=120,commands=1776,size=1146408)
+    assert stream['refused']==39
+    assert stream['wire_sha256']==json.loads(Path('device/stream/results.json').read_text())['wire_sha256']
+    for name,n in [('module_test.lsrk',4),('packet_test.lsrk',72)]:
+        result=stream['tests'][name]
+        assert result['native']==result['wasm']==n and result['arms']==3
     for name in Path('shared/sources.order').read_text().split():
         path=Path('shared')/name
         assert str(path) in joined['sources'] and str(path) in public, path
+        # Upstream public declarations and their tests are pinned by
+        # shared/vendor/sources.json and verified above.
+        if str(path) in GPU_MODULES: continue
         source=path.read_text()
         for symbol in re.findall(r'^pub (?:fn|record) (\w+)',source,re.M):
             assert symbol in public, symbol
@@ -184,7 +201,7 @@ def summary():
                     assert edit['reason'] and edit['reason'] != '-'
                     survivors[tuple(edit.values())] += 1
     # Records and the committed prelude have no executable fault sites.
-    assert set(sites) == set(joined['sources'])-{
+    assert set(sites) == set(joined['sources'])-GPU_MODULES-{
         'types.lsrk','keys/prelude.lsrk','values/vendor/base/fields.lsrk',
         'values/vendor/base/number.lsrk'}
     with Path('mutation-survivors.tsv').open() as f:

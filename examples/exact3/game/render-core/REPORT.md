@@ -11,6 +11,27 @@ The shared types were frozen in 5e03c9cd and the original plan
 landed in 55adc112. Later sections below retain earlier attempts,
 including failures that changed the test strategy.
 
+## Expanded device join on 3214567e
+
+The 105-unit production graph includes the GPU handle, command and
+shader-key modules and device/stream/module.lsrk. The root build
+passed on native and Wasm. Each verified 495 functions, approved
+2,886 of 3,906 sites with Lean and retained 1,020 runtime checks.
+
+The [stream check](device/stream/results.json) passed 72 packet
+replays and four ownership tests on three native configurations
+and Wasm. Both linked targets matched all 120 Rust frame encodings,
+1,776 commands and 1,146,408 bytes. The revised copy lowered the
+live source median from 106.6 to 14.6 microseconds. Matched Rust
+took 11.6 microseconds. The [study](research.md#shader-module-command-stream)
+records the paired intervals, memory costs and 39 of 40 sampled
+faults refused. The surviving change removes a check on a fresh
+scratch command that always fits. Rust still owns live submission.
+
+The expanded graph is undergoing its full combined run. The earlier
+101-unit result below remains the last published combined evidence.
+Keep all coverage claims unchanged pending that run.
+
 ## Fleet build on compiler 3214567e
 
 The clean Linux audit of 9103dc16d5 failed in four seconds on

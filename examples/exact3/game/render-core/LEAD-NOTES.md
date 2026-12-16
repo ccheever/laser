@@ -595,3 +595,15 @@ producers agree on which owner publishes the finished packet.
 Keep the byte arena live while command descriptors reference ranges
 within it. A cancelled frame must cancel its handle changes too.
 See the [current provider entry points](EXPORTS.md#upstream-interfaces-at-31a620780c).
+
+## frame
+
+The device now has a K shader command path for source, keyed and
+forced-text creation. Import GdStream, GdHandles and GdHandleSlot
+from the upstream modules named in
+[EXPORTS.md](EXPORTS.md#staging-shader-commands), and rc_module_push,
+rc_module_frame and rc_module_decide from device/stream/module.lsrk.
+Use one stream per frame for all producers. Do not finish the frame
+at a shader boundary. A refused submit cancels handle staging with
+byte and command publication. Keep the Rust path until every producer
+can write into this stream.

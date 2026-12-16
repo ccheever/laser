@@ -29,6 +29,11 @@ producer objects, live owner references, device handles and the
 typed command queue. See [the final checks](REPORT.md#current-result-on-compiler-3214567e)
 for the boundaries exercised in unmodified tests.
 
+The [shader stream trial](device/README.md#shader-command-stream)
+links three unchanged GPU modules and compares each finished frame
+against the Rust device encoder. The full suite includes the comparison.
+Use `./check.sh bench` to repeat the three paired timing workloads.
+
 ## Ownership by group
 
 | Group | Sources fully in K | Sources partially in K | Test files in scope |

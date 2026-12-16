@@ -1,0 +1,27 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "frames": {
+    "frames": 120,
+    "size": 1146408,
+    "commands": 1776
+  },
+  "refused": 39,
+  "tests": {
+    "module_test.lsrk": {
+      "native": 4,
+      "wasm": 4,
+      "arms": 3,
+      "lean": 552,
+      "sites": 700
+    },
+    "packet_test.lsrk": {
+      "native": 72,
+      "wasm": 72,
+      "arms": 3,
+      "lean": 601,
+      "sites": 757
+    }
+  },
+  "archive_sha256": "916dc3f94b81ed192f2f3da1b0c5664bba2e65cb29bc3de413d214c3925cb47e",
+  "wire_sha256": "26c546164902908ecbb765383e2b1b20950fc6c9b8cd67fe14f636ae15b917c2"
+}
