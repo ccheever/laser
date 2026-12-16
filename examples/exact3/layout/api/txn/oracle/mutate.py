@@ -117,7 +117,17 @@ if not sys.argv[1:]:
     if all(digest(f)==v for f,v in history["tests"].items()):
         report={f:history["cases"][f] for f in files if digest(f)==history["source"].get(f)}
         assert all(accepted(dict(row,file=f,line=str(row["line"]))) for f,rows in report.items() for row in rows)
-(out/"retained.json").write_text(json.dumps(dict(laser=history["laser"],files=sorted(report))))
+retained=dict(laser=history["laser"],files=sorted(report))
+if not sys.argv[1:]:
+    prior=json.loads(Path("oracle/owner-history.json").read_text())
+    saved=[]
+    for file,inputs in prior["inputs"].items():
+        if all(digest(f)==v for f,v in inputs.items()):
+            report[file]=prior["cases"][file]
+            assert all(accepted(dict(row,file=file,line=str(row["line"]))) for row in report[file])
+            saved.append(file)
+    retained["owners"]=dict(laser=prior["laser"],files=saved)
+(out/"retained.json").write_text(json.dumps(retained))
 for file in sys.argv[1:] or [f for f in files+list(map(str,loans.paths())) if f not in report]:
     os.environ["TXN_FILE"]=file
     path=out/(file+".tsv")

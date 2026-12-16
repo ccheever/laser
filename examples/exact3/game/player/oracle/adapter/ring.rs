@@ -1,13 +1,12 @@
 struct PreallocatedRing {
     state: laser_k::PlyRing,
     meta: Vec<u64>,
-    payload: Vec<Vec<u8>>,
+    payload: Vec<u8>,
 }
 impl PreallocatedRing {
     fn new(cap:usize)->Self {
         let state=laser_k::ply_queue(cap as u64).unwrap();
-        let bytes=laser_k::ply_slot_capacity().unwrap() as usize;
-        let payload=(0..state.capacity).map(|_|Vec::with_capacity(bytes)).collect();
+        let payload=vec![0;laser_k::ply_storage_bytes(&state).unwrap() as usize];
         Self{meta:vec![0;state.capacity as usize*3],payload,state}
     }
     fn clear(&mut self) {self.state=laser_k::ply_clear(&self.state).unwrap();}
@@ -15,13 +14,7 @@ impl PreallocatedRing {
         self.state=if bytes.len()>u32::MAX as usize {
             laser_k::ply_admit(&self.state,bytes.len() as u64,0).unwrap()
         } else {
-            let post=laser_k::ply_post(&self.state,&mut self.meta,arrived,bytes).unwrap();
-            if post.action==1 {
-                let slot=&mut self.payload[post.index as usize];
-                slot.clear();
-                slot.extend_from_slice(&bytes[..post.bytes as usize]);
-            }
-            post.queue
+            laser_k::ply_store(&self.state,&mut self.meta,&mut self.payload,arrived,bytes).unwrap()
         };
         super::handoff::status(self.state.status,bytes.len())
     }
@@ -35,8 +28,8 @@ impl PreallocatedRing {
             completion=match next.action {
                 0=>return applied as usize,
                 1=>{
-                    player.input.clear();
-                    player.input.extend_from_slice(&self.payload[next.index as usize][..next.bytes as usize]);
+                    player.input.resize(next.bytes as usize,0);
+                    assert!(laser_k::ply_fetch(&self.payload,next.index,&mut player.input).unwrap());
                     u32::from(player.push(next.arrived)==0)
                 }
                 _=>0

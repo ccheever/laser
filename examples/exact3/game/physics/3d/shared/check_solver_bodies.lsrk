@@ -1,0 +1,112 @@
+from "body.lsrk" import P3BodyRow
+from "solver_bodies.lsrk" import P3GatherLedger, p3_gather_create, p3_gather_take, p3_solver_gather, p3_solver_find, p3_solver_write, p3_solver_clear, p3_solver_dynamic
+
+fn body_loan(id: u64) -> P3BodyRow:
+	return P3BodyRow(id: id, pose_t_x: 2.0, pose_t_y: 2.0, pose_t_z: 2.0, pose_q_x: 2.0, pose_q_y: 2.0, pose_q_z: 2.0, pose_q_w: 2.0, pose_s_x: 2.0, pose_s_y: 2.0, pose_s_z: 2.0, active: 2, target_t_x: 2.0, target_t_y: 2.0, target_t_z: 2.0, target_q_x: 2.0, target_q_y: 2.0, target_q_z: 2.0, target_q_w: 2.0, target_s_x: 2.0, target_s_y: 2.0, target_s_z: 2.0, motion: 2, ccd_mode: 2, reserved: 2, gravity_scale: 2.0, linear_damping: 2.0, angular_damping: 2.0, mass_centre_x: 2.0, mass_centre_y: 2.0, mass_centre_z: 2.0, mass_inv_mass: 2.0, mass_inverse_xx: 2.0, mass_inverse_yy: 2.0, mass_inverse_zz: 2.0, mass_inverse_xy: 2.0, mass_inverse_xz: 2.0, mass_inverse_yz: 2.0, force_x: 2.0, force_y: 2.0, force_z: 2.0, torque_x: 2.0, torque_y: 2.0, torque_z: 2.0, saved_linear_x: 2.0, saved_linear_y: 2.0, saved_linear_z: 2.0, saved_angular_x: 2.0, saved_angular_y: 2.0, saved_angular_z: 2.0, flags: 2, quiet: 2, p_x: 2.0, p_y: 2.0, p_z: 2.0, rot_x: 2.0, rot_y: 2.0, rot_z: 2.0, rot_w: 2.0, axes: 2, state_rate_x: 2.0, state_rate_y: 2.0, state_rate_z: 2.0, state_held: 2, state_momentum_x: 2.0, state_momentum_y: 2.0, state_momentum_z: 2.0, inertia_xx: 2.0, inertia_yy: 2.0, inertia_zz: 2.0, inertia_xy: 2.0, inertia_xz: 2.0, inertia_yz: 2.0, v_x: 2.0, v_y: 2.0, v_z: 2.0, prescribed_linear_x: 2.0, prescribed_linear_y: 2.0, prescribed_linear_z: 2.0, endpoint_moves: 2, wake: 2, radius: 2.0)
+
+pub fn test_solver_duplicates() -> bool:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	var work=p3_gather_create()
+	if work.active_gathers!=0: return false
+	var a=body_loan(9)
+	var b=body_loan(4294967305)
+	b.motion=1
+	if not p3_solver_gather(edit work:, edit rows:, body: a): return false
+	if not p3_solver_gather(edit work:, edit rows:, body: b): return false
+	if not p3_solver_gather(edit work:, edit rows:, body: a): return false
+	if rows.len!=3 or work.active_gathers!=3: return false
+	if p3_solver_find(rows:, start: 0, id: a.id)!=0: return false
+	if p3_solver_find(rows:, start: 1, id: a.id)!=2: return false
+	if p3_solver_find(rows:, start: 1, id: b.id)!=1: return false
+	if p3_solver_find(rows:, start: 2, id: b.id)!=3: return false
+	if p3_solver_find(rows:, start: 3, id: a.id)!=3: return false
+	if p3_solver_write(edit rows:, slot: 1, body: a): return false
+	a.motion=0
+	a.state_momentum_x=1.0000000000000002
+	if not p3_solver_write(edit rows:, slot: 2, body: a): return false
+	if not p3_solver_dynamic(rows:, slot: 0): return false
+	if p3_solver_dynamic(rows:, slot: 1) or p3_solver_dynamic(rows:, slot: 2): return false
+	let moved=rows.at(2)
+	return moved.state_momentum_x==a.state_momentum_x and rows.len==3
+
+pub fn test_solver_retry() -> bool:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	var work=p3_gather_create()
+	let body=body_loan(10)
+	if not p3_solver_gather(edit work:, edit rows:, body:): return false
+	if not p3_solver_gather(edit work:, edit rows:, body:): return false
+	rows.pop()
+	if p3_solver_clear(edit rows:)!=1 or rows.len!=0: return false
+	if work.active_gathers!=2: return false
+	if not p3_solver_gather(edit work:, edit rows:, body:): return false
+	if p3_gather_take(edit work:)!=3: return false
+	if p3_gather_take(edit work:)!=0 or rows.len!=1: return false
+	return p3_solver_clear(edit rows:)==1
+
+pub fn test_solver_exhaustion() -> bool:
+	facets fuel
+	var work=p3_gather_create()
+	var tiny: Arena[P3BodyRow]=arena_new(1)
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	let body=body_loan(4)
+	if p3_solver_gather(edit work:, edit rows: tiny, body:): return false
+	if work.active_gathers!=0 or tiny.len!=0: return false
+	work.active_gathers=0xfffffffffffffffe
+	if not p3_solver_gather(edit work:, edit rows:, body:): return false
+	if p3_solver_gather(edit work:, edit rows:, body:): return false
+	return work.active_gathers==0xffffffffffffffff and rows.len==1
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_solver_duplicates(): return 1
+	if not test_solver_retry(): return 2
+	if not test_solver_exhaustion(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_motion(motion: u32) -> u32:
+	facets fuel
+	var work=p3_gather_create()
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	var body=body_loan(4)
+	body.motion=motion
+	if p3_solver_gather(edit work:, edit rows:, body:): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_start(start: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	return p3_solver_find(rows:, start:, id: 5)
+
+fn check_write(slot, motion: u32) -> u32:
+	facets fuel
+	var work=p3_gather_create()
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	var body=body_loan(4)
+	if not p3_solver_gather(edit work:, edit rows:, body:): return 0
+	body.motion=motion
+	if p3_solver_write(edit rows:, slot:, body:): return 1
+	return 2
+
+@export_abi
+pub fn p3_guard_rewrite(motion: u32) -> u32:
+	facets fuel
+	return check_write(slot: 0, motion:)
+
+@export_abi
+pub fn p3_guard_row(slot: u32) -> u32:
+	facets fuel
+	return check_write(slot:, motion: 2)
+
+@export_abi
+pub fn p3_guard_dynamic(slot: u32) -> u32:
+	facets fuel
+	var work=p3_gather_create()
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	if not p3_solver_gather(edit work:, edit rows:, body: body_loan(9)): return 0
+	if p3_solver_dynamic(rows:, slot:): return 1
+	return 2

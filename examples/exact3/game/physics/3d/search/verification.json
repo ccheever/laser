@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
@@ -41,17 +41,17 @@
     "probes": 36,
     "grant": 480
   },
-  "sha256": "649bfc93ab52015826e627f6e09376a2c61d4070c36922d1f95e4f0c051d66cc",
+  "sha256": "3853a4f3d66d8f73fa429006f197443323d89aa72179113d7dd258009fc3925d",
   "vectors_sha256": "cbc58d933ac3849dc77ffb2cdeee8aa32b7ee314de5fcdac28a0f9391db1fd01",
   "wasm_vectors": 1228,
   "three_arm_tests": 1228,
   "native64": {
-    "approved": 3685,
-    "residual": 1480
+    "approved": 3702,
+    "residual": 1499
   },
   "wasm32": {
-    "approved": 3685,
-    "residual": 1480
+    "approved": 3702,
+    "residual": 1499
   },
   "mode": "verify"
 }

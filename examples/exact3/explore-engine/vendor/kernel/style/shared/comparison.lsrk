@@ -1,0 +1,74 @@
+from "records.lsrk" import KsComparisonPool, KsComparisonView
+
+// Each block holds a nonzero ID, length in words, then preorder
+// (header, value) pairs. Resolved environment leaves belong to one
+// snapshot. Never retain an old snapshot when the environment changes.
+pub fn ks_comparison_new() -> KsComparisonPool:
+	return KsComparisonPool(used: 0,count: 0)
+
+pub fn ks_comparison_find(pool: KsComparisonPool,data: Slice[u64],key: u64) -> KsComparisonView:
+	requires pool.used<=data.len
+	var i: u32=0
+	for j in 0..<pool.count:
+		if pool.used-i<2: break
+		let n=data[i+1]
+		if n>as_u64(pool.used-i-2): break
+		if data[i]==key: return KsComparisonView(key:,first: i+2,words: as_u32(n))
+		i+=2+as_u32(n)
+	return KsComparisonView(key: 0,first: 0,words: 0)
+
+// Insert one immutable expression. A repeated key is accepted only
+// with identical words. Zero rejects a key, length or value conflict.
+// Otherwise return required capacity, leaving a short pool unchanged.
+pub fn ks_comparison_insert(edit pool: KsComparisonPool,edit data: Slice[u64],key: u64,tree: Slice[u64]) -> u64:
+	requires pool.used<=data.len
+	if key==0 or tree.len==0 or (tree.len&1)!=0: return 0
+	let old=ks_comparison_find(pool:,data:,key:)
+	if old.key!=0:
+		if old.words!=tree.len: return 0
+		for j in 0..<tree.len:
+			if data[old.first+j]!=tree[j]: return 0
+		return as_u64(pool.used)
+	let need=as_u64(pool.used)+2+as_u64(tree.len)
+	if need>as_u64(data.len): return need
+	let p=pool.used
+	data[p]=key
+	data[p+1]=as_u64(tree.len)
+	for j in 0..<tree.len:
+		data[p+2+j]=tree[j]
+	pool.used=as_u32(need)
+	pool.count+=1
+	return need
+
+pub fn ks_comparison_remove(edit pool: KsComparisonPool,edit data: Slice[u64],key: u64) -> bool:
+	requires pool.used<=data.len
+	let old=ks_comparison_find(pool:,data:,key:)
+	if old.key==0: return false
+	let end=old.first+old.words
+	let width=old.words+2
+	for i in end..<pool.used:
+		let next=data[i]
+		data[i-width]=next
+	pool.used-=width
+	pool.count-=1
+	return true
+
+fn ks_cmp_percent(header: u32) -> bool:
+	return header==256
+
+fn ks_cmp_rem(header: u32) -> bool:
+	return header==32768
+
+fn ks_cmp_any(tree: Slice[u64],accept: fn(u32) -> bool) -> bool:
+	facets fuel
+	for i in 0..<tree.len/2:
+		if accept(as_u32(tree[2*i])): return true
+	return false
+
+// Mask bits 0 and 1 select the percentage basis and root font size.
+pub fn ks_comparison_inputs(tree: Slice[u64]) -> u32:
+	facets fuel
+	var flags: u32=0
+	if ks_cmp_any(tree,ks_cmp_percent): flags=1
+	if ks_cmp_any(tree,ks_cmp_rem): flags+=2
+	return flags

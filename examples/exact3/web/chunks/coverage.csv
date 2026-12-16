@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/chunk_api.rs,99,src,complete,2,chunk_api.lsrk,All bounded span lists fit u64. Full suite blocked
 web/src/chunk_api_tests.rs,284,test,replayed,2,oracle,All seven cases including the analysis seed and source ceiling
-web/src/chunk_closure.rs,183,src,partial,2,chunk_js.lsrk chunk_closure.lsrk,ASCII identifiers and escapes in a JS fragment. Rust retains Oxc parsing and scope resolution and diagnostics in integration
+web/src/chunk_closure.rs,183,src,partial,2,chunk_js.lsrk chunk_closure.lsrk chunk_semantic.lsrk chunk_diagnostic.lsrk unicode.lsrk,K owns binding selection and write reduction and rewriting and Oxc diagnostic formatting. Rust calls oxc_parser and oxc_semantic for general modules. Standalone K parses a fragment
 web/src/chunk_policy.rs,347,src,complete,2,chunk_policy.lsrk chunk_documents.lsrk,All policy operations within the web u32 span ABI. Adapter pages documents and publishes the resulting map

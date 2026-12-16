@@ -45,18 +45,42 @@ pub fn cp_links_sources(preset: u32, operations: Slice[u8], edit dst: Slice[u32]
 	for i in 0..<operations.len:
 		if operations[i]>6: return 1
 		v=cp_links_source_with(old: v, op: operations[i])
-	dst[0]=v.viewport
-	dst[1]=v.terminal_surface
-	dst[2]=v.host_facts
-	dst[3]=v.page
-	dst[4]=as_u32(v.accounts)
-	dst[5]=as_u32(v.members)
-	dst[6]=as_u32(v.paginated)
-	dst[7]=v.lower
-	dst[8]=v.sends
-	dst[9]=v.calls
-	dst[10]=v.schedule
+	cp_links_write_source(v:, at: 0, edit dst:)
 	return 0
+
+fn cp_links_write_source(v: CpSourceLinks, at: u32, edit dst: Slice[u32]) -> unit:
+	requires at<=dst.len and dst.len-at>=11
+	dst[at+0]=v.viewport
+	dst[at+1]=v.terminal_surface
+	dst[at+2]=v.host_facts
+	dst[at+3]=v.page
+	dst[at+4]=as_u32(v.accounts)
+	dst[at+5]=as_u32(v.members)
+	dst[at+6]=as_u32(v.paginated)
+	dst[at+7]=v.lower
+	dst[at+8]=v.sends
+	dst[at+9]=v.calls
+	dst[at+10]=v.schedule
+	return
+
+// A descriptor is a preset followed by a set of seven idempotent
+// modifiers. Page and host facts commute even when both are present.
+// The low seven bits select the set. Appending an operation sets its
+// bit. The caller receives eleven fields and seven successor indices
+// per row. A size query or short destination publishes no rows.
+@export_abi
+pub fn cp_links_source_table(edit dst: Slice[u32]) -> u32:
+	let words: u32=5*128*18
+	if dst.len<words: return words
+	for selector in 0..<640:
+		let at=selector*18
+		var v=cp_links_source(selector>>7)
+		for op in 0..<7:
+			let bit: u32=1<<op
+			if (selector&bit)!=0: v=cp_links_source_with(old: v, op: as_u8(op))
+			dst[at+11+op]=selector|bit
+		cp_links_write_source(v:, at:, edit dst:)
+	return words
 
 // Executable and property masks each have their own low bits.
 const CP_LINKS_CARRIED: u32=1

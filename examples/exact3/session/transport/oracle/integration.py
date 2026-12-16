@@ -19,7 +19,7 @@ def prepare(tree,target):
     shutil.copytree(tree,work,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     examples=work/"session/examples"
     examples.mkdir(exist_ok=True)
-    for name in ("lines","paths"):
+    for name in ("lines","paths","generated"):
         shutil.copyfile("oracle/"+name+".rs",examples/("transport_"+name+".rs"))
     return work
 
@@ -34,6 +34,32 @@ def linked(run,work,section):
         print(name,section["linked_"+name],"linked rows matched",flush=True)
 
 
+def generated_client(run,work,dest,section,adapted):
+    import hashlib
+    label="linked" if adapted else "stock"
+    path=dest/(label+"_client.bin")
+    out=run("cargo","run","--offline","--locked","-p","exact-session",
+            "--example","transport_generated","--",path,cwd=work)
+    n=int(out.stdout)
+    assert n>=1000000
+    digest=hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda:f.read(1<<20),b""):
+            digest.update(chunk)
+    section["generated_client"]=dict(calls=n,bytes=path.stat().st_size,sha256=digest.hexdigest())
+    print(label,section["generated_client"],flush=True)
+    if adapted:
+        with path.open("rb") as actual, (dest/"stock_client.bin").open("rb") as original:
+            while True:
+                offset=actual.tell()
+                a=actual.read(1<<20)
+                b=original.read(1<<20)
+                if a!=b:
+                    i=next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y),min(len(a),len(b)))
+                    raise AssertionError(f"client transcript at byte {offset+i} expected {b[i:i+48]!r}, got {a[i:i+48]!r}")
+                if not a: break
+
+
 def integration(run,work,dest,section,adapted):
     if adapted: install(work,dest)
     section["browser"]=browser(work)
@@ -42,6 +68,7 @@ def integration(run,work,dest,section,adapted):
     env.pop("RUST_TEST_THREADS",None)
     env.pop("EXACT_VERIFY_TEST_BINARY",None)
     linked(run,work,section)
+    generated_client(run,work,dest,section,adapted)
     if not adapted:
         from adapter.probe import probe
         section["binding_faults"]=probe(run,work,dest.parent,dest)

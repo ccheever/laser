@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+js/ts-build/src/admit.rs,398,src,untouched,0,,Rust reference
+js/ts-build/src/admit_tests.rs,67,test,untouched,0,,Rust reference
+js/ts-build/src/check.rs,228,src,untouched,0,,Rust reference
+js/ts-build/src/collected.rs,56,src,untouched,0,,Rust reference
+js/ts-build/src/define.rs,74,src,complete,2,define.lsrk,K sorted packed map and JSON literals within the portable slice ABI
+js/ts-build/src/lib.rs,534,src,untouched,0,,Rust reference
+js/ts-build/src/local.rs,182,src,untouched,0,,Rust reference
+js/ts-build/src/local/bytes.rs,148,src,untouched,0,,Rust reference
+js/ts-build/src/main.rs,57,src,untouched,0,,Rust reference
+js/ts-build/src/snapshot.rs,1035,src,untouched,0,,Rust reference
+js/ts-build/src/tests.rs,532,test,untouched,0,,Rust reference
+js/ts-build/tests/corpus.rs,844,test,untouched,0,,Rust reference
+js/ts-build/tests/graph.rs,65,test,untouched,0,,Rust reference
+js/ts-build/tests/seeded.rs,678,test,untouched,0,,Rust reference

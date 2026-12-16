@@ -1,4 +1,4 @@
-import re
+import os,re
 from pathlib import Path as P
 
 def take(file,*names):
@@ -12,6 +12,18 @@ def take(file,*names):
 
 def join(files):
     return ''.join(re.sub('^from .*\\n','',P(file).read_text(),flags=re.M)+'\n' for file in files)
+
+def shared(*stores):
+    root=P(os.environ.get('CE_ROUTES_ENGINE','..'))
+    records=['CeSpan', 'CeEntries', 'CeRouteFence', 'CeRoutesVisit']
+    if 'commands' in stores: records.append('CeHostCommand')
+    code=take(root/'types.lsrk',*records).replace('  ','\t')
+    for store in stores:
+        body=join([root/'shared'/(store+'.lsrk')])
+        if store=='shown':
+            body=body[body.index('pub record CeCoverStore:'):]
+        code+=re.sub(r'^pub fn (?=.*Arena\[)', 'fn ',body,flags=re.M)
+    return code
 
 def deps():
     return take('vendor/base/007/number.lsrk','base_integer')+take('vendor/route/geometry.lsrk','route_hinge')+take('vendor/state/state.lsrk','ce_state_points','ce_state_round','CeStateGeometry','ce_split_geometry_at','ce_state_geometry')+take('vendor/windows/window.lsrk','ce_broadcast_auth_fence_if_attached')

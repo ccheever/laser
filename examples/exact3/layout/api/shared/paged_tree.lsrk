@@ -1,0 +1,82 @@
+from "tree.lsrk" import LaTreeSlot
+
+// Same 24-word header and 56-word slot fields as tree.lsrk. The host
+// supplies the page containing the requested slot. Page word zero is
+// the generation of slot 'first'. Only a within-page delta uses stride
+// arithmetic. One-based free links and the full count remain u64.
+fn la_wide_owner(header: Slice[u64], key: LaTreeSlot) -> bool:
+	return header.len>=24 and header[0]==key.turn and header[4]==key.identity and header[1]<=0x100000000 and header[2]<=header[1] and key.generation<0x80000000
+
+fn la_wide_at(page: Slice[u64], first,index: u32) -> u32:
+	if index<first or index-first>=page.len/56: return 0xffffffff
+	return (index-first)*56
+
+// A nonzero request is one plus the absolute index, including 2^32.
+pub fn la_wide_slot_request(header: Slice[u64], key: LaTreeSlot) -> u64:
+	if not la_wide_owner(header:, key:): return 0
+	if header[2]!=0: return header[2]
+	if header[1]==0x100000000: return 0
+	return header[1]+1
+
+pub fn la_wide_slot_writable(header,page: Slice[u64], first: u32, key: LaTreeSlot) -> bool:
+	if not la_wide_owner(header:, key:) or as_u64(key.index)>=header[1]: return false
+	let at=la_wide_at(page:, first:, index: key.index)
+	return at!=0xffffffff and page[at]==as_u64(key.generation) and page[at+1]==1
+
+pub fn la_wide_slot_insert(edit header: Slice[u64], edit page: Slice[u64], first: u32, edit row: Slice[u64], edit key: LaTreeSlot) -> bool:
+	let requested=la_wide_slot_request(header:, key:)
+	if requested==0 or row.len!=56: return false
+	let index=as_u32(requested-1)
+	let at=la_wide_at(page:, first:, index:)
+	if at==0xffffffff: return false
+	let grew=header[2]==0
+	var generation: u32=0
+	if not grew:
+		if page[at+1]!=0 or page[at]>=0x80000000 or page[at+2]>header[1] or page[at+2]==requested: return false
+		generation=as_u32(page[at])
+		header[2]=page[at+2]
+	else:
+		header[1]=requested
+	for i in 0..<56:
+		page[at+i]=row[i]
+		row[i]=0
+	page[at]=as_u64(generation)
+	page[at+1]=1
+	page[at+3]=header[0]
+	page[at+4]=header[0]
+	key.index=index
+	key.generation=generation
+	key.grew=0
+	if grew: key.grew=1
+	return true
+
+pub fn la_wide_slot_take(edit header: Slice[u64], edit page: Slice[u64], first: u32, key: LaTreeSlot, undo_insert: bool, edit saved: Slice[u64]) -> bool:
+	if saved.len!=56 or saved[1]!=0 or not la_wide_slot_writable(header:, page:, first:, key:): return false
+	let at=la_wide_at(page:, first:, index: key.index)
+	let link=as_u64(key.index)+1
+	if undo_insert:
+		if page[at+18]!=0 or key.grew>1 or (key.grew==1 and link!=header[1]): return false
+	else if key.generation==0x7fffffff: return false
+	for i in 0..<56:
+		saved[i]=page[at+i]
+		page[at+i]=0
+	if undo_insert and key.grew==1:
+		header[1]=header[1]-1
+	else:
+		page[at]=as_u64(key.generation)
+		if not undo_insert: page[at]=page[at]+1
+		page[at+2]=header[2]
+		header[2]=link
+	return true
+
+pub fn la_wide_slot_restore(edit header: Slice[u64], edit page: Slice[u64], first: u32, key: LaTreeSlot, edit saved: Slice[u64]) -> bool:
+	if not la_wide_owner(header:, key:) or header[2]!=as_u64(key.index)+1: return false
+	if saved.len!=56 or saved[0]!=as_u64(key.generation) or saved[1]!=1: return false
+	let at=la_wide_at(page:, first:, index: key.index)
+	if at==0xffffffff or page[at]!=as_u64(key.generation)+1 or page[at+1]!=0: return false
+	if page[at+2]>header[1] or page[at+2]==header[2]: return false
+	header[2]=page[at+2]
+	for i in 0..<56:
+		page[at+i]=saved[i]
+		saved[i]=0
+	return true

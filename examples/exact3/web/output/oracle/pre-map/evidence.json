@@ -1,0 +1,639 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "rustc --version",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_unicode",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "$LASER test $TMPDIR/replay.lsrk --json",
+    "$LASER build $TMPDIR/output.lsrk --lean --release --static-lib $TMPDIR/liboutput.a --emit-abi $TMPDIR",
+    "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm",
+    "$LASER build $TMPDIR/webtests.lsrk --lean --release --target=wasm32 -o $TMPDIR/webtests.wasm",
+    "node oracle/wasm.cjs $TMPDIR/webtests.wasm",
+    "rustc -Awarnings --edition=2021 -O $TMPDIR/fuzz.rs -L $TMPDIR -lstatic=output -o $TMPDIR/fuzz",
+    "$TMPDIR/fuzz",
+    "python3 -B oracle/skip.py",
+    "python3 -B oracle/adapter/contract.py && python3 -B oracle/adapter/bootstrap.py",
+    "python3 -B oracle/join_check.py",
+    "cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
+    "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -- --test-threads=2",
+    "python3 -B oracle/sweep.py",
+    "./check.sh k",
+    "python3 -B oracle/sweep.py errors workers"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "unicode": "all scalar mappings compared",
+  "vectors": 272,
+  "test": {
+    "ok": true,
+    "passed": 294,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 15109.722
+  },
+  "native64": {
+    "approved": 1210,
+    "residual": 740
+  },
+  "wasm32": {
+    "approved": 1210,
+    "residual": 740
+  },
+  "wasm_passed": 294,
+  "native_fuzz": {
+    "local": 1000000,
+    "html": 1000000,
+    "module_bytes": 59218,
+    "inventory": 100000,
+    "measurement": 1000000,
+    "delivery_maps": 1000000
+  },
+  "refused_bypasses": [
+    "web_build_with_agent_manifest",
+    "web_build_recorded_with_agent_manifest",
+    "web_output_agent_attach",
+    "web_output_agent_packet",
+    "web_output_config",
+    "web_delivery_attach_prepared",
+    "web_output_delivery_file",
+    "web_delivery_prepare",
+    "web_delivery_prepare_for_build",
+    "web_output_delivery_order",
+    "web_output_delivery_entry",
+    "web_output_delivery_error",
+    "web_is_tabpanel",
+    "web_plan_has_tabpanel",
+    "web_covering_css",
+    "web_covering_script_if",
+    "web_append_scheme",
+    "web_document_sheet",
+    "web_open_document",
+    "web_output_error",
+    "web_output_folded",
+    "web_output_inventory",
+    "web_local_delivery_check",
+    "web_output_revision",
+    "web_brotli_bytes",
+    "web_measure_brotli_parallel",
+    "web_check_document_assets",
+    "web_output_conflict",
+    "web_output_write",
+    "web_output_digest",
+    "web_output_result",
+    "web_output_summary",
+    "web_output_step",
+    "web_output_collect",
+    "web_output_codec_error"
+  ],
+  "dependencies": [
+    "contract/cli agent",
+    "delivery startup",
+    "trust"
+  ],
+  "joined": {
+    "groups": [
+      "chunks",
+      "sanitize",
+      "images",
+      "records",
+      "output"
+    ],
+    "sources": 68,
+    "sha256": "64dc96764db515a1056affca805647b672b5d51c595af698ff6526a87e82ba6f"
+  },
+  "network": "IP sockets denied",
+  "integrated": {
+    "exact-static-web": {
+      "passed": 1038,
+      "failed": 46,
+      "ignored": 250,
+      "targets": 88,
+      "exit": 101,
+      "selected_tests": {
+        "agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js": {
+          "web_build_with_agent_manifest": 2,
+          "web_check_document_assets": 4,
+          "web_delivery_prepare": 9,
+          "web_measure_brotli_parallel": 2,
+          "web_open_document": 12,
+          "web_output_agent_attach": 1,
+          "web_output_agent_packet": 2,
+          "web_output_collect": 2,
+          "web_output_digest": 7,
+          "web_output_folded": 13,
+          "web_output_inventory": 2,
+          "web_output_result": 3,
+          "web_output_revision": 7,
+          "web_output_summary": 2,
+          "web_output_write": 33
+        },
+        "output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset": {
+          "web_check_document_assets": 2,
+          "web_delivery_prepare": 6,
+          "web_output_conflict": 2,
+          "web_output_folded": 8
+        },
+        "output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file": {
+          "web_check_document_assets": 5,
+          "web_delivery_prepare": 15,
+          "web_output_conflict": 5,
+          "web_output_folded": 20
+        },
+        "output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only": {
+          "web_output_folded": 10
+        },
+        "output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling": {
+          "web_brotli_bytes": 8,
+          "web_check_document_assets": 8,
+          "web_delivery_prepare": 12,
+          "web_measure_brotli_parallel": 4,
+          "web_open_document": 37,
+          "web_output_collect": 4,
+          "web_output_digest": 10,
+          "web_output_folded": 14,
+          "web_output_inventory": 4,
+          "web_output_result": 4,
+          "web_output_revision": 10,
+          "web_output_summary": 4,
+          "web_output_write": 54
+        },
+        "output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets": {
+          "web_check_document_assets": 12,
+          "web_covering_script_if": 6,
+          "web_delivery_prepare": 18,
+          "web_open_document": 48,
+          "web_output_conflict": 6,
+          "web_output_folded": 60,
+          "web_output_inventory": 6,
+          "web_plan_has_tabpanel": 6
+        },
+        "output::tests::hello_and_notes_build_without_a_runtime_on_path": {
+          "web_check_document_assets": 4,
+          "web_covering_css": 2,
+          "web_covering_script_if": 4,
+          "web_delivery_prepare": 6,
+          "web_measure_brotli_parallel": 2,
+          "web_open_document": 31,
+          "web_output_collect": 2,
+          "web_output_digest": 10,
+          "web_output_folded": 14,
+          "web_output_inventory": 2,
+          "web_output_result": 4,
+          "web_output_revision": 10,
+          "web_output_summary": 2,
+          "web_output_write": 42,
+          "web_plan_has_tabpanel": 6
+        },
+        "output::tests::identical_artifacts_share_brotli_measurement": {
+          "web_brotli_bytes": 3,
+          "web_check_document_assets": 1,
+          "web_measure_brotli_parallel": 1,
+          "web_output_collect": 1,
+          "web_output_digest": 3,
+          "web_output_folded": 3,
+          "web_output_inventory": 1,
+          "web_output_result": 1,
+          "web_output_revision": 3,
+          "web_output_summary": 1,
+          "web_output_write": 15
+        },
+        "output::tests::parallel_measure_matches_sequential": {
+          "web_brotli_bytes": 12,
+          "web_measure_brotli_parallel": 1,
+          "web_output_collect": 1
+        },
+        "output::tests::unmeasured_publication_compresses_nothing": {
+          "web_check_document_assets": 1,
+          "web_measure_brotli_parallel": 1,
+          "web_output_collect": 1,
+          "web_output_digest": 2,
+          "web_output_folded": 2,
+          "web_output_inventory": 1,
+          "web_output_result": 1,
+          "web_output_revision": 2,
+          "web_output_summary": 1,
+          "web_output_write": 12
+        },
+        "hello_without_delivery_config_emits_zero_delivery_bytes": {
+          "web_check_document_assets": 2,
+          "web_delivery_prepare": 3,
+          "web_measure_brotli_parallel": 1,
+          "web_open_document": 4,
+          "web_output_collect": 1,
+          "web_output_digest": 2,
+          "web_output_folded": 3,
+          "web_output_inventory": 1,
+          "web_output_result": 1,
+          "web_output_summary": 1,
+          "web_output_write": 12
+        },
+        "p9_comparison_refuses_a_changed_byte_and_an_extra_file": {
+          "web_check_document_assets": 4,
+          "web_delivery_prepare": 6,
+          "web_delivery_prepare_for_build": 4,
+          "web_measure_brotli_parallel": 2,
+          "web_open_document": 8,
+          "web_output_collect": 2,
+          "web_output_config": 4,
+          "web_output_delivery_entry": 4,
+          "web_output_delivery_order": 1,
+          "web_output_digest": 6,
+          "web_output_folded": 8,
+          "web_output_inventory": 2,
+          "web_output_result": 2,
+          "web_output_summary": 2,
+          "web_output_write": 30
+        },
+        "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite": {
+          "web_check_document_assets": 6,
+          "web_covering_css": 4,
+          "web_covering_script_if": 14,
+          "web_delivery_prepare": 13,
+          "web_delivery_prepare_for_build": 4,
+          "web_measure_brotli_parallel": 3,
+          "web_open_document": 54,
+          "web_output_collect": 3,
+          "web_output_config": 4,
+          "web_output_delivery_entry": 10,
+          "web_output_delivery_error": 4,
+          "web_output_delivery_order": 1,
+          "web_output_digest": 22,
+          "web_output_folded": 31,
+          "web_output_inventory": 3,
+          "web_output_result": 7,
+          "web_output_summary": 3,
+          "web_output_write": 84,
+          "web_plan_has_tabpanel": 18
+        },
+        "every_mechanism_and_pair_publishes": {
+          "web_check_document_assets": 5388,
+          "web_covering_css": 8,
+          "web_covering_script_if": 1966,
+          "web_delivery_prepare": 8082,
+          "web_is_tabpanel": 40,
+          "web_measure_brotli_parallel": 2694,
+          "web_open_document": 35460,
+          "web_output_collect": 2694,
+          "web_output_digest": 7195,
+          "web_output_folded": 11536,
+          "web_output_inventory": 2694,
+          "web_output_result": 2953,
+          "web_output_summary": 2694,
+          "web_output_write": 37749,
+          "web_plan_has_tabpanel": 1974
+        }
+      },
+      "calls": {
+        "web_append_scheme": 103,
+        "web_brotli_bytes": 20316,
+        "web_build_with_agent_manifest": 2,
+        "web_check_document_assets": 15183,
+        "web_covering_css": 1315,
+        "web_covering_script_if": 7995,
+        "web_delivery_prepare": 25180,
+        "web_delivery_prepare_for_build": 8,
+        "web_document_sheet": 8,
+        "web_is_tabpanel": 126,
+        "web_local_delivery_check": 77,
+        "web_measure_brotli_parallel": 6828,
+        "web_open_document": 109723,
+        "web_output_agent_attach": 1,
+        "web_output_agent_packet": 2,
+        "web_output_collect": 6828,
+        "web_output_config": 8,
+        "web_output_conflict": 13,
+        "web_output_delivery_entry": 14,
+        "web_output_delivery_error": 4,
+        "web_output_delivery_order": 2,
+        "web_output_digest": 21741,
+        "web_output_error": 8,
+        "web_output_folded": 35169,
+        "web_output_inventory": 6837,
+        "web_output_result": 7910,
+        "web_output_revision": 1687,
+        "web_output_step": 39914,
+        "web_output_summary": 6827,
+        "web_output_write": 106269,
+        "web_plan_has_tabpanel": 9374
+      },
+      "reached_names": 691,
+      "output": "oracle/exact-static-web.txt",
+      "missing_calls": []
+    },
+    "exact-web-routes-check": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "targets": 1,
+      "exit": 101,
+      "selected_tests": {},
+      "calls": {
+        "web_brotli_bytes": 635,
+        "web_check_document_assets": 224,
+        "web_covering_css": 82,
+        "web_covering_script_if": 541,
+        "web_delivery_prepare": 348,
+        "web_is_tabpanel": 4,
+        "web_measure_brotli_parallel": 112,
+        "web_open_document": 3251,
+        "web_output_collect": 112,
+        "web_output_digest": 637,
+        "web_output_folded": 994,
+        "web_output_inventory": 112,
+        "web_output_result": 167,
+        "web_output_step": 1252,
+        "web_output_summary": 112,
+        "web_output_write": 2583,
+        "web_plan_has_tabpanel": 623
+      },
+      "reached_names": 49,
+      "output": "oracle/exact-web-routes-check.txt"
+    }
+  },
+  "mutations": {
+    "counts": {
+      "agent_manifest": {
+        "refused": 3
+      },
+      "config": {
+        "refused": 3
+      },
+      "delivery": {
+        "refused": 2,
+        "SURVIVED": 1
+      },
+      "document": {
+        "refused": 3
+      },
+      "folded": {
+        "refused": 3
+      },
+      "inventory": {
+        "refused": 3
+      },
+      "local_delivery": {
+        "refused": 3
+      },
+      "measure": {
+        "refused": 3
+      },
+      "paths": {
+        "refused": 3
+      },
+      "publish": {
+        "refused": 3
+      },
+      "result": {
+        "refused": 2,
+        "SURVIVED": 1
+      },
+      "errors": {
+        "refused": 3
+      },
+      "workers": {
+        "refused": 3
+      },
+      "delivery_map": {
+        "refused": 3
+      }
+    },
+    "unexplained": [],
+    "retained": {
+      "config": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "delivery": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "document": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "folded": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "inventory": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "local_delivery": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "measure": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "paths": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "publish": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+    },
+    "swept": [
+      "agent_manifest",
+      "result",
+      "errors",
+      "workers",
+      "delivery_map"
+    ],
+    "repeated": [
+      "errors",
+      "workers"
+    ]
+  },
+  "earlier_attempts": [
+    {
+      "stage": "Contract overlay",
+      "exit": 101,
+      "output": "oracle/initial-build.txt",
+      "resolution": "documented web_bytes and rebuilt"
+    },
+    {
+      "package": "exact-session-web",
+      "exit": 101,
+      "output": "oracle/exact-session-web.txt",
+      "summary": "sandbox denied ps and loopback. Interrupted nested exact-cli builds without offline and locked flags."
+    },
+    {
+      "stage": "Before publication indexing",
+      "output": "oracle/91ed/evidence.json"
+    },
+    {
+      "stage": "Trace helper scope E0425",
+      "exit": 101,
+      "output": "oracle/trace-build/evidence.json"
+    },
+    {
+      "stage": "Cached link search directory",
+      "exit": 101,
+      "output": "oracle/link-build/"
+    },
+    {
+      "stage": "Cached link search directory",
+      "exit": 101,
+      "output": "oracle/link-build-2/"
+    },
+    {
+      "stage": "Full pre-edit check",
+      "output": "oracle/update6-before/evidence.json"
+    },
+    {
+      "stage": "Worker adapter compile",
+      "exit": 101,
+      "output": "oracle/worker-build.txt"
+    },
+    {
+      "stage": "Join during local integration merge",
+      "exit": 1,
+      "output": "oracle/during-merge.txt"
+    },
+    {
+      "stage": "First sweep before adding two guard tests",
+      "output": "oracle/update6-before/first-edited-sweep.tsv"
+    }
+  ],
+  "trace_removals": [
+    "web_build_with_agent_manifest",
+    "web_output_agent_attach",
+    "web_output_agent_packet",
+    "web_output_write",
+    "web_output_inventory",
+    "web_output_result",
+    "web_output_summary",
+    "web_output_digest",
+    "web_measure_brotli_parallel",
+    "web_output_step",
+    "web_output_collect",
+    "web_local_delivery_check",
+    "web_output_revision",
+    "web_check_document_assets",
+    "web_open_document",
+    "web_output_folded",
+    "web_delivery_prepare",
+    "web_output_delivery_order",
+    "web_output_delivery_entry",
+    "web_append_scheme",
+    "web_brotli_bytes",
+    "web_covering_css",
+    "web_covering_script_if",
+    "web_delivery_prepare_for_build",
+    "web_document_sheet",
+    "web_is_tabpanel",
+    "web_output_config",
+    "web_output_conflict",
+    "web_plan_has_tabpanel"
+  ],
+  "rung3": false,
+  "pre_guard_test": {
+    "ok": true,
+    "passed": 292,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 15110.202
+  },
+  "pre_guard_wasm_passed": 292,
+  "provenance": "Ran oracle/check.py check with the lane environment on 335a4d45. New guard tests were added after the first sweep. Repeated all arm and Wasm tests and both affected sweeps in a separate scratch directory. Compared the staged production K byte for byte. The unchanged production integration suites exited nonzero.",
+  "web_failure_controls": {
+    "same failure": 45,
+    "different failure": 1
+  },
+  "coverage": {
+    "0": {
+      "files": 2,
+      "lines": 1251
+    },
+    "1": {
+      "files": 1,
+      "lines": 136
+    },
+    "2": {
+      "files": 5,
+      "lines": 983
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "vector_types": {
+    "local": 64,
+    "fold": 24,
+    "script": 4,
+    "css": 2,
+    "scheme": 8,
+    "sheet": 8,
+    "sha": 8,
+    "document": 16,
+    "config": 4,
+    "html": 73,
+    "paths": 25,
+    "inventory": 8,
+    "schedule": 12,
+    "result": 8,
+    "summary": 8
+  },
+  "private_cases": 22,
+  "repository_checks": {
+    "npm run check": 1,
+    "node scripts/caps.mjs": 0,
+    "node scripts/caps.test.mjs": 0,
+    "node scripts/issue.mjs check": 0,
+    "python3 -B ref-check": 0
+  },
+  "repository_output": "oracle/gate-steer.txt",
+  "stock_controls": [
+    "oracle/stock-authored-data.txt",
+    "oracle/stock-controls-2.json",
+    "oracle/stock-controls-2.txt",
+    "oracle/stock-controls-3.json",
+    "oracle/stock-controls-3.txt",
+    "oracle/stock-controls-4.json",
+    "oracle/stock-controls-4.txt",
+    "oracle/stock-controls-5.json",
+    "oracle/stock-controls-5.txt",
+    "oracle/stock-controls-6.json",
+    "oracle/stock-controls-6.txt",
+    "oracle/stock-controls-7.json",
+    "oracle/stock-controls-7.txt",
+    "oracle/stock-controls.json",
+    "oracle/stock-controls.txt",
+    "oracle/stock-counter.txt",
+    "oracle/stock-routes.txt"
+  ],
+  "web_comparison": "oracle/control-comparison.json",
+  "baselines": [
+    "baseline.json",
+    "publication-baseline.json"
+  ],
+  "mutation_details": "oracle/mutations.tsv",
+  "mutation_equivalence": "mutation-survivors.tsv",
+  "unchanged_tests": [
+    "web/src/output_tests.rs",
+    "web/src/agent_manifest_tests.rs",
+    "web/tests/delivery.rs"
+  ],
+  "routes_comparison": {
+    "method": "Same panic location and next diagnostic line as stock.",
+    "matched": [
+      "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+      "declared_split::declared_split_byte_record",
+      "keyboard::seeded_keyboard_hostless_comparison",
+      "reference_server_refuses_the_seeded_root_fallback",
+      "routes_publication_awaits_named_lowering",
+      "tabs::routes_tabs_script_cost"
+    ],
+    "output": "oracle/stock-routes.txt"
+  },
+  "web_control_exception": "browser_fixture/seeded_text_geometry timed out in the Bun setup hook on both builds. Timing and nested build messages differ.",
+  "repro": {
+    "bake": "1 passed on 3 arms",
+    "bootstrap": "1 passed on 3 arms alongside delivery startup",
+    "delivery-host": "expected fn or pub fn",
+    "receipt": "expected one typed field per line",
+    "measurement": "expected fn or pub fn",
+    "build-for": "LSR0105"
+  },
+  "base_snapshot": "007",
+  "pre_edit": "oracle/update6-before/evidence.json"
+}

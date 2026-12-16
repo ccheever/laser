@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-sites.lsrk	6	1	!=	==	refused	8	if base_validate(s)!=as_u64(s.len): return false
-sites.lsrk	11	1	and	or	refused	15	if i==start or (i-start==2 and s.eq_at(start,b"..")): return false
-sites.lsrk	16	1	s.len<37 or s[0]>8	false	refused	118	if s.len<37 or s[0]>8: return 0
-sites.lsrk	19	1	not ce_fields_public_path(s.tail(13).take(n))	true	refused	12	if not ce_fields_public_path(s.tail(13).take(n)): return 0
-sites.lsrk	25	1	false	true	refused	11	if r.len<24: return false
-sites.lsrk	31	1	or	and	refused	10	if l==0 or c==0 or last==0 or col==0: return false
-sites.lsrk	31	1	==	!=	refused	13	if l==0 or c==0 or last==0 or col==0: return false
-sites.lsrk	36	1	<	<=	refused	11	if expected.len<32: return false
-sites.lsrk	44	1	data[a]!=data[b]	true	refused	14	if data[a]!=data[b]: return data[a]<data[b]
-sites.lsrk	73	1	not ce_fields_before(data:,a:index[1],b:largest)	false	refused	16	if not ce_fields_before(data:,a:index[1],b:largest): return 2
-sites.lsrk	82	1	data.len<68 or not data.eq_at(0,b"XST\x01")	true	refused	703	if data.len<68 or not data.eq_at(0,b"XST\x01"): return 2
-sites.lsrk	90	1	pos<end	false	refused	9	while pos<end:
-sites.lsrk	92	1	end-pos!=33	false	refused	12	if end-pos!=33: return 2
-sites.lsrk	112	1	lo<hi	false	refused	12	while lo<hi:
+sites.lsrk	6	1	!=	==	refused	12	if base_validate(s)!=as_u64(s.len): return false
+sites.lsrk	11	1	and	or	refused	18	if i==start or (i-start==2 and s.eq_at(start,b"..")): return false
+sites.lsrk	16	1	s.len<37 or s[0]>8	false	refused	22	if s.len<37 or s[0]>8: return 0
+sites.lsrk	19	1	not ce_fields_public_path(s.tail(13).take(n))	true	refused	18	if not ce_fields_public_path(s.tail(13).take(n)): return 0
+sites.lsrk	25	1	false	true	refused	19	if r.len<24: return false
+sites.lsrk	31	1	or	and	refused	18	if l==0 or c==0 or last==0 or col==0: return false
+sites.lsrk	31	1	==	!=	refused	22	if l==0 or c==0 or last==0 or col==0: return false
+sites.lsrk	36	1	<	<=	refused	13	if expected.len<32: return false
+sites.lsrk	44	1	data[a]!=data[b]	true	refused	25	if data[a]!=data[b]: return data[a]<data[b]
+sites.lsrk	73	1	not ce_fields_before(data:,a:index[1],b:largest)	false	refused	18	if not ce_fields_before(data:,a:index[1],b:largest): return 2
+sites.lsrk	82	1	data.len<68 or not data.eq_at(0,b"XST\x01")	true	refused	40	if data.len<68 or not data.eq_at(0,b"XST\x01"): return 2
+sites.lsrk	90	1	pos<end	false	refused	47	while pos<end:
+sites.lsrk	92	1	end-pos!=33	false	refused	21	if end-pos!=33: return 2
+sites.lsrk	112	1	lo<hi	false	refused	49	while lo<hi:
 sites.lsrk	134	1	old.len<70	false	refused	13	if old.len<70: return 2
-sites.lsrk	138	1	file==used	true	refused	12	if file==used:
-sites.lsrk	139	1	used+1>=files.len	true	refused	17	if used+1>=files.len: return 1
-sites.lsrk	157	1	row.len<13	true	refused	11	if row.len<13: return 0
-sites.lsrk	169	1	status==3	true	refused	9	if status==3: return ce_fields_copy(text:b"development sites: plan digest mismatch; rebuild the development bundle",edit dst:)
-sites.lsrk	180	1	false	true	refused	11	if last and expected.len!=32: return false
-sites.lsrk	182	1	not	(removed)	refused	13	if not first:
-sites.lsrk	186	1	last	false	refused	12	if last: count=as_u32((as_u64(data.len)+72)>>6)
-sites.lsrk	191	1	at<as_u64(data.len)	false	refused	9	if at<as_u64(data.len): b=data[as_u32(at)]
-sites.lsrk	191	1	<	<=	refused	6	if at<as_u64(data.len): b=data[as_u32(at)]
-sites.lsrk	192	1	at==as_u64(data.len)	true	refused	8	else if at==as_u64(data.len): b=128
+sites.lsrk	138	1	file==used	true	refused	14	if file==used:
+sites.lsrk	139	1	used+1>=files.len	true	refused	12	if used+1>=files.len: return 1
+sites.lsrk	157	1	row.len<13	true	refused	84	if row.len<13: return 0
+sites.lsrk	169	1	status==3	true	refused	103	if status==3: return ce_fields_copy(text:b"development sites: plan digest mismatch; rebuild the development bundle",edit dst:)
+sites.lsrk	180	1	false	true	refused	35	if last and expected.len!=32: return false
+sites.lsrk	182	1	not	(removed)	refused	17	if not first:
+sites.lsrk	186	1	last	false	refused	13	if last: count=as_u32((as_u64(data.len)+72)>>6)
+sites.lsrk	191	1	at<as_u64(data.len)	false	refused	25	if at<as_u64(data.len): b=data[as_u32(at)]
+sites.lsrk	191	1	<	<=	refused	11	if at<as_u64(data.len): b=data[as_u32(at)]
+sites.lsrk	192	1	at==as_u64(data.len)	true	refused	21	else if at==as_u64(data.len): b=128
 sites.lsrk	192	1	==	!=	refused	11	else if at==as_u64(data.len): b=128
-sites.lsrk	195	1	last and i+1==count	false	refused	6	if last and i+1==count:
-sites.lsrk	201	1	false	true	refused	11	if expected[j]!=as_u8(h[j>>2]>>((as_u32(3)-(j&3))*8)): return false
-sites.lsrk	213	1	header[0]==9 and remaining==33	true	refused	12	if header[0]==9 and remaining==33: return 0
-sites.lsrk	214	1	<	<=	refused	14	if header[0]>8 or header.len<13: return -1
-sites.lsrk	214	1	>	>=	SURVIVED	11	if header[0]>8 or header.len<13: return -1
-sites.lsrk	216	1	>	>=	refused	19	if n>remaining: return -1
-sites.lsrk	222	1	false	true	refused	15	if header.read_u32_le(9)!=path.len or not ce_fields_public_path(s:path): return false
-sites.lsrk	222	1	!=	==	refused	6	if header.read_u32_le(9)!=path.len or not ce_fields_public_path(s:path): return false
-sites.lsrk	235	1	==	!=	refused	13	if capacity==0: return 0
-sites.lsrk	235	1	capacity==0	true	refused	11	if capacity==0: return 0
-sites.lsrk	235	1	capacity==0	false	SURVIVED	9	if capacity==0: return 0
-sites.lsrk	243	1	row.len<5 or slot.len<5 or row[0]==0	false	SURVIVED	8	if row.len<5 or slot.len<5 or row[0]==0: return 3
-sites.lsrk	248	1	and	or	refused	11	if slot[0]==row[0] and slot[1]==row[1]: return 1
-sites.lsrk	253	1	==	!=	refused	10	return a.len==b.len and a.eq_at(0,b)
+sites.lsrk	195	1	last and i+1==count	false	refused	14	if last and i+1==count:
+sites.lsrk	201	1	false	true	refused	15	if expected[j]!=as_u8(h[j>>2]>>((as_u32(3)-(j&3))*8)): return false
+sites.lsrk	213	1	header[0]==9 and remaining==33	true	refused	26	if header[0]==9 and remaining==33: return 0
+sites.lsrk	214	1	<	<=	refused	29	if header[0]>8 or header.len<13: return -1
+sites.lsrk	214	1	>	>=	refused	11	if header[0]>8 or header.len<13: return -1
+sites.lsrk	216	1	>	>=	refused	28	if n>remaining: return -1
+sites.lsrk	222	1	false	true	refused	12	if header.read_u32_le(9)!=path.len or not ce_fields_public_path(s:path): return false
+sites.lsrk	222	1	!=	==	refused	12	if header.read_u32_le(9)!=path.len or not ce_fields_public_path(s:path): return false
+sites.lsrk	235	1	==	!=	refused	45	if capacity==0: return 0
+sites.lsrk	235	1	capacity==0	true	refused	12	if capacity==0: return 0
+sites.lsrk	235	1	capacity==0	false	refused	13	if capacity==0: return 0
+sites.lsrk	243	1	row.len<5 or slot.len<5 or row[0]==0	false	refused	33	if row.len<5 or slot.len<5 or row[0]==0: return 3
+sites.lsrk	248	1	and	or	refused	28	if slot[0]==row[0] and slot[1]==row[1]: return 1
+sites.lsrk	253	1	==	!=	refused	21	return a.len==b.len and a.eq_at(0,b)

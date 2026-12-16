@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+declaration.lsrk	16	1	root==SES_EDIT_NO_NODE	false	refused	20	if root==SES_EDIT_NO_NODE: break
+declaration.lsrk	21	1	!=	==	refused	18	if visit.failed!=0: return SES_EDIT_WALK_FAILED
+declaration.lsrk	21	1	visit.failed!=0	false	refused	15	if visit.failed!=0: return SES_EDIT_WALK_FAILED
+declaration.lsrk	24	1	==	!=	refused	16	if body==SES_EDIT_NO_NODE: return SES_EDIT_WALK_FAILED
+declaration.lsrk	26	1	!=	==	refused	17	if item.kind!=54 or item.tag!=0: continue
+declaration.lsrk	26	1	item.kind!=54 or item.tag!=0	true	refused	17	if item.kind!=54 or item.tag!=0: continue
+declaration.lsrk	28	1	==	!=	refused	22	if as_u64(span.line)==line and as_u64(span.col)==col: return node
+declaration.lsrk	36	1	cells.len<lease.cells or line==0 or col==0	true	refused	18	if cells.len<lease.cells or line==0 or col==0: return SES_EDIT_NO_NODE
+declaration.lsrk	36	1	<	<=	refused	16	if cells.len<lease.cells or line==0 or col==0: return SES_EDIT_NO_NODE
+declaration.lsrk	36	1	==	!=	refused	11	if cells.len<lease.cells or line==0 or col==0: return SES_EDIT_NO_NODE
+declaration.lsrk	38	1	file.root==SES_EDIT_NO_NODE	true	refused	15	if file.root==SES_EDIT_NO_NODE: return SES_EDIT_NO_NODE
+declaration.lsrk	44	1	!=	==	refused	13	if found!=SES_EDIT_NO_NODE: return found
+declaration.lsrk	45	1	file.members==SES_EDIT_NO_NODE	true	refused	12	if file.members==SES_EDIT_NO_NODE: return SES_EDIT_NO_NODE
+declaration.lsrk	45	1	file.members==SES_EDIT_NO_NODE	false	SURVIVED	36	if file.members==SES_EDIT_NO_NODE: return SES_EDIT_NO_NODE
+declaration.lsrk	47	1	member==SES_EDIT_WALK_FAILED	true	refused	11	if member==SES_EDIT_WALK_FAILED: return SES_EDIT_NO_NODE
+declaration.lsrk	47	1	==	!=	refused	15	if member==SES_EDIT_WALK_FAILED: return SES_EDIT_NO_NODE
+declaration.lsrk	56	1	==	!=	refused	12	if id==0 or lease.revision!=revision: return SES_EDIT_NO_NODE
+declaration.lsrk	56	1	or	and	refused	16	if id==0 or lease.revision!=revision: return SES_EDIT_NO_NODE
+declaration.lsrk	58	1	file.tree!=lease.generation or file.start>pool.len or file.size>pool.len-file.start	false	refused	18	if file.tree!=lease.generation or file.start>pool.len or file.size>pool.len-file.start: return SES_EDIT_NO_NODE
+declaration.lsrk	58	1	>	>=	refused	14	if file.tree!=lease.generation or file.start>pool.len or file.size>pool.len-file.start: return SES_EDIT_NO_NODE
+declaration.lsrk	58	1	file.tree!=lease.generation or file.start>pool.len or file.size>pool.len-file.start	true	refused	13	if file.tree!=lease.generation or file.start>pool.len or file.size>pool.len-file.start: return SES_EDIT_NO_NODE
+declaration.lsrk	60	1	start>text.len or (start<text.len and (text[start]&192)==128)	false	refused	21	if start>text.len or (start<text.len and (text[start]&192)==128): return SES_EDIT_NO_NODE
+declaration.lsrk	60	1	<	<=	refused	21	if start>text.len or (start<text.len and (text[start]&192)==128): return SES_EDIT_NO_NODE
+declaration.lsrk	60	1	or	and	refused	20	if start>text.len or (start<text.len and (text[start]&192)==128): return SES_EDIT_NO_NODE

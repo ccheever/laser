@@ -1,0 +1,22 @@
+file	line	class	was	became	result	seconds	source
+shared/faces.lsrk	8	1	false	true	refused	0	return AhFaceCursor(sent:0,pending:false)
+shared/faces.lsrk	8	3	0	1	refused	0	return AhFaceCursor(sent:0,pending:false)
+shared/faces.lsrk	11	1	whole	true	refused	0	if whole: return 0
+shared/faces.lsrk	11	1	whole	false	refused	0	if whole: return 0
+shared/faces.lsrk	11	3	0	1	refused	0	if whole: return 0
+shared/faces.lsrk	15	1	s.pending	true	refused	0	if s.pending: return 0xffffffffffffffff
+shared/faces.lsrk	15	1	s.pending	false	refused	0	if s.pending: return 0xffffffffffffffff
+shared/faces.lsrk	15	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.pending: return 0xffffffffffffffff
+shared/faces.lsrk	15	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if s.pending: return 0xffffffffffffffff
+shared/faces.lsrk	17	1	true	false	refused	0	s.pending=true
+shared/faces.lsrk	21	1	false	true	refused	0	if not s.pending: return false
+shared/faces.lsrk	21	1	not	(removed)	refused	0	if not s.pending: return false
+shared/faces.lsrk	21	1	not s.pending	true	refused	0	if not s.pending: return false
+shared/faces.lsrk	21	1	not s.pending	false	refused	0	if not s.pending: return false
+shared/faces.lsrk	22	1	false	true	refused	0	s.pending=false
+shared/faces.lsrk	23	1	<	<=	refused	0	if written<0: return false
+shared/faces.lsrk	23	1	written<0	true	refused	0	if written<0: return false
+shared/faces.lsrk	23	1	false	true	refused	0	if written<0: return false
+shared/faces.lsrk	23	1	written<0	false	refused	0	if written<0: return false
+shared/faces.lsrk	23	3	0	1	refused	0	if written<0: return false
+shared/faces.lsrk	25	1	true	false	refused	0	return true
