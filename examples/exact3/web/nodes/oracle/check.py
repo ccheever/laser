@@ -151,7 +151,9 @@ try:
     stage=report['rung2']=dict(commands=[])
     cases=links()
     if mode!='bench':
-        import tables
+        import tables, plan
+        stage['plan']=plan.check(work,Path(env['RUST_TREE']),run)
+        print(stage['plan'],flush=True)
         data=tables.capture(Path(env['RUST_TREE']),work,run,mode)
         cases+=tables.pack(data,literal,stage)
         replay(source,cases)

@@ -353,3 +353,14 @@ intended path, a complete entry and a passed status for each case. The
 timeout allows an hour of native execution under machine load. The
 production K, vectors and test bodies are unchanged since 335a4d45.
 Retain the kmutate samples per update 7.
+
+## Shared property lookup
+
+The previous adapter selected property rows in Rust and converted
+instructions into tags. plan.lsrk now queries the shared view by absolute
+binding index and borrows raw code. The direct string path applies to the
+target and hatch word. General literals still call lower for nontrivial
+expressions. The lead's view conversion currently allocates per call.
+No timing improvement is claimed. All eight base dependencies matched
+snapshot 007. The first replay rejected positional test arguments with
+LSR0108. The replacement uses named arguments.
