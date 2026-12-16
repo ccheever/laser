@@ -73,46 +73,44 @@
   ],
   "extended": {
     "lean": {
-      "approved": 60,
-      "total": 60,
-      "residual": 0,
-      "sha256": "a40dcb328417c46dfb6fe4f7a024ebce5cadbfbf822a716f618bc89ef918b9e3"
+      "approved": 98,
+      "total": 106,
+      "residual": 8,
+      "sha256": "eb0bd4ac3cc8a5e5814602889a4077ed2e67edfc762d6d20a3774df85968f35e"
     },
     "native": {
       "cases": [
         "windows::configurations",
         "windows::rotations",
+        "windows::selection",
         "windows::sticky_turn"
       ],
       "rust_controls": [],
       "bypasses_refused": [
         "gv_windows_config",
         "gv_windows_answer",
-        "gv_windows_rotation"
+        "gv_windows_rotation",
+        "gv_windows_select"
       ],
-      "sha256": "73117bf69416df03e4cb7264ffdb4a2005030e73d7b5083bc13151670b613e15"
+      "sha256": "01928d7af98b330a5b5e63200833203b214707f55f94d17fed792b6b8752da19"
     },
     "replay": {
-      "vectors": 250,
-      "tests": 25,
+      "vectors": 325,
+      "tests": 34,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ]
     },
-    "wasm": 25,
+    "wasm": 34,
     "mutations": {
       "rotation.lsrk": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "files": {
           "rotation.lsrk": "b055765cfe57a2a38082bf86151bf94e7b34dd8da12c73d737be2635504af15a",
-          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-          "swapchain.lsrk": "b54477c8c1baa0276f154ce499256c0e2eb0b495c748f76534bedc3592b7f45f",
-          "tests": "227e72a2eaa4d956fb4ec63c359212a3a59ffbc17b917aee865c5907fc72e66d",
-          "view_lease.lsrk": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
-          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3",
-          "windows.lsrk": "99fe3505a16b12c63209865ac27844023e07a9dbb131ca4a12077788d7adbb3c"
+          "tests": "dae66554820bce047bfa538d3248336fc9782fe427d5c92b4aeaa93246595d81",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
         "command": [
           "kmutate",
@@ -128,13 +126,49 @@
           "--timeout",
           "60",
           "--fast",
-          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat windows.lsrk rotation.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat rotation.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
           "--run",
-          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat windows.lsrk rotation.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat rotation.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "ea02041fe741fcb8cdc21da58b5d7402fe259ed1e33121c61666af52e18a22fa",
+        "inputs_sha256": "6af3373d38f223d61d60e1eb8378a92399e8b8677d0a5befbd453b9af20da4ac",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
+      },
+      "surface.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+          "surface.lsrk": "f108fc2e6e9d16996fd1fac5729d8852bfd4b3b31e62134559d0b1cd5060153a",
+          "tests": "3483d82f6d764aec7bf5213269c6447ef3faa111d6b1d740cce420aef2a6da3b",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3",
+          "windows.lsrk": "99fe3505a16b12c63209865ac27844023e07a9dbb131ca4a12077788d7adbb3c"
+        },
+        "command": [
+          "kmutate",
+          "surface.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat surface.lsrk windows.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat surface.lsrk windows.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "e55845fa525aa6caebcb8e47d2fa6e0a122cebaad571a437abe265643761f7ca",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -169,6 +203,10 @@
       },
       {
         "command": "GV_BYPASS=gv_windows_rotation $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_select $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
         "exit": 101
       },
       {

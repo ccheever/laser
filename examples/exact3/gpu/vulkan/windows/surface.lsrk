@@ -1,0 +1,46 @@
+from "shared.lsrk" import GvConfiguration
+
+// Same logical input and result fields as config. The mode contributes
+// usage, alpha and counts. The later core query wins for all geometry.
+// 24..28 mode present and its four fields, 29..30 optimal tiling features,
+// 31 list length, 32..36 additional outputs, 37.. format/color pairs.
+@export_abi
+pub fn gv_windows_select(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<37: return 6
+	if q[31]>as_u64((q.len-37)/2): return 6
+	var c: FixedArray[u64,24]=fixed_new()
+	for i in 0..<17:
+		c[i]=q[i]
+	if q[24]!=0:
+		c[2]=q[25]
+		c[14]=q[26]
+		c[15]=q[27]
+		c[16]=q[28]
+	// Save the first convertible BGRA, but never let it mask a later
+	// direct match or UNDEFINED. An empty list must still check geometry.
+	var direct=q.len
+	var bgra=q.len
+	for j in 0..<as_u32(q[31]):
+		let p=37+j*2
+		if q[p]==0 or q[p]==q[11]:
+			direct=p
+			break
+		if q[p]==44 and bgra==q.len: bgra=p
+	if direct==q.len and q[13]!=0 and (q[29]&1024)!=0 and (q[30]&2048)!=0: direct=bgra
+	if direct==q.len:
+		c[12]=4294967295
+		c[13]=0
+	else: c[12]=q[direct]
+	let answer=gv_windows_config(edit q: c.as_mut_slice())
+	if answer!=0: return answer
+	if direct==q.len: return 3
+	let info=GvConfiguration(format: as_i32(as_u32(c[20])), color_space: as_i32(as_u32(q[direct+1])), width: as_u32(c[18]), height: as_u32(c[19]), usage: as_u32(c[23]), transform: as_u32(c[0]), rotation: as_u32(c[17]/3), mode: 2, images: as_u32(c[22]))
+	for i in 17..<24:
+		q[i]=c[i]
+	q[32]=as_u64(as_u32(info.color_space))
+	q[33]=as_u64(info.transform)
+	q[34]=as_u64(as_u32(info.mode))
+	q[35]=as_u64(info.usage&1)
+	q[36]=as_u64((info.usage>>4)&1)
+	return 0

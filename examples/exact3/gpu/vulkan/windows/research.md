@@ -26,3 +26,14 @@ peaked at 2,129,920 bytes including the test runner. Rust took 3.26 to
 3.46 ms per 500,000 calls, K 1.29 to 1.41 ms. Rust constructs a capability
 value and returns a copied array while K edits the input directly. No
 integrated comparison or inference of shipping performance follows.
+
+## Surface selection
+
+The pinned configuration body now consumes a variable list and distinct
+mode capabilities. It decides the first direct or wildcard entry before
+considering BGRA with both blit features. A seeded case with two different
+BGRA color spaces killed a surviving last-match mutation. Two short-list
+guards distinguish the smallest legal loan from a missing entry and a
+malformed requested format. The second sweep refused 40/40. The immutable
+capability inputs and one temporary 24-word array need no heap. The test
+bypasses physical enumeration and compares result classes, not refusal text.

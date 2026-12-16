@@ -1,3 +1,20 @@
 pub fn test_gv_windows_short_rotation() -> bool:
 	var q: FixedArray[u64,9]=fixed_new()
 	return gv_windows_rotation(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_windows_short_list() -> bool:
+	var q: FixedArray[u64,38]=fixed_new()
+	q[31]=1
+	if gv_windows_select(edit q: q.as_mut_slice())!=6: return false
+	var small: FixedArray[u64,36]=fixed_new()
+	return gv_windows_select(edit q: small.as_mut_slice())==6
+
+pub fn test_gv_windows_empty_and_invalid_format() -> bool:
+	var q: FixedArray[u64,37]=fixed_new()
+	q[0]=1
+	q[2]=2
+	q[11]=37
+	q[14]=1
+	if gv_windows_select(edit q: q.as_mut_slice())!=3: return false
+	q[11]=4294967295
+	return gv_windows_select(edit q: q.as_mut_slice())==3
