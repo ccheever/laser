@@ -9,3 +9,5 @@ header.lsrk	21	lex.status!=CS_OK or lex.errors!=0 to false	After the capacity re
 header.lsrk	21	or to and	The public lexer never publishes tokens with an error or failed status. Skipping this early return also reaches the absent result through the empty token loop.
 choice.lsrk	43	end>as_u64(dst.len) to >=	Every valid verdict appends a nonempty diagnostic suffix after the escaped test ID. A buffer ending at the final quote always returns -1. Only the point of detecting the shortage changes.
 failure.lsrk	41	while i<root.len to <=	The extra iteration begins at root.len. The component reader returns an empty span there and the immediately following check breaks before any separator or parent component can be written.
+place.lsrk	10	while i<entry.len to <=	At end of entry the path component reader returns identical start and end. The next line breaks before changing the recorded parent or advancing the cursor.
+place.lsrk	30	while hi<path.len to <=	The extra iteration reads an empty terminal component and stops before assigning a new endpoint. Empty and full relative paths retain their original bounds.
