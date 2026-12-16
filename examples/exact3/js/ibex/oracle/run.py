@@ -20,6 +20,7 @@ import results
 import repository
 import writer_check
 import mutate
+import sweep
 from prepare import rust_tree, work, overlay
 
 subset = set(sys.argv[2:]) if sys.argv[1:2]==["probe"] else set()
@@ -360,7 +361,12 @@ else:
         verdict=json.loads(run(laser,"test",entry,"--json","--native-timeout-ms","3600000"))
         results.complete(verdict,entry)
         assert verdict["ok"] and verdict["passed"]==1
-        phase["apple_client"]=dict(passed=1,arms=verdict["arms"],inputs=inputs)
+        # Linked arena loans require the compiler's default Wasm linker arguments.
+        wasm=entry.with_suffix(".wasm")
+        run(laser,"build",entry,"--lean","--release","--target=wasm32","-o",wasm)
+        assert run("node","oracle/wasm.js",wasm).strip()=="Wasm tests 1"
+        phase["apple_client"]=dict(passed=1,wasm_passed=1,arms=verdict["arms"],inputs=inputs)
+        phase["sample_index"]=sweep.verify()
     phase = report["rung3"] = dict(commands=[])
     if subset:
         assert subset<=set(extra)

@@ -1,6 +1,14 @@
 {
   "vendor_files": 105,
   "vendor_sha256": "afa20f68359e73ae856780669712daaa67b4fb46539dd3239b3782cfbb90f2d4",
+  "snapshot_label": "007\n",
+  "replay_scripts": {
+    "sample.py": "c7e6eceaf8dbab749ed46eb21db9a790e6854eda4c44100effd6f5d0aaa87e52",
+    "mutate.py": "83458854f8a2e56bdc18baac6cd411c7f76dd5699978f7359637cd098207c4d4",
+    "deps.py": "fdb4f76f000db44227c512d300b107754e2f2395eab43d57c21a908991a9c4fa",
+    "cases.py": "4a504e26ecd555245084ef51ea872a7aa9d928ddf7086d541469c0a54a69030a",
+    "results.py": "bf306cd146db6087482c7b227c738d7e210531dbdc69175b89abc2e2aa3d94ee"
+  },
   "files": {
     "actor": {
       "inputs": {

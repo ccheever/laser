@@ -1,7 +1,15 @@
 from "types.lsrk" import AppleWorker
-from "jobs.lsrk" import ApplePausedJob, apple_shared_job_put, apple_shared_job_take
+from "jobs.lsrk" import ApplePausedJob, apple_shared_job_put, apple_shared_job_take, apple_shared_job_find
 from "completions.lsrk" import AppleNestedCompletion, apple_shared_nested_bind, apple_shared_nested_finish
 from "local_calls.lsrk" import IbexAppCarrier, LocalCall, LocalRequest, IbxLocalResume, ibx_shared_carrier, ibx_shared_start, ibx_shared_request, ibx_shared_dispatch, ibx_shared_park, ibx_shared_detach, ibx_shared_resume, ibx_shared_find, ibx_shared_release
+
+// Keep the call identity captured at dispatch, even if the outer ticket
+// has subsequently been replaced. A stale callback leaves its successor live.
+fn ibx_apple_take(edit w: AppleWorker, edit table: Arena[ApplePausedJob], ticket, captured: u64, edit prior: ApplePausedJob) -> bool:
+	facets fuel
+	let at=apple_shared_job_find(rows: table,ticket:)
+	if at==table.len or table.at(at).call!=captured: return false
+	return apple_shared_job_take(edit worker: w,edit rows: table,ticket:,edit job: prior)
 
 @export_abi
 pub fn test_ibx_apple_jobs() -> bool:
@@ -21,25 +29,39 @@ pub fn test_ibx_apple_jobs() -> bool:
 	if not ibx_shared_request(edit job: a,edit rows: left.as_mut_slice(),id: 1,package: 8,operation: 9,args: 10): return false
 	if not ibx_shared_request(edit job: b,edit rows: right.as_mut_slice(),id: 1,package: 8,operation: 9,args: 12): return false
 	if not ibx_shared_dispatch(edit job: a,edit rows: left.as_mut_slice(),edit send: request): return false
+	let first_call=request.call
 	var first=apple_shared_nested_bind(worker: a.worker,ticket: a.ticket,id: request.id)
 	if not ibx_shared_dispatch(edit job: b,edit rows: right.as_mut_slice(),edit send: request) or request.args!=12: return false
+	let second_call=request.call
 	var second=apple_shared_nested_bind(worker: b.worker,ticket: b.ticket,id: request.id)
 	if not ibx_shared_park(edit job: a) or not ibx_shared_park(edit job: b): return false
 	if apple_shared_job_put(edit worker: w,edit rows: table,value: ApplePausedJob(ticket: a.ticket,capability: a.capability,call: a.call),edit prior:)!=1: return false
 	if apple_shared_job_put(edit worker: w,edit rows: table,value: ApplePausedJob(ticket: b.ticket,capability: b.capability,call: b.call),edit prior:)!=1: return false
 	var done=apple_shared_nested_bind(worker: 0,ticket: 0,id: 0)
 	if not apple_shared_nested_finish(edit slot: second,ticket: 44,id: 1,kind: 3,payload: 99,edit send: done): return false
-	if not apple_shared_job_take(edit worker: w,edit rows: table,ticket: done.ticket,edit job: prior): return false
+	if ibx_apple_take(edit w:,edit table:,ticket: done.ticket,captured: first_call,edit prior:) or w.jobs!=2: return false
+	if not ibx_apple_take(edit w:,edit table:,ticket: done.ticket,captured: second_call,edit prior:): return false
 	if ibx_shared_detach(owner:,edit job: a,ticket: prior.ticket,capability: prior.capability,call: prior.call): return false
 	if not ibx_shared_detach(owner:,edit job: b,ticket: prior.ticket,capability: prior.capability,call: prior.call): return false
-	if ibx_shared_resume(edit job: a,edit rows: left.as_mut_slice(),worker: done.worker,ticket: done.ticket,call: prior.call,id: done.id,kind: done.kind,payload: done.payload,edit run:): return false
-	if not ibx_shared_resume(edit job: b,edit rows: right.as_mut_slice(),worker: done.worker,ticket: done.ticket,call: prior.call,id: done.id,kind: done.kind,payload: done.payload,edit run:): return false
+	if ibx_shared_resume(edit job: a,edit rows: left.as_mut_slice(),worker: done.worker,ticket: done.ticket,call: second_call,id: done.id,kind: done.kind,payload: done.payload,edit run:): return false
+	if not ibx_shared_resume(edit job: b,edit rows: right.as_mut_slice(),worker: done.worker,ticket: done.ticket,call: second_call,id: done.id,kind: done.kind,payload: done.payload,edit run:): return false
 	if run.call!=2 or run.id!=1 or run.kind!=3 or run.payload!=99 or ibx_shared_release(edit job: b,edit rows: right.as_mut_slice())!=2: return false
 	if apple_shared_job_take(edit worker: w,edit rows: table,ticket: 44,edit job: prior): return false
 	if w.jobs!=1 or ibx_shared_find(job: a,rows: left.as_slice(),id: 1)!=0: return false
 	if not apple_shared_nested_finish(edit slot: first,ticket: 0,id: 1,kind: 0,payload: 88,edit send: done): return false
-	if not apple_shared_job_take(edit worker: w,edit rows: table,ticket: done.ticket,edit job: prior): return false
+	if not ibx_apple_take(edit w:,edit table:,ticket: done.ticket,captured: first_call,edit prior:): return false
 	if not ibx_shared_detach(owner:,edit job: a,ticket: prior.ticket,capability: prior.capability,call: prior.call): return false
-	if ibx_shared_resume(edit job: a,edit rows: left.as_mut_slice(),worker: done.worker,ticket: done.ticket,call: prior.call,id: done.id,kind: done.kind,payload: done.payload,edit run:): return false
+	if ibx_shared_resume(edit job: a,edit rows: left.as_mut_slice(),worker: done.worker,ticket: done.ticket,call: first_call,id: done.id,kind: done.kind,payload: done.payload,edit run:): return false
 	if ibx_shared_release(edit job: a,edit rows: left.as_mut_slice())!=1 or left[0].call!=0: return false
-	return run.call==2 and w.jobs==0 and a.phase==0 and b.phase==0
+	// The new job deliberately reuses ticket zero and the capability.
+	if not ibx_shared_start(edit owner:,edit job: a,ticket: 0,capability: 22): return false
+	if not ibx_shared_request(edit job: a,edit rows: left.as_mut_slice(),id: 1,package: 8,operation: 9,args: 13): return false
+	if not ibx_shared_dispatch(edit job: a,edit rows: left.as_mut_slice(),edit send: request) or not ibx_shared_park(edit job: a): return false
+	if apple_shared_job_put(edit worker: w,edit rows: table,value: ApplePausedJob(ticket: a.ticket,capability: a.capability,call: a.call),edit prior:)!=1: return false
+	if ibx_apple_take(edit w:,edit table:,ticket: 0,captured: first_call,edit prior:) or w.jobs!=1: return false
+	if not ibx_apple_take(edit w:,edit table:,ticket: 0,captured: request.call,edit prior:): return false
+	if not ibx_shared_detach(owner:,edit job: a,ticket: prior.ticket,capability: prior.capability,call: prior.call): return false
+	if ibx_shared_resume(edit job: a,edit rows: left.as_mut_slice(),worker: 5,ticket: 0,call: first_call,id: 1,kind: 2,payload: 31,edit run:): return false
+	if not ibx_shared_resume(edit job: a,edit rows: left.as_mut_slice(),worker: 5,ticket: 0,call: request.call,id: 1,kind: 2,payload: 32,edit run:): return false
+	if ibx_shared_release(edit job: a,edit rows: left.as_mut_slice())!=3: return false
+	return run.call==3 and run.payload==32 and w.jobs==0 and a.phase==0 and b.phase==0

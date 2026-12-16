@@ -21,8 +21,13 @@ def key(items):
     return digest(json.dumps(items, sort_keys=True, separators=(",", ":")).encode())
 
 
-def index():
+def index(label=None):
     vendor = {str(p): digest(p.read_bytes()) for p in sorted(Path("vendor").rglob("*")) if p.is_file()}
+    # Preserve the exact historical vendor digest, including the old
+    # label. deps.base_snapshot independently checks actual source bytes.
+    if label is None:
+        label = Path("vendor/base/SNAPSHOT").read_text()
+    vendor["vendor/base/SNAPSHOT"] = digest(label.encode())
     files = {}
     for path in sorted([*Path(".").glob("*.lsrk"), *Path("shared").glob("*.lsrk")]):
         name = path.stem
@@ -60,15 +65,26 @@ def index():
                       vendor=key(vendor))
         files[name] = dict(inputs=inputs, sha256=key(inputs), sample=str(report),
                            sample_sha256=digest(report.read_bytes()), sampled=len(rows))
-    return dict(vendor_files=len(vendor), vendor_sha256=key(vendor), files=files)
+    # These scripts assemble and drive the indexed replay. Any change
+    # requires checking which programs actually changed before reindexing.
+    scripts = {name: digest(Path("oracle", name).read_bytes()) for name in
+               ("sample.py", "mutate.py", "deps.py", "cases.py", "results.py")}
+    return dict(vendor_files=len(vendor), vendor_sha256=key(vendor), snapshot_label=label,
+                replay_scripts=scripts, files=files)
+
+
+def verify():
+    raw = Path("oracle/sweep.json").read_bytes()
+    archived = json.loads(raw)
+    data = index(archived["snapshot_label"])
+    assert data == archived, "sample inputs changed"
+    current = [k for k, v in data["files"].items() if v["inputs"]["pin"] == os.environ["K_PIN"]]
+    return dict(sha256=digest(raw), indexed=len(data["files"]), matching_compiler=current)
 
 
 if __name__ == "__main__":
-    data = index()
     if sys.argv[1:] == ["--print"]:
-        print(json.dumps(data, indent=2))
+        print(json.dumps(index(), indent=2))
     else:
         assert not sys.argv[1:]
-        assert data == json.loads(Path("oracle/sweep.json").read_text()), "sample inputs changed"
-        current = [k for k, v in data["files"].items() if v["inputs"]["pin"] == os.environ["K_PIN"]]
-        print(len(data["files"]), "indexed, matching compiler:", *current)
+        print(json.dumps(verify()))
