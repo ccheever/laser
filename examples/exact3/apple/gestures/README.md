@@ -97,8 +97,7 @@ use the same toolchain for the isolated cases and Cargo workspace.
   executable and runs the focused and full Cargo suites. It checks all
   23 C entry points with injected skips and verifies the scroll mask and
   drop limit by changing K answers after successful calls. It compares a
-  million generated
-  registration inputs and text splits. See evidence.json
+  million generated registration inputs and text splits. See evidence.json
   and suite.log in the pin-specific build directory. When the image suite
   fails, the check also runs the Cargo gesture consumer by itself, the
   full session and inputs suites, and the two Swift source checks on
