@@ -28,6 +28,7 @@ def extra(pkg,oracle):
             if let Some(w)=JniWakeBox::new(env,obj) {w.wake();}
         }
         """)
+    lookup+=(oracle/"bytes.rs").read_text()
     lookup+=fixture+(oracle/"host.rs").read_text()
     if "original_units" in (pkg/"src/jni.rs").read_text():
         lookup=lookup.replace("// TRACE","crate::ah_trace::emit(tag,x,y);")
@@ -155,6 +156,9 @@ def install(pkg,oracle):
     lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
               for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
     return {**lifetime,
+        "ah_jni_bytes_begin":("2","exact_android","ah_vm_bytes"),
+        "ah_jni_bytes_reserve":("2","exact_android","ah_vm_bytes"),
+        "ah_jni_bytes_reply":("2","exact_android","ah_vm_bytes"),
         "ah_jni_clipboard":("0","exact_android","ah_vm_clipboard"),
         "ah_jni_palette":("0","exact_android","ah_vm_palette"),
         "ah_transfer_start":("0","exact_android","ah_vm_palette"),
@@ -223,4 +227,4 @@ def install_effects(pkg,oracle):
     text=path.read_text()
     path.write_text(replace(text,cut(text,"    if handle == 0", "\n}"),(a/"palette.rs").read_text()))
     path=base/"raw.rs"
-    path.write_text(path.read_text().split("/// Read an exact-length")[0]+(a/"raw.rs").read_text())
+    path.write_text(path.read_text().split("/// The bytes of")[0]+(a/"bytes.rs").read_text()+(a/"raw.rs").read_text())

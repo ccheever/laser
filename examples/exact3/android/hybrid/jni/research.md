@@ -57,3 +57,13 @@ status, a failed transient attachment and double exception sampling.
 The first adapter build needed a JMethodId annotation (Rust E0282).
 The rebuilt adapter passed 60 tests and all 28 bypass checks. The
 borrowed VM addresses in the double cannot establish ART thread safety.
+
+## Byte loans
+
+The 23 byte-array vectors record null and negative lengths, allocation
+and pin failure, exact region bytes and JNI_ABORT release. K owns the
+generation, ticket, length and state of each loan. A private test
+retries after a short allocation, injects four stale replies and
+cancels after acquiring the pointer. The synchronous adapter allocates
+one slot on the stack per call and never shares an outstanding pointer.
+The VM still performs the pin, copy, release and exception operations.

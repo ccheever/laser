@@ -1,0 +1,72 @@
+from "types.lsrk" import AhRequest, AhCompletion, AhProgress
+from "loans_api.lsrk" import ah_transfer_start, ah_transfer_complete
+
+// The outer scope owns one slot per concurrent byte transfer. Keep its
+// generation across uses. Each accepted completion advances a ticket.
+// [owner, generation, ticket, handle, canceled, reserved bytes, copied].
+fn ah_jni_request(slot:Slice[u64],loan:Slice[u32]) -> AhRequest:
+	requires slot.len>=7
+	requires loan.len>=5
+	return AhRequest(session:slot[0],generation:as_u32(slot[1]),ticket:slot[2],op:loan[1],handle:slot[3],flags:loan[0],start:0,count:loan[2])
+
+fn ah_jni_progress(slot:Slice[u64],loan:Slice[u32]) -> AhProgress:
+	requires slot.len>=7
+	requires loan.len>=5
+	var status:u32=4
+	var bytes:u64=0
+	if loan[1]<6:
+		status=0
+		if loan[1]==0 or loan[1]==3: status=2
+		if slot[4]!=0: status=5
+	else if loan[1]==9 and slot[5]<as_u64(loan[2]):
+		status=1
+		bytes=as_u64(loan[2])
+	return AhProgress(status:,done:as_u32(slot[6]),remaining:as_u32(slot[5]-slot[6]),needed_bytes:bytes)
+
+// Returns 0..5 per AhProgress. The operation remains in loan[1].
+// The destination for a read can grow after GetArrayLength without
+// issuing that operation twice.
+@export_abi
+pub fn ah_jni_bytes_begin(edit slot:Slice[u64],edit loan:Slice[u32],owner,handle:u64,write:bool,size:u64) -> u32:
+	if slot.len<7 or loan.len<5: return 2
+	if loan[1]>=6: return 3
+	if slot[1]>=0xffffffff: return 2
+	var kind:u32=2
+	if write: kind=5
+	slot[0]=owner
+	slot[1]+=1
+	slot[2]=1
+	slot[3]=handle
+	slot[4]=0
+	slot[5]=0
+	slot[6]=0
+	if write and size<=0x7fffffff: slot[5]=size
+	let _=ah_transfer_start(edit st:loan,tag:kind,present:handle!=0,n:size)
+	return ah_jni_progress(slot:,loan:).status
+
+@export_abi
+pub fn ah_jni_bytes_reserve(edit slot:Slice[u64],loan:Slice[u32],space:u32) -> u32:
+	if slot.len<7 or loan.len<5: return 2
+	if loan[1]!=9: return 3
+	if space<loan[2]: return 1
+	slot[5]=as_u64(space)
+	return 4
+
+fn ah_jni_matches(q:AhRequest,c:AhCompletion) -> bool:
+	return q.session==c.session and q.generation==c.generation and q.ticket==c.ticket and q.op==c.op
+
+// Cancellation drains an acquired pointer with JNI_ABORT. It cannot
+// make a completed SetByteArrayRegion retryable.
+@export_abi
+pub fn ah_jni_bytes_reply(edit slot:Slice[u64],edit loan:Slice[u32],owner:u64,generation:u32,ticket:u64,op:u32,result:i32,cancel:bool) -> u32:
+	if slot.len<7 or loan.len<5: return 2
+	let q=ah_jni_request(slot:,loan:)
+	let c=AhCompletion(session:owner,generation:,ticket:,op:,status:result,handle:0,start:0,count:0)
+	if q.op<6 or not ah_jni_matches(q:,c:): return 3
+	if op==9 and slot[5]<as_u64(q.count): return 1
+	if cancel: slot[4]=1
+	if op==15 or (op==9 and result!=0): slot[6]=as_u64(q.count)
+	let next=ah_transfer_complete(edit st:loan,op:,result:c.status)
+	if slot[4]!=0 and next!=10: loan[1]=0
+	slot[2]+=1
+	return ah_jni_progress(slot:,loan:).status
