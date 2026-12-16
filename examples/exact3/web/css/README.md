@@ -30,13 +30,14 @@ their style snapshots and event state.
 |---|---|---|
 | Motion, Clone, Default, enabled field and method | WebMotion, web_css_motion_enabled | Plan and census hold copies of the three flags |
 | Motion.detect, is_motion_event | web_css_motion_detect, web_css_motion_event | K combines handler and property facts |
-| Motion.init | web_css_motion_request, web_css_motion_init, web_css_motion_publish | K chooses the module and updates both maps. Publication accepts the pair |
+| Motion.init | web_css_motion_request, web_css_motion_init, web_css_motion_publish | K chooses the module and produces both updates. The adapter applies them to the host maps |
 | WASM_FIX, DYNAMIC_STYLE_HELPER_JS | web_motion_emit | K owns immutable advice and script bytes |
 | runtime | web_motion_emit | K selects script and photo rule. Plan retains the rule set |
 | dynamic_style | web_css_motion_style | K selects property and unit, census and bindings supply expression and scope |
 
 All text arguments are UTF-8. A synchronous writer returns the byte count
 or -1 for capacity, -2 for malformed UTF-8 and -3 for bad tags or layout.
+A failed declaration or class sort, charge or internal allocation can return -4.
 Only success publishes output. The caller discards failed scratch and
 retries with more space on capacity refusal. No view survives a call.
 
@@ -78,48 +79,46 @@ facts. After validation, call web_css_motion_need once, web_css_motion_seen
 per export and web_css_motion_missing at the end. The last writer returns
 the first missing name in byte order. Only an empty name permits hashing.
 The parent retains the committed maps, diagnostic context and plan facts.
-K loads the scratch maps, replaces the runtime and Wasm assets and stores
-the binary digest under the NUL-prefixed input key. Only success transfers
-both sorted maps to publication.
+K builds the asset and digest maps. To avoid flattening unrelated assets
+into a single ABI argument, the adapter starts these maps empty and
+applies the two updates after success. The current row remains partial.
 
 ## Checking this group
 
-* `./check.sh` runs Lean verification and release builds on native64
-  and wasm32, regenerates oracle results for comparison, runs the three
-  K test arms, checks Wasm in Node, tests seeded faults, then runs the
-  scoped and whole web tests and exact-web-routes-check. Cargo uses
-  offline locked dependencies and the pinned Rust toolchain.
-* `./check.sh differential` stops before Cargo integration.
-  `./check.sh scoped` limits web integration to shadow, omitted,
-  mode_pins and the two source modules, plus the dependent.
-* `./check.sh k` replays committed answers without the Rust tree.
-  `./check.sh audit` replays focused test closures with seeded faults.
-  `./check.sh harvest` explicitly replaces vector files.
-* `./check.sh bench` records raw samples in baseline.json.
+* `./check.sh` verifies and builds native64 and wasm32, reharvests and
+  compares the Rust answers, runs all three K arms and checks Wasm.
+  Cargo uses offline locked dependencies and the pinned Rust toolchain.
+  Stock and linked runs start with shadow, omitted, mode_pins and the
+  two source modules. The dependent and whole web comparisons require
+  matching scoped results and direct K returns for all executed cases.
+  A blocked run records an integration attempt separately from rung 3.
+* `./check.sh differential` skips Cargo integration. `./check.sh scoped`
+  omits the whole web suite. `./check.sh k` replays the committed
+  answers without using the Rust tree.
+* `./check.sh audit` verifies the mutation ledger and tests changed
+  inputs. `./check.sh harvest` explicitly replaces the vector files.
+  `./check.sh bench` records raw samples in baseline.json.
 
-On a compiler-only refresh, CSS_PREVIOUS_SWEEP can name a previous
-scratch webcss/audit directory. The runner compares the mutation driver and the exact generated
-case closure of each file. Only files with identical source and
-closed test programs can reuse earlier results. The compiler used for
-each file is recorded. An ordinary clean run executes the full audit.
+The isolated checks compile the original private Rust functions from the
+pin with small sibling fixtures. Integration replaces both modules in a
+scratch copy of the workspace and preserves the original tests. The
+caller uses K writers for two former constants. Each observed case
+needs a direct return on the named Rust test thread.
 
-The isolated checks compile original private Rust functions from the pin
-with minimal sibling fixtures. The integrated build uses a scratch copy
-of the workspace with the adapter replacing both modules, preserving the
-original test modules. Two constant references in callers become runtime
-accessors. The original Rust tree is read only. The scoped runner records
-which named test threads returned from K. A passing binary alone cannot
-establish that every case reached a CSS function.
+The differential builds the adapter with a small plan and census.
+It enumerates the adapter methods and K bindings, checks the expected
+bytes and state, then runs a separately compiled Rust specialization
+for each entry with its answer supplied by the fixture. The correct
+answer alone fails without an observed return from each required
+binding. Six additional controls substitute zero at specific K calls.
 
-The differential also compiles the adapter methods with controlled host
-inputs. Each new K call is bypassed separately with an empty answer.
-Only a comparison failure against the Rust vectors counts as rejection.
-This test covers the six new calls. It leaves older adapter paths unaudited.
-
-Scaffolding includes 667 lines of Rust adapter, 620 of Rust fixtures and
-drivers, 1005 of Python, 91 of JavaScript and 406 of K test helpers.
-Generated bindings, these counts, vectors and unchanged vendor providers
-are excluded from ported source coverage.
+The sweep ledger in oracle/sweeps.json records the compiler and a SHA-256
+digest over each source file, its focused K test program, the mutation
+driver and vendored files. It identifies samples confirmed by the
+independent audit separately. New sweeps use two jobs, fixed vectors
+first, and at most 40 mutations. oracle/guards.py rechecks surviving
+edits with additional tests, including one-byte arena budgets.
+mutation-survivors.tsv explains the equivalent changes.
 
 The supplementary stock comparison uses `python3 -B oracle/control.py`
 with a separate empty CARGO_TARGET_DIR and TMPDIR under scratch. It
