@@ -90,3 +90,17 @@ Coverage lists the remaining host work, including serde conversions.
 The generated comparison includes a million map merges, a million
 evaluator reports and a million checker reports against Rust. The
 adapter probes test both returning early and replacing a computed value.
+
+
+## Checked outcomes
+
+The final clean replay passed 224 tests per target without the Rust
+source tree. The nine Count changes each failed a named test after the
+control passed. Of 160 sampled edits, 151 reached test failures and
+four were equivalent. Five changed an exclusive K range to invalid
+syntax. The check counts these separately and reports failure. See
+oracle/failures/mutation-build-errors.txt. The sample left no unexplained
+survivors. Two diagnostic buffer edits and the short Refusal descriptor
+edit survived the first sample. The added boundary cases now reject all
+three. A truncated five-word descriptor returns the capacity status
+before any writes, while six words hold the three field spans.

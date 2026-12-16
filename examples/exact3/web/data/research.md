@@ -383,3 +383,42 @@ An earlier driver closed the pipe before reading and hit a broken pipe.
 The runner classified that as a build error too. Neither trial enters
 the mutation totals. The Linux tests exercise the driver arguments and
 the handling of a link failure. The reviewer's macOS SDK is unavailable.
+
+
+## Published web interfaces on 3214567e
+
+The file map consumes the old destination and the incoming entries in
+that order. An entry with the same path replaces the old content. The
+adapter lends input rows in insertion order, before any deduplication.
+This matters for repeated keys and non-ASCII paths. The differential
+compares one million generated pairs with Rust BTreeMap insertion and
+append, including empty content and arbitrary bytes.
+
+The evaluator JSON reader handles named and positional structures. It
+consumes every event in each additional field, including nested fields,
+before reading the next key. Duplicate known fields and wrong sequence
+lengths are errors. The public serde error text and compatibility outside
+base's bounds remain with the Rust decoder.
+
+The diagnostic owner's public operations build both types of reports.
+They cover the skipped warning, the input refusal with a static host
+fact, the compiler message and optional range, and all three evaluator
+fixes. The generated comparison materializes both sides as exact_diag
+records and checks all fields for a million examples per builder. The
+ordinary comparison uses the original Rust evaluator diagnostic body
+with the range supplied as an input in place of a live provenance map.
+The TypeScript comparison uses the original SKIPPED and INPUT constants
+and the unmodified web refusal function. The Rust adapter converts
+Range and Diagnostic through serde. This keeps both rows partial.
+
+The data join stages the diagnostic provider from the sibling checkout
+at build time. It imports the public dispatcher and range operations
+and removes unrelated exports from that scratch module. In particular,
+the first attempt to link both static libraries exposed duplicate base
+exports. The first direct import then conflicted on base_Decimal. The
+staged module qualifies its private decimal and width record names.
+The original join hashes and the augmented hashes are both recorded.
+The 887 root declarations verify with 2,956 approved sites and 1,677
+remaining runtime checks on each target. The final benchmark medians
+were 23.15 ms Rust and 127.28 ms K, with both peak RSS measurements at
+31,628 KiB. Timing varies under the load of the shared machine.

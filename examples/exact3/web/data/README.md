@@ -154,5 +154,5 @@ tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
 check.sh adds 27 shell lines and the Darwin driver adds eight Python
-lines. The private K tests currently have 708
+lines. The private K tests currently have 710
 lines. None of those files count toward source ownership.

@@ -169,5 +169,5 @@ join is still required. See NOTES.md for the exact request.
 
 A diagnostic test kept an immutable prefix of dst while lending dst for
 the next call. The compiler correctly rejected the alias with LSR1003.
-Reading each prefix inline fixed the test. The affected runtime mutation
-attempts are excluded until individually replayed with the corrected test.
+Reading each prefix inline fixed the test. All five interrupted runtime copies were replayed individually after
+that change. Four failed a named test and the other edit was equivalent.
