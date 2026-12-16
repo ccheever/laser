@@ -67,3 +67,14 @@ pub fn test_gv_admission_pages() -> bool:
 	q[9]=16777217
 	if gv_admission_table(edit q: q.as_mut_slice())!=3: return false
 	return q[9]==16777217 and q[2]==1
+
+pub fn test_gv_admission_last_view() -> bool:
+	facets fuel
+	var q: FixedArray[u64,8]=fixed_new()
+	q[0]=4294967295
+	q[1]=1
+	q[2]=1
+	q[5]=q[0]
+	q[6]=1
+	q[7]=1
+	return gv_admission_destination(edit q: q.as_mut_slice())==1

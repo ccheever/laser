@@ -18,7 +18,9 @@ fn gv_admission_position(q: Slice[u64], n: u32) -> u32:
 	requires q.len>=9
 	var lo: u32=0
 	var hi=n
-	while lo<hi:
+	// A u32 interval is exhausted after at most 32 halvings.
+	for depth in 0..<32:
+		if lo==hi: break
 		let mid=lo+(hi-lo)/2
 		let item=GvObjectEntry(namespace: as_u32(q[0]), id: as_u32(q[9+mid*6]), generation: 0, native: 0, payload: mid, retained: 0, staged: 1)
 		if as_u64(item.id)<q[3]: lo=mid+1

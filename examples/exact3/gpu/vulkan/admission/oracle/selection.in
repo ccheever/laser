@@ -92,3 +92,49 @@ fn name_windows(){
         }
     }
 }
+
+#[test]
+fn pipeline_selection_edges(){
+    let mut d=fixture_queue();
+    let g=device_frames::frames().into_iter().find(|g|g.frame.commands.iter().any(|c|
+        matches!(c,Command::CreateRenderPipeline(_,p) if p.vertices.iter().any(|v| !v.attributes.is_empty())))).unwrap();
+    let frame=with_shader(g.frame,&mut d).unwrap();
+    let mut visits=0;
+    for seed in 0..4 {
+        let mut d=fixture_queue();
+        let f=with_shader(frame.clone(),&mut d).unwrap();
+        let key=*d.shaders.keys().next().unwrap();
+        if seed==1 {
+            let a=&mut Rc::get_mut(d.shaders.values_mut().next().unwrap()).unwrap().artifact;
+            a.reflection.entries[0].name.replace_range(0..1,"!");
+        }
+        let mut reached=false;
+        let _=validate_native(&f,&d.table,|cmd,v|{
+            let Command::CreateRenderPipeline(_,original)=cmd else{return Ok(())};
+            if reached{return Ok(());}
+            let mut desc=original.clone();
+            if seed==2 {desc.fragment_entry=None;}
+            let mut device=fixture_queue();
+            device.shaders=d.shaders.clone();
+            let l=&mut device.cx.properties.limits;
+            l.max_color_attachments=desc.targets.len() as u32;
+            l.max_vertex_input_bindings=desc.vertices.len() as u32;
+            let mut p=Preflight::new(&device,&f);
+            p.modules.insert(desc.shader.index,key);
+            let compute=ComputePipelineDesc{layout:desc.layout,shader:Handle::new(999,1),entry:desc.vertex_entry};
+            if seed==3{
+                selected(pipeline_words(&device.cx,&device.formats,&f,None,None,Some(&compute),&v)?,
+                    p.compute_pipeline(&compute,&v));
+            }else{
+                let result=p.pipeline(&desc,&v);
+                if seed!=1 {assert!(result.is_ok(),"{seed}: {:?}",result.err());}
+                selected(pipeline_words(&device.cx,&device.formats,&f,p.shader(desc.shader.index),Some(&desc),None,&v)?,result);
+            }
+            visits+=1;
+            reached=true;
+            Ok(())
+        });
+        assert!(reached);
+    }
+    assert_eq!(visits,4);
+}
