@@ -4,7 +4,10 @@ from pathlib import Path
 from check import tests,rust,work,libs,run
 
 def compile_probes():
-    if platform.system()!="Darwin": return dict(skipped="requires the iOS Simulator SDK")
+    if platform.system()!="Darwin": return dict(skipped="Swift compilation and nm require the iOS Simulator SDK")
+    import subprocess
+    if not shutil.which("xcrun") or subprocess.run(["xcrun","--sdk","iphonesimulator","--show-sdk-path"],capture_output=True).returncode:
+        return dict(skipped="Swift compilation and nm require the iOS Simulator SDK")
     keyboard=(tests/"ios_keyboard_resize.rs").read_text()
     constants=keyboard[keyboard.index("const KEYBOARD_LINKS_SWIFT"):keyboard.index("#[test]")]
     helpers=keyboard[keyboard.index("fn repo_root()"):keyboard.index("fn run_on_sim(")]
@@ -16,7 +19,7 @@ def compile_probes():
     body=body.replace("&no_kb_harness).unwrap()", "emit(19,KEYBOARD_RESIZE_HARNESS_SWIFT,&no_kb_harness)).unwrap()")
     body=body.replace("!nm_text.contains", "k::ffi::at_fields_symbols(2,nm_text.as_bytes()).unwrap() && !nm_text.contains")
     body=body.replace('fs::write(&kb_path, kb).unwrap();','''let tag=SCRIPT.iter().position(|x|x.0==name).unwrap();
-        fs::write(&kb_path,emit(tag as u32,&kb_src,kb)).unwrap();''')
+        fs::write(&kb_path,emit(u32::try_from(tag).unwrap(),&kb_src,kb)).unwrap();''')
     body=body.replace('        bin_path\n','        println!("compiled {name}");\n        bin_path\n')
     body+='    println!("compiled ios_keyboard_no_kb");\n}\n'
     slider=(tests/"slider.rs").read_text()
@@ -47,7 +50,6 @@ fn main() {
     cmd=["rustc","--edition=2021","sdk.rs","-o","sdk","-L","native=.","-l","static=fields",
          *libs(("exact_apple_tool","exact_scene","tempfile"))]
     run(cmd,env=env)
-    import subprocess
     with (work/"sdk.log").open("w") as f:
         p=subprocess.run([work/"sdk"],cwd=work,env=env,stdout=f,stderr=subprocess.STDOUT)
     log=(work/"sdk.log").read_text()
@@ -61,5 +63,5 @@ if __name__=="__main__":
     import json
     result=compile_probes()
     print(result)
-    Path("sdk.json").write_text(json.dumps(result,indent=2)+"\n")
+    (work/"reports"/"sdk.json").write_text(json.dumps(result,indent=2)+"\n")
     raise SystemExit(result.get("exit",0))
