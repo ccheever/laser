@@ -142,7 +142,7 @@ def main():
     ev['rung3']['lean']=proof(graph['lean'])
     from effects import effects
     from bypass import check
-    from broad import broad,verify
+    from broad import broad
     ev['linked_fixtures']=effects(root,work,tree,env)
     ev['rung3']['bypasses']=check(root,work,tree,env)
     if 'split' in sys.argv:
@@ -154,7 +154,13 @@ def main():
 
 def finish(ev,suites):
     from broad import verify
+    from faults import verify as check_entries
+    faults=check_entries(root,work,env,ev['compiler_pin'],sys.argv[1:]==['collect'])
+    ev['targeted']=dict(identity=faults['identity'],refused=len(faults['refused']),build=faults['build'],run=faults['run'])
     ev['checks']=suites
+    if any('not a git repository' in s.get('output','') for s in suites):
+        from stamp import retry
+        ev['stamp_diagnostic']=retry(root,work,tree,env)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
     verify(suites,work)
     if any(s['exit'] for s in suites):

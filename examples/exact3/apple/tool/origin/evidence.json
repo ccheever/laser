@@ -10,7 +10,7 @@
     {
       "command": "laser build group.lsrk --release --lean --static-lib liborigin.a --emit-abi abi",
       "exit": 0,
-      "tail": "built 2 modules (-O3, 2/2 CAS hits, 495.14 ms, elided=97, emitted=91, cache=75491 KiB, LEAN 350/446)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  group: CAS HIT (lsri=888b579256c6.., elided=97, emitted=91)\n"
+      "tail": "built 2 modules (-O3, 2/2 CAS hits, 124.64 ms, elided=102, emitted=91, cache=109620 KiB, LEAN 356/452)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  group: CAS HIT (lsri=ac581c4db622.., elided=102, emitted=91)\n"
     },
     {
       "command": "rustc --version",
@@ -20,12 +20,12 @@
     {
       "command": "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_harvest",
       "exit": 0,
-      "tail": "ool#exact-apple-tool@0.1.0\",\"manifest_path\":\"$TREE/apple/tool/Cargo.toml\",\"target\":{\"kind\":[\"lib\"],\"crate_types\":[\"lib\"],\"name\":\"exact_apple_tool\",\"src_path\":\"$TREE/apple/tool/src/lib.rs\",\"edition\":\"2021\",\"doc\":true,\"doctest\":true,\"test\":true},\"profile\":{\"opt_level\":\"0\",\"debuginfo\":0,\"debug_assertions\":true,\"overflow_checks\":true,\"test\":true},\"features\":[],\"filenames\":[\"$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b\"],\"executable\":\"$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b\",\"fresh\":true}\n{\"reason\":\"build-finished\",\"success\":true}\n    Finished `test` profile [unoptimized] target(s) in 6.80s\n"
+      "tail": "ool#exact-apple-tool@0.1.0\",\"manifest_path\":\"$TREE/apple/tool/Cargo.toml\",\"target\":{\"kind\":[\"lib\"],\"crate_types\":[\"lib\"],\"name\":\"exact_apple_tool\",\"src_path\":\"$TREE/apple/tool/src/lib.rs\",\"edition\":\"2021\",\"doc\":true,\"doctest\":true,\"test\":true},\"profile\":{\"opt_level\":\"0\",\"debuginfo\":0,\"debug_assertions\":true,\"overflow_checks\":true,\"test\":true},\"features\":[],\"filenames\":[\"$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b\"],\"executable\":\"$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b\",\"fresh\":true}\n{\"reason\":\"build-finished\",\"success\":true}\n    Finished `test` profile [unoptimized] target(s) in 1.45s\n"
     },
     {
       "command": "$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b harvest_origin_vectors",
       "exit": 0,
-      "tail": "\nrunning 3 tests\ntest build::origin_tests::harvest_origin_vectors_admission ... ok\ntest build::origin_product::harvest_origin_vectors ... ok\ntest build::account_origin::tests::harvest_origin_vectors_account ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 468 filtered out; finished in 1.32s\n\n"
+      "tail": "\nrunning 3 tests\ntest build::origin_tests::harvest_origin_vectors_admission ... ok\ntest build::origin_product::harvest_origin_vectors ... ok\ntest build::account_origin::tests::harvest_origin_vectors_account ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 468 filtered out; finished in 0.24s\n\n"
     },
     {
       "command": "laser test cases.lsrk --json --native-timeout-ms 3600000",
@@ -35,7 +35,7 @@
     {
       "command": "laser build allwasm.lsrk --release --lean --target=wasm32 -o all.wasm",
       "exit": 0,
-      "tail": "built allwasm (wasm32 freestanding, -O3, 420006 bytes, 1682.44 ms, elided=1189, emitted=91, LEAN 2111/2207)\n  wasm: all.wasm\n"
+      "tail": "built allwasm (wasm32 freestanding, -O3, 424433 bytes, 1025.91 ms, elided=1194, emitted=91, LEAN 2117/2213)\n  wasm: all.wasm\n"
     },
     {
       "command": "node wasm.js all.wasm 350",
@@ -45,7 +45,7 @@
     {
       "command": "laser build assetfault.lsrk --release --lean --target=wasm32 -o fault.wasm",
       "exit": 0,
-      "tail": "built assetfault (wasm32 freestanding, -O3, 420006 bytes, 1710.93 ms, elided=1189, emitted=91, LEAN 2111/2207)\n  wasm: fault.wasm\n"
+      "tail": "built assetfault (wasm32 freestanding, -O3, 424433 bytes, 1036.21 ms, elided=1194, emitted=91, LEAN 2117/2213)\n  wasm: fault.wasm\n"
     },
     {
       "command": "node wasm.js fault.wasm 350",
@@ -65,16 +65,16 @@
     {
       "command": "python3 -B oracle/join.py",
       "exit": 0,
-      "tail": "{'groups': ['symbols', 'selection', 'admission', 'origin'], 'paths': 226, 'sha256': 'e61fbab1185d3b2d87ecbf796ab66ac26f3d56f1dd2233907b2db7b242f07c99'}\n"
+      "tail": "{'groups': ['symbols', 'selection', 'admission', 'origin'], 'paths': 227, 'sha256': 'dfc505d41e1ab77cca1282c2bcbc8c642a1afcf722dc52d22ed424fa5c1d91f5'}\n"
     },
     {
       "command": "laser build provider.lsrk --release --lean --static-lib liborigin.a --emit-abi abi",
       "exit": 0,
-      "tail": "built 2 modules (-O3, 2/2 CAS hits, 2334.45 ms, elided=2991, emitted=4661, cache=75491 KiB, LEAN 7594/12399)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: CAS HIT (lsri=da40142b81f7.., elided=2991, emitted=4661)\n"
+      "tail": "built 2 modules (-O3, 2/2 CAS hits, 1711.99 ms, elided=2996, emitted=4661, cache=112076 KiB, LEAN 7600/12405)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: CAS HIT (lsri=dd498206ed26.., elided=2996, emitted=4661)\n"
     }
   ],
   "rung1": {
-    "approved": 350,
+    "approved": 356,
     "residual": 96
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -105,7 +105,7 @@
   },
   "wasm": {
     "lean": {
-      "approved": 2111,
+      "approved": 2117,
       "residual": 96
     },
     "passed": 350,
@@ -123,14 +123,14 @@
     "record_refusals": 906673
   },
   "mutations": {
-    "identity": "96a2e6a15ac160377f7b07dcabc78ca24eb6d211ee1e1fcac7d83dc5d734a801",
+    "identity": "7542b6a294d99e5eef468d0928c08af9095737a5305b164c5ea646ac87da1669",
     "command": "kmutate FILE --root . --run \"python3 -B sweep.py\" --max 3 --jobs 2 --timeout 600 --out FILE.tsv",
     "files": 7,
-    "refused": 16,
-    "equivalent": 1
+    "refused": 17,
+    "equivalent": 0
   },
   "rung3": {
-    "removed_trace_controls": 34,
+    "removed_trace_controls": 42,
     "unobserved": [
       "at_build_target_origin_archive",
       "at_origin_appkit",
@@ -150,6 +150,13 @@
           "at_origin_account_message": 24,
           "at_origin_record": 18,
           "at_selected": 5,
+          "at_selection_native": 32,
+          "at_selection_alerts": 16,
+          "at_selection_field_submit": 16,
+          "at_selection_separator_keys": 16,
+          "at_selection_field_handles": 16,
+          "at_selection_field_completion": 16,
+          "at_selection_field_policy": 16,
           "at_origin_unsupported": 16,
           "at_origin_startup": 32,
           "at_selection_wire_origin_registry": 63,
@@ -159,8 +166,9 @@
           "at_origin_message": 42,
           "at_origin_assets": 84,
           "at_origin_select": 44,
+          "at_selection_app_drawers_requested": 38,
           "at_selection_wire_origin": 100,
-          "at_origin_publish": 17,
+          "at_origin_publish": 21,
           "at_origin_view_prefix": 4,
           "at_origin_transport": 3,
           "at_origin_auth_link": 4,
@@ -183,6 +191,13 @@
           "at_ledger_live_symbols": 4,
           "at_selected": 20,
           "at_origin_select_in": 5,
+          "at_selection_native": 4,
+          "at_selection_alerts": 2,
+          "at_selection_field_submit": 2,
+          "at_selection_separator_keys": 2,
+          "at_selection_field_handles": 2,
+          "at_selection_field_completion": 2,
+          "at_selection_field_policy": 2,
           "at_origin_unsupported": 2,
           "at_origin_record": 3,
           "at_origin_account_message": 2
@@ -199,10 +214,18 @@
           "at_admit_ios_collection": 3,
           "at_origin_range": 4,
           "at_origin_select": 4,
+          "at_selection_app_drawers_requested": 4,
           "at_selection_wire_origin": 8,
-          "at_origin_publish": 2,
+          "at_origin_publish": 3,
           "at_origin_message": 4,
           "at_origin_assets": 8,
+          "at_selection_native": 4,
+          "at_selection_alerts": 2,
+          "at_selection_field_submit": 2,
+          "at_selection_separator_keys": 2,
+          "at_selection_field_handles": 2,
+          "at_selection_field_completion": 2,
+          "at_selection_field_policy": 2,
           "at_origin_unsupported": 2,
           "at_origin_account_message": 2,
           "at_origin_record": 3
@@ -219,11 +242,11 @@
         "admission",
         "origin"
       ],
-      "paths": 226,
-      "sha256": "e61fbab1185d3b2d87ecbf796ab66ac26f3d56f1dd2233907b2db7b242f07c99"
+      "paths": 227,
+      "sha256": "dfc505d41e1ab77cca1282c2bcbc8c642a1afcf722dc52d22ed424fa5c1d91f5"
     },
     "lean": {
-      "approved": 7594,
+      "approved": 7600,
       "residual": 4805
     },
     "bypasses": {
@@ -354,6 +377,13 @@
     "rows": 342,
     "archive": 36,
     "calls": {
+      "at_selection_native": 40,
+      "at_selection_alerts": 20,
+      "at_selection_field_submit": 20,
+      "at_selection_separator_keys": 20,
+      "at_selection_field_handles": 20,
+      "at_selection_field_completion": 20,
+      "at_selection_field_policy": 20,
       "at_origin_unsupported": 20,
       "at_origin_lacking": 120,
       "at_origin_select_in": 35,
@@ -363,8 +393,9 @@
       "at_admit_ios_collection": 1,
       "at_origin_range": 11,
       "at_origin_select": 15,
+      "at_selection_app_drawers_requested": 10,
       "at_selection_wire_origin": 158,
-      "at_origin_publish": 4,
+      "at_origin_publish": 5,
       "at_origin_transport": 4,
       "at_origin_auth_link": 4,
       "at_origin_view_prefix": 4,
@@ -386,6 +417,12 @@
       "at_origin_appkit": 64
     },
     "fixture": "external Cargo completion only"
+  },
+  "targeted": {
+    "identity": "191b065f7b7b4c5b8f4458434def462ef53789d8845bc6e3eace68a27878f35f",
+    "refused": 29,
+    "build": "laser build targeted.lsrk --release --lean --target=wasm32 -o targeted.wasm",
+    "run": "node wasm.js targeted.wasm 350"
   },
   "checks": [
     {
@@ -412,13 +449,13 @@
         "build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
         "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
       ],
-      "calls": 922,
+      "calls": 1092,
       "passed": 422,
       "failed": 2,
       "ignored": 43,
       "measured": 0,
       "filtered": 1,
-      "output": "\n---- build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp stdout ----\n\nthread 'build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp' (1063134957) panicked at $WORK/providers/linked/apple/tool/src/build/prebuilt_tests.rs:261:6:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"git ls-files --cached --others --exclude-standard -z -- apple/images refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1063375464) panicked at $WORK/providers/linked/apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 422 passed; 2 failed; 43 ignored; 0 measured; 1 filtered out; finished in 273.82s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      "output": "\n---- build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp stdout ----\n\nthread 'build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp' (1063875440) panicked at $WORK/providers/linked/apple/tool/src/build/prebuilt_tests.rs:261:6:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"git ls-files --cached --others --exclude-standard -z -- apple/images refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1064017243) panicked at $WORK/providers/linked/apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 422 passed; 2 failed; 43 ignored; 0 measured; 1 filtered out; finished in 224.00s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
     },
     {
       "label": "table-stock",
@@ -438,13 +475,27 @@
       "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-cli --test table -- --test-threads=1",
       "exit": 0,
       "failures": [],
-      "calls": 45,
+      "calls": 66,
       "runner": "/usr/bin/env TMPDIR=<relative path from cli to $TARGET>",
       "passed": 44,
       "failed": 0,
       "ignored": 0,
       "measured": 0,
       "filtered": 0
+    }
+  ],
+  "stamp_diagnostic": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+      "linked": false,
+      "exit": 0,
+      "tail": "by default\n\nwarning: field `0` is never read\n  --> store/file-host/src/native/names.rs:51:10\n   |\n51 |     Read(usize),\n   |     ---- ^^^^^\n   |     |\n   |     field in this variant\n   |\n   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n    Finished `test` profile [unoptimized] target(s) in 9.86s\n     Running unittests src/lib.rs ($TARGET/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858)\n\nrunning 1 test\ntest build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.27s\n\n"
+    },
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --lib -- --exact build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+      "linked": true,
+      "exit": 0,
+      "tail": "riant `Origin` is never constructed\n   --> $WORK/providers/linked/apple/tool/src/selection.rs:384:5\n    |\n381 | enum Registry {\n    |      -------- variant in this enum\n...\n384 |     Origin {\n    |     ^^^^^^\n    |\n    = note: `Registry` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\n\nwarning: `exact-apple-tool` (lib test) generated 9 warnings (run `cargo fix --lib -p exact-apple-tool --tests` to apply 2 suggestions)\n    Finished `test` profile [unoptimized] target(s) in 1.55s\n     Running unittests src/lib.rs ($TARGET/debug/build/exact-apple-tool/2a6a8e119dd612fc/out/exact_apple_tool-2a6a8e119dd612fc)\n\nrunning 1 test\ntest build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.10s\n\n"
     }
   ]
 }

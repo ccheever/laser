@@ -1,16 +1,19 @@
 """Run the two broad suites with the same exclusions on both arms."""
 from pathlib import Path
 import json, os, re, subprocess
-def broad(root,env,work,tree,only_table=False):
+def broad(root,env,work,tree,linked_only=False):
     folder=work/'providers'
-    out=json.loads((root/"broad.json").read_text())[:2] if only_table else []
+    previous=json.loads((root/"broad.json").read_text()) if linked_only else []
+    out=[]
     for title,package,suite,flags in [
         ('library','exact-apple-tool','--lib',['--skip','tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not']),
         ('table','exact-cli','--test table',[]),
     ]:
-        if only_table and title!='table': continue
         for mode in ('stock','linked'):
             label=title+'-'+mode
+            if linked_only and mode=='stock':
+                out.append(next(s for s in previous if s['label']==label))
+                continue
             settings=env.copy()
             # Hostless CLI fixtures create Unix sockets under TMPDIR.
             # Keep the suite below the Darwin sockaddr_un length bound.
