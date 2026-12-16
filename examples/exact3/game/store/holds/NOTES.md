@@ -1,1 +1,5 @@
 Run ./check.sh for the shared execution. K manages the hold and term arenas, chooses conflicts, rollback and retirement, emits refusal information, and controls first-write and release behavior. Rust checks presence, owns typed row addresses and invokes watch and panic hooks. A fault may force a second scan. Twice the stack length bounds both passes even if the first reaches the final slot.
+
+## Per-case verification
+
+The lending tests check individual holds and guard actions. The shape clients run named programs, 4,000 generated programs and the normally ignored 200,000-program sweep. The check compares the complete verdict histograms with stock Rust. A single historical fallback test calls only the local Rust sentence checker on two literals. The other nine cross K. The [case map](oracle/cases.tsv) lists each native input by its original test name. The group check requires the same tests and successful assertions on the original crate and its adapted build. It traces every named operation and omits each in an isolated run. See the case results in [evidence.json](evidence.json). Miri-only counterexamples are excluded from native counts.
