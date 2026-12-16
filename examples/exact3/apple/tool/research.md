@@ -559,3 +559,23 @@ directory, `RUST_TREE` pointing to the pin and
 `python3 -B oracle/lock_compare.py "$REFERENCE_CARGO_TARGET"` using the
 original debug build’s target directory. The probe rejects an ambiguous
 toml rlib or an incomplete output.
+
+## Catalogue comparison with the original Rust function
+
+The workspace key takes the whole TOML table after removal of three
+workspace lists. Reserializing a small choice of scalar fields would
+miss a profile, resolver or toolchain change. The comparison compiles
+the original root_manifest_input in a private module against the one
+toml rlib from the pinned Cargo build. Native and Wasm return a signed
+size. The probes compare the sign and every byte including the diagnostic
+suffix. The actual workspace, valid alternate table and array shapes,
+a parse error, invalid UTF-8 and a truncated character all matched in
+the staged join. An exact capacity test covers the parser diagnostic
+occupying all 110 bytes of text scratch.
+
+Run oracle/manifest_compare.py with the reference Cargo target directory
+as its sole argument and AT_WORK pointing to the passing targets build.
+It verifies the compiler, reference and graph before recording the result.
+The companion oracle/lock_compare.py compares ordered, length-prefixed
+Cargo.lock documents against the same TOML library. Each driver writes
+only under AT_WORK. These comparisons do not promote the input test files.
