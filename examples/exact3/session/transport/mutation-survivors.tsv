@@ -1,5 +1,6 @@
 file	line	change	reason
-client.lsrk	225	n<0 to false	The only negative return is minus one. Its u32 projection is the maximum offset. The nonempty suffix cannot fit there and returns minus one without writing.
-client.lsrk	225	n<0 to n<=0	A successful decimal write follows a nonempty prefix so its end is positive.
-directories.lsrk	50	result < 0 to result <= 0	ses_id returns minus one or eight. It cannot return zero.
 absolute.lsrk	35	n>dst.len to n>=dst.len	When n equals dst.len the next guard already rejects the zero bytes of remaining space.
+client.lsrk	232	< to <=	The fixed prefix has positive length. Its copy returns that length or minus one, never zero.
+client.lsrk	234	n<0 to false	The only negative return is minus one. Its u32 projection is the maximum offset. The nonempty suffix cannot fit there and returns minus one without writing.
+directories.lsrk	50	< to <=	The .exact/ leaf is nonempty. A successful join returns a positive length and a short loan returns minus one.
+directories.lsrk	158	false to true	A completed comparison overwrites matched on success. A refill exits without using it. Failed completions ignore matched in ses_root_finish.

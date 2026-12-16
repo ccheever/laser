@@ -33,6 +33,38 @@ pub(crate) fn lookup<'a, T: 'a>(
     entries: impl Iterator<Item = (&'a str, &'a T)>,
     query: fn(&[u8], &[u8], &[u32]) -> Result<u32, k::LaserError>,
 ) -> Option<&'a T> {
+    // Fall back to aligned scalar chunks before either packed loan fills.
+    // Let K compare each pair of chunks, including unequal tails.
+    let entries: Vec<_> = entries.collect();
+    let page = crate::loans::PAGE;
+    if name.len() > page
+        || entries.len() > page
+        || entries.iter().map(|(s, _)| s.len()).sum::<usize>() > page
+    {
+        for (mut value, item) in entries {
+            let mut key = name;
+            loop {
+                let i = key.floor_char_boundary(page.min(key.len()));
+                let j = value.floor_char_boundary(page.min(value.len()));
+                let id = query(
+                    &key.as_bytes()[..i],
+                    &value.as_bytes()[..j],
+                    &[0, j as u32, 0],
+                )
+                .unwrap();
+                if id == u32::MAX {
+                    break;
+                }
+                assert_eq!(id, 0);
+                key = &key[i..];
+                value = &value[j..];
+                if key.is_empty() && value.is_empty() {
+                    return Some(item);
+                }
+            }
+        }
+        return None;
+    }
     let mut data = vec![];
     let mut pairs = vec![];
     let mut values = vec![];
@@ -186,18 +218,18 @@ pub(crate) fn splice(host: &mut Component, at: members::Splice, block: Component
         at.tasks,
         at.sequences,
     ]
-    .map(|n| u32::try_from(n).unwrap());
+    .map(|n| u32::try_from(n).unwrap_or(u32::MAX));
     let he = h.iter().skip(1).step_by(2).copied().collect::<Vec<_>>();
     let be = b.iter().skip(1).step_by(2).copied().collect::<Vec<_>>();
     let total = h[15].checked_add(b[15]).unwrap();
     let ids = (0..h[15]).collect::<Vec<_>>();
     let insert = (h[15]..total).collect::<Vec<_>>();
     let mut dst = vec![0; ids.len() + insert.len()];
-    let mut ends = [0; 8];
-    assert!(
-        k::cs_splice(&ids, &he, &cuts, &insert, &be, &mut dst, &mut ends).unwrap(),
-        "invalid splice cut"
-    );
+    // Vec::splice publishes each list before attempting the next cut.
+    // K writes an end only after completing that list. Preserve this prefix
+    // for callers that catch a later out-of-range panic.
+    let mut ends = [u32::MAX; 8];
+    let valid = k::cs_splice(&ids, &he, &cuts, &insert, &be, &mut dst, &mut ends).unwrap();
     fn unpack<T>(old: &mut Vec<T>, new: Vec<T>, order: &[u32], left: u32, right: u32, bound: u32) {
         let mut host = std::mem::take(old)
             .into_iter()
@@ -217,8 +249,10 @@ pub(crate) fn splice(host: &mut Component, at: members::Splice, block: Component
     }
     macro_rules! unpack_lists {
         ($($i:literal => $name:ident),*)=>{$(
+            assert!(valid || ends[$i] != u32::MAX, "invalid splice cut");
             unpack(&mut host.$name,block.$name,&dst[(h[2*$i]+b[2*$i]) as usize..ends[$i] as usize],h[2*$i],h[15]+b[2*$i],h[15]);
         )*};
     }
     unpack_lists!(0=>states,1=>persist,2=>derives,3=>resources,4=>mutations,5=>actions,6=>tasks,7=>sequences);
+    assert!(valid, "invalid splice cut");
 }

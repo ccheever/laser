@@ -1,0 +1,47 @@
+file	line	class	was	became	result	seconds	source
+browser.lsrk	10	1	==	!=	refused	14	if kind==1: return 5
+browser.lsrk	19	1	==	!=	refused	8	if op==1:
+browser.lsrk	19	1	op==1	true	refused	7	if op==1:
+browser.lsrk	22	1	op==4	false	refused	10	if op==4:
+browser.lsrk	24	1	==	!=	refused	11	if request==wb_invalid: return request
+browser.lsrk	27	1	==	!=	refused	5	if op==20:
+browser.lsrk	27	1	op==20	false	refused	10	if op==20:
+browser.lsrk	34	1	or	and	SURVIVED	6	if request==0 or s[0]!=request: return wb_busy
+browser.lsrk	34	1	request==0 or s[0]!=request	false	SURVIVED	6	if request==0 or s[0]!=request: return wb_busy
+browser.lsrk	34	1	==	!=	refused	7	if request==0 or s[0]!=request: return wb_busy
+browser.lsrk	38	1	request==2	false	refused	6	if request==2:
+browser.lsrk	38	1	request==2	true	refused	6	if request==2:
+browser.lsrk	39	1	result==2	true	refused	6	if result==2: return wb_absent
+browser.lsrk	39	1	result==2	false	refused	9	if result==2: return wb_absent
+browser.lsrk	41	1	and	or	refused	6	if request==3 and s[1]!=0:
+browser.lsrk	41	1	==	!=	refused	6	if request==3 and s[1]!=0:
+browser.lsrk	41	1	!=	==	refused	11	if request==3 and s[1]!=0:
+browser.lsrk	43	1	==	!=	refused	6	if next==wb_invalid: return next
+browser.lsrk	43	1	next==wb_invalid	true	refused	8	if next==wb_invalid: return next
+browser.lsrk	45	1	request==10	true	refused	5	if request==10: s[0]=11
+browser.lsrk	45	1	==	!=	refused	13	if request==10: s[0]=11
+browser.lsrk	46	1	request==11	true	refused	5	if request==11: s[0]=12
+browser.lsrk	47	1	request==12	true	refused	24	if request==12:
+browser.lsrk	53	1	==	!=	refused	5	if s[0]==1: return gd_append(edit dst:, pos: 0, text: b"navigator")
+browser.lsrk	53	1	s[0]==1	true	refused	8	if s[0]==1: return gd_append(edit dst:, pos: 0, text: b"navigator")
+browser.lsrk	53	1	s[0]==1	false	refused	15	if s[0]==1: return gd_append(edit dst:, pos: 0, text: b"navigator")
+browser.lsrk	54	1	s[0]==2	true	refused	10	if s[0]==2: return gd_append(edit dst:, pos: 0, text: b"gpu")
+browser.lsrk	54	1	s[0]==2	false	refused	22	if s[0]==2: return gd_append(edit dst:, pos: 0, text: b"gpu")
+browser.lsrk	55	1	==	!=	refused	6	if s[0]==10: return gd_append(edit dst:, pos: 0, text: b"adapterInfo")
+browser.lsrk	55	1	s[0]==10	true	refused	6	if s[0]==10: return gd_append(edit dst:, pos: 0, text: b"adapterInfo")
+browser.lsrk	57	1	==	!=	refused	6	if s[2]==1: return gd_append(edit dst:, pos: 0, text: b"architecture")
+browser.lsrk	58	1	s[2]==2	true	refused	4	if s[2]==2: return gd_append(edit dst:, pos: 0, text: b"device")
+browser.lsrk	58	1	s[2]==2	false	refused	6	if s[2]==2: return gd_append(edit dst:, pos: 0, text: b"device")
+browser.lsrk	59	1	s[2]==3	true	refused	6	if s[2]==3: return gd_append(edit dst:, pos: 0, text: b"description")
+browser.lsrk	63	1	status==wb_absent	true	refused	5	if status==wb_absent: return gd_append(edit dst:, pos: 0, text: b"WebGPU unavailable; fix: enable WebGPU in a supported secure browser")
+browser.lsrk	63	1	status==wb_absent	false	refused	16	if status==wb_absent: return gd_append(edit dst:, pos: 0, text: b"WebGPU unavailable; fix: enable WebGPU in a supported secure browser")
+browser.lsrk	64	1	==	!=	refused	5	if status==wb_invalid: return gd_append(edit dst:, pos: 0, text: b"canvas refused; fix: provide HTMLCanvasElement or OffscreenCanvas")
+browser.lsrk	73	1	!=	==	refused	5	if code!=0: return code
+browser.lsrk	74	1	s[3]!=0	true	refused	5	if s[3]!=0:
+browser.lsrk	79	1	w[c]==gd_Command_WriteBuffer	false	refused	7	if w[c]==gd_Command_WriteBuffer:
+codec.lsrk	3	1	false	true	SURVIVED	12	return gd_decode(edit w:, src:, mode: 2, web: false)
+codec.lsrk	3	3	2	3	refused	8	return gd_decode(edit w:, src:, mode: 2, web: false)
+codec.lsrk	3	3	2	1	refused	8	return gd_decode(edit w:, src:, mode: 2, web: false)
+codec.lsrk	7	1	true	false	SURVIVED	19	return gd_encode(edit w:, edit dst:, mode: 2, web: true)
+codec.lsrk	7	3	2	1	refused	8	return gd_encode(edit w:, edit dst:, mode: 2, web: true)
+codec.lsrk	7	3	2	3	refused	11	return gd_encode(edit w:, edit dst:, mode: 2, web: true)

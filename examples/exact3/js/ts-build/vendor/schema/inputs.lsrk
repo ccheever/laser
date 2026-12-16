@@ -1,0 +1,36 @@
+// Compare canonical absolute paths one component at a time, like Rust
+// Path::cmp. In particular "a/x" precedes "a.kt" in the consulted set.
+fn ms_path_cmp(s: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	let x=s.tail(a+5).take(s.read_u32_le(a)-1)
+	let y=s.tail(b+5).take(s.read_u32_le(b)-1)
+	var i: u32=0
+	var j: u32=0
+	while i<x.len and j<y.len:
+		let ie=ms_char(s: x, i:, c: 47)
+		let je=ms_char(s: y, i: j, c: 47)
+		let order=base_compare(a: x.tail(i).take(ie-i), b: y.tail(j).take(je-j))
+		if order!=0: return order
+		i=ie+1
+		j=je+1
+	if i<x.len: return 1
+	if j<y.len: return -1
+	return 0
+
+@export_abi
+pub fn ms_inputs(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=6: return -2
+	var n: u32=0
+	var prev=MS_NONE
+	while true:
+		var best=MS_NONE
+		var p: u32=5
+		while p<s.len:
+			if prev==MS_NONE or ms_path_cmp(s:, a: p, b: prev)>0:
+				if best==MS_NONE or ms_path_cmp(s:, a: p, b: best)<0: best=p
+			p=ms_next(s:, p:)
+		if best==MS_NONE: return as_i64(n)
+		if not ms_value(s:, p: best, edit dst:, edit n:): return -1
+		prev=best
+	return -1

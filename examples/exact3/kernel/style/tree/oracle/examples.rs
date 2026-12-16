@@ -549,6 +549,8 @@ fn main() {
     starts();
     initial_examples();
     query_examples();
+    document_examples();
+    page_examples();
 }
 
 fn starts() {
@@ -950,4 +952,171 @@ fn query_examples() {
             }
         }
     }
+}
+
+fn document_examples() {
+    let mut t = StyleTree::new();
+    let mut s = StyleProps::default();
+    s.set_dynamic(
+        StyleId::PaddingTop,
+        &StyleValue::Text("-exact-hairline".into()),
+    )
+    .unwrap();
+    t.apply(&[
+        operation(0, 1, 0, &[]),
+        patch(1, s),
+        operation(4, 1, 0, &[]),
+    ])
+    .unwrap();
+    let mut v = vec![];
+    for (root, x) in [
+        (true, 16.),
+        (false, 1.),
+        (true, 26.),
+        (false, 2.),
+        (false, -1.),
+        (true, 0.),
+        (true, 16.),
+        (false, 3.),
+        (true, f32::NAN),
+        (false, f32::INFINITY),
+    ] {
+        let result = if root {
+            t.set_root_font_size(x)
+        } else {
+            t.set_display_scale(x)
+        };
+        let n = t.node(1).unwrap();
+        let (font, mask) = n.computed_row(StyleId::FontSize, |s| {
+            (s.font_size, s.mask.has(StyleId::FontSize))
+        });
+        let Dimension::Points(device) = n.style.padding_top else {
+            unreachable!()
+        };
+        words(
+            &mut v,
+            &[
+                root as u32,
+                x.to_bits(),
+                result.is_ok() as u32,
+                font.to_bits(),
+                mask as u32,
+                device.to_bits(),
+            ],
+        );
+    }
+    emit(17, v);
+    for set in [false, true] {
+        let mut t = StyleTree::new();
+        let mut s = StyleProps::default();
+        if set {
+            s.set_dynamic(StyleId::TextColor, &StyleValue::Text("#abcd12".into()))
+                .unwrap();
+        }
+        t.apply(&[
+            operation(0, 1, 0, &[]),
+            operation(0, 2, 1, &[]),
+            patch(1, s),
+            operation(3, 1, 0, &[2]),
+        ])
+        .unwrap();
+        let node = t.node(2).unwrap();
+        let mut v = vec![];
+        let id = StyleId::TextColor;
+        words(&mut v, &[id.bit()]);
+        let source = node.computed_row(id, |s| s.mask);
+        let result = node.computed_style(StyleMask::of(id)).mask;
+        for n in source.words.into_iter().chain(result.words) {
+            v.extend(n.to_le_bytes())
+        }
+        emit(18, v);
+    }
+}
+
+fn page_examples() {
+    let mut v = vec![];
+    let font = ControlFont {
+        family: "Body 文字".into(),
+        family_id: 5,
+        size: 11.,
+        weight: 550,
+        style: FontStyle::Normal,
+    };
+    let rect = Rect::new(0., 2., 3., 4.);
+    let mut tree = StyleTree::new();
+    tree.set_root_font_size(19.).unwrap();
+    for flags in 0..1024 {
+        let mut page = Env::new(-0., 2., -3., 4.);
+        page.cols = 2;
+        page.rows = 3;
+        page.segments = vec![rect];
+        page.viewport_width = 350.;
+        page.viewport_height = 850.;
+        page.root_font_size = 27.;
+        page.cell_borders = flags & 1 != 0;
+        page.cell_spaces = flags & 2 != 0;
+        page.border_scale = (flags & 4 != 0).then_some(1.5);
+        page.control_text_styles = (flags & 8 != 0).then(|| ControlTextStyles {
+            field: font.clone(),
+            textarea: font.clone(),
+            button: font.clone(),
+        });
+        page.button_fonts = (flags & 16 != 0).then(|| ButtonFonts {
+            small: Some(font.clone()),
+            ..Default::default()
+        });
+        page.screen = (flags & 32 != 0).then_some((490., 870.));
+        page.regions = (flags & 64 != 0).then_some([[1., 3., 4., 2.]; 5]);
+        page.titlebar_area = (flags & 128 != 0).then_some(rect);
+        page.root_local = (flags & 256 != 0).then_some([9., 8., 7., 6.]);
+        page.local = (flags & 512 != 0).then_some([1., 2., 3., 4.]);
+        tree.set_env(page.clone());
+        let e = tree.env();
+        assert_eq!(e, page);
+        if flags == 0 {
+            words(
+                &mut v,
+                &[
+                    e.top.to_bits(),
+                    e.right.to_bits(),
+                    e.bottom.to_bits(),
+                    e.left.to_bits(),
+                    u32::from(e.cols) | u32::from(e.rows) << 8,
+                    e.viewport_width.to_bits(),
+                    e.viewport_height.to_bits(),
+                    e.root_font_size.to_bits(),
+                ],
+            );
+        }
+        let present = [
+            e.cell_borders,
+            e.cell_spaces,
+            e.border_scale.is_some(),
+            e.control_text_styles.is_some(),
+            e.button_fonts.is_some(),
+            e.screen.is_some(),
+            e.regions.is_some(),
+            e.titlebar_area.is_some(),
+            e.root_local.is_some(),
+            e.local.is_some(),
+        ];
+        let mut mask = 0;
+        for (i, active) in present.iter().enumerate() {
+            if *active {
+                mask |= 1u32 << i;
+            }
+        }
+        words(&mut v, &[mask]);
+        let frozen = tree.clone();
+        assert!(!tree
+            .set_segments(2, 3, vec![Rect::new(-0., 2., 3., 4.)])
+            .unwrap());
+        assert_eq!(tree.env().segments[0].x.to_bits(), (-0.0f32).to_bits());
+        assert!(tree.set_segments(0, 255, vec![]).unwrap());
+        let after = tree.env();
+        assert_eq!((after.cols, after.rows, after.segments.len()), (0, 255, 0));
+        assert_eq!(frozen.env(), page);
+        assert_eq!(frozen.env().segments[0].x.to_bits(), 0);
+    }
+    emit(19, v);
 }

@@ -1,0 +1,72 @@
+// Adapt the generator's preorder transfer to the style writer in K.
+// Property payload spans can point straight back into the transfer tape.
+fn lcc_html(tree: Slice[i32], edit html: Slice[u8], edit boxes: Slice[u32]) -> i64:
+	facets fuel
+	var nodes: FixedArray[i32, 768]=fixed_new()
+	var props: FixedArray[i32, 1536]=fixed_new()
+	var stack: FixedArray[i32, 512]=fixed_new()
+	var text: FixedArray[u8, 1024]=fixed_new()
+	var at: u32=0
+	var n: u32=0
+	var p: u32=0
+	var t: u32=0
+	while at<tree.len:
+		if nodes.len-n<8 or tree.len-at<5: return -1
+		for j in 0..<4: nodes[n+j]=tree[at+j]
+		let size=as_u32(tree[at+4])
+		at+=5
+		if size>tree.len-at or size>text.len-t: return -1
+		nodes[n+4]=as_i32(p)
+		nodes[n+6]=as_i32(t)
+		nodes[n+7]=as_i32(size)
+		for j in 0..<size: text[t+j]=as_u8(tree[at+j])
+		t+=size
+		at+=size
+		var count: i32=0
+		while at<tree.len and tree[at]!= -1:
+			if props.len-p<6 or tree.len-at<5: return -1
+			let words=as_u32(tree[at+4])
+			for j in 0..<4: props[p+j]=tree[at+j]
+			props[p+4]=as_i32(at+5)
+			props[p+5]=tree[at+4]
+			at+=5
+			if words>tree.len-at: return -2
+			at+=words
+			p+=6
+			count+=1
+		if at==tree.len: return -2
+		at+=1
+		nodes[n+5]=count
+		n+=8
+	boxes[0]=n/8
+	return lc_document_browser_html_as(nodes: nodes.as_slice().take(n), p: props.as_slice().take(p), x: tree, text: text.as_slice().take(t), shell: true, calc: false, edit stack: stack.as_mut_slice(), edit dst: html)
+
+@export_abi
+pub fn lc_captures_generated(seed: u64, edit html: Slice[u8], edit boxes: Slice[u32]) -> i64:
+	facets fuel
+	if boxes.len==0: return -1
+	var w: FixedArray[i32, 3072]=fixed_new()
+	var tree: FixedArray[i32, 2048]=fixed_new()
+	let n=lc_generate_generate(seed:, edit w: w.as_mut_slice(), edit dst: tree.as_mut_slice())
+	if n<0: return n
+	return lcc_html(tree: tree.as_slice().take(as_u32(n)), edit html:, edit boxes:)
+
+@export_abi
+pub fn lc_captures_document_digest(corpus: u32, v2, v4, v5, observation, html: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if corpus>=14: return false
+	if lc_ranges_captures_column_fragments(corpus):
+		return lc_captures_digest(first: v5, observation:, last: html, host: true, edit work:, edit dst:)
+	if lc_ranges_current(corpus):
+		return lc_captures_digest(first: v4, observation:, last: html, host: true, edit work:, edit dst:)
+	return lc_captures_digest(first: v2, observation:, last: html, host: false, edit work:, edit dst:)
+
+@export_abi
+pub fn lc_captures_frames_digest(corpus: u32, document: Slice[u8], rows: Slice[i32], edit rendered: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if corpus>=14: return false
+	let current=lc_ranges_current(corpus)
+	let n=lc_captures_render_frames(rows:, compared: current, edit dst: rendered)
+	if n<0: return false
+	if not current: return lc_captures_hex(bytes: rendered.take(as_u32(n)), edit dst:)
+	return lc_captures_digest(first: document, observation: b"", last: rendered.take(as_u32(n)), host: false, edit work:, edit dst:)

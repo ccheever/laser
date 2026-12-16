@@ -1,0 +1,14 @@
+// All span ends are exclusive. Rows are stored in generated ABI layout.
+pub record T262Span:
+	lo: u32
+	hi: u32
+
+pub record T262Row:
+	key: T262Span
+	tag: u32
+
+pub record T262Index:
+	size: u32
+	used: u32
+	broken: T262Span
+	unresolved: T262Span

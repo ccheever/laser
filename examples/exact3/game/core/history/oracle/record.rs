@@ -1,3 +1,4 @@
+mod hooks;
 #[allow(dead_code, unused_imports)]
 mod poison;
 #[allow(dead_code, unused_imports)]
@@ -13,6 +14,7 @@ fn main() {
         return poison::adapter_scenario();
     }
     harvest();
+    for n in [0, 1, 2, 8] { hooks::record_hook(n); }
     physics::record_game();
     field::record_game();
     loaded::record_game();
@@ -22,6 +24,8 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     transactions();
     poison::record_interruptions();
+    poison::record_tally();
+    poison::record_capture();
     poison::record_retries();
     std::panic::set_hook(hook);
     let mut x = 0x8db1f771_u32;
@@ -46,6 +50,9 @@ fn harvest() {
     text(1, 255, 0, "jump▲", Refused::PressLimit { player: Player(255), action: "jump▲".into() });
     text(2, 3, 12, "", Refused::InputBeforeNow { at: Tick(3), now: Tick(12) });
     text(3, 4, 4, "", Refused::RestoreConfirmed { checkpoint: Tick(4), confirmed: Tick(4) });
+    for (a, b) in [(3, 4), (4, 3), (7771623755017703449, 16941810153312736505)] {
+        text(3, a, b, "", Refused::RestoreConfirmed { checkpoint: Tick(a), confirmed: Tick(b) });
+    }
     text(4, 0, 0, "", Refused::RestoreOtherHistory);
     text(5, 0, 0, "", Refused::RestoreOtherRecording);
     text(6, u64::MAX, 4, "", Refused::ConfirmAhead { through: Tick(u64::MAX), now: Tick(4) });
@@ -58,6 +65,11 @@ fn harvest() {
     text(13, 1, 0, "", Refused::Arguments(UnknownField { ty: 1, tag: 0 }));
     text(14, 255, u32::MAX as u64, "", Refused::Arguments(MissingField { ty: 255, tag: u32::MAX }));
     text(15, 987, 34, "", Refused::Arguments(UnknownVariant { ty: 987, tag: 34 }));
+    for (capacity, len) in [(7usize, 12usize), (u32::MAX as usize, 1usize << 32),
+                            (1usize << 32, (1usize << 32) + 1)] {
+        text(16, capacity as u64, len as u64, "", Refused::Arguments(TooLong { capacity, len }));
+    }
+    text(11, 1u64 << 32, 0, "", Refused::Arguments(End { at: 1usize << 32 }));
     text(16, 0, usize::MAX as u64, "", Refused::Arguments(TooLong { capacity: 0, len: usize::MAX }));
     text(17, u64::MAX, 0, "", Refused::Arguments(Reshaped { ty: u64::MAX }));
     text(17, 16051330573011412420, 5427337570942515215, "]}foo", Refused::Arguments(Reshaped { ty: 16051330573011412420 }));

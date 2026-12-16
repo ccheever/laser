@@ -12,7 +12,7 @@ fn cache_admit(root: &Path, hash: &str, target: &str) -> Result<Option<Complete>
     let mut bytes = vec![];
     let mut stamped = BTreeMap::new();
     let mut manifest = None;
-    let mut rows = Vec::new();
+    let mut rows = None;
     let mut failure = None;
     let mut manifest_hash = None;
     loop {
@@ -62,13 +62,14 @@ fn cache_admit(root: &Path, hash: &str, target: &str) -> Result<Option<Complete>
                 5 => {
                     let m = manifest.take().unwrap();
                     stamped = cache_listed(std::mem::take(&mut stamped), &m)?;
-                    rows = m.files.into_iter().collect();
-                    r[4] = rows.len() as u64;
+                    r[4] = m.files.len() as u64;
+                    rows = Some(m.files.into_iter().enumerate());
                 }
                 6 => {
-                    let (key, file) = &rows[j[3] as usize];
-                    name.clone_from(key);
-                    expected.clone_from(&file.sha256);
+                    let (index, (key, file)) = rows.as_mut().unwrap().next().unwrap();
+                    assert_eq!(index as u64, j[3]);
+                    name = key;
+                    expected = file.sha256;
                     r[5] = file.bytes;
                 }
                 8 => release::observe("hash", "installed", j[5] as usize),

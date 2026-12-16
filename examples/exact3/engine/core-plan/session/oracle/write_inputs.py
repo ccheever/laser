@@ -17,3 +17,6 @@ def fixtures(pin, work):
         start = body.index("Ok(ActionIntents {", body.index(marker))
         (work / f"stock_{name}.rs").write_text(body[start:body.index("})", start)+2])
     shutil.copy(Path(__file__).with_name("write_reference.rs"), work)
+    action = (src / "state/actions.rs").read_text()
+    start = action.index("Ok(ActionIntents {")
+    (work / "stock_action_output.rs").write_text(action[start:action.index("})", start)+2])

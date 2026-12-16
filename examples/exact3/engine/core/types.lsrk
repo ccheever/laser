@@ -262,13 +262,6 @@ record CoreCompletion:
 record CoreRevision:
 	value: u64
 
-record CoreDedupStamp:
-	value: u64
-
-record CoreTouchStamp:
-	turn: CoreDedupStamp
-	watermark: u32
-
 record CoreLimits:
 	clock_ceiling: u64
 	query_writes: u32

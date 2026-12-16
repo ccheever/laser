@@ -34,7 +34,8 @@ pub fn run() {
     fs::write(dir.join("x"), b"").unwrap();
     symlink("a", dir.join("jump")).unwrap();
     let root = local::directory(local::CWD, dir).unwrap();
-    for i in 0..1_000_000usize {
+    let trials = if std::env::args().nth(2).as_deref() == Some("focused") { 2048 } else { 1_000_000usize };
+    for i in 0..trials {
         raw.clear();
         raw.extend_from_slice(rng.choose(&[
             b"a", b"Z", b"https", b"ssh+", b"", b".", b"1", b"+", b"linux",
@@ -68,6 +69,12 @@ pub fn run() {
             [0, 0, 0, 1, id.1, id.0]
         };
         assert_eq!(table.seen, ids, "saved identity {i}");
+        let split = i % 4 * 2;
+        let mut row = [99; 8];
+        let mut pairs = [99; 6];
+        assert!(xtc::xtc_place_chain(i%2==0, id.0, id.1, 8, &ids[..split], &ids[split..], &mut row, &mut pairs).unwrap());
+        assert_eq!(row, [(i%2==0) as u64,id.0,id.1,0,8,(split/2) as u64,8+split as u64,(3-split/2) as u64]);
+        assert_eq!(pairs, ids);
         let valid = std::str::from_utf8(&raw).unwrap();
         let expected = local::located(valid);
         assert_eq!(
@@ -168,7 +175,7 @@ pub fn run() {
         }
     }
     fs::remove_dir_all(dir).unwrap();
-    println!("{}", json!({"seed":SEED,"entry":"locations","ok":1_000_000,"refused":0}));
+    println!("{}", json!({"seed":SEED,"entry":"locations","ok":trials,"refused":0}));
     println!(
         "{}",
         json!({"seed":SEED,"entry":"components","ok":paths,"refused":0})

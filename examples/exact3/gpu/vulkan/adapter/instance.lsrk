@@ -1,0 +1,98 @@
+// Instance open. All names are interned by byte identity for this call.
+// 1 surface, 2..5 platform, 6 maintenance, 7 capabilities, 8 debug.
+// Other names use opaque u64 IDs. No bitset or provider-count limit.
+fn gv_instance_has(q: Slice[u64], start, count: u32, name: u64) -> bool:
+	facets fuel
+	for i in 0..<count:
+		if q[start+i]==name: return true
+	return false
+
+// Header: op, platform, validation, available count, requested count,
+// maintenance, enabled count, first missing. The available and requested
+// name lists precede the output span. Publish the length only on success.
+fn gv_instance_extensions(edit q: Slice[u64], status: u32) -> u32:
+	facets fuel
+	if q.len<8 or q[1]>4 or q[2]>1: return 0
+	if q[3]>as_u64(q.len-8): return 0
+	let available=as_u32(q[3])
+	let first=8+available
+	if q[4]>as_u64(q.len-first): return 0
+	let count=as_u32(q[4])
+	let base=first+count
+	let platform=q[1]
+	let validation=q[2]!=0
+	if platform!=0 and count!=0: return 0
+	q[5]=0
+	q[6]=0
+	q[7]=0
+	if status!=0 and (platform!=0 or count!=0): return 93
+	var cursor=base
+	var maintenance: u64=0
+	if platform!=0:
+		for i in 0..<2:
+			var name: u64=1
+			if i==1: name=platform+1
+			if not gv_instance_has(q:, start: 8, count: available, name:):
+				q[7]=name
+				return 92
+		if q.len-cursor<2: return 0
+		q[cursor]=1
+		q[cursor+1]=platform+1
+		cursor+=2
+		if gv_instance_has(q:, start: 8, count: available, name: 6) and gv_instance_has(q:, start: 8, count: available, name: 7):
+			if q.len-cursor<2: return 0
+			maintenance=1
+			q[cursor]=6
+			q[cursor+1]=7
+			cursor+=2
+	if validation:
+		if cursor>=q.len: return 0
+		q[cursor]=8
+		cursor+=1
+	for i in 0..<count:
+		let name=q[first+i]
+		if not gv_instance_has(q:, start: 8, count: available, name:):
+			q[7]=name
+			return 92
+		if not (validation and name==8) and not gv_instance_has(q:, start: first, count: i, name:):
+			if cursor>=q.len: return 0
+			q[cursor]=name
+			cursor+=1
+	q[5]=maintenance
+	q[6]=as_u64(cursor-base)
+	return 90
+
+// API, validation and engine selection. Return the application API,
+// application/engine versions, layer, settings, severity and message types.
+fn gv_instance_app(edit q: Slice[u64]) -> u32:
+	if q.len<11 or q[1]>4294967295 or q[2]>1 or q[3]>1: return 0
+	q[4]=q[1]
+	q[5]=0
+	q[6]=0
+	if q[3]!=0:
+		if q[4]>4206592: q[4]=4206592
+		q[5]=1
+		q[6]=2
+	q[7]=q[2]
+	q[8]=q[2]*3
+	q[9]=q[2]*4352
+	q[10]=q[2]*7
+	return 90
+
+@export_abi
+pub fn gv_instance_next(edit q: Slice[u64], status: u32, code: i32) -> u32:
+	facets fuel
+	if q.len==0: return 0
+	var answer: u32=0
+	if q[0]==1:
+		if q.len<2 or q[1]>4294967295: return 0
+		if status==2: answer=95
+		else if status!=0: answer=94
+		else if q[1]<4198400: answer=91
+		else:
+			if q[1]>4210687: q[1]=4210687
+			answer=90
+	else if q[0]==2: answer=gv_instance_extensions(edit q:, status:)
+	else if q[0]==3: answer=gv_instance_app(edit q:)
+	if answer!=0: q[0]=as_u64(answer)
+	return answer

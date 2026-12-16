@@ -227,26 +227,22 @@ fn cl_attributes_asm(kind,pattern: u32,variant: Slice[u8],gate: bool,id: u32,exp
   for i in 0..<n:
     let op=program[i]
     var ok=false
-    if op==84: ok=plan_asm_bool(state:,edit dst:,value:true)
-    if op==70: ok=plan_asm_bool(state:,edit dst:,value:false)
     if op==115: ok=plan_asm_bool(state:,edit dst:,value:false)
-    if op==103: ok=plan_asm_bool(state:,edit dst:,value:true)
-    if op==118: ok=plan_asm_str(state:,edit dst:,value:id)
-    if op==108: ok=plan_asm_str(state:,edit dst:,value:id)
-    if op==122: ok=plan_asm_field(state:,edit dst:,value:0)
-    if op==105: ok=plan_asm_field(state:,edit dst:,value:4)
-    if op==80: ok=plan_asm_pending_resource(state:,edit dst:,value:17)
-    if op==68: ok=plan_asm_failed_resource(state:,edit dst:,value:17)
-    if op==77: ok=plan_asm_pending_mutation(state:,edit dst:,value:23)
-    if op==82: ok=plan_asm_failed_mutation(state:,edit dst:,value:23)
-    if op==83: ok=plan_asm_load_slot(state:,edit dst:,value:29)
-    if op==109: ok=plan_asm_failure_mutation(state:,edit dst:,value:23)
-    if op==114: ok=plan_asm_failure_resource(state:,edit dst:,value:17)
-    if op==90: ok=plan_asm_number(state:,edit dst:,value:0)
-    if op==33: ok=plan_asm_simple(state:,edit dst:,op:27)
-    if op==61: ok=plan_asm_simple(state:,edit dst:,op:21)
-    if op==45: ok=plan_asm_simple(state:,edit dst:,op:36)
-    if op==85: ok=plan_asm_simple(state:,edit dst:,op:32)
+    else if op==103: ok=plan_asm_bool(state:,edit dst:,value:true)
+    else if op==90: ok=plan_asm_number(state:,edit dst:,value:0)
+    else if op!=63 and op!=58 and op!=126 and op!=49 and op!=51 and op!=53 and (op<97 or op>102):
+      var operand: u32=0
+      if op==118 or op==108: operand=id
+      if op==105: operand=4
+      if op==80 or op==68 or op==114: operand=17
+      if op==77 or op==82 or op==109: operand=23
+      if op==83: operand=29
+      var part: FixedArray[u8,5]=fixed_new()
+      let size=cl_match_leaf(op:,operand:,edit dst:part.as_mut_slice())
+      if size>part.len: return false
+      for j in 0..<size:
+        if not dst.push(part[j]): return false
+      ok=true
     if op==63: ok=plan_asm_jump_if_false(edit state:,edit dst:,edit patches:,label:PlanLabel(index:0))
     if op==58: ok=plan_asm_jump_if_false(edit state:,edit dst:,edit patches:,label:PlanLabel(index:2))
     if op==126: ok=plan_asm_jump_if_none(edit state:,edit dst:,edit patches:,label:PlanLabel(index:4))
@@ -516,7 +512,8 @@ fn cl_attributes_ancestors(names,parents,excluded,conditions: Slice[u8],row: u32
     let emitted=cl_routes_guard_row(target:,offset:as_u32(conditions[at]),length:1,form:0,ident:b"",available:b"",requested:b"",slots:b"",defaults:b"",fields:b"",edit ledger:seen.as_mut_slice(),edit result:result.as_mut_slice(),edit label:label.as_mut_slice())
     if emitted==0: continue
     if emitted!=4 or used+2>expected.len or result[0]!=CL_NONE or result[1]!=CL_NONE or result[3]!=0: return false
-    if target!=as_u32(expected[used]) or conditions[at]!=expected[used+1]: return false
+    let end=3*seen[0]
+    if seen[end-2]!=as_u32(expected[used]) or seen[end-1]!=as_u32(expected[used+1]) or seen[end]!=1: return false
     used+=2
   return used==expected.len
 
@@ -525,6 +522,7 @@ pub fn test_cl_attributes_guard_resources() -> bool:
   var ledger: FixedArray[u32,10]=fixed_new()
   var result: FixedArray[u32,6]=fixed_new()
   var label: FixedArray[u8,4]=fixed_new()
+  if cl_routes_guard_row(target:1,offset:CL_NONE,length:1,form:0,ident:b"",available:b"",requested:b"",slots:b"",defaults:b"",fields:b"",edit ledger:ledger.as_mut_slice(),edit result:result.as_mut_slice(),edit label:label.as_mut_slice())!=CL_NONE: return false
   let names=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00z\x00\x01\x00\x00\x00\x00\x00\x00\x00x\x00\x01\x00\x00\x00\x00\x00\x00\x00b\x00\x01\x00\x00\x00\x00\x00\x00\x00z"
   let requested=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00b\x00\x01\x00\x00\x00\x00\x00\x00\x00z"
   let slots=b"\x00\x0b\x00\x00\x00\x00\x00\x00\x00@route_hold"
@@ -597,7 +595,7 @@ fn cl_attributes_control_case(tag,name,control: Slice[u8],present: bool,expected
   let r=cl_attrs_validate(tag:,name:,control:,present:,module:false,svg:false,only:false,hint:b"",kind:0,bits:0,edit dst:dst.as_mut_slice())
   return cl_attributes_result(r:,dst:dst.as_slice(),expected:,pos:0)
 
-fn cl_attributes_batch_case(names,schema,codes: Slice[u8],written: bool,expected: Slice[u8]) -> bool:
+fn cl_attributes_batch_case(names,schema,codes,pool: Slice[u8],written: bool,expected: Slice[u8]) -> bool:
   facets fuel
   var queue: FixedArray[u32,16]=fixed_new()
   var dst: FixedArray[u8,512]=fixed_new()
@@ -610,6 +608,7 @@ fn cl_attributes_batch_case(names,schema,codes: Slice[u8],written: bool,expected
   for i in 0..<codes.len/4: ranges[i]=codes.read_u32_le(i*4)
   let n=cl_attrs_bind_transfer(queue:queue.as_slice(),schema:ids.as_slice(),codes:ranges.as_slice().take(codes.len/4),written:,edit rows:rows.as_mut_slice())
   if n!=expected.len/20: return false
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice().take_mut(5*n))!=n: return false
   for i in 0..<n*5:
     if rows[i]!=expected.read_u32_le(i*4): return false
   return true
@@ -739,11 +738,13 @@ fn cl_attributes_target_case(name,text,nodes,expected: Slice[u8]) -> bool:
   let n=cl_tags_entry(ordinal:r-1,edit dst:dst.as_mut_slice())
   return n==expected.len and dst.as_slice().eq_at(0,expected)
 
-fn cl_attributes_ordinary_case(kind,id,offset,length: u32,written: bool) -> bool:
+fn cl_attributes_ordinary_case(kind,id,offset,length: u32,written: bool,pool: Slice[u8]) -> bool:
+  facets fuel
   var ids: FixedArray[u32,1]=fixed_new()
   var rows: FixedArray[u32,5]=fixed_new()
   ids[0]=id
   if cl_attrs_publish(kind:,ids:ids.as_slice(),offset:,length:,written:,edit rows:rows.as_mut_slice())!=1: return false
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice())!=1: return false
   return rows[0]==kind and rows[1]==id and rows[2]==offset and rows[3]==length and rows[4]==as_u32(written)
 
 pub fn test_cl_attributes_publish_edges() -> bool:
@@ -793,25 +794,81 @@ pub fn test_cl_attributes_drag_tags() -> bool:
   if cl_attrs_drag(field:b"files",list:3,element:2,edit program:program.as_mut_slice(),edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_attrs_drag(field:b"files",list:2,element:3,edit program:program.as_mut_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD
 
-fn cl_attributes_argument(tag,lo,hi,offset: u32,expected: Slice[u8]) -> bool:
+fn cl_attributes_intern(tag,lo,hi: u32,pool,spans: Slice[u8],offset: u32,expected: Slice[u8]) -> bool:
+  facets fuel
   var dst: FixedArray[u8,10]=fixed_new()
-  let n=cl_handlers_literal(tag:,lo:,hi:,locals:0,code_id:CL_NONE,admitted:b"",edit dst:dst.as_mut_slice())
-  if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
-  if cl_handlers_literal(tag:,lo:,hi:,locals:0,code_id:offset,admitted:expected,edit dst:dst.as_mut_slice())!=n: return false
-  return cl_handlers_literal(tag:,lo:,hi:,locals:0,code_id:offset,admitted:expected.take(n-1),edit dst:dst.as_mut_slice())==CL_NONE
+  var index: FixedArray[u32,24]=fixed_new()
+  if spans.len%8!=0 or spans.len/4>index.len: return false
+  for i in 0..<spans.len/4: index[i]=spans.read_u32_le(4*i)
+  let r=cl_handlers_literal(tag:,lo:,hi:,locals:0,pool:,spans:index.as_slice().take(spans.len/4),edit dst:dst.as_mut_slice())
+  return r==((as_u64(offset)<<32)|as_u64(expected.len)) and dst.as_slice().eq_at(0,expected)
+
+fn cl_attributes_argument(tag,lo,hi,offset: u32,expected: Slice[u8]) -> bool:
+  facets fuel
+  if not cl_attributes_intern(tag:,lo:,hi:,pool:b"",spans:b"",offset:0,expected:): return false
+  var pool: FixedArray[u8,512]=fixed_new()
+  var index: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,10]=fixed_new()
+  if offset>pool.len or expected.len==0 or expected.len>pool.len-offset: return false
+  for i in 0..<expected.len: pool[offset+i]=expected[i]
+  index[0]=offset
+  index[1]=expected.len
+  let n=offset+expected.len
+  let hit=cl_handlers_literal(tag:,lo:,hi:,locals:0,pool:pool.as_slice().take(n),spans:index.as_slice(),edit dst:dst.as_mut_slice())
+  if hit!=((as_u64(offset)<<32)|as_u64(expected.len)) or not dst.as_slice().eq_at(0,expected): return false
+  return cl_handlers_literal(tag:,lo:,hi:,locals:0,pool:pool.as_slice().take(n-1),spans:index.as_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD
 
 pub fn test_cl_attributes_literal_limits() -> bool:
   facets fuel
+  var index: FixedArray[u32,2]=fixed_new()
+  let none=index.as_slice().take(0)
   var dst: FixedArray[u8,10]=fixed_new()
-  if cl_handlers_literal(tag:0,lo:0,hi:0,locals:65535,code_id:CL_NONE,admitted:b"",edit dst:dst.as_mut_slice())!=10: return false
-  if cl_handlers_literal(tag:0,lo:0,hi:0,locals:65536,code_id:CL_NONE,admitted:b"",edit dst:dst.as_mut_slice())!=CL_NONE: return false
-  if cl_handlers_literal(tag:0,lo:0,hi:0,locals:0,code_id:CL_NONE,admitted:b"",edit dst:dst.as_mut_slice().take_mut(9))!=CL_NONE: return false
-  if cl_handlers_literal(tag:2,lo:0,hi:0,locals:0,code_id:0,admitted:b"",edit dst:dst.as_mut_slice())!=CL_NONE: return false
-  if cl_handlers_literal(tag:3,lo:2,hi:0,locals:0,code_id:CL_NONE,admitted:b"",edit dst:dst.as_mut_slice())!=CL_NONE: return false
-  if cl_handlers_literal(tag:4,lo:1,hi:0,locals:0,code_id:CL_NONE,admitted:b"",edit dst:dst.as_mut_slice())!=CL_NONE: return false
-  if cl_handlers_literal(tag:1,lo:0,hi:1,locals:0,code_id:CL_NONE,admitted:b"",edit dst:dst.as_mut_slice())!=CL_NONE: return false
-  if cl_handlers_literal(tag:4,lo:0,hi:0,locals:0,code_id:CL_NONE,admitted:b"x",edit dst:dst.as_mut_slice())!=CL_NONE: return false
-  return cl_handlers_literal(tag:4,lo:0,hi:0,locals:0,code_id:0,admitted:b"xx",edit dst:dst.as_mut_slice())==CL_NONE
+  if cl_handlers_literal(tag:0,lo:0,hi:0,locals:65535,pool:b"",spans:none,edit dst:dst.as_mut_slice())!=10: return false
+  if cl_handlers_literal(tag:0,lo:0,hi:0,locals:65536,pool:b"",spans:none,edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_handlers_literal(tag:0,lo:0,hi:0,locals:0,pool:b"",spans:none,edit dst:dst.as_mut_slice().take_mut(9))!=CL_TAGS_BAD: return false
+  if cl_handlers_literal(tag:2,lo:0,hi:0,locals:0,pool:b"",spans:none,edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_handlers_literal(tag:3,lo:2,hi:0,locals:0,pool:b"",spans:none,edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_handlers_literal(tag:4,lo:1,hi:0,locals:0,pool:b"",spans:none,edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_handlers_literal(tag:1,lo:0,hi:1,locals:0,pool:b"",spans:none,edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_handlers_literal(tag:4,lo:0,hi:0,locals:0,pool:b"\x03(",spans:none,edit dst:dst.as_mut_slice())!=0x200000002: return false
+  return cl_handlers_literal(tag:4,lo:0,hi:0,locals:0,pool:b"",spans:index.as_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_attributes_index_limits() -> bool:
+  facets fuel
+  var index: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,10]=fixed_new()
+  if cl_handlers_literal(tag:4,lo:0,hi:0,locals:0,pool:b"x",spans:index.as_slice().take(1),edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  index[1]=1
+  if cl_handlers_literal(tag:4,lo:0,hi:0,locals:0,pool:b"x",spans:index.as_slice(),edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  index[0]=CL_NONE
+  return cl_handlers_literal(tag:4,lo:0,hi:0,locals:0,pool:b"(",spans:index.as_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_attributes_event_rows() -> bool:
+  facets fuel
+  var row: FixedArray[u32,6]=fixed_new()
+  let pool=b"\x03(\x01\x00("
+  row[1]=83
+  if cl_handlers_event(event:0,pool:,edit row:row.as_mut_slice().take_mut(2))!=1 or row[1]!=83: return false
+  if cl_handlers_event(event:92,pool:,edit row:row.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_handlers_event(event:1,pool:,edit row:row.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_handlers_event(event:1,pool:,edit row:row.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_handlers_event(event:1,pool:,edit row:row.as_mut_slice())!=CL_NONE: return false
+  row[0]=2
+  row[2]=2
+  row[3]=3
+  row[4]=0
+  row[5]=2
+  if cl_handlers_event(event:91,pool:,edit row:row.as_mut_slice())!=92: return false
+  if row[0]!=2 or row[1]!=83 or row[2]!=2 or row[3]!=3 or row[4]!=0 or row[5]!=2: return false
+  if cl_handlers_event(event:0,pool:pool.take(4),edit row:row.as_mut_slice())!=CL_NONE: return false
+  if cl_handlers_event(event:0,pool:b"\x03!\x01\x00(",edit row:row.as_mut_slice())!=CL_NONE: return false
+  for i in 1..<6:
+    let saved=row[i]
+    row[i]=CL_NONE
+    if cl_handlers_event(event:1,pool:,edit row:row.as_mut_slice())!=CL_NONE: return false
+    row[i]=saved
+  row[5]=0
+  return cl_handlers_event(event:0,pool:,edit row:row.as_mut_slice())==CL_NONE
 
 pub fn test_cl_attributes_arg_types() -> bool:
   var rows: FixedArray[u32,24]=fixed_new()
@@ -843,3 +900,147 @@ pub fn test_cl_attributes_param_types() -> bool:
   let other=b"\x04\x00\x07\x03"
   let r=cl_handlers_signature(event:b"reorderdrop",control:b"",last:b"",params:other,given:0,edit typed:typed.as_mut_slice(),edit dst:dst.as_mut_slice())
   return r>1 and r!=CL_TAGS_BAD
+
+fn cl_attributes_path_bytes(kind,index,carrier,text: u32,expected: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,6]=fixed_new()
+  let n=cl_routes_fragment(kind:,index:,carrier:,text:,edit dst:dst.as_mut_slice())
+  if n!=expected.len or n==0 or not cl_same(a:dst.as_slice().take(n),b:expected): return false
+  return cl_routes_fragment(kind:,index:,carrier:,text:,edit dst:dst.as_mut_slice().take_mut(n-1))==CL_NONE
+
+pub fn test_cl_attributes_path_operands() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,6]=fixed_new()
+  if cl_routes_fragment(kind:0,index:0,carrier:CL_NONE,text:CL_NONE,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_routes_fragment(kind:1,index:1,carrier:1,text:0,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_routes_fragment(kind:1,index:0,carrier:5,text:CL_NONE,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  return cl_attributes_path_bytes(kind:0,index:1,carrier:CL_NONE,text:4294967294,expected:b"\x02\xfe\xff\xff\xff\x1c")
+
+pub fn test_cl_attributes_guard_projection() -> bool:
+  facets fuel
+  if cl_route_arm_match(equal:false,left:1,right:2,a:b"name",b:b"x")!=0: return false
+  if cl_route_arm_match(equal:true,left:1,right:2,a:b"name",b:b"\xff")!=0: return false
+  if cl_route_arm_match(equal:true,left:2,right:1,a:b"\xff",b:b"name")!=0: return false
+  var ledger: FixedArray[u32,4]=fixed_new()
+  var result: FixedArray[u32,4]=fixed_new()
+  var label: FixedArray[u8,1]=fixed_new()
+  let bad=b"\x00"
+  for i in 0..<5:
+    let n=cl_routes_guard_row(target:0,offset:1,length:1,form:0,ident:b"",available:bad.take(as_u32(i==0)),requested:bad.take(as_u32(i==1)),slots:bad.take(as_u32(i==2)),defaults:bad.take(as_u32(i==3)),fields:bad.take(as_u32(i==4)),edit ledger:ledger.as_mut_slice(),edit result:result.as_mut_slice(),edit label:label.as_mut_slice())
+    if n!=CL_NONE or ledger[0]!=0: return false
+  return true
+
+pub fn test_cl_attributes_region_publication() -> bool:
+  facets fuel
+  var replies: FixedArray[u32,14]=fixed_new()
+  var result: FixedArray[u32,6]=fixed_new()
+  for i in 0..<2:
+    let sites=i==1
+    let actions=b"\x03\x07\x0a\x0c\x0f\x10"
+    result[0]=99
+    var n: u32=0
+    for j in 0..<6:
+      if j==3 and not sites: continue
+      let action=cl_match_region(builder:9,sites:,replies:replies.as_slice().take(n),edit result:result.as_mut_slice())
+      if action!=as_u32(actions[j]) or result[0]!=99: return false
+      replies[n]=action
+      replies[n+1]=CL_NONE
+      if cl_match_region(builder:9,sites:,replies:replies.as_slice().take(n+2),edit result:result.as_mut_slice())!=CL_NONE or result[0]!=99: return false
+      replies[n+1]=90+j
+      n+=2
+    if cl_match_region(builder:9,sites:,replies:replies.as_slice().take(n),edit result:result.as_mut_slice())!=0: return false
+    if result[0]!=90 or result[1]!=91 or result[2]!=92 or result[4]!=94 or result[5]!=95: return false
+    if sites and result[3]!=93: return false
+    if not sites and result[3]!=CL_NONE: return false
+    replies[n-1]=94
+    if cl_match_region(builder:9,sites:,replies:replies.as_slice().take(n),edit result:result.as_mut_slice())!=CL_NONE: return false
+    replies[0]=7
+    if cl_match_region(builder:9,sites:,replies:replies.as_slice().take(2),edit result:result.as_mut_slice())!=CL_NONE: return false
+  if cl_match_region(builder:CL_NONE,sites:true,replies:replies.as_slice().take(0),edit result:result.as_mut_slice())!=CL_NONE: return false
+  if cl_match_region(builder:9,sites:true,replies:replies.as_slice().take(1),edit result:result.as_mut_slice())!=CL_NONE: return false
+  if cl_match_region(builder:9,sites:true,replies:replies.as_slice(),edit result:result.as_mut_slice())!=CL_NONE: return false
+  return cl_match_region(builder:9,sites:true,replies:replies.as_slice().take(0),edit result:result.as_mut_slice().take_mut(5))==CL_NONE
+
+pub fn test_cl_attributes_leaf_limits() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,5]=fixed_new()
+  if cl_match_leaf(op:105,operand:65535,edit dst:dst.as_mut_slice())!=3: return false
+  if cl_match_leaf(op:105,operand:65536,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_match_leaf(op:108,operand:2,edit dst:dst.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  return cl_match_leaf(op:0,operand:0,edit dst:dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_mutation_subject() -> bool:
+  facets fuel
+  var reply: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  for i in 0..<2:
+    if cl_attributes_subject(outcome:2,reference:2,inferred:0,optional:i==1,name:b"m",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+    if reply[0]!=1 or reply[1]!=i: return false
+  return cl_attributes_subject(outcome:0,reference:0,inferred:3,optional:false,name:b"",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())==0 and reply[0]==3
+
+fn cl_attributes_drag_bytes(start,nl,empty: u32,expected: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,23]=fixed_new()
+  let n=cl_attrs_fragment(program:b"MBNLEnC]eJ",start:,local:11,nl:,empty:,edit dst:dst.as_mut_slice())
+  return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cl_attributes_fragments() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,23]=fixed_new()
+  let drag=b"MBNLEnC]eJ"
+  if cl_attrs_fragment(program:drag,start:CL_NONE-22,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_fragment(program:drag,start:CL_NONE-23,local:65535,nl:0,empty:0,edit dst:dst.as_mut_slice())!=23: return false
+  if cl_attrs_fragment(program:drag,start:0,local:65536,nl:0,empty:0,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_fragment(program:drag,start:0,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice().take_mut(22))!=CL_NONE: return false
+  if cl_attrs_fragment(program:b"nJ",start:0,local:0,nl:8,empty:0,edit dst:dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"\x02\x08\x00\x00\x00!\x1c"): return false
+  if cl_attrs_fragment(program:b"T",start:0,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"!\x04"): return false
+  if cl_attrs_fragment(program:b"!",start:0,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice())!=1 or dst[0]!=27: return false
+  return cl_attrs_fragment(program:b"",start:0,local:0,nl:0,empty:0,edit dst:dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_admission() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,15]=fixed_new()
+  let pool=b"\x03(\x04("
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice().take_mut(0))!=0: return false
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  for i in 0..<3:
+    if not cl_attributes_stage(kind:i%2,id:65535-i,offset:2-(i%2)*2,length:2,written:i==0,edit row:rows.as_mut_slice().tail_mut(i*5)): return false
+  if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice())!=3: return false
+  for i in 0..<3:
+    let p=5*i
+    if rows[p]!=i%2 or rows[p+1]!=65535-i or rows[p+2]!=2-(i%2)*2 or rows[p+3]!=2 or rows[p+4]!=as_u32(i==0): return false
+  if cl_attrs_admit(pool:pool.take(3),edit rows:rows.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_admit(pool:b"\x03(\x04!",edit rows:rows.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<5:
+    let old=rows[i]
+    rows[i]=CL_NONE
+    if cl_attrs_admit(pool:,edit rows:rows.as_mut_slice())!=CL_NONE: return false
+    rows[i]=old
+  rows[3]=0
+  return cl_attrs_admit(pool:,edit rows:rows.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_head_fields() -> bool:
+  var dst: FixedArray[u8,256]=fixed_new()
+  let names=b"robotsediteddescriptiontitle"
+  let boundaries=b"\x00\x06\x0c\x17\x1c"
+  for i in 0..<4:
+    let name=names.take(as_u32(boundaries[i+1])).tail(as_u32(boundaries[i]))
+    if cl_attrs_guard(tag:b"head",name:,second:true,module:false,svg:false,only:false,hint:b"",kind:1,bits:0,edit dst:dst.as_mut_slice())!=0: return false
+    let r=cl_attrs_guard(tag:b"view",name:,second:true,module:false,svg:false,only:false,hint:b"",kind:1,bits:0,edit dst:dst.as_mut_slice())
+    if (r==0)!=(i==3): return false
+  return true
+
+pub fn test_cl_attributes_handler_rejections() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var typed: FixedArray[u8,64]=fixed_new()
+  if cl_unheard_toggle(tag:b"\xff",a:b"",name:b"toggle",edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_unheard_toggle(tag:b"view",a:b"",name:b"\xff",edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_unheard_toggle(tag:b"view",a:b"\x00",name:b"toggle",edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_handlers_signature(event:b"press",control:b"",last:b"",params:b"",given:1,edit typed:typed.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+  var table: FixedArray[u32,6]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  var reply: FixedArray[u32,4]=fixed_new()
+  ids[1]=1
+  let names=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
+  return cl_handlers_lookup(tag:b"list",event:b"press",control:b"",name:b"a",form:2,actions:2,root:2,names:,ids:ids.as_slice(),props:ids.as_slice().take(0),types:b"",edit table:table.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD

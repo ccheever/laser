@@ -15,8 +15,11 @@ impl<'a> Rows<'a> {
         self.0.iter().copied()
     }
     pub(crate) fn of(attrs: &'a [Attr], styles: &'a [StyleDecl]) -> Self {
-        let mut v = View::new(styles);
+        let mut v = View::default();
         let [lo, hi] = v.attributes(attrs);
+        if k::cl_control_roles_needs_styles(v.text.as_bytes(), &v.attrs).unwrap() {
+            v.styles(styles);
+        }
         let mut ids = vec![0; v.refs.len() + 1];
         loop {
             let n = k::cl_control_roles_all(
@@ -79,8 +82,17 @@ pub(crate) fn unreachable(
         )
         .unwrap();
         if n == u32::MAX {
-            bytes.resize(grow(bytes.len()), 0);
-            rows.resize(grow(rows.len()), 0);
+            let max = u32::MAX as usize;
+            assert!(
+                bytes.len() < max || rows.len() < max,
+                "control output exceeds ABI limit"
+            );
+            if bytes.len() < max {
+                bytes.resize(grow(bytes.len()), 0);
+            }
+            if rows.len() < max {
+                rows.resize(grow(rows.len()), 0);
+            }
             continue;
         }
         assert_ne!(n, u32::MAX - 1, "invalid control view");

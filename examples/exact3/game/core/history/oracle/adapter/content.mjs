@@ -5,31 +5,36 @@ const base = k.__heap_base.value
 k.memory.grow(1)
 let calls = 0
 
-// Each module has its own memory. Marshal the two slice descriptors,
+// Each module has its own memory. Marshal the three slice descriptors,
 // input bytes, published prefix and length across the Wasm import.
-function laser_gc_history_display(dst, tag, a, b, text, ret) {
+function forward(dst, code, text, delivery, ret) {
   const src = new DataView(rust.memory.buffer)
   const target = new DataView(k.memory.buffer)
   const word = p => src.getUint32(p, true)
-  const size = word(text + 4)
   const cap = word(dst + 4)
-  assert(size + cap + 20 <= 65536)
-  const data = base + 20
-  const buffer = data + size
   const bytes = new Uint8Array(k.memory.buffer)
-  bytes.set(new Uint8Array(rust.memory.buffer, word(text), size), data)
-  for (const [i, v] of [buffer, cap, data, size].entries()) target.setUint32(base + i * 4, v, true)
-  const status = k.laser_gc_history_display(base, tag, a, b, base + 8, base + 16)
+  let cursor = base + 28
+  for (const [offset, slice] of [[8, code], [16, text]]) {
+    const size = word(slice + 4)
+    assert(cursor + size + cap <= base + 65536)
+    target.setUint32(base + offset, cursor, true)
+    target.setUint32(base + offset + 4, size, true)
+    bytes.set(new Uint8Array(rust.memory.buffer, word(slice), size), cursor)
+    cursor += size
+  }
+  target.setUint32(base, cursor, true)
+  target.setUint32(base + 4, cap, true)
+  const status = k.laser_gc_history_fragment(base, base + 8, base + 16, delivery, base + 24)
   assert.equal(status, 0)
-  const n = target.getUint32(base + 16, true)
+  const n = target.getUint32(base + 24, true)
   assert(n <= cap)
-  new Uint8Array(rust.memory.buffer, word(dst), cap).set(bytes.subarray(buffer, buffer + n))
+  new Uint8Array(rust.memory.buffer, word(dst), cap).set(bytes.subarray(cursor, cursor + n))
   src.setUint32(ret, n, true)
   calls++
   return status
 }
 const { instance: { exports: rust } } = await WebAssembly.instantiate(
-  readFileSync('content.wasm'), {env: {laser_gc_history_display}})
+  readFileSync('content.wasm'), {env: { laser_gc_history_fragment: forward }})
 assert.equal(rust.identical(), 1)
 assert(calls > 0)
 console.log('Content wasm32 probe passed', calls)

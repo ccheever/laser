@@ -1,0 +1,202 @@
+from "shared.lsrk" import LcNode
+from "html.lsrk" import LcHtmlReader, lc_html_reader, lc_html_open, lc_html_text, lc_html_close, lc_html_finish
+
+// Canonical representative grammar. The style tape stores one six-word
+// property per spelling. The end offsets index a sorted UTF-8 byte stream.
+// The unpublished tree and the rendered round trip share no storage.
+fn lc_representatives_at(s: Slice[u8], i: u32, prefix: Slice[u8]) -> bool:
+	facets fuel
+	return i<=s.len and prefix.len<=s.len-i and s.eq_at(i,prefix)
+
+fn lc_representatives_until(s: Slice[u8], start: u32, b: u8) -> u32:
+	facets fuel
+	var i=start
+	while i<s.len and s[i]!=b: i+=1
+	return i
+
+fn lc_representatives_error(msg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=lc_ranges_copy(s: msg, edit dst:)
+	if n<0: return -1
+	return -3-n
+
+fn lc_representatives_find(keys: Slice[u8], ends: Slice[u32], declaration: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=ends.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		var first: u32=0
+		if mid>0: first=ends[mid-1]
+		let end=ends[mid]
+		if end<first or end>keys.len: break
+		let order=base_compare(a: keys.tail(first).take(end-first), b: declaration)
+		if order==0: return mid
+		if order<0:
+			lo=mid+1
+		else:
+			hi=mid
+	return 0xffffffff
+
+fn lc_representatives_dimension(s: Slice[u8]) -> i32:
+	facets fuel
+	var d: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s:, is_signed: false, edit dst: d.as_mut_slice())!=0 or d[0]>65535: return 0
+	return as_i32(d[0])
+
+fn lc_representatives_image(s: Slice[u8], offset: u32, edit nodes: Slice[i32], at: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let natural=b" data-natural=\""
+	if not lc_representatives_at(s:, i: offset, prefix: natural): return lc_representatives_error(msg: b"expected natural image size", edit dst:)
+	let start=offset+natural.len
+	let quote=lc_representatives_until(s:, start:, b: 34)
+	if quote==s.len: return lc_representatives_error(msg: b"expected natural image size", edit dst:)
+	let sep=lc_representatives_until(s: s.take(quote), start:, b: 120)
+	if sep==quote: return lc_representatives_error(msg: b"expected width and height", edit dst:)
+	let src=b" src=\""
+	if not lc_representatives_at(s:, i: quote+1, prefix: src): return lc_representatives_error(msg: b"expected image source", edit dst:)
+	let end=lc_representatives_until(s:, start: quote+1+src.len, b: 34)
+	if end==s.len: return lc_representatives_error(msg: b"expected image source", edit dst:)
+	let w=lc_representatives_dimension(s.tail(start).take(sep-start))
+	let h=lc_representatives_dimension(s.tail(sep+1).take(quote-sep-1))
+	if w==0 or h==0: return lc_representatives_error(msg: b"invalid natural image dimension", edit dst:)
+	nodes[at+2]=w
+	nodes[at+3]=h
+	return as_i64(end+1)
+
+fn lc_representatives_decode(s: Slice[u8], edit text: Slice[u8], first: u32) -> u32:
+	facets fuel
+	var i: u32=0
+	var n=first
+	while i<s.len:
+		if n>=text.len: return 0xffffffff
+		var b=s[i]
+		if b==38:
+			if lc_representatives_at(s:, i:, prefix: b"&#10;"):
+				b=10
+				i+=4
+			else if lc_representatives_at(s:, i:, prefix: b"&#9;"):
+				b=9
+				i+=3
+			else if lc_representatives_at(s:, i:, prefix: b"&lt;"):
+				b=60
+				i+=3
+			else if lc_representatives_at(s:, i:, prefix: b"&gt;"):
+				b=62
+				i+=3
+			else if lc_representatives_at(s:, i:, prefix: b"&amp;"):
+				i+=4
+		text[n]=b
+		n+=1
+		i+=1
+	return n
+
+fn lc_representatives_styles(style, keys: Slice[u8], ends: Slice[u32], values: Slice[i32], edit props: Slice[i32], first: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	var used: u32=0
+	while true:
+		let end=lc_representatives_until(s: style, start: at, b: 59)
+		let declaration=style.tail(at).take(end-at)
+		let id=lc_representatives_find(keys:, ends:, declaration:)
+		if id==0xffffffff:
+			let n=lc_reduce_bad_row(prefix: b"unknown declaration ", row: declaration, edit dst:)
+			if n<0: return -1
+			return -3-n
+		let n=lc_document_set(edit rows: props.tail_mut(first), used:, item: values.tail(6*id).take(6))
+		if n<0: return n
+		used=as_u32(n)
+		if end==style.len: break
+		at=end+1
+	return as_i64(used)
+
+fn lc_representatives_tag(s: Slice[u8], i: u32) -> i32:
+	facets fuel
+	if lc_representatives_at(s:, i:, prefix: b"<div "): return 0
+	if lc_representatives_at(s:, i:, prefix: b"<span "): return 1
+	if lc_representatives_at(s:, i:, prefix: b"<img "): return 3
+	return -1
+
+fn lc_representatives_open(s: Slice[u8], offset, id: u32, tag: i32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if tag>=0:
+		let _=lcl_add(s: b"<", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcs_tag(e: tag, edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b" data-box=\"", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_uint(value: as_u64(id), edit dst:, edit pos: pos.as_mut_slice())
+		if not lcl_add(s: b"\"", edit dst:, edit pos: pos.as_mut_slice()): return -1
+		if lc_representatives_at(s:, i: offset, prefix: dst.take(pos[0])): return as_i64(offset+pos[0])
+	pos[0]=0
+	let _=lcl_add(s: b"expected box ", edit dst:, edit pos: pos.as_mut_slice())
+	if not lcl_uint(value: as_u64(id), edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return -3-as_i64(pos[0])
+
+@export_abi
+pub fn lc_representatives_parse(s, keys: Slice[u8], ends: Slice[u32], values, extra: Slice[i32], edit nodes: Slice[i32], edit props: Slice[i32], edit text: Slice[u8], edit stack: Slice[i32], edit path: Slice[u32], edit parents: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len) or values.len/6<ends.len: return -2
+	var i: u32=0
+	var tree: Arena[LcNode]=arena_new(0)
+	var reader=lc_html_reader(bytes: s.len)
+	var words: u32=0
+	var bytes: u32=0
+	let style=b" style=\""
+	while reader.next==0 or reader.depth!=0:
+		let id=reader.next
+		let tag=lc_representatives_tag(s:, i:)
+		if id!=0 and tag<0:
+			let parent=tree.at(path[reader.depth-1])
+			if parent.element==0:
+				if not lc_representatives_at(s:, i:, prefix: b"</div>"): return lc_representatives_error(msg: b"expected closing div", edit dst:)
+				i+=6
+			else:
+				if not lc_representatives_at(s:, i:, prefix: b"</span>"): return lc_representatives_error(msg: b"expected closing span", edit dst:)
+				i+=7
+			if not lc_html_close(edit r: reader, edit nodes: tree, stack: path, tag: parent.element, end: i): return -2
+			continue
+		let open=lc_representatives_open(s:, offset: i, id:, tag:, edit dst:)
+		if open<0: return open
+		i=as_u32(open)
+		if id>=nodes.len/8: return -1
+		let at=id*8
+		nodes[at]=as_i32(reader.depth)
+		nodes[at+1]=tag
+		nodes[at+2]=0
+		nodes[at+3]=0
+		nodes[at+4]=as_i32(words)
+		nodes[at+5]=0
+		nodes[at+6]=as_i32(bytes)
+		nodes[at+7]=0
+		if tag==3:
+			let end=lc_representatives_image(s:, offset: i, edit nodes:, at:, edit dst:)
+			if end<0: return end
+			i=as_u32(end)
+		if lc_representatives_at(s:, i:, prefix: style):
+			i+=style.len
+			let end=lc_representatives_until(s:, start: i, b: 34)
+			if end==s.len: return lc_representatives_error(msg: b"unterminated style", edit dst:)
+			let used=lc_representatives_styles(style: s.tail(i).take(end-i), keys:, ends:, values:, edit props:, first: words, edit dst:)
+			if used<0: return used
+			nodes[at+5]=as_i32(used)
+			words+=6*as_u32(used)
+			i=end+1
+		if i>=s.len or s[i]!=62: return lc_representatives_error(msg: b"unterminated tag", edit dst:)
+		i+=1
+		if id>=parents.len or (tag!=3 and reader.depth>=path.len): return -1
+		if not lc_html_open(edit r: reader, edit nodes: tree, edit stack: path, edit parents:, id:, tag: as_u32(tag), width: as_u32(nodes[at+2]), height: as_u32(nodes[at+3]), end: i): return -2
+		if tag!=3:
+			let end=lc_representatives_until(s:, start: i, b: 60)
+			if end==s.len: return lc_representatives_error(msg: b"unterminated box", edit dst:)
+			let limit=lc_representatives_decode(s: s.tail(i).take(end-i), edit text:, first: bytes)
+			if limit==0xffffffff: return -1
+			if not lc_html_text(edit r: reader, edit nodes: tree, stack: path, end:, first: bytes, n: limit-bytes, limit: text.len): return -2
+			let updated=tree.at(id)
+			nodes[at+6]=as_i32(updated.text_first)
+			nodes[at+7]=as_i32(updated.text_count)
+			bytes=limit
+			i=end
+	let n=lc_document_browser_html_as(nodes: nodes.take(8*reader.next), p: props.take(words), x: extra, text: text.take(bytes), shell: false, calc: false, edit stack:, edit dst:)
+	if n<0: return n
+	if not lc_html_finish(r: reader, source: s, rendered: dst.take(as_u32(n))): return lc_representatives_error(msg: b"the document does not read back as written", edit dst:)
+	return as_i64(reader.next)

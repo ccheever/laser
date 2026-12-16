@@ -1,10 +1,16 @@
+warning: unused import: `serde_json::json`
+  --> web/src/routing_linked.rs:10:5
+   |
+10 | use serde_json::json;
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
 warning: unused import: `HashSet`
   --> web/src/routing_linked.rs:11:34
    |
 11 | use std::collections::{BTreeSet, HashSet};
    |                                  ^^^^^^^
-   |
-   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
 warning: unused import: `active`
  --> web/src/route_requests.rs:2:13
@@ -13,15 +19,15 @@ warning: unused import: `active`
   |             ^^^^^^
 
 warning: unused imports: `RoutesRow` and `Stdlib`
-   --> web/src/routing_linked.rs:450:43
+   --> web/src/routing_linked.rs:425:43
     |
-450 |     use exact_plan::{BindingKind, Opcode, RoutesRow, Stdlib};
+425 |     use exact_plan::{BindingKind, Opcode, RoutesRow, Stdlib};
     |                                           ^^^^^^^^^  ^^^^^^
 
 warning: variable does not need to be mutable
-   --> web/src/routing_linked.rs:488:9
+   --> web/src/routing_linked.rs:463:9
     |
-488 |     let mut source = scroll_session(
+463 |     let mut source = scroll_session(
     |         ----^^^^^^
     |         |
     |         help: remove this `mut`
@@ -96,8 +102,8 @@ warning: constant `STARTUP_ACCEPTS_RELEASE` is never used
 109 | const STARTUP_ACCEPTS_RELEASE: &str = concat!(
     |       ^^^^^^^^^^^^^^^^^^^^^^^
 
-warning: `exact-static-web` (lib test) generated 15 warnings (run `cargo fix --lib -p exact-static-web --tests` to apply 4 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 1.86s
+warning: `exact-static-web` (lib test) generated 16 warnings (run `cargo fix --lib -p exact-static-web --tests` to apply 5 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 0.44s
      Running unittests src/lib.rs ($TMPDIR/linked-target/debug/build/exact-static-web/a13a3b63122dd84e/out/exact_static_web-a13a3b63122dd84e)
 
 running 1 test
@@ -108,7 +114,7 @@ failures:
 ---- route_tests::route_shell_builds_one_document_per_pattern stdout ----
 URL shell bytes: [{"brotli":2385,"file":"404.html","raw":6848},{"brotli":2367,"file":"index.html","raw":6729},{"brotli":74,"file":"routes.json","raw":93},{"brotli":2378,"file":"routes/1.html","raw":6748}]
 
-thread 'route_tests::route_shell_builds_one_document_per_pattern' (1021256359) panicked at web/src/route_tests.rs:139:5:
+thread 'route_tests::route_shell_builds_one_document_per_pattern' (1045618114) panicked at web/src/route_tests.rs:139:5:
 bun test v1.4.2 (744846f84)
 
 web/tests/routes/browser.test.mjs:
@@ -122,7 +128,7 @@ error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/linked/web/tests/rou
  0 pass
  1 fail
  1 error
-Ran 1 test across 1 file. [1.52s]
+Ran 1 test across 1 file. [345.00ms]
 
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -130,7 +136,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     route_tests::route_shell_builds_one_document_per_pattern
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 571 filtered out; finished in 1.66s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 571 filtered out; finished in 0.41s
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
 error: 1 target failed:

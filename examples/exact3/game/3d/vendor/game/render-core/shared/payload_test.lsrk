@@ -1,0 +1,20 @@
+from "payload.lsrk" import RcPayloadLease, rc_payload_vacant, rc_payload_extent, rc_payload_issue, rc_payload_retire
+
+pub fn test_rc_payload_reuse() -> bool:
+	var slot=rc_payload_vacant()
+	if slot.length!=0 or slot.generation!=0: return false
+	if rc_payload_issue(edit row: slot,count: 11)!=0 or slot.length!=11: return false
+	if rc_payload_retire(edit row: slot,next: 2) or slot.length!=11 or slot.generation!=0: return false
+	if not rc_payload_retire(edit row: slot,next: 1) or slot.length!=0 or slot.generation!=1: return false
+	if rc_payload_issue(edit row: slot,count: 1)!=1 or slot.length!=1: return false
+	slot=RcPayloadLease(generation: 0xfffffffe,length: 7)
+	if not rc_payload_retire(edit row: slot,next: 0xffffffff) or slot.length!=0: return false
+	if rc_payload_issue(edit row: slot,count: 3)!=0xffffffff: return false
+	if rc_payload_retire(edit row: slot,next: 0x100000000): return false
+	return slot.generation==0xffffffff and slot.length==3
+
+pub fn test_rc_payload_capacity() -> bool:
+	if rc_payload_extent(held: 7,index: 0,count: 1)!=7: return false
+	if rc_payload_extent(held: 7,index: 4,count: 3)!=7: return false
+	if rc_payload_extent(held: 7,index: 6,count: 2)!=8: return false
+	return rc_payload_extent(held: 0,index: 0xfffffffe,count: 1)==0xffffffff

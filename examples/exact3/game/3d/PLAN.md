@@ -2,8 +2,10 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 142 Rust paths, 37,373 physical
 lines. [inventory.csv](inventory.csv) gives counts and kinds. One writer
-per directory. The lead owns the root, vendor and integration. The lead
-also claimed all 13 groups in separate reservations on this branch.
+per directory. The lead owns the root, vendor and integration. The current
+assignment is the state in GROUPS.tsv. All 13 implementation directories
+exist. Earlier lead reservations are historical. See the
+[import table](EXPORTS.md#imports-by-group) before staging a caller.
 Each other writer puts sources, sources.order, oracle, check.sh,
 coverage.csv, evidence.json, README.md and research.md under its group.
 Use a group NOTES.md for requests to the lead. Only the owning group
@@ -16,9 +18,9 @@ live implementations. A replay fixture grants no provider coverage.
 
 ## Shared wire format
 
-[types.lsrk](types.lsrk) is frozen at 9ec12ed12, SHA-256
+[shared/types.lsrk](shared/types.lsrk) holds the original schema, frozen at 9ec12ed12, SHA-256
 `a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520`.
-Only the lead changes this file. It remains the sole declaration site
+The original root path links to this file. Only the lead changes it. It remains the sole declaration site
 for the 91 original records. Stage the file unchanged alongside a native consumer and use
 `from "types.lsrk" import G3Material, G3Override`. The native import
 probe constructs and reads 91 records, 502 fields. Prefix functions g3_,
@@ -43,7 +45,7 @@ translucency, pattern scale, pattern strength and emission. CutOut uses
 alpha tag 1 and cutoff. Other modes ignore cutoff. Rigid and animated
 modes are 0 and 1. Development seeds have no release effect.
 
-With 335a4d45, import the shared records directly from types.lsrk in
+With 335a4d45 and 3214567e, import the shared records directly from types.lsrk in
 each consumer. A sibling can edit a record and an output slice in the
 same call. The gate exercises all 502 fields in all 91 records with
 both a returned copy and a mutable loan. Stage the material and override
@@ -83,6 +85,12 @@ tests the unchanged Rust clients with individual calls suppressed.
 See [NEEDS.md](NEEDS.md) for the external ownership boundary.
 
 ## Combined gate
+
+For the fleet build, run `./check.sh build`. This composes all published
+groups, checks the join against GROUPS.tsv, verifies native64 and wasm32
+with Lean, then produces `libg3.a` and `g3.wasm` in scratch. Freestanding
+Wasm requires bulk memory for overlapping copies. The build stops before
+assembling test inputs, exercising sibling imports or running Cargo.
 
 Use the root check.sh. It runs each landed check in the published order,
 then builds and verifies one native and one Wasm production unit.

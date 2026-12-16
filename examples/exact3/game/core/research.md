@@ -2618,3 +2618,435 @@ a combined receipt. The per-group ledger remains at 26 complete,
 45 partial, 83 replayed and 12 untouched paths. Publishing providers
 does not measure adoption in another crate or complete the remaining
 per-game bindings.
+
+### ColumnEntry.kind on 3214567e
+
+K computes the concrete Store registration and page layout from a
+game declaration. The page calculation is a byte copy of
+game/store/base/page/layout.lsrk checked by oracle/providers.py.
+The production join removes its two ABI markers. A sibling consumer
+can import the original file. No Core type or Store field changed.
+
+The Rust probe compiles the original lists in tests/data.rs,
+tests/dense/twins.rs, tests/scratch_boundaries.rs and tests/miri.rs.
+It invokes ColumnEntry.kind for ten types at 64 and 512 rows and
+checks the associated name. The 240 words include registration and
+shape presence, page_bytes, Rust type traits, Layout::extend against the
+eight presence words and the caller's shape handle. The concrete
+Clone selections come from the lists. The handle is opaque and this
+test does not check shape contents. Both native and Wasm matched.
+The native check refused skip and replacement. Two tests passed on
+all three native arms and Wasm with 49/77 approvals per release build.
+A fresh sweep refused all 60 edits to columnkind.lsrk with no timeouts.
+The unmodified Store source retains its owner's mutation responsibility.
+The waiting paths remain partial until their consumers use the provider.
+
+### Group joins at b7a761e2b9 and 8217539344
+
+The 268-source production join at b7a761e2b9 passed both targets
+with 8,540/15,625 checks approved per target and 881 Wasm exports.
+Its 38 shared clients passed 123 tests on all three native arms and
+on Wasm. This check built without the Rust checkout.
+
+The isolated Views adapter at 8217539344 failed with LSR0102
+on GsPresentWork and gd_describe. Its standalone projection now
+omits the meter and argument wire providers that require additional
+dependencies. The original Views adapter then built with 3,663/6,798
+approvals on native64. World selects both explicitly and the generated
+World shared source is byte-identical to the one at b7a761e2b9.
+
+Content's isolated checkpoint replay still combines History's selected
+providers with a second copy of shared code. The resulting duplicate
+GcLookBuffer and missing Data helper failures are recorded in
+LEAD-NOTES.md. Removing the extra copy in scratch passes 3/3 tests
+on all three native arms. This result is diagnostic only.
+
+### Parsed directory on 3214567e
+
+The shared provider consumes Saves' validated offset triples, keeps
+the original shape wire and capability names, and materializes each
+compact section independently with Core's decompressor. The sibling
+provider selects existing declarations and bodies from the production
+sources and exposes the two numeric result layouts. The aggregate
+join still defines the parser and decompressor only once.
+
+The private Rust Parsed::read and LZ code are copied from the pinned
+source into the oracle workspace. Six generated saves cover versions
+3–5, overlapping column and resource IDs, packed and compact sections,
+content digests, the setup argument fallback, an empty capability name
+and a multibyte name. Both targets matched 312 words, including hashes
+of the returned payloads and wire shapes and the Cow ownership modes.
+The native client refused both negative controls. Two tests passed on
+all three native arms and Wasm with 368/605 sites approved per target.
+
+Five of the first 89 edits survived. The new tests exercise a final
+truncation after reading the entries, a failed header with usable
+storage, an exact-fit directory and an oversized resource range.
+Widening the end calculation to u64 avoids a redundant empty-range
+branch. All 87 edits of the revised file were refused without timeout.
+Whole-save input beyond one K slice, game-specific value decoding and
+adoption are separate work. The five paths stay partial.
+
+### Publication projection on 3214567e
+
+The shared provider specializes the Projected trait object to Rows.
+It uses the original Looks directory action with an interned static
+name, a pinned value token and a detached K arena. Clone copies the
+directory, pending edits and retained events. It does not duplicate
+immutable bytes. The presentation owner supplies the committed slot for
+a set and keeps the underlying table alive.
+
+The Rust observer compiles the original Projection trait and Rows
+implementation, including the release Names directory. A fixture
+lends committed Published values by slot. Over nine turns the observer
+compares 264 words covering live order, directory lookups, births,
+retained log, repeated withdrawals, empty turns and reintroduction.
+The first test assumed a one-byte arena could hold one row. The three
+native arms rejected that assumption. The corrected test checks the
+empty failed destination and checks initialized spare cells after a
+successful reserve.
+
+All six tests passed on three native arms and Wasm. Native and Wasm
+matched Rust. Skipping and replacing the call both failed the client.
+Lean approved 56/118 on each target. The last sweep refused 196/200
+edits with no timeouts. The four equivalent edits are listed in
+shared/mutation-survivors.tsv. Earlier runs had untested refusal paths
+and timeouts in loops. The final version bounds those loops and tests
+extent overflow, reserve failure and publication with invalid state.
+
+The preceding joined check at 9225a147e2 covered 269 sources, 125
+shared tests and 39 clients. Both targets approved 8,548/15,650.
+The 592,838-byte Wasm module exposed 881 functions.
+
+### Sealed Blob claims on 3214567e
+
+The shared slot binds a pool claim and digest to the schema lifetime,
+resource ID and slot. The K reader exposes the sequence after its
+length prefix and resolves its current offset after compaction.
+The fixture uses the supplied game, registration, source, resolver
+and edit from tests/content_initialisers.rs unchanged. It observes
+Sim::inspect on actual saves and compares Rust pointer equality with
+slot and generation equality in K. The original snapshots remain
+alive while addresses are compared.
+
+Four Blob lengths and nine checkpoints, admissions, opens and restores
+per length produced 252 observations on each target. The test also
+checks exact claim counts, final retirement and unchanged revisions
+on identical restores. The first sweep left three edits. The revised
+tests include an exactly full pool and a malformed three-byte root.
+All 90 edits were refused with no timeouts. This specialization does
+not supply open game makers, custom drop behavior or a Rust borrow.
+
+All three tests passed on three native arms and Wasm. The native client
+refused skip and replacement. Lean approved 134/205 on each target.
+
+### ResourceEntry.decode and AnyResource on 3214567e
+
+K holds the raw value bits in an owned payload and creates a new
+claim with independent storage on clone_rc. The observer calls the
+actual ResourceEntry.decode, as_any, clone_rc and encode from the
+lists in tests/data.rs and tests/content_initialisers.rs. Table, Blob
+and Seen exercise every truncation, a trailing suffix, an empty body
+and a malformed count. The Table input includes two distinct NaN
+patterns, signed zeros and infinity. Rust reads the raw bits and
+canonicalizes only on write. The 49 cases compare 441 words including
+positions, error offsets, raw and encoded hashes and distinct clone
+identity. Both skip and replacement were refused.
+
+Eight of the first 131 mutations survived. The second version computes
+the position of an incomplete float from its fixed width after the
+count check. It also checks malformed payload extents on encoding.
+
+The next sweep left one change to the reason on a short float.
+A check of that reason brought the final result to 136 refusals in
+136 edits with no timeouts. All three tests passed on three native
+arms and Wasm, both clients matched Rust, and Lean approved 209/309
+on both targets.
+
+### Migration hook dispatch on 3214567e
+
+The hook owns selection of preparation, the load_ready loan, identity
+acceptance, and the precedence of the two registration errors. It uses
+Saves' header and path functions with the checked registration's source
+list. Typed field migration, reporting and game defaults stay with
+their respective operations.
+
+The Rust observer exercises six actual Game registrations across five
+saved identities. These include two direct paths, a chain in reverse
+order, matching and nonmatching content, invalid identities, a cycle
+and both registration errors. Ordinary and reported loads cover even
+a listed path without edits. The observer compares the identity of
+the re-saved Sim and its acceptance callback on success. Both targets
+matched 450 words. The native client refused skip and replacement.
+All three tests passed on three native arms and Wasm. Lean approved
+54/82 per target and the sweep refused 70/70 edits without timeouts.
+
+### Data provider change at aa4e82d684
+
+The first combined check at 01cf81d94c refused the previous copy of
+shared/records.lsrk. The provider appended four records. Its shape,
+value and diagnostic bodies were unchanged. Core now checks the
+extended client tests and imports the field and sort modules and
+their tests byte for byte. The join isolates the two new modules'
+private copies by the same name projection as the older modules.
+
+The fresh Rust harvest then failed Data's committed comparison.
+All 2,814 existing sampled controls matched in order, and the extra
+243 were exactly 216 gdssort and 27 gdsfields rows. The Data commit
+left oracle/golden.txt unchanged. Core checks the digest of all
+3,057 sampled rows and runs the provider's original golden check
+against all 2,814 old controls while that exact file is present.
+A refreshed provider file is compared to the whole stream. Changing
+one byte in each of schema, gdssort and gdsfields refused the input
+in three independent probes. The replay still uses the full harvest.
+
+The 273-source build at c30eaaa681 passed on both targets, with
+8,592/15,738 sites approved, 7,146 residual and 881 Wasm exports.
+Its 43 clients ran 140 tests on all three native arms and Wasm.
+
+At 9ef23ce215 the expanded Data projection passed 48 tests per
+target, including 22 altered cases and 26 pages of 2,319 Rust
+vectors across 12 families. The Wasm replay approved 2,400/5,443
+sites. The independent import drivers passed 151 tests across 45
+clients on three native arms and Wasm. Of those, 22 exercise the
+Data modules. This is separate from the full joined Core build.
+
+### Fixed-vector sweep receipts, December 16
+
+From 02:55 UTC the coordinator caps a pass at 40 faults per file.
+Two larger jobs already in progress were stopped. Their partial
+outputs earn no credit. For a changed shared client with a Rust
+trace use bash shared/sweep.sh "$out" NAME from Core, with the
+generated shared directory from the build. The fast command runs
+only its optimized Wasm tests and fixed comparison. The surviving
+cases also run all native arms. Stop at the first rejection.
+A timeout cannot enter the receipt. An equivalent result needs
+a matching line in shared/mutation-survivors.tsv.
+
+The joined check verifies hashes of the test, all reachable modules,
+both vector files, the applicable JS client code, compiler pin and
+both binaries. Six earlier completed sweeps had larger samples. Their
+original receipts were recovered from the isolated input trees and
+audit tables after comparing the exact K, vectors and JS test bodies.
+Only the relative vector directory changes in the isolated client.
+The script stores the original audit hash and per-edit decisions.
+Appending one newline to the vendored payload in a scratch copy
+rejected the cached result. No such jobs run in the shared build.
+
+### Registered Shape and About on 3214567e
+
+The same three resource bodies used by the decoder build the wire
+header, validate the name hash and install their declaration into
+Game Data's graph. The original ResourceEntry callbacks provide both
+Rust oracles. The 111 words compare the shape wire bytes, name hashes,
+tags, defaults, forms and item kinds. Table has a named sequence of
+floats. Blob has a renamed positional sequence of bytes. Seen has one
+positional byte. Mutating a graph ID leaves a second independent
+declaration unchanged. The short byte storage probe succeeds on a
+retry with exactly 33 bytes. Both native controls were rejected.
+
+Two tests passed on three native arms and Wasm, with Lean approving
+567/1,339 on both targets. The old full pass on the prior records
+file left 14 edits including unused metadata parameters and spare
+storage. After the provider refresh the capped pass refused 39/40.
+The remaining Plain parameter has no effect, as recorded in
+shared/mutation-survivors.tsv. No timeout counted as a refusal.
+
+### Presentation dependency recording on 3214567e
+
+The sibling generator selects the public entity layout and Reads'
+original state, admission, routing, miss, mark, record and teardown
+functions. The shared step operation dispatches a single effect to
+the appropriate loan and reports its retry target. The original
+gc_read_acquire returns GcProgress, which contains a private sum.
+The new cursor exposes each dependency to Frames with a scalar
+status. It counts u32 spill words and bits separately and computes
+slots in u64. An attempted u64 counted loop was rejected by the
+compiler. Counting the words then the bits also avoids a narrow
+slot limit.
+
+The observer uses the original Rust Dependencies, Recorder, before
+and Recording::drop with fixture world clock and wake pointer.
+It uses the original Store trait and contraction function. Debug
+assertions on the observer enable the real miss faults. Twelve
+presentations compare the owner and non-owner paths, outside reads,
+same-index stale generations, repeated requests, earlier wake,
+a caught unwind and three fault masks. The two clients check 1,572
+words including the two padded banks. Both skip and replacement
+failed the native comparison.
+
+All four tests passed on three native arms and Wasm, with Lean
+approving 117/174 on both targets. The first run exposed short-loan
+and high-bit gaps. The final tests resume changed_subtrees after a
+full active bank and walk masks at slots 62, 63, 126 and 127.
+The capped sweep refused 37/40 edits with no timeout. The remaining
+edits only scan already consumed or zero bits. See the shared ledger.
+
+### World frame clients and the standalone codec closure
+
+On the frozen build at 390cfb8a83 the first World staging replay
+failed with LSR0102 for gc_saves_name. The Saves parser now calls
+the comparison in plan.lsrk. The five direct World parser clients
+include that exact declaration privately, while the scratch edges
+client obtains the parser and the comparator together from History.
+That exposed three missing scalar codec operations in the standalone
+History closure. All current default callers of oracle/shared.py
+supply the History wire helpers, so joined() now includes the codecs.
+
+At compiler 3214567e the repaired staging client replayed all 2,456
+original bytes in Wasm with 886 of 1,500 sites approved by Lean. The
+native test passed on all three arms. All ten targeted faults were
+rejected. The generated checkpoints, notes, drift and scratch restore
+modules passed laser check. These targeted results leave the full
+World rerun outstanding.
+
+### Held one-word look rows
+
+The Rust fixture extracts LookRows set, get, work and Sim::lend_look_rows
+from the pinned game, with the authored Style, KEYS and two baked entries.
+A small Sim fixture supplies the scopes. Eight loans contain 1, 8, 8, 64,
+64, 64, 8 and 0 rows. The trace compares spelling and canonical value
+hashes, typed reads, search and decode counters, ordered changes and the
+length still observable through each prior loan. The K client uses a
+sorted arena and a separate byte prefix for keys. Additional cases
+exercise a forced equal-hash collision with a longer spelling sharing
+the same prefix, type mismatches, publication after a failed allocation
+and u32 extent limits. Arbitrary resource codecs remain with Content.
+
+All four tests passed on the three native arms and Wasm at 3214567e.
+Both release targets approved 271 of 473 sites. The clients matched
+64 Rust observation words and rejected the skip and replacement seeds.
+The fixed-vector sweep rejected all 40 sampled faults with no timeout.
+
+### Blob maker registration
+
+The pinned Computed game constructs a repeated byte from a u32 setup
+argument. For 1, 8, 127 and 1,024 bytes the probe observes the original
+resource, sets its current argument to 8,192, steps and loads from the
+saved frame. It then starts the Supplied game with one more byte than
+the computed length. The initial attempt selected the second supplied
+digest, whose byte 29 violates setup's explicit check for 17. The
+recorded probe uses the first digest as the author requires. It compares
+the saved ID and digest, length, first byte and a rolling checksum over
+the full value. It also checks E0495 on a computed edit with unchanged
+save bytes and E0497 for the wrong argument game before setup.
+The K tests separately cover metadata mismatches, missing sources,
+malformed or changed candidates, resolver refusal and capacity retry.
+No general-purpose Rust callback or batch transaction is claimed.
+
+At 3214567e three tests passed on all three native arms and Wasm,
+392 of 639 sites were approved on both targets and both clients
+matched all 62 Rust observations. Skip and replacement controls
+failed as intended. A new occupied-slot case caught a surviving
+guard mutation. The repeated sweep rejected 39 of 40 faults and
+the redundant temporary-length check is recorded as equivalent.
+
+### Verifying unchanged World fault runs
+
+I listed the fixed inputs for 58 World fault runs. Native vectors
+live in their generated single-file test modules. Wasm comparisons
+also read named binary cases, save files and hash traces. The wrapper
+keys the results on the actual joined K, including all vendored and
+shared definitions, so an unrelated provider cannot invalidate a
+narrow replay. No Rust build or generator runs inside an individual
+fault. The test scripts retain their specific failure criteria.
+The input lists and the syntax of every refusal list were checked
+against the previous complete workspace. Its older compiler receipt
+was excluded from the new cache. An isolated control passed on an
+identical second use and forced fresh execution after changes to K,
+vectors, script and compiler identity. A failed subprocess left no
+receipt. Altered results were rejected. The 03:17 UTC World check
+uses the previous direct runners in its frozen snapshot.
+
+### Admitted contact anchors
+
+The two-contact fixture imports the pinned input/contacts.rs and
+extracts ContactAnchor and the primary down and release edits from
+input.rs. Each of 76 events checks visibility, presence, original
+coordinates, both live counts, wire length and the hash of every
+saved byte. Rust decodes each save again and checks the full Anchors.
+Cases cover suppressed downs followed by visible moves, duplicate
+downs, orphan events, independent slots, reversed insertion order,
+both release forms, optional rays, signed coordinates and maximum
+player and view keys. K grows and edits the typed rows directly.
+A record arena cannot provide as_slice under 3214567e. The writer
+therefore indexes the arena and reuses Events' scalar and held-row
+emitters. The existing decoder remains responsible for incoming data.
+
+At 3214567e all four tests passed on the three native arms and Wasm,
+including each short destination for two primary rows. Both releases
+approved 305 of 488 sites after trimming unused slice writers from the
+import provider. Both clients matched 608 Rust observations and
+refused skip and replacement. Cases for a disabled option and an
+invalid retained slot caught two surviving mutations. The repeated
+sample refused all 40 faults without a timeout.
+
+### Held actions and edges
+
+The observer extracts Held, Axis, Pending, Input, its admission and
+finish routines and the PlayerInput readers from the pinned input.rs.
+It uses the original contacts module. QueuedArgs is unit in this
+fixture because no argument event is submitted. The same six keys
+exercise an empty name, a prefix pair, UTF-8 and a shared spelling
+on different players. Across twelve ticks the trace compares both
+ordered edge lists, held and edge predicates, press windows of 0, 1
+and 60, raw axis bits and the post-consumption buffered count.
+Normal and folded intervals include repeated presses and releases
+and a press and release in the same tick. The K directory retains
+registered names across ticks. Arbitrary host input types, queue
+sorting, the diagnostic tap tracker and pointer events remain
+separate. A short edge arena can refuse without losing a down or
+publishing only part of the folded release list.
+
+At 3214567e the three tests passed on native and Wasm, with 280
+of 535 sites approved for each target. Both clients matched all
+180 Rust observations. Both directional controls were refused.
+After adding cases for fresh row flags and teardown of a stale
+claim, 39 of 40 sampled faults were refused. The last change is
+equivalent because releasing a claim cannot increase pool usage.
+
+### Detached Outbox images
+
+Delivery's live owner exposes one digest and two canonical streams.
+GcOutboxImage reuses Delivery's row projections and keeps the original
+bytes, including the distinction between an absent source and an
+entity with both words at their maximum. Each loan has a serial in
+a reusable reader slot. Testing two concurrent loans catches a double
+release by a stale copy even within the same snapshot generation.
+
+The Rust observer uses Outbox::take and compares discard on a twin.
+Six transfers cover empty streams, three emission ticks, four cuts and
+an empty image after draining. For both sides of each cut, compare row
+and byte counts and rolling hashes over all offsets and bytes. Also
+compare the running digest. This checks 102 observations. The K-only
+tests exercise malformed frames, retry after capacity refusal, borrowing,
+slot reuse and clearing. End-to-end transport and typed reconstruction
+remain with their consumers.
+
+All three tests and all 102 observations passed on native and Wasm
+with 336 of 547 Lean sites approved on each. Skipped and replaced
+answers were refused. Five initial survivors prompted checks for the
+33-byte cue, backing reuse, and invalid or copied loans. The repeated
+sample rejected 40 of 40 faults without timeouts.
+
+### PendingBreaks
+
+The Rust index resizes through the largest entity number. Three
+levels of 256-way links in K allocate only touched pages of 256
+slots. A pair holds two slots so the last possible u32 index can
+be addressed without requiring an arena of 2^32 elements. Each
+lookup uses the Frames slot check against the live prefix. A drain
+can leave a stale slot in bounds after unrelated insertions. Comparing
+the actual entity index preserves first-insertion order in this case.
+
+The Rust observer runs PendingBreaks::push over eight turns of 43
+updates. It records counts and ordered index and generation hashes
+after each update, at preview and after optional consumption. Separate
+K tests cover sparse addresses through u32::MAX, short output, arena
+refusal and slot reuse across takes.
+
+Four tests and 720 Rust observations passed on native and Wasm,
+each approving 27 of 68 Lean sites. Both altered client controls
+were refused. Four initial survivors led to explicit parity checks
+on the stored pairs and saturation checks on both allocators.
+The repeated sample refused all 40 faults without timeouts.

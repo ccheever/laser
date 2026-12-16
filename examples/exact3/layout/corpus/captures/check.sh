@@ -12,4 +12,5 @@ export TMPDIR="${CARGO_TARGET_DIR:?}/layout-corpus${LC_GATE_SLOT:+-slot-${LC_GAT
 mkdir -p "$TMPDIR"
 ulimit -c 0
 export PYTHONPATH="$PWD/oracle"
+if [[ ${1:-} == rotation ]]; then exec python3 -B captures/oracle/rotation.py; fi
 exec python3 -B captures/oracle/run.py "$@"

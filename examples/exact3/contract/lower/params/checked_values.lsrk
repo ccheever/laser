@@ -1,0 +1,63 @@
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "forma_inputs.lsrk" import FormaDesignRows, FormaFoldings, forma_design_create, forma_design_merge, forma_materialize, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_icon, forma_probe_fold
+
+// The checker has completed one design. Preserve declaration and tuple
+// order and the exact number bits. Icons borrow a second pair for their
+// optional Material and SVG fields. Only sealed values leave this call.
+@export_abi
+pub fn cl_params_checked(wire, fields: Slice[u8], meta: Slice[u32], tuples: u32, edit data: Slice[u8], edit rows: Slice[u8], edit answers: Slice[u8], edit offsets: Slice[u32], edit slots: Slice[u32]) -> u32:
+  facets fuel
+  if data.len<4 or answers.len<4 or meta.len%5!=0 or meta.len/5!=offsets.len: return 0
+  var book=forma_design_create()
+  if forma_design_merge(edit book:, s: wire, home: b"", source: 0, band: 0, edit dst: data)!=0: return 0
+  var designs: Arena[FormaDesign]=arena_new(0)
+  if forma_materialize(data: data.take(book.end), chosen: meta.take(0), stem: b"", at: 4, edit dst: rows, edit designs:)==0: return 0
+  var values=forma_folds_create()
+  var folds: Arena[FormaFolding]=arena_new(0)
+  let h=forma_folds_begin(edit book: values, design: 0, probe: 0, tuples:, edit dst: answers)
+  if h==0: return 0
+  var pos: u32=0
+  for i in 0..<offsets.len:
+    let pair=cl_params_pair(data: fields, pos:)
+    if pair.end==0: return 0
+    let name=fields.tail(pair.key).take(pair.value-pair.key)
+    let text=fields.tail(pair.value).take(pair.end-pair.value)
+    pos=pair.end
+    offsets[i]=values.end
+    let kind=meta[i*5]
+    let variant=meta[i*5+2]
+    if kind==9:
+      let extra=cl_params_pair(data: fields, pos:)
+      if extra.end==0: return 0
+      let material=fields.tail(extra.key).take(extra.value-extra.key)
+      let svg=fields.tail(extra.value).take(extra.end-extra.value)
+      if not forma_folds_icon(edit book: values, name:, sf: text, material:, svg:, present: variant, edit dst: answers): return 0
+      pos=extra.end
+    else:
+      let bits=as_u64(meta[i*5+3])|(as_u64(meta[i*5+4])<<32)
+      if not forma_folds_value(edit book: values, name:, css: text, kind:, tuple: meta[i*5+1], variant:, bits:, edit dst: answers): return 0
+  if pos!=fields.len: return 0
+  if forma_probe_fold(designs:, design: 0, probe: 0, warnings: 0, fallbacks: 0, dials: 0, edit book: values, edit dst: answers, edit folds:)!=h: return 0
+  for j in 0..<slots.len: slots[j]=0
+  for j in 0..<offsets.len:
+    let at=offsets[j]
+    var domain: u32=1
+    var posn=at+24
+    if answers.read_u32_le(at+4)==9:
+      domain=2
+      posn=at+12
+    else if answers.read_u32_le(at+8)!=0: continue
+    let start=posn+4
+    if cl_params_insert(data: answers, start:, end: start+answers.read_u32_le(posn), domain:, id: j, edit slots:)==CL_NONE: return 0
+  return folds.at(0).tokens
+
+// Loan only the sealed output and offset table from cl_params_checked.
+// Return the first declaration even when a later one has the same name.
+@export_abi
+pub fn cl_params_pick(answers: Slice[u8], h: u32, slots: Slice[u32], name: Slice[u8], icon: bool) -> u32:
+  facets fuel
+  if h==0 or h>answers.len or answers.len-h<20: return CL_NONE
+  if answers.read_u32_le(h)>answers.len: return CL_NONE
+  let at=cl_params_bucket(data: answers, key: name, domain: 1+as_u32(icon), slots:)
+  if at==CL_NONE or slots[at]==0: return CL_NONE
+  return slots[at+3]

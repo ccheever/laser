@@ -13,7 +13,7 @@ module paths. [NEEDS.md](NEEDS.md) lists the APIs for other crate owners.
 Each published module has a separate consumer in shared/tests. Retain
 the exact import name. For nested fields, import the inner records too.
 
-[SEAMS.tsv](SEAMS.tsv) lists 43 interfaces by affected Rust lines.
+[SEAMS.tsv](SEAMS.tsv) lists 44 interfaces by affected Rust lines.
 An adopted interface has a caller. Change coverage only after a real
 caller passes the file's tests and both bypass checks. The group notes
 below identify those callers or describe what to replace. Run the group
@@ -628,3 +628,57 @@ success. See [EXPORTS.md](EXPORTS.md) for the layouts and
 [the consumer test](oracle/image_projection.lsrk) for both scene
 paths. The engine owns its projection reader and live map. The
 core-plan owner still supplies the layout turn.
+
+## Joining the December 16 group imports
+
+The joined library now includes selection, history, resident, host_edits,
+hosting, origin, driver and inspect. Launch has an interface and no
+implementation in this merge. The root tests include both history
+cross-group probes. The history reader must use the committed prefix of
+resident's turn and call tables, borrowing mount, release and held rows
+until it returns its action. Resident retains publication and retirement.
+Selection must check the prefix and full identity before returning a hit
+to resident. Use the continuation for another candidate on a miss.
+
+The host writer and the launch driver both export ses_host_complete.
+The root stages the launch version as ses_host_launch_complete and
+renames its stale-completion test in the same pass. Hosting should use
+that spelling when updating its own adapter.
+
+Origin receives fully resolved paths. The old two-argument ses_under_root
+call in policy.lsrk now needs transport's scan with two final pages.
+See oracle/resolved_root.lsrk for the call with no remaining retry.
+This helper is active in the joined source while origin adopts the new
+signature.
+
+The first inspect merge includes oracle/vectors.rs but lacks its capture.
+The lead built inspect with the group's stage function and --release
+--lean --emit-abi, used oracle/reference.py extract on the pinned tree
+and linked the unchanged vectors.rs against the release dependency set
+of exact-session. The 86 emitted records are in
+oracle/runs/inspect-vectors.jsonl. The same binary passed one million
+generated target comparisons. Use the group's vectors as soon as its
+own capture lands. The root checks the studio board provider against
+archive and includes it once.
+
+## Repeatable engine creation for resident
+
+[EngineRegistry](shared/engine_registry.lsrk) is available for state.rs.
+Stage it beside types.lsrk. The factory can be invoked repeatedly.
+Each make has its own serial, even across a refused replay. A disposal
+acknowledgment is required before reusing a slot. The Post completion
+lends its typed verdict until the caller consumes it. See
+[the registry protocol](EXPORTS.md#resident-engine-registry) for request
+fields, release ordering and the two operations in the factory namespace.
+The standalone consumer exercises both commit and rollback. It rejected
+28 of 28 sampled faults. This publishes the shared interface. The live
+State adapter still needs the repeatable Rust host closure and typed pools.
+
+[registry_join.lsrk](registry_join.lsrk) now supplies ses_registry_rebuild
+when resident is in the combined library. This is the single publication
+call described in step three of the registry protocol. Code 1 keeps the
+candidate during a reset buffer retry. A stale key, active loan or actor
+mismatch returns 2 before publication. Initialize the release output to
+an empty request and dispatch only a nonzero serial. The joined test
+passes an actual Post verdict through ses_resident_complete, refuses a
+changed release and then accepts a fresh replay after a capacity retry.

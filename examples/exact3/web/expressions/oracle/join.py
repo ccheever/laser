@@ -25,6 +25,7 @@ def join(work,stage=None):
     parts.extend([(std/"records.lsrk").read_text(), (std/"decimal.lsrk").read_text()])
     parts.append((std/"text.lsrk").read_text().split("@export_abi")[1].strip())
     parts.append((std/"text.lsrk").read_text().split("@export_abi")[2].strip())
+    parts.append((std/"text.lsrk").read_text().split("@export_abi")[3].strip())
     numbers=(std/"number.lsrk").read_text()
     selected=numbers.split("const STDLIB_NAN")[0]+'\n'+numbers[numbers.index("fn stdlib_parse_number"):]
     assert selected==(std/"parse.lsrk").read_text()

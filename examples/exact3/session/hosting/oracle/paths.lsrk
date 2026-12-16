@@ -1,0 +1,10 @@
+@export_abi
+pub fn test_ses_host_path() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	if ses_hosting_path(root: b"x",child: b"",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"x/"): return false
+	if ses_hosting_path(root: b"",child: b"y",edit dst: dst.as_mut_slice())!=1 or dst[0]!=121: return false
+	if ses_hosting_path(root: b"a//",child: b"b/",edit dst: dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b"a//b/"): return false
+	if ses_hosting_path(root: b"x",child: b"/abc",edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"/abc"): return false
+	if ses_hosting_path(root: b"\xff",child: b"abcdef",edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"\xff/abcdef"): return false
+	if ses_hosting_path(root: b"b",child: b"abcdefg",edit dst: dst.as_mut_slice())!=9: return false
+	return dst.as_slice().eq_at(0,b"\xff/abcdef")
