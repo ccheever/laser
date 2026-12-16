@@ -47,7 +47,8 @@ def run(work):
             ['-p','exact-apple-tool','--lib','--','build::origin_tests::','build::origin_product_tests::','tests::build_request_checks_the_plan_before_prebuilding'],
             ['-p','exact-session-ios','--lib','--','resident_tests::caltrain::'],
             ['-p','exact-apple-tool','--test','box_shadow'],
-            ['-p','exact-apple-tool','--test','open_url']]
+            ['-p','exact-apple-tool','--test','open_url'],
+            ['-p','exact-apple-tool','--test','native_bar_identifiers']]
     results={}
     for mode in ['stock','linked']:
         lib=root/'apple/tool'
