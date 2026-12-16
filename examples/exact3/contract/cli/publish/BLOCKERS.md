@@ -27,10 +27,13 @@ fields with the same K status.
 
 The manifest cursor requests auth before identity and hatches before
 navigation. The host still supplies check_build and hatch_rows, projects
-tool names and manifest values, applies updates and converts the shared
+tool names and manifest values, assigns the app ID and converts the shared
 K diagnostic into the public Rust type. K resolves source IDs, including
 related locations that already carry a file. The separate K agent join
-supplies the tool signature and digest. The native, manifest, driver,
+supplies the tool signature and digest. The shared Plan module now
+applies the hatch, module and face edits and saves a checked image.
+The transport still needs Rust to encode and reconstitute the caller's
+Plan between turns. The native, manifest, driver,
 analysis and command directories have only inventories. The two
 compiler test files need the producer chain through lowering, encoding,
 both decoders, generators and command dispatch. Captures alone give
@@ -122,6 +125,15 @@ each step. Reopening the slot image also repeats duplicate-name checks.
   byte positions and segmented strings or a wider host transport.
   The small-limit and boundary checks are in oracle/adapter/boundaries.rs.
 
+
+* A Plan replay grew Wasm memory, detaching the runner's DataView.
+  Reacquiring the view after each call fixed the runner. The compiler
+  produced the right bytes. A native owner importing the shared codec
+  would allow a single open Plan across all callbacks.
+* An oversized declaration and a failed short-loan retry previously
+  shared an exit. The retry probe demonstrated a silent Rust answer.
+  Only size preflight now uses the exceptional path. Allocation failure
+  and bad replies stay errors, including in the execution trace.
 
 ## Wide declarations
 

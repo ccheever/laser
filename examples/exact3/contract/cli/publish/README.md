@@ -14,7 +14,7 @@ the interface before implementation, including crate-private callers.
 | surface::newer_rust | cli_surface_newer_rust and cli_surface_scan | Reads the default declaration path and starts the same traversal. |
 | surface::newer_rust_than | cli_surface_scan and cli_surface_newer_rust_than | The cursor owns the cutoff, depth, selection and cleanup. The host holds open iterators and retains the selected OS path on request. |
 | surface::shape | cli_surface_plan, cli_surface_resource and cli_surface_failure | K walks the projected Plan, resolves literals and validates record types and canvas use. |
-| reach::from_manifest | cli_reach_next, cli_from_manifest, cli_reach_failure, cli_reach_source and cli_reach_resolve | K orders callbacks and updates, checks identity, navigation, catalogs and tool faces and emits module substitutes. Rust projects tool rows and commits the plan. |
+| reach::from_manifest | cli_reach_next, cli_from_manifest, cli_reach_failure, cli_reach_source, cli_reach_resolve and cli_reach_edit | K orders callbacks and updates, checks identity, navigation, catalogs and tool faces and emits module substitutes. K edits hatches, substitutes and tool faces. Rust projects tool rows, converts the Plan and commits its app ID. |
 
 The two integration files exercise the driver, lowering, code generation,
 command and plan decoder. They stay Rust. Their status depends on which
@@ -58,6 +58,18 @@ Run `python3 oracle/store.py` for the K-only replay. The native prefix
 is cli_pub_store_. The test-only Transaction literal forwards the
 original private install test to this same driver with an empty journal.
 
+The Plan editor builds separately with the CLI's shared Plan provider.
+Run `python3 oracle/edits.py` for its K-only replay. The check regenerates
+four Plan pairs from the pinned Rust builder and compares every encoded
+byte. K tests use the committed pairs and also check failed edits and
+short output buffers. `check.sh` stages shared sources on the target
+device when the checkout and scratch directory are on different volumes.
+
+The mutation cache records the compiler pin and SHA-256 of each input
+used by that replay. Changes trigger a two-job sweep with up to 40 faults.
+The first stage replays fixed K vectors for the affected module. The
+joined replay follows only for survivors. See [the equivalences](mutation-survivors.tsv).
+
 ## Ownership today
 
 * Each refusal uses a shared one-row diagnostic batch. K chooses the
@@ -79,7 +91,10 @@ original private install test to this same driver with an empty journal.
   The shim fills the required Rust BTreeMap return types. K reads resource
   and canvas IDs from the same projection as the bake group, with surface
   names appended. Declarations and Plans too large for 32-bit loans
-  retain a Rust fallback, including serde for both declaration schemas.
+  take the Rust path before the first data call. A binding failure,
+  failed reservation, exhausted retry or invalid reply produces a
+  projection error. The warning-only keys API returns an empty map on
+  error. Its entry proof still records failed transport as a miss.
 * K searches and inserts lock rows in a sorted table of byte ranges. The host
   canonicalizes paths, holds descriptors, locks files, handles OS errors
   and supplies entropy. The journal decoder returns five words per
@@ -94,31 +109,37 @@ original private install test to this same driver with an empty journal.
 * The manifest cursor selects auth, hatches, navigation, substitutions,
   catalog reading, faces and the final ID change. The shim retains the
   foreign Plan, Manifest, File and Sources objects. It lends a tool name table,
-  projects signatures and applies results. K finds the first matching row. K expands door tags and
+  projects signatures and converts the caller's Plan to and from bytes.
+  K opens the image, interns strings and edits one row at a time through
+  the shared Plan provider. K checks admission and saves before the next
+  callback. Rust assigns the final app ID. K finds the first matching tool,
+  expands door tags and
   formats catalog and tool errors. The isolated run retains other groups'
   callbacks. A second focused run links K tool signatures and digests.
 * The unmodified test runs are separate from the eight early-return
   controls on the handwritten adapter. The controls use an additional
   scratch test first run against stock Rust. The generated bindings
   have independent skip probes. Runtime guards also detect substitution
-  of either original Rust declaration reader. No control changes a checked-in Rust test.
+  of either reader before the call and replacements with the original
+  Rust answer after a K call at each of the eight entries. The control
+  builds use scratch modules. No checked-in Rust test changes.
 
 ## Scaffolding
 
 Physical lines exclude generated bindings, the pin's tests and vector
-data. No scaffolding contributes to the port totals.
+data, including generated Plan cases. No scaffolding contributes to the port totals.
 
 | Local files | Lines |
 | --- | ---: |
-| Rust observation, generation, controls and timing programs | 807 |
-| Python harness outside the adapter | 495 |
+| Rust observation, generation, controls and timing programs | 862 |
+| Python harness outside the adapter | 742 |
 | JavaScript Wasm runner and shell entry | 21 |
-| Private K protocol tests | 493 |
-| Rust adapter including constant writer, Plan transport and skip probe | 1214 |
-| Python adapter assembly and suite runner | 353 |
-| Additional host fragment assembled from publication.rs, including replacements | 277 |
+| Private K protocol tests | 898 |
+| Rust adapter including constant writer, Plan transport and skip probe | 2037 |
+| Python adapter assembly and suite runner | 513 |
+| Additional host fragment assembled from publication.rs, including replacements | 93 |
 
 The scratch installer also borrows shape for oversized Plans and the
-original arguments and keys functions for the substitution controls.
+three original modules for the substitution controls.
 The separate agent join borrows its adapters directly from the agent
 group. Its code and the vendored base files are excluded here.
