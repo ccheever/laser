@@ -110,3 +110,7 @@ metricSelect	number[0]=cell.number	number[0]=cell.number+1.0
 metricRole	if role!=0: return 4+role	if role!=0: return 4
 varying	not varies or not inherited	not varies and not inherited
 projectTrim	else if kind==2:	else if kind==42:
+terminal	if col==4: return 1	if col==4: return 0
+stretch	b"stretch of "	b"stretch "
+foldLimit	(value.aBits&0x7fffffff)>=0x4c000000	(value.aBits&0x7fffffff)>0x4c000000
+foldKind	if value.tag!=2 or (value.aBits	if value.tag==2 or (value.aBits

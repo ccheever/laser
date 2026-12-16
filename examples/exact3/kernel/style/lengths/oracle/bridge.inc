@@ -252,3 +252,34 @@ pub fn entry(kind:u32,s:&str,stack:impl Fn(&str)->Option<u16>) -> Option<String>
         }
     }
 }
+
+pub fn scale_value(name:&str, column:Column)->Option<scale::ScaleValue> {
+    let mut number=[0.];
+    match k::ks_len_scale(name.as_bytes(),column as u32,&mut number).unwrap() {
+        0=>Some(scale::ScaleValue::Px(number[0])),
+        1=>Some(scale::ScaleValue::Cells(number[0])),
+        2=>Some(scale::ScaleValue::Full),
+        _=>None,
+    }
+}
+pub fn source(cell:scale::ScaleCell)->String {
+    use scale::ScaleSource::*;
+    let (tag,name,why)=match cell.source {
+        Metric(m)=>(0,m,""),
+        Stretch{metric,why}=>(1,metric,why),
+        Measured(id)=>(2,id,""),
+        Guideline(id)=>(3,id,""),
+        Full=>(4,"",""),
+        Terminal=>(5,"",""),
+    };
+    output(|b|k::ks_len_source(tag,name.as_bytes(),why.as_bytes(),b).unwrap())
+}
+pub fn folded(text:&str,linked:bool)->Option<f32> {
+    let mut cap=64;
+    loop {
+        let v=k::ks_len_fold(text.as_bytes(),linked,&mut vec![0;cap],&mut vec![0;4*cap+4],
+            &mut vec![0;cap],&mut vec![0;cap/2]).unwrap();
+        if v!=u64::MAX {return (v!=0).then(|| f32::from_bits(v as u32))}
+        cap*=2;
+    }
+}

@@ -800,6 +800,7 @@ fn moves() {
     }
 }
 fn main() {
+    scale_extensions();
     selections();
     moves();
     parse();
@@ -863,5 +864,31 @@ fn selections() {
             words(23,"","",&[kind as u32,row.bit(),varies as u32,row.inherited() as u32,names.len() as u32]);
             if !names.is_empty() {projected(kind as u32,row,value,result)}
         }
+    }
+}
+
+fn scale_extensions() {
+    use scale::ScaleSource::*;
+    for row in scale::SCALE {
+        for col in COLS {
+            let cell=scale::cell(row,col);
+            assert_eq!(scale::of(row.name,col),Some(cell.value));
+            let (tag,name,why)=match cell.source {
+                Metric(m)=>(0,m,""),
+                Stretch{metric,why}=>(1,metric,why),
+                Measured(id)=>(2,id,""),
+                Guideline(id)=>(3,id,""),
+                Full=>(4,"",""),
+                Terminal=>(5,"",""),
+            };
+            words(24,&format!("{name}{why}"),&scale::source(cell),&[tag,name.len() as u32]);
+        }
+    }
+    for text in ["","12px","0","calc(0px)","calc(1.25px + 3px)","calc(33554431px)",
+        "calc(33554430px)","calc(33554432px)","calc(-33554432px)","calc(-0px)",
+        "calc(2rem)","calc(3vw)","calc(2ch)","min(12px,4px)","calc(2px / 0)",
+        "calc(20%)","calc(2px + 5%)","clamp(2px, 1cm, 99px)","calc(2px * 2px)",
+        "calc(2px+4px)","calc(100% - 100% + 1px)","calc(1in / 2)","calc(4px + )"] {
+        words(25,text,"",&[scale::fold(text).map_or(u32::MAX,f32::to_bits)]);
     }
 }

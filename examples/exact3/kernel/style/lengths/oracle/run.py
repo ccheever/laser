@@ -13,7 +13,7 @@ def tests():
         text+=f'\n@export_abi\nfn test_ks_lengths_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_lengths(b"{word}")\n'
     return text
 
-def code():
+def code(full=False):
     from focus import focus
     import re,runpy
     def source(files):
@@ -27,8 +27,16 @@ def code():
         body+=runpy.run_path(str(root/group/"oracle/provider.py"))["providers"](source)
     body+=source(['properties_text/props','environment/cells']+['svg/'+p[:-5] for p in (root/'svg/SOURCES.txt').read_text().splitlines()])
     main=source(["lengths/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
-    body+=source(['shared/linked/relative'])
-    return focus(body+main,main,tests()+' ks_style_props_pixels ks_relative_copy ks_relative_equal ks_style_props_set_resolved')
+    body+=source(['shared/linked/relative','shared/linked/scale','shared/linked/theme','shared/linked/resolve',
+                  'shared/linked/value','shared/linked/dimension','shared/records','shared/environment',
+                  'shared/props','shared/comparison','environment/env',base+'radix','vendor/kernel/schema/build/scale'])
+    calc=source(['calc/'+p[:-5] for p in (root/'calc/SOURCES.txt').read_text().splitlines()])
+    body+=calc
+    extra=''
+    if full:
+        from focus import decl
+        extra=' '.join(m[1] for m in decl.finditer(calc) if m[0].startswith('@export_abi'))
+    return focus(body+main,main,tests()+extra+' ks_style_props_pixels ks_relative_copy ks_relative_equal ks_style_props_set_resolved')
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()

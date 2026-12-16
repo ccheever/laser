@@ -120,3 +120,44 @@ fn ks_len_insert(s: Slice[u8],math: bool,edit dst: Slice[u8]) -> u64:
 	var p=num_byte(edit dst:,pos: 0,c: 40)
 	p=num_bytes(edit dst:,pos: p,s: word)
 	return num_byte(edit dst:,pos: p,c: 41)
+
+// The shared expression reader uses pixel zero for a zero radius.
+// The authored terminal cell must still serialize as 0ch.
+@export_abi
+fn ks_len_scale(name: Slice[u8],column: u32,edit number: Slice[f64]) -> u32:
+	if number.len==0 or column>5 or not num_utf8(name): return SC_NONE
+	let col=ks_len_cell(column)-1
+	let tag=ks_scale_lookup(name:,column: col,edit number:)
+	if tag==SC_NONE: return SC_NONE
+	if col==4: return 1
+	if tag==2: number[0]=0.0
+	return tag
+
+@export_abi
+fn ks_len_source(tag: u32,name,why: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if tag==4: return num_bytes(edit dst:,pos: 0,s: b"full")
+	if tag==5: return num_bytes(edit dst:,pos: 0,s: b"terminal cells")
+	if tag>5 or not num_utf8(name) or not num_utf8(why): return ~as_u64(0)
+	var pos: u64=0
+	if tag==0: pos=num_bytes(edit dst:,pos:,s: b"metric ")
+	else if tag==1: pos=num_bytes(edit dst:,pos:,s: b"stretch of ")
+	else if tag==2: pos=num_bytes(edit dst:,pos:,s: b"measured ")
+	else: pos=num_bytes(edit dst:,pos:,s: b"guideline ")
+	pos=num_bytes(edit dst:,pos:,s: name)
+	if tag!=1: return pos
+	pos=num_bytes(edit dst:,pos:,s: b": ")
+	return num_bytes(edit dst:,pos:,s: why)
+
+// A context-dependent dimension cannot be frozen into scale pixels.
+// Use the public calc grammar after substitution, including its limit
+// on authored terms and its canonical simplification of mixed units.
+@export_abi
+fn ks_len_fold(text: Slice[u8],linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64],edit levels: Slice[u32]) -> u64:
+	facets fuel
+	let read=ks_calc_build(s: text,mode: 5,linked:,edit raw:,edit work:,edit dst: tree,edit levels:)
+	if read==0xffffffff: return ~as_u64(0)
+	let n=as_u32(read>>32)
+	if n==0: return 0
+	let value=ks_calc_as_dimension(tree.take(2*n))
+	if value.tag!=2 or (value.aBits&0x7fffffff)>=0x4c000000: return 0
+	return 0x100000000|as_u64(value.aBits)

@@ -84,3 +84,10 @@ Refresh the paths and totals in SEAMS.tsv from the partial rows of
 the group ledgers. In particular cells.rs now has status complete.
 Lengths uses the brief's physical line counts, 3,224 in total.
 The focused check reuses the lead's workspace and binding tools.
+
+The schema terminal column stores every radius as Cells(0). The
+shared expression lookup returns the pixel tag for these zeroes.
+Keep that normalization inside arithmetic. ks_len_scale restores
+Cells on the terminal column for authored values, including radius.full.
+Use ks_len_fold for CSS text after substitution. The calculation
+provider handles the full grammar and its refusal boundaries.

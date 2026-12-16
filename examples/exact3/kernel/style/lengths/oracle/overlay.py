@@ -40,6 +40,9 @@ def apply(dest):
     p=home/'scale.rs'
     s=p.read_text()
     for name,forward in [
+        ('of(', 'crate::ln::scale_value(name,column)'),
+        ('source(', 'crate::ln::source(cell)'),
+        ('fold(', 'crate::ln::folded(text,super::env::linked())'),
         ('row(', 'SCALE.get(laser_style::ks_len_row(name.as_bytes()).unwrap() as usize)'),
         ('cell(','''match laser_style::ks_len_cell(column as u32).unwrap(){
         1=>row.ios,2=>row.macos,3=>row.neutral,4=>row.material,5=>row.terminal,_=>unreachable!()

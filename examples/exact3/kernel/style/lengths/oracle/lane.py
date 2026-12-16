@@ -28,6 +28,8 @@ def workspace(key):
     shutil.copy(here/'examples.rs', ex/'lengths.rs')
     shutil.copy(here/'reference.inc',ex/'lengths_reference.inc')
     if key=='integrated':
+        import runpy
+        runpy.run_path('calc/oracle/overlay.py')['apply'](w)
         overlay.apply(w)
         # Match the lead's late binding while using stock row storage.
         path=src/'src/style/k_relative.rs'
@@ -89,7 +91,7 @@ def library():
     c.stage=report['rung1']
     shutil.rmtree(abi,ignore_errors=True)
     abi.mkdir()
-    body=group.code()
+    body=group.code(full=True)
     c.declared(body)
     path=work/'style.lsrk'
     path.write_text(body)
@@ -135,7 +137,7 @@ def skipped():
         trace.write_text('')
         p=subprocess.run([exe],env=dict(os.environ,KS_TRACE_PATH=str(trace),KS_SKIP_K=skip),
                          cwd=work/'integrated',capture_output=True,timeout=60)
-        return p,set(trace.read_text().splitlines())
+        return p,{v for v in trace.read_text().splitlines() if v.startswith(('ks_len_','ks_pt_'))}
     positive,seen=invoke('')
     assert positive.returncode==0 and positive.stdout==(here/'vectors.txt').read_bytes()
     source=''.join(p.read_text() for p in [here/'overlay.py', *here.glob('*.inc')])

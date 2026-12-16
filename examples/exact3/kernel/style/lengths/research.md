@@ -173,3 +173,16 @@ every row in each of the six columns, including non-style rows.
 The resulting 5,770 records passed the Wasm replay. The static borrow
 in metrics::text still requires the schema's Rust lifetime. K selects
 the index and decides whether that borrow exists.
+
+## Scale values and arithmetic
+
+[observed] The 54 cells expose a distinction between arithmetic zero
+and the CSS spelling 0ch on the terminal. The scalar projection restores
+the authored unit after ks_scale_lookup. ScaleSource formatting takes
+the two original strings, including the stretch explanation. The new
+fold path calls the calc group's K builder in mode 5 and reads the
+canonical dimension, preserving refusal for a remaining percentage
+or a saturated point value. These 77 additional records passed Wasm.
+The operation depends on the calc group's parser and schema provider.
+The group overlay now installs that provider for comparison and font
+wire operations too. No extra copy enters the joined manifest.
