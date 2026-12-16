@@ -109,3 +109,12 @@ The first pass exposed the following gaps beyond M1, M3, M8 and M9.
 
 These fixtures cover K-internal grants and malformed inputs, alongside
 the stock rows. The sweep hashes the exact tests it places in each copy.
+
+The next sweep of store.lsrk caught one more case. Returning success in
+the owner after the helper refused a push escaped the bounded helper test.
+The helper now enforces the existing byte grant before writing anything.
+The same owner branch handles a short grant and a failed arena push.
+test_gesture_storage rejects two bytes with one left, retries at exactly
+six total bytes and verifies the replacement row. The bounded helper
+test supplies a larger logical grant than physical space so it still
+exercises the actual push failure.

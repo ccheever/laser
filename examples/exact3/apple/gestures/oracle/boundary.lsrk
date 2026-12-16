@@ -604,9 +604,9 @@ pub fn test_gesture_partial_row() -> bool:
 pub fn test_gesture_bounded_commit_bytes() -> bool:
 	facets no_gc
 	var data: Arena[u8]=arena_new(1)
-	if apple_gesture_store_bytes(edit data:, used: 0, text: b"ab"): return false
+	if apple_gesture_store_bytes(edit data:, used: 0, byte_limit: 2, text: b"ab"): return false
 	if data.len!=1 or data.at(0)!=97: return false
-	if not apple_gesture_store_bytes(edit data:, used: 0, text: b"z"): return false
+	if not apple_gesture_store_bytes(edit data:, used: 0, byte_limit: 2, text: b"z"): return false
 	if data.len!=1 or data.at(0)!=122: return false
-	if apple_gesture_store_bytes(edit data:, used: 1, text: b"x"): return false
+	if apple_gesture_store_bytes(edit data:, used: 1, byte_limit: 2, text: b"x"): return false
 	return data.len==1 and data.at(0)==122
