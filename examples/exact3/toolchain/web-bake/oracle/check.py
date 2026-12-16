@@ -385,6 +385,26 @@ entry_controls(['main','selection'],r'k::wb_(\w+)',evidence['cli_bypasses_refuse
 entry_controls(['guest'],r'laser_wb_(\w+)\(',evidence['guest_bypasses_refused'],'guest')
 replay('cli',cli,[('if code==19: return wb_put','if code==29: return wb_put'),('if step==2 and not trace','if step==2 and trace'),('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed'),('dst[1]=as_u8(payload)','dst[1]=0')])
 integrated()
+def sweep_status():
+    # A recorded kmutate result counts while the inputs it was computed on
+    # are unchanged (oracle/sweep_hash.py); the check does not rerun it.
+    from sweep_hash import record
+    status={}
+    for tsv in sorted((root/'oracle/sweeps').glob('*.tsv')):
+        rows=[line.split('\t') for line in tsv.read_text().splitlines()[1:]]
+        row=dict(seeded=len(rows),refused=sum(r[5]=='refused' for r in rows),
+                 survived=sum(r[5]=='SURVIVED' for r in rows))
+        side=tsv.with_suffix('.json')
+        if side.exists():
+            rec=json.loads(side.read_text())
+            row.update(pin=rec['pin'],current=record(tsv.stem,rec['group'],root)['sha256']==rec['sha256'])
+        else:
+            row.update(pin=None,current=False)
+        status[tsv.stem]=row
+    evidence['sweeps']=status
+    print('sweeps current:',sorted(k for k,v in status.items() if v['current']),flush=True)
+    print('sweeps stale or unhashed:',sorted(k for k,v in status.items() if not v['current']),flush=True)
+sweep_status()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('evidence:',work/'evidence.json',flush=True)
 if record: (root/'evidence.json').write_bytes(Path('evidence.json').read_bytes())
