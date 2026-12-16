@@ -1,0 +1,104 @@
+// Decoded strings share a private byte store. Rows remain sorted by
+// UTF-8 key, and the last value of a duplicate key wins as in BTreeMap.
+record WebNodesPair:
+	key: u32
+	length: u32
+	value: u32
+	count: u32
+
+fn web_nodes_store(edit rows: Arena[WebNodesPair], bytes: Slice[u8], pair: WebNodesPair) -> bool:
+	let key=bytes.tail(pair.key).take(pair.length)
+	var first: u32=0
+	var last=rows.len
+	while first<last:
+		let mid=first+(last-first)/2
+		let old=rows.at(mid)
+		let order=base_compare(a: key, b: bytes.tail(old.key).take(old.length))
+		if order==0:
+			rows[mid]=pair
+			return true
+		if order<0:
+			last=mid
+		else:
+			first=mid+1
+	var i=rows.len
+	if not rows.push(pair): return false
+	while i>first:
+		let old=rows.at(i-1)
+		rows[i]=old
+		i-=1
+	rows[first]=pair
+	return true
+
+fn web_nodes_skip(src: Slice[u8], at: u32) -> u32:
+	var i=at
+	while i<src.len:
+		let c=src[i]
+		if c!=32 and c!=9 and c!=10 and c!=13: break
+		i+=1
+	return i
+
+fn web_nodes_decode(s: Slice[u8], edit bytes: Slice[u8], edit rows: Arena[WebNodesPair]) -> i64:
+	var at=web_nodes_skip(src: s, at: 0)
+	if at==s.len or s[at]!=123: return -3
+	at=web_nodes_skip(src: s, at: at+1)
+	var stop: u32=0
+	var next: FixedArray[u32,1]=fixed_new()
+	while at<s.len and s[at]!=125:
+		let key=base_unquote(s:, start: at, edit next: next.as_mut_slice(), edit dst: bytes.tail_mut(stop))
+		if key<0: return -3
+		let value=stop+as_u32(key)
+		at=web_nodes_skip(src: s, at: next[0])
+		if at==s.len or s[at]!=58: return -3
+		at=web_nodes_skip(src: s, at: at+1)
+		let size=base_unquote(s:, start: at, edit next: next.as_mut_slice(), edit dst: bytes.tail_mut(value))
+		if size<0: return -3
+		let item=WebNodesPair(key: stop, length: as_u32(key), value:, count: as_u32(size))
+		if not web_nodes_store(edit rows:, bytes:, pair: item): return -1
+		stop=value+as_u32(size)
+		at=web_nodes_skip(src: s, at: next[0])
+		if at==s.len: return -3
+		if s[at]==125: break
+		if s[at]!=44: return -3
+		at=web_nodes_skip(src: s, at: at+1)
+		if at==s.len or s[at]==125: return -3
+	if at==s.len or web_nodes_skip(src: s, at: at+1)!=s.len: return -3
+	return as_i64(stop)
+
+fn web_nodes_dataset_row(key, value: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	if web_nodes_in(tags: b"exact-selection-color exact-selection-background exact-scrollbar-color", tag: key): return pos
+	var p=web_nodes_put(edit dst:, pos:, data: b" ")
+	if p<0: return p
+	if web_nodes_eq(a: key, b: b"exact-gesture"):
+		p=web_nodes_put(edit dst:, pos: p, data: b"data-exact-gesture")
+	else:
+		let n=web_nodes_data_name(word: key, edit dst: dst.tail_mut(as_u32(p)))
+		if n<0: return n
+		p+=n
+	p=web_nodes_put(edit dst:, pos: p, data: b"=\x22")
+	var start: u32=0
+	for i in 0..<value.len:
+		if value[i]==0: return -3
+		if value[i]!=13: continue
+		p=web_nodes_escape(text: value.tail(start).take(i-start), edit dst:, pos: p)
+		p=web_nodes_put(edit dst:, pos: p, data: b"&#13;")
+		start=i+1
+	p=web_nodes_escape(text: value.tail(start), edit dst:, pos: p)
+	return web_nodes_put(edit dst:, pos: p, data: b"\x22")
+
+@export_abi
+pub fn web_nodes_dataset(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(s): return -2
+	var bytes: Arena[u8]=arena_new(s.len)
+	for i in 0..<s.len:
+		if not bytes.push(0): return -1
+	var rows: Arena[WebNodesPair]=arena_new(0)
+	let decoded=web_nodes_decode(s:, edit bytes: bytes.as_mut_slice(), edit rows:)
+	if decoded<0: return decoded
+	let text=bytes.as_slice()
+	var p: i64=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		p=web_nodes_dataset_row(key: text.tail(row.key).take(row.length), value: text.tail(row.value).take(row.count), edit dst:, pos: p)
+		if p<0: return p
+	return p

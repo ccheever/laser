@@ -1,0 +1,4 @@
+file	line	was	became	reason
+views/writer.lsrk	98	>	>=	Every selected upsert has nonzero payload length from ah_nv_present. At an offset equal to the byte length the second guard already refuses that positive length.
+views/paths.lsrk	12	<	<=	The preceding equality test returns immediately. The lower-bound decision only sees unequal IDs.
+views/paths.lsrk	134	pos==AH_NV_SHORT	false	This is the final stream. After a short loan every subsequent walk starts at the all-ones sentinel and either preserves it or returns it at the next attempted output. No later dirty write is possible. The caller discards the scratch marks on failure.

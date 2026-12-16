@@ -1,0 +1,224 @@
+// Single-byte tokens use ASCII. Names 1..22 are the request-only
+// declarations of mutation.js plus the four generated helpers.
+record WebOutputWord:
+	tag: u32
+	at: u32
+	size: u32
+	scope: u32
+	close: u32
+	declaration: bool
+
+record WebOutputScope:
+	parent: u32
+	names: u32
+
+fn web_output_keyword(word: Slice[u8]) -> u32:
+	if word.len==10 and word.eq_at(0,b"routeGates"): return 1
+	if word.len==10 and word.eq_at(0,b"requestFor"): return 2
+	if word.len==5 and word.eq_at(0,b"carry"): return 3
+	if word.len==6 and word.eq_at(0,b"encode"): return 4
+	if word.len==9 and word.eq_at(0,b"reconcile"): return 5
+	if word.len==6 and word.eq_at(0,b"scalar"): return 6
+	if word.len==5 and word.eq_at(0,b"array"): return 7
+	if word.len==5 and word.eq_at(0,b"field"): return 8
+	if word.len==5 and word.eq_at(0,b"basis"): return 9
+	if word.len==4 and word.eq_at(0,b"sync"): return 10
+	if word.len==4 and word.eq_at(0,b"idle"): return 11
+	if word.len==4 and word.eq_at(0,b"scan"): return 12
+	if word.len==4 and word.eq_at(0,b"send"): return 13
+	if word.len==5 and word.eq_at(0,b"gates"): return 14
+	if word.len==7 and word.eq_at(0,b"release"): return 15
+	if word.len==8 and word.eq_at(0,b"schedule"): return 16
+	if word.len==11 and word.eq_at(0,b"decodeReply"): return 17
+	if word.len==9 and word.eq_at(0,b"jsonError"): return 18
+	if word.len==8 and word.eq_at(0,b"conclude"): return 19
+	if word.len==7 and word.eq_at(0,b"deliver"): return 20
+	if word.len==8 and word.eq_at(0,b"complete"): return 21
+	if word.len==4 and word.eq_at(0,b"land"): return 22
+	if word.len==3 and word.eq_at(0,b"var"): return 128
+	if word.len==5 and word.eq_at(0,b"const"): return 129
+	if word.len==3 and word.eq_at(0,b"let"): return 130
+	if word.len==3 and word.eq_at(0,b"for"): return 131
+	if word.len==8 and word.eq_at(0,b"function"): return 132
+	if word.len==6 and word.eq_at(0,b"return"): return 133
+	if word.len==5 and word.eq_at(0,b"throw"): return 134
+	if word.len==4 and word.eq_at(0,b"case"): return 135
+	if word.len==5 and word.eq_at(0,b"yield"): return 136
+	if word.len==6 and word.eq_at(0,b"typeof"): return 137
+	return 0
+
+fn web_output_regex(tag: u32) -> bool:
+	if tag>=133 and tag<=137: return true
+	if tag==255: return true
+	let before=b"([=:,;!?{|&^~>"
+	for i in 0..<before.len:
+		if as_u32(before[i])==tag: return true
+	return false
+
+fn web_output_ident(x: u32) -> bool:
+	return x==95 or x==36 or x==8204 or x==8205 or base_alphanumeric(x)
+
+fn web_output_literal(s: Slice[u8], start, quote: u32, edit more: bool) -> u32:
+	facets no_gc, fuel
+	var i=start+1
+	var cls=false
+	while i<s.len:
+		let b=as_u32(s[i])
+		i+=1
+		if b==92:
+			if i<s.len: i+=1
+			continue
+		if quote==47 and b==91: cls=true
+		if quote==47 and b==93: cls=false
+		if quote==96 and b==36 and i<s.len and s[i]==123:
+			more=true
+			return i+1
+		if b==quote and not cls: break
+	if quote==47:
+		while i<s.len:
+			let lower=as_u32(s[i])|32
+			if lower<97 or lower>122: break
+			i+=1
+	return i
+
+fn web_output_tokens(s: Slice[u8], edit words: Arena[WebOutputWord], edit scopes: Arena[WebOutputScope]) -> bool:
+	facets no_gc, fuel
+	var templates: Arena[u32]=arena_new(0)
+	var openings: Arena[u32]=arena_new(0)
+	var cursor: u32=0
+	var scope: u32=0
+	var prev: u32=255
+	if not scopes.push(WebOutputScope(parent: 0, names: 0)): return false
+	while cursor<s.len:
+		let start=cursor
+		let scalar=base_scalar(s:, at: start)
+		let x=as_u32(scalar)
+		cursor=as_u32(scalar>>32)
+		if base_whitespace(x): continue
+		if x==47 and cursor<s.len:
+			if s[cursor]==47:
+				while cursor<s.len and s[cursor]!=10: cursor+=1
+				continue
+			if s[cursor]==42:
+				cursor+=1
+				while cursor<s.len:
+					if s.len-cursor>=2 and s.eq_at(cursor,b"*/"):
+						cursor+=2
+						break
+					cursor+=1
+				continue
+		var tag: u32=0
+		let sub=x==125 and templates.len>0 and templates.at(templates.len-1)==0
+		if x==96 or sub:
+			if sub: templates.pop()
+			var more=false
+			cursor=web_output_literal(s:, start:, quote: 96, edit more:)
+			if more:
+				tag=44
+				if not templates.push(0): return false
+		else:
+			if templates.len>0:
+				let top=templates.len-1
+				if x==123: templates[top]=templates.at(top)+1
+				if x==125: templates[top]=templates.at(top)-1
+			if x==39 or x==34 or (x==47 and web_output_regex(prev)):
+				var ignored=false
+				cursor=web_output_literal(s:, start:, quote: x, edit more: ignored)
+			else if s.len-start>=3 and s.eq_at(start,b"..."):
+				cursor=start+3
+			else if s.len-start>=2 and s.eq_at(start,b"?."):
+				tag=46
+				cursor=start+2
+			else if s.len-start>=2 and (s.eq_at(start,b"++") or s.eq_at(start,b"--")):
+				cursor=start+2
+			else if web_output_ident(x):
+				while cursor<s.len:
+					let next=base_scalar(s:, at: cursor)
+					if not web_output_ident(as_u32(next)): break
+					cursor=as_u32(next>>32)
+				tag=web_output_keyword(s.tail(start).take(cursor-start))
+			else if x>=32 and x<128:
+				tag=x
+		prev=tag
+		let index=words.len
+		if not words.push(WebOutputWord(tag:, at: start, size: cursor-start, scope:, close: 0, declaration: false)): return false
+		if tag==123:
+			if not scopes.push(WebOutputScope(parent: scope, names: 0)): return false
+			scope=scopes.len-1
+		if tag==125: scope=scopes.at(scope).parent
+		if tag==40 or tag==91 or tag==123:
+			if not openings.push(index): return false
+		if (tag==41 or tag==93 or tag==125) and openings.len>0:
+			let pos=openings.at(openings.len-1)
+			openings.pop()
+			var first=words.at(pos)
+			first.close=index
+			words[pos]=first
+	return true
+
+fn web_output_tag(words: Arena[WebOutputWord], i: u32) -> u32:
+	if i>=words.len: return 0
+	return words.at(i).tag
+
+fn web_output_bind(edit words: Arena[WebOutputWord], edit scopes: Arena[WebOutputScope], start, stop, scope: u32) -> unit:
+	var row=scopes.at(scope)
+	for i in start..<stop:
+		if i>=words.len: break
+		var word=words.at(i)
+		if word.tag==0 or word.tag>22 or web_output_tag(words:, i: i+1)==58: continue
+		row.names=row.names|(1<<word.tag)
+		word.declaration=true
+		words[i]=word
+	scopes[scope]=row
+
+fn web_output_declarations(edit words: Arena[WebOutputWord], edit scopes: Arena[WebOutputScope]) -> unit:
+	facets no_gc, fuel
+	let count=words.len
+	for i in 0..<count:
+		let word=words.at(i)
+		let start=i+1
+		if start>=count: break
+		let next=words.at(start)
+		if word.tag>=128 and word.tag<=130:
+			var stop=start+1
+			if (next.tag==91 or next.tag==123) and next.close>0: stop=next.close+1
+			var scope=word.scope
+			if i>=2 and words.at(i-2).tag==131 and words.at(i-1).tag==40:
+				let last=words.at(i-1).close
+				if last>0 and last+2<count and words.at(last+1).tag==123: scope=words.at(last+2).scope
+			web_output_bind(edit words:, edit scopes:, start:, stop:, scope:)
+		else if word.tag==132:
+			var args=start
+			if next.tag!=40:
+				web_output_bind(edit words:, edit scopes:, start:, stop: start+1, scope: word.scope)
+				args+=1
+			if args<count:
+				let last=words.at(args).close
+				if last>0 and last+2<count and words.at(last+1).tag==123:
+					let body=words.at(last+2).scope
+					web_output_bind(edit words:, edit scopes:, start: args+1, stop: last, scope: body)
+
+@export_abi
+pub fn web_local_delivery_check(script: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(script)!=as_u64(script.len): return -2
+	var words: Arena[WebOutputWord]=arena_new(0)
+	var scopes: Arena[WebOutputScope]=arena_new(0)
+	if not web_output_tokens(s: script, edit words:, edit scopes:): return -1
+	web_output_declarations(edit words:, edit scopes:)
+	let count=words.len
+	for i in 0..<count:
+		let word=words.at(i)
+		if word.tag==0 or word.tag>22 or word.declaration: continue
+		if i>0:
+			let prev=words.at(i-1).tag
+			if prev==46: continue
+			if (prev==123 or prev==44) and web_output_tag(words:, i: i+1)==58: continue
+		var scope=word.scope
+		while (scopes.at(scope).names&(1<<word.tag))==0:
+			if scope==0:
+				var n=web_output_put(edit dst:, pos: 0, s: b"Local continuation references omitted ")
+				n=web_output_put(edit dst:, pos: n, s: script.tail(word.at).take(word.size))
+				return web_output_put(edit dst:, pos: n, s: b"; select the request delivery template")
+			scope=scopes.at(scope).parent
+	return 0

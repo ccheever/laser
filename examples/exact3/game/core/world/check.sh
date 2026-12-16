@@ -29,6 +29,15 @@ bash "$here/oracle/attribution/check.sh" "$out"
 bash "$here/oracle/emission/check.sh" "$out"
 bash "$here/oracle/resource_text/check.sh" "$out"
 bash "$here/oracle/missing/check.sh" "$out"
+bash "$here/oracle/pending_breaks/check.sh" "$out"
+bash "$here/oracle/break_pages/check.sh" "$out"
+bash "$here/oracle/ordinals/check.sh" "$out"
+bash "$here/oracle/propagation/check.sh" "$out"
+bash "$here/oracle/epochs/check.sh" "$out"
+bash "$here/oracle/clone_failure/check.sh" "$out"
+bash "$here/oracle/cells/check.sh" "$out"
+bash "$here/oracle/seals/check.sh" "$out"
+bash "$here/oracle/staging_keys/check.sh" "$out"
 bash "$here/oracle/interrupt/check.sh" "$out"
 bash "$here/oracle/ordinary/check.sh" "$out"
 bash "$here/oracle/readers/check.sh" "$out"
@@ -59,14 +68,27 @@ bash "$here/oracle/lending/record.sh" "$out"
 cmp lending.txt "$here/oracle/lending/lending.txt"
 python3 "$here/oracle/lending/assemble.py"
 bash "$here/oracle/resources/record.sh" "$out"
+bash "$here/oracle/string_resources/check.sh" "$out"
 cmp boundary.txt "$here/oracle/resources/boundary.txt"
 python3 "$here/oracle/resources/assemble.py"
+mkdir guard_owner
+(
+    cd guard_owner
+    python3 "$here/oracle/resources/session.py"
+)
 bash "$here/oracle/scratch/record.sh" "$out"
 python3 "$here/oracle/scratch/vectors.py"
+mkdir scratch_owner
+(
+    cd scratch_owner
+    python3 "$here/oracle/scratch/owner_vectors.py"
+    python3 "$here/oracle/scratch/session.py"
+)
 bash "$here/oracle/hash/check.sh" "$out"
 bash "$here/oracle/restore/check.sh" "$out"
 bash "$here/oracle/columns/check.sh" "$out"
 bash "$here/oracle/fixed_rows/check.sh" "$out"
+bash "$here/oracle/text_rows/check.sh" "$out"
 bash "$here/oracle/proof/check.sh" "$out"
 bash "$here/oracle/scratch_restore/check.sh" "$out"
 bash "$here/oracle/scratch_edges/check.sh" "$out"

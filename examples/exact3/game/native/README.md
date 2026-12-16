@@ -67,18 +67,37 @@ table identifies the actual state owners in the mixed build.
 | --- | --- |
 | command, script, names, reload | K retains parser state between tokens or lines, withholds publication on refusal, and emits tags, bit patterns, byte spans and ordered target ticks. Rust retains owned OS paths and strings and constructs typed events. The reload operator chooses held and staged refusals in K. Session calls and response formatting are still Rust. |
 | pacing, turn, events | The K deadline is a duration pair. A turn is an ordered sequence of requests to the display, session, clock and consumers. The carrier retains actual device objects, forwards their replies, and stores the completed turn and counters. K chooses resize, input, suspend, wake, acquisition and visibility effects. The event receiver, panic boundary and threads stay in Rust. |
-| pointer, display, screen | K decides cursor requests, capture ownership, button transitions, pixel comparison, recovery retries, surface timing, adapter admission and drawable acquisition. The host holds grab and layer lifetimes, submits work and reports OS or GPU failures. |
+| pointer, display, screen | K decides cursor requests, capture ownership, button transitions, pixel comparison, recovery retries, surface timing, adapter admission and drawable acquisition. K directs release through the same protocol during unwinding and controls the order of focus, resume and capture. The host holds the OS grab and layer handles, submits work and reports OS or GPU failures. |
 | metrics, png, envelope, capture | K owns the histogram, byte layout, checksums, span counts, script advancement and draw retries. The carrier lends storage and retains frame objects. The report model, game frame encoding, file handles and outer capture loop still run in Rust. |
 | publication | K hashes the length-prefixed frame, selects the owner spelling, number text, entry limit, visibility and output operations. Rust holds the session and receives the operations, assembles the outer JSON and formats the hash line. |
-| writer, store | K chooses directory and lock operations, cleanup, ordering, failure precedence, temporary writes and publication. The shim owns the PathBuf, File and directory iterator handles, the log and the storage lent for sorting. The caller drops file handles on return. |
+| writer, store | K chooses directory and lock operations, cleanup, ordering, failure precedence, temporary writes and publication. The shim owns the PathBuf, File and directory iterator handles, the log and the list of strings. K requests the next directory entry, the two strings to compare and each swap of its in-place heap sort. The caller drops file handles on return. |
 | restore, shelf | K requests game creation and restore operations, chooses recovery and builds the origin bytes from encoded arguments and facts. The host owns the typed configuration, producer functions and session, and performs file reads. |
-| atlas, examples | K builds pixels and initial parameters, selects timeout and verification policy, plans texture retirement, orders keys and validates a digest. The host owns fixture types, event loops, drawing and platform registration. |
+| atlas, examples | K builds pixels and initial parameters, selects timeout and verification policy, plans texture retirement, orders keys and validates a digest. The host owns fixture types, the actual event loop, drawing and platform registration. See the example entry points below. |
 
 The handwritten overlay is intentionally limited to selected bodies.
 An unchanged Rust routine can call an adapted routine. This does not
 make its own work a K implementation. In particular, a platform check
 in a launcher proves little about the game it launches. None of the
 dependent game and GPU crates is claimed here.
+
+### Example entry points
+
+| Rust item | K entry and ownership |
+| --- | --- |
+| support/bundle read, beside | gn_bundle requests a path or read and selects the result. gn_bundle_error writes the diagnostic from the displayed native path and OS error. The host lends the output buffer and passes the file byte handle through. |
+| support/wharf_keys bindings, SIZE | gn_wharf_key publishes player, action and key bytes and the failure message. GN_WHARF_WIDTH and GN_WHARF_HEIGHT supply the Rust compile-time constant. Bindings owns the external input mapping. |
+| drift, lantern-field, wharf main and producers | gn_fixture publishes the title and start arguments. gn_register orders typed registration. gn_fixture_next issues the start and run requests. External Game, Renderer, Start and Bindings values stay opaque in the carrier. |
+| support/drift_baked and support/wharf_baked main | gn_fixture_next additionally requests the bundle by name, admission where required, transfer of bytes and handling of read or admission failure. |
+| drift-metal, drift-vulkan, wharf-metal, wharf-vulkan main | gn_gate requests dispatch or writes the unavailable-platform message. The host only links the screen for its OS. Wharf manifest handling still has Rust work. |
+| live-atlas main | gn_gate checks platform support. gn_editor requests the shader file, decides whether to advance the argument iterator, selects the check mode and emits the missing-bundle error. The separate editor itself remains mixed. |
+
+The adapter installs bodies only inside its temporary tree. Example
+traces in evidence.json include eight Cargo binaries, each launched
+without a shader bundle. The editor therefore tests a refusal without
+opening a window. Drift and Wharf each run again with a directory at
+the expected shader path. On macOS the Wharf launcher also receives
+a zero-row key table and an untrusted manifest. The check requires
+the diagnostic and the corresponding K call for each refusal.
 
 ## Checks
 
@@ -92,20 +111,42 @@ No install or toolchain download is part of this check.
 - `./check.sh` verifies and builds native and wasm32, regenerates Rust
   answers and compares them to the committed text, runs native stress,
   replays with all three arms, seeds individual faults and links the
-  pinned crate. It then runs the native and native-sound Rust tests
+  pinned crate. It then runs the native, native-sound and guide Rust tests
   through a private overlay and writes evidence.json. Cargo runs offline
   with the lockfile. In the private workspace only the native package's
   test profile uses opt-level 0 and debug 0. Assertions, overflow checks
-  and dependency profiles are unchanged. The two package logs stay in CARGO_TARGET_DIR.
+  and dependency profiles are unchanged. Tests run serially within
+  each package. All three logs stay in CARGO_TARGET_DIR. The runner
+  returns failure if any package fails, including native-sound.
+- [Runtime scope](oracle/scope.tsv) lists the entry points required
+  for every integrated source or example. The result for
+  native and the guide determines eligibility for those rows. The
+  guide must reach gn_capture inside its end-to-end test. See
+  [observed entries](oracle/cases.tsv) for each named thread.
+  oracle/children.py reruns individual tests with their own trace
+  directory to separate subprocess and worker calls. The audit checks
+  every named test in each replayed file. A call proves entry only,
+  leaving the ownership limits in coverage.csv in force.
 - `./check.sh replay script store` selects committed vector groups.
   Omit the names for all groups. This requires no Rust source.
 - `./check.sh build` verifies and builds the joined library. RUST_TREE
   may refer to a missing tree for a build. `./check.sh isolated` also
   regenerates the private and portable Rust oracles and runs mutations.
 - `./check.sh bench` prints paired samples for one hundred 256 by 128
-  images per batch. [Raw samples](oracle/bench.csv) include output checks.
+  images per batch. The [latest samples](oracle/bench_update6.csv)
+  follow output equality checks. The [update 5 samples](oracle/bench_update5.csv)
+  and [update 4 samples](oracle/bench.csv) remain available.
 - `./oracle/mutate.sh FILE_STEM` samples additional faults. FAULTS controls
   the count per file. The committed reports describe the samples used.
+
+The driver compiles a second, faulty set of bindings with an immediate
+default return in every K wrapper. The same audit requires a trace
+after a successful K call. It rejects this build and checks that each
+required entry would be missed if suppressed individually. The generated
+Rust comparisons take str inputs where Rust takes str. The name and
+envelope byte decoders also receive invalid bytes. Comparisons preserve
+the sign of zero. NaNs are classified as non-finite where the grammar
+rejects them. Wheel coordinate payloads are raw bits.
 
 Generated bindings, static archives and patched sources are build
 outputs. Handwritten scaffolding excludes generated source, fixtures,
@@ -113,9 +154,9 @@ vendored K and ported code. Physical counts are listed below.
 
 | Scaffolding | Lines |
 | --- | ---: |
-| Rust oracle and benchmark | 1,163 |
-| Python runner and oracle | 832 |
-| Private K tests | 404 |
-| Rust adapter | 900 |
-| Python adapter including inline Rust | 352 |
-| Shell runners | 24 |
+| Rust oracle and benchmark | 1,399 |
+| Python runner and oracle | 1,224 |
+| Private K tests | 519 |
+| Rust adapter | 1,105 |
+| Python adapter including inline Rust | 381 |
+| Shell runners | 28 |

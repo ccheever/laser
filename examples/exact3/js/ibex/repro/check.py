@@ -1,4 +1,4 @@
-"""Reach the unimplemented dependency calls and reproduce the current URL mismatch."""
+"""Reach the unimplemented dependency calls and guard the normalized URL key."""
 import json, os, subprocess, sys
 from pathlib import Path
 
@@ -12,7 +12,7 @@ dispatcher=types[types.index("record JaDispatcher:"):]
 dispatcher+=faults[faults.index("pub fn ja_retires"):faults.index("\n\n",faults.index("pub fn ja_retires"))]+"\n"
 dispatcher+=(api/"dispatch.lsrk").read_text()
 body=Path("vendor/base/text.lsrk").read_text()+deps.crypto()+deps.origins()+dispatcher
-for module in ("strings","wire","capsec","capsec_carriers","carrier","local","host","intl","lib","origins","turn_host","web_events"):
+for module in ("strings","wire","actor","capsec","capsec_carriers","carrier","local","host","intl","lib","origins","turn_host","web_events"):
     body+=Path(module+".lsrk").read_text()
 tests=sorted(Path("repro").glob("*.lsrk"))
 body+="".join(p.read_text() for p in tests)
@@ -25,5 +25,5 @@ p=subprocess.run([os.environ["LASER"],"test",out,"--json"],capture_output=True,t
 if p.returncode:
     sys.exit(p.stderr+p.stdout)
 v=json.loads(p.stdout)
-assert v["ok"] and v["passed"]==len(tests)==12
+assert v["ok"] and v["passed"]==body.count("pub fn test_ibx_") and len(tests)==14
 print(v["passed"],"boundary witnesses",v["arms"])

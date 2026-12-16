@@ -12,6 +12,7 @@ mutations=[
     ("links","if generation!=row[0]","if generation==row[0]"),
     ("links","if refs!=1: return 0","if refs==1: return 0"),
     ("links","if disproved==3","if disproved==1"),
+    ("links","count=a\n","count=as_u64(as_u32(a))\n"),
     ("links","if index+1<len","if index+1<=len"),
     ("links","if action==2: return 3","if action==1: return 3"),
     ("links","preset>=3","preset>3"),
@@ -22,6 +23,7 @@ mutations=[
     ("links","or regions!=0","and regions!=0"),
     ("links","if borrowed: return 2","if borrowed: return 3"),
     ("links","if op==1: return 1","if op==2: return 1"),
+    ("catalogue","imageSource","imageSourcx"),
     ("catalogue","return as_u32(CP_LINKS_KINDS[prop])","return 255"),
     ("catalogue","if tabbed and key.len","if not tabbed and key.len"),
     ("catalogue",'b"invalid "', 'b"Invalid "'),
@@ -69,9 +71,9 @@ def check(args,source,c):
                       rows=len(data.splitlines()),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                       vectors_sha256=hashlib.sha256(data.encode()).hexdigest())
     shutil.copy(c.types,work/"types.lsrk")
-    for f in Path('vendor/base/004').glob('*.lsrk'):
+    for f in Path('vendor/base').glob('*.lsrk'):
         shutil.copy(f,work)
-    shutil.copy("vendor/base/005/libm/integral.lsrk",work)
+    shutil.copy("vendor/base/libm/integral.lsrk",work)
     for name in ["links","columns"]:
         shutil.copy(name+".lsrk",work)
         run(1,laser,"build",name+".lsrk","--release","--lean","--emit-abi",name+"_abi",

@@ -1,0 +1,42 @@
+// Stable row handles. A failed edit leaves the previous row published.
+// Bytes are immutable for the lifetime of the enclosing transaction.
+pub record TuiText:
+	role: u32
+	start: u32
+	count: u32
+
+pub fn tui_text_create(edit bytes: Arena[u8], edit rows: Arena[TuiText],role: u32,raw: Slice[u8]) -> u32:
+	facets fuel
+	let start=bytes.len
+	let slot=rows.len
+	for i in 0..<raw.len:
+		if not bytes.push(raw[i]): return 0xffffffff
+	if not rows.push(TuiText(role:,start:,count: raw.len)): return 0xffffffff
+	return slot
+
+pub fn tui_text_find(bytes: Arena[u8],rows: Arena[TuiText],role: u32,raw: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.role==role and row.count==raw.len:
+			var same=true
+			for j in 0..<raw.len:
+				if bytes.at(row.start+j)!=raw[j]: same=false
+			if same: return i
+	return 0xffffffff
+
+pub fn tui_text_edit(edit bytes: Arena[u8],edit rows: Arena[TuiText],slot: u32,raw: Slice[u8]) -> bool:
+	facets fuel
+	if slot>=rows.len: return false
+	let start=bytes.len
+	for i in 0..<raw.len:
+		if not bytes.push(raw[i]): return false
+	let old=rows.at(slot)
+	rows[slot]=TuiText(role: old.role,start:,count: raw.len)
+	return true
+
+pub fn tui_text_copy(row: TuiText,bytes: Arena[u8],edit dst: Slice[u8]) -> bool:
+	requires row.count<=dst.len
+	facets fuel
+	for i in 0..<row.count: dst[i]=bytes.at(row.start+i)
+	return true

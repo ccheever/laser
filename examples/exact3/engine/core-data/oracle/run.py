@@ -2,7 +2,8 @@ from adapter.install import integrated
 from adapter.checks import original_checks
 from harvest import harvest
 from focus import focused
-from join import join
+from join import join, owner_source
+from native import native_env, complete
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -26,7 +27,14 @@ def run(*args, reject=False, cwd=None):
     if cwd: cmd = 'ROOT="$PWD" && cd "$CARGO_TARGET_DIR/core-data-oracle/'+cwd.name+'" && '+cmd.replace("./oracle/","$ROOT/oracle/")
     commands.append(cmd)
     print(cmd, flush=True)
-    p = subprocess.run(args, text=True, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
+    def invoke(env=None):
+        return subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd,env=env)
+    if args[:2]==(laser,'test'):
+        with native_env() as env:
+            report['native_test_link']='xcrun clang with SDK linker' if env else 'compiler default'
+            p=invoke(env)
+    else:
+        p=invoke()
     if bool(p.returncode)!=reject:
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
@@ -43,7 +51,7 @@ def build():
     approved=proof["lean_approved_sites"]
     run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
     owner=scratch/"owner.lsrk"
-    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("charges.lsrk").read_text()+Path("owner.lsrk").read_text())
+    owner.write_text(owner_source())
     audit(owner.read_text())
     own=json.loads(run(laser,"verify",owner,"--lean","--json"))
     assert own["ok"] and own["lean_certify_ok"]
@@ -75,7 +83,7 @@ def coverage(calls):
       "members/sweeps.rs":"cd_order cd_need_roots",
       "polls.rs":"cd_beat_after cd_poll_event cd_poll_next cd_poll_find",
       "terminal_reload.rs":"cd_reload_flags cd_reload_snapshot cd_extract_settled_resources cd_drain_live_tickets cd_set_initial_terminal_surface cd_queued_work_count",
-      "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default",
+      "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default owner_link_terminal owner_terminal_count owner_terminal_rows_copy owner_terminal_contains owner_sample_len owner_read_terminal owner_replace_terminal",
       "viewport.rs":"cd_viewport_dispatch cd_viewport_from_points cd_viewport_from_env cd_viewport_resize cd_viewport_with_host_body",
       "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_status cd_host_shape",
     }
@@ -107,9 +115,9 @@ def platform_checks():
     try:
         run("cargo","rustc","--offline","--locked","-p","exact-motion","--example","core_data_platform","--","-L",scratch,"-l","static=cd",cwd=work)
         result=run(scratch.parent/"debug/examples/core_data_platform")
-        scalars,n,diffs,ulp=map(int,re.search(r"CD_PLATFORM (\d+) (\d+) (\d+) (\d+)",result).groups())
-        assert scalars==0x110000-0x800 and n==8206
-        report["platform"]=dict(commands=commands.copy(),whitespace_scalars=scalars,
+        scalars,mappings,n,diffs,ulp=map(int,re.search(r"CD_PLATFORM (\d+) (\d+) (\d+) (\d+) (\d+)",result).groups())
+        assert scalars==0x110000-0x800 and mappings==scalars*2 and n==8206
+        report["platform"]=dict(commands=commands.copy(),whitespace_scalars=scalars,case_mappings=mappings,
                                 floor_libm_cases=n,floor_native_differences=diffs,max_ulp=ulp)
         commands.clear()
     finally:
@@ -129,9 +137,9 @@ def check():
     vectors+=hosted_vectors
     test=scratch/"replay.lsrk"
     test.write_text(raw+vectors)
-    verdict=json.loads(run(laser,"test",test,"--json"))
+    verdict=json.loads(run(laser,"test",test,"--json","--native-timeout-ms","3600000"))
+    complete(verdict,test)
     assert verdict["ok"] and verdict["passed"]==(raw+vectors).count("pub fn test_")>0
-    assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     refused=[]
     for line in reversed(Path("oracle/mutations.tsv").read_text().splitlines()):
         old,new=line.split("\t")
@@ -147,7 +155,8 @@ def check():
         mutant.write_text(subset.replace(old,new,1))
         output=run(laser,"test",mutant,"--json",reject=True)
         result=json.loads(output)
-        assert result["failed"]>0,output
+        complete(result,mutant)
+        assert not result["ok"] and result["failed"]>0,output
         refused.append([old,new,result["failed"],target])
     report["rung2"]=dict(commands=commands.copy(),vectors_sha256=digest(vectors),
                           passed=verdict["passed"],arms=verdict["arms"],mutations=refused)
@@ -158,13 +167,18 @@ def check():
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     n=int(run("node","oracle/wasm.js",wasm))
     assert n==portable_vectors.count("pub fn test_cd_")
-    report["wasm32"]=dict(commands=commands.copy(),passed=n)
+    hosted=scratch/"replay.wasm"
+    run(laser,"build",scratch/"replay.lsrk","--target=wasm32","--release","--lean",
+        "-o",hosted)
+    total=int(run("node","oracle/wasm.js",hosted,"all"))
+    assert total==verdict["passed"]
+    report["wasm32"]=dict(commands=commands.copy(),passed=n,full_replay=total)
     commands.clear()
     report["differential"]=original_checks(run,work,crate,reference,scratch)
     report["differential"]["commands"]=commands.copy()
     commands.clear()
-    counts,calls,killed,edges=integrated(run,work,crate,reference,scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,skip_faults_rejected=killed,audit_edges=edges,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
+    counts,calls,killed,edges,altered=integrated(run,work,crate,reference,scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,skip_faults_rejected=killed,successful_answers_checked=altered,audit_edges=edges,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
     report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
     (scratch/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     print("Evidence written to",scratch/"evidence.json")
@@ -188,6 +202,32 @@ def bench():
     finally:
         (examples/"core_tree.rs").unlink(missing_ok=True)
 
+def vendor_check():
+    # A standalone crate archive has no sibling tree. Keep its pinned
+    # file inventory and digests independently of the joined library.
+    root=Path("../../base/snapshot")
+    snapshots=sorted((p for p in root.glob("[0-9]*") if p.is_dir()),reverse=True)
+    expected={Path(path):h for h,path in (line.split() for line in Path("oracle/base.sha256").read_text().splitlines())}
+    assert set(expected)=={f for f in Path("vendor/base").rglob("*") if f.is_file()}
+    for file,h in sorted(expected.items()):
+        version=file.parts[2]
+        data=file.read_bytes()
+        rel=file.relative_to(Path("vendor/base")/version)
+        matches=[p.name for p in snapshots if (p/rel).is_file() and (p/rel).read_bytes()==data]
+        print(file, "matches", matches if snapshots else "pinned manifest "+version,flush=True)
+        assert hashlib.sha256(data).hexdigest()==h,file
+        # An unrelated release may republish identical bytes under a new number.
+        if snapshots: assert matches and matches[0]==snapshots[0].name,file
+    files=sorted(Path("vendor").rglob("*.lsrk"))
+    if Path("../../engine/core-eval").is_dir():
+        for file in files:
+            if file.parts[1]=="base": continue
+            upstream=Path("../..")/file.relative_to("vendor")
+            assert upstream.read_bytes()==file.read_bytes(),file
+    return dict(files=len(files),base_files=len(expected),snapshot=snapshots[0].name if snapshots else version,
+                manifest_sha256=digest(Path("oracle/base.sha256").read_text()))
+
+report["vendor"]=vendor_check()
 portable=join(Path("order").read_text().split())
 raw=portable+join(Path("hosted").read_text().split())
 def audit(program):

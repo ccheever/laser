@@ -1,0 +1,13 @@
+file	seeded	refused	wasm_timeouts	equivalent
+interval.lsrk	40	39	0	1
+describe.lsrk	40	39	0	1
+guard.lsrk	40	40	0	0
+narrow.lsrk	40	40	0	0
+evaluate.lsrk	40	39	0	1
+project.lsrk	40	40	0	0
+verdict.lsrk	40	38	0	2
+ingress.lsrk	40	36	4	0
+targets.lsrk	40	40	0	0
+flow.lsrk	40	40	0	0
+store.lsrk	40	39	0	1
+visit.lsrk	40	40	0	0

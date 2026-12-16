@@ -10,6 +10,8 @@ import shutil
 out = Path(sys.argv[1]).resolve()
 from integrate import scene_bridge,fact_names
 fact_names(out)
+root_adapter=Path('oracle/adapter/lib.rs').read_text()
+(out/'k_lib.rs').write_text('use crate::*;\n'+root_adapter[root_adapter.index('// Verifier decisions'):])
 shutil.copyfile("oracle/adapter/served.rs",out/"k_served.rs")
 shutil.copyfile("oracle/adapter/facts.rs",out/"k_facts.rs")
 scene_bridge(out)
@@ -47,6 +49,16 @@ for line in log.splitlines():
             paths.add(str(path.parent))
         if path.suffix == '.rlib':
             deps[name] = path
+math = subprocess.check_output(['cargo','build','--offline','--locked','--release',
+    '--manifest-path','oracle/math/Cargo.toml','--message-format=json-render-diagnostics'],text=True)
+for line in math.splitlines():
+    event=json.loads(line)
+    if event['reason']=='compiler-artifact':
+        for path in map(Path,event['filenames']):
+            if path.suffix=='.rlib':
+                paths.add(str(path.parent))
+                deps[event['target']['name']]=path
+
 def compile_rs(*args):
     subprocess.run(['rustc','--edition=2021','-O',*args], check=True)
 link = ['-Lnative='+str(out),'-lstatic=vfy']
@@ -57,6 +69,13 @@ url_adapter=Path('oracle/adapter/urls.rs').read_text()
 # The private probe's context carries a Rust Projection. Construct its K
 # counterpart over the same plan, only in the side-by-side binary.
 (out/'k_urls.rs').write_text(url_adapter.replace("let projection = context.urls;", "let projection = &Projection::new(context.plan).unwrap();"))
+# Share loan types so both implementations can call the original
+# dependencies. No Rust walk implementation is linked into the overlay.
+walk_adapter=Path('oracle/adapter/walk.rs').read_text()
+walk_adapter=walk_adapter[:walk_adapter.index('// Public loans')]+'use super::{Context,Input,Walk,Seen,SymmetryContext,Inspect};\n'+walk_adapter[walk_adapter.index('// Private job'):]
+(private/'walk_laser.rs').write_text(walk_adapter.replace("pub(super) fn label","pub(crate) fn label"))
+with (private/'walk.rs').open('a') as f:
+    print('\n#[path="walk_laser.rs"] pub mod laser;',file=f)
 with (private/'urls.rs').open('a') as f:
     print(Path('oracle/url_probe.rs').read_text(),file=f)
 with (private/'served.rs').open('a') as f:
@@ -90,12 +109,51 @@ link.extend(['-Ldependency='+p for p in sorted(paths)])
 bindings = (out/'abi/verifier.rs').read_text()
 def skip(match):
     name = match.group(1)
-    return match.group(0) + f'\n    if std::env::var("VFY_SKIP").as_deref()==Ok("{name}") {{ return Ok(Default::default()); }}'
+    return match.group(0) + f'\n    if std::env::var("VFY_SKIP").as_deref()==Ok("{name}") {{ eprintln!("K bypass {name}"); return Ok(Default::default()); }}'
+# Only the negative control bindings can change a successful native result.
+challenge=bindings.index('    Ok(out_ret)',bindings.index('pub fn vfy_canonical('))
+probe=bindings[:challenge]+"""
+    if let Ok(field)=std::env::var("VFY_CORRUPT") {
+        match field.as_str() {
+            "digest"=>digest[0]^=1,
+            "bytes"=>bytes[0]^=1,
+            _=>unreachable!()
+        }
+        eprintln!("changed K {field}");
+    }
+"""+bindings[challenge:]
 for suffix in ['', '_skip']:
     src = out/('bindings'+suffix+'.rs')
-    src.write_text(re.sub(r'pub fn (vfy_\w+)\([^\n]+\) -> Result<[^\n]+> \{',skip,bindings) if suffix else bindings)
+    src.write_text(re.sub(r'pub fn (vfy_\w+)\([^\n]+\) -> Result<[^\n]+> \{',skip,probe) if suffix else bindings)
     rlib = out/('libvfy'+suffix+'.rlib')
     compile_rs('--crate-type=rlib','--crate-name=vfy',src,'-o',rlib)
     for name in ['reference','extended']:
         compile_rs(f'oracle/{name}.rs','--extern','vfy='+str(rlib),*link,'-o',out/(name+suffix))
-    compile_rs(private/'lib.rs','--crate-name=vfy_private','--extern','vfy='+str(rlib),*link,'-o',out/('private'+suffix))
+    compile_rs(private/'lib.rs','--crate-name=vfy_private','--extern','math_control='+str(deps['verifier_math_control']),'--extern','vfy='+str(rlib),*link,'-o',out/('private'+suffix))
+
+# Seed the audit fault separately, keeping the actual adapter unchanged.
+fault = (out/'reference_discard.rs')
+project=json.dumps(str(Path('oracle/adapter/project.rs').resolve()))
+bench=json.dumps(str(Path('oracle/bench.rs').resolve()))
+fault.write_text(Path('oracle/reference.rs').read_text()
+    .replace('mod bench;', f'#[path={bench}] mod bench;')
+    .replace('#[path = "adapter/project.rs"]\nmod adapter;', f'#[path={project}] mod actual;'+"""
+mod adapter {
+    pub(crate) use super::actual::paged;
+    pub fn projected(bytes:Vec<u8>,key:Option<&[u8]>,force:bool)->(Vec<u8>,[u8;32]){
+        let _ = super::actual::projected(bytes.clone(),key,force);
+        super::rust(bytes,key,force)
+    }
+}
+"""))
+assert 'mod actual;' in fault.read_text()
+compile_rs(fault,'--extern','vfy='+str(out/'libvfy_skip.rlib'),*link,'-o',out/'reference_discard')
+
+from integrate import adapters
+dst=out/'overlay'
+adapters(dst)
+integrated=out/'libvfy_overlay.rlib'
+compile_rs(dst/'lib.rs','--crate-name=vfy_overlay','--crate-type=rlib',
+           '--extern','vfy='+str(out/'libvfy.rlib'),*link,'-o',integrated)
+compile_rs('oracle/integrated.rs','--extern','vfy_overlay='+str(integrated),
+           '-Ldependency='+str(out),*link,'-o',out/'integrated')

@@ -636,3 +636,179 @@ pub fn test_sh_chart_order() -> bool:
 	j[1]=8
 	if sh_walk(done: 0,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=1: return false
 	return sh_walk(done: 1,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())==4
+
+// Audit C1 and C2. Compare the actual binary32 domain words returned by
+// lower_chart, since matching wire bytes alone misses the sign of zero.
+fn sh_zero_domain(mark,fmt: u32,raw: Slice[u64],axis: u32) -> bool:
+	var m: FixedArray[u64,18]=fixed_new()
+	var t: FixedArray[u64,14]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var wire: FixedArray[u8,2048]=fixed_new()
+	let result=sh_lower_chart(mark:,series: 3,name: b"s",raw:,fmt:,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: wire.as_mut_slice())
+	return as_u32(result)==0 and m[axis]==0x80000000 and m[axis+1]==0
+
+pub fn test_sh_zero_line() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[1]=0x3ff0000000000000
+	raw[2]=0x8000000000000000
+	raw[3]=0x4000000000000000
+	return sh_zero_domain(mark: 0,fmt: 0,raw: raw.as_slice(),axis: 5)
+
+pub fn test_sh_zero_bar() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=0x3ff0000000000000
+	raw[2]=0x4000000000000000
+	raw[3]=0x8000000000000000
+	return sh_zero_domain(mark: 1,fmt: 3,raw: raw.as_slice(),axis: 7)
+
+pub fn test_sh_zero_reverse() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=0x8000000000000000
+	raw[1]=0x8000000000000000
+	if not sh_zero_domain(mark: 2,fmt: 0,raw: raw.as_slice(),axis: 5): return false
+	return sh_zero_domain(mark: 2,fmt: 0,raw: raw.as_slice(),axis: 7)
+
+pub fn test_sh_scrub_nan_neighbor() -> bool:
+	// Rust partition_point returns the very first equal value. Advancing
+	// on equality here would compare with the NaN on its right.
+	var xs: FixedArray[f32,2]=fixed_new()
+	xs[1]=f32_from_bits(0x7fc00000)
+	return sh_scrub(xs: xs.as_slice(),pointer: 0.0)==0
+
+// One node with no variable-width properties. Deliberately compare the
+// delta header, since NaN itself is omitted from the encoded value field.
+fn sh_delta_float(slot: u32,mask,current,previous: u64,expected: u32) -> bool:
+	var cur: FixedArray[u64,33]=fixed_new()
+	var old: FixedArray[u64,33]=fixed_new()
+	for i in 0..<29:
+		cur[i+4]=SH_ABSENT
+	cur[3]=9
+	cur[4]=0
+	cur[6]=2
+	cur[7]=1
+	cur[8]=4
+	cur[9]=0
+	cur[10]=0
+	cur[11]=0
+	cur[29]=0
+	cur[32]=mask
+	cur[4+slot]=current
+	for i in 0..<33:
+		old[i]=cur[i]
+	old[3]=8
+	old[4+slot]=previous
+	var b: FixedArray[u8,128]=fixed_new()
+	let r=sh_prj_encode(cur: cur.as_slice(),old: old.as_slice(),data: b"",since: 8,edit b: b.as_mut_slice())
+	return as_u32(r)==0 and b[5]==2 and as_u32(b[23])==expected and b[24]==0 and (sw_len(r)==25)==(expected==0)
+
+pub fn test_sh_delta_ieee() -> bool:
+	for i in 0..<4:
+		var slot=14+i
+		if i==0: slot=10
+		let mask=as_u64(1)<<i
+		if not sh_delta_float(slot:,mask:,current: 0,previous: 0x8000000000000000,expected: 0): return false
+		if not sh_delta_float(slot:,mask:,current: 0x7ff8000000000001,previous: 0x7ff8000000000001,expected: 1): return false
+		if not sh_delta_float(slot:,mask:,current: 1,previous: 0,expected: 1): return false
+	return true
+
+pub fn test_sh_assignment_limit() -> bool:
+	var cur: FixedArray[u64,33]=fixed_new()
+	for i in 0..<29:
+		cur[4+i]=SH_ABSENT
+	cur[4]=0
+	cur[6]=2
+	cur[7]=1
+	cur[8]=4
+	cur[9]=0
+	cur[10]=0
+	cur[11]=0
+	cur[29]=1
+	cur[32]=0
+	var b: FixedArray[u8,46]=fixed_new()
+	for i in 0..<4:
+		cur[30]=as_u64(65534+i)
+		let r=sh_prj_encode(cur: cur.as_slice(),old: cur.as_slice().take(0),data: b"",since: 0,edit b: b.as_mut_slice())
+		if r!=0x2e00000000 or b[43]!=255: return false
+		if i==0 and b[42]!=254: return false
+		if i!=0 and b[42]!=255: return false
+	return true
+
+pub fn test_sh_label_limit() -> bool:
+	var name: FixedArray[u8,65520]=fixed_new()
+	var raw: FixedArray[u64,4]=fixed_new()
+	var m: FixedArray[u64,18]=fixed_new()
+	var t: FixedArray[u64,14]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var v: FixedArray[u8,65536]=fixed_new()
+	for i in 0..<3:
+		let result=sh_lower_chart(mark: 0,series: 3,name: name.as_slice().take(65518+i),raw: raw.as_slice(),fmt: 0,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
+		if i==0 and result!=15: return false
+		if i>0 and (as_u32(result)!=5 or sw_len(result)!=65535+i): return false
+		if i==1:
+			let error=b"accessible label is 65536 bytes (limit 65535); shorten the svg aria-label to at most 65,535 UTF-8 bytes"
+			if sh_chart_error(status: result,edit b: b.as_mut_slice())!=error.len or not b.as_slice().eq_at(0,error): return false
+	return true
+
+// PRJ1 requires a matching previous revision and stable node topology.
+// A current revision request is always an empty delta.
+fn sh_expect_frame(cur,old: Slice[u64],since,kind,count,first: u32) -> bool:
+	var b: FixedArray[u8,12288]=fixed_new()
+	let r=sh_prj_encode(cur:,old:,data: b"xy",since:,edit b: b.as_mut_slice())
+	if as_u32(r)!=0 or as_u32(b[5])!=kind: return false
+	if as_u32(b[23])+256*as_u32(b[24])!=count: return false
+	if count==0: return sw_len(r)==25
+	return sw_len(r)>25 and as_u32(b[25])+256*as_u32(b[26])==first
+
+pub fn test_sh_delta_topology() -> bool:
+	var a: FixedArray[u64,14852]=fixed_new()
+	var p: FixedArray[u64,14852]=fixed_new()
+	a[3]=8
+	for i in 0..<512:
+		let j=4+29*i
+		for k in 0..<29:
+			a[j+k]=SH_ABSENT
+		a[j]=as_u64(i)
+		a[j+2]=as_u64(i)
+		a[j+3]=1
+		a[j+4]=4
+		a[j+5]=0
+		a[j+6]=0
+		a[j+7]=sw_span(p: 0,n: 1)
+		a[j+25]=0
+		a[j+28]=0
+	for i in 0..<14852:
+		p[i]=a[i]
+	p[3]=6
+	p[40]=sw_span(p: 1,n: 1)
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 5,kind: 1,count: 2,first: 0): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 6,kind: 2,count: 1,first: 1): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 7,kind: 1,count: 2,first: 0): return false
+	p[40]=a[40]
+	p[8]=5
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 6,kind: 1,count: 2,first: 0): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 8,kind: 2,count: 0,first: 0): return false
+	p[8]=4
+	if not sh_expect_frame(cur: a.as_slice(),old: p.as_slice(),since: 6,kind: 2,count: 0,first: 0): return false
+	p[8708]=5
+	return sh_expect_frame(cur: a.as_slice(),old: p.as_slice(),since: 6,kind: 1,count: 512,first: 0)
+
+pub fn test_sh_island_tags() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if sh_tag(kind: 127,edit dst: dst.as_mut_slice())!=0: return false
+	if sh_tag(kind: 128,edit dst: dst.as_mut_slice().take_mut(15))!=0: return false
+	if sh_tag(kind: 128,edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"component-island"): return false
+	if sh_tag(kind: 129,edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"deferred-slot"): return false
+	return sh_tag(kind: 130,edit dst: dst.as_mut_slice())==0
+
+pub fn test_sh_plot_bounds() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[1]=f64_to_bits(1.0)
+	raw[2]=f64_to_bits(5.0e-13)
+	raw[3]=f64_to_bits(2.0)
+	let tiny=sh_domain(mark: 0,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	if tiny.dx!=1.0 or tiny.ymin!=1.0: return false
+	raw[2]=f64_to_bits(1.0e-12)
+	let edge=sh_domain(mark: 1,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	if edge.dx!=1.0e-12 or f64_to_bits(edge.ymin)!=0: return false
+	let area=sh_domain(mark: 2,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	return f64_to_bits(area.ymin)==0

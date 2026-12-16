@@ -1,3 +1,13 @@
 file	line	was	became	reason
 palette.lsrk	9	>	>=	When both complete row counts agree assigning the destination count again leaves n unchanged.
 upload.lsrk	15	>	>=	The size is 20 times a whole vertex count plus four. The 128 MiB limit has remainder eight modulo twenty, so equality is impossible.
+pose.lsrk	19	or	and	The admitted record has at most 65,535 nodes and clips. The exact span checks independently reject an inconsistent count. The observed survivor only weakens this redundant early guard.
+rig.lsrk	60	>	>=	The section from parts through geometry end also contains material and node rows after the parts. Exact saturation with only part records cannot occur for an admitted rig.
+rig.lsrk	71	>	>=	A weighted part uses at least one vertex. Its start cannot equal the number of weights while still fitting that part.
+rig.lsrk	72	>	>=	A weighted part needs a positive extent. A base or destination equal to the remaining room cannot fit it and the size check still rejects it.
+rig.lsrk	90	>	>=	Reassigning the old stride when it equals the computed stride does not change the result.
+placement.lsrk	32	<	<=	On equal projected y values the minimum is already that value. Repeating the assignment gives the same rectangle.
+placement.lsrk	33	>	>=	On equal projected x values the maximum is already that value. Repeating the assignment gives the same rectangle.
+placement.lsrk	34	>	>=	On equal projected y values the maximum is already that value. Repeating the assignment gives the same rectangle.
+slots.lsrk	26	<	<=	The preceding comparison returns immediately on equality. The comparison that chooses left or right only sees nonzero orderings.
+slots.lsrk	134	<	<=	Exactly 20 weights already give n equal to the minimum allocation. Assigning 20 again does not change its value.

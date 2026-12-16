@@ -10,6 +10,8 @@ mod output;
 mod shape_schema;
 mod store;
 use store::Doc;
+#[cfg(check_adapter)]
+include!("ordered.rs");
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -80,6 +82,10 @@ fn types() -> Vec<T> {
     all
 }
 fn main() {
+    #[cfg(check_adapter)]
+    if std::env::args().nth(1).as_deref() == Some("wide") {
+        return cases::wide();
+    }
     schemas();
     cases::run();
     fixture::run();
@@ -96,6 +102,28 @@ fn main() {
             emit("same", &d, a, b, &[modules::same(t, &all[j]) as u8]);
         }
     }
+    cases::nested_events();
+    cases::duplicate_modules();
+    // Field order controls required, but the properties object keeps
+    // the last definition of a duplicate and sorts its unique keys.
+    let mut duplicate =
+        contract_syntax::parse("type Props = {\n  z: bool,\n  a: number,\n}\n").unwrap();
+    let mut last = duplicate.shapes[0].fields[1].clone();
+    last.name = "z".into();
+    duplicate.shapes[0].fields.push(last);
+    schema_case(&duplicate.shapes, "Props");
+    #[cfg(check_adapter)]
+    for op in 0..=6 {
+        assert!(cli_k::calls(op) > 0, "no K call for op {op}");
+    }
+    #[cfg(check_adapter)]
+    cli_k::check_written(|| {
+        let mut d = Doc::default();
+        let id = d.ty(&T::Named("word".into(), Span::default()));
+        let (out, x, status) = d.run(3, id);
+        assert_eq!(status, 0);
+        out.string(x)
+    });
 }
 fn schema_case(shapes: &[contract_syntax::ShapeDecl], name: &str) {
     let mut d = Doc::default();
@@ -117,12 +145,11 @@ fn schema_case(shapes: &[contract_syntax::ShapeDecl], name: &str) {
         let list = typed.map(shapes, Doc::shape);
         let root = typed.row(0, 3, &[key, list]);
         let (actual, id, status) = typed.run(6, root);
-        let result = if status == 1 {
-            Err(actual.string(id))
-        } else {
-            Ok(actual.schema_value(id))
-        };
-        assert_eq!(result, shape_schema::schema(name, &map));
+        assert_eq!(status, u32::from(op == "reason"));
+        match shape_schema::schema(name, &map) {
+            Ok(expected) => assert_eq!(actual.schema_value(id), expected),
+            Err(reason) => assert_eq!(actual.string(id), reason),
+        }
     }
 }
 fn schemas() {

@@ -76,6 +76,14 @@ fn main() {
     page_error_vectors();
     pass_vectors();
     turn_vectors();
+    name_vectors();
+    selection_vectors();
     for s in &corpus { println!("segment\t{}\t{}", hex(s), segment(s)); }
+    for value in values() {
+        let copy=value.clone();
+        println!("payload\t{}\t{}",hex(&prefix(&value)),hex(&prefix(&copy)));
+    }
+    link_vectors();
+    lease_vectors();
 }
 mod k { include!("negative.rs"); }

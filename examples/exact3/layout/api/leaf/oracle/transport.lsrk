@@ -72,7 +72,8 @@ fn la_leaf_wire_sides(w: Slice[u64]) -> LaLayoutSides:
 	return LaLayoutSides(top: la_leaf_raw(w[0]), right: la_leaf_raw(w[1]), bottom: la_leaf_raw(w[2]), left: la_leaf_raw(w[3]))
 
 fn la_leaf_wire_length(flags, bits, stretch: u64) -> LaLeafLength:
-	let keyword=as_u32(flags&255)
+	var keyword=as_u32(flags&255)
+	if (flags&2048)!=0 and ((flags>>32)&0x7fffffff)==0: keyword=LA_LEAF_ZERO_PX
 	var resolved=la_leaf_wire_resolved(bits)
 	if keyword==LA_SIZE_KEYWORD_STRETCH+1: resolved=la_leaf_wire_resolved(stretch)
 	return LaLeafLength(auto_value: (flags&256)!=0, keyword:, reads: (flags&512)!=0, percentage: (flags&1024)!=0, resolved:)
@@ -85,9 +86,7 @@ fn la_leaf_wire_axis(w: Slice[u64], gutter: i32) -> LaLeafAxis:
 	let available=LaAvailable(tag: as_u32(w[8]), raw: la_leaf_raw(w[9]))
 	return LaLeafAxis(size:, lower:, upper:, fixed:, available:, ignore_size: w[10]!=0, ignore_bounds: w[11]!=0, gutter:)
 
-fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
-	facets fuel
-	if w[94]>3: return 0
+fn la_leaf_wire_frame_input(w: Slice[u64]) -> LaLeafFrame:
 	let insets=LaAxes(x: w[14]!=0 and w[12]!=0, y: w[11]!=0 and w[13]!=0)
 	let overflow=LaIndexPair(first: as_u32(w[15]), second: as_u32(w[16]))
 	let ratio=LaAspectRatio(width: as_u32(w[20]), height: as_u32(w[21]))
@@ -95,7 +94,12 @@ fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	let y=la_leaf_wire_axis(w: w.tail(54), gutter: la_leaf_raw(w[37]))
 	let strut=LaMarginStrut(positive: la_leaf_raw(w[74]), negative: la_leaf_raw(w[75]))
 	let exclusions=LaOptionalId(present: w[76]!=0, id: as_u32(w[76]))
-	let f=LaLeafFrame(sizing: la_leaf_wire_sizing(w.tail(5)), mode: as_u32(w[9]), position: as_u32(w[10]), insets:, overflow:, border_box: w[17]!=0, ratio_content: w[18]!=0, has_ratio: w[19]!=0, ratio:, font: f32_from_bits(as_u32(w[22])), padding: la_leaf_wire_sides(w.tail(24)), border: la_leaf_wire_sides(w.tail(32)), inset: la_leaf_wire_sides(w.tail(28)), padding_error: as_u32(w[23]), x:, y:, zero_lower: la_leaf_wire_resolved(w[70]), intrinsic: w[1]!=0, inline_basis: w[71]!=0, fresh: w[72]!=0, offset: la_graph_unit(w[73]), strut:, exclusions:, children: w[2]!=0, text: w[3]!=0, unsupported: w[4]!=0)
+	return LaLeafFrame(sizing: la_leaf_wire_sizing(w.tail(5)), mode: as_u32(w[9]), position: as_u32(w[10]), insets:, overflow:, border_box: w[17]!=0, ratio_content: w[18]!=0, has_ratio: w[19]!=0, ratio:, font: f32_from_bits(as_u32(w[22])), padding: la_leaf_wire_sides(w.tail(24)), border: la_leaf_wire_sides(w.tail(32)), inset: la_leaf_wire_sides(w.tail(28)), padding_error: as_u32(w[23]), x:, y:, zero_lower: la_leaf_wire_resolved(w[70]), intrinsic: w[1]!=0, inline_basis: w[71]!=0, fresh: w[72]!=0, offset: la_graph_unit(w[73]), strut:, exclusions:, children: w[2]!=0, text: w[3]!=0, unsupported: w[4]!=0)
+
+fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	facets fuel
+	if w[94]>3: return 0
+	let f=la_leaf_wire_frame_input(w)
 	let source=LaMeasureLeaf(posted: w[77]!=0, final_block: w[78]!=0)
 	var r=LaLeafReads(source:, memoize: w[79]!=0, slot: la_leaf_wire_slot(w.tail(82)), epoch: w[80], env: w[81], count: as_u32(w[94]), first: la_leaf_decode(w.tail(95)), second: la_leaf_decode(w.tail(106)), third: la_leaf_decode(w.tail(117)), used: 0, request: la_host_measure_request(), status: 0, detail: 0)
 	var answer=la_leaf_empty_output()
@@ -131,7 +135,7 @@ fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	d[31]=la_leaf_pack(f.border.left)
 	return 32
 
-fn la_leaf_wire_intrinsic(w: Slice[u64], edit d: Slice[u64]) -> u32:
+fn la_leaf_wire_space(w: Slice[u64]) -> LaConstraintSpace:
 	let writing=LaWriting(mode: as_u32(w[1]), direction: as_u32(w[2]))
 	let basis=LaBasis(first: la_graph_unit(w[4]), second: la_graph_unit(w[5]))
 	let input=LaIntrinsicInput(writing:, epoch: w[9], env: w[3], percent_basis: basis, definite_block: la_graph_unit(w[6]), ignore_preferred_inline_size: w[7]!=0, ignore_inline_bounds: w[8]!=0)
@@ -140,7 +144,10 @@ fn la_leaf_wire_intrinsic(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	let flags=LaAxes(x: false, y: false)
 	let none=LaOptionalId(present: false, id: 0)
 	let defaults=LaConstraintSpace(available: LaOffer(first: offer, second: offer), fixed_inline: fixed, fixed_block: fixed, percent_basis: la_host_measure_request(), ignore_own_size: flags, ignore_own_bounds: flags, layout_root: false, new_formatting_context: false, margin_strut: LaMarginStrut(positive: 0, negative: 0), has_bfc_offset: false, bfc_offset: LaLayoutPoint(x: 0, y: 0), clearance_floor: la_leaf_none(), exclusions: none, has_fragmentainer: false, fragmentainer: LaFragmentainer(available_block: 0, break_rules: 0), incoming_break: none, writing: LaWriting(mode: 0, direction: 0), env: 0)
-	let s=la_leaf_intrinsic_space(input:, defaults:)
+	return la_leaf_intrinsic_space(input:, defaults:)
+
+fn la_leaf_wire_intrinsic(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	let s=la_leaf_wire_space(w)
 	d[0]=as_u64(s.writing.mode)
 	d[1]=as_u64(s.writing.direction)
 	d[2]=s.env

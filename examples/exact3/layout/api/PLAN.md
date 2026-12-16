@@ -60,7 +60,7 @@ implement K logic. Product tests and cross-group cases run once their services j
 
 Join `shared.lsrk` first, then the production files in group order, then the requested
 tests. Append the lead's projection.lsrk, boundary.lsrk, observation.lsrk, work.lsrk,
-journal.lsrk, roots.lsrk and shaping.lsrk after txn and before the tests
+journal.lsrk, roots.lsrk, shaping.lsrk and cold.lsrk after txn and before the tests
 in the full production join. It uses the completed service manifests
 without any adapter source. Use one translation unit until record imports
 preserve identity. Prefix types
@@ -140,7 +140,7 @@ leave host duties and require rechecking against this pin before reuse.
 
 ## Joining the shared definitions
 
-The 1,267 lines of shared.lsrk contain the exchange definitions. K accepts
+The declarations in shared.lsrk contain the exchange definitions. K accepts
 fieldless sums. A matched tag selects the payload in its enclosing record.
 
 | Sum | Carrier | Active payload |
@@ -168,13 +168,34 @@ implements checkpoint withholding and the scheduling rules.
 
 ## Frozen join contract
 
-The initial shared.lsrk is frozen at 3f127761. Only the lead may amend it. Put
-private implementation and test types inside their own group. All exchange
-records and sums are in shared.lsrk. Start with this file once, followed by
-vendor/layout/unit/lib.lsrk and vendor/base/table.lsrk once each and the group sources in the order above.
+The initial shared.lsrk is frozen at 3f127761. Only the lead may amend it.
+Keep private implementation and test types with their group. Use
+shared.lsrk as the single source of exchange types. On compiler
+335a4d45 the aggregate generates two sibling files from this source.
+
+1. Call oracle/imports.py's modules on the complete text of shared.lsrk.
+   Write the returned public definitions in fields.lsrk beside the entry
+   file. Every participating module imports the actual dependencies it
+   names directly from fields.lsrk, including nested record types.
+2. Start the entry with the returned private preamble. Append the unit
+   snapshot, the base table, the lead core, each group in GROUPS.tsv
+   order and the session services. Each appears once. Call consumer
+   on that body and the public definitions to prepend the import line.
+   Repeat the selection for smaller test programs. Unused imports
+   cause LSR0202 and a missing nested declaration causes LSR0203.
+3. For a separate group build, python3 -B oracle/imports.py --emit
+   writes fields.lsrk and preamble.lsrk under
+   $CARGO_TARGET_DIR/layout-api-imports/shared. Use a simple sibling
+   filename. Apply the same consumer function after appending the
+   desired definitions. A module which uses only public records and
+   no shared constants needs only its direct imports. Existing group
+   harnesses may still include the single original shared.lsrk for
+   tests that need private functions. Never include a record twice.
+
 Read these sources through oracle/run.py's source function. The lead
-uses core/product.lsrk for lu_product until the unit snapshot supports
-the LLVM 22 Wasm backend. Keep the published file byte-for-byte intact.
+keeps core/product.lsrk for lu_product in this unit snapshot. Update 5
+also links the raw snapshot under LLVM 22. Review the substitution at
+the next unit refresh. Keep the published file byte-for-byte intact.
 A group must never modify or duplicate another group's sources. The lead runs
 the combined check. Use the same seven columns as the root CSV. The
 coordinator takes the strongest claim for each path from all CSVs.
@@ -204,12 +225,23 @@ LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
-On compiler 9d7587d8, 39 of 137 declarations build across modules on
-both targets. The caller and reader import the same record and pass it
-through a function boundary. The 36 integer records now join LaTabSize,
-LaFontMetrics and LaDeterministicShaper. Flat f32 and f64 exports
-work. The 98 rejected records contain a boolean, sum or nested record.
-Every group needs at least two such records, including LaChildResume
-and LaIntrinsicInput in observe. Keep the single join and all field
-layouts. The probe in oracle/imports.py records both build lists and
-the names each group still needs to join.
+The 335a4d45 probe builds 129 of the original 137 record layouts on native64 and
+wasm32. It passes a constructed value to an imported reader in each
+case. The earlier 9d7587d8 and 91ed8193 builds accepted 39. Booleans
+and nested public records now work. Sums still block LaCalcTerm,
+LaReceiptEntry, LaQuestion, LaAnswer, LaRefusal, LaStepResult,
+LaPollResult and LaStepContext. The last contains LaAnswer.
+Keep those eight and the seven sums in the private preamble.
+The other declarations retain all field names, types and order.
+The new LaAcceptedRoot payload for the live directory is an additional
+numeric record. The expanded probe builds 130 of 138 on each target.
+Its space, solver and fragment fields are all u32. Its
+owner lends the row array to la_accepted_read and la_accepted_change.
+The latter writes an old value back into the caller's single row only
+when replacing or removing a live entry.
+
+Lengths uses LaCalcTerm. Tree and jobs use LaRefusal. The other
+nine groups name only records that now qualify. Constants, private
+functions and sums still require shared source where used. The
+import test records each group's direct references and checks that
+the emitter and the two-target experiment agree.

@@ -1,0 +1,65 @@
+from "expr_print.lsrk" import web_expr_print
+
+// Expression arguments in order are subject, first and second body,
+// binder, row pattern, key, and region id. Index destructuring needs
+// parentheses only in the single-parameter callback. The expression
+// printer never reparses braces from an argument.
+const WEB_RESOURCES_FORM_0: Slice[u8]=b"...({0}?((items,indices)=>{1})([undefined,...items],[undefined,...indices]):[])"
+const WEB_RESOURCES_FORM_1: Slice[u8]=b"...({0}?((items)=>{1})([undefined,...items]):[])"
+const WEB_RESOURCES_FORM_2: Slice[u8]=b"...({0}?{1}:[])"
+const WEB_RESOURCES_FORM_3: Slice[u8]=b"...({0}?((items,indices)=>{1})([undefined,...items],[undefined,...indices]):((items,indices)=>{2})([undefined,...items],[undefined,...indices]))"
+const WEB_RESOURCES_FORM_4: Slice[u8]=b"...({0}?((items)=>{1})([undefined,...items]):((items)=>{2})([undefined,...items]))"
+const WEB_RESOURCES_FORM_5: Slice[u8]=b"...({0}?{1}:{2})"
+const WEB_RESOURCES_FORM_6: Slice[u8]=b"...each({0},([v,x])=>((items,indices)=>{5})([v,...items],[x,...indices]),([v,x],key)=>((items,indices,parentKey)=>{const k=JSON.stringify([...JSON.parse(parentKey||'[]'),[{6},key]]);return {1}})([v,...items],[x,...indices],k))"
+const WEB_RESOURCES_FORM_7: Slice[u8]=b"...each({0},([v,x])=>((items,indices)=>{5})([v,...items],[x,...indices]),([v,x],key)=>((items,indices)=>{const k='r{6}:'+key;return {1}})([v,...items],[x,...indices]))"
+const WEB_RESOURCES_FORM_8: Slice[u8]=b"...each({0},v=>((items)=>{5})([v,...items]),(v,key)=>((items,parentKey)=>{const k=JSON.stringify([...JSON.parse(parentKey||'[]'),[{6},key]]);return {1}})([v,...items],k))"
+const WEB_RESOURCES_FORM_9: Slice[u8]=b"...each({0},v=>((items)=>{5})([v,...items]),(v,key)=>((items)=>{const k='r{6}:'+key;return {1}})([v,...items]))"
+const WEB_RESOURCES_FORM_10: Slice[u8]=b"...each({0},{4}=>{5},({4},key)=>((parentKey)=>{const k=JSON.stringify([...JSON.parse(parentKey||'[]'),[{6},key]]);return {1}})(k))"
+const WEB_RESOURCES_FORM_10_X: Slice[u8]=b"...each({0},({4})=>{5},({4},key)=>((parentKey)=>{const k=JSON.stringify([...JSON.parse(parentKey||'[]'),[{6},key]]);return {1}})(k))"
+const WEB_RESOURCES_FORM_11: Slice[u8]=b"...each({0},{4}=>{5},({4},key)=>{const k='r{6}:'+key;return {1}})"
+const WEB_RESOURCES_FORM_11_X: Slice[u8]=b"...each({0},({4})=>{5},({4},key)=>{const k='r{6}:'+key;return {1}})"
+const WEB_RESOURCES_FORM_12: Slice[u8]=b"...(({3})=>((items,indices)=>{3}===null?{2}:{1})([{3},...items],[undefined,...indices]))({0})"
+const WEB_RESOURCES_FORM_13: Slice[u8]=b"...(({3})=>{3}===null?{2}:{1})({0})"
+
+// kind is local to this ABI (when, each, match). The flat path has
+// a separate owner in view-arms. Dead arms arrive as [].
+@export_abi
+pub fn web_resource_region(kind, count, flags: u32, args: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>7: return -3
+	var cursor: u32=0
+	for i in 0..<7:
+		if args.len-cursor<4: return -3
+		let n=args.read_u32_le(cursor)
+		cursor+=4
+		if n>args.len-cursor: return -3
+		cursor+=n
+	if cursor!=args.len: return -3
+	let joined=(flags&1)!=0
+	let index=(flags&2)!=0
+	let indexed=joined and index
+	let qualified=(flags&4)!=0
+	if kind==0 and count==1:
+		if indexed: return web_expr_print(form: WEB_RESOURCES_FORM_0, args:, edit dst:)
+		if joined: return web_expr_print(form: WEB_RESOURCES_FORM_1, args:, edit dst:)
+		return web_expr_print(form: WEB_RESOURCES_FORM_2, args:, edit dst:)
+	if kind==0 and count==2:
+		if indexed: return web_expr_print(form: WEB_RESOURCES_FORM_3, args:, edit dst:)
+		if joined: return web_expr_print(form: WEB_RESOURCES_FORM_4, args:, edit dst:)
+		return web_expr_print(form: WEB_RESOURCES_FORM_5, args:, edit dst:)
+	if kind==1 and count==1:
+		if indexed:
+			if qualified: return web_expr_print(form: WEB_RESOURCES_FORM_6, args:, edit dst:)
+			return web_expr_print(form: WEB_RESOURCES_FORM_7, args:, edit dst:)
+		if joined:
+			if qualified: return web_expr_print(form: WEB_RESOURCES_FORM_8, args:, edit dst:)
+			return web_expr_print(form: WEB_RESOURCES_FORM_9, args:, edit dst:)
+		if qualified:
+			if index: return web_expr_print(form: WEB_RESOURCES_FORM_10_X, args:, edit dst:)
+			return web_expr_print(form: WEB_RESOURCES_FORM_10, args:, edit dst:)
+		if index: return web_expr_print(form: WEB_RESOURCES_FORM_11_X, args:, edit dst:)
+		return web_expr_print(form: WEB_RESOURCES_FORM_11, args:, edit dst:)
+	if kind==2 and count==2:
+		if indexed: return web_expr_print(form: WEB_RESOURCES_FORM_12, args:, edit dst:)
+		return web_expr_print(form: WEB_RESOURCES_FORM_13, args:, edit dst:)
+	return -4

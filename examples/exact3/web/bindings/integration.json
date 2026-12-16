@@ -5,6 +5,8 @@
     "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check"
   ],
   "complete": false,
+  "scope": "full",
+  "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
   "exact-static-web": {
     "exit": 101,
     "passed": 1038,
@@ -19,7 +21,61 @@
     "ignored": 21,
     "output": "oracle/exact-web-routes-check.txt"
   },
-  "commit": "c54e9d2110afe06b3521e5dc21655200055f6598",
-  "scope": "full",
-  "sha256": "0242c9dacf867ae157b0704ed557eed0a450c78ee13981fb252e6b9988c98f16"
+  "isolated_pair": {
+    "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bindings_matrix_probe -- --exact bindings_matrix_pair --nocapture",
+    "exit": 0,
+    "passed": 100,
+    "trials": [
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      },
+      {
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
+      }
+    ]
+  }
 }

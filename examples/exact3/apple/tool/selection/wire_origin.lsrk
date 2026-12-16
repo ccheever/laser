@@ -1,0 +1,167 @@
+// The account policy and the order of its two framed blocks come from
+// plan/tables/collection.json. Harvest checks the digest against the
+// generated constant in the pinned plan crate.
+const AT_ACCOUNT_DIGEST: u64=0xe9f77dbb023e964b
+
+fn at_origin_account_header(data: Slice[u8], edit body: PlanBytes, edit policy: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	body=PlanBytes(offset: 0, len: data.len)
+	policy=PLAN_NONE
+	let ok=plan_collection_status(name: plan_collection_empty_text(), reason: 0)
+	if data.len<12 or data.read_u64_le(4)!=AT_ACCOUNT_DIGEST: return ok
+	if not data.eq_at(0,b"EXCL"): return plan_collection_format(plan_error(tag: PLAN_BAD_MAGIC, x: 0, y: 0))
+	var r=plan_sticky_new(plan_reader_new())
+	r.pos=12
+	let size=plan_reader_u32(edit r:, data:)
+	let item=plan_reader_bytes(edit r:, data:, n: as_u64(size))
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	var part=plan_sticky_new(plan_reader_new())
+	let settings=data.tail(item.offset).take(item.len)
+	let account=plan_env_read_account(edit r: part, data: settings)
+	if plan_sticky_failed(part): return plan_collection_format(part.error)
+	if item.len!=part.pos: return plan_collection_format(plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(item.len-part.pos), y: 0))
+	let length=plan_reader_u32(edit r:, data:)
+	let origin=plan_reader_bytes(edit r:, data:, n: as_u64(length))
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if data.len!=r.pos: return plan_collection_format(plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(data.len-r.pos), y: 0))
+	body=origin
+	policy=as_u32(account.policy)
+	return ok
+
+fn at_origin_projection(data: Slice[u8], tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], id: u32) -> bool:
+	facets no_gc, fuel
+	let types=tables.at(PLAN_TABLE_TYPES)
+	let record_type=plan_types_read(t: types, cells:, data:, id:)
+	if record_type.kind.wire!=6 or record_type.fields.len==0: return false
+	let fields=tables.at(PLAN_TABLE_FIELDS)
+	for j in 0..<record_type.fields.len:
+		let field=plan_fields_read(t: fields, cells:, data:, id: record_type.fields.start+j)
+		let name=spans.at(field.name.index)
+		let rest=data.tail(name.offset)
+		let ty=plan_types_read(t: types, cells:, data:, id: field.ty)
+		if plan_account_field(name: rest.take(name.len))!=as_u32(ty.kind.wire): return false
+	return true
+
+fn at_origin_partition(d: PlanDeclaration, policy: u32, data: Slice[u8], tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText]) -> PlanCollectionError:
+	facets no_gc, fuel
+	if d.authority!=PLAN_COLLECTION_ORIGIN or d.served!=PLAN_NONE: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_AUTHORITY)
+	if policy!=0: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_ACCOUNT_POLICY)
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	let sources=tables.at(PLAN_TABLE_SOURCES)
+	for i in 0..<fetches.rows:
+		let f=plan_fetches_read(t: fetches, cells:, data:, id: i)
+		let s=plan_sources_read(t: sources, cells:, data:, id: f.source)
+		if at_wire_account_name(data:, spans:, id: s.name.index):
+			var e=plan_collection_status(name: d.name, reason: PLAN_REFUSE_ACCOUNT_FETCH)
+			e.refusal.source=spans.at(s.name.index)
+			return e
+	var found=false
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	for i in 0..<resources.rows:
+		let row=plan_resources_read(t: resources, cells:, data:, id: i)
+		let name=spans.at(row.source.index)
+		if name.len!=12 or not data.eq_at(name.offset,b"exactAccount"): continue
+		found=true
+		if not at_origin_projection(data:, tables:, cells:, spans:, id: row.ty): return plan_collection_status(name: d.name, reason: PLAN_REFUSE_ACCOUNT_PROJECTION)
+	if not found: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_ACCOUNT_SOURCE)
+	return plan_collection_status(name: d.name, reason: 0)
+
+fn at_origin_need(which: u32, size: u64, edit result: Slice[u64]) -> u32:
+	result[0]=as_u64(which)
+	result[1]=size
+	return PLAN_NONE
+
+// Keep both loans alive. A named refusal borrows the envelope. An
+// account fetch refusal names a source in the normalized inner plan.
+fn at_origin_refused(e: PlanCollectionError, source, data: Slice[u8], edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let fault=e.refusal.error
+	if fault.tag==PLAN_CAPACITY:
+		if fault.table>2: return PLAN_CAPACITY
+		return at_origin_need(which: fault.table, size: fault.x, edit result:)
+	let a=at_wire_label(table: fault.table, ordinal: 0)
+	var b=PlanBytes(offset: 0, len: 0)
+	if fault.field!=PLAN_NONE: b=at_wire_label(table: fault.table, ordinal: fault.field+1)
+	var name=fault.code.name
+	if fault.code.tag==6: name=63
+	else if name==60: name=62
+	let c=at_wire_label(table: name, ordinal: 0)
+	var text: Arena[u8]=arena_new(0)
+	let ok=plan_collection_error_display(e:, source:, resource: data, a: AT_WIRE_NAMES.tail(a.offset).take(a.len), b: AT_WIRE_NAMES.tail(b.offset).take(b.len), c: AT_WIRE_NAMES.tail(c.offset).take(c.len), edit dst: text)
+	if not ok: return PLAN_INVALID
+	if message.len<text.len: return at_origin_need(which: 3, size: as_u64(text.len), edit result:)
+	for i in 0..<text.len: message[i]=text.at(i)
+	result[0]=as_u64(text.len)
+	return 1
+
+fn at_origin_bits(source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], notebook, paged: bool) -> u32:
+	facets no_gc, fuel
+	var facts: u32=0
+	if plan_declaration_has_mapped_fields(d:, parts:): facts=facts|1
+	if plan_declaration_has_composite_key(d:, parts:): facts=facts|2
+	if plan_declaration_is_in_served_order(d:, data: source): facts=facts|4
+	if plan_declaration_has_projected_order(d:, data: source): facts=facts|8
+	if notebook: facts=facts|32
+	if d.served!=PLAN_NONE: facts=facts|64
+	if paged: facts=facts|16
+	return facts
+
+fn at_origin_admitted(check: bool, source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], notebook: bool, edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	let facts=at_origin_bits(source:, d:, parts:, notebook:, paged: false)
+	let kind=at_selection_origin_kind(facts:)
+	result[0]=as_u64(kind)
+	result[1]=as_u64(facts)
+	if not check: return 0
+	let name=source.tail(d.name.offset).take(d.name.len)
+	let n=at_selection_origin_check(facts:, kind:, name:, edit dst: message)
+	if n<0: return at_origin_need(which: 3, size: as_u64(message.len)*2+128, edit result:)
+	if n>0:
+		result[0]=as_u64(n)
+		return 1
+	return 0
+
+// Apple uses the standard projected reader with Open admission. Paging
+// and extended declarations belong to different envelope selectors.
+fn at_wire_open_collection(registry: bool, edit packed: Slice[u8], data: Slice[u8], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	if result.len<2: return PLAN_INVALID
+	var body=PlanBytes(offset: 0, len: 0)
+	var policy=PLAN_NONE
+	let framing=at_origin_account_header(data:, edit body:, edit policy:)
+	if framing.tag!=0: return at_origin_refused(e: framing, source: data, data: b"", edit message:, edit result:)
+	let source=data.tail(body.offset).take(body.len)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var view=plan_codec_view()
+	var opened=plan_collection_opened(d: plan_collection_empty(), source:)
+	var visits: u32=0
+	var instructions: u32=0
+	let e=plan_collection_plan_decode(source:, admission: 0, charged: false, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	if e.tag!=0: return at_origin_refused(e:, source:, data: normalized, edit message:, edit result:)
+	let d=opened.declaration
+	if policy!=PLAN_NONE:
+		let check=at_origin_partition(d:, policy:, data: normalized, tables:, cells:, spans:)
+		if check.tag!=0: return at_origin_refused(e: check, source:, data: normalized, edit message:, edit result:)
+	let notebook=plan_collection_notebook_write_stamps(tables:, cells:, data: normalized, header: view.header, spans:, text: normalized, source:, d:, sites:, edit work:)
+	let admitted=at_origin_admitted(check: not registry, source:, d:, parts:, notebook:, edit message:, edit result:)
+	if not registry or admitted!=0: return admitted
+	let limit=source.read_u32_le(16+source.read_u32_le(12))
+	let kind=as_u32(result[0])+1
+	return at_wire_origin_product(data: normalized.take(limit), sites:, kind:, account: policy!=PLAN_NONE, edit scratch:, edit packed:, edit output: message, edit result:)
+
+@export_abi
+pub fn at_selection_wire_origin(data: Slice[u8], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	var packed: FixedArray[u8, 1]=fixed_new()
+	return at_wire_open_collection(registry: false, edit packed: packed.as_mut_slice(), data:, edit normalized:, edit scratch:, edit map:, edit message:, edit result:)
+
+@export_abi
+pub fn at_selection_wire_origin_registry(edit packed: Slice[u8], data: Slice[u8], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	return at_wire_open_collection(registry: true, edit packed:, data:, edit normalized:, edit scratch:, edit map:, edit message:, edit result:)

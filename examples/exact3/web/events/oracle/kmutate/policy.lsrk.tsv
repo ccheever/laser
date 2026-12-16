@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-policy.lsrk	6	1	!=	==	refused	2	if base_validate(name)!=as_u64(name.len): return 0xffffffff
-policy.lsrk	7	1	tooltip==0	false	refused	2	if tooltip==0:
-policy.lsrk	10	1	name.len==11 and name.eq_at(0,b"when_hidden")	false	refused	3	if name.len==11 and name.eq_at(0,b"when_hidden"): return 3
-policy.lsrk	28	1	==	!=	refused	2	if field==0 or field>8: return -3
-policy.lsrk	28	1	field==0 or field>8	false	refused	3	if field==0 or field>8: return -3
-policy.lsrk	28	1	>	>=	refused	2	if field==0 or field>8: return -3
-policy.lsrk	29	1	field==1 or field==4 or field==8	false	refused	2	if field==1 or field==4 or field==8:
-policy.lsrk	29	1	==	!=	refused	2	if field==1 or field==4 or field==8:
-policy.lsrk	32	1	==	!=	refused	2	if field==2:
-policy.lsrk	34	1	==	!=	refused	2	if text.len==5 and text.eq_at(0,b"above"): return 0
-policy.lsrk	34	1	and	or	refused	1	if text.len==5 and text.eq_at(0,b"above"): return 0
-policy.lsrk	35	1	==	!=	refused	2	if text.len==5 and text.eq_at(0,b"below"): return 1
-policy.lsrk	35	1	text.len==5 and text.eq_at(0,b"below")	true	refused	3	if text.len==5 and text.eq_at(0,b"below"): return 1
-policy.lsrk	37	1	==	!=	refused	2	if field==5 and tag==0: return 180
-policy.lsrk	39	1	!=	==	refused	2	if tag!=2 or value>65535: return -7
-policy.lsrk	39	1	or	and	refused	3	if tag!=2 or value>65535: return -7
-policy.lsrk	44	1	or	and	refused	2	if field==0 or field>3: return -3
-policy.lsrk	60	1	rows.len<5 or rows.len%5!=0	false	refused	2	if rows.len<5 or rows.len%5!=0: return false
-policy.lsrk	60	1	rows.len<5 or rows.len%5!=0	true	refused	2	if rows.len<5 or rows.len%5!=0: return false
-policy.lsrk	65	1	>	>=	refused	2	if rows[at]>7 or end<=at or end>rows.len or end%5!=0: return false
-policy.lsrk	71	1	reason==-4	false	refused	3	if reason==-4: return web_events_put(edit dst:, edit pos:, s: b"a boolean")
-policy.lsrk	72	1	reason==-5	false	refused	3	if reason==-5: return web_events_put(edit dst:, edit pos:, s: b"string or map")
-policy.lsrk	72	1	reason==-5	true	refused	2	if reason==-5: return web_events_put(edit dst:, edit pos:, s: b"string or map")
-policy.lsrk	82	1	reason==-6	true	refused	2	if reason==-6:
-policy.lsrk	87	1	reason==-7 and (tag==2 or tag==6)	false	refused	2	if reason==-7 and (tag==2 or tag==6):
-policy.lsrk	91	1	tag==0	true	refused	3	if tag==0:
-policy.lsrk	91	1	==	!=	refused	3	if tag==0:
-policy.lsrk	96	1	==	!=	refused	2	else if tag==4:
-policy.lsrk	103	1	tag==7	true	refused	3	else if tag==7:
-policy.lsrk	126	1	and	or	refused	2	if tag==1: return as_u64(text.len==4 and text.eq_at(0,b"true"))
-policy.lsrk	127	1	tag!=2	true	refused	3	if tag!=2: return 0
-policy.lsrk	131	1	<	<=	refused	4	if c<48 or c>57 or n>65535: return 65536
-policy.lsrk	140	1	state.len<8	false	refused	2	if state.len<8: return -1
-policy.lsrk	149	1	!=	==	refused	3	if root!=4 and root!=5:
-policy.lsrk	163	1	root==5	false	refused	2	if root==5:
-policy.lsrk	179	1	slot<0	true	refused	2	if slot<0: return web_events_invalid(reason: slot, tag:, text:, edit dst:)
-policy.lsrk	184	1	<	<=	refused	2	if read<0:
-policy.lsrk	189	1	field==2 and tag==5	false	refused	2	else if field==2 and tag==5:
-policy.lsrk	189	1	and	or	refused	2	else if field==2 and tag==5:
-policy.lsrk	200	1	<	<=	refused	2	if read<0: return web_events_invalid(reason: read, tag:, text:, edit dst:)
+policy.lsrk	7	1	!=	==	refused	5	if base_validate(name)!=as_u64(name.len): return 0xffffffff
+policy.lsrk	11	1	name.len==11 and name.eq_at(0,b"when_hidden")	true	refused	6	if name.len==11 and name.eq_at(0,b"when_hidden"): return 3
+policy.lsrk	11	1	name.len==11 and name.eq_at(0,b"when_hidden")	false	refused	4	if name.len==11 and name.eq_at(0,b"when_hidden"): return 3
+policy.lsrk	14	1	==	!=	refused	7	if name.len==9 and name.eq_at(0,b"placement"): return 2
+policy.lsrk	14	1	name.len==9 and name.eq_at(0,b"placement")	false	refused	6	if name.len==9 and name.eq_at(0,b"placement"): return 2
+policy.lsrk	16	1	name.len==14 and name.eq_at(0,b"show_shortcuts")	false	refused	5	if name.len==14 and name.eq_at(0,b"show_shortcuts"): return 4
+policy.lsrk	18	1	==	!=	refused	6	if name.len==14 and name.eq_at(0,b"hover_delay_ms"): return 6
+policy.lsrk	19	1	name.len==24 and name.eq_at(0,b"pointer_center_max_width")	false	refused	4	if name.len==24 and name.eq_at(0,b"pointer_center_max_width"): return 7
+policy.lsrk	29	1	or	and	refused	5	if field==0 or field>8: return -3
+policy.lsrk	29	1	==	!=	refused	4	if field==0 or field>8: return -3
+policy.lsrk	31	1	tag!=1 or value>1	false	refused	3	if tag!=1 or value>1: return -4
+policy.lsrk	34	1	tag!=3	true	refused	4	if tag!=3: return -5
+policy.lsrk	35	1	==	!=	refused	9	if text.len==5 and text.eq_at(0,b"above"): return 0
+policy.lsrk	35	1	and	or	refused	5	if text.len==5 and text.eq_at(0,b"above"): return 0
+policy.lsrk	36	1	text.len==5 and text.eq_at(0,b"below")	false	refused	6	if text.len==5 and text.eq_at(0,b"below"): return 1
+policy.lsrk	40	1	>	>=	refused	4	if tag!=2 or value>65535: return -7
+policy.lsrk	45	1	or	and	refused	4	if field==0 or field>3: return -3
+policy.lsrk	46	1	!=	==	refused	6	if element==0 and tag!=4: return -8
+policy.lsrk	47	1	element!=0 and tag!=3	false	refused	5	if element!=0 and tag!=3: return -9
+policy.lsrk	54	1	props[i]==48	false	refused	5	if props[i]==48: return true
+policy.lsrk	70	1	>	>=	refused	5	if last>data.len or mid>last or last-mid!=8: return false
+policy.lsrk	71	1	web_events_spans(data:, start: rows[at+2], middle: mid, end: mid)!=0	false	refused	6	if web_events_spans(data:, start: rows[at+2], middle: mid, end: mid)!=0: return false
+policy.lsrk	80	1	reason==-8	true	refused	6	if reason==-8: return web_events_put(edit dst:, edit pos:, s: b"a sequence")
+policy.lsrk	80	1	reason==-8	false	refused	5	if reason==-8: return web_events_put(edit dst:, edit pos:, s: b"a sequence")
+policy.lsrk	102	1	tag==4	true	refused	6	else if tag==4:
+policy.lsrk	104	1	tag==5	false	refused	6	else if tag==5:
+policy.lsrk	107	1	==	!=	refused	5	if tag==1:
+policy.lsrk	107	1	tag==1	true	refused	6	if tag==1:
+policy.lsrk	113	1	==	!=	refused	6	if tag==1:
+policy.lsrk	119	1	tag==7	true	refused	5	if tag==7:
+policy.lsrk	150	1	<	<=	refused	1	for i in 0..<8:
+policy.lsrk	163	1	!=	==	refused	5	if tooltip!=0:
+policy.lsrk	163	1	tooltip!=0	false	refused	6	if tooltip!=0:
+policy.lsrk	172	1	at<rows.len	false	refused	5	while at<rows.len:
+policy.lsrk	185	1	>	>=	refused	4	if field>limit:
+policy.lsrk	185	1	field>limit	true	refused	5	if field>limit:
+policy.lsrk	196	1	tooltip==0	false	refused	4	if tooltip==0:
+policy.lsrk	208	1	field==2 and tag==5	true	refused	5	else if field==2 and tag==5:
+policy.lsrk	209	1	!=	==	refused	4	if next-at!=10: return web_events_copy(s: b"invalid value: map, expected map with a single key", edit dst:)
+policy.lsrk	213	1	!=	==	refused	5	if rows[at+5]!=0:

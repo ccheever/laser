@@ -1,0 +1,599 @@
+// Execution of translated functions (body.lsrk) with wasmi 2.0.5's
+// observable behaviour: its traps and their order, fuel charged by its
+// ConsumeFuel operators, by lazy translation and by bulk operations,
+// its 1000-frame call limit, and instantiation of tables, memory,
+// globals and active segments. The instance state lives in a u64 slice
+// and the linear memory in a byte slice, both lent by the host; the
+// engine slice records which functions this module has translated.
+// @ref LLP 0041#parallel-handoff — K owns instance state and execution.
+
+const WB_FUEL: u64=10000000
+const WB_DEPTH: u32=1000
+// wasmi's value stack: 1,000,000 bytes of 8-byte cells.
+const WB_CELLS: u64=125000
+
+// Instance state words, then globals, dropped element segments, dropped
+// data segments and tables ([size, cells...] each, sized by maximum).
+const WB_ST: u32=8
+const WB_S_PAGES: u32=0
+const WB_S_DATA: u32=1
+const WB_S_FUEL: u32=2
+const WB_S_ARG: u32=3
+const WB_S_ARG2: u32=4
+const WB_S_MAGIC: u32=5
+const WB_ST_MAGIC: u64=0x7762737461746531
+
+// One activation: where to return, its first local and its code header.
+record WbFr:
+	ret: u32
+	base: u32
+	hdr: u32
+
+fn wb_globals_at(idx: Slice[u32]) -> u32:
+	return WB_ST
+
+fn wb_elem_drop_at(idx: Slice[u32]) -> u32:
+	return WB_ST+idx[WB_H_NGLOBALS]
+
+fn wb_data_drop_at(idx: Slice[u32]) -> u32:
+	return WB_ST+idx[WB_H_NGLOBALS]+idx[WB_H_NELEMS]
+
+// The state word of table t's size; its cells follow.
+fn wb_table_at(idx: Slice[u32], t: u32) -> u32:
+	facets fuel
+	var at=WB_ST+idx[WB_H_NGLOBALS]+idx[WB_H_NELEMS]+idx[WB_H_NDATAS]
+	for j in 0..<t:
+		at+=1+idx[idx[WB_H_TABLES]+j*WB_TB+2]
+	return at
+
+// State words an instance of the module needs.
+@export_abi
+pub fn wb_storage(index: Slice[u32]) -> u32:
+	if index.len<WB_HDR2 or index[WB_H_MAGIC]!=WB_MAGIC2: return 0
+	return wb_table_at(idx: index, t: index[WB_H_NTABLES])
+
+// Bytes of linear memory an instance can reach: its declared maximum.
+@export_abi
+pub fn wb_capacity(index: Slice[u32]) -> u32:
+	if index.len<WB_HDR2 or index[WB_H_MAGIC]!=WB_MAGIC2 or index[WB_H_MEM_MAX]>1024: return 0
+	return index[WB_H_MEM_MAX]*65536
+
+// Bytes of the engine record, one per function: 0 untranslated,
+// 1 translated, 2 refused by the translator.
+@export_abi
+pub fn wb_engine(index: Slice[u32]) -> u32:
+	if index.len<WB_HDR2 or index[WB_H_MAGIC]!=WB_MAGIC2: return 0
+	return index[WB_H_NFUNCS]+1
+
+fn wb_mem_ok(st: Slice[u64], at: u64, n: u64) -> bool:
+	return at+n<=st[WB_S_PAGES]*65536
+
+fn wb_ld(mem: Slice[u8], at: u64, n: u32) -> u64:
+	facets fuel
+	var v: u64=0
+	let p=as_u32(at)
+	for k in 0..<n:
+		v=v|(as_u64(mem[p+k])<<(8*k))
+	return v
+
+fn wb_store(edit mem: Slice[u8], at: u64, n: u32, v: u64) -> bool:
+	facets fuel
+	let p=as_u32(at)
+	for k in 0..<n:
+		mem[p+k]=as_u8((v>>(8*k))&255)
+	return true
+
+// Load and store widths.
+fn wb_width(op: u32) -> u32:
+	if op==0x29 or op==0x2b or op==0x37 or op==0x39: return 8
+	if op==0x28 or op==0x2a or op==0x34 or op==0x35 or op==0x36 or op==0x38 or op==0x3e: return 4
+	if op==0x2e or op==0x2f or op==0x32 or op==0x33 or op==0x3b or op==0x3d: return 2
+	return 1
+
+fn wb_extend_load(op: u32, v: u64) -> u64:
+	if op==0x2c: return wb_sx(x: v, bits: 8)&0xffffffff
+	if op==0x2e: return wb_sx(x: v, bits: 16)&0xffffffff
+	if op==0x30: return wb_sx(x: v, bits: 8)
+	if op==0x32: return wb_sx(x: v, bits: 16)
+	if op==0x34: return wb_sx(x: v, bits: 32)
+	return v
+
+// Fuel for copying n bytes (wasmi's 64 bytes per unit, rounded down).
+fn wb_copy_fuel(bytes: u64) -> u64:
+	return bytes/64
+
+// Charges fuel; false leaves it unchanged (wasmi does not drain it).
+fn wb_charge(edit st: Slice[u64], amount: u64) -> bool:
+	if st[WB_S_FUEL]<amount: return false
+	st[WB_S_FUEL]=st[WB_S_FUEL]-amount
+	return true
+
+fn wb_pop(edit vals: Arena[u64]) -> u64:
+	if vals.len==0: return 0
+	let v=vals[vals.len-1]
+	let _=vals.pop()
+	return v
+
+fn wb_cut(edit vals: Arena[u64], n: u32) -> bool:
+	facets fuel
+	while vals.len>n:
+		let _=vals.pop()
+	return true
+
+// Moves the top keep values to base and drops everything above them.
+fn wb_move(edit vals: Arena[u64], base, keep: u32) -> bool:
+	facets fuel
+	let from=vals.len-keep
+	if from!=base:
+		for k in 0..<keep:
+			vals[base+k]=vals[from+k]
+	return wb_cut(edit vals:, n: base+keep)
+
+// Enters function f, whose arguments are on top of vals. wasmi first
+// translates a function on its first call in this module, charging 7
+// fuel per body byte; a function its translator refuses fails then and
+// on every later call. Then it pushes the frame: wasmi's slots for the
+// function (C_FRAME) from the caller's first argument. A tail call
+// replaces the current frame. Returns 0 or a trap code.
+fn wb_enter(idx: Slice[u32], edit eng: Slice[u8], edit st: Slice[u64], edit vals: Arena[u64], edit frames: Arena[WbFr], f, ret: u32, tail: bool, edit pc: u32) -> u32:
+	facets fuel
+	let hdr=idx[idx[WB_H_FUNCS]+f*WB_FN+WB_FN_PC]
+	if eng[f]==0:
+		let need=as_u64(idx[hdr+WB_C_LEN])*7
+		if st[WB_S_FUEL]<need:
+			st[WB_S_ARG]=need
+			return WT_TRANSLATE
+		st[WB_S_FUEL]=st[WB_S_FUEL]-need
+		eng[f]=1
+		// LocalsRegistry's limit, then the u16 slot count.
+		if idx[hdr+WB_C_NLOCALS]>30000:
+			eng[f]=2
+			return WT_TOO_MANY_LOCALS
+		if idx[hdr+WB_C_FRAME]>65535:
+			eng[f]=2
+			return WT_TOO_MANY_SLOTS
+	if eng[f]==2: return WT_LAZY_FAILED
+	let np=idx[hdr+WB_C_NP]
+	var base=vals.len-np
+	if tail:
+		let i=frames.len-1
+		let fb=frames[i].base
+		if not wb_move(edit vals:, base: fb, keep: np): return WT_STACK
+		base=fb
+		frames[i].hdr=hdr
+	else:
+		if frames.len>=WB_DEPTH: return WT_STACK
+		if not frames.push(WbFr(ret:, base:, hdr:)): return WT_STACK
+	if as_u64(base)+as_u64(idx[hdr+WB_C_FRAME])>WB_CELLS: return WT_STACK
+	let extra=idx[hdr+WB_C_NLOCALS]-np
+	for k in 0..<extra:
+		if not vals.push(0): return WT_STACK
+	pc=hdr+WB_CODE_HDR
+	return 0
+
+// call_indirect's target: bounds, null and signature checks in wasmi's
+// order. Returns the function index plus one, or 0 with a trap in trap.
+fn wb_indirect(idx: Slice[u32], st: Slice[u64], t, ty: u32, i: u64, edit trap: u32) -> u32:
+	let at=wb_table_at(idx:, t:)
+	if i>=st[at]:
+		trap=WT_TABLE
+		return 0
+	let e=st[at+1+as_u32(i)]
+	if e==0:
+		trap=WT_NULL
+		return 0
+	let f=as_u32(e)-1
+	let want=idx[wb_type_at(idx:, t: ty)+2]
+	let have=idx[wb_type_at(idx:, t: idx[idx[WB_H_FUNCS]+f*WB_FN])+2]
+	if want!=have:
+		trap=WT_SIGNATURE
+		return 0
+	return as_u32(e)
+
+// memory.grow: the old size in pages or u32::MAX. Fuel for the new bytes
+// is charged last; a shortfall traps.
+fn wb_grow(idx: Slice[u32], edit st: Slice[u64], edit mem: Slice[u8], delta: u64, edit trap: u32) -> u64:
+	facets fuel
+	let pages=st[WB_S_PAGES]
+	if delta==0: return pages
+	let want=pages+delta
+	if want>65536 or want*65536>WB_MEMORY or want>as_u64(idx[WB_H_MEM_MAX]): return 0xffffffff
+	if not wb_charge(edit st:, amount: wb_copy_fuel(bytes: delta*65536)):
+		trap=WT_FUEL
+		return 0
+	let from=as_u32(pages*65536)
+	let to=as_u32(want*65536)
+	for p in from..<to:
+		mem[p]=0
+	st[WB_S_PAGES]=want
+	return pages
+
+// table.grow with the store's limit of 2^20 elements per table.
+fn wb_tgrow(idx: Slice[u32], edit st: Slice[u64], t: u32, delta, init: u64, edit trap: u32) -> u64:
+	facets fuel
+	let at=wb_table_at(idx:, t:)
+	let size=st[at]
+	if delta==0: return size
+	let want=size+delta
+	let max=as_u64(idx[idx[WB_H_TABLES]+t*WB_TB+2])
+	if want>=0x100000000 or want>WB_TABLE or want>max: return 0xffffffff
+	if not wb_charge(edit st:, amount: wb_copy_fuel(bytes: delta*4)):
+		trap=WT_FUEL
+		return 0
+	let from=as_u32(size)
+	let to=as_u32(want)
+	for k in from..<to:
+		st[at+1+k]=init
+	st[at]=want
+	return size
+
+// memory.init, memory.copy and memory.fill. Bounds first, then fuel.
+fn wb_mem_bulk(s: Slice[u8], idx: Slice[u32], edit st: Slice[u64], edit mem: Slice[u8], op, seg: u32, edit vals: Arena[u64]) -> u32:
+	facets fuel
+	let n=wb_pop(edit vals:)&0xffffffff
+	let b=wb_pop(edit vals:)&0xffffffff
+	let d=wb_pop(edit vals:)&0xffffffff
+	if op==0x1108:
+		if not wb_mem_ok(st:, at: d, n:): return WT_MEMORY
+		let row=idx[WB_H_DATAS]+seg*WB_DT
+		var len: u64=as_u64(idx[row+3])
+		if idx[row]==0 or st[wb_data_drop_at(idx:)+seg]!=0: len=0
+		if b+n>len: return WT_MEMORY
+		if not wb_charge(edit st:, amount: wb_copy_fuel(bytes: n)): return WT_FUEL
+		let src=idx[row+2]+as_u32(b)
+		let dst=as_u32(d)
+		let count=as_u32(n)
+		for k in 0..<count:
+			mem[dst+k]=s[src+k]
+		return 0
+	if op==0x110a:
+		if not wb_mem_ok(st:, at: b, n:): return WT_MEMORY
+		if not wb_mem_ok(st:, at: d, n:): return WT_MEMORY
+		if not wb_charge(edit st:, amount: wb_copy_fuel(bytes: n)): return WT_FUEL
+		let src=as_u32(b)
+		let dst=as_u32(d)
+		let count=as_u32(n)
+		if dst<=src:
+			for k in 0..<count:
+				mem[dst+k]=mem[src+k]
+		else:
+			for j in 0..<count:
+				let k=count-1-j
+				mem[dst+k]=mem[src+k]
+		return 0
+	// memory.fill: destination, value, length.
+	if not wb_mem_ok(st:, at: d, n:): return WT_MEMORY
+	if not wb_charge(edit st:, amount: wb_copy_fuel(bytes: n)): return WT_FUEL
+	let dst=as_u32(d)
+	let count=as_u32(n)
+	let v=as_u8(b&255)
+	for k in 0..<count:
+		mem[dst+k]=v
+	return 0
+
+// table.init, table.copy and table.fill.
+fn wb_table_bulk(idx: Slice[u32], edit st: Slice[u64], op, a, b: u32, edit vals: Arena[u64]) -> u32:
+	facets fuel
+	let n=wb_pop(edit vals:)&0xffffffff
+	if op==0x1111:
+		let v=wb_pop(edit vals:)
+		let d=wb_pop(edit vals:)&0xffffffff
+		let at=wb_table_at(idx:, t: a)
+		if d+n>st[at]: return WT_TABLE
+		if not wb_charge(edit st:, amount: wb_copy_fuel(bytes: n*4)): return WT_FUEL
+		let base=at+1+as_u32(d)
+		let count=as_u32(n)
+		for k in 0..<count:
+			st[base+k]=v
+		return 0
+	let src=wb_pop(edit vals:)&0xffffffff
+	let d=wb_pop(edit vals:)&0xffffffff
+	if op==0x110c:
+		// table.init segment a into table b.
+		let at=wb_table_at(idx:, t: b)
+		if d+n>st[at]: return WT_TABLE
+		let row=idx[WB_H_ELEMS]+a*WB_EL
+		var len: u64=as_u64(idx[row+3])
+		if idx[row]!=1 or st[wb_elem_drop_at(idx:)+a]!=0: len=0
+		if src+n>len: return WT_TABLE
+		if n==0: return 0
+		if not wb_charge(edit st:, amount: wb_copy_fuel(bytes: n*4)): return WT_FUEL
+		let items=idx[row+4]+as_u32(src)
+		let base=at+1+as_u32(d)
+		let count=as_u32(n)
+		for k in 0..<count:
+			st[base+k]=as_u64(idx[items+k])
+		return 0
+	// table.copy into table a from table b.
+	let dat=wb_table_at(idx:, t: a)
+	let sat=wb_table_at(idx:, t: b)
+	if a==b:
+		var top=d
+		if src>top: top=src
+		if top+n>st[dat]: return WT_TABLE
+	else:
+		if d+n>st[dat] or src+n>st[sat]: return WT_TABLE
+	if not wb_charge(edit st:, amount: wb_copy_fuel(bytes: n*4)): return WT_FUEL
+	let from=sat+1+as_u32(src)
+	let to=dat+1+as_u32(d)
+	let count=as_u32(n)
+	if to<=from:
+		for k in 0..<count:
+			st[to+k]=st[from+k]
+	else:
+		for j in 0..<count:
+			let k=count-1-j
+			st[to+k]=st[from+k]
+	return 0
+
+// Runs function f on the arguments in vals. On success its results
+// replace them and 0 is returned; otherwise a trap code.
+fn wb_exec(s: Slice[u8], idx: Slice[u32], edit eng: Slice[u8], edit st: Slice[u64], edit mem: Slice[u8], f: u32, edit vals: Arena[u64]) -> u32:
+	facets fuel
+	var frames: Arena[WbFr]=arena_new(0)
+	var pc: u32=0
+	let entered=wb_enter(idx:, edit eng:, edit st:, edit vals:, edit frames:, f:, ret: 0, tail: false, edit pc:)
+	if entered!=0: return entered
+	var base=frames[0].base
+	while true:
+		let op=idx[pc]
+		if op==IR_FUEL:
+			if not wb_charge(edit st:, amount: as_u64(idx[pc+1])): return WT_FUEL
+			pc+=2
+		else:
+			if op==0x20:
+				if not vals.push(vals[base+idx[pc+1]]): return WT_STACK
+				pc+=2
+			else:
+				if op==0x21:
+					let v=wb_pop(edit vals:)
+					vals[base+idx[pc+1]]=v
+					pc+=2
+				else:
+					if op==0x22:
+						let v=vals[vals.len-1]
+						vals[base+idx[pc+1]]=v
+						pc+=2
+					else:
+						if op==IR_CONST:
+							if not vals.push(as_u64(idx[pc+1])|(as_u64(idx[pc+2])<<32)): return WT_STACK
+							pc+=3
+						else:
+							if wb_is_num(op: op&0xffff):
+								var trap: u32=0
+								if wb_num_binary(op: op&0xffff):
+									let b=wb_pop(edit vals:)
+									let a=wb_pop(edit vals:)
+									let v=wb_binary(code: op, a:, b:, edit trap:)
+									if trap!=0: return trap
+									let _=vals.push(v)
+								else:
+									let a=wb_pop(edit vals:)
+									let v=wb_unary(op:, a:, edit trap:)
+									if trap!=0: return trap
+									let _=vals.push(v)
+								pc+=1
+							else:
+								// Control flow, calls, memory and tables.
+								var trap: u32=0
+								if op==IR_BR or op==IR_BRNZ:
+									var take=true
+									if op==IR_BRNZ: take=(wb_pop(edit vals:)&0xffffffff)!=0
+									if take:
+										let _=wb_move(edit vals:, base: base+idx[pc+3], keep: idx[pc+2])
+										pc=idx[pc+1]
+									else:
+										pc+=4
+								else:
+									if op==IR_JZ:
+										if (wb_pop(edit vals:)&0xffffffff)==0: pc=idx[pc+1]
+										else: pc+=2
+									else:
+										if op==IR_JUMP:
+											pc=idx[pc+1]
+										else:
+											if op==IR_BRTABLE:
+												let n=idx[pc+1]
+												var i=wb_pop(edit vals:)&0xffffffff
+												if i>as_u64(n): i=as_u64(n)
+												let entry=pc+3+2*as_u32(i)
+												let _=wb_move(edit vals:, base: base+idx[entry+1], keep: idx[pc+2])
+												pc=idx[entry]
+											else:
+												if op==IR_RET:
+													let i=frames.len-1
+													let fr=frames[i]
+													let _=wb_move(edit vals:, base: fr.base, keep: idx[fr.hdr+WB_C_NR])
+													let _=frames.pop()
+													if frames.len==0: return 0
+													pc=fr.ret
+													base=frames[frames.len-1].base
+												else:
+													trap=wb_op_step(s:, idx:, edit eng:, edit st:, edit mem:, edit vals:, edit frames:, edit pc:)
+													if trap!=0: return trap
+													base=frames[frames.len-1].base
+	return 0
+
+// Every other operator; advances pc. Returns 0 or a trap code.
+fn wb_op_step(s: Slice[u8], idx: Slice[u32], edit eng: Slice[u8], edit st: Slice[u64], edit mem: Slice[u8], edit vals: Arena[u64], edit frames: Arena[WbFr], edit pc: u32) -> u32:
+	facets fuel
+	let op=idx[pc]
+	if op==IR_TRAP: return idx[pc+1]
+	if op==0x1a:
+		let _=wb_pop(edit vals:)
+		pc+=1
+		return 0
+	if op==0x1b:
+		let c=wb_pop(edit vals:)&0xffffffff
+		let b=wb_pop(edit vals:)
+		let a=wb_pop(edit vals:)
+		if c!=0: let _=vals.push(a)
+		else: let _=vals.push(b)
+		pc+=1
+		return 0
+	if op==0x23:
+		if not vals.push(st[WB_ST+idx[pc+1]]): return WT_STACK
+		pc+=2
+		return 0
+	if op==0x24:
+		let v=wb_pop(edit vals:)
+		st[WB_ST+idx[pc+1]]=v
+		pc+=2
+		return 0
+	if op>=0x28 and op<=0x35:
+		let at=(wb_pop(edit vals:)&0xffffffff)+as_u64(idx[pc+1])
+		let n=wb_width(op:)
+		if not wb_mem_ok(st:, at:, n: as_u64(n)): return WT_MEMORY
+		if not vals.push(wb_extend_load(op:, v: wb_ld(mem:, at:, n:))): return WT_STACK
+		pc+=2
+		return 0
+	if op>=0x36 and op<=0x3e:
+		let v=wb_pop(edit vals:)
+		let at=(wb_pop(edit vals:)&0xffffffff)+as_u64(idx[pc+1])
+		let n=wb_width(op:)
+		if not wb_mem_ok(st:, at:, n: as_u64(n)): return WT_MEMORY
+		let _=wb_store(edit mem:, at:, n:, v:)
+		pc+=2
+		return 0
+	if op==0x3f:
+		if not vals.push(st[WB_S_PAGES]): return WT_STACK
+		pc+=1
+		return 0
+	if op==0x40:
+		var trap: u32=0
+		let delta=wb_pop(edit vals:)&0xffffffff
+		let old=wb_grow(idx:, edit st:, edit mem:, delta:, edit trap:)
+		if trap!=0: return trap
+		let _=vals.push(old)
+		pc+=1
+		return 0
+	if op==0x10 or op==0x12:
+		let ret=pc+2
+		return wb_enter(idx:, edit eng:, edit st:, edit vals:, edit frames:, f: idx[pc+1], ret:, tail: op==0x12, edit pc:)
+	if op==0x11 or op==0x13:
+		var trap: u32=0
+		let i=wb_pop(edit vals:)&0xffffffff
+		let e=wb_indirect(idx:, st:, t: idx[pc+2], ty: idx[pc+1], i:, edit trap:)
+		if trap!=0: return trap
+		let ret=pc+3
+		return wb_enter(idx:, edit eng:, edit st:, edit vals:, edit frames:, f: e-1, ret:, tail: op==0x13, edit pc:)
+	if op==0x25:
+		let at=wb_table_at(idx:, t: idx[pc+1])
+		let i=wb_pop(edit vals:)&0xffffffff
+		if i>=st[at]: return WT_TABLE
+		if not vals.push(st[at+1+as_u32(i)]): return WT_STACK
+		pc+=2
+		return 0
+	if op==0x26:
+		let at=wb_table_at(idx:, t: idx[pc+1])
+		let v=wb_pop(edit vals:)
+		let i=wb_pop(edit vals:)&0xffffffff
+		if i>=st[at]: return WT_TABLE
+		st[at+1+as_u32(i)]=v
+		pc+=2
+		return 0
+	if op==0x1108 or op==0x110a or op==0x110b:
+		var seg: u32=0
+		var width: u32=1
+		if op==0x1108:
+			seg=idx[pc+1]
+			width=2
+		let trap=wb_mem_bulk(s:, idx:, edit st:, edit mem:, op:, seg:, edit vals:)
+		if trap!=0: return trap
+		pc+=width
+		return 0
+	if op==0x1109:
+		st[wb_data_drop_at(idx:)+idx[pc+1]]=1
+		pc+=2
+		return 0
+	if op==0x110d:
+		st[wb_elem_drop_at(idx:)+idx[pc+1]]=1
+		pc+=2
+		return 0
+	if op==0x110c or op==0x110e:
+		let trap=wb_table_bulk(idx:, edit st:, op:, a: idx[pc+1], b: idx[pc+2], edit vals:)
+		if trap!=0: return trap
+		pc+=3
+		return 0
+	if op==0x1111:
+		let trap=wb_table_bulk(idx:, edit st:, op:, a: idx[pc+1], b: 0, edit vals:)
+		if trap!=0: return trap
+		pc+=2
+		return 0
+	if op==0x110f:
+		var trap: u32=0
+		let delta=wb_pop(edit vals:)&0xffffffff
+		let init=wb_pop(edit vals:)
+		let old=wb_tgrow(idx:, edit st:, t: idx[pc+1], delta:, init:, edit trap:)
+		if trap!=0: return trap
+		let _=vals.push(old)
+		pc+=2
+		return 0
+	if op==0x1110:
+		let at=wb_table_at(idx:, t: idx[pc+1])
+		if not vals.push(st[at]): return WT_STACK
+		pc+=2
+		return 0
+	// The translation never emits anything else.
+	return WT_UNREACHABLE
+
+// Instantiation: memory, tables, globals, then active element segments
+// and active data segments in order, as wasmi applies them. Returns 0
+// or a failure code (st[WB_S_ARG..] holds an element failure's offset
+// and length).
+fn wb_instantiate(s: Slice[u8], idx: Slice[u32], edit st: Slice[u64], edit mem: Slice[u8]) -> u32:
+	facets fuel
+	let words=wb_storage(index: idx)
+	for i in 0..<words:
+		st[i]=0
+	st[WB_S_MAGIC]=WB_ST_MAGIC
+	st[WB_S_FUEL]=WB_FUEL
+	let pages=idx[WB_H_MEM_MIN]
+	st[WB_S_PAGES]=as_u64(pages)
+	let bytes=pages*65536
+	for p in 0..<bytes:
+		mem[p]=0
+	let ng=idx[WB_H_NGLOBALS]
+	for g in 0..<ng:
+		let row=idx[WB_H_GLOBALS]+g*WB_GL
+		st[WB_ST+g]=as_u64(idx[row+2])|(as_u64(idx[row+3])<<32)
+	let nt=idx[WB_H_NTABLES]
+	for t in 0..<nt:
+		st[wb_table_at(idx:, t:)]=as_u64(idx[idx[WB_H_TABLES]+t*WB_TB+1])
+	// Active and declared element segments, and active data segments,
+	// are dropped once instantiation has applied them.
+	let ne=idx[WB_H_NELEMS]
+	let edrop=wb_elem_drop_at(idx:)
+	for e in 0..<ne:
+		let row=idx[WB_H_ELEMS]+e*WB_EL
+		if idx[row]!=1: st[edrop+e]=1
+	let nd=idx[WB_H_NDATAS]
+	let ddrop=wb_data_drop_at(idx:)
+	for d in 0..<nd:
+		if idx[idx[WB_H_DATAS]+d*WB_DT]==0: st[ddrop+d]=1
+	for e in 0..<ne:
+		let row=idx[WB_H_ELEMS]+e*WB_EL
+		if idx[row]==0:
+			let t=idx[row+1]
+			let at=wb_table_at(idx:, t:)
+			let offset=as_u64(idx[row+2])
+			let n=idx[row+3]
+			if offset+as_u64(n)>st[at]:
+				st[WB_S_ARG]=offset
+				st[WB_S_ARG2]=as_u64(n)|(as_u64(t)<<32)
+				return WT_ELEM_FIT
+			let items=idx[row+4]
+			let to=at+1+as_u32(offset)
+			for k in 0..<n:
+				st[to+k]=as_u64(idx[items+k])
+	for d in 0..<nd:
+		let row=idx[WB_H_DATAS]+d*WB_DT
+		if idx[row]==0:
+			let offset=as_u64(idx[row+1])
+			let n=idx[row+3]
+			if not wb_mem_ok(st:, at: offset, n: as_u64(n)): return WT_MEMORY
+			let src=idx[row+2]
+			let to=as_u32(offset)
+			for k in 0..<n:
+				mem[to+k]=s[src+k]
+	return 0

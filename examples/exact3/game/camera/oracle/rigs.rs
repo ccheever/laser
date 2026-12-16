@@ -1,5 +1,8 @@
 #![allow(dead_code, unused_imports)]
+mod audit;
+mod boundaries;
 mod edges;
+mod fixtures;
 mod pack;
 use exact_game_camera::*;
 use exact_game_core::math::*;
@@ -76,8 +79,14 @@ fn main() {
     edges::children();
     edges::invalid_geometry();
     edges::retained_follow();
-    edges::audit();
-    edges::blend_projection();
+    audit::findings();
+    audit::blend_projection();
+    audit::shake_hold();
+    audit::director_transitions();
+    boundaries::shake_reads();
+    boundaries::follow_edges();
+    boundaries::frame_orbit_edges();
+    boundaries::math_edges();
     println!();
     let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());

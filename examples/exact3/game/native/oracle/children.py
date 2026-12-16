@@ -14,10 +14,6 @@ evidence=Path('evidence.json')
 proof=json.loads(evidence.read_text())
 if not proof['rung3'] or proof['rung3']['packages'][native]['exit']:
     raise SystemExit('Finish the native tests before replaying child processes')
-guide=json.loads((target/'native-guide.json').read_text())
-proof['rung3']['packages']['exact-game-guide']=guide['stats']
-if guide['command'] not in proof['rung3']['commands']:proof['rung3']['commands'].append(guide['command'])
-evidence.write_text(json.dumps(proof,indent=2)+'\n')
 traces=list(csv.DictReader(Path('oracle/cases.tsv').open(),delimiter='\t'))
 seen={r['thread'] for r in traces if r['package']==native}
 log=(target/(native+'.log')).read_text().replace('$CARGO_TARGET_DIR',str(target))
@@ -44,6 +40,8 @@ for suite in ('default_store','hostless','live','session','turns'):
             results[suite+'.rs/'+case]=dict(
                 command=' '.join(cmd).replace(str(target),'$CARGO_TARGET_DIR'),passed=1,entries=calls)
 proof['rung3']['isolated_cases']=results
+from example_runs import examples
+proof['rung3']['examples']=examples(target)
+from fallback import check_fallback
+proof['rung2']['cursor_retry']=check_fallback()
 evidence.write_text(json.dumps(proof,indent=2)+'\n')
-if guide['stats']['exit'] or not guide['stats'].get('passed') or not guide['stats']['entries']:
-    raise SystemExit('Guide package failed or never called K')

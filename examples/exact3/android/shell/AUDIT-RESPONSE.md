@@ -3,10 +3,95 @@
 The shell remains a partial port. The [coverage table](coverage.csv)
 separates implementation ownership from the highest evidence rung.
 The [gate record](evidence.json) identifies the compiler, Rust toolchain,
-host, replay results and runtime calls. The coordinator owns the next
-independent review.
+host, replay results and runtime calls. The coordinator assigns any
+independent review credit.
 
-## F1. Oversized return dropped the release wake
+## Round 3
+
+### G1. A completed call could be discarded
+
+I reproduced A4 and A5 in scratch. Both passed the earlier public probe.
+The [changed bindings](oracle/public.rs) now alter the low word and
+sign independently, change wall time, change the timestamp output and
+swap the two overflow codes. They also complement registration replies.
+The test uses the actual adapters and checks the effects on their
+outputs. The original unaltered comparisons still run.
+
+With the seeded adapters, `./check.sh integrate` now fails on A5 with
+“wall_at discarded the changed K result” and on A4 with “start discarded
+the changed K offset”. Returning Rust's own timestamp or registration
+code after calling K also fails. The probe is required in public,
+integrate and full checks. The registration probe exercises the step
+function. Live JVM registration is checked separately by Cargo.
+
+### G2. A panic compared equal to any other panic
+
+B4 passed the earlier public check. The probe now compares the caught
+panic payload with pinned Rust text and tests exact fits, adjacent
+overflow, extreme operands and multiply-before-add precedence.
+Reversing the two panic messages fails integration at one second plus
+u64::MAX nanoseconds. The expected message says “attempt to add with
+overflow” and the faulty adapter says “attempt to multiply with overflow”.
+
+### H1. Metal compiler selection
+
+The gate checks for the Metal compiler before the Darwin integration
+build. It respects DEVELOPER_DIR. When the default tools lack Metal,
+it tries installed Xcode developer directories locally and checks the
+result with xcrun. A missing tool still fails the check. No global
+developer selection changes.
+
+## Round 2
+
+### N1. LaunchClock exposed its internal representation
+
+I added the two audit inputs to [the public probe](oracle/public.rs)
+before changing the adapter. The first run compared the following values.
+
+| Launch sample | Stock Rust | Earlier adapter |
+| --- | --- | --- |
+| (0, 5) | `LaunchClock(-5)` | `LaunchClock(18446744073709551611, true)` |
+| (7, 2) | `LaunchClock(5)` | `LaunchClock(5, false)` |
+
+K returns the offset's low word and sign. The [Debug implementation](oracle/adapter/clock.rs)
+recovers the signed i128 by subtracting 2⁶⁴ when that sign is negative
+and passes one field to Rust's tuple formatter. A cast through i64
+would lose valid offsets outside its range. The adapter never needs
+the original clock readings to display the value.
+
+`./check.sh public` compares ordinary, pretty, lower-hex and upper-hex
+Debug output on 12 inputs. They cover both audit cases, zero, offsets
+with identical low words and opposite signs, the signed 64-bit boundary
+and both extreme differences of u64 readings. It also checks pairwise
+equality and wall times against Rust and requires calls to `ash_clock`,
+`ash_negative` and `ash_wall`. This probe runs during integration and
+the full gate. The clock row returns to complete at rung 3. Linux and
+Android system clock reads remain unverified on this macOS host.
+
+### N2. An adapter could discard a completed union call
+
+I reproduced A3 in a scratch adapter. The original public check
+accepted Rust maxima after a redundant K call. A second instance of
+the same view adapter now uses a test binding that complements each
+word returned by the real K call. The probe requires that change in
+every public result. The ordinary instance still compares unaltered
+answers with Rust.
+
+A3 now fails with “union discarded the changed K result”. A1 and A2
+fail with missing `ash_union` and `ash_wall` respectively. The changed
+result test covers the union method specifically. A completed call
+trace on its own cannot establish how another adapter uses a result.
+
+### N3. Sanitizer startup on the audit host
+
+The hang did not recur here. With the lane's current compiler,
+`./check.sh k` in a Git archive without RUST_TREE passed 54 groups
+on native O3, ASan with UBSan, Pilot and Node WebAssembly. The gate
+still requires all arms. The Linux ALSA run under F5 remains outstanding.
+
+## Round 1
+
+### F1. Oversized return dropped the release wake
 
 I reproduced the failure before changing K. With a fresh queue, a wake
 counter and 129 returned items, the release reference produced one wake,
@@ -25,7 +110,7 @@ with debug assertions enabled and disabled. It compares 0, 1, 127, 128,
 occupancy, push status and wake counts. The replay checks both oversized
 examples. A directed fault suppresses the wake above capacity.
 
-## F2. A public union could bypass K
+### F2. A public union could bypass K
 
 `./check.sh public`, `./check.sh integrate` and the full gate run
 [the public probe](oracle/public.rs) against the actual adapter and the
@@ -42,7 +127,7 @@ has been removed. The default check now runs kmutate on every local
 implementation and compares results with the committed sample, excluding
 wall times. Only `./check.sh sample` checks the saved ledger alone.
 
-## F3. Missing haptic sharpness went undetected
+### F3. Missing haptic sharpness went undetected
 
 The Rust harvester now varies the sharpness bits by batch and cue,
 including distinct NaN payloads. It overwrites the transfer buffer before
@@ -50,7 +135,7 @@ each drain. These words are transported unchanged, so the comparison
 uses exact bits. Dropping word three from the copy loop now fails
 `test_ash_haptic` under `./check.sh replay`. The full gate seeds m07.
 
-## F4. Nanosecond overflow went undetected
+### F4. Nanosecond overflow went undetected
 
 `ash_nanos` returns distinct multiplication and addition refusals without
 writing the destination. The adapter converts each refusal back to the
@@ -61,13 +146,13 @@ overflow. Replacing the guarded calculation with wrapping arithmetic
 fails `test_ash_requests`. The full gate seeds this version of m15.
 
 The audit’s m14 distance mutation is listed separately from the 11
-sampled survivors in [the equivalence table](mutation-survivors.tsv). At exactly 2147483647.5
+sampled survivors from round 1 in [the equivalence table](mutation-survivors.tsv). At exactly 2147483647.5
 the changed branch rounds to 2147483648, the same out-of-range marker
 that the original branch returns. The signed holder vectors encode
 negative values as hexadecimal words through `ash_signed_token`.
 [The harvester](oracle/contacts.rs) includes −1, −257 and both i64 extrema.
 
-## F5. Linux ALSA build dependency
+### F5. Linux ALSA build dependency
 
 [The Linux helper](oracle/audio.py) first uses system ALSA metadata.
 When only the runtime is installed, it resolves the installed
@@ -81,7 +166,7 @@ directory and the real pkg-config client. It returned the expected version,
 library search directory and `-lasound`. The full Linux x86-64 build and
 test run remains unverified here.
 
-## F6. Quadratic device insertion
+### F6. Quadratic device insertion
 
 K splits each nonnegative i32 device ID into three directory indices
 and an eight-bit leaf position. Each leaf holds at most 256 sorted
@@ -97,20 +182,37 @@ cases cross each radix boundary, reach i32::MAX, reject a negative device
 and compare a release at usize::MAX spare with Rust's checked addition.
 These are structural and differential checks. No timing threshold is used.
 
-## F7. Overstated ownership
+### F7. Overstated ownership
 
-Seven source rows now say `partial`. Rung 3 applies to the integrated K
-paths in each row. The following work is still in Rust.
+Seven source rows remain partial. Rung 3 applies to integrated K paths.
+After the third review I moved the following work into K and kept the
+host responsibilities explicit.
 
-| File under src | Retained work |
-| --- | --- |
-| post.rs | Mutex and callback lifetime, text and cue storage, payload transfers and wake invocation |
-| input.rs | Typed queues, held-pointer counters, last removal timestamp and physical page storage |
-| crossing.rs | Snapshot cloning, atomic state, completion and ordering, invalidation and lifecycle_with branches |
-| crossing/lifecycle.rs | Variant unpacking, callback state and pinned payloads |
-| crossing/publication.rs | begin_frame_help, ArcSwap state and compare-and-swap loops |
-| crossing/windows.rs | Owner pins, receipt and release lists and owner transfers |
-| boundary/handlers.rs | destroyed, holder removal and clearing the created and window roles |
+| File under src | K now controls | Rust retains |
+| --- | --- | --- |
+| post.rs | Text page size, byte copies and the haptic ring | Backing allocations, string reconstruction, mutexes and captured wakes |
+| input.rs | Held contacts, last removal, both banks of move samples | Settled record pins, anchor coordinates and sparse page backing |
+| crossing.rs | Post routing, density and invalidation decisions | Snapshot cloning, completion, atomic operations and pins |
+| crossing/lifecycle.rs | Applied stamp rows and thermal revision, presence and payload | Variant marshaling, revision mirror and shared pins |
+| crossing/publication.rs | Help flag requests | ArcSwap, captured updates and compare-and-swap loops |
+| crossing/windows.rs | Pin selection for refresh and retirement | Owner pins, receipts, release lists and transfers |
+| boundary/handlers.rs | Holder removal, role clearing and destruction order | Holder identity pins, last facts and callbacks |
+
+The other eight files include the Rust facade. The standard overlay
+asserts that lib.rs is unchanged. It has no implementation to port.
+K combines Android registration replies, sets the haptic transfer limit,
+checks post and event guards, controls event loans and orders diagnostic
+worker requests. These paths have portable tests only. The JVM and
+thermal suites exercise status delivery, inset field order, exact refusal
+messages, failed frame teardown and unregister replies. See
+[coverage](coverage.csv) for the native and callback boundaries.
+
+The gate requires the fifteen new bindings observed in the standard
+packages and ash_failed_frame in the thermal suite. Linux also requires
+ash_sink. The portable replay exercises both outcomes of event acquisition,
+including a second release request, and the failure exits of the worker.
+The post comparison splits a returned UTF-8 scalar across a 65,536-byte
+loan boundary and checks the reconstructed text with both assertion modes.
 
 The coverage check verifies the Rust file set, physical newline counts
 and test classifications. Unmodified Cargo tests and successful binding

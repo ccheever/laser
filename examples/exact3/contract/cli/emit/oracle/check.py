@@ -7,7 +7,7 @@ work = Path(os.environ['CARGO_TARGET_DIR']).resolve().parent / 'emit'
 work.mkdir(exist_ok=True)
 laser = os.environ['LASER']
 from join import assemble
-from vectors import diagnostics, tests, read, invalid
+from vectors import diagnostics, replay_tests, read
 from native import compare
 from integration import stock, suites, counts, diff
 from capture import harvest
@@ -65,7 +65,7 @@ def build():
     s=run(1,[laser,'build','emit.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libemit.a'])
     a,b=map(int,re.search(r'LEAN (\d+)/(\d+)',s).groups())
     report.update(approved=a,residual=b-a)
-    names=['rust','rust_json','rust_with_options','module_rust','typescript','typescript_exporting','emit_invalid']
+    names=['rust','rust_json','rust_with_options','module_rust','typescript','typescript_exporting','emit_invalid','emit_driver','emit_batch','emit_overlay','emit_lease']
     exports=sum((['--wasm-export','laser_cli_'+n] for n in names),[])
     run(1,[laser,'build','emit.lsrk','--lean','--release','--target=wasm32',*exports,'-o','emit.wasm'])
     return code
@@ -83,22 +83,14 @@ def replay(code):
     report['direct_cases']={group:sorted({label.split('::',1)[1] for label,*_ in cases if label.startswith(group+'::')})
                             for group in ('rust_shapes','typescript')}
     report['vector_sha256']=hashlib.sha256(data).hexdigest()
-    code+=Path('oracle/protocol.lsrk').read_text()
-    code+=''.join(tests(cases))+''.join(invalid(cases))
-    for i,row in enumerate(Path('oracle/fields.tsv').read_text().splitlines()):
-        s,want=row.split('\t')
-        code+=f'''
-pub fn test_cli_emit_field_{i}() -> bool:
-	facets fuel
-	var dst: FixedArray[u8,64]=fixed_new()
-	if cli_emit_name(s: b"{s}", field: true, edit dst: dst.as_mut_slice())!={len(want)}: return false
-	return dst.as_slice().eq_at(0,b"{want}")
-'''
+    code+=replay_tests(cases)
     (work/'replay.lsrk').write_text(code)
     s=run(2,[laser,'test','replay.lsrk','--json','--pilot-fuel','20000000'])
     arm=json.loads(s)
     assert arm['ok'] and arm['passed']==code.count('pub fn test_cli_') and arm['fuel_exhausted']==0
     assert set(arm['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    assert arm['entry_errors']==0 and [(e['path'],e['status']) for e in arm['entries']]==[('replay.lsrk','complete')]
+    assert all(t['status']=='passed' for t in arm['entries'][0]['tests'])
     report['laser_test']=arm
     shutil.copyfile('oracle/run.rs',work/'run.rs')
     run(2,['rustc','--edition=2024','-Awarnings','run.rs','-L','.','-lstatic=emit','-o','runner'])
@@ -106,6 +98,10 @@ pub fn test_cli_emit_field_{i}() -> bool:
     s=run(2,['node',root/'oracle/wasm.js','emit.wasm','combined.jsonl'])
     report['wasm_cases']=int(s.split()[-1])
     assert report['wasm_cases']==len(cases)
+    os.environ['EMIT_BINDINGS']=str(work/'abi/emit.rs')
+    run(2,['rustc','--edition=2024','-O','-Awarnings',root/'oracle/driver.rs','-L','.','-lstatic=emit','-o','driver'])
+    report['driver_cases']=int(run(2,['./driver','1000000']).split()[-1])
+    assert report['driver_cases']>=1000000
     s=run_sweep(work,rust)
     report['name_pairs']=int(s.split()[-1])
     assert report['name_pairs']>=1000000
@@ -114,22 +110,47 @@ pub fn test_cli_emit_field_{i}() -> bool:
     run(2,['rustc','-O',root/'oracle/debug.rs','-o','debug'])
     assert subprocess.check_output([work/'debug'])==Path('escapes.lsrk').read_bytes()
 
+def selected():
+    files=os.environ.get('EMIT_MUTATE_FILES','').split()
+    allowed=set(Path('order').read_text().split())-{'escapes.lsrk','declarations.lsrk'}
+    if len(set(files))!=len(files) or set(files)-allowed:
+        raise ValueError(files)
+    return files
+
 def audit_results():
+    changed=selected()
+    files=changed or Path('order').read_text().split()
     jobs=[]
-    for f in Path('order').read_text().split():
+    for f in files:
         if f in ('escapes.lsrk','declarations.lsrk'): continue
         entries=list(csv.DictReader((work/(f+'.tsv')).open(),delimiter='\t'))
-        assert len(entries)==2 and all(r['file']==f for r in entries)
+        assert len(entries)==10 and all(r['file']==f for r in entries)
         jobs.extend(entries)
     known={tuple(row[:4]) for row in list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:] if row[4]}
     equivalent=[r for r in jobs if r['result']=='SURVIVED' and tuple(r[k] for k in ('file','line','was','became')) in known]
-    report['audit']=dict(equivalent=equivalent,command='python3 oracle/audit.py',attempted=len(jobs),
+    report['audit']=dict(equivalent=equivalent,command=' '.join(['python3','-Bu','oracle/audit.py',*changed]),attempted=len(jobs),
                          refused=sum(r['result']=='refused' for r in jobs),
                          survivors=[r for r in jobs if r['result']!='refused' and r not in equivalent])
+    retained=[]
+    pins={}
+    for f in set(r['file'] for r in jobs):
+        pins[f]=dict(compiler=report['compiler_pin'],sha256=hashlib.sha256(Path(f).read_bytes()).hexdigest())
+    if changed:
+        with Path('mutation-results.tsv').open() as prev:
+            retained=[r for r in csv.DictReader(prev,delimiter='\t') if r['file'] not in changed]
+        expected=set(Path('order').read_text().split())-{'escapes.lsrk','declarations.lsrk'}-set(changed)
+        assert {r['file'] for r in retained}==expected and len(retained)==10*len(expected)
+        report['audit']['retained_trials']=len(retained)
+        previous=json.loads(Path('mutation-pins.json').read_text())
+        for f in expected:
+            assert previous[f]['sha256']==hashlib.sha256(Path(f).read_bytes()).hexdigest(), f
+            pins[f]=previous[f]
+        report['audit']['retained_files']={f:pins[f]['compiler'] for f in sorted(expected)}
+    Path('mutation-pins.json').write_text(json.dumps(pins,sort_keys=True,indent=2)+'\n')
     with Path('mutation-results.tsv').open('w') as out:
         writer=csv.DictWriter(out,fieldnames=list(jobs[0]),delimiter='\t',lineterminator='\n')
         writer.writeheader()
-        writer.writerows(jobs)
+        writer.writerows(retained+jobs)
     if report['audit']['survivors']: report['failed_steps'].append('mutations')
     report['rungs']['2'].append(dict(command=report['audit']['command'],refused=report['audit']['refused'],
                                     equivalent=len(equivalent),survived=len(report['audit']['survivors'])))
@@ -142,14 +163,16 @@ def record_integration():
         if results[name]['exit'] or results[name]['missing'] or not results[name]['dependent']:
             report['failed_steps'].append(name)
 
+    if results['only_adapter']:
+        report['failed_steps'].append('adapter-only failures')
     for name in ('stock_runtime','adapter_runtime'):
-        if results[name]['exit'] or not results[name]['answers']:
+        if results[name]['exit'] or not results[name]['answers'] or results[name]['generated_per_client']<1000000:
             report['failed_steps'].append(name)
     if results['stock_runtime']['answers']!=results['adapter_runtime']['answers']:
         report['failed_steps'].append('runtime count')
 
 def audit_job(env):
-    return subprocess.call(['python3','-Bu','oracle/audit.py'],env=env,cwd=root)
+    return subprocess.call(['python3','-Bu','oracle/audit.py',*selected()],env=env,cwd=root)
 
 def directed_job(env):
     rc=subprocess.call(['python3','-Bu','oracle/directed.py'],env=env,cwd=root)

@@ -1,0 +1,149 @@
+from "text.lsrk" import base_compare
+
+// Per lexical read, request a component argument (0), another body
+// (1) or a call (2). Delay lazy probes until the cheap facts allow one.
+@export_abi
+pub fn web_derives_input(id, start, count: u32, component, page, conditional, lazy: bool) -> u32:
+	if component and id>=start and id-start<count: return 0
+	if page or conditional or lazy or component: return 1
+	return 2
+
+@export_abi
+pub fn web_derives_parameter(index: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p=web_derives_put(edit dst:, pos: 0, text: b"$p[")
+	p=web_derives_num(edit dst:, pos: p, number: index)
+	return web_derives_put(edit dst:, pos: p, text: b"]")
+
+// Offset pairs preserve arbitrary bytes in a value, including NUL.
+// Return indices into the borrowed table, in Rust String order.
+@export_abi
+pub fn web_derives_inputs(text: Slice[u8], spans: Slice[u32], edit indices: Slice[u32]) -> i64:
+	facets fuel
+	if spans.len%2!=0: return -3
+	var n: u32=0
+	for i in 0..<spans.len/2:
+		let start=spans[2*i]
+		let count=spans[2*i+1]
+		if start>text.len or count>text.len-start: return -3
+		let value=text.tail(start).take(count)
+		if base_validate(value)!=as_u64(count): return -2
+		var lo: u32=0
+		var hi=n
+		var exists=false
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let at=indices[mid]*2
+			let other=text.tail(spans[at]).take(spans[at+1])
+			let cmp=base_compare(a: value, b: other)
+			if cmp==0:
+				exists=true
+				break
+			if cmp<0: hi=mid
+			else: lo=mid+1
+		if exists: continue
+		if n>=indices.len: return -1
+		var j=n
+		while j>lo:
+			indices[j]=indices[j-1]
+			j-=1
+		indices[lo]=i
+		n+=1
+	return as_i64(n)
+
+// Active owns the transitive bytecode walk. Its access lists arrive
+// in slot order. A router read never survives a split-route change.
+@export_abi
+pub fn web_derives_disjoint(router: u32, reads, writes: Slice[u32]) -> bool:
+	facets fuel
+	var pos: u32=0
+	for i in 0..<reads.len:
+		let id=reads[i]
+		if id==router: return false
+		while pos<writes.len and writes[pos]<id: pos+=1
+		if pos<writes.len and writes[pos]==id: return false
+	return true
+
+// A route walk reports StoreSlot and Send instructions. K owns the
+// transitive mutation worklist and deduplicates continuation visits.
+// Each row points at its action's first occurrence and count in facts.
+@export_abi
+pub fn web_derives_writes(facts, mutations: Slice[u32], initial: u32, edit slots: Slice[u8]) -> i64:
+	facets fuel
+	if mutations.len%3!=0 or facts.len%2!=0 or initial>facts.len/2: return -3
+	var seen: Arena[u8]=arena_new(0)
+	var work: Arena[u32]=arena_new(0)
+	for i in 0..<mutations.len/3:
+		if not seen.push(0): return -1
+	for i in 0..<slots.len: slots[i]=0
+	var total: i64=0
+	var start: u32=0
+	var count=initial
+	while true:
+		for i in 0..<count:
+			let at=2*(start+i)
+			let op=facts[at]
+			var id=facts[at+1]
+			if op==41:
+				if id>=seen.len: return -3
+				if seen.at(id)!=0: continue
+				seen[id]=1
+				if not work.push(id): return -1
+				id=mutations[id*3]
+			else if op!=34: continue
+			if id>=slots.len: return -3
+			if slots[id]==0:
+				slots[id]=1
+				total+=1
+		if work.len==0: break
+		let row=web_derives_pop(edit stack: work)*3
+		start=mutations[row+1]
+		count=mutations[row+2]
+		if start>facts.len/2 or count>facts.len/2-start: return -3
+	return total
+
+// LIFO traversal over Code identities. A zeroed store is empty. The first
+// three words are depth and the last yielded (offset, length). Each hash
+// bucket has a present bit and that exact pair. The stack follows it.
+// Mark at pop, not push, to preserve first refusal order with aliases.
+// Operation 0 schedules a body. Operation 1 returns 1 with a new body or
+// 0 when drained. On -1 grow the stack tail and retry the same operation.
+@export_abi
+pub fn web_derives_pending(op, buckets, offset, size: u32, edit store: Slice[u32]) -> i32:
+	facets fuel
+	if op>1 or buckets==0 or store.len<3 or buckets>(store.len-3)/3: return -3
+	let base=3+3*buckets
+	var depth=store[0]
+	if depth>(store.len-base)/2: return -3
+	if op==0:
+		if depth==(store.len-base)/2: return -1
+		let at=base+depth*2
+		store[at]=offset
+		store[at+1]=size
+		store[0]=depth+1
+		return 0
+	while depth>0:
+		depth-=1
+		let pos=base+depth*2
+		let start=store[pos]
+		let count=store[pos+1]
+		var index=((start*%2654435761)+%count)%buckets
+		var duplicate=false
+		for probes in 0..<buckets:
+			let at=3+3*index
+			if store[at]==0:
+				store[at]=1
+				store[at+1]=start
+				store[at+2]=count
+				store[1]=start
+				store[2]=count
+				store[0]=depth
+				return 1
+			if store[at+1]==start and store[at+2]==count:
+				duplicate=true
+				break
+			index+=1
+			if index==buckets: index=0
+		if not duplicate: return -3
+	store[0]=0
+	return 0

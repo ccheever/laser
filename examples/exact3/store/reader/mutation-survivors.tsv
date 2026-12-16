@@ -1,0 +1,13 @@
+file	line	change	why the changed program is the same program
+manifest.lsrk	if i>runs and id<=ids[i-1]: return 0	<= to <	Equal log numbers are refused two lines later by the duplicate loop (id==ids[j]), with the same answer; only the order test changes, and order is unchanged for unequal ids.
+log.lsrk	if sr_span(at: at, size: need)>as_u64(limit-at): return 0	dropped	A record whose span overruns the file is refused by the copy loop that follows (n>limit-cursor); the test only avoids copying it. generated_claimed_log holds its time (K under 60 s where Rust answers in 0.1 s).
+log.lsrk	if not b.pop(): return false	dropped or inverted	pop fails only on an empty arena and sr_drop pops only while b.len>to, so the branch is unreachable.
+core.lsrk	if m<count: count=m	< to <=	count starts as n; when m==n the assignment stores the value already there.
+core.lsrk	let ptr=part and v!=SR_NONE and v>=2147483648	>= to >	For v=2^31 the original takes the pointer branch and refuses (v!=2147483668); the mutant takes count=2^31, which exceeds end-start because no arena holds 2^31 elements, and refuses with the same 0.
+core.lsrk	if n>SR_NONE-base: return false	> to >=	n==SR_NONE-base needs base+n=2^32-1; the push loop that follows fails at the arena's 2,147,483,647-element limit and returns the same false first.
+log.lsrk	if at>limit or limit-at<32: return 0	> to >=	at==limit leaves limit-at=0, which the second test refuses with the same 0.
+heads.lsrk	if g>newest:	> to >=	g==newest with newest>0 means an earlier head of the loop has generation g, and the duplicate test above (seen[j]==g) has already returned SR_MANIFEST; g==0 was skipped before.
+directory.lsrk	if i*4096>=b.len: return false	>= to >	At i*4096==b.len the mutant calls sr_signature at the end of the file, whose b.len-p<16 test refuses it, and the next unit returns the same false.
+directory.lsrk	if not files.push(f): return false	false to true	files holds one record per distinct (kind, number); 2^31 distinct decimal numbers need names of more than 2^32 bytes, which a u32 slice cannot carry, so the push never fails.
+run.lsrk	if page.n!=0 and p==end: return SR_INDEX	condition to false	Unreachable: only child pages have n!=0, and a child page is at least 11 bytes (leaf minimum; 23 or more above), so end=p+size-4 is past p. The test is kept as a guard for the loop below.
+run.lsrk	if off>as_u64(high-base) or size<minimum or size>maximum: return SR_INDEX	> to >=	The only extra offset refused is off==high-base, so at==high. Line 51 then refuses it with the same SR_INDEX (size>high-at, since size>=minimum>0), and the lines between it answer SR_INDEX or nothing.

@@ -40,6 +40,14 @@ def sections(root):
     generated+='_=>None}}} mod serde_json {pub fn to_string(s: &str)->Result<String,()>{Ok(format!("{s:?}"))}}\n'
     source=(root/'web/src/idref.rs').read_text()
     generated+=source[source.index('#[derive(Clone)]'):source.index('#[derive(Default)]')]
+    urls=(root/'contract/types/src/url.rs').read_text()
+    generated+='mod sanitize {\n'+urls[urls.index('pub const RASTER_DATA_IMAGE_PREFIXES'):urls.index('/// Generates the emitted JS runtime')]+ ' }\n'
+    generated+=props[props.index('pub(crate) fn image_url'):props.index('pub(crate) fn binding(')]
+    for test,name in [('image_sources_refuse_unsafe_constant_urls_by_name','IMAGES'),('href_refuses_unsafe_constant_and_svg_urls_by_name','HREFS')]:
+        body=tests.split('fn '+test+'()',1)[1].split('\n}',1)[0]
+        arrays=re.findall(r'for (?:source|bad|ok) in \[(.*?)\] \{',body,re.S)
+        assert len(arrays)==2
+        generated+='const '+name+': &[&str]=&['+''.join(arrays)+'];\n'
     return '#![allow(dead_code)]\nextern crate self as exact_kernel_style;\n'+generated
 
 def capture(root,work,run,mode):
@@ -54,11 +62,16 @@ def capture(root,work,run,mode):
 
 def pack(data,literal,stage):
     import struct
-    rows,values,edges=bytearray(),bytearray(),bytearray()
-    counts=dict(rows=0,values=0,edges=0)
+    rows,values,edges,urls=bytearray(),bytearray(),bytearray(),bytearray()
+    counts=dict(rows=0,values=0,edges=0,urls=0)
     for line in data.splitlines():
         kind,*args=line.split('\t')
-        if kind=='edges':
+        if kind=='url':
+            raw=bytes.fromhex(args[1])
+            why=bytes.fromhex(args[3])
+            urls.extend(bytes([int(args[0]),len(raw),int(args[2]),len(why)])+raw+why)
+            counts['urls']+=1
+        elif kind=='edges':
             a,b,c=[s.encode() for s in args[:3]]
             edges.extend(bytes([len(a),len(b),len(c),int(args[3]),int(args[4])])+a+b+c)
             counts['edges']+=1
@@ -76,4 +89,4 @@ def pack(data,literal,stage):
     assert counts['rows']==376 and min(counts.values())>0
     return Path('oracle/replay.lsrk').read_text()+''.join(
         f'\npub fn test_web_nodes_{k}() -> u32:\n\treturn web_nodes_check_{k}({literal(v)})\n'
-        for k,v in [('rows',rows),('values',values),('edges',edges)])
+        for k,v in [('rows',rows),('values',values),('edges',edges),('urls',urls)])

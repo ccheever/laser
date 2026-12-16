@@ -18,6 +18,16 @@ def stage_sections(work,root):
     adapter=(root/'oracle/adapter/rust.rs').read_text()
     start=adapter.index('pub(crate) fn emit(')
     sections.append(adapter[start:adapter.index('/// Generate the default binding',start)])
+    # Time the same forwarding code that runs in the unmodified test.
+    # Stock compile_path_source_all is exactly compile_path_output.
+    driver=(root/'oracle/adapter/driver.rs').read_text()
+    sections.append("""mod snapshot {
+use super::{cli_k,Plan};
+use std::path::Path;
+use contract::CompileError;
+"""+driver[driver.index('fn id('):driver.index('fn loaded(')]+
+        driver[driver.index('fn publish('):driver.index('pub(super) fn compile(')].replace('fn publish(', 'pub(super) fn publish(')+
+        driver[driver.index('pub(crate) fn compile_source_all('):]+"\n}")
     dest=work/'bench_extra.rs'
     dest.write_text('\n'.join(sections))
     os.environ['EMIT_BENCH_EXTRA']=str(dest)
@@ -27,7 +37,7 @@ def bench(work,root,rustc):
     os.environ['EMIT_BINDINGS']=str(work/'abi/emit.rs')
     rustc(root/'oracle/bench.rs','bench',['-Awarnings','-L','.','-lstatic=emit'])
     samples={}
-    for case in ['rust','module','typescript']:
+    for case in ['rust','module','typescript','snapshot','scale']:
         path=work/(case+'.csv')
         with path.open('w') as stream:
             job=subprocess.Popen(['./bench',case],cwd=work,stdout=stream)
@@ -36,16 +46,23 @@ def bench(work,root,rustc):
             if job.returncode: raise ValueError(case)
         print(case,path.read_text())
         data=list(csv.DictReader(path.open()))
-        assert len(data)>10
-        ratios=[int(r['k_integrated_ns'])/int(r['rust_ns']) for r in data]
-        sections=[int(r['k_section_ns'])/int(r['rust_section_ns']) for r in data]
-        rng=random.Random(191)
-        meds=sorted(statistics.median(rng.choices(ratios,k=len(data))) for _ in range(5000))
-        smeds=sorted(statistics.median(rng.choices(sections,k=len(data))) for _ in range(5000))
-        result=dict(section_ratio=statistics.median(sections),section_bootstrap95=[smeds[125],smeds[4874]],
-                    median_ratio=statistics.median(ratios),bootstrap95=[meds[125],meds[4874]],
-                    peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),
-                    pairs=data)
-        print({k:v for k,v in result.items() if k!='pairs'})
-        samples[case]=result
+        sizes = ['500','1000','2000','4000'] if case=='scale' else [None]
+        for size in sizes:
+            group = [row for row in data if row.get('shapes')==size]
+            name = 'shapes_'+size if size else case
+            samples[name]=summarize(group,usage)
     return samples
+
+def summarize(data,usage):
+    assert len(data)>10
+    ratios=[int(r['k_integrated_ns'])/int(r['rust_ns']) for r in data]
+    sections=[int(r['k_section_ns'])/int(r['rust_section_ns']) for r in data]
+    rng=random.Random(191)
+    meds=sorted(statistics.median(rng.choices(ratios,k=len(data))) for _ in range(5000))
+    smeds=sorted(statistics.median(rng.choices(sections,k=len(data))) for _ in range(5000))
+    result=dict(section_ratio=statistics.median(sections),section_bootstrap95=[smeds[125],smeds[4874]],
+                median_ratio=statistics.median(ratios),bootstrap95=[meds[125],meds[4874]],
+                peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),
+                pairs=data)
+    print({k:v for k,v in result.items() if k!='pairs'})
+    return result

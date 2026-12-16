@@ -1,0 +1,218 @@
+// Web's view of the compiled plan: one flat layout for the plan tables
+// every web group reads, and the queries web/src/plan.rs, bindings.rs and
+// projection/props.rs answer over them. The plan crate owns the rows
+// themselves (NEEDS.md); until it publishes them in K, the host fills these
+// words from exact_plan::Plan (shared/adapter/plan_view.rs) and every group
+// passes the same slices.
+//
+// Tables (u32 words, absent references are WEB_VIEW_NONE):
+//   nodes     8 words: node type, parent node, arm, order, first
+//             binding, binding count, first handler, handler count
+//   regions  10 words: kind, parent node, arm, order, subject offset,
+//             subject length, key offset, key length, first arm, arm count
+//   arms      1 word: owning region
+//   bindings  5 words: kind (0 prop), id, code offset, code length,
+//             written (0/1)
+//   handlers  4 words: event, action, first argument, argument count
+//   actions   5 words: name, first parameter, parameter count, body
+//             offset, body length
+//   strs      2 words per string: offset and length in the text bytes
+// Code offsets index the plan's code pool.
+
+const WEB_VIEW_NONE: u32=4294967295
+const WEB_VIEW_NODE: u32=8
+const WEB_VIEW_REGION: u32=10
+const WEB_VIEW_BINDING: u32=5
+const WEB_VIEW_HANDLER: u32=4
+const WEB_VIEW_ACTION: u32=5
+
+// The absent reference.
+pub fn web_view_none() -> u32:
+	facets no_gc
+	return WEB_VIEW_NONE
+
+// Row counts.
+pub fn web_view_nodes(nodes: Slice[u32]) -> u32:
+	facets no_gc
+	return nodes.len/WEB_VIEW_NODE
+
+pub fn web_view_regions(regions: Slice[u32]) -> u32:
+	facets no_gc
+	return regions.len/WEB_VIEW_REGION
+
+pub fn web_view_handlers(handlers: Slice[u32]) -> u32:
+	facets no_gc
+	return handlers.len/WEB_VIEW_HANDLER
+
+fn web_view_span(first, count, size: u32) -> bool:
+	facets no_gc
+	return first<=size and count<=size-first
+
+fn web_view_ref(id, size: u32) -> bool:
+	facets no_gc
+	return id==WEB_VIEW_NONE or id<size
+
+// Every table is whole rows and every reference lands in its table, so
+// the queries below stay in bounds. Callers check once per plan.
+@export_abi
+pub fn web_view_valid(nodes, regions, arms, bindings, handlers, actions: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0: return false
+	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+	let nn=nodes.len/WEB_VIEW_NODE
+	let nr=regions.len/WEB_VIEW_REGION
+	let na=arms.len
+	let nb=bindings.len/WEB_VIEW_BINDING
+	let nh=handlers.len/WEB_VIEW_HANDLER
+	let nc=actions.len/WEB_VIEW_ACTION
+	for s in 0..<nn:
+		let at=s*WEB_VIEW_NODE
+		if not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na): return false
+		if not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb): return false
+		if not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh): return false
+	for r in 0..<nr:
+		let at=r*WEB_VIEW_REGION
+		if not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na): return false
+		if not web_view_span(first: regions[at+8], count: regions[at+9], size: na): return false
+	for a in 0..<na:
+		if arms[a]>=nr: return false
+	for h in 0..<nh:
+		if handlers[h*WEB_VIEW_HANDLER+1]>=nc: return false
+	return true
+
+// bindings::containing_node: climb from (parent, arm) through regions
+// until a node holds them. WEB_VIEW_NONE at the root.
+pub fn web_view_containing_node(regions, arms: Slice[u32], parent, arm: u32) -> u32:
+	facets no_gc, fuel
+	var p=parent
+	var a=arm
+	// A valid chain visits each region at most once.
+	let bound=regions.len/WEB_VIEW_REGION+1
+	for i in 0..<bound:
+		if p!=WEB_VIEW_NONE: return p
+		if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE
+		let r=arms[a]
+		if r>=regions.len/WEB_VIEW_REGION: return WEB_VIEW_NONE
+		p=regions[r*WEB_VIEW_REGION+1]
+		a=regions[r*WEB_VIEW_REGION+2]
+	return p
+
+// The next site on a node's path to the root (the successor in
+// address_payloads::path): the containing node of its parent and arm.
+@export_abi
+pub fn web_view_up(nodes, regions, arms: Slice[u32], site: u32) -> u32:
+	facets no_gc, fuel
+	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+	let at=site*WEB_VIEW_NODE
+	return web_view_containing_node(regions:, arms:, parent: nodes[at+1], arm: nodes[at+2])
+
+// projection::props::binding generalised by kind: the node's first binding
+// of this kind and id, or WEB_VIEW_NONE.
+@export_abi
+pub fn web_view_binding(nodes, bindings: Slice[u32], site, kind, id: u32) -> u32:
+	facets no_gc, fuel
+	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+	let first=nodes[site*WEB_VIEW_NODE+4]
+	let count=nodes[site*WEB_VIEW_NODE+5]
+	if not web_view_span(first:, count:, size: bindings.len/WEB_VIEW_BINDING): return WEB_VIEW_NONE
+	for i in 0..<count:
+		let b=(first+i)*WEB_VIEW_BINDING
+		if bindings[b]==kind and bindings[b+1]==id: return first+i
+	return WEB_VIEW_NONE
+
+// The handler's event as web's Plan::handler reports it: a handler the
+// release lists among its route inputs reads as a press (0).
+pub fn web_view_event(handlers, inputs: Slice[u32], h: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<inputs.len:
+		if inputs[i]==h: return 0
+	if h>=handlers.len/WEB_VIEW_HANDLER: return WEB_VIEW_NONE
+	return handlers[h*WEB_VIEW_HANDLER]
+
+// The node's first handler for an event, events read through
+// web_view_event, or WEB_VIEW_NONE.
+@export_abi
+pub fn web_view_handler(nodes, handlers, inputs: Slice[u32], site, event: u32) -> u32:
+	facets no_gc, fuel
+	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+	let first=nodes[site*WEB_VIEW_NODE+6]
+	let count=nodes[site*WEB_VIEW_NODE+7]
+	if not web_view_span(first:, count:, size: handlers.len/WEB_VIEW_HANDLER): return WEB_VIEW_NONE
+	for i in 0..<count:
+		if web_view_event(handlers:, inputs:, h: first+i)==event: return first+i
+	return WEB_VIEW_NONE
+
+// The action parameter at the handler's authored arguments plus offset
+// (address_payloads::parameter), or WEB_VIEW_NONE when the action has no
+// such parameter.
+@export_abi
+pub fn web_view_parameter(handlers, actions: Slice[u32], h, offset: u32) -> u32:
+	facets no_gc
+	if h>=handlers.len/WEB_VIEW_HANDLER: return WEB_VIEW_NONE
+	let action=handlers[h*WEB_VIEW_HANDLER+1]
+	if action>=actions.len/WEB_VIEW_ACTION: return WEB_VIEW_NONE
+	let args=handlers[h*WEB_VIEW_HANDLER+3]
+	if offset>WEB_VIEW_NONE-args: return WEB_VIEW_NONE
+	let p=args+offset
+	if p<actions[action*WEB_VIEW_ACTION+2]: return p
+	return WEB_VIEW_NONE
+
+// routes::split::literal_value for a binding: the string id when its code
+// is exactly Str(id), Return; WEB_VIEW_NONE otherwise.
+@export_abi
+pub fn web_view_literal(bindings: Slice[u32], code: Slice[u8], b: u32) -> u32:
+	facets no_gc
+	if b>=bindings.len/WEB_VIEW_BINDING: return WEB_VIEW_NONE
+	let off=bindings[b*WEB_VIEW_BINDING+2]
+	let len=bindings[b*WEB_VIEW_BINDING+3]
+	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+	if code[off]!=2 or code[off+5]!=40: return WEB_VIEW_NONE
+	return as_u32(code[off+1])|(as_u32(code[off+2])<<8)|(as_u32(code[off+3])<<16)|(as_u32(code[off+4])<<24)
+
+// True when the plan string id holds exactly want.
+@export_abi
+pub fn web_view_str_is(strs: Slice[u32], text: Slice[u8], id: u32, want: Slice[u8]) -> bool:
+	facets no_gc
+	if id>=strs.len/2: return false
+	let off=strs[id*2]
+	let len=strs[id*2+1]
+	if off>text.len or len>text.len-off or len!=want.len: return false
+	return text.tail(off).take(len).eq_at(0, want)
+
+// The literal of the node's property binding equals want
+// (props::literal compared with a constant).
+@export_abi
+pub fn web_view_prop_is(nodes, bindings, strs: Slice[u32], code, text: Slice[u8], site, id: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let b=web_view_binding(nodes:, bindings:, site:, kind: 0, id:)
+	if b==WEB_VIEW_NONE: return false
+	return web_view_str_is(strs:, text:, id: web_view_literal(bindings:, code:, b:), want:)
+
+// Plan::baked_arm: baked holds, per region, the arm ordinal the release
+// baked in (baked_arms) or WEB_VIEW_NONE. An arm is live when its region
+// bakes nothing or bakes this arm.
+@export_abi
+pub fn web_view_baked_arm(regions, arms, baked: Slice[u32], arm: u32) -> bool:
+	facets no_gc
+	if arm>=arms.len: return false
+	let r=arms[arm]
+	if r>=regions.len/WEB_VIEW_REGION or r>=baked.len: return false
+	let ordinal=baked[r]
+	if ordinal==WEB_VIEW_NONE: return true
+	let first=regions[r*WEB_VIEW_REGION+8]
+	let count=regions[r*WEB_VIEW_REGION+9]
+	return ordinal<count and arm>=first and arm-first==ordinal
+
+// The first region child of (parent, arm) in Plan::children: regions in
+// table order with that parent and arm, skipping component regions
+// (component[r]==1), and none under an arm that is not baked in.
+@export_abi
+pub fn web_view_first_region(regions, arms, baked: Slice[u32], component: Slice[u8], parent, arm: u32) -> u32:
+	facets no_gc, fuel
+	if arm!=WEB_VIEW_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_VIEW_NONE
+	let nr=regions.len/WEB_VIEW_REGION
+	if component.len<nr: return WEB_VIEW_NONE
+	for r in 0..<nr:
+		let at=r*WEB_VIEW_REGION
+		if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+	return WEB_VIEW_NONE

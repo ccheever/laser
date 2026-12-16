@@ -48,8 +48,11 @@ corpus={}
 for line in Path('corpus.log').read_text().splitlines():
     m=re.match(r'(GC_AR_CORPUS_\w+): (\d+) cases, (\d+) (?:assembled|compacted), (\d+) answers',line)
     if m: corpus[m[1]]=dict(cases=int(m[2]),accepted=int(m[3]),answers=int(m[4]))
-assert len(corpus)==11 and all(0<c['accepted']<c['cases'] for c in corpus.values())
+assert len(corpus)==16 and all(c['accepted']<c['cases'] for c in corpus.values()) and sum(c['accepted'] for c in corpus.values())>0
 assert Path('corpus_run.log').read_text().strip()=='0'
+m=re.fullmatch(r'records (\d+) kept (\d+) writes (\d+) small (\d+)\n',Path('writes.log').read_text())
+assert m and int(m[3])>0 and Path('writes_run.log').read_text().strip()=='0'
+recorded=dict(records=int(m[1]),root_writes=int(m[3]),small_sections=int(m[4]))
 def refusals(path):
     lines=Path(path).read_text().splitlines()
     assert lines and all(l.endswith(' refused') for l in lines)
@@ -77,10 +80,10 @@ report=dict(host=platform.platform(),exact3_pin=pin('exact3-pin','EXACT3_PIN'),
     rungs={
     '1':dict(command='laser verify archive.lsrk --lean --target=T --json and laser build archive.lsrk --lean --release --target=T',
         files=paths,statuses={r['rust_path']:r['status']+'/'+r['rung'] for r in rows},native64=lean('native64'),wasm32=lean('wasm32')),
-    '2':dict(command='cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh, python3 oracle/providers.py',
+    '2':dict(command='cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh, python3 oracle/providers.py, python3 oracle/writes.py, python3 oracle/regmut.py',
         files=paths,three_arm_passed=sum(int(a) for a,b in tests),prefixes=prefixes,
-        compact_refusals=int(Path("refusals.count").read_text()),harvest=results('record.log'),native_traces=dict(records),generated=generators,corpus=dict(cases=sum(c['cases'] for c in corpus.values()),bases=corpus),
-        wasm=wasm.splitlines(),mutations=refusals('mutations.log'),skips=refusals('controls.log'),provider_skips=refusals('providers.log')),
+        compact_refusals=int(Path("refusals.count").read_text()),harvest=results('record.log'),native_traces=dict(records),generated=generators,corpus=dict(cases=sum(c['cases'] for c in corpus.values()),bases=corpus),recorded_writes=recorded,
+        wasm=wasm.splitlines(),mutations=refusals('mutations.log'),regression_mutations=refusals('regmut.log'),skips=refusals('controls.log'),provider_skips=refusals('providers.log')),
     '3':dict(command='oracle/adapter/test.sh runs cargo test --offline --locked -p PACKAGE and compares integrated recordings with stock using diff -rq',
         files=paths,packages={p:results(p+'.log') for p in ['exact-game-core','exact-game-foresight']},
         bun=Path('bun.log').read_text().strip(),fixtures=covered,inline_overflow=True,matched_traces=sum(records.values()),

@@ -5,8 +5,8 @@ fn at_diagnostics_decode_case(raw: Slice[u8], ok: bool, want: Slice[u8]) -> bool
 	var error: FixedArray[u8,512]=fixed_new()
 	var tape: FixedArray[u32,4100]=fixed_new()
 	let n=at_qualification_decode(raw:, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: tape.as_mut_slice(), edit error: error.as_mut_slice())
-	if ok: return n==as_i64(want.len) and doc.as_slice().eq_at(0,want)
-	return n==-as_i64(want.len) and error.as_slice().eq_at(0,want)
+	if ok: return n==as_i64(want.len) and base_compare(a: doc.as_slice().take(want.len), b: want)==0
+	return n==-as_i64(want.len) and base_compare(a: error.as_slice().take(want.len), b: want)==0
 
 pub fn test_at_decode_credit() -> bool:
 	facets fuel
@@ -20,3 +20,22 @@ pub fn test_at_decode_credit() -> bool:
 	if at_qualification_decode(raw: s, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice().take_mut(63), edit error: error.as_mut_slice())!=0: return false
 	if at_qualification_decode(raw: b"[", edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit error: error.as_mut_slice())!=0: return false
 	return at_qualification_decode(raw: s, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit error: error.as_mut_slice())==15
+
+// decode.lsrk 54: every scratch window short of the document asks for
+// growth with zero; none publishes an error instead.
+pub fn test_at_decode_growth() -> bool:
+	facets fuel
+	var doc: FixedArray[u8,15]=fixed_new()
+	var b: FixedArray[u8,15]=fixed_new()
+	var error: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u32,64]=fixed_new()
+	let s=b"{\"findings\":[]}"
+	for k in 0..<64:
+		if at_qualification_decode(raw: s, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice().take_mut(k), edit error: error.as_mut_slice())!=0: return false
+	for k in 0..<15:
+		if at_qualification_decode(raw: s, edit doc: doc.as_mut_slice().take_mut(k), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit error: error.as_mut_slice())!=0: return false
+	// A short tape asks for growth even when the document is malformed;
+	// only a whole tape reports the syntax error.
+	for k in 0..<4:
+		if at_qualification_decode(raw: b"[1,]", edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice().take_mut(k), edit error: error.as_mut_slice())!=0: return false
+	return at_qualification_decode(raw: b"[1,]", edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit error: error.as_mut_slice())<0

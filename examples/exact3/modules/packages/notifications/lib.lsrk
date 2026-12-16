@@ -129,3 +129,27 @@ pub fn nt_transition(op: u32, a, b: bool) -> u32:
     return 48
   if a or b: return 1
   return 0
+
+// Field names and order for projections onto the host's opaque JSON values.
+@export_abi
+pub fn nt_layout(kind: u32, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if kind==1:
+    var p=nt_put(edit dst:, p: 0, value: b"id")
+    p=nt_put(edit dst:, p:, value: b"content_available")
+    p=nt_put(edit dst:, p:, value: b"title")
+    p=nt_put(edit dst:, p:, value: b"navigate")
+    return nt_size(nt_put(edit dst:, p:, value: b"data"))
+  var n=nt_put(edit dst:, p: 0, value: b"notificationId")
+  n=nt_put(edit dst:, p: n, value: b"actionId")
+  n=nt_put(edit dst:, p: n, value: b"foreground")
+  n=nt_put(edit dst:, p: n, value: b"navigate")
+  return nt_size(nt_put(edit dst:, p: n, value: b"data"))
+
+// Typed JSON loans: 0 absent, 1 null, 2 string, 3 bool, 4 other.
+// The action record accepts its five-element positional representation too.
+@export_abi
+pub fn nt_payload(tags: Slice[u8], positional: bool, size: u64) -> bool:
+  if tags.len!=5 or (positional and size!=5): return false
+  if tags[0]!=2 or tags[1]!=2 or tags[2]!=3: return false
+  return tags[3]<=2 and tags[4]!=0

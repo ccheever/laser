@@ -1,7 +1,11 @@
 // Plan Value bytes and evaluator values have identical widths. Only
 // Unit, None, List and Record need new tags. Rewrite the caller's
 // private buffer and check the whole shape in the shared evaluator.
-pub fn cp_session_param(name: Slice[u8], ty: u32, rows, fields: Slice[u32], names: Slice[u8], edit value: Slice[u8], edit stack: Slice[u32]) -> u32:
+fn cp_session_retag(edit value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return cp_session_tags(edit value:, output: false)
+
+fn cp_session_tags(edit value: Slice[u8], output: bool) -> u32:
 	facets no_gc, fuel
 	var pos: u32=0
 	while pos<value.len:
@@ -17,15 +21,25 @@ pub fn cp_session_param(name: Slice[u8], ty: u32, rows, fields: Slice[u32], name
 		else if tag==3: value[at]=4
 		else if tag==4: value[at]=3
 		else if tag!=5:
-			if tag!=2 and tag!=6 and tag!=7: return 1
+			if tag!=2:
+				if output:
+					if tag!=13 and tag!=14: return 1
+				else if tag!=6 and tag!=7: return 1
 			if value.len-pos<4: return 1
 			let count=value.read_u32_le(pos)
 			pos+=4
 			if tag==2:
 				if count>value.len-pos: return 1
 				pos+=count
+			else if tag==13: value[at]=7
+			else if tag==14: value[at]=6
 			else if tag==6: value[at]=14
 			else: value[at]=13
+	return 0
+
+pub fn cp_session_param(name: Slice[u8], ty: u32, rows, fields: Slice[u32], names: Slice[u8], edit value: Slice[u8], edit stack: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cp_session_retag(edit value:)!=0: return 1
 	let capture=name.len>0 and name[0]==64
 	return ce_check_value(s: value, ty:, capture:, rows:, fields:, names:, edit stack:)
 
@@ -70,3 +84,28 @@ pub fn cp_session_candidate(use_case, ty: u32, rows, fields: Slice[u32], names: 
 		if visited==CE_WORDS: return CE_WORDS
 		stack[0]=visited
 	return cp_session_verdict(use_case:, status:)
+
+// A list can be larger than the allocation budget for a turn. Loan
+// numeric elements in fixed windows. A nonnumber element takes the
+// canonical path, including any earlier nonfinite observations.
+// Cursor words hold consumed rows, first refusal and reply visits.
+pub fn cp_session_number_page(use_case, ty, total: u32, name: Slice[u8], rows: Slice[u32], bits: Slice[u64], edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if use_case>3 or cursor.len<3 or cursor[0]>total: return 8
+	let start=cursor[0]
+	if bits.len>total-start or (bits.len==0 and start<total): return 8
+	if ty>=rows.len/5 or rows[ty*5]!=14: return cp_session_verdict(use_case:, status: 1)
+	let elem=rows[ty*5+1]
+	let limit=rows[ty*5+4]
+	if elem>=rows.len/5 or (limit!=0 and total>limit): return cp_session_verdict(use_case:, status: 1)
+	if start==0:
+		cursor[1]=0
+		cursor[2]=0
+	let capture=use_case==0 and name.len!=0 and name[0]==64
+	for i in 0..<bits.len:
+		if cursor[1]!=0: break
+		cursor[2]=start+i+1
+		if rows[elem*5]!=0: cursor[1]=1
+		else if not capture and (bits[i]&CE_ABS)>=CE_INF: cursor[1]=2
+	cursor[0]=start+bits.len
+	return cp_session_verdict(use_case:, status: cursor[1])

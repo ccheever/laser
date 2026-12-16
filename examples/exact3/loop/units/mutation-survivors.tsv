@@ -50,7 +50,211 @@ review.lsrk	18	0	1	Only a measured value above the ceiling uses the digit count.
 covered.lsrk	87	>	>=	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
 covered.lsrk	87	0xffffffff	0xfffffffe	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
 covered.lsrk	87	0xffffffff	0x100000000	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
-membership.lsrk	44	not selected	true	Scanning the remaining members cannot clear a successful match or issue an additional host request.
-membership.lsrk	77	>	>=	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
-membership.lsrk	77	root.len>1	true	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
-membership.lsrk	77	1	0	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+index_order.lsrk	14	>	>=	The comparison only runs on unequal bytes.
+index_order.lsrk	16	>	>=	The heap compares different ordinals. Equal text does not imply equal ordinal.
+index_order.lsrk	42	at!=0	true	A heap of zero or one element never enters the sift loop. Writing its original first word has no effect.
+index_order.lsrk	42	0	1	A heap of zero or one element never enters the sift loop. Writing its original first word has no effect.
+endpoints.lsrk	43	==	!=	The same selected row contributes its work exactly once on either pass. Only the final total is observed.
+endpoints.lsrk	43	0	1	The same selected row contributes its work exactly once on either pass. Only the final total is observed.
+endpoints.lsrk	53	kind==1	false	A workspace row requests no package spans. The extra count and traversal have an empty input.
+endpoints.lsrk	54	==	!=	The owner count is added once on either pass and is read only after both passes.
+endpoints.lsrk	54	0	1	The owner count is added once on either pass and is read only after both passes.
+index_ranges.lsrk	30	0	1	Cell 4 contains the first range start, always zero. The first nonzero owner therefore sets last to its actual row. Zero owners never write a span.
+index_ranges.lsrk	60	4	5	The following unconditional OR already adds bit zero. Moving a copy of that bit into the owner assignment leaves the same flags.
+copy_keys.lsrk	5	2166136261	2166136260	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	5	2166136261	2166136262	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	6	3	4	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	6	3	2	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	j==1	false	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	==	!=	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	j==1	true	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	1	0	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	1	2	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	==	!=	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	j==2	false	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	j==2	true	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	2	3	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	2	1	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	10	16777619	16777618	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	10	16777619	16777620	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	11	key!=0xffffffffffffffff	false	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	12	>>	<<	The left shift followed by narrowing starts every hash at zero. Equal lengths read the same in-bounds prefix of the shared pool. The full key comparison still resolves collisions.
+copy_keys.lsrk	15	16777619	16777620	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	15	16777619	16777618	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	52	0	1	These non-whole readers always open and close at the same position. Moving both endpoints by one changes no duration or price.
+copy_keys.lsrk	53	status!=0	false	The initial sweep lacked a nested checked overflow. The added nested_error mutation now fails on the overflowing declaration in copies.js.
+copies.lsrk	15	status!=0	false	The initial sweep lacked a nested checked overflow. Suppressing propagation now fails the nested declaration guard in copies.js.
+copies.lsrk	28	result!=0	false	The additional dotted case overflows while charging a prefix. Ignoring its result now fails the checked guard in copies.js.
+copies.lsrk	48	3	2	The only valid low tags are zero, one and two. Masking out the low bit still selects exactly tag two.
+copies.lsrk	50	4	5	Only gate rows reach this test. Their low bit is always zero, so including it cannot affect whole-table membership.
+copies.lsrk	51	0	1	Whole-table readers enter once and never close. The position affects only the unobserved start of the open interval.
+copies.lsrk	60	>=	>	The initial bad-source case was longer than the id. The added equal-length guard now rejects this mutation.
+copies.lsrk	65	status!=0	false	The initial sweep lacked a nested checked overflow. Suppressing propagation now fails the nested declaration guard in copies.js.
+warning_order.lsrk	15	32	31	The double-length result loan restricts count to at most 2147483647. At most 31 merge passes ever run.
+warning_order.lsrk	15	32	33	The double-length result loan restricts count to at most 2147483647. At most 31 merge passes ever run.
+warning_order.lsrk	16	>=	>	A pass whose width equals the full count copies the single sorted run. The published permutation is unchanged.
+warning_order.lsrk	19	>=	>	Starting a span at the end yields an empty merge. Both its runs are clamped to the count and it writes no indices.
+warning_order.lsrk	19	lo>=n	false	Starting a span at the end yields an empty merge. Both its runs are clamped to the count and it writes no indices.
+warning_order.lsrk	22	>	>=	Clamping an endpoint already equal to the count assigns the existing value.
+warning_order.lsrk	23	>	>=	Clamping an endpoint already equal to the count assigns the existing value.
+warning_order.lsrk	44	src!=0	true	The source is either the second half or the published half itself. Copying that half onto itself is harmless. A one-element input never enters the merge loop.
+warning_order.lsrk	44	0	1	The source is either the second half or the published half itself. Copying that half onto itself is harmless. A one-element input never enters the merge loop.
+workspaces.lsrk	6	7	6	The argument offset starts at zero and stays zero on every request. Reassigning zero leaves it unchanged. The next assignment sets the length.
+workspaces.lsrk	6	7	8	The argument offset starts at zero and stays zero on every request. Reassigning zero leaves it unchanged. The next assignment sets the length.
+workspaces.lsrk	28	5	6	The reserved word starts at zero and stays zero. The requested size always overwrites word six immediately.
+workspaces.lsrk	30	7	8	The argument offset starts at zero and stays zero on every request. Reassigning zero leaves it unchanged. The next assignment sets the length.
+workspaces.lsrk	40	7	8	The argument offset starts at zero and stays zero on every request. Reassigning zero leaves it unchanged. The next assignment sets the length.
+workspaces.lsrk	90	19	20	The length guard short circuits this byte comparison unless the path and result lengths already agree.
+workspaces.lsrk	90	19	20	The length guard short circuits this byte comparison unless the path and result lengths already agree.
+timing_paths.lsrk	6	2	1	All leading ./ pairs fit the original iteration bound. The remaining-length check exits before examining a suffix shorter than two bytes.
+timing_paths.lsrk	7	<	<=	Every iteration begins with at least two bytes because the loop bound is half the input length. A final pair consisting of ./ cannot name a timing file.
+timing_paths.lsrk	7	-	+	Every iteration begins with at least two bytes because the loop bound is half the input length. A final pair consisting of ./ cannot name a timing file.
+timing_paths.lsrk	7	2	3	Every iteration begins with at least two bytes because the loop bound is half the input length. A final pair consisting of ./ cannot name a timing file.
+timing_paths.lsrk	7	2	1	Every iteration begins with at least two bytes because the loop bound is half the input length. A final pair consisting of ./ cannot name a timing file.
+timing_paths.lsrk	20	count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count))	false	The sweep missed same-width spelling errors in a middle component. The component mutation now fails in timing.js and the two inputs also run through the Rust harvest.
+timing_paths.lsrk	24	matched!=0	true	With no prefix the last component cannot contain any slash and cannot match a complete timing path. A one-byte prefix cannot reach a slash in any of the four names.
+timing_paths.lsrk	24	0	1	With no prefix the last component cannot contain any slash and cannot match a complete timing path. A one-byte prefix cannot reach a slash in any of the four names.
+timing_paths.lsrk	57	48	47	The extra byte is slash, which already belongs to every path token.
+timing_paths.lsrk	60	>	>=	An empty candidate cannot match a timing file, so an extra lookup of the empty slice adds no bits.
+timing_paths.lsrk	60	i>start	true	An empty candidate cannot match a timing file, so an extra lookup of the empty slice adds no bits.
+timing_paths.lsrk	62	<	<=	An empty candidate cannot match a timing file, so an extra lookup of the empty slice adds no bits.
+timing_paths.lsrk	62	start<word.len	true	An empty candidate cannot match a timing file, so an extra lookup of the empty slice adds no bits.
+timing_words.lsrk	26	36	35	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	92	91	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	96	95	The sweep missed an escaped underscore at the end of a path. The underscore mutation now fails in timing.js. The command also runs through the Rust harvest.
+timing_words.lsrk	26	36	37	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	92	93	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	34	33	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	34	35	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	27	92	93	Both brackets and the original backslash split a token at the same byte.
+timing_words.lsrk	27	92	91	Both brackets and the original backslash split a token at the same byte.
+timing_words.lsrk	40	used!=0	true	No one-byte word can name a timing file. An extra lookup of the empty slice contributes no bits either.
+timing_words.lsrk	40	0	1	No one-byte word can name a timing file. An extra lookup of the empty slice contributes no bits either.
+timing_words.lsrk	49	0	1	No one-byte word can name a timing file. An extra lookup of the empty slice contributes no bits either.
+timing_words.lsrk	61	160	161	One fewer byte still leaves space for every timing name and all three separators.
+timing_words.lsrk	61	160	159	One fewer byte still leaves space for every timing name and all three separators.
+projection.lsrk	11	4	5	Only slots 0..3 are written or read. An extra slot is never used.
+projection.lsrk	28	4	5	Timing bits are 1, 2, 4 or 8, so the slot 4 comparison is always false and short-circuits before the array index.
+membership.lsrk	45	not selected	true	Scanning the remaining members cannot clear a successful match or issue an additional host request.
+membership.lsrk	78	>	>=	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+membership.lsrk	78	root.len>1	true	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+membership.lsrk	78	1	0	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+select_widen.lsrk	14	owner==0xffffffffffffffff	false	The closure holds only real name spans. lo_units_span_cmp orders a missing owner after every one of them, so the search ends with false anyway.
+select_widen.lsrk	14	0xffffffffffffffff	0xfffffffffffffffe	The closure holds only real name spans. lo_units_span_cmp orders a missing owner after every one of them, so the search ends with false anyway.
+select_widen.lsrk	18	2	3	Any midpoint in low..<high keeps the binary search correct and terminating.
+select_widen.lsrk	29	3	4	Reply 0 zeroes s[0..5]. Widening runs once, before any write to s[2], s[3] or s[4], so this store is redundant.
+select_widen.lsrk	29	3	2	Reply 0 zeroes s[0..5]. Widening runs once, before any write to s[2], s[3] or s[4], so this store is redundant.
+select.lsrk	13	5	4	s[4] is the widening index. It is only read when s[3] is 2 or 3, and both writers of those tags write s[4] first.
+select.lsrk	69	3	2	The gate tag is 0, 1 or 2 and never 3. lo_units_gate is true only for 2, so bit 1 alone decides it.
+definition_paths.lsrk	9	0	1	A nonempty path never starts with a slash here, so the first iteration always sets end to 1.
+definition_paths.lsrk	38	>	>=	Replacing the maximum with an equal reading leaves it unchanged.
+definition.lsrk	8	3	2	The gate tag is 0, 1 or 2 and never 3. lo_units_gate is true only for 2, so bit 1 alone decides it.
+definition.lsrk	36	4	5	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	37	&	|	A missing budget is projected as 0 in info[1], so the next comparison refuses the same rows.
+definition.lsrk	37	512	511	A missing budget is projected as 0 in info[1], so the next comparison refuses the same rows.
+definition.lsrk	37	0	1	A missing budget is projected as 0 in info[1], so the next comparison refuses the same rows.
+definition.lsrk	37	512	513	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	38	1024	1025	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	39	8	9	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	39	128	129	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	40	3	4	Words 3 and 4 are the reason and until of one Awaited value. They are absent together.
+definition.lsrk	41	32	33	This test runs only under a true gate, tag 2, where bit 0 is clear, so adding bit 0 to the mask changes nothing.
+definition.lsrk	42	3	4	Words 3 and 4 are the reason and until of one Awaited value. They are absent together.
+limits.lsrk	10	9	10	lo_schedule_defaults writes nine words. An extra slot is never read.
+limits.lsrk	13	5	6	In the pinned schedule the browser limit and the early target count are both 4.
+limits.lsrk	24	6	5	In the pinned schedule the browser limit and the early target count are both 4.
+settings_match.lsrk	8	2	3	Any midpoint in low..<high keeps the binary search correct and terminating.
+settings.lsrk	13	32	31	The early target name is 12 bytes, so any buffer of 12 or more bytes gives the same result.
+settings.lsrk	13	32	33	The early target name is 12 bytes, so any buffer of 12 or more bytes gives the same result.
+settings.lsrk	34	3	2	The gate tag is 0, 1 or 2 and never 3. lo_units_gate is true only for 2, so bit 1 alone decides it.
+settings.lsrk	38	32	33	This term is only reached under a true gate, tag 2, where bit 0 is clear.
+settings_message.lsrk	7	32	33	The early target name is 12 bytes, so any buffer of 12 or more bytes gives the same result.
+settings_message.lsrk	7	32	31	The early target name is 12 bytes, so any buffer of 12 or more bytes gives the same result.
+report.lsrk	21	<	<=	A weaker precondition. Every caller passes slot 0 to 4 and work holds 5 counters, and work.at(slot) is bounds checked.
+report.lsrk	27	false	true	The entry already returns short loans 1 and 2 when a holds fewer than 5n words or g fewer than n bytes, so this check never fires.
+report.lsrk	27	or	and	The entry already returns short loans 1 and 2 when a holds fewer than 5n words or g fewer than n bytes, so this check never fires.
+report.lsrk	27	a.len/5<units.len or g.len<units.len	false	The entry already returns short loans 1 and 2 when a holds fewer than 5n words or g fewer than n bytes, so this check never fires.
+report.lsrk	47	>=	>	When used equals dst.len both forms return dst.len.
+report.lsrk	57	bad>as_u64(n)	false	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	60	row>=as_u64(n)	false	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	60	>=	>	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	103	false	true	lo_units_report_index pushes at least 8 slots before any put, so the table is never empty.
+report.lsrk	103	slots.len==0	false	lo_units_report_index pushes at least 8 slots before any put, so the table is never empty.
+report.lsrk	110	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	111	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	112	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	121	false	true	The table has more than twice as many slots as entries, so a free slot is always found and the loop never ends without one.
+report.lsrk	126	slots.len==0	false	lo_units_get runs only after lo_units_report_index pushed at least 8 slots.
+report.lsrk	142	rows>as_u64(sel.len)	false	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	145	<	<=	A table twice as large changes only the probe positions. Lookups compare names, so every range is the same.
+report.lsrk	152	ordinal>=as_u64(sel.len)	false	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	152	>=	>	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	154	|	&	Changes only the step code of an unreachable failed insert (the table always has a free slot and pushes cannot fail).
+report.lsrk	159	or	and	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	159	owner==0 or owner>as_u64(sel.len)	false	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	161	>=	>	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	161	package>=packages.len	false	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	164	as_u64(names.len)!=c[1]	false	The value comes from a sibling K step that the replay and the native comparison check separately; on every catalog the loader accepts it is in range, so this internal consistency branch is unreachable.
+report.lsrk	172	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	180	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	183	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	195	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	199	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	206	or	and	root comes from lo_catalog_package and is below packages.len; seen and done each hold packages.len flags.
+report.lsrk	206	>=	>	root comes from lo_catalog_package and is below packages.len; seen and done each hold packages.len flags.
+report.lsrk	206	false	true	root comes from lo_catalog_package and is below packages.len; seen and done each hold packages.len flags.
+report.lsrk	206	>=	>	root comes from lo_catalog_package and is below packages.len; seen and done each hold packages.len flags.
+report.lsrk	206	root>=seen.len or root>=done.len	false	root comes from lo_catalog_package and is below packages.len; seen and done each hold packages.len flags.
+report.lsrk	210	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	227	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	259	or	and	A validated catalog span is either fully absent (both halves all ones) or starts at most at text.len, which is below 0xffffffff. Both halves therefore agree, and or equals and.
+report.lsrk	310	false	true	This call only tests whether a refusal exists; dst is empty. Both message forms are nonzero exactly when sum exceeds the margin.
+report.lsrk	335	measured	true	lo_units_every returns 0 before reading ms when measured is false.
+report.lsrk	339	false	true	lo_units_every returns all ones only when the check text is not valid UTF-8. The host converts Rust strings, so this never happens.
+report.lsrk	339	size==0xffffffffffffffff	false	lo_units_every returns all ones only when the check text is not valid UTF-8. The host converts Rust strings, so this never happens.
+report.lsrk	341	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	350	false	true	lo_units_warning_order always returns 2m for m keys (checked by its own replay), so this failure branch is unreachable.
+report.lsrk	353	false	true	lo_units_warning_order writes a permutation of 0..m (checked by its own replay), so j is always below m.
+report.lsrk	353	j>=as_u64(m)	false	lo_units_warning_order writes a permutation of 0..m (checked by its own replay), so j is always below m.
+report.lsrk	353	>=	>	lo_units_warning_order writes a permutation of 0..m (checked by its own replay), so j is always below m.
+report.lsrk	354	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	380	found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len)	false	lo_units_copies writes found rows within its cell loan (checked by its own replay and the copy comparison), so the bound never fails.
+report.lsrk	380	false	true	lo_units_copies writes found rows within its cell loan (checked by its own replay and the copy comparison), so the bound never fails.
+report.lsrk	380	or	and	lo_units_copies writes found rows within its cell loan (checked by its own replay and the copy comparison), so the bound never fails.
+report.lsrk	380	>	>=	lo_units_copies writes found rows within its cell loan (checked by its own replay and the copy comparison), so the bound never fails.
+report.lsrk	380	>	>=	lo_units_copies writes found rows within its cell loan (checked by its own replay and the copy comparison), so the bound never fails.
+report.lsrk	384	>=	>	lo_units_copies reports only unit rows below units.len, so the bound never fails.
+report.lsrk	384	false	true	lo_units_copies reports only unit rows below units.len, so the bound never fails.
+report.lsrk	384	row>=as_u64(units.len)	false	lo_units_copies reports only unit rows below units.len, so the bound never fails.
+report.lsrk	391	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	393	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	394	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	403	|	&	Changes only the step code of an unreachable copy-case failure (every branch inside is a push into an unbounded arena or a checked bound).
+report.lsrk	407	and	or	lo_units_need returns the largest of three loan bounds. Ties return the same value. When the mutated form picks a smaller bound, the replay grows the loan only to the reported need, and every write still fits: the other bounds overestimate.
+report.lsrk	407	>	>=	lo_units_need returns the largest of three loan bounds. Ties return the same value. When the mutated form picks a smaller bound, the replay grows the loan only to the reported need, and every write still fits: the other bounds overestimate.
+report.lsrk	407	>	>=	lo_units_need returns the largest of three loan bounds. Ties return the same value. When the mutated form picks a smaller bound, the replay grows the loan only to the reported need, and every write still fits: the other bounds overestimate.
+report.lsrk	408	>	>=	When d equals s both forms return the same value.
+report.lsrk	421	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	427	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	435	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	437	ordinary>c[2] or c[2]>as_u64(k)	false	lo_units_projection orders ordinary keys before named ones and counts at most k (checked by its own replay), so the bound never fails.
+report.lsrk	437	false	true	lo_units_projection orders ordinary keys before named ones and counts at most k (checked by its own replay), so the bound never fails.
+report.lsrk	437	or	and	lo_units_projection orders ordinary keys before named ones and counts at most k (checked by its own replay), so the bound never fails.
+report.lsrk	440	key>=as_u64(k)	false	lo_units_projection writes key numbers below k, so the bound never fails.
+report.lsrk	440	>=	>	lo_units_projection writes key numbers below k, so the bound never fails.
+report.lsrk	440	false	true	lo_units_projection writes key numbers below k, so the bound never fails.
+report.lsrk	442	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	444	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	456	false	true	lo_units_put fails only when the table is empty or full or a push fails; none can happen here.
+report.lsrk	457	false	true	A push into an arena made with arena_new(0) has no byte budget and cannot fail within one report, so this refusal branch is unreachable.
+report.lsrk	472	leaders>5 or leaders>as_u64(total)	false	lo_units_rank reports at most five leaders and never more than the cases it ranked, so the bound never fails.
+report.lsrk	472	or	and	lo_units_rank reports at most five leaders and never more than the cases it ranked, so the bound never fails.
+report.lsrk	485	>=	>	lo_units_rank writes leader indices below the case count, so the bound never fails.
+report.lsrk	485	index>=as_u64(total)	false	lo_units_rank writes leader indices below the case count, so the bound never fails.
+report.lsrk	501	bad!=0	false	Refused after this sweep: oracle/report.js now replays every vector with a catalog refused at word 1 and expects 1<<62|1. Reproduce from loop/: python3 units/oracle/one_mutant.py . WORK units/report.lsrk 501 'bad!=0' false -- bash units/check.sh report (exit 1, 2026-12-16).
+report.lsrk	502	inputs.len!=packages.len	false	Refused after this sweep: oracle/report.js now replays every vector with one extra and one missing input flag and expects the bare step status. Reproduce from loop/: python3 units/oracle/one_mutant.py . WORK units/report.lsrk 502 'inputs.len!=packages.len' false -- bash units/check.sh report (exit 1, 2026-12-16).
+report.lsrk	522	wide!=0	false	The callee returns nonzero only from its own unreachable consistency branches, so skipping the early return changes no observable result.
+report.lsrk	538	indexed!=0	false	The callee returns nonzero only from its own unreachable consistency branches, so skipping the early return changes no observable result.
+report.lsrk	551	(o&LO_UNITS_REFUSED)!=0	false	The callee returns nonzero only from its own unreachable consistency branches, so skipping the early return changes no observable result.
+report.lsrk	563	swept!=0	false	The callee returns nonzero only from its own unreachable consistency branches, so skipping the early return changes no observable result.
+report.lsrk	567	copied!=0	false	The callee returns nonzero only from its own unreachable consistency branches, so skipping the early return changes no observable result.

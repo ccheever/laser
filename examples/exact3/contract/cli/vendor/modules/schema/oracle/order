@@ -8,6 +8,7 @@ vendor/base/digest.lsrk
 vendor/base/codec.lsrk
 digest.lsrk
 rows.lsrk
+shared/module_schema.lsrk
 lib.lsrk
 unicode.lsrk
 debug.lsrk
@@ -69,3 +70,4 @@ vendor/contract/syntax/lex/literals.lsrk
 vendor/contract/syntax/lex/rows.lsrk
 vendor/contract/syntax/cursor/parser.lsrk
 vendor/contract/syntax/cursor/names.lsrk
+materialize.lsrk

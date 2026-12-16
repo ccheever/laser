@@ -122,5 +122,15 @@ fn adapter_probe() {
     let (r, x, s) = d.run(3, t);
     assert_eq!(s, 0);
     assert_eq!(r.string(x), modules::written(&ty));
+    for op in [0, 1, 3] {
+        assert!(cli_k::calls(op) > 0, "no K call for op {op}");
+    }
+    cli_k::check_written(|| {
+        let mut d = Doc::default();
+        let id = d.ty(&T::Named("word".into(), Span::default()));
+        let (out, x, status) = d.run(3, id);
+        assert_eq!(status, 0);
+        out.string(x)
+    });
     println!("adapter calls ok");
 }

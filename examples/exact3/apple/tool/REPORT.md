@@ -1,6 +1,6 @@
 # Apple tool lead handoff
 
-The crate remains incomplete. The lead owns controls and selection. The interface,
+The crate remains incomplete. The lead owns controls, selection and catalogue. The interface,
 frozen types and writer manifest are in examples/exact3/apple/tool on
 branch lane/apple-tool-lead. The 97 shared records retain their original
 digest. The inventory check matched all 274 files and 117,666 lines
@@ -8,30 +8,95 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 6 | 3,530 |
+| 0 | 10 | 4,881 |
 | 1 | 0 | 0 |
-| 2 | 11 | 2,245 |
+| 2 | 15 | 4,795 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Four source files are complete at rung 2. They cover control_hooks.rs,
-gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
-is partial at rung 2. Counting the full file length does not imply all its code has
-moved. The lead has 17 paths and 5,775 lines across two tables. The
-other 257 paths and 111,891 lines are assigned to 32 open groups, 13
-marked ready. Diagnostics and symbols have implementations. The
-catalogue_inputs interface has landed without a production source yet.
+Seven lead source files are complete at rung 2. They cover control_hooks.rs,
+gesture_hooks.rs, selection/fields.rs, selection/canvas.rs, selection.rs
+plus catalogue_remote.rs and catalogue_store.rs. Catalogue.rs is partial at rung 2. The lead has 25 paths and 9,676 lines across three tables. The
+other 249 paths and 107,990 lines are assigned to 31 open groups, 19
+marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
+Admission can use the haptics completion in PLAN.md. Catalogue can begin
+with its store and the frozen host artifact handoff. Discovery and
+verification still require the catalogue input provider. Prebuilt can
+start on its independent registry, recipe and builder lease. Core can
+start on archive arguments and artifact selection. Swift can start
+on catalogue and argument selection, SDUI and row raster hooks.
 
-At 0b618a2e6, 254 files and 112,866 lines remain at rung 0. The seven
-replayed lib_tests.rs cases account for one file and 256 lines at
-rung 1. The 19 paths at rung 2 cover 4,544 lines, including eight
-complete files, nine replayed test files and two partial files.
-Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
+After merging 549c1a092f, 216 paths and 96,645 lines remain at rung 0.
+Rung 1 has 11 paths and 4,385 lines, one complete and ten partial.
+Rung 2 has 47 paths and 16,636 lines, 17 complete, 23 replayed and seven
+partial. Rungs 3 and 4 remain empty. The 17 partial paths total 9,392
+lines. See aggregate.csv and SEAMS.tsv. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
 suspension inputs were replayed with the baseline failure below.
 
-## Checks
+## Current checks on 335a4d45
+
+The 12-group archive now builds 328 sources with 13,188 approvals and
+7,672 residual checks. All 97 frozen records remain editable. The
+previous six-group joined archive passed 169 tests across seven filters,
+including 11 original catalogue store tests. The two graphs have separate
+results. Earlier, the combined archive included 238 sources. The later spelling build passed 4,994 selection checks per native arm and on Wasm. Lean approved
+8,279 of 13,265 joined sites. The five linked filters passed 158 tests.
+See targeted_names in selection/evidence.json.
+The separate controls check matched 240 vectors and 127 plans per
+target, one million generated events and one million handler lists.
+It rejected all nine directed changes, 87 of 88 automatic changes
+and six adapter bypasses. The sole survivor extends an unused buffer.
+The hook filter passed 52 tests. The dependent library passed 13 with
+one ignored. See evidence.json. These counts do not establish rung 3.
+
+Across 21 alternating pairs of 920,000 predicate calls, median Rust
+time was 1.283 ms and median K time was 1.499 ms. The median paired
+difference was +16.75%. Neither arm recorded a host allocation.
+C-internal allocations are outside this measurement. See
+benchmark-update6.json and oracle/pairs-update6.csv.
+
+## Earlier runs and integration details
+
+The 513a16a27 retry after restoring the label helper built 185 sources.
+The selection, macOS, account and label filters passed 125, 13, 13
+and one test. The combined command still exited 1. The unmodified
+ratchet control and the linked tool both reported “Swift has 23066
+lines, ceiling 23000; reduce its source”. The linked tool passed 420,
+failed five and ignored 43. The dependent passed 122, failed six and
+ignored 77. Swift loaded _DarwinFoundation1 from two spellings of the
+same module cache. Resolving the group work path before invoking Cargo
+removed all ten additional failures. The same checks then passed 424
+tool tests and 128 macOS tests, with 43 and 77 ignored. Only the tool
+ratchet failed on that retry. The symbols guard still reported
+“RuntimeError: stale evidence mutations.json” on the old compiler pin.
+See merge-retry-update5.json for both diagnostic commands, the control,
+failed test names, the retry and the following clean 186-source build.
+
+The 180-source archive now decodes app_sources directly in K. I compared
+14 valid images, including one with 13 source names, and 91 rejections
+across nine error categories. The first Wasm run stopped at
+laser_test_at_selection_952 because heap growth detached the runner's
+memory view. A fresh view after every call passed on the same binary
+and in a full rebuild. The first bypass run stopped on an unexpected
+success in unwrap_err. Reporting the bad answer before the assertion
+lets the probe verify the mismatch and the exact assertion failure.
+The Rust harvest matched again. All 97 bypasses were rejected.
+The separate 151-source merge build passed all four build commands.
+npm run check passed 22 tests and the issue and reference checks.
+
+On 91ed8193 the fresh Rust harvest matched 3,825 selection vectors.
+The 3,830 checks per arm, 96 refused bypasses and four Rust filters
+passed. Both tool binaries kept the same SHA-256 throughout that
+comparison. See targeted_uikit5 in selection/evidence.json. The new
+controls run matched 240 vectors, all 127 plan fixtures and two million
+generated cases. It rejected nine directed changes, 87 of 88 automatic
+changes and six adapter bypasses. The original hook and macOS library
+filters passed 52 and 13 cases. The broader runs below retain their
+original compiler scope. The latest full check still failed diagnostics
+on the label link, after 128 macOS passes, and reproduced the Swift
+ceiling in both tool runs.
 
 The compiler changed from 9d7587d8 to 91ed8193 during the first
 0b618a2e6 combined check. Its mixed results are excluded. The initial
@@ -45,8 +110,7 @@ none in 14 suites with the SDK override removed. In a disposable
 overlay, invalidating the Cargo build script on DIAG_ROOT changes
 also fixed the label link. The one test reported six calls to each
 of three K functions. This isolated check reused the earlier 9d7587d8
-archive after the new Lean gate stopped its rebuild. The group checker
-still needs the fix from its owner.
+archive after the new Lean gate stopped its rebuild. The group has since added the DIAG_ROOT rebuild directives.
 
 Merge 74a884c05 built all 136 production sources with 5,115 of
 8,111 check sites approved. Diagnostics reports the same Swift ratchet
@@ -216,13 +280,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 151-file joined archive had 5,326
-  approved and 3,149 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 237-file joined archive had 8,244
+  approved and 4,957 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,825 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 2526 with 2292 residual in the
-  library and 69,680 with 16,020 residual in the Wasm tests. All 96 adapter
+* Selection passed 4,615 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 6149 with 3956 residual in the
+  library and 85,274 with 25,565 residual in the Wasm tests. All 106 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -247,9 +311,9 @@ default stack size. The full replays then passed on native and Wasm.
   127 plan cases passed on all native arms and Wasm with borrowed and
   materialized storage. One million generated individual events and one
   million handler lists matched the untouched Rust methods.
-* Lean approved 30 sites with 14 residual in the library, 950 with 59
+* Lean approved 30 sites with 14 residual in the library, 951 with 60
   residual in the plan graph, and 501 with 14 residual in the Wasm test
-  graph. The private Wasm plan replay has 1,082 approved and 59 residual.
+  graph. The private Wasm plan replay has 1,083 approved and 60 residual.
   These graphs share code.
 * The checks rejected 87 of 88 automatic mutations, all 9 explicit
   mutations and all 6 adapter bypasses. The surviving mutation adds
@@ -306,7 +370,784 @@ the complete sweep in selection/evidence.json.
   files depend on simulator XCTest or Swift with a live device.
 * K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene
   catalogue uses a documented local K mapping pending its upstream port.
-  SVG lowering still supplies accepted roots from Rust. K computes their
-  descendants and excludes them from text promotion.
+  K selects accepted SVG roots, marks their descendants and excludes
+  them from text promotion. K also computes the typed collection
+  facts. The typed link scanner receives separate columns for ordinary
+  code and write arguments. K selects the columns and computes the flags.
   The coordinator can staff the remaining writers from GROUPS.tsv.
   No crate-wide rung 3 or independent review is claimed.
+
+## Additional selection checks on 91ed8193
+
+The conflict sweep rejected all 95 changes. The foreground blur sweep
+rejected 77 of 83. After correcting a too-small scratch loan, a separate
+retry rejected five more. The sixth preserves the one-row capacity.
+
+The unmodified tier2_selection_tests.rs passed all 21 active cases and
+the explicitly enabled app build. The first standalone command missed
+gesture.h and abi/apple_tool.rs because I pointed AT_WORK at the parent
+of joined. Pointing the build at joined passed both binary assertions
+on the 3,921,312-byte Hello executable. No simulator ran. See tier2.json.
+
+On 91ed8193 the same gesture benchmark measured 1.220 ms in Rust and
+1.486 ms in K per 920,000 calls. The median paired cost was +21.85%
+over 21 pairs. Neither arm recorded a host allocation. See
+oracle/pairs-update5.csv.
+
+The 513a16a27 join built 184 sources in five groups. Lean approved
+6,558 of 10,398 sites. The diagnostics group's Rust control failed
+its one selected test. Its overlay passed 424, failed one and ignored
+43. Both reported “Swift has 23066 lines, ceiling 23000; reduce its
+source”. The symbols ledger now records 19 replayed test cases.
+
+The four-group development archive with the byte-level link query
+passed all four filters (125, 13, 13 and 1). It matched 3,959 Rust
+vectors and five private cases on three native arms and Wasm. It
+rejected 98 bypasses. Among 28 good images, eight selected account
+classification. The two entry points matched on all 91 errors. The
+contract compiler refused the cookie fixture at source level. Replacing
+the header references in a compiled plan let both decoders exercise it.
+The separate 184-source build passed all five group build commands,
+including four seed cases. The compiler and checker hashes were stable.
+
+The first joined run after adding wire_links built 185 sources with
+6,613 of 10,593 sites approved. Diagnostics stopped at
+diagnostic_labels.rs:41 with E0425, “cannot find function stamp_inputs
+in module views”. Its reference uses an older lead adapter. Symbols
+passed 27 Rust cases, 620 replays on each arm and Wasm, 20 adapter checks
+and 14 bypasses. It then reported “RuntimeError: stale evidence
+mutations.json”. The source hash now matches. Both stored compiler pins
+are still 9d7587d8. These failures remain separate from the Swift ceiling.
+
+Restoring the Rust reference helper for diagnostics reproduced its six
+original rows byte for byte. The wider Rust capture contains 3,983 rows.
+The focused label replay passed all six cases on all three arms. The
+carried-flag fault failed cases 0, 2 and 4. The lookup rejected 24
+corruptions. The first local draft placed the helper after the generated
+label table and failed its exact suffix check. Moving it before the
+table preserved that check. A missing scratch selection directory was
+also created before the clean capture.
+
+The 185-source run is recorded in merge-failures-update5.json. The
+controls, selection and seeds commands passed, all four linked filters
+passed, and diagnostics and symbols returned 101 and 1 respectively.
+On the diagnostics retry the macOS suites passed 122 cases and failed
+six. Swift reported “module '_DarwinFoundation1' is defined in both”
+for the same cached module reached through groups/diagnostics and
+parents/run/groups/diagnostics. The second path was my temporary link
+to the same target. The root now passes a canonical group target.
+
+The ordinary registry byte entry passed the four Rust filters (125,
+13, 13 and 1), all 99 bypass checks and 4,004 checks per native arm
+and Wasm. The development archive used all five groups, 186 sources
+and 6,633 of 10,631 Lean approvals. Compiler and checker hashes matched
+before and after. The Rust capture includes 36 accepted images, ten
+account decisions and four routers, plus 91 errors. The repository gate
+passed 22 of 22 tests and its issue and reference checks.
+
+The theme mutation sweep rejected 206 of 228 changes. New delimiter,
+kind and offset checks rejected three more on replay. The remaining
+19 changes and the reason for each are in selection/mutation-survivors.tsv.
+
+The 201-source collection build approved 7,203 of 11,496 Lean sites.
+All 35 envelope comparisons and 100 adapter bypass checks passed.
+Admission covers the ordinary projected reader and account frames.
+The account header and partition validation are local K until the
+plan provider publishes decode_with_account.
+
+The 203-source origin registry archive approved 7,291 of 11,733 sites.
+The 4,058 vectors and five private checks passed on each native arm
+and Wasm. The four Rust filters passed 125, 13, 13 and one case.
+All 101 bypasses failed as expected. The first clock comparison
+incorrectly selected a monotonic opener for served-products (670
+bytes instead of 588). Reading the stdlib ID from the first operand
+fixed that result. All ten accepted frames and 34 refusals matched.
+
+The 204-source typed query build approved 7,312 of 11,805 sites.
+All 4,111 checks passed on each native arm and Wasm. The Rust probe
+refused 103 bypasses. The five unchanged Rust filters passed 125,
+13, 13, one and six cases. The six additions include write arguments,
+wakes, product order and account registration. Classification uses
+fresh table loans without copying the upstream memoization state.
+
+The 201-source combined retry in merge-collection-update5.json passed
+the four original joined filters and 4,039 selection checks on each
+target. The physical group directory fixed the Swift module-cache
+conflict. The unchanged ratchet still reported “Swift has 23066 lines,
+ceiling 23000; reduce its source” on stock Rust and the overlay.
+The symbols group still reported “stale evidence mutations.json”.
+
+The first SVG comparison disagreed on 120 of 265 cases. Fixing the
+binding range offset removed all differences. The combined archive
+initially failed with unknown SvgEllipse and SvgAffine. Joining the
+two providers' declarations by union fixed both errors. The 235-source
+archive approved 8,191 of 13,098 Lean sites. All 4,376 checks passed
+on the three native arms and Wasm.
+All 104 bypasses were rejected. The original filters again passed 125,
+13, 13, one and six cases. These are targeted comparisons. The last
+full mutation counts refer to the earlier snapshot identified above.
+
+Of 73 UIKit catalogue mutations, 70 were rejected and three were
+equivalent. No comparison timed out. Of 256 pinned schema fields,
+17 begin with border_ and the shortest of those has 14 bytes. All three
+heading labels already set bit zero. The scene table validator checks
+both equivalence assumptions at harvest time.
+
+The updated 235-source archive approved 8,212 of 13,142 Lean sites.
+All 4,394 checks passed on three native arms and on Wasm. The SVG
+cases grew to 283, of which 145 had accepted roots. The native
+comparison and all 105 adapter bypass checks passed. The five Rust
+filters passed 125, 13, 13, one and six tests. npm run check passed
+22 of 22 tests and checked 2,092 references with no errors.
+
+The combined 204-source check is in the typed_registry_rerun section
+of merge-collection-update5.json. All five joined filters passed.
+The diagnostics check passed 26 iOS and 128 macOS tests, with 77
+macOS cases ignored. The same Swift ceiling failed on stock Rust and
+on the overlay (424 passed, one failed, 43 ignored). The symbols check
+again rejected stale evidence for mutations.json.
+
+Four more collection fixtures exercise served order, composite keys
+with and without mapped fields and the combined case. The updated
+235-source check passed 4,414 tests per target, 105 adapter bypasses
+and all five Rust filters. Removing eight unused Rust helpers first
+produced E0432 in selection/canvas.rs, “unresolved import
+super::scene_table”. Removing that unused import from the generated
+overlay restored the build. No Rust test changed.
+
+The typed link comparison used 52 admitted plans, including 16
+collections. All 4,414 checks passed on three native builds and Wasm.
+The first adapter build failed with E0425 for svg_roots. Restoring
+svg.rs alongside the new converter fixed the omission. The pre-merge
+archive approved 8,208 of 13,156 Lean sites, rejected all 106 adapter
+bypasses and passed the five Rust filters. The diagnostics merge at
+7ed7c602a is a separate combined run.
+
+At 7ed7c602a the ordinary and collection wire readers now use the
+plan provider's code units and account classification. See targeted_pro
+in selection/evidence.json. The 4,415 Rust vectors include 56 typed
+link cases and the two Linux-only registry inputs. All 4,420 checks per
+target passed. The 237-source joined archive approved 8,242 of 13,199
+sites and passed 125, 13, 13, one and six tests across the five filters.
+The selection probe refused 106 bypasses. Both executable hashes were
+stable. The Linux archive assertions remain untested.
+
+The 50 unchanged mutation builds all passed with 208 disjointly
+partitioned exports on the earlier 4,409-vector tree. Fault detection
+is incomplete. The first svg_roots sweep rejected 186 of 241 changes.
+The first stamp sweep rejected 282 of 432. Neither run timed out.
+The post-provider npm run check passed 22 tests, issue checks and
+2,123 references across 310 LLP documents.
+
+The first label and clock extension ran while the compiler changed
+from 91ed8193 to 335a4d45. Although it printed 4,604 passes for each
+arm, those counts and the Lean totals are excluded from pinned
+evidence. The publish helper piped shasum into cut, which masked its
+failure. The new guard checks both executables directly. The partial
+151-source mutation sweep was stopped at links.lsrk after the update.
+Its completed controls comparison remains scoped to 91ed8193.
+
+Update 6 also passed 97 cross-module edits and all 646 field checks
+before and after the edits. Both the private provider and the
+imports-only library root still failed in isolation. The previous
+combined check exited with diagnostics, symbols and a changed
+compiler. See merge-rollout-update6.json for the two Swift failures,
+the stale symbols receipt and the excluded filter results.
+
+The 335a4d45 rebuild after merging b6a8643bd passed every build
+command for controls, diagnostics, symbols, selection and seeds.
+The 237-source archive had 8,242 approved and 4,957 residual sites.
+All 4,604 selection checks passed per native arm and on Wasm. Controls
+passed 240 vectors and 127 plan comparisons per target. See
+merge-build-update6.json. The first archive tests ran on a previous
+joined build and remain outside this build-only result.
+
+The three explicitly enabled macOS archive tests failed identically
+on the unchanged Rust and 235-source linked trees. Two Canvas builds
+failed at apple/inputs/captured.rs:728 with E0308, expected CoreDrawing
+but found CoreEngine. The Hello session test reported “Cargo reported
+no static archive for exact-apple-session” at selection_tests.rs:339.
+The two receipts in archives.json include the diagnostic text, source
+hash, joined archive hash and the actual build pin, 91ed8193.
+
+The visitor and archive-input extension passed 4,620 checks per arm
+and on Wasm, with 106 bypasses rejected and 158 joined tests passed.
+A disabled clock adapter first triggered the expected mutation-clock
+assertion before a mismatching row was printed. The probe now requires
+the exact failure and a different answer row. The three visitor seeds
+were rejected. The repeat stamp run rejected 363 of 432 changes and
+left 69 survivors. See targeted_visit in selection/evidence.json.
+
+The vector lowerer and the K SVG walker accepted 65,534 and 65,535
+group children, then refused 65,536. Six changes to the cutoff, increment
+and root exemption failed the native matrix. One million cases each
+passed for typed plans, link scans, registries and accessibility roles,
+plus 4,608 row sets and 2,197 presenter rosters. The generated checks
+ran separately from the older 4,604-check full run.
+
+The gesture extension retained all 4,615 earlier rows and added 48.
+The first scratch attempt had changed the pools of 228 prior rows and
+was excluded. The isolated inputs passed 4,668 checks per native arm
+and on Wasm. Four sets of 32 synthetic provider masks also passed the
+native matrix. The first linked fixture read failed at
+selection.index("macro_rules! presenter") with “ValueError: substring
+not found”. Taking just the static name table from the linked copy fixed
+the probe. The original Rust still uses its complete catalogue. All 106
+runtime bypasses were refused and all five linked filters passed 158 tests.
+The structural check separately rejected 84 restored Rust bodies.
+
+The application input extension matched 243 controls rows and 130
+materialized plan comparisons on all three native arms and Wasm.
+Hello and the date input have no gesture commit. The gesture app selects
+one from 18 handlers. See app_inputs in evidence.json. These three
+additional inputs do not extend the scope of the earlier mutation or
+linked runs. The platform tests retain their previous status.
+
+At 37f0442c4 the repository check passed 22 tests, issue format and all
+2,172 references across 328 LLP documents, with no unchecked entries.
+
+The first ten selection files completed under 335a4d45 on the frozen
+4,604-check snapshot. All nine directed changes failed. The automatic
+sweep rejected 757 of 761 changes. Four Canvas changes matched the
+documented equivalents exactly, including occurrence counts. Two
+increase unused array capacity. The other two change uppercase and
+minimum width for a nonempty decimal number. See targeted_early_sweep6
+in selection/evidence.json. Later files are outside this receipt.
+
+## Link keys and constructor arguments
+
+The new K exports choose every byte of all 13 link keys and all three
+constructor recipes, including Cargo feature flags. Across 101 link
+rows and 48 origin cases the checks compare bytes, lengths and buffer
+limits. Three application inputs were added without losing any of the
+4,663 older rows. The linked adapter called the key writer 201 times
+and the argument writer 96 times. All 108 bypasses and 84 attempted
+restorations of Rust bodies failed as intended.
+
+The first native C comparison ran out of stack and exited with SIGSEGV.
+A diagnostic run with a 32 MiB stack passed. Splitting link and origin
+cases into separate functions let the comparison pass on the default
+stack. The first linked Rust build reported “error[E0425]: cannot find
+value NAMES in this scope” at selection_tests.rs lines 97 and 1010.
+A test-only module now provides the original input names. Production
+has no Rust name or presenter table. All five filters passed on retry.
+
+The preceding generated run separately compared node and dynamic paint
+counts of 65,534, 65,535 and 65,536. The first two sizes succeeded and
+the last was refused for both limits. All four changes to the dynamic
+paint counter were detected. See targeted_paint_limit.
+
+## Clockless archive check
+
+The original ignored release test ran on both the visitor build and
+unmodified Rust. Both plans passed the no-wake predicate. Both products
+linked, using identical archive hashes across runs with a shared
+catalogue cache. Both tests then failed at clock_selection.rs:84:5.
+
+    clockless-vector: libexact_apple_images_shown.a: []
+    clockless-image-list: libexact_apple_image_reports.a: []
+    "clockless-vector links a clock-capable or unqualified runner"
+    "clockless-image-list links a clock-capable or unqualified runner"
+
+Xcode llvm-nm exited 1 with “Unknown attribute kind (105)” in Rust
+compiler_builtins. The assertion reads only stdout. The matching Rust
+LLVM tool exited zero and found 35,976 and 36,057 symbols, also without
+a boot_inner match. These results leave runner identity unresolved.
+The release builds target the simulator but launch no device. Neither
+live observation ran. See clock-archive.json for the two failures.
+
+## Initial whole check on 335a4d45
+
+The 4,604-case tree finished with four reported failures. See
+joined-update6-initial.json. Diagnostics reached the 23,066-line Swift
+ceiling failure. Symbols reported “RuntimeError: stale evidence
+mutations.json”. The earlier clock probe treated the disabled adapter's
+assertion as an unexpected failure at at_clock_1/app.contract, with
+left false and right true. The later probe requires that exact failure
+and all 108 bypasses were rejected on the argument build.
+
+The first eleven selection files refused 1,046 of 1,051 changes.
+Four Canvas survivors are documented. Line 76 of links.lsrk accepted
+an unconditional scan of collection write arguments on ordinary plans.
+The sweep stopped on that undocumented survivor. Added a nonempty
+write argument containing format and geometry calls to the 47 ordinary
+typed projections. The reference answer must remain unchanged in each.
+The new native comparison passed without the edit and returned 1
+with the edit. All eight directed name and recipe changes separately
+returned 1 on the 4,671-case build.
+
+## Catalogue entry points for non-Unix targets
+
+The original catalogue_remote.rs was compiled as a module on macOS.
+Its eight calls returned the environment error and left arguments
+unchanged. The K adapter matched every byte and failure tag. The eight
+rows plus one invalid-entry case passed on Native -O3, ASan/UBSan,
+Pilot and Wasm. All 21 mutations were rejected, with zero timeouts.
+There is no non-Unix runtime result. The first generated K test used
+the reserved name out and failed with “LSR0002 expected binding name”.
+Renaming its scratch buffer fixed the build. See catalogue/evidence.json.
+
+## Typed code ranges
+
+The argument-era combined run passed its 4,671 selection checks and
+158 linked tests. Only diagnostics and symbols failed. The Swift ceiling
+and the stale mutations.json identity are unchanged. See
+joined-update6-arguments.json. A separate stamp sweep with the stronger
+matrix refused 406 of 432 changes, up from 363. The 26 survivors are
+listed under targeted_stamp_arguments.
+
+The following typed traversal kept all 4,666 rows and added 63 comparisons
+against Plan::each_code. Fourteen plans require reordering. The original
+plans have no route guard or resource page rows, so a private sixth
+check supplies two rows for each of all eleven tables. The native arms
+and Wasm each passed 4,735 checks. The first harvest hit AssertionError
+in scene_tables.validate because the new helper followed the checked
+suffix of views.rs. Moving it before the unchanged table fixed that
+assertion. The five linked filters passed 158 tests. All 109 bypasses
+were detected. The probe observed 5,287 calls to the new export.
+The linked projection no longer uses the Rust each_code callback.
+The remaining Rust opener and style name tables keep selection.rs partial.
+
+## Link and stamp mutation follow-up
+
+The link rerun rejected 290 of 290 edits with no timeout. This includes
+the unconditional scan at line 76 that stopped the initial whole check.
+It used the argument build's 4,666 rows and the new ordinary-plan checks.
+
+Fourteen independent provider and ancestry checks raised the stamp
+result to 417 refused of 432 changes with no timeout. Fourteen surviving
+changes have equivalence arguments in selection/mutation-survivors.tsv.
+One addition-to-subtraction change in the parent binding lookup on
+line 61 still passed. See targeted_linkgate and targeted_stamp8.
+
+## Selection labels and clock opener text
+
+The combined run with catalogue_remote kept the five linked passes
+for 158 tests and caught 109 disabled calls. Diagnostics and symbols
+failed again. See joined-update6-catalogue.json.
+
+The subsequent spelling build kept 4,729 rows and added 259 exact
+comparisons. It passed 4,994 checks on each native arm and on Wasm.
+The first joined attempt failed with KeyError 'style_label' because
+the new helper was visible outside its module. Restricting that visibility
+to the private probe restored the overlay census. All 84 attempts to
+restore Rust bodies were rejected. The five linked filters passed 158
+tests. All 111 bypasses were detected. The probe saw 12,789 style label
+calls and eight opener spelling calls. The selection catalogue sweep
+refused 109 of 117 changes. All eight survivors have pinned schema
+arguments in selection/mutation-survivors.tsv.
+
+Selection.rs is complete at rung 2. Two unchanged accessors return flags
+from K and four calls forward arguments and results. The inline Rust
+test stays unchanged. This does not cover every ignored platform test
+or resolve the failures in the combined check.
+
+## Catalogue arguments
+
+The original Cargo helper bodies and the linked archive agreed on 48
+inputs, including the eight non-Unix calls. Two invalid-input probes
+brought the native and Wasm totals to 50 each. The new argument sweep
+refused 207 of 208 mutations with no timeout. The unused initial slash
+state is documented in catalogue/mutation-survivors.tsv. Remote refused
+21 of 21. Catalogue.rs remains partial. This does not execute Cargo
+recipes or verify a publication.
+
+The first argument sweep failed. Two surviving edits only changed
+ignored internal return values and one changed the initial slash state.
+Changing the flag loop to increment by zero hung both native binaries.
+I stopped those two verified scratch processes. Their exits are excluded
+from the new totals. The revised implementation uses a bounded range
+and no ignored Boolean result. See catalogue/research.md.
+
+## Rechecked selection mutations on 4,988 rows
+
+The new parent case starts its first binding at two. It rejects the
+line 61 subtraction that survived the previous sweep. Stamp now rejects
+418 of 432 mutations. Origin rejects 151 of 158. Together with the
+selection catalogue, 678 of 707 were refused. All 29 survivors match
+the documented occurrences, including both edits on catalogue line 69.
+No process timed out. See targeted_names.sweeps in selection/evidence.json.
+The repository gate passed 22 of 22 checks, as well as issue validation
+and 2,172 reference checks across 49,169 files at 1fc540581.
+
+## Catalogue store and eviction
+
+The reference and linked examples agreed on 183 rows, including 38
+eviction outcomes. Native, sanitizer, Pilot and Wasm each passed 189
+checks. The private overlay passed 10 original tests, then separately
+passed the ignored 256-entry limit test. The examples used the original
+check, digest, build_lock and prune bodies. The adapter lent only
+file bytes, metadata, physical storage and filesystem operations for
+those decisions. The store lifecycle is still partial.
+
+The first store sweep refused 323 of 326 mutations. Initializing the
+two counter words to distinct nonzero values caught both faulty resets
+on individual rerun. The remaining change leaves one padding byte
+for the subsequent length write. The prune sweep rejected 123 of 129.
+Its six equivalent changes are recorded in catalogue/mutation-survivors.tsv.
+The combined rerun was interrupted. The four unchanged files retain their original results and pins in catalogue/oracle/sweeps.json.
+
+Early builds reported mixed indentation, LSR1003 on dst and a reserved
+out binding. The first large-read Wasm build reported "stack frame size
+(131728) exceeds limit (65536)". The test module now uses 262144
+bytes. A first eviction fixture failed with OS error 17, "File exists",
+when two names differed only in case. A distinct mixed-case name fixed
+the input on this volume. See catalogue/research.md for details.
+
+## Shared store and 12-group merge
+
+Published the single-store and arena interface for two waiting files
+(1,750 lines). No new complete row yet. At 549c1a092f the seed writer
+has completed the 189-line seed registry. The refreshed SEAMS.tsv lists
+109 dependencies of 18 partial rows. Counts overlap.
+
+The full catalogue checker compared 219 original and linked rows, ran
+228 cases on each native arm and Wasm and passed 10 ordinary store cases
+and the ignored capacity case. The standalone store tests passed twice
+on each target. The shared sweep rejected 50 of 51 mutations. The
+machine sweep rejected 284 of 302, then six more after exercising dirty
+request words and an advanced sequence. The 12 equivalent changes have
+individual explanations. The first reference harness emitted 183 rows
+before the environment cases were wired into main. The corrected output
+compared byte for byte. See catalogue/evidence.json and shared/evidence.json.
+
+The six-group archive passed all seven filters and 111 selection bypass
+checks. Its first Wasm catalogue build refused an exported arena. A direct
+sibling import then rejected the explicit stack argument. The final checker
+uses the two unchanged single-row declarations for this large-read fixture
+and tests the complete module independently on both targets. Neither
+failure is a passing run. See joined-update6-store.json.
+
+The first 12-group build reported duplicate plan predicates and conflicting
+13-word and 16-word TOML readers. The corrected archive built at
+13,188 approved and 7,672 residual sites. The group copies also lacked a
+base/snapshot sibling, now provided in scratch. The packages runner failed
+on laser_test_at_91. With the same Wasm and slot, a fresh view after memory
+growth passed 142 of 142. The failing original runner is still recorded.
+
+## Shared recipe rows
+
+The first 2,926-line dependency after 549c1a092f is published. Job arenas
+retain the nested command order, spans and bytes. Forty argument vectors
+compared every byte, span and flag index on three native arms and Wasm.
+Two cross-file tests on each target check malformed and empty inputs.
+The first mutation sweep exposed two unobserved allocation-error returns.
+The final append accumulates the success of each push and publishes the
+row only on success. The new sweep rejected 59 of 61 changes. The two
+remaining mutations weaken preconditions outside the supported domain.
+
+The 329-source archive passed both release builds. Lean approved 13,201
+of 20,882 sites on each target. The Wasm check invoked five functions or
+operations through the actual host ABI. See joined-recipe-rows.json.
+These storage calls alone do not complete either catalogue row.
+
+## Ordered recipe names
+
+The two BTreeSet collectors share one implementation. The two dependencies
+cover the same 2,926 lines. Both use byte ordering and keep the first
+representative of a duplicate. Five tests passed on each target, including
+byte, span, recipe and set allocation refusals. The 330-source joined
+build passed on both targets with 13,210 approvals and 7,695 residuals
+each, followed by five direct Wasm calls.
+
+Two deliberately damaged loop steps stopped making progress. I terminated
+the four corresponding optimized and sanitizer processes. Those results
+are excluded. The replacement uses bounded loops for search and insertion.
+A further prefix case caught backward indexing. The final sweep refused
+73 of 78 changes. Four changed comparator magnitudes without changing
+their signs. One weakened a precondition outside the supported domain.
+
+The combined 328-source rerun passed ten of twelve group commands.
+Packages retained the stale Wasm view. The haptics overlay reported the
+stock Swift ceiling and a second resident failure caused by Cargo paths
+from two copies of exact-canvas. Its standalone launcher re-sourced the
+lane environment and lost the per-group target. The combined launcher
+now runs the same Python entry with the isolated target. The original
+failures remain in joined-update6-328-build.json.
+
+## Input publication
+
+The input row shared by 2,926 lines is published. Both cross-file tests
+passed on native and Wasm, including allocation failure and late bypass.
+The sweep rejected 29 of 30 changes. Only a weaker caller precondition
+survived. The 331-source build passed on both targets with 13,213
+approvals and 7,695 residuals. Five ABI calls passed. See
+joined-catalogue-inputs.json. No row status changes for this interface.
+
+## Watched reads
+
+The read callback shared by the two catalogue files (2,926 lines) now
+has a typed continuation and a named predicate for each policy. Two tests
+on both targets cover duplicates, stale completions, watch failure, raw
+errors and absent tracked inputs. The sweep rejected 92 of 93 changes.
+The remaining change admits an invalid policy excluded by construction.
+The 332-source release builds each recorded 13,374 approvals and 7,540
+residuals. The five Wasm calls passed. See joined-recipe-read.json.
+
+## Snapshot observations
+
+The 333-source release builds passed with 13,378 approvals and 7,542
+residuals per target. Two cross-file tests passed per target and five
+joined Wasm calls passed. The sweep rejected 33 of 34 changes. The other
+relaxes the slot precondition. The two 2,926-line consumers still require
+path and metadata integration. See joined-catalogue-snapshot.json.
+
+## Publication lifetime
+
+The publication interface covers 1,750 waiting lines. The two lifetime
+tests passed per target. The sweep rejected 27 of 28 mutations, with
+one equivalent precondition change. The 334-source native and Wasm
+builds passed with 13,378 approvals and 7,542 residuals. Five Wasm ABI
+calls passed. See joined-store-publication.json.
+
+## Restore decision
+
+The 335-source joins passed on native and Wasm, with 13,384 approvals
+and 7,542 residuals each. All three callback tests passed per target
+and the Wasm ABI smoke passed. The sweep rejected 89 of 91 changes.
+Both remaining changes weaken a precondition outside the supported
+domain. See joined-store-restore.json. The 1,750 waiting lines overlap
+the publication and store counts. The host integration remains partial.
+
+The isolated haptics library run passed 423 cases, failed only the
+original Swift ceiling, ignored 43 and excluded the PID 1 case. The
+separate resident failure cleared. All 128 dependent cases passed.
+
+## Staging cleanup
+
+The temporary directory guard passed its cross-file test on each target
+and all 14 mutations were rejected. Both 336-source builds passed with
+13,385 approvals and 7,542 residuals. Five Wasm calls passed. The
+1,750 waiting lines still need lifecycle integration. See
+joined-building.json.
+
+## File lock and store I/O
+
+The 1,750 waiting lines remain partial. Both shared cases passed natively and on Wasm. All 40 lock mutations were rejected. The store I/O sweep rejected 209 of 217 changes, including three on directed rerun. Eight equivalent changes are documented. The first simulated lock-failure fixture expected the close error. The original operation retains the lock error, so the fixture was corrected. The standalone check passed 251 native and Wasm cases, 235 linked comparisons and 10 regular Rust tests plus one explicit capacity test. Both 338-source joined builds recorded 13,423 approvals and 7,546 residuals and five Wasm calls passed. See `joined-store-lock.json`. The separate group failures recorded above remain open.
+
+## Store adoption at 549c1a092f
+
+The 311-line store is complete at rung 2. Eight dependencies moved to
+adopted, including three private to the store. The five shared ones each
+retain 1,439 waiting lines for catalogue.rs. No test-file promotion.
+The current standalone evidence records 265 native and Wasm comparisons,
+235 linked vectors, 10 regular store tests and one explicit capacity case.
+The filesystem comparison matched 22 observations, three diagnostics and
+16 paths. Skipping and then replacing each of 19 K entries produced 38
+rejections. Six directed reruns caught changed identifiers. The new three
+sources rejected 432 of 436 mutations with four equivalent changes.
+
+The 341-source native and Wasm graphs each recorded 13,487 approved and
+7,557 residual sites. Five Wasm calls passed. The seven joined Rust filters
+passed 169 tests including 13 dependent tests. The selection probe
+rejected 111 bypasses. See joined-store-lifecycle.json. This is scoped
+evidence. The group-wide failures above still preclude rung 3.
+
+## World product
+
+Published the archive and per-surface rows for world.rs and world_tests.rs
+(1,688 lines). Both cross-module cases passed on both targets. Of 143
+mutations, 140 were rejected and three weaken preconditions only. The
+second sweep included the largest admitted name and directory handles.
+The 342-source graph passed `./check.sh targets` with 13,492 approvals,
+7,562 residuals and five Wasm calls. This mode checks the combined graph
+without launching independent group suites. See joined-world-product.json.
+The separately launched full build retains group results. No world
+coverage row changed before the owning lane adopts the interface.
+
+## World lockfile
+
+The Cargo.lock handoff is published for the same 1,688 lines. The original
+branch generated 36 real filesystem observations. App, game and output
+files, directories and absence, plus a blocked output parent, all matched
+on native and Wasm. Three protocol cases passed on each target. Of 133
+mutations, 131 were rejected. Two weaken preconditions only. The
+343-source target check passed with 13,502 approvals, 7,563 residuals
+and five Wasm calls. See joined-world-lock.json. The world writer still
+owns adoption and the whole-file check.
+
+## World staging
+
+Nine staging tests passed per target. The suite rejected 116 of 119
+mutations. Two relax preconditions, and the extra separator in the third
+is overwritten by the first suffix byte. The 344-source joined graph
+passed with 13,515 approvals, 7,570 residuals and five Wasm calls.
+See joined-world-stage.json. Product, lockfile and staging now have
+published interfaces. Their 1,688 lines overlap and remain with the
+world writer.
+
+## Twelve-group build after store adoption
+
+The full build at 342 sources passed ten group checks and failed two.
+The package runner stopped at laser_test_at_91. Its exact Wasm module
+passed 142 cases through the fresh-view runner. This additional observation
+does not change the original failure. The haptics library reported 423
+passes, 43 ignored, one filtered signal test and one failure. Stock Rust
+and the overlay both reported 23,066 Swift lines against a 23,000 ceiling
+in a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result.
+The scoped 11 and 2 haptics cases, 13 macOS library tests and 128 full
+dependent tests passed. Both 469-case replays passed. See
+joined-update6-342-build.json. Future runs also retain flat suite
+failures from haptics alongside the existing diagnostics format.
+
+## Catalogue entry
+
+The two waiting rows total 1,545 lines. Fourteen direct cases and 65
+Rust argument comparisons passed on both targets. The first oracle used
+pointer identity for an empty name. Two empty arguments shared the same
+address, so the corrected oracle uses the original flag position. One
+fault in a prior reverse loop ran indefinitely. The interrupted sweep
+is excluded. The bounded forward scan rejected 77 of 78 mutations. The
+remaining one weakens a constructor precondition. The 345-file target
+check recorded 13,518 approvals, 7,580 residuals and five Wasm calls.
+See joined-catalogue-entry.json. Neither waiting row has been promoted.
+
+## Recipe execution
+
+Published the callback for catalogue.rs and catalogue_recipe_runner.rs
+(1,545 overlapping lines). Two native and Wasm cases cover serial and
+worker failures, bad identities, duplicate completions and wide job shares.
+The shared import rejects a u64 precondition. The constructor now rejects
+a zero share with status 4. The suite rejected 79 of 81 changes. The other
+two relax preconditions. The 346-source target graph passed with 13,524
+approvals, 7,580 residuals and five Wasm calls. See joined-recipe-execute.json.
+The host worker and publication caller still need adoption.
+
+## Recipe outcomes
+
+Published the worker result and publication totals for the same 1,545
+lines. Both tests passed on both targets and all 77 mutations were
+rejected. The 347-file graphs passed with 13,527 approvals, 7,583
+residuals and five Wasm calls. See joined-recipe-outcomes.json.
+The ordered join requires the active runner writer's adoption.
+
+## Archive command
+
+Published the shared plan for 1,505 waiting lines. The first sibling-only
+Wasm test failed the position helper's allocation certificate. Joining
+the six unmodified provider bodies passed. The first root join could
+not resolve render.lsrk. The explicit world provider mapping fixed it.
+Two cases passed per target and 82 of 85 mutations were rejected. Three
+equivalent changes are documented. Both 348-source builds recorded 13,545
+approvals and 7,595 residuals. Five Wasm calls passed. See
+joined-archive-command.json. The active group still owns process execution.
+
+## Host artifact selection
+
+All 21 cross-module tests passed on both targets. All 207 mutations
+were rejected. The 349-source graphs recorded 13,563 approvals and
+7,600 residuals and five Wasm calls. See joined-host-inputs.json.
+The 1,505 waiting lines overlap the command interface. The handoff
+begins with decoded fields. The complete Cargo JSON pipeline and the
+device-input test file remain unclaimed.
+
+## Cargo metadata and workspace membership
+
+Published `catalogue_inputs::Metadata` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 67 mutations refused. The combined `./check.sh targets` joined 350 files on native and wasm32, with 13569 Lean approvals and 7607 residuals on each. Five joined Wasm calls passed. The first sweep admitted three mutants. Added invalid-range cases and made inclusion report push success directly with count derived from arena length. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo package rows
+
+Published `catalogue_inputs::Package` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 31 mutations refused. The combined `./check.sh targets` joined 351 files on native and wasm32, with 13572 Lean approvals and 7609 residuals on each. Five joined Wasm calls passed. The initial mutation run used the earlier body of the unused `at_metadata_include`. The joined checks used the published body. All referenced provider code was identical. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo targets and source normalization
+
+Published `catalogue_inputs::Target` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 69 mutations refused. The combined `./check.sh targets` joined 352 files on native and wasm32, with 13579 Lean approvals and 7612 residuals on each. Five joined Wasm calls passed. The initial mutation run used the earlier body of the unused `at_metadata_include`. The joined checks used the published body. All referenced provider code was identical. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Coordinator merge e8e8008207 and compiler 3214567e
+
+Five writers updated catalogue inputs, devices, diagnostics, packages
+and world. The 274-path aggregate remains 117,666 lines. Rung 0 has
+212 paths and 95,204 lines, rung 1 has 2 and 838, rung 2 has 60 and
+21,624. There are 22 complete, 25 replayed and 15 partial rows. Three
+partial integration tests need environmental or fixture work. They
+have no separate Rust-held source seam. World now implements the
+archive and audit boundaries in its own K. Its zero-waiting entries
+record that implementation, without claiming use of shared/world_*.
+
+The compiler guard rejected an interrupted resolve join. The first
+join after the merge failed with LSR0102 on base_toml_get, base_toml
+and base_toml_sorted and cascading LSR0105 errors at the i64 bounds.
+Both readers now have SHA-256 d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7.
+Retired the private prefix and shared their identical declarations.
+The clean native and Wasm build joined 368 files with 13,913 approvals
+and 7,800 residual sites per target. Both Lean summary formats parse.
+
+## Cargo resolution ranges
+
+Published `catalogue_inputs::Resolve` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 31 mutations refused. The combined `./check.sh targets` joined 368 files on native and wasm32, with 13913 Lean approvals and 7800 residuals on each. Five joined Wasm calls passed. The unchanged source and test sweep finished under 335a4d45. Both targets were rebuilt on 3214567e. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo graph nodes
+
+Published `catalogue_inputs::Node` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 26 mutations refused. The combined `./check.sh targets` joined 369 files on native and wasm32, with 13916 Lean approvals and 7802 residuals on each. Five joined Wasm calls passed. The first sweep missed two precondition boundaries. The new case uses the last valid ID. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo dependency rows
+
+Published `catalogue_inputs::Dependency` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 30 mutations refused. The combined `./check.sh targets` joined 370 files on native and wasm32, with 13918 Lean approvals and 7804 residuals on each. Five joined Wasm calls passed. Boundary tests for both identifiers rejected the four initial survivors. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo dependency kinds
+
+Published `catalogue_inputs::Kind` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 31 mutations refused. The combined `./check.sh targets` joined 371 files on native and wasm32, with 13920 Lean approvals and 7809 residuals on each. Five joined Wasm calls passed. The initial backward-index survivor is rejected by a dev-only range preceded by a non-dev row. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Archive verification inputs
+
+Published `catalogue_inputs::ArchiveInputs` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 44 mutations refused. The combined `./check.sh targets` joined 372 files on native and wasm32, with 13923 Lean approvals and 7809 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## File observations and optional digests
+
+Published `catalogue_inputs::FileState` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 56 mutations refused. The combined `./check.sh targets` joined 373 files on native and wasm32, with 13935 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Discovery settings
+
+Published `catalogue_inputs::Settings` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 35 mutations refused. The combined `./check.sh targets` joined 374 files on native and wasm32, with 13936 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Compiler loader dispatcher
+
+Published `catalogue_inputs::Dispatcher` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 56 mutations refused. The combined `./check.sh targets` joined 375 files on native and wasm32, with 13938 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. A target-only case now rejects the original flag mutation from 4 to 5. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Update 7 verification, 3214567e
+
+The 371-file native and Wasm join passed with 13,920 approvals and
+7,809 residuals each. See joined-update7-371-build.json. The shared
+archive command gained one approval (548 to 549). Its unchanged
+mutation result retains the 335a4d45 toolchain identity.
+
+The first combined build passed 10 of 12 groups. The packages writer
+now takes verify for the archive, native, Wasm and fault checks. The
+former build argument produced only usage and exit 1. Routed the
+combined build to verify. Its isolated rerun passed 364 cases per
+target and rejected all 38 hand-seeded faults, including the writer's
+fixed Wasm runner. See joined-update7-packages-verify.json.
+
+The haptics check retained the unchanged Swift assertion. Both stock
+and linked builds report 23,066 lines against 23,000. Linked library
+counts were 423 passed, 1 failed, 43 ignored and the PID 1 case
+filtered. All 469 haptics replays, 11 library cases, 2 playback cases,
+13 macOS library cases and the complete 128-case macOS run passed.
+
+All lead-owned Laser test invocations previously named a single file.
+The updated checker requires a complete version 2 entry for that path,
+the expected count where known, and all three arms. Invalidated runs
+retry once. Negative controls require a failed test with the correct
+name prefix. Four report tests passed. Real one-case pass and failure
+programs were recognized, and the compiler's rejected empty file did
+not count as a detected fault. Long runs use a 3,600,000 ms timeout.
+
+## Package name lookup
+
+Published `catalogue_inputs::Inputs::packages` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 61 of 66 mutations refused, five equivalent mutations documented in `shared/mutation-survivors.tsv`. The combined `./check.sh targets` joined 376 files on native and wasm32, with 13947 Lean approvals and 7822 residuals on each. Five joined Wasm calls passed. The earlier mutation runs exposed unverifiable allocation-failure branches. Insertion now shifts only newly allocated slots and directly returns push success. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Path coverage by package roots
+
+Published `catalogue_inputs::Inputs::covered` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 55 mutations refused. The combined `./check.sh targets` joined 377 files on native and wasm32, with 13949 Lean approvals and 7826 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Target library inputs
+
+Published `catalogue_inputs::Inputs::targets` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 29 mutations refused. The combined `./check.sh targets` joined 378 files on native and wasm32, with 13950 Lean approvals and 7827 residuals on each. Five joined Wasm calls passed. After an initial survivor, publication now requires both the row append and the name insertion to succeed. Missing non-host directories are covered by a separate case. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Snapshot file map
+
+Published `catalogue_inputs::Snapshot::files` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 45 mutations refused. The combined `./check.sh targets` joined 379 files on native and wasm32, with 13956 Lean approvals and 7832 residuals on each. Five joined Wasm calls passed. The revised append sequence propagates the state-store result before recording a path. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Library directory snapshots
+
+Published `catalogue_inputs::Snapshot::library_directories` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 43 mutations refused. The combined `./check.sh targets` joined 380 files on native and wasm32, with 13960 Lean approvals and 7838 residuals on each. Five joined Wasm calls passed. Both shared modules must import the nested `AtSpan` type directly. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

@@ -44,6 +44,24 @@ mod history_probe {
         }
         let test=include_str!("../tests/multi_window_1212.rs");
         let window=test.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let links=test.split_once("let link_window_app = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        for src in [links,window] {
+            let mut raw=contract::compile(src).unwrap();
+            let router=raw.router;
+            let target=raw.strings.iter().position(|s|s=="_exact_reuse");
+            if src==links {assert!(target.is_some());}
+            for value in ["_exact_auto","_exact_new","_exact_reuse","_exact_ne","_exact_newx","_blank",""]{
+                if let Option::Some(index)=target {raw.strings.set(index,value);}
+                for enabled in [false,true]{
+                    raw.router=if enabled{router}else{Option::None};
+                    let plan=Plan::new(&raw);
+                    let mut args=Input::new(&[plan.router.is_some() as u32,crate::commands::selected(&plan).open_window as u32]);
+                    args.targets(&plan);
+                    use crate::route_window as w;
+                    args.record("window_enabled",&[w::has_link_window(&plan) as u8,w::enabled(&plan) as u8]);
+                }
+            }
+        }
         let plan=contract::compile(window).unwrap();
         sample(&Plan::new(&plan));
         for value in [r#""/ok""#,r#""/a#title""#,"label","encodeURIComponent(label)",r#"label == "x" ? "allowed" : "no""#,r##"label == "x" ? "#allowed" : "no""##] {
@@ -84,6 +102,7 @@ component App:
             Input::keep(&plan,&census).record("keep_indices",&mask);
         }
         sample_persist();
+        sample_guards();
         for label in ["link_window_app","split_app","source"] {
             let part=test.split_once(&format!("let {label} = r#\"")).unwrap().1.split_once("\"#;").unwrap().0;
             let plan=contract::compile(part).unwrap();
@@ -154,6 +173,7 @@ component App:
         }
     }
     // PERSIST
+    // PLAN_CASES
     fn sample_tabs(plan:&Plan) {
         let selection=crate::tab_keys::select(plan);
         use crate::{expr,projection::props};
@@ -183,14 +203,9 @@ component App:
         input.record("tab_select",&flags);
     }
     fn sample(plan:&Plan) {
-        use exact_kernel_style::PropId;
         for i in 0..plan.nodes.len() {
-            let mut flags=vec![split::pane(plan,i) as u8,split::is_placeholder(plan,i) as u8,
-                split::modal(plan,i) as u8,split::owns_modal_presentation(plan,i) as u8,
-                split::owns_property(plan,i,PropId::NavigationSplit) as u8,
-                split::owns_property(plan,i,PropId::NavigationPresentation) as u8];
-            flags.extend(split::width(plan,i).unwrap_or(0.).to_le_bytes());
-            Input::split_site(plan,i).record("split_site",&flags);
+            let (input,flags)=site_row(plan,i);
+            input.record("split_site",&flags);
         }
         let policy=split::history_split_probes(plan);
         kept::sample_kept(plan);

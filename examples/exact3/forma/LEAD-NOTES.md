@@ -110,3 +110,97 @@ picks up folding before edit. No shared type changes were requested.
 The lead uses the provider's edit/oracle/prepare.py and keeps all four
 source bodies replaced for transactions. The shared Wasm launcher
 selects the folding size pipeline for direct callers as well.
+
+## Edit audit at 42a7504aa
+
+The local merge to 0b618a2e6 added the new loan checks and probes.
+The existing 006 vendor set still passes. Exchange keeps its extra
+JSON modules in exchange/vendor/base to preserve that manifest.
+The recorded audit now fails against edit/document.lsrk line 201
+(restored!=FORMA_SHORT). From Forma, with RUST_TREE set, reproduce
+with `PYTHONPATH=oracle:edit/oracle python3 -c 'import edit_audit as a; print(a.recorded())'`.
+Please regenerate the sample and evidence on the writer branch.
+No shared type changes are needed.
+
+## Edit audit at 9d3e1df9c
+
+The merge through 7ed7c602a brought the new guard inputs and the
+current 400-row audit. The recorded check above now succeeds with
+384 refusals and 16 explained equivalents. The production modules
+and public layout did not change in this merge. The edit ledger uses
+the seven files' newline counts. Each is one less than the count in
+the lead brief. The root manifest still finds each input exactly once.
+
+## themes
+
+Import `FormaOrigins`, `forma_origins_create`, `forma_origins_append`,
+`forma_origins_find` and `forma_origins_span` directly from
+[shared/origins.lsrk](shared/origins.lsrk). The [stable interface](EXPORTS.md)
+includes the field order and lifetime. The first joined consumer names
+the module in `themes/SHARED`. An independent sibling imports these
+names directly in `shared/test_origins.lsrk`.
+
+In `themes/oracle/adapter/common.rs` lend the prefix selected by
+`forma_theme_source_span` to `forma_theme_settle`. Replace the nested
+Rust vector of names and reports, `sources.extend`, the second Rust
+source packet and the report clone with this loan. Astryx supplies
+one list. For shadcn and Tailwind the second list holds colour
+declarations. K appends them after the typed groups, calls the
+exchange settlement operation and writes the final reports, retained
+indices and movement count. The Rust boundary forwards checker replies
+and builds the public result. The first source row this unblocks is
+`forma/src/import/astryx.rs` (575 lines). The other two are
+`forma/src/import/shadcn.rs` (863) and `forma/src/import/tailwind.rs`
+(1,104). Their CSS sheet is a separate dependency.
+
+## exchange
+
+The directory emits the block offsets consumed by
+`forma_import_settle` at field 84 of its packet. Field 48 points at
+compact proposal rows. Settlement still owns the name index, duplicate
+order and exemption for derived values. Callers of the original Rust
+settlement API can still supply a borrowed list of public records.
+No exchange coverage row changes.
+
+## edit
+
+The merge at c20287c560 brought the writer's change to read both
+`edit_probe` and `bench_edit` from `c.target_dir`. I removed the
+temporary common runner change in 763fc86729 so every Cargo command
+and probe uses that same path. This resolves the path mismatch seen
+during the combined check after exchange.
+
+## contract/lower
+
+Use [EXPORTS.md](EXPORTS.md) for the exact sibling names and layouts.
+`shared/folding.lsrk` retains a result for every design and override.
+Use the probe row as the second key. Zero is the initial check.
+`motion.rs` can enumerate tuple-zero timings in order, `var_tokens.rs`
+can read ordinary kind words, and `params.rs` can read each tuple's
+unrounded scalar, icon membership and ordered diagnostics for each
+probe. Source locations stay with the original rows. Finish every probe
+before reading it. A short loan is retryable. Consumer adoption and
+the policy for independent and grouped range probes belong to lower.
+
+Stage `shared/design.lsrk` with `python3 oracle/vendor.py "$destination"`.
+This also stages the grammar as a sibling and the published Folding
+module. See the two tests for direct K consumers. Keep package
+admission in lower, including its line-band and namespace checks.
+Give Forma accepted application and package inputs in that order.
+The K arena retains source ID, band, original grammar bytes, parent,
+home, eligible aliases and every override handle. Read the name from
+the params row and the value from the selected base or when row.
+Pass the handle to Folding to retain independent outcomes.
+
+### Contract lower package and override callback
+
+Use [materialize.lsrk](shared/materialize.lsrk) after package admission.
+`forma_materialize` appends a frozen `FormaDesign` to the caller's arena.
+For each independent selection pass the original merged input, so no
+probe inherits another probe's replacements. The appended record's
+`params` and `tokens` are table handles for lower's `cl_design_probe`
+when the same loan also holds the merged design. The complete record
+is usable directly as well. Pass the resulting design index and the
+same probe key to both `forma_folds_begin` and `forma_probe_fold`.
+See [EXPORTS.md](EXPORTS.md#design-package-and-override-materialization)
+for byte offsets and lifetime rules.

@@ -600,10 +600,188 @@ results. It is tied to the pinned compiler’s MIR text. A future
 format change may require updating the reader. An intermediate
 read alone is insufficient to prove all downstream behavior.
 
-[observed] The [new sort run](oracle/order-round2.csv) used 21
-rotating triples of 524,288 calls, with the same 65,536 bytes of
-input, one eight-byte digest and no per-call heap allocation. The
-paired median change against optimized Rust was −0.47% with a 95%
-bootstrap interval of −3.00% to +0.85%. The Rust repeat measured
-−0.07% with an interval of −16.04% to +0.08%. This run does not
-establish parity.
+### Compiler 91ed8193
+
+[observed] For the unchanged joined K, the compiler update raised
+Lean approvals from 975 to 984 out of 1,489 and left 505 run-time
+checks. Both the native and Wasm builds reported the same counts.
+The earlier interrupted run combined tools from different releases.
+I started over in a clean archive and compared both tool digests
+at the start and end. See [the report](REPORT.md).
+
+[observed] The [sort run](oracle/order-round2.csv) used 21 rotating
+triples of 524,288 calls, with 65,536 bytes of input, one eight-byte
+digest and no per-call heap allocation. The paired median change
+against optimized Rust was −8.10% [−8.17%, −2.54%]. The Rust repeat
+measured −0.01% [−0.69%, +0.49%]. Intervals here and below are paired 95%
+bootstrap intervals with 5,000 resamples and seed 2031.
+
+[observed] The [frame run](oracle/frames-round2.csv) used the same
+21 triples after three warmups, 10,000 frames per process. Packets
+matched byte for byte. The optimized Rust executable occupied
+2,712,896 bytes and the mixed executable 2,845,920 bytes. The comparison
+uses the uninstrumented K bindings and the original fixtures.
+Time is the median in ns per frame. Peak RSS is the median process
+high-water mark in KiB, including the host. Positive changes mean
+slower execution.
+
+| Case | Rust | Mixed | Repeat | Mixed vs Rust | Repeat vs Rust | RSS, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty | 237.45 | 238.30 | 240.75 | +1.18% [−1.41%, +2.95%] | +0.35% [−2.41%, +7.80%] | 4,032 / 4,128 / 4,048 |
+| 16,384 particles | 705.18 | 710.30 | 709.75 | −5.09% [−12.78%, +5.16%] | −3.11% [−4.65%, +1.00%] | 4,512 / 4,640 / 4,496 |
+| Lantern 50 | 1,610.84 | 1,615.58 | 1,523.21 | −0.25% [−9.78%, +6.86%] | −7.37% [−15.37%, +6.91%] | 7,136 / 7,216 / 7,168 |
+| Lantern 80 | 1,515.29 | 1,581.42 | 1,496.73 | +8.25% [−0.66%, +19.21%] | −0.57% [−8.64%, +7.79%] | 7,136 / 7,248 / 7,168 |
+
+[decision] Keep shipping Rust. These shared-machine measurements
+cannot establish parity for all primary workloads. The production
+caller can inline the sort logic. The isolated benchmark forces a
+call boundary. The integrated comparison still includes Rust owners.
+The sort run overlapped the archive manifest scan. A repository
+check overlapped the frame build and ended before timed frames.
+Every integrated interval included zero. Peak RSS rose by 80 to
+128 KiB across the four workloads.
+
+## Third audit and compiler 335a4d45
+
+[observed] A native call and a read of its result are insufficient
+evidence of substitution. In the reviewer's F2 edit, black_box kept
+the call and all the inputs. Both counters stayed unchanged. Injecting
+a different colour *after* the call exposed the returned Rust value.
+The experiment in [the response](AUDIT-RESPONSE.md) now backs the
+MIR check with a test of what reaches the caller. The normal binding
+has no substitution and neither benchmark includes it.
+
+[observed] The arithmetic profile is part of the atlas interface.
+Plain rustc -O wraps the byte product. The pinned game workspace
+enables overflow checks even under Cargo release. I used the original
+methods and a common refusal sink in all three configurations. The
+reported input also crosses the linked Cargo release boundary.
+Supplying the mode costs one boolean at the constructor, flat planner
+and fill, and colour lookup. The constructor uses one u64 output
+word for the expected byte count. Glyph image validation always uses
+checked multiplication. The two APIs require different outcomes on
+the same dimensions. New guards cover a full 128-byte layout, the
+129th byte, image overflow, invalid cell precedence and the last
+representable four-byte pixel in a u32 window.
+
+[observed] The borrowed row representation removed two conversions
+from every custom layout. Each prepared glyph uses eight u32 words
+and each kerning pair uses three. Rust retains two boxed slices per
+set. The previous layout reconstructed both temporary vectors for
+each call. The new representation keeps the arrays supplied to K
+during preparation and reuses them by shared borrow. This saves the
+two nonempty temporary allocations and their copies by inspection.
+The frame comparison below does not isolate that saving. Calls still
+cross the scalar and slice ABI. Registered callbacks, scoped reports
+and render ids outlive internal K loans. The negative probes and the
+remaining work are listed in [the blockers](BLOCKERS.md).
+
+[observed] A three-word page cursor selects the fixture and alternates
+between the target and resolved frame of each pair. K calculates the
+next byte extent and writes a length-prefixed frame to the lent tail.
+Only a final cursor can request page publication. The host retains
+the frame objects, calls the GPU encoder and reserves the output.
+This adds no heap allocation inside K. The external fixture, encoded
+vectors and outer packet still consume host memory.
+
+[observed] The new [sort samples](oracle/order-round3.csv) share the
+65,536-byte input and eight-byte accumulator. The three medians for
+524,288 calls were 786,208 ns for optimized Rust, 776,750 ns for K
+and 786,542 ns for repeated Rust. All 21 triples returned the same
+digest. K's paired change was −0.59% [−1.24%, +11.99%]. The control
+gave +0.03% [−0.13%, +0.13%]. The 95% intervals use 5,000 bootstrap
+resamples of paired ratios with seed 2031. The run overlapped the
+clean check. Neither loop allocates per call. Both use forced call
+boundaries. Shipping Rust can inline.
+
+### Integrated frames on 335a4d45
+
+[observed] The [84 paired triples](oracle/frames-round3.csv) used the
+pinned game release profile, identical fixtures, three warmup triples
+and 21 recorded triples per workload. Each process ran 10,000 warm
+CPU frames. The comparison excludes setup, packet encoding and device
+submission from time. Peak RSS includes them where present. The original
+Rust executable was 2,712,864 bytes and the uninstrumented mixed one
+2,846,720 bytes. The outputs matched byte for byte, including warmups.
+Time columns are median ns per frame. Percentage columns give paired
+medians and 95% intervals with the same resampling rule as sort.
+Positive values mean slower execution.
+
+| Workload | Rust | Mixed | Rust repeat | Mixed vs Rust | Repeat vs Rust | Peak RSS KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty | 245.22 | 264.76 | 261.24 | +7.62% [−0.47%, +15.58%] | +3.28% [+0.47%, +9.18%] | 4,032 / 4,096 / 4,048 |
+| 16,384 particles | 966.46 | 946.77 | 910.83 | −5.82% [−13.01%, +21.39%] | −4.14% [−20.55%, +6.83%] | 4,592 / 4,640 / 4,592 |
+| Lantern 50 | 1,721.44 | 1,594.00 | 1,535.23 | −0.86% [−13.59%, +10.74%] | −1.23% [−13.14%, +3.97%] | 7,232 / 7,216 / 7,248 |
+| Lantern 80 | 1,764.36 | 1,851.64 | 1,984.58 | +4.82% [−7.14%, +32.82%] | +3.20% [−4.04%, +19.85%] | 7,280 / 7,264 / 7,296 |
+
+[decision] Keep shipping Rust. All four mixed intervals include zero.
+The repeat itself drifted by +3.28% on empty frames. Median peak RSS
+changed by −16 to +64 KiB. No other benchmark or build from this lane
+ran during timed frames. The machine was shared. The comparison still
+includes Rust storage and callbacks. The next performance pass should
+measure the time in ABI calls and record publication before changing
+the batching strategy. The data do not justify relaxing ownership or
+bounds checks.
+
+## Fourth audit and compiler 3214567e
+
+[observed] The audit used 335a4d45. The local environment moved to
+3214567e during the follow-up. The compiler merge at e8e8008207 and
+the new pin have identical crates. No edit to the port's arithmetic
+was necessary. The [atlas control](oracle/colour_wrap.lsrk) uses the
+admission rule itself to reach the u64 overflow boundary without
+allocating pixel storage. In standalone unchecked release the empty
+image is valid when the computed byte size is zero. In the pinned
+game profile the constructor rejects overflow. A single assumption
+about the largest practical buffer would have missed that distinction.
+
+[observed] A wrapper can read all K output words yet always give the
+original Rust answer. The new [binding substitutions](oracle/adapter/encode_flow.py)
+change one coordinate, payload byte or packed bit per run, or invert
+one decision after the actual call. An injected mismatch exercises the
+case where the fallback returns a different answer. The default case
+still checks the original Rust method. This catches the audited UV
+fallback. The experiment does not prove the dependence of every
+wrapper on every output. The probes are absent from timing builds.
+
+[observed] In the picture example, the original adapter created five
+live resources and registered the producer before K began scheduling
+the frame. K now requests those operations in order, selecting the
+waiting or immediate registration. The input to the transition is a
+boolean for waiting, one u32 completion tag and a success flag. K
+returns a single u32 request. A failed startup cannot request a frame.
+Rust keeps the handles in local options while dispatching. There is
+no additional K allocation. The new function raised the local count
+from 195 to 196 with no change in approval or residual totals. The
+native archive grew by 304 bytes and Wasm by 158 bytes relative to
+the previous compiler and implementation combined.
+
+[inferred] An internal borrowed arena can group rows while a function
+executes. It cannot supply a live shared Shelf, register a Rust Game,
+or close over the renderer borrowed by the uploader. The current
+approach leaves the callback and resources in Rust. A typed host
+interface for those operations is needed before claiming full page
+ownership. The page test verifies the actual overlaid example with
+and without waiting. It does not run in a browser.
+
+[observed] The [sort rerun](oracle/order-round4.csv) had 21 rotating
+triples after three warmups. Medians over 524,288 calls were 788,708 ns
+for optimized Rust, 781,250 ns for K and 785,917 ns for the Rust repeat.
+Every digest matched. Both implementations use a 65,536-byte input,
+an eight-byte digest and no heap allocation inside the loop. The paired
+change was −0.75% [−1.26%, +0.75%] for K and −0.17% [−0.45%, +0.04%]
+for the repeat. The 95% intervals use 5,000 bootstrap resamples, seed
+2031. This run overlapped the permanent mutation gate. The call
+boundary is forced on both sides. Production Rust can inline.
+
+[observed] The update 7 test runner checks every path in one call.
+The gate already invokes it once per file and checks each positive
+exit and parity total. For an independent check I copied the primary
+input and the two ownership probes into a scratch directory with
+the frozen renderer types. Running `laser test primary.lsrk identity.lsrk
+loans.lsrk --json --native-timeout-ms 3600000` returned version 2,
+exit zero, ok true and no entry errors. All three entries were
+complete with 257, two and one tests passed respectively. The primary
+input matched the gate's saved main-tests.lsrk. The new local nested
+arrays still end at the host boundary. They do not resolve retention
+of the live resources in [the remaining partial rows](coverage.csv).

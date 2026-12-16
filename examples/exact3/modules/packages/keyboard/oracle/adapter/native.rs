@@ -55,7 +55,7 @@ impl KeyboardEdge for RealKeyboardEdge {
         self.0.destroy()
     }
     fn is_destroyed(&self) -> bool {
-        self.0.words[0] != 0
+        k::kb_session(&mut self.0.words.clone(), 5, 0, false, 0, 0, 0, 0).unwrap()
     }
 }
 pub fn keyboard_metrics_json(m: &KeyboardMetrics) -> Json {
@@ -65,6 +65,10 @@ pub fn keyboard_metrics_json(m: &KeyboardMetrics) -> Json {
 }
 type Reply = Result<Json, DoorError>;
 type Wake = Vec<(u64, LeaseId)>;
+// The ID slice includes its length and the new slot.
+pub(super) fn slot_capacity(count: u64) -> Option<usize> {
+    usize::try_from(u32::try_from(count).ok()?.checked_add(2)?).ok()
+}
 struct Slots<T> {
     ids: Vec<u64>,
     data: Vec<T>,
@@ -77,17 +81,28 @@ impl<T> Slots<T> {
         }
     }
     fn put(&mut self, id: u64, v: T) {
-        self.ids.resize(self.data.len() + 2, 0);
-        let i = k::kb_queue(&mut self.ids, id, true).unwrap() as usize - 1;
-        if i == self.data.len() {
-            self.data.push(v)
-        } else {
-            self.data[i] = v
+        self.ids.resize(
+            slot_capacity(self.data.len().try_into().unwrap())
+                .expect("keyboard replies exceed K capacity"),
+            0,
+        );
+        let mut change = [0; 2];
+        match k::kb_slots(&mut self.ids, id, true, &mut change).unwrap() {
+            1 => self.data.push(v),
+            2 => self.data[change[1] as usize] = v,
+            _ => unreachable!(),
         }
     }
     fn take(&mut self, id: u64) -> Option<T> {
-        let i = k::kb_queue(&mut self.ids, id, false).unwrap() as usize;
-        i.checked_sub(1).map(|slot| self.data.swap_remove(slot))
+        let mut change = [0; 2];
+        match k::kb_slots(&mut self.ids, id, false, &mut change).unwrap() {
+            0 => None,
+            3 => {
+                self.data.swap(change[1] as usize, change[0] as usize - 1);
+                self.data.pop()
+            }
+            _ => unreachable!(),
+        }
     }
 }
 pub struct KeyboardNativeHost<E: KeyboardEdge = RealKeyboardEdge> {
@@ -121,7 +136,7 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
         self.edge.is_destroyed()
     }
     pub fn emitted_metrics(&self) -> &[Json] {
-        &self.history[..self.host[1] as usize]
+        &self.history[..usize::try_from(self.host[1]).unwrap()]
     }
     pub fn observe_metrics(&mut self, t: u64, m: KeyboardMetrics) -> bool {
         self.edge
@@ -164,8 +179,14 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
         )?;
         let id = ctx.request_id;
         if k::kb_native(&mut self.host, 3, 0, matches!(ad, Admission::Queued(_))).unwrap() == 2 {
-            self.queued.resize(self.queued[0] as usize + 2, 0);
-            assert_ne!(k::kb_queue(&mut self.queued, id, true).unwrap(), 0);
+            self.queued.resize(
+                slot_capacity(self.queued[0]).expect("keyboard queue exceeds K capacity"),
+                0,
+            );
+            assert_ne!(
+                k::kb_slots(&mut self.queued, id, true, &mut [0; 2]).unwrap(),
+                0
+            );
             return Ok(HostReply::Pending { request_id: id });
         }
         let (r, w) = self.complete(d, c, id);
@@ -218,8 +239,8 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
     }
     pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
         if k::kb_native(&mut self.host, 5, 0, false).unwrap() == 6 {
-            self.queued = vec![0];
-            self.resumed = Slots::new();
+            assert!(k::kb_close(&mut self.queued, &mut self.resumed.ids).unwrap());
+            self.resumed.data.clear();
             self.edge.destroy();
             d.destroy(c);
         }
@@ -235,14 +256,21 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
                     self.set_accessory_items(vec![text(6), text(7)]);
                 }
                 2 => {
+                    let mut m = [0; 6];
+                    assert!(k::kb_fixture(&mut m).unwrap());
                     self.observe_metrics(
-                        10,
+                        m[0].into(),
                         KeyboardMetrics {
-                            visible: true,
-                            height_px: 312,
-                            duration_ms: 250,
-                            curve: KeyboardCurve::IosKeyboardSpring,
-                            focused_field_id: Some(text(8)),
+                            visible: m[1] != 0,
+                            height_px: m[2],
+                            duration_ms: m[3],
+                            curve: [
+                                KeyboardCurve::Linear,
+                                KeyboardCurve::EaseInOut,
+                                KeyboardCurve::IosKeyboardSpring,
+                                KeyboardCurve::AndroidImeDecelerate,
+                            ][m[4] as usize],
+                            focused_field_id: Some(text(m[5])),
                         },
                     );
                 }

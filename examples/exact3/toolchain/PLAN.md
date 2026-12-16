@@ -22,17 +22,22 @@ sizes, stream positions, limits and times in u64. Never store a loan in a
 job or serialize an address. Only checked constructors can admit a row to
 an owner. Public field access alone conveys no authority.
 
-At compiler 9d7587d8 stage the shared file next to each consumer and use
-`from "types.lsrk" import XtcSpan` for the names used. Native imports
-cover all 26 flat integer declarations. A two-consumer experiment
-(oracle/records.py) constructed and checked 145 fields in each module
-and passed all records to a sibling and back by value on 2f0700f0
-and 9d7587d8.
-Contract-free, read-only integer record calls can cross this K module
-boundary. Keep the public host ABI on scalars and slices. Join bodies
-using mutable record arguments, private helpers, sums, arena arguments,
-owner methods and private vendor records into one scratch source per
-such module, in the order file, tests last. Import the shared file once
+With compiler 335a4d45, stage the shared file next to each consumer
+and import the declarations it uses directly. The executable probe
+in oracle/records.py initializes all 145 fields in two consumers,
+passes all 26 records by value, edits every field in the sibling and
+checks each result. The three test builds and Wasm agree. The check
+also passes separate read-only and mutable slices through generated
+Rust bindings and two K modules. It checks a native copy, an untouched
+neighbor and both empty-slice refusals for all 26 row types. These signatures require numeric fields. Passing
+an individual public record also works with bool or nested fields.
+
+Keep the public host ABI on scalars and slices. Cross-file edits no
+longer force a join. Private helpers, sums, owner methods and private
+vendor records still require a single module. Local fixed arrays of
+records require locally declared rows. Borrowed arenas can cross
+sibling boundaries within a Wasm invocation. Their internal calls
+cannot be exported directly as host functions. Import the shared file once
 per assembled consumer. Do not splice copies of declarations into group
 files. Use the vendor's own order for joined API, trust, filesystem and
 grants modules and isolate duplicate private and base symbols. Prefix
@@ -144,10 +149,12 @@ imports for public type declarations and base functions. Private
 helpers are joined within their consumer. The root check follows the
 rows of GROUPS.tsv, executes every available group check, and builds
 the combined K graph. The full test of the payload driver then links
-this graph in a disposable copy of the Rust workspace. An absent group
-is pending. A landed implementation without a build recipe or check
-is a reported integration failure. Group evidence remains with its
-writer. The lead records the aggregate result separately.
+this graph in a disposable copy of the Rust workspace. Each group supplies its own check.sh,
+evidence.json and coverage.csv. The root check requires exactly one row
+per Rust path in the ledger named by GROUPS.tsv, even for untested files.
+It records the hashes of the ten ledgers and reports separately. The
+standalone payload build shares the root oracle and its frozen vectors
+with the linked check. It imports its test helpers explicitly.
 
 
 Signing lists role_support in its order. It begins a separate private
@@ -182,3 +189,176 @@ and executes the commands in archive/README.md. Run xtc_bootstrap on
 the raw arguments before using any decoded flag or operand index.
 The app pin selector takes a decoded value view. Host filesystem
 operations and JSON input decoding remain open work.
+
+### Extraction
+
+xtc_unpack_step owns the next request, entry count and mode, the
+number of checked members, failure order and publication. The caller
+retains the byte buffers, decoded manifest and physical map until
+the terminal reply. Only a successful finish releases the result to
+the caller. Drop all transient storage on error or cancellation.
+The nine requests and their fields are in archive/README.md.
+
+### Output records and integrated case audit
+
+xtc_archive_tar measures and writes one record or the two terminal
+blocks. The adapter appends only the requested output loan. Keep
+the bytes private until the archive is complete. The Unix test
+overlay reuses Cargo's exact archive and targets binaries with
+one test per process, including child bootstrap calls. Compare
+each recorded call with the current source and library fingerprint.
+A case with no completed call stays visible in the audit.
+
+### Manifest encoding
+
+Use xtc_archive_json on the ordered map views after validation.
+Prepare the uncompressed member from the exact returned byte count.
+The live map and its physical storage stay with the caller. The K
+writer uses base_quote and base_digits and a private policy bridge
+to the original toolchain API component names. No shared row or
+vendor source was changed for this operation.
+
+### Origin operations available to rotation and publish
+
+Use xtc_origin_merge for authenticated targets and timestamp rows,
+xtc_origin_clock for advancing the timestamp and wall-clock floors
+and xtc_origin_marker to render witness names. xtc_origin_stage
+orders open, lock, stage creation and the two directory syncs.
+Use the bit assignments in origin/README.md. The current adapter
+still performs exposure, recovery and cleanup. The rotation tests
+can drive the real staging and floor operations and retain their
+own crash and retry observations. Shared declarations are unchanged.
+
+### Trust directory and cleanup
+
+Use xtc_origin_scan mode 0 to enumerate canonical roots and modes 1
+and 2 to probe metadata. Mode 3 orders stale snapshot removal,
+directory sync, superseded checkpoint removal and the final sync.
+Retain the names in iteration order for K-selected index access.
+A crash discards all work state. A new scan observes the remaining
+files. The scanner imports base_integer, base_sort64 and base_validate
+from the unmodified base snapshots.
+
+### Client and app exchange
+
+Client imports the existing transport wire helpers for digest
+decoding. Use the two independent receipt and age decisions before
+displaying an update. The optional state codec keeps an absent key
+history distinct from an empty history and returns the first refusal
+in the same order as the stored Rust schema. Use the byte and word
+loans described in client/README.md.
+
+Drive xtc_client_exchange to completion with the identity, read,
+exchange and sync effects requested by K. The host holds errors
+until the winning ticket is known. Only the disarm operation releases
+the commit guard without calling it. The initial sync can fail before
+a change is observed during recheck. Preserve both files if a later
+identity check fails. After a crash use a fresh job on the recorded
+journal. The outer updater, initial journal construction and trust
+activation still require Rust.
+
+### Read-only catalog
+
+Use xtc_catalog_step to derive withdrawal flags in ascending ledger
+order. Start xtc_catalog_row with a new job for each head. Read only
+on request, then supply the requested parse result before publishing
+the pin. The catalog title and line builders have sizing calls. Switch
+from directory to root-file verification only on the initial file
+observation. The directory route keeps its exact persisted floors,
+including absent key history. The root-file route uses the smaller
+of its issue time and the current time. Neither route requests a
+write. See catalog/README.md for the operation and completion loans.
+Catalog imports the transport wire helpers in isolation and uses the
+existing definitions in the joined build. Shared layouts are unchanged.
+
+### Rotation replay
+
+The rotation group links the ordinary joined graph. It contributes no
+second implementation of origin state. The scratch observer copies
+borrowed inputs before the call returns. The Rust tests own key creation,
+crash injection, file assertions and cleanup. See [rotation](rotation/README.md)
+for how fixed and newly generated inputs are compared.
+
+### Publisher command and signer ledger
+
+The Unix binary shares the generated K library with the crate. Pass UTF-8
+argument bytes and exclusive u32 ends to xtc_publish_step. Zero refuses.
+The other tags select a command, optional freshness, a repair pack and
+a trust bridge as described in [publish](publish/README.md). The binary
+borrows the resulting inputs until the selected effect returns.
+xtc_publish_clock selects the earlier bound for origin recovery.
+xtc_publish_floor checks the previous signer checkpoint against a
+candidate. Success permits signing. The old file stays authoritative
+until the rename and directory sync complete. A signer operation keeps
+exclusive access throughout. No record layout changed.
+
+### Local archive retention
+
+xtc_archive_retention takes an integer type tag, a signed limit and
+a row count. It refuses a bad limit before any record access and gives
+the exact length of the retained prefix after validation. Original
+records arrive sorted by descending sequence and name. xtc_archive_live
+borrows the retained hashes and one raw archive name. Zero requests
+removal, one keeps the archive and two refuses a malformed hash loan.
+The driver owns the paths and performs each requested unlink once.
+
+### Gzip input
+
+When linking archive, join vendor/asset-bake types, message, inflate
+and deflate before the archive sources. The private AbBits record and
+Huffman functions stay together. No shared toolchain declaration
+changes. xtc_archive_gzip owns input position, growth requests and the
+verified output length in a three-word job. The driver resubmits the
+same immutable input after growth, releases unverified output on any
+failure and publishes only on zero. See [archive](archive/README.md).
+
+### Signer backups
+
+xtc_backup_receipt writes the ledger length and digest. xtc_backup_check
+owns legacy signature iteration, prefix bounds and hash comparison in
+a two-word job. xtc_backup_ack validates the complete captured stdout
+and the trust digest. The driver invokes the backup executable and
+retains the signed files until both receipts have been published and
+the directory sync completes. See [publish](publish/README.md).
+
+### Saved trust state
+
+xtc_state_load requests a bounded confined read from storage, then
+selects absence, passthrough failure or decoding. xtc_state_reason
+delivers the original refusal text. The client adapter materializes
+the TrustState required by the trust crate from the decoded spans.
+
+### Catalog history storage on 335a4d45
+
+Stage catalog/history.lsrk as catalog_history.lsrk, a sibling that
+imports XtcSpan from the frozen file. The validated offsets go to
+xtc_history_link. Its arenas own commit spans, probe slots and links to
+the nearest prior occurrence. Only the resulting flags cross back to
+the catalog caller. Every call starts from an empty table. No address
+or arena is retained after return.
+
+### Hourly commands and legs
+
+Pass the ordered command results from xtc_qualify_command to
+xtc_qualify_legs. Its temporary index is the supplied u32 order loan.
+Only success makes those ordinals visible. One record has a single
+OS and architecture, so compare the unit then the capability scope.
+Preserve the entire tuple when returning the set to the cross-platform
+requirements check.
+
+### Signer and timestamp inputs
+
+After authentication, supply the chain hash at the signer version
+to xtc_origin_signer. Use the signer checkpoint as the read-only
+input and the two live floors and time as exclusive loans. A conflict
+on the second merge preserves the result of the first. Use
+xtc_origin_bound on retained timestamp markers before considering any
+later marker. Do not publish a timestamp above a signed bound.
+
+### Post-commit stage handling
+
+Use xtc_origin_finish for both mutable stage renames, the final sync
+and stale cleanup, and the destructor. On a post-commit error pass
+the failed rename source and the remaining names to xtc_origin_forward
+before releasing the prepared object. On success clear only the
+indicated live slots. Never undo an exposed root or committed checkpoint.

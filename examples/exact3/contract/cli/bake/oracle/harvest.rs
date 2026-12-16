@@ -107,17 +107,67 @@ fn main() {
     }
     midi_cases();
     frames::cases();
+    for tag in [0, 1, 2, 3, 5, 7, 10, 11, 12] {
+        for flags in 0..16 {
+            bake::layout::leaf_case(tag, flags);
+        }
+    }
+    for key in [0, 1, 2, 3, 7] {
+        for seed in [0, 1, 0xdeadbeef, 0x20000011, 0xaaaaaaaa, 0x11111111] {
+            for n in [0, 1, 4, 9] {
+                bake::slot_case(key, seed, n);
+            }
+        }
+    }
     scope_cases();
     resource_cases();
     bake::layout::probe_dimension();
     activity_cases();
     flow_cases();
     flow_edges();
+    branch_cases();
     fact_cases();
     lint_cases();
     tree_cases();
     bake::probe_measure();
+    bake::layout::probe_text();
     settle_cases();
+    let mut seams=memo_session();
+    for x in [4,19,64,124] { for op in 0..3 { bake::live_case(&mut seams,x,x%3,op); } }
+    let edge=[-0.,0.,1.,-1.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),f64::from_bits(0x8000000000000001),f64::MAX,17.25];
+    for (i,&a) in edge.iter().enumerate(){
+        for op in 0..3{bake::settings(&mut seams,op,a,edge[(i+4)%edge.len()]);}
+    }
+    for i in 0..12u32{
+        let x=i.wrapping_mul(1234567891);
+        let y=17*i+2;
+        for op in 3..13 {bake::turn_case(&mut seams,x,y,op);}
+        for op in 0..11 {bake::live_case(&mut seams,x,y,op);}
+        for case in 0..5 {bake::batch_case(x,y,case);}
+        for op in 0..8 {bake::projection_case(&mut seams,x,y,op);}
+    }
+    for ok in [false,true] { bake::publish_case(&mut seams,ok); }
+    let clock_plan=compile("type Time = { epochAtZero: number }\ncomponent App:\n  resource time = exactTime() as shape Time\n  derive epoch = time.epochAtZero\n  view:\n    text \"time\"\n");
+    bake::refresh_case(bake::BakedSession::boot(clock_plan,NoData,Default::default()).unwrap());
+    let mut memo=memo_session();
+    for x in [0,1,2,6,7,0xdeadbeef,0x2468ace,0x77777777] {
+        for turns in 0..9 {bake::memo_case(&mut memo,x,turns);}
+    }
+    for bits in 0..8 {
+        for (x,y) in [(0,1),(u32::MAX,0x80000000),(0x7fffffff,65),(1024,32768),(17,0xfffffff0)]{
+            bake::layout::fragment_case(x,y,bits);
+        }
+    }
+    let mut r = bake::BakedSession::boot(compile(DEFAULT_APP),NoData,Default::default()).unwrap();
+    let mut p=branch_plan();
+    for q in 0..9 {
+        for bits in [0,1,2,4,8,15,0x56,0xaa,0xff] {
+            bake::catalog_case(&mut r,&p,bits,q);
+        }
+    }
+    p.resources[1].name=p.resources[0].name;
+    bake::catalog_case(&mut r,&p,0x91,4);
+    for q in 0..3 { bake::catalog_case(&mut r,&compile(&press("width=0 height=0")),0,q); }
 }
 
 fn activity_cases() {
@@ -218,7 +268,24 @@ fn fact_case(source: &str, fields: &str, params: &str) {
         p
     });
     let id = p.resources[0].ty;
-    for step in 0..if source == "exactMIDI" { 6 } else { 4 } {
+    let fonts = [
+        20.999998f32,
+        21.,
+        21.000002,
+        -0.,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::MAX,
+        f32::NAN,
+    ];
+    let steps = if source == "exactMIDI" { 6 } else { 4 };
+    let extra = if source == "exactViewport" && fields.contains("accessibilityTextSize") {
+        fonts.len()
+    } else {
+        0
+    };
+    for trial in 0..steps + extra {
+        let step = if trial < steps { trial } else { 0 };
         let grants = [
             "",
             "device.midi purpose.midi",
@@ -229,7 +296,13 @@ fn fact_case(source: &str, fields: &str, params: &str) {
         ][step];
         let mut vp = Viewport::sized(321., 654.);
         vp.device_pixel_ratio = Some(2.);
-        let font = if step == 0 { 20. } else { 21. };
+        let font = if trial >= steps {
+            fonts[trial - steps]
+        } else if step == 0 {
+            20.
+        } else {
+            21.
+        };
         let args = if step == 1 { vec![Value::Unit] } else { vec![] };
         p.types[id.0 as usize].kind = if step == 3 {
             TypeKind::List
@@ -438,7 +511,49 @@ impl exact_data_seam::DataSource for NoData {
     }
 }
 const LINT_VIEWPORT: (f32, f32) = (390., 844.);
+fn lint_result(
+    r: &bake::BakedSession,
+    vp: (f32, f32),
+    answered: bool,
+    result: Result<(), BakeError>,
+) {
+    let mut answer = vec![];
+    match result {
+        Ok(()) => {}
+        Err(BakeError::Lint { site, id, message }) => {
+            answer.extend(site.map_or(!0, |x| x.0).to_le_bytes());
+            answer.extend(id.as_bytes());
+            answer.push(0);
+            answer.extend(message.as_bytes());
+        }
+        e => panic!("{e:?}"),
+    }
+    vector("lint", &lint_loan::pack(r, vp, answered), &answer);
+}
+
 fn lint_cases() {
+    let p = compile(&press("width=0 height=0"));
+    let mut r = bake::BakedSession::boot(p, NoData, Default::default()).unwrap();
+    for vp in [
+        (0.75, 0.6),
+        (0.5, 0.49999997),
+        (0.50000006, 0.99999994),
+        (1., 1.5),
+        (2.5, 3.5),
+    ] {
+        let got = bake_lint::lint_at(&mut r, vp, false);
+        assert!(matches!(
+            got,
+            Err(BakeError::Lint {
+                id: "bake-zero-size",
+                ..
+            })
+        ));
+        lint_result(&r, vp, false, got);
+    }
+    bake::lint_boundaries(&mut r);
+    bake::sparse_views(&mut r);
+
     for s in [
         SCROLL,
         BOUNDED,
@@ -461,18 +576,8 @@ fn lint_cases() {
             let p = compile(s);
             let mut runner = bake::BakedSession::boot(p, NoData, Default::default()).unwrap();
             let vp = (390.5, 843.5);
-            let mut answer = vec![];
-            match bake_lint::lint_at(&mut runner, vp, answered) {
-                Ok(()) => {}
-                Err(BakeError::Lint { site, id, message }) => {
-                    answer.extend(site.map_or(!0, |x| x.0).to_le_bytes());
-                    answer.extend(id.as_bytes());
-                    answer.push(0);
-                    answer.extend(message.as_bytes());
-                }
-                e => panic!("{e:?}"),
-            }
-            vector("lint", &lint_loan::pack(&runner, vp, answered), &answer);
+            let got = bake_lint::lint_at(&mut runner, vp, answered);
+            lint_result(&runner, vp, answered, got);
             if answered && [SCROLL, BOUNDED, HORIZONTAL, HIDDEN].contains(&s) {
                 bake::probe_walk(&mut runner, vp);
             }
@@ -583,6 +688,14 @@ fn settle_cases() {
         "component A\n  resource a = read() as shape number\n  derive x = a\n  resource b = moreData(x) as shape number\n  resource c = third(b) as shape number\n  view\n    text \"m\"\n",
     );
     settle(&p);
+    // Row 1 waits for row 2, which waits for row 0. Both readiness
+    // and provenance must revisit the earlier row after marking row 2.
+    let mut chain = p.clone();
+    for (row, dep) in [(1, 2), (2, 0)] {
+        let i = chain.resources[row].args.start as usize;
+        chain.args[i].expr = append_code(&mut chain, &[8, dep, 0, 0, 0]);
+    }
+    settle(&chain);
     p.resources.reverse();
     settle(&p);
     p.resources[0].each.len = 1;
@@ -636,4 +749,45 @@ fn resource_cases() {
             bake::resource_case(&mut session, flags, op, "data", "\0\n世界", "refused");
         }
     }
+}
+
+fn branch_plan() -> Plan {
+    compile(
+        "type Time = { seed: number }\ncomponent App:\n  state count = 0\n  resource time = exactTime() as shape Time\n  derive a = time.seed\n  resource feed = read(count) as shape number\n  action advance:\n    count = a\n  view:\n    text \"feed\"\n",
+    )
+}
+
+fn branch_cases() {
+    fn emit(body: &[u8]) {
+        let mut p = branch_plan();
+        p.actions[0].body = append_code(&mut p, body);
+        let flags = [false; 2];
+        let got = facts::resources_reading_clock(&p, &flags);
+        vector(
+            "clock",
+            &deps::pack(&p, &flags),
+            &got.into_iter().map(u8::from).collect::<Vec<_>>(),
+        );
+    }
+    // LoadDerive, Jump, conditional, Pop, StoreSlot. Include rejected
+    // branch targets because this pass also runs on unvalidated inputs.
+    for op in [30, 31] {
+        for target in [0, 9, 10, 11, 15, 16, 17, 21] {
+            emit(&[
+                7, 0, 0, 0, 0, 29, 40, 0, 0, 0, op, target, 0, 0, 0, 36, 34, 0, 0, 0, 0,
+            ]);
+        }
+        // A conditional ending at BindLocal and one ending immediately
+        // after it differ even when Pop has reset the current statement.
+        for target in [10, 11, 12, 15] {
+            emit(&[
+                7, 0, 0, 0, 0, op, target, 0, 0, 0, 36, 37, 38, 0, 0, 34, 0, 0, 0, 0,
+            ]);
+        }
+    }
+}
+
+fn memo_session()->bake::BakedSession{
+    let p=compile("component A\n  state count = 0\n  derive first = count\n  derive second = count\n  view\n    text \"m\"\n");
+    bake::BakedSession::boot(p,NoData,Default::default()).unwrap()
 }

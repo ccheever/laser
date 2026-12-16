@@ -1,0 +1,5 @@
+from "types.lsrk" import GsSpan
+from "ops.lsrk" import copy
+@export_abi
+pub fn transfer(src: Slice[GsSpan], edit dst: Slice[GsSpan]) -> bool:
+	return copy(src:, edit dst:)

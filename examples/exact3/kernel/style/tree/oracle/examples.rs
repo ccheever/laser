@@ -1,0 +1,549 @@
+include!("tree_reference.inc");
+fn words(v: &mut Vec<u8>, values: &[u32]) {
+    for n in values {
+        v.extend(n.to_le_bytes())
+    }
+}
+fn list(v: &mut Vec<u8>, values: &[u32]) {
+    words(v, &[values.len() as u32]);
+    words(v, values)
+}
+fn bytes(v: &mut Vec<u8>, s: &[u8]) {
+    words(v, &[s.len() as u32]);
+    v.extend(s)
+}
+fn emit(tag: u32, v: Vec<u8>) {
+    let mut raw = Vec::new();
+    words(&mut raw, &[tag, v.len() as u32]);
+    raw.extend(v);
+    let out: String = raw.iter().map(|b| format!("{b:02x}")).collect();
+    println!("tree {out}")
+}
+type Step = (u32, u32, u32, Vec<u32>);
+fn trace(ops: Vec<Step>) {
+    let mut t = StyleTree::new();
+    let mut ids = Vec::new();
+    let mut v = Vec::new();
+    words(&mut v, &[ops.len() as u32]);
+    for (tag, id, kind, kids) in ops {
+        words(&mut v, &[tag, id, kind]);
+        list(&mut v, &kids);
+        let result = t.apply(&[operation(tag, id, kind, &kids)]);
+        let mut action = match tag {
+            0 => 2,
+            1 => 3,
+            2 => 4,
+            _ => 5,
+        };
+        if tag == 0 && !ids.contains(&id) {
+            action = 1;
+            ids.push(id)
+        }
+        if result.is_err() {
+            action = if tag == 4 { 7 } else { 6 }
+        }
+        let idx = ids.iter().position(|&k| k == id).unwrap_or_default() as u32;
+        words(&mut v, &[action, idx]);
+        bytes(&mut v, result.err().unwrap_or_default().as_bytes());
+        words(&mut v, &[ids.len() as u32]);
+        for &key in &ids {
+            let node = t.node_by_key(key).unwrap();
+            let parent = node
+                .parent
+                .map_or(0, |p| 1 + ids.iter().position(|&k| k == p).unwrap() as u32);
+            words(
+                &mut v,
+                &[
+                    key,
+                    node.node_type as u32,
+                    parent,
+                    node.is_root as u32,
+                    node.is_inline_run() as u32,
+                ],
+            );
+            list(&mut v, &node.children());
+        }
+        list(&mut v, &t.roots());
+        list(
+            &mut v,
+            &t.preorder_nodes().iter().map(|n| n.id).collect::<Vec<_>>(),
+        );
+    }
+    emit(1, v)
+}
+fn graph() {
+    let m = u32::MAX;
+    trace(vec![
+        (1, 0, 0, vec![]),
+        (4, m, 0, vec![]),
+        (2, 19, 0, vec![]),
+        (3, 0, 0, vec![99]),
+        (0, 0, 1, vec![]),
+        (4, 0, 0, vec![]),
+        (4, 0, 0, vec![]),
+        (3, 0, 0, vec![9, 9, m]),
+        (0, m, 1, vec![]),
+        (0, 9, 1, vec![]),
+        (3, 0, 0, vec![9, m, 9]),
+        (2, 9, 0, vec![]),
+        (1, m, 0, vec![]),
+        (4, m, 0, vec![]),
+        (0, 0, 0, vec![]),
+        (0, m, 2, vec![]),
+    ]);
+    trace(vec![
+        (0, 1, 0, vec![]),
+        (0, 2, 1, vec![]),
+        (0, 3, 1, vec![]),
+        (0, 4, 0, vec![]),
+        (3, 1, 0, vec![2, 3]),
+        (3, 4, 0, vec![3]),
+        (4, 1, 0, vec![]),
+        (4, 4, 0, vec![]),
+        (3, 1, 0, vec![]),
+        (3, 4, 0, vec![2, 3]),
+        (3, 1, 0, vec![2]),
+        (3, 4, 0, vec![]),
+        (0, 1, 1, vec![]),
+        (0, 2, 1, vec![]),
+        (4, 2, 0, vec![]),
+    ]);
+    let mut ops = Vec::new();
+    for id in [
+        0, m, 2, 5, 7, 11, 16, 20, 31, 32, 63, 64, 127, 255, 256, 2048,
+    ] {
+        ops.push((0, id, id % 6, vec![]))
+    }
+    ops.push((
+        3,
+        0,
+        0,
+        vec![5, 7, 8, 9, m, 256, 2048, 16, 2, 11, 20, 32, 127, 255, 63],
+    ));
+    ops.push((4, 0, 0, vec![]));
+    ops.push((3, 0, 0, vec![11, 16, 256, 7]));
+    trace(ops);
+    let mut seed = 0xa83d_5169_9a15_7153;
+    for _ in 0..32 {
+        let mut ops = Vec::new();
+        for i in 0..6 {
+            ops.push((0, i, next(&mut seed) % 7, vec![]))
+        }
+        for _ in 0..14 {
+            let id = next(&mut seed) % 6;
+            let op = next(&mut seed) % 7;
+            let tag = if op > 4 { 3 } else { op };
+            let mut kids = Vec::new();
+            if tag == 3 {
+                for _ in 0..next(&mut seed) % 5 {
+                    kids.push(id + 1 + next(&mut seed) % (7 - id))
+                }
+            }
+            ops.push((tag, id, next(&mut seed) % 7, kids));
+        }
+        trace(ops)
+    }
+}
+fn settings() {
+    for kind in [1, 2] {
+        for n in [
+            0.,
+            -0.,
+            -1.,
+            f32::from_bits(1),
+            f32::from_bits(16f32.to_bits() - 1),
+            16.,
+            17.,
+            23.,
+            28.,
+            f32::MAX,
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+        ] {
+            let mut t = StyleTree::new();
+            t.apply(&[operation(0, 1, 0, &[])]).unwrap();
+            let result = if kind == 1 {
+                t.set_root_font_size(n)
+            } else {
+                t.set_display_scale(n)
+            };
+            let code = if result.is_err() {
+                0
+            } else if kind == 1
+                && !t
+                    .node(1)
+                    .unwrap()
+                    .computed_row(StyleId::FontSize, |s| s.mask.has(StyleId::FontSize))
+            {
+                2
+            } else {
+                1
+            };
+            let mut v = Vec::new();
+            words(&mut v, &[kind, n.to_bits(), code]);
+            bytes(&mut v, result.err().unwrap_or_default().as_bytes());
+            emit(2, v)
+        }
+    }
+    let base = Rect::new(0., 0., 1., 1.);
+    for (cols, rows, rects) in [
+        (1, 1, vec![]),
+        (1, 1, vec![base]),
+        (2, 1, vec![base]),
+        (1, 2, vec![base]),
+        (1, 1, vec![Rect::new(-0., 0., 1., 1.)]),
+        (1, 1, vec![Rect::new(2., 0., 1., 1.)]),
+        (1, 1, vec![Rect::new(0., 1., 1., 1.)]),
+        (1, 1, vec![Rect::new(0., 0., 2., 1.)]),
+        (1, 1, vec![Rect::new(0., 0., 1., f32::NAN)]),
+    ] {
+        let mut t = StyleTree::new();
+        t.set_segments(1, 1, vec![base]).unwrap();
+        let changed = t.set_segments(cols, rows, rects.clone()).unwrap();
+        let mut v = Vec::new();
+        words(
+            &mut v,
+            &[
+                cols as u32 | (rows as u32) << 8,
+                rects.len() as u32,
+                changed as u32,
+            ],
+        );
+        for r in rects {
+            words(
+                &mut v,
+                &[
+                    r.x.to_bits(),
+                    r.y.to_bits(),
+                    r.width.to_bits(),
+                    r.height.to_bits(),
+                ],
+            )
+        }
+        emit(3, v)
+    }
+}
+fn patch(id: u32, s: StyleProps) -> StyleOp {
+    StyleOp::SetStyle {
+        id,
+        patch: Box::new(s),
+    }
+}
+fn prop(id: u32, prop: PropId, s: impl Into<PropValue>) -> StyleOp {
+    StyleOp::SetProp {
+        id,
+        prop,
+        value: s.into(),
+    }
+}
+fn cascade() {
+    for id in [
+        StyleId::FontSize,
+        StyleId::Width,
+        StyleId::TextColor,
+        StyleId::TextAlign,
+        StyleId::LineHeight,
+    ] {
+        for parent in 0..4 {
+            for child in 0..4 {
+                for kind in [0, 5, 8] {
+                    let style = |mask: u32| {
+                        let mut s = StyleProps::default();
+                        if mask & 1 != 0 {
+                            s.mask.set(id)
+                        }
+                        if mask & 2 != 0 {
+                            s.written.set(id)
+                        }
+                        s
+                    };
+                    let mut t = StyleTree::new();
+                    t.set_root_font_size(18.).unwrap();
+                    t.apply(&[
+                        operation(0, 1, 0, &[]),
+                        operation(0, 2, kind, &[]),
+                        prop(2, PropId::Type, "button"),
+                        patch(1, style(parent)),
+                        patch(2, style(child)),
+                        operation(3, 1, 0, &[2]),
+                        operation(4, 1, 0, &[]),
+                    ])
+                    .unwrap();
+                    let n = t.node(2).unwrap();
+                    let p = t.node(1).unwrap();
+                    let flags = |node: exact_kernel_style::style_tree::StyleNodeRef| {
+                        u32::from(node.style.mask.has(id))
+                            | u32::from(node.style.written.has(id)) << 1
+                            | u32::from(node.starts(id)) << 2
+                    };
+                    let resolved = n.computed_row(id, |s| {
+                        if std::ptr::eq(s, n.style) {
+                            1
+                        } else if std::ptr::eq(s, p.style) {
+                            2
+                        } else if id == StyleId::FontSize {
+                            6
+                        } else {
+                            3
+                        }
+                    });
+                    let mut v = Vec::new();
+                    words(
+                        &mut v,
+                        &[
+                            id.inherited() as u32,
+                            u32::from(id == StyleId::FontSize),
+                            flags(n),
+                            flags(p),
+                            n.source_of(id).unwrap_or_default(),
+                            resolved,
+                            n.says(id) as u32,
+                        ],
+                    );
+                    emit(4, v);
+                }
+            }
+        }
+    }
+    for shorthand in [false, true] {
+        let mut t = StyleTree::new();
+        let mut s = StyleProps::default();
+        let id = style::relative::text_style("-exact-body").unwrap();
+        s.mask.set(StyleId::FontSize);
+        s.relative.put(
+            StyleId::FontSize,
+            Some((style::relative::Unit::TextStyle(id), 1.)),
+        );
+        t.apply(&[
+            operation(0, 1, 0, &[]),
+            operation(0, 2, 1, &[]),
+            prop(1, PropId::FontShorthand, shorthand),
+            patch(1, s),
+            operation(3, 1, 0, &[2]),
+            operation(4, 1, 0, &[]),
+        ])
+        .unwrap();
+        let n = t.node(2).unwrap();
+        let computed = n.computed_row(StyleId::FontWeight, |s| s.mask.has(StyleId::FontWeight));
+        assert!(computed);
+        let mut v = Vec::new();
+        words(
+            &mut v,
+            &[
+                shorthand as u32,
+                t.node(1).unwrap().starts(StyleId::FontWeight) as u32,
+                computed as u32,
+            ],
+        );
+        emit(8, v)
+    }
+}
+fn masks() {
+    let mut seed = 2039001;
+    for i in 0..35 {
+        let mut own = StyleMask::EMPTY;
+        let mut want = StyleMask::ALL;
+        if i == 1 {
+            own = want
+        }
+        if i == 2 {
+            want = own
+        }
+        if i >= 3 {
+            for w in own.words.iter_mut().chain(want.words.iter_mut()) {
+                *w = (next(&mut seed) as u64) << 32 | next(&mut seed) as u64
+            }
+        }
+        let mut v = Vec::new();
+        for w in want
+            .words
+            .into_iter()
+            .chain(StyleMask::INHERITED.words)
+            .chain(own.words)
+        {
+            v.extend(w.to_le_bytes())
+        }
+        let ids: Vec<_> = StyleMask::INHERITED
+            .iter()
+            .filter(|&id| want.has(id) && !own.has(id))
+            .map(|id| id.bit() as u8)
+            .collect();
+        bytes(&mut v, &ids);
+        emit(5, v)
+    }
+    let mut t = StyleTree::new();
+    let mut s = StyleProps::default();
+    s.set_dynamic(StyleId::TextColor, &StyleValue::Text("#112233".into()))
+        .unwrap();
+    t.apply(&[
+        operation(0, 1, 0, &[]),
+        operation(0, 2, 1, &[]),
+        patch(1, s),
+        operation(3, 1, 0, &[2]),
+    ])
+    .unwrap();
+    let n = t.node(2).unwrap();
+    let row = n.computed_style(StyleMask::ALL);
+    assert_eq!(row.text_color, n.text_color());
+    assert!(row.mask.has(StyleId::TextColor));
+}
+fn choices() {
+    for requested in [None, Some(""), Some("x"), Some("a b"), Some("absent")] {
+        for disabled in 0..8 {
+            let mut t = StyleTree::new();
+            t.apply(&[
+                operation(0, 0, 8, &[]),
+                prop(0, PropId::Type, "select"),
+                operation(0, 7, 0, &[]),
+                operation(3, 0, 0, &[1, 2, 3, 7, 8]),
+            ])
+            .unwrap();
+            if let Some(s) = requested {
+                t.apply(&[prop(0, PropId::Value, s)]).unwrap()
+            }
+            for i in 1..=3 {
+                t.apply(&[
+                    operation(0, i, 1, &[]),
+                    prop(i, PropId::SemanticTag, "option"),
+                    prop(i, PropId::Text, " a\n b "),
+                    prop(i, PropId::Disabled, (disabled & (1 << (i - 1))) != 0),
+                ])
+                .unwrap();
+                if i != 1 {
+                    t.apply(&[prop(i, PropId::Value, "x")]).unwrap()
+                }
+            }
+            let choices = t.select_choices(0);
+            assert_eq!(choices.len(), 3);
+            let flags: Vec<_> = choices
+                .iter()
+                .map(|c| u8::from(requested == Some(c.value.as_str())) | u8::from(c.disabled) << 1)
+                .collect();
+            let mut v = Vec::new();
+            words(&mut v, &[t.select_chosen(0).unwrap().view]);
+            bytes(&mut v, &flags);
+            emit(6, v);
+        }
+    }
+    let mut t = StyleTree::new();
+    t.apply(&[operation(0, 1, 0, &[])]).unwrap();
+    assert!(t.select_chosen(1).is_none());
+    emit(6, vec![0; 8]);
+    for s in [None, Some(""), Some("a"), Some("a\0"), Some("树")] {
+        for key in ["", "a", "a\0", "b", "a\n", "树"] {
+            let mut t = StyleTree::new();
+            t.apply(&[
+                operation(0, 0, 0, &[]),
+                operation(0, 1, 1, &[]),
+                operation(3, 0, 0, &[1, 1]),
+                operation(4, 0, 0, &[]),
+            ])
+            .unwrap();
+            if let Some(text) = s {
+                t.apply(&[prop(1, PropId::Id, text), prop(1, PropId::TestId, text)])
+                    .unwrap()
+            }
+            let ids = t.find_by_test_id(key);
+            assert_eq!(ids, t.find_by_id(key));
+            assert_eq!(ids.first().copied(), t.find_first_by_test_id(key));
+            let mut v = Vec::new();
+            words(&mut v, &[s.is_some() as u32, (!ids.is_empty()) as u32]);
+            bytes(&mut v, s.unwrap_or("").as_bytes());
+            bytes(&mut v, key.as_bytes());
+            emit(7, v)
+        }
+    }
+}
+fn relative() {
+    let mut t = StyleTree::default();
+    let mut a = StyleProps::default();
+    let mut b = StyleProps::default();
+    a.set_dynamic(StyleId::FontSize, &StyleValue::Text("1.5rem".into()))
+        .unwrap();
+    b.set_dynamic(StyleId::PaddingTop, &StyleValue::Text("2em".into()))
+        .unwrap();
+    b.set_dynamic(StyleId::FontSize, &StyleValue::Text("0.5em".into()))
+        .unwrap();
+    t.apply(&[
+        operation(0, 1, 0, &[]),
+        operation(0, 2, 1, &[]),
+        patch(1, a),
+        patch(2, b),
+        operation(3, 1, 0, &[2]),
+        operation(4, 1, 0, &[]),
+    ])
+    .unwrap();
+    let child = t.node(2).unwrap();
+    assert_eq!(child.style.font_size, 12.);
+    assert_eq!(child.style.padding_top, Dimension::Points(24.));
+    let ids: Vec<_> = child.style.relative.iter().map(|r| r.0.bit()).collect();
+    let mut v = Vec::new();
+    list(&mut v, &ids);
+    let mut order: Vec<_> = (0..ids.len() as u32).collect();
+    order.sort_by_key(|&i| ids[i as usize] != StyleId::FontSize.bit());
+    list(&mut v, &order);
+    emit(9, v)
+}
+fn missing_child() {
+    if std::env::args().nth(1).as_deref() == Some("missing") {
+        let mut t = StyleTree::new();
+        t.apply(&[
+            operation(0, 1, 0, &[]),
+            operation(3, 1, 0, &[9]),
+            operation(4, 1, 0, &[]),
+        ])
+        .unwrap();
+        let node = t.node(1).unwrap();
+        assert_eq!(t.preorder_nodes().len(), 1);
+        let mut iter = node.child_nodes();
+        assert_eq!(iter.len(), 1);
+        std::panic::set_hook(Box::new(|e| {
+            eprint!("{}", e.payload_as_str().unwrap());
+            std::process::exit(77);
+        }));
+        let _ = iter.next_back();
+        std::process::exit(0);
+    }
+    let sample = std::process::Command::new(std::env::current_exe().unwrap())
+        .arg("missing")
+        .output()
+        .unwrap();
+    assert_eq!(sample.status.code(), Some(77));
+    assert_eq!(sample.stderr, b"child node exists");
+    emit(10, sample.stderr);
+}
+fn partial_commit() {
+    let mut t = StyleTree::new();
+    let mut a = StyleProps::default();
+    a.set_dynamic(StyleId::FontSize, &StyleValue::Text("1.5rem".into()))
+        .unwrap();
+    t.set_root_font_size(32.).unwrap();
+    let before = a.font_size;
+    let err = t
+        .apply(&[
+            operation(0, 1, 0, &[]),
+            patch(1, a),
+            operation(4, 1, 0, &[]),
+            operation(4, 19, 0, &[]),
+            operation(0, 19, 0, &[]),
+        ])
+        .unwrap_err();
+    assert_eq!(err, "unknown root style node 19");
+    assert!(t.node(19).is_none());
+    assert_eq!(t.node(1).unwrap().style.font_size, before);
+    let copy = t.clone();
+    t.apply(&[]).unwrap();
+    assert_eq!(t.node(1).unwrap().style.font_size, 48.);
+    assert_eq!(copy.node(1).unwrap().style.font_size, before);
+}
+fn main() {
+    missing_child();
+    partial_commit();
+    graph();
+    settings();
+    cascade();
+    masks();
+    choices();
+    relative();
+}

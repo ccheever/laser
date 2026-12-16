@@ -1,0 +1,44 @@
+{
+  "sha256": "2268e49f0408556c54face1ae0c6b3d908499c3347611d08476bd4eecf7b2e1a",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "exact-web-routes-check": {
+    "stock": 5,
+    "linked": 5,
+    "different": []
+  },
+  "exact-static-web": {
+    "stock": 43,
+    "linked": 43,
+    "different": []
+  },
+  "default": {
+    "seed": 1,
+    "initial": {
+      "refused": 340,
+      "SURVIVED": 20
+    },
+    "reran": [
+      "list.lsrk",
+      "pointer.lsrk",
+      "rows.lsrk"
+    ],
+    "final": {
+      "refused": 350,
+      "SURVIVED": 10
+    }
+  },
+  "sample": {
+    "seed": 1879,
+    "total": 27,
+    "refused": 26,
+    "survived": [
+      [
+        "list.lsrk",
+        "111",
+        ">",
+        ">="
+      ]
+    ]
+  }
+}

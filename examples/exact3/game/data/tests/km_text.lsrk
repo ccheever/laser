@@ -1,0 +1,26 @@
+// Text boundaries a kmutate fault survived. Expected digits are what
+// Rust's to_string and the crate's hex16 write.
+@export_abi
+pub fn test_gd_km_hex_room() -> bool:
+	var short: FixedArray[u8, 15]=fixed_new()
+	if gd_hex16(edit dst: short.as_mut_slice(), n: 255)!=0 or short.at(14)!=0: return false
+	var full: FixedArray[u8, 16]=fixed_new()
+	return gd_hex16(edit dst: full.as_mut_slice(), n: 255)==16 and full.at(15)==102 and full.at(0)==48
+
+@export_abi
+pub fn test_gd_km_digit_room() -> bool:
+	var one: FixedArray[u8, 1]=fixed_new()
+	if gd_decimal(edit dst: one.as_mut_slice(), n: 123)!=0: return false
+	if gd_signed(edit dst: one.as_mut_slice(), n: -1)!=0: return false
+	var dst: FixedArray[u8, 20]=fixed_new()
+	if gd_signed(edit dst: dst.as_mut_slice(), n: 0)!=1 or dst.at(0)!=48: return false
+	if gd_signed(edit dst: dst.as_mut_slice(), n: 5)!=1 or dst.at(0)!=53: return false
+	return gd_signed(edit dst: dst.as_mut_slice(), n: -5)==2 and dst.at(0)==45 and dst.at(1)==53
+
+@export_abi
+pub fn test_gd_km_copy_end() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if gd_copy(edit dst: dst.as_mut_slice(), at: 2, src: b"")!=2: return false
+	if gd_copy(edit dst: dst.as_mut_slice(), at: 3, src: b"")!=GD_NONE: return false
+	if gd_text(edit dst: dst.as_mut_slice(), at: 0, part: b"\x80")!=GD_NONE or dst.at(0)!=0: return false
+	return gd_text(edit dst: dst.as_mut_slice(), at: 0, part: b"ok")==2 and dst.at(1)==107

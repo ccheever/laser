@@ -1,0 +1,101 @@
+fn ct_patterns_words(raw: Slice[u8], edit p: Slice[u32]) -> u32:
+	let n=raw.len/4
+	for i in 0..<n:
+		let j=i*4
+		p[i]=as_u32(raw[j])|(as_u32(raw[j+1])<<8)|(as_u32(raw[j+2])<<16)|(as_u32(raw[j+3])<<24)
+	return n
+
+fn ct_patterns_same(got: u64, code: u32, expected, dst: Slice[u8]) -> bool:
+	if got!=((as_u64(code)<<32)|as_u64(expected.len)): return false
+	return ct_ag_eq(a: expected, b: dst.take(expected.len))
+
+// Slot storage may still contain an earlier generation when the
+// current component is absent. Never publish a slot from that storage.
+pub fn test_ct_patterns_absent() -> bool:
+	var p: FixedArray[u32,11]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	p[3]=1
+	p[4]=1
+	p[5]=1
+	p[8]=1
+	if ct_pa_settings(p: p.as_slice(),a: b"",edit dst: dst.as_mut_slice())!=0: return false
+	p[2]=1
+	if ct_pa_settings(p: p.as_slice(),a: b"",edit dst: dst.as_mut_slice())!=8: return false
+	return ct_pa_settings(p: p.as_slice(),a: b"",edit dst: dst.as_mut_slice().tail_mut(1))==0xffffffffffffffff
+
+// A short diagnostic prefix and an empty missing list are distinct.
+// The prefix attempt failed, so no incomplete result may escape.
+pub fn test_ct_patterns_short_cover() -> bool:
+	var rows: FixedArray[u32,13]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	rows[0]=3
+	rows[7]=1
+	rows[11]=1
+	return ct_patterns_cover(p: rows.as_slice(),a: b"a",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+// A back edge in a private test describes arbitrarily many plain
+// wrappers without materializing a 257-node input array.
+pub fn test_ct_patterns_site_limit() -> bool:
+	var p: FixedArray[u32,30]=fixed_new()
+	p[0]=2
+	p[3]=24
+	p[24]=3
+	p[25]=17
+	p[27]=24
+	var h: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	if ct_patterns_inject(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_patterns_inject(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0xffffffffffffffff: return false
+	if ct_patterns_inject(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=12: return false
+	return dst[0]==12 and dst[4]==17 and h[7+7]==256
+
+pub fn test_ct_patterns_same_env() -> bool:
+	var p: FixedArray[u32,3]=fixed_new()
+	var h: FixedArray[u32,13]=fixed_new()
+	var dst: FixedArray[u8,36]=fixed_new()
+	h[0]=5
+	let a=ct_pa_extend(parent: 0,start: 0,count: 1,scope: 1,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice(),p: p.as_slice())
+	if a!=5: return false
+	if ct_pa_extend(parent: a,start: 0,count: 1,scope: 1,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice(),p: p.as_slice())!=9: return false
+	return ct_pa_extend(parent: 0,start: 0,count: 1,scope: 1,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice(),p: p.as_slice())==a and h[0]==13
+
+pub fn test_ct_patterns_memo() -> bool:
+	var h: FixedArray[u32,24]=fixed_new()
+	h[12]=2
+	h[13]=8
+	h[21]=4
+	h[22]=6
+	if not ct_pa_commit(t: 6,edit h: h.as_mut_slice()): return false
+	if not ct_pa_commit(t: 15,edit h: h.as_mut_slice()): return false
+	return h[2]==6 and h[12]==4 and h[13]==8
+
+pub fn test_ct_patterns_provider_space() -> bool:
+	var p: FixedArray[u32,24]=fixed_new()
+	p[0]=1
+	p[1]=1
+	p[2]=21
+	p[3]=15
+	p[8]=1
+	p[9]=1
+	p[10]=21
+	p[15]=1
+	var h: FixedArray[u32,23]=fixed_new()
+	var dst: FixedArray[u8,36]=fixed_new()
+	return ct_patterns_inject(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_ct_patterns_dispatch_space() -> bool:
+	var p: FixedArray[u32,36]=fixed_new()
+	p[0]=2
+	p[3]=24
+	var h: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	if ct_patterns_inject(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(10),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	p[26]=30
+	if ct_patterns_inject(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	p[26]=0
+	p[24]=3
+	if ct_patterns_inject(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[24]=8
+	p[27]=30
+	return ct_patterns_inject(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==12 and dst[0]==8

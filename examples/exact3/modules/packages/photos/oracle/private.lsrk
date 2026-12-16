@@ -57,3 +57,168 @@ pub fn test_short_message() -> bool:
 	if base_compare(a: dst.as_slice(), b: b"OutOfBeta")!=0: return false
 	if (ph_mime(s: b"Z", size: 1, limit: 1, images: true, videos: true, edit dst: dst.as_mut_slice())>>32)!=5: return false
 	return dst[6]==122
+
+pub fn test_depth() -> bool:
+	var nested: FixedArray[u8,513]=fixed_new()
+	for i in 0..<256:
+		nested[i]=91
+		nested[512-i]=93
+	nested[256]=48
+	if not ph_valid(nested.as_slice()): return false
+	nested[512]=125
+	if ph_valid(nested.as_slice()): return false
+	nested[512]=255
+	return not ph_valid(nested.as_slice())
+
+pub fn test_compact() -> bool:
+	let s=b"{\"z\":[\"\\\"\",{},[3]],\"value\":42}"
+	let i=ph_field(s:, start: 0, key: b"value")
+	if i>=s.len or s[i]!=52: return false
+	if ph_field(s:, start: s.len, key: b"z")!=s.len: return false
+	if ph_field(s:, start: 1, key: b"z")!=s.len: return false
+	if ph_field(s:, start: 0, key: b"missing")!=s.len: return false
+	if ph_field(s: b"{\"z\"", start: 0, key: b"z")!=4: return false
+	if ph_field(s: b"{\"z\"x", start: 0, key: b"z")!=5: return false
+	if ph_end(s: b"1,2", at: 0)!=1 or ph_end(s: b"1]", at: 0)!=1: return false
+	if ph_end(s: b"\"\\\"\"!", at: 0)!=4: return false
+	if ph_end(s: b"[1,2]", at: 0)!=5: return false
+	if ph_end(s: b"[]!", at: 0)!=2 or ph_end(s: b"\"\"!", at: 0)!=2: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ph_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: s.len)!=4: return false
+	if not dst.as_slice().eq_at(0,b"null"): return false
+	if ph_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: i)!=2: return false
+	if dst[0]!=52 or dst[1]!=50: return false
+	if ph_put(edit dst: dst.as_mut_slice(), at: 4, v: b"x")!=4294967295: return false
+	if ph_num(edit dst: dst.as_mut_slice(), at: 0, x: 9999)!=4: return false
+	if ph_num(edit dst: dst.as_mut_slice(), at: 0, x: 10000)!=4294967295: return false
+	if ph_reply(edit dst: dst.as_mut_slice(), at: 0, id: 13, err: true)!=4294967295: return false
+	var msg: FixedArray[u8,64]=fixed_new()
+	let n=ph_reply(edit dst: msg.as_mut_slice(), at: 0, id: 13, err: true)
+	return n<64 and msg.as_slice().eq_at(0,b"{\"Reply\":{\"request_id\":13,\"result\":{\"Err\":")
+
+pub fn test_release() -> bool:
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,5]=fixed_new()
+	var s: FixedArray[u64,6]=fixed_new()
+	for i in 0..<2:
+		f[0]=0
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 3, id: 0, slot: 0, result: 0)!=1: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 3, id: 2-as_u64(i), slot: as_u64(i), result: 1)!=2: return false
+		if f[2]!=4+as_u64(i): return false
+	f[0]=0
+	s[3]=2
+	for j in 0..<2:
+		if ph_cleanup(edit frame: f.as_mut_slice(), edit q: q.as_mut_slice(), edit state: s.as_mut_slice(), through: true)!=1: return false
+		if f[1]!=1+as_u64(j): return false
+	if ph_cleanup(edit frame: f.as_mut_slice(), edit q: q.as_mut_slice(), edit state: s.as_mut_slice(), through: true)!=2: return false
+	if s[5]!=1 or s[3]!=0 or q[0]!=0: return false
+	for k in 0..<2:
+		if ph_cleanup(edit frame: f.as_mut_slice(), edit q: q.as_mut_slice(), edit state: s.as_mut_slice(), through: true)!=3: return false
+		if f[1]!=as_u64(k): return false
+	if ph_cleanup(edit frame: f.as_mut_slice(), edit q: q.as_mut_slice(), edit state: s.as_mut_slice(), through: true)!=4: return false
+	return ph_cleanup(edit frame: f.as_mut_slice(), edit q: q.as_mut_slice(), edit state: s.as_mut_slice(), through: true)==5
+
+pub fn test_load_limits() -> bool:
+	var q: FixedArray[u64,4]=fixed_new()
+	let fake=b"xxxxxxxxxxxxxxxxxxxxxxx123/com.android.providers.media.photopicker/media/9"
+	if ph_validate_android_media_uri(fake)!=0: return false
+	if ph_load(edit q: q.as_mut_slice().tail_mut(2), op: 4, id: 9, given: false, uri: b"")!=0: return false
+	if q[2]!=1: return false
+	q[2]=0
+	if ph_load(edit q: q.as_mut_slice(), op: 1, id: 9, given: true, uri: b"bad")!=3: return false
+	if q[1]!=0: return false
+	return ph_load(edit q: q.as_mut_slice(), op: 1, id: 9, given: true, uri: b"content://media/external/video/media/7")==0
+
+pub fn test_single_slot() -> bool:
+	var q: FixedArray[u64,4]=fixed_new()
+	if ph_wakes(edit q: q.as_mut_slice(), push: true, id: 8, lease: 9)!=0: return false
+	if ph_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)!=2: return false
+	if q[2]!=8 or q[3]!=9: return false
+	var one: FixedArray[u64,3]=fixed_new()
+	if ph_queue(edit q: one.as_mut_slice(), op: 1, id: 0, action: 8)!=0: return false
+	if one[0]!=1 or one[2]!=8: return false
+	if ph_queue(edit q: one.as_mut_slice(), op: 1, id: 0, action: 7)!=8: return false
+	if one[2]!=7: return false
+	if ph_queue(edit q: one.as_mut_slice(), op: 5, id: 0, action: 9)!=7: return false
+	if one[0]!=1: return false
+	if ph_queue(edit q: one.as_mut_slice(), op: 1, id: 1, action: 3)!=18446744073709551615: return false
+	if ph_queue(edit q: one.as_mut_slice(), op: 4, id: 0, action: 0)!=0: return false
+	return one[0]==0
+
+pub fn test_empty_field() -> bool:
+	return ph_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_one_photo() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ph_stage(edit s: s.as_mut_slice(), op: 0, id: b"", uri: b"", kind: 1, edit dst: dst.as_mut_slice())!=16: return false
+	if s[2]!=1 or s[3]!=0: return false
+	if ph_stage(edit s: s.as_mut_slice(), op: 4, id: b"a", uri: b"", kind: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if s[3]!=1: return false
+	if ph_stage(edit s: s.as_mut_slice(), op: 1, id: b"b", uri: b"", kind: 1, edit dst: dst.as_mut_slice())!=3: return false
+	if ph_operation(destroyed: false, name: b"pickMedia")!=1: return false
+	if ph_operation(destroyed: false, name: b"queryLibrary")!=2: return false
+	if ph_operation(destroyed: false, name: b"unknown")!=3: return false
+	return ph_operation(destroyed: true, name: b"queryLibrary")==4
+
+pub fn test_attachment_policy() -> bool:
+	var data: FixedArray[u64,4]=fixed_new()
+	if ph_default(edit policy: data.as_mut_slice().tail_mut(1))!=1: return false
+	if ph_default(edit policy: data.as_mut_slice())!=0: return false
+	if data[0]!=16 or data[1]!=52428800 or data[2]!=1 or data[3]!=1: return false
+	if ph_result(edit count: data.as_mut_slice(), take: false)!=16: return false
+	if ph_result(edit count: data.as_mut_slice(), take: true)!=17: return false
+	if data[0]!=0: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if ph_asset_json(id: b"..", kind: 1, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if ph_asset_json(id: b"a", kind: 1, edit dst: dst.as_mut_slice().tail_mut(63))!=4294967295: return false
+	let want=b"{\"id\":\"a\",\"kind\":\"image\"}"
+	if ph_asset_json(id: b"a", kind: 1, edit dst: dst.as_mut_slice())!=want.len: return false
+	if base_compare(a: dst.as_slice().take(want.len), b: want)!=0: return false
+	if ph_asset_json(id: b"a", kind: 2, edit dst: dst.as_mut_slice())!=want.len: return false
+	return dst.as_slice().eq_at(0,b"{\"id\":\"a\",\"kind\":\"video\"}")
+
+pub fn test_host_results() -> bool:
+	if not ph_asset(b"0.9-AZaz_"): return false
+	if ph_asset(b"a..b") or ph_asset(b"") or ph_asset(b"@"): return false
+	var buf: FixedArray[u8,256]=fixed_new()
+	for i in 0..<256: buf[i]=97
+	if not ph_asset(buf.as_slice()): return false
+	let mismatch=b"Android MediaStore URI kind does not match MIME type"
+	if ph_message(tag: 0, arg: b"", edit dst: buf.as_mut_slice())!=mismatch.len: return false
+	if base_compare(a: buf.as_slice().take(mismatch.len), b: mismatch)!=0: return false
+	let unknown=b"unsupported photos operation \x60bad\x60"
+	if ph_message(tag: 4, arg: b"bad", edit dst: buf.as_mut_slice())!=unknown.len: return false
+	if base_compare(a: buf.as_slice().take(unknown.len), b: unknown)!=0: return false
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	for i in 0..<2:
+		f[0]=0
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 0, slot: 0, result: 0)!=1: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)!=3: return false
+		if q[0]!=0 or f[1]!=17: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)!=4: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: i)!=5+4*i: return false
+	f[0]=1
+	if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 2)!=9: return false
+	return ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)==0
+
+pub fn test_fragment_ends() -> bool:
+	let token=b"{X\"z\":12}"
+	if ph_field(s: token, start: 0, key: b"\"z")!=token.len: return false
+	let separator=b"{\"x\":1]\"y\":2}"
+	if ph_field(s: separator, start: 0, key: b"y")!=separator.len: return false
+	let end=b"{\"x\":1"
+	if ph_field(s: end, start: 0, key: b"y")!=end.len: return false
+	return ph_field(s: b"{", start: 0, key: b"")==1
+
+pub fn test_input_order() -> bool:
+	var dst: FixedArray[u8,7]=fixed_new()
+	dst[0]=42
+	if ph_step(tag: 1, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if ph_step(tag: 1, name: b"pickMedia", id: 0, now: 0, target: b"\xff", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=42: return false
+	if ph_step(tag: 0, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
+	if ph_step(tag: 1, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return ph_step(tag: 2, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7

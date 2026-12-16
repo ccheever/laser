@@ -1,0 +1,88 @@
+from "types.lsrk" import G3Progress
+
+// Immutable catalogue order is independent of owner and view lifetimes.
+@export_abi
+pub fn g3_animation_index(handles: Slice[u64], handle: u64) -> u32:
+	facets fuel
+	let at=g3_animation_lower(rows: handles, n: handles.len, stride: 1, key: handle)
+	if at==handles.len or handles[at]!=handle: return 0xffffffff
+	return at
+
+// A re-pair always discards an old sample. On a forward tick the clock
+// also moves the current endpoint and its error to the previous side.
+@export_abi
+pub fn g3_animation_invalidate(revision: u64, paired, turned, loaded: bool) -> G3Progress:
+	var bits: u32=0
+	var next=revision
+	if paired or turned:
+		bits=1
+		next=revision+%1
+	if turned: bits=bits|2
+	if paired and loaded: bits=bits|4
+	return G3Progress(status: 0, detail: bits, completed: next, remaining: 0)
+
+// Restoring a refused sample does not change its work charge.
+// The result separates matrix count from uploaded bytes for writes.
+@export_abi
+pub fn g3_animation_work(first, second, count: u64, rows: u32, upload, weights, clear: bool) -> G3Progress:
+	if clear: return g3_anim_refuse(0)
+	if upload:
+		var written: u64=0
+		if not weights: written=count/48
+		return G3Progress(status: 0, detail: 0, completed: first+written, remaining: second+count)
+	return G3Progress(status: 0, detail: 0, completed: first+count, remaining: second+as_u64(rows))
+
+// 0 no report, 1 capacity, 2 motion, 3 clip, 4 length, 5 values.
+// Playback can recover from one invalid endpoint if the other is usable.
+@export_abi
+pub fn g3_animation_refusal(scope, owner: u64, waiting, socket: bool, side, previous, current: u32) -> u32:
+	if scope!=owner: return 0
+	if waiting:
+		if socket: return 0
+		return 1
+	if side==0 and previous==0: return 0
+	return current
+
+@export_abi
+pub fn g3_animation_node(node, count: u32, ready: bool) -> u32:
+	if not ready or node>=count: return 0xffffffff
+	return node
+
+@export_abi
+pub fn g3_animation_notify(models: Slice[u32], target, first: u32) -> u32:
+	facets fuel
+	if target==0xffffffff: return 0xffffffff
+	var at=first
+	while at<models.len:
+		if models[at]==target: return at
+		at=at+1
+	return 0xffffffff
+
+@export_abi
+pub fn g3_animation_bake(b: Slice[u8], first, capacity, models, stride: u32, revision: u64) -> G3Progress:
+	if b.len<40: return g3_anim_refuse(820)
+	if b[5]==1: return G3Progress(status: 0, detail: 1, completed: 0, remaining: revision)
+	if b[5]!=2: return g3_anim_refuse(823)
+	if b.len<52: return g3_anim_refuse(820)
+	let slots=as_u64(capacity)+as_u64(models)
+	if stride!=0 and slots>134217728/48/as_u64(stride): return g3_anim_refuse(838)
+	if as_u64(first)+as_u64(b.read_u32_le(48))>134217724/20: return g3_anim_refuse(838)
+	return G3Progress(status: 0, detail: 2, completed: slots*as_u64(stride)*48, remaining: revision+%1)
+
+@export_abi
+pub fn g3_animation_setup(sockets, lamps, registered: bool) -> u32:
+	if sockets and lamps: return 1
+	if registered: return 2
+	return 0
+
+@export_abi
+pub fn g3_animation_list(slot: u32) -> u64:
+	if slot==0: return gd_fnv1a(b"exact-game-3d::exact_game_3d::animate")
+	if slot==1: return gd_fnv1a(b"Animate")
+	return 0
+
+@export_abi
+pub fn g3_animation_name(slot: u32, edit dst: Slice[u8]) -> u32:
+	if slot==0: return g3_values_name(name: b"exact-game-3d::exact_game_3d::animate", edit dst:)
+	if slot==1: return g3_values_name(name: b"Animate", edit dst:)
+	return 0

@@ -3,8 +3,8 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_lock_sha256": "6945bc80371dd3269b1e577ccc495aabd00683d5228c4a6d8965b64036cd5e25",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "sources": {
     "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
@@ -19,10 +19,11 @@
     "encode.lsrk": "82225dc58164f056c67b27e7bf48071f612d56abf625b8337b57e1e5ea1dab45"
   },
   "snapshot": {
-    "vendor/base/fields.lsrk": "006",
-    "vendor/base/number.lsrk": "006",
-    "vendor/base/text.lsrk": "006"
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/text.lsrk": "007"
   },
+  "published_reader": "007",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/reader.lsrk --target=native64 --lean --json",
@@ -34,22 +35,22 @@
       "$LASER build $WORK/encoders/reader.lsrk --target=native64 --lean --release --emit-abi $WORK/encoders --static-lib $WORK/encoders/libreader.a"
     ],
     "native64": {
-      "approved": 1348,
-      "residual": 995
+      "approved": 1349,
+      "residual": 994
     },
     "wasm32": {
-      "approved": 1348,
-      "residual": 995
+      "approved": 1349,
+      "residual": 994
     },
     "no_alloc": 17,
     "encoders": {
       "native64": {
-        "approved": 1283,
-        "residual": 888
+        "approved": 1284,
+        "residual": 887
       },
       "wasm32": {
-        "approved": 1283,
-        "residual": 888
+        "approved": 1284,
+        "residual": 887
       },
       "additional_no_alloc": 3
     }
@@ -80,6 +81,7 @@
       "SKIP_K=base_toml_get $BIN/compare 4",
       "SKIP_K=base_toml_diagnostic $BIN/compare 4",
       "SKIP_K=base_toml_position $BIN/compare 4",
+      "SKIP_K=base_toml_context $BIN/compare 4",
       "SKIP_K=base_toml_project $BIN/schema 4",
       "SKIP_K=base_toml_render $BIN/render 4",
       "SKIP_K=base_toml_new $BIN/maps 4",
@@ -102,15 +104,15 @@
       "$LASER test $WORK/encoders/mut_<seed>.lsrk --json (oracle/encode.tsv)"
     ],
     "suite": "toml-test-data 2.14.1",
-    "documents": 1376,
+    "documents": 1385,
     "positions": 20,
-    "vectors_k_sha256": "468c346a8275dc18153a339d7d264c39299016732eaedeaee22c0a84a64b4330",
+    "vectors_k_sha256": "4bd35996285b9ca18f6b3795630a3537c3b79ccadf15f0feae06280346eb4fb3",
     "fixtures_sha256": "8a4248999ca0221945aac5dcf748645b99c0a95afe3edd69b04dce0a0aeeb24b",
     "fixtures": 783,
-    "boundaries": 209,
+    "boundaries": 218,
     "fixture_edits": 128,
     "seeded": 256,
-    "vectors_sha256": "a40efddb191fc26db6c61345fbd9ee627c1aace0b333b909cd2b02a0bb9edbb0",
+    "vectors_sha256": "8daa53b4b5a6814f5b74e618b60d9689288209029a7dc007c42f7b3028cda877",
     "imports": 2,
     "unicode_sha256": "2aee6a1d2b6663d396bf5118e47d34577bfac80e05551d33de6eb1c99697dfa2",
     "projection_tests": 210,
@@ -118,17 +120,17 @@
     "render_sha256": "a33aa6593abf9ffb982d38938b07a94de6f0e4ef8be5917d163b0ea4130a0b10",
     "render_tests": 61,
     "map_tests": 6,
-    "tests": 493,
+    "tests": 496,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_tests": 493,
+    "wasm_tests": 496,
     "native": [
       "extension cases 1000000 valid 83320 mismatch 0",
       "fixtures cases 783 valid 275 mismatch 0",
-      "edges cases 209 valid 75 mismatch 0",
+      "edges cases 218 valid 79 mismatch 0",
       "fuzz cases 1000000 valid 138706 mismatch 0",
       "edits cases 500000 valid 107218 mismatch 0",
       "Rust tree cases 1260 valid 1260 mismatch 0"
@@ -161,6 +163,7 @@
       "base_toml_get",
       "base_toml_diagnostic",
       "base_toml_position",
+      "base_toml_context",
       "base_toml_project",
       "base_toml_render",
       "base_toml_new",
@@ -178,11 +181,11 @@
       "bom-only": 1,
       "force-sort": 1,
       "wrong-mode": 1,
-      "position": 107,
+      "position": 108,
       "column": 7,
       "utf8": 9,
       "capacity": 2,
-      "key-match": 138,
+      "key-match": 142,
       "bare-key": 76,
       "bom": 3,
       "comment": 5,
@@ -199,9 +202,9 @@
       "duplicate": 22,
       "array-depth": 2,
       "key-depth": 1,
-      "array-order": 34,
-      "inline": 60,
-      "span": 121,
+      "array-order": 35,
+      "inline": 58,
+      "span": 126,
       "boolean": 28,
       "binary": 6,
       "octal": 9,
@@ -221,22 +224,25 @@
       "dotted-conflict": 8,
       "leap-low": 1,
       "esc-backslash": 1,
-      "get-prefix": 15,
+      "get-prefix": 16,
       "ml-crlf-trim": 1,
       "ctl-del": 10,
       "radix-first": 6,
-      "zero-loop": 69,
-      "sort": 69,
+      "zero-loop": 73,
+      "sort": 73,
       "late": 13,
-      "error-width": 142,
+      "error-width": 143,
       "error-message": 26,
       "date-code": 6,
       "overflow-text": 2,
-      "index-link": 75,
-      "container-count": 64,
+      "index-link": 79,
+      "container-count": 66,
       "inline-missing": 1,
       "n5-ext-late": 2,
-      "ext-float": 2
+      "ext-float": 2,
+      "N3-get-depth": 2,
+      "header-recovery": 1,
+      "inline-comma": 1
     },
     "project_mutations": {
       "required": 66,
@@ -329,23 +335,30 @@
       "SKIP_TOML_position=1 cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast",
       "SKIP_K=base_toml_sorted cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast",
       "SKIP_K=base_toml_position cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast",
-      "SKIP_K=base_toml_diagnostic cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast"
+      "SKIP_K=base_toml_diagnostic cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast",
+      "SKIP_K=base_toml_render cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast",
+      "SKIP_K=base_toml_context cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast"
     ],
-    "skip_parse_failed": 10,
-    "skip_position_failed": 7,
-    "skip_base_toml_sorted_failed": 10,
-    "skip_base_toml_position_failed": 7,
+    "skip_parse_failed": 11,
+    "skip_position_failed": 6,
+    "skip_base_toml_sorted_failed": 11,
+    "skip_base_toml_position_failed": 6,
     "skip_base_toml_diagnostic_failed": 3,
+    "skip_base_toml_render_failed": 5,
+    "skip_base_toml_context_failed": 1,
     "toml_units": 8,
-    "adapter_regressions": 4,
-    "diagnostic_inputs": 952,
-    "diagnostic_sha256": "fbf79a8b393065e61f71959ba11b80dfa5e5cee93b7b560ae7ce4b051fce5131",
+    "adapter_regressions": 5,
+    "diagnostic_inputs": 957,
+    "diagnostic_sha256": "d52ab3e6e104437e3fef5070e183052ac26641ab2bb3328be4fc466dd0aa2d0c",
     "toml_doctests": 9,
     "piece_units": 1,
     "piece_tests": 5,
     "hooks": [
       "DeTable::parse",
-      "translate_position"
+      "translate_position",
+      "DeInteger::to_i64",
+      "DeFloat::to_f64",
+      "Error::fmt context"
     ]
   }
 }

@@ -23,6 +23,7 @@ python3 oracle/vectors.py
 run 2 "$LASER" test "$S/faultsv.lsrk"
 run 2 python3 oracle/mutate.py "$S/faultsv.lsrk" oracle/mutations.tsv
 run 1 bash oracle/masks.sh
+run 0 bash oracle/limits_rust.sh
 run 1 bash oracle/wasm.sh "$S/faultsv.lsrk" faultsv
 run 0 bash oracle/disk.sh
 run 1 bash oracle/build.sh
@@ -34,10 +35,14 @@ run 2 "$LASER" test "$S/diskmut.lsrk"
 run 2 python3 oracle/mutate.py "$S/diskmut.lsrk" oracle/disk.tsv
 run 0 bash oracle/cuts.sh
 run 1 bash oracle/cutbuild.sh
+run 1 bash oracle/base_case.sh
 run 1 rustc -O --edition 2021 oracle/cut_replay.rs -L "$S" -lstatic=cut -o "$S/cutreplay"
 run 1 "$S/cutreplay"
 run 0 python3 oracle/cuts.py
 run 2 "$LASER" test "$S/cutv.lsrk"
 run 2 python3 oracle/mutate.py "$S/cutv.lsrk" oracle/cuts.tsv
 bash oracle/extended.sh
+# The committed vectors kmutate compares with, replayed with no Rust tree.
+run 2 python3 oracle/regression.py
+run 2 python3 oracle/mutants.py oracle/audit-mutations.tsv
 python3 oracle/evidence.py finish

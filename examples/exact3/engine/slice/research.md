@@ -1,5 +1,7 @@
 # Slice study
 
+## Earlier checkpoints
+
 [observed] The oracle recovers six calls from outcome.rs. Twenty seeded
 calls add repeated and UTF-8 failures. The first comparison checks the
 decision, so incorrect diagnostic text could survive. Snapshot 001 supplies
@@ -83,3 +85,54 @@ matched the source hash. The only arithmetic-literal candidate is a
 vendored f64 operation. All 291 cases passed four ways. All 38 mutations
 were refused, and the overlay matched all 286 answers and passed 5
 slice and 41 worker tests. Updated the timing and peak RSS samples.
+
+## Update 5
+
+[observed] The earlier checkpoints describe the code at those pins.
+The current join takes the published 007 files unchanged, drops their
+sibling imports and lowers public record declarations for the single
+compilation unit. The build compares all copies with the published
+snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle
+regenerates them over every Unicode scalar before accepting a run.
+
+[observed] The compact fixture scanner and its fixed 64-level stack
+have been replaced by the 007 TOML reader. slice_document follows parent
+and sibling links, handles the sorted table keys and emits step tags,
+quoted text, integer digits and narrowed float bits. The generator varies
+arrays, nested tables, malformed strings, invalid bytes, integer bounds,
+quoted headers, multiline continuation and CRLF. For numeric results two
+NaNs agree regardless of their payload. Every other float is compared by
+bits, including the sign of zero.
+
+[limit] The worker exercises delivered and presented schedules. Rust
+still holds the arbitrary Engine and its associated capabilities, invokes
+the engine, constructs the typed Slice and Step values, and runs parts of
+the outer loop. The generated comparison checks syntax acceptance and the
+decoded transport for the tested grammar. It does not verify all schema
+errors. The public parse diagnostic still lacks Rust's source excerpt.
+
+## Standalone audit
+
+[observed] A clean git archive ran the driver on macOS arm64.
+SHA-256 checks before and after found no changed file in the crate.
+Linux x86-64 was not available for this run. An additional check
+instrumented the entry of each function in a disposable unoptimized
+Wasm build with a fresh hit flag. The replay executed all 36
+functions defined in the local implementation files. This establishes
+entry coverage only. The ordinary replay used the uninstrumented build.
+
+[observed] Exact-fit label storage, invalid UTF-8, duplicate observations,
+TOML scratch exhaustion and simultaneous event failures distinguished
+changes that the positive traces alone missed. Equal labels, a redundant
+final read at EOF and the impossible zero-word TOML success are explained
+in mutation-survivors.tsv.
+
+## Recorded measurements
+
+[observed] Lean approved 955 sites on native64 with
+680 residual and 955 on wasm32 with
+680 residual. The generated comparisons in the README use
+the same static library as the overlay. Baseline median paired time was
+362,291 ns in Rust and 4,332,375 ns in K. The separate single-sided
+processes peaked at 1,966,080 and 1,982,464 bytes of RSS
+respectively. These microbenchmarks use prepacked inputs on a shared host.

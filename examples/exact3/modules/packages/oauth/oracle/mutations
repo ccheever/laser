@@ -28,3 +28,9 @@ if configured and refresh: return 1|if configured and refresh: return 2
 if flag and state[2]==0|if flag and state[2]!=0
 if present: p=oa_put|if not present: p=oa_put
 if op==1 and cmp==0: inserted=true|if op==1 and cmp!=0: inserted=true
+if dst.len<17: return -1|if dst.len<28: return -1
+if (image[0]&1)==0: return -3|if (image[0]&1)!=0: return -3
+if completed==7: return 8|if completed==7: return 9
+b"RevocationFailed"|b"RevocationDenied"
+if port>65535: return -1|if port>65536: return -1
+bits: as_u64(expires), is_signed: true|bits: as_u64(expires), is_signed: false

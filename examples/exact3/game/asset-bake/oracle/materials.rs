@@ -44,6 +44,8 @@ pub fn harvest(){
 }
 
 pub fn trees(){
+    tree(r#"{"nodes":[{}],"scenes":[{"nodes":[-1]}]}"#,false);
+    tree(r#"{"nodes":[{}],"scenes":[{"nodes":[1.5]}]}"#,true);
     for node in ["{}",r#"{"name":"a","translation":[-3,2,0],"children":[2,1]}"#,
         r#"{"mesh":7,"rotation":[0,1,0,0],"scale":[-1,0.5,1]}"#,r#"{"rotation":[1,2,3,4]}"#,
         r#"{"rotation":[0,0,0,0.99]}"#,r#"{"children":[0]}"#,r#"{"children":[4]}"#,

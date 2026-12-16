@@ -71,8 +71,8 @@ def suites(tree, run):
     yield 'assigned','exact-static-web',['--lib']+flags(own)
     yield 'dependent','exact-web-routes-check',[]
     # Each linked test image is about 160 MiB. Release batches as they finish.
-    for i in range(0,len(rest),4):
-        yield 'web-%02d'%i,'exact-static-web',flags(rest[i:i+4])
+    for i in range(0,len(rest),12):
+        yield 'web-%02d'%i,'exact-static-web',flags(rest[i:i+12])
     yield 'docs','exact-static-web',['--doc']
 
 
@@ -101,7 +101,7 @@ def record(label, package, log, code, traces, stage, clean):
             entry['targets'][target] = values
             if values[1]: failures.append(part)
     counts = collections.Counter(entry['observed'])
-    counts.update(row.split('\t')[-1] for row in traces.splitlines())
+    counts.update(row.split('\t')[-1] for row in traces.split('\n') if '\tweb_' in row)
     entry['observed'] = dict(sorted(counts.items()))
     if code or failures:
         info = ''.join(failures) or log[-5000:]
@@ -122,8 +122,8 @@ def command(package, extra):
     return runner+['cargo','test','--offline','--locked','--no-fail-fast','-p',package]+extra
 
 
-def execute(work, tree, label, cmd):
-    env = dict(os.environ,WEB_LIB_DIR=str(work),
+def execute(work, tree, label, cmd, **extra):
+    env = dict(os.environ,**extra,WEB_LIB_DIR=str(work),
                NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     path = work/(label+'.log')
     with path.open('w') as f:
@@ -138,14 +138,30 @@ def finish(stage):
     failed = []
     for name in ['exact-static-web','exact-web-routes-check']:
         suite = stage[name]
-        if (any(suite['exits'].values()) or suite['failed'] or not suite['passed']
+        required = {'web_census_'+suffix for suffix in
+                    ('admit','claims','finish','handler_count','record','plan','repeated','static','surface')}
+        if name == 'exact-static-web':
+            required.update('web_census_'+suffix for suffix in
+                            ('site','owner','refuse','hint','diagnostics','replacements','data','events','entries','delta'))
+        suite['missing_bindings'] = sorted(required-set(suite['observed']))
+        if (suite['missing_bindings'] or any(suite['exits'].values()) or suite['failed'] or not suite['passed']
                 or not suite['observed'].get('web_census_finish')):
             failed.append(name)
+    failed.extend(case for case,row in stage.get('opt_in',{}).items() if 'failure_output' in row)
+    if stage.get('opt_in_error'):
+        failed.append('opt-in tests')
+    if stage.get('editor_error'):
+        failed.append('editor probe')
     if failed:
         raise RuntimeError('Integration failed for '+', '.join(failed))
 
 
 def integrate(work, rust, stage, run, clean):
+    live_count = int((work/'actual.live').read_text())
+    assert live_count >= 1_000_000
+    stage['native_live_comparisons'] = dict.fromkeys(['delta','entries','events'],live_count)
+    from repro import check
+    stage['missing_inputs'] = check(work)
     tree = work/'reference'
     if tree.exists():
         shutil.rmtree(tree)
@@ -159,4 +175,23 @@ def integrate(work, rust, stage, run, clean):
         print(stage['commands'][-1],flush=True)
         log,code = execute(work,tree,label,cmd)
         record(label,package,log,code,trace.read_text(),stage,clean)
+        if label == 'assigned' and stage[package]['passed']:
+            from assigned import cases
+            stage['assigned'] = cases(log,trace.read_text())
+    from assigned import hourly
+    try:
+        if 'assigned' not in stage:
+            raise RuntimeError('No assigned library or test binaries')
+        hourly(work,tree,(work/'assigned.log').read_text(),stage,trace,clean)
+    except Exception as error:
+        stage['opt_in_error'] = clean(repr(error))
+    from editor import compare
+    try:
+        compare(work,stage,run)
+    except Exception as error:
+        stage['editor_error'] = clean(repr(error))
+    finally:
+        # Preserve the package results even when the separate probe fails.
+        for package in ['exact-static-web','exact-web-routes-check']:
+            stage[package]['bindings_seen'] = len(stage[package]['observed'])
     finish(stage)

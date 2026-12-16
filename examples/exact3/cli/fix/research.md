@@ -39,3 +39,259 @@ earliest matching row has quadratic worst case cost, as in the Rust
 source. The adapter also packs the loan anew for each separate query.
 Compare this cost before choosing whether to keep a single prepared
 loan across all the projections of one invocation.
+
+## Findings and remedies
+
+[observed] Five more lists cover command order, duplicate arguments
+with equal and different applicability, different titles and edit
+payloads, all revisions equal to the stale detail, a later unequal
+revision and paths with different components. K now decides all
+seven projections. The harness compared all 4,007 lists through the
+raw call and through the typed adapter. It compared every command,
+message, applicability, range source, fix source and item index and
+the result bytes, alongside the rows, counts, text and artifacts.
+
+[observed] The suite rejected all 18 directed faults. The automatic
+sample of 48 rejected 42 at first. Testing a null reference against
+an empty string, an invalid outcome tag, short JSON fragments and
+partial matches of a diagnostic id rejected the other six. The
+[initial table](oracle/kmutate.tsv) and [second run](oracle/retested.tsv)
+keep both results.
+
+[observed] The [first timing](oracle/initial.json) uses 15 alternating
+triples and 10,000 paired bootstrap resamples. Each child recreates
+the same 4,007 inputs. The clock covers the named projections and
+destruction of their results. The generator and the outer envelope
+are excluded. The two Rust columns represent runs of the source code
+with optimizations and no cross-crate LTO. The adapter includes packing,
+K computation and rebuilding the typed values. A table entry gives
+the independent median times and paired changes with 95% intervals.
+
+| Projection | Rust / K ms | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| rows | 1.627 / 10.838 | +216.17 [+59.49, +959.89] | +30.66 [−37.61, +128.81] | 3,112,960 / 3,686,400 / 3,080,192 |
+| result, text, findings, next and artifacts | 55.464 / 64.143 | +15.28 [+1.47, +58.85] | −36.81 [−39.46, −8.09] | 3,915,776 / 4,161,536 / 3,981,312 |
+
+[inferred] Both intervals show regressions. The control also moved
+substantially. Each separate projection rebuilds a complete item loan
+and matches the rows again. One owner could retain that loan and its
+index until publication. Keep Rust. Measure a single pass and the
+integrated file path before assessing adoption.
+
+## Atomic replacement
+
+[observed] Eighteen real directory cases compared the final bytes,
+mode, failure variant and text, pre-existing siblings and the sibling
+passed to the finish action. Only the process id in that name was
+normalized. Both builds passed the six original tests on macOS.
+Twelve injected traces include interrupted, short and zero writes,
+copy, sync and finish failure, best-effort ownership and a second
+failure while cleaning up. APFS refused a malformed filename before
+either implementation could run. A Wasm probe covers the lossy name
+conversion on those bytes.
+
+[observed] A change to stop after 999 collisions initially passed
+the trace because it checked only the final error. The replay now checks
+the exact attempt count. Four of 32 automatic samples survived the
+first run. New probes for short and exact output and cleared operands
+rejected three of them. The remaining change immediately reaches
+the same permission request. See [the guard](mutation-survivors.tsv).
+
+[observed] The [paired measurements](oracle/replace.json) use 15
+alternating triples of optimized binaries. Each process times 16 calls
+on 14-byte inputs with alternating modes 0400 and 0640. Time includes
+exclusive creation, copy, sync and revision checking. Setup and checks
+of contents, permissions and directory entries are outside the clock.
+The changes use the median of paired ratios, which can differ in sign
+from the ratio of the two medians. Intervals use 10,000 resamples.
+
+| Finish | Rust / K ms per 16 | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| rename | 1090.647 / 1051.707 | +15.31 [−27.46, +27.02] | −3.54 [−28.52, +47.62] | 2,932,736 / 2,916,352 / 2,932,736 |
+| rehearse | 912.129 / 893.344 | +2.91 [−15.71, +27.52] | +3.80 [−20.31, +57.71] | 2,932,736 / 2,916,352 / 2,949,120 |
+
+[inferred] The intervals admit substantial slowdowns. Both comparisons
+remain unresolved. Measure the integrated file path separately and keep
+shipping Rust. Request and completion work with ordinary loans. A
+tagged request carrying its operands would remove the manual word
+layout. Keep the existing ABI until a typed version can express both
+progress and refusal without increasing the per-write cost.
+
+## File controller
+
+[observed] Forty-eight outcomes matched the original private decide
+function and its directory effects. These include a directory, dangling
+link, FIFO, socket, hard links, an absent file, inconsistent revisions,
+invalid and overlapping ranges, repeated insertions, alias spellings,
+duplicate edits, empty and invalid UTF-8 contents, and padding boundaries
+for the revision digest. The tests use the actual host entries. Replayed
+traces also check the request before each effect, including the choice
+between replacing and rehearsing. The Wasm checks inject devices,
+non-Unix link behavior, a maximum link count, short loans, missing
+reads, an I/O failure and a stale revision at finish.
+
+[inferred] The input retains byte positions wider than the slice index.
+The planner must format even an impossible end of 18446744073709551615
+without truncating it to the platform index size. A reused diagnostic
+owner avoids implementing this check a second time. Host allocation
+still grows all four scratch loans together. Measure the cost on large
+files and separate their growth before adopting a default capacity.
+
+[observed] The [directed comparison](decision-faults.json) rejected
+twelve changes. The initial sample rejected 21 of 24. The expanded
+replay also checks every truncated prefix of a replacement's two
+64-bit offsets and the first unwritten node when there is no space
+for replacement text. It rejected two more. At line 26 the subsequent
+append checks the same sticky error and returns zero before allocating
+a node. The initial sample and rerun are both in the oracle directory.
+
+## Scheduling the edits
+
+[observed] On 91ed8193 the two implementations agreed on 20 complete
+schedules and 40 separate path cases. The oracle resolves real aliases,
+checks the record and edit pointers, captures outcomes for application
+and rehearsal and reads both files back. Only the absolute scratch
+root is normalized. The 50 distinct order and path cases also passed
+on native, sanitized native and Pilot. The expanded Wasm suite passed
+5,299 calls. The [twelve faults](schedule-faults.json) each had a
+separate copy of the controller and test. Every assertion had to fail.
+
+[observed] The [integrated measurements](oracle/integrated.json)
+again use 15 alternating triples and 10,000 paired resamples. Each
+forest contains five records, twelve edits, a symlink and two missing
+identities. Scheduling includes projection, traversal, and real path
+resolution. Apply and dry run include scheduling, grouping, both file
+decisions, replacements and missing paths. Fixtures, endpoint checks
+and final envelope projections are outside the clock.
+
+| Work | Rust / K ms | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 48 schedules | 49.395 / 50.726 | +11.94 [+5.48, +14.67] | +12.46 [+8.62, +24.04] | 3,162,112 / 3,588,096 / 3,145,728 |
+| 4 applications | 239.153 / 196.844 | +10.97 [−24.71, +39.69] | +5.50 [−26.14, +44.43] | 3,063,808 / 3,407,872 / 3,063,808 |
+| 4 rehearsals | 174.530 / 198.500 | +6.36 [−9.28, +21.63] | −5.35 [−39.56, +27.52] | 3,063,808 / 3,440,640 / 3,047,424 |
+
+[inferred] The scheduling regression coincided with a similar change
+in the Rust control. Neither file comparison establishes parity.
+Retain Rust. The typed forest currently requires a second JSON encoding
+and K allocates four token words per possible input byte. Reuse the
+validated input when the decoder lands. Measure time and memory again
+before treating projection or storage as the dominant cost.
+
+The three unchanged files from cli/op are in vendor/op. Its JSON
+writer refers to a private function in its joined copy of base/text.
+The local base_emit forwards to base_encode_scalar from the same
+snapshot and translates its short-loan status to the original cursor.
+
+[observed] The first mutation run shared a directory with the benchmark.
+Copying a short-lived sibling failed before the sample finished. The
+isolated run rejected 27 of 32. The five survivors were rejected after
+testing the private emitter at every capacity for a four-byte scalar,
+a missing or non-array fixes field, a missing applicability on an edit
+with no files and a missing group header. Both completed sample tables
+are in the oracle directory.
+
+## Input controller
+
+[observed] The [comparison](input-comparison.json) used 1,000,000
+seeded inputs. The selector matched Rust on 187,546 complete arrays
+or envelopes, 86,276 objects without an array of findings, 17,449
+other values and 708,729 syntax errors. Every JSON error code occurred.
+The comparison checked the decoded contents of selected ranges and the
+start, line and column of syntax errors. The generator covers repeated
+and escaped keys, truncation, malformed UTF-8, deep containers, control
+bytes, invalid numbers and trailing data.
+
+[observed] Eighty-four complete handler comparisons include the missing
+file, all 41 syntax and shape examples, 20 decisions with both array
+and envelope inputs, and exactly 16 MiB and one byte more. Result, text,
+findings, commands, artifacts and both files agreed. Ninety additional
+tests passed on all three K execution arms, including forty-one selectors,
+thirty-nine messages and ten request traces. The Wasm suite made 11,214
+calls. All [17 directed faults](input-faults.json) were rejected.
+The first replay used a reserved parameter name. It compiled after
+renaming that parameter to failure. Adding an invalid-number example
+required refreshing the refusal table before the new case could pass.
+
+[inferred] Computing the selector before decoding the records avoids
+materializing unrelated parts of the envelope. It still scans selected
+values twice and serializes the forest again before enumeration. A future
+typed reader must match the Value visitor, including last-key wins,
+field order and exact errors. Returning just the first offending token
+would lose information. Keep the source file partial.
+
+[observed] The reader rejected 23 of 24 automatic changes. The remaining
+one sets the request length to its existing value at 65,536 bytes. The
+selector rejected 23 of 24. A sibling array following findings exposed
+the last change, which kept extending the selected range after its
+closing bracket. The original and changed programs were both rerun.
+See [raw samples](oracle/kmutate.tsv) and [retests](oracle/retested.tsv).
+
+[observed] The [handler measurements](oracle/handler.json) cover
+read, decode, scheduling, application and envelope construction through
+the same run function as the CLI. A missing or malformed input takes
+the refusal path. The clock excludes fixture creation and final state
+assertions. This comparison still decodes selected fields with serde.
+The control runs Rust a second time. Intervals resample the 15 paired
+changes 10,000 times. Memory is the largest process RSS for each arm.
+
+| Work | Rust / K ms | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 2 reads at 16 MiB | 34.134 / 39.285 | +7.66 [−9.01, +21.84] | +7.84 [−30.61, +16.84] | 62,128,128 / 62,111,744 / 62,078,976 |
+| 32 malformed inputs | 9.202 / 18.922 | +22.86 [−8.18, +141.41] | −31.41 [−51.57, +6.98] | 7,831,552 / 8,404,992 / 7,831,552 |
+| 4 applications | 209.790 / 186.505 | −10.05 [−20.36, +17.72] | +12.17 [−29.46, +39.85] | 7,962,624 / 8,585,216 / 7,962,624 |
+
+[inferred] All three intervals include regressions. Differences between
+the two Rust runs alone span large changes. Keep Rust for each case.
+
+## Fault isolation
+
+[observed] All 69 directed faults were rejected with the shared
+[driver](oracle/batch.py). Each seed changes one statement in a
+separately named copy of its controller. One test calls each copy,
+and the batch must reject every test with no fuel exhaustion. This
+shares the cost of compiling the unchanged modules. Two initial
+patterns also matched other statements after combining files. The
+driver stopped before seeding either group. The replacement now
+includes the previous field read for the command title and the
+following operation assignment for standard input. Each pattern
+matches once.
+
+## Typed records
+
+[observed] The [second generator](decode-comparison.json) compared
+1,000,000 typed forests with the Rust Value visitor. All 499,996 valid
+forests and 500,004 refusals agreed. This includes the full u64 range,
+nested records, omitted optionals, escaped keys, unknown fields, all
+three applicability values and mismatched action shapes. The first 96
+cases and four argument lists also ran as K tests on all three arms.
+All twelve directed changes were rejected. Wasm checked 11,668 calls.
+All 84 handler comparisons passed after connecting the decoder. The
+first Rust corpus build failed on a macro array index. Parenthesizing
+the expression fixed it.
+
+[observed] K now uses the unchanged diagnostic reader, sends checked
+fields in declaration order and lends the original selected JSON to
+the operation visitor. The adapter preserves the legacy Value path for
+errors, duplicate keys and alternate valid serde encodings. These are
+outside the typed generator. Keep the source partial. The [repeat
+measurements](oracle/decoded-timing.json) use the preceding protocol.
+
+| Work | Rust / K ms | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 2 reads at 16 MiB | 48.247 / 44.112 | −11.46 [−38.48, +7.73] | −1.62 [−27.66, +6.18] | 62,193,664 / 62,226,432 / 62,177,280 |
+| 32 malformed inputs | 12.163 / 18.170 | +41.41 [+12.45, +85.98] | +34.86 [−36.43, +49.92] | 7,897,088 / 8,355,840 / 7,929,856 |
+| 4 applications | 134.160 / 127.110 | −4.18 [−28.03, +25.25] | −22.89 [−27.31, +15.63] | 7,962,624 / 8,585,216 / 7,995,392 |
+
+[inferred] The malformed workload stops before decoding. Its regression
+cannot be attributed to the new transfer. Application costs remain
+unresolved and include extra scratch. A shared projection for traversal
+and decoding would avoid a third scan, provided it preserves the exact
+operation order. Keep Rust.
+
+[observed] The first automatic decoder sample rejected 22 of 24.
+Replacing the exit at the root with false caused a 600-second timeout.
+It has no rejection credit. Omitting pool initialization survived
+because even a short pool returned the expected failure on a valid
+input. A malformed first byte with only 15 words tests the priority
+of the capacity check. That case passed on the original program and
+failed on the changed one. The final count is 23 rejected, one timeout.

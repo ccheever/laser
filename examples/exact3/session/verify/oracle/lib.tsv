@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	13	1	short	true	refused	3	if short: return p
+lib.lsrk	33	1	==	!=	refused	4	if op==0:
+lib.lsrk	34	1	count>longest	true	refused	4	if count>longest: return count
+lib.lsrk	50	1	a	false	refused	8	if a: return 1
+lib.lsrk	59	1	op==5	true	refused	4	if op==5:
+lib.lsrk	60	1	not a	true	refused	3	if not a: return 6
+lib.lsrk	65	1	x.len<10	true	refused	4	if x.len<10: return 2
+lib.lsrk	67	1	x.eq_at(i,b"collection") or x.eq_at(i,b"Collection")	false	refused	3	if x.eq_at(i,b"collection") or x.eq_at(i,b"Collection"): return 1
+lib.lsrk	70	1	a	false	refused	5	if a: return 10
+lib.lsrk	77	1	==	!=	refused	3	if n==0:
+lib.lsrk	78	1	a	true	refused	3	if a: return 6
+lib.lsrk	80	1	n==1	false	refused	6	if n==1: return 7
+lib.lsrk	82	1	b	false	refused	3	if b: return 8
+lib.lsrk	87	1	op==10	true	refused	3	if op==10:
+lib.lsrk	88	1	a	false	refused	3	if a: return 13
+lib.lsrk	88	1	a	true	refused	4	if a: return 13
+lib.lsrk	90	1	c	true	refused	6	if c: return 15
+lib.lsrk	96	1	and	or	refused	4	if a and b: return 17
+lib.lsrk	97	1	c	false	refused	3	if c: return 18
+lib.lsrk	100	1	a	false	refused	5	if a: return 20
+lib.lsrk	108	1	a	true	refused	4	if a: return 1
+lib.lsrk	110	1	==	!=	refused	4	if op==17:
+lib.lsrk	112	1	b	false	refused	4	if b: return 23
+lib.lsrk	121	1	not debug or (bits&0x7f800000)==0x7f800000	true	refused	3	if not debug or (bits&0x7f800000)==0x7f800000: return vfy_append(edit dst:,at: 0,data: s)
+lib.lsrk	128	1	s[i]==45	true	refused	3	if s[i]==45: continue
+lib.lsrk	132	1	==	!=	refused	3	if first==350: first=used
+lib.lsrk	137	1	point==350	false	refused	4	if point==350: decimal=used
+lib.lsrk	137	1	==	!=	refused	5	if point==350: decimal=used
+lib.lsrk	158	1	true	false	refused	4	if op==31: return vfy_bound_text(bits: n,debug: true,edit dst:)
+lib.lsrk	166	1	op==3	false	refused	4	if op==3:
+lib.lsrk	172	1	op==5	false	refused	4	if op==5:
+lib.lsrk	199	1	op==14	true	refused	4	if op==14:
+lib.lsrk	210	1	op==17	false	refused	3	if op==17:
+lib.lsrk	210	1	==	!=	refused	3	if op==17:
+lib.lsrk	225	1	op==20	true	refused	3	if op==20:
+lib.lsrk	232	1	op==22	false	refused	5	if op==22:
+lib.lsrk	235	1	==	!=	refused	2	if op==23:
+lib.lsrk	254	1	op==26	false	refused	4	if op==26:
+lib.lsrk	259	1	op==27	false	refused	3	if op==27:
+lib.lsrk	270	1	op==28	false	refused	3	if op==28:

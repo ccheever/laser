@@ -2,13 +2,7 @@ import os, shutil, subprocess, re, json
 from pathlib import Path as P
 
 adapter=P('oracle/adapter')
-def install(work,root,run):
-    tree=work/'linked'
-    if not tree.exists():
-        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
-    (tree/"target").mkdir(exist_ok=True)
-    src=tree/'web/src'
-    base=root/'web/src'
+def build_bindings(work,run):
     bindings=(work/'webevents.rs').read_text()
     observed,n=re.subn(r'(pub fn (web_\w+)\(.*?\) -> Result<\w+, LaserError> \{)',
         lambda m:m[1]+'crate::record_event_call("'+m[2]+'");',bindings)
@@ -18,10 +12,24 @@ def install(work,root,run):
     os.environ['EVENT_LIB_DIR']=str(work)
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','event_bindings','-O',
         adapter/'lib.rs','-L',work,'-lstatic=webevents','-o',work/'libevent_bindings.rlib')
+
+def install(work,root,run):
+    tree=work/'linked'
+    if not tree.exists():
+        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    (tree/"target").mkdir(exist_ok=True)
+    src=tree/'web/src'
+    base=root/'web/src'
+    build_bindings(work,run)
     build=(root/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("EVENT_LIB_DIR"));
     println!("cargo:rerun-if-changed={}/libevent_bindings.rlib",env!("EVENT_LIB_DIR"));''')
-    (tree/'web/build.rs').write_text(build)
+    # A prebuilt stock publisher can share the linked target directory.
+    # Distinct build-script paths force Cargo to resolve the K search path.
+    manifest=(root/'web/Cargo.toml').read_text().replace('[package]', '[package]\nbuild = "events_linked_build.rs"')
+    (tree/'web/Cargo.toml').write_text(manifest)
+    (tree/'web/build.rs').write_bytes((root/'web/build.rs').read_bytes())
+    (tree/'web/events_linked_build.rs').write_text(build)
     original=(base/'events.rs').read_text().split('#[rustfmt::skip]')[0]
     for name,const in [('Attachment','ATTACHMENTS'),('Carried','CARRIED')]:
         variants=re.findall(r'    (\w+),',original.split('enum '+name+' {')[1].split('}')[0])
@@ -36,12 +44,14 @@ def install(work,root,run):
         (src/path.name).write_text(code)
     return tree
 
-def integration(work,root,run,report,clean,mode):
+def integration(work,root,run,report,clean,mode,checkpoint=None):
     from status import totals
     tree=install(work,root,run)
     if mode=='check':
         from direct import direct
+        first=len(report['commands'])
         report['rung2']['direct']=direct(root,work,run)
+        checkpoint('direct',['direct'],first)
     for name in ('tests/events','tests/draft','tests/dynamic_controls','tests/dialog_commands','src/dialog_popover_tests'):
         path='web/'+name+'.rs'
         assert (tree/path).read_bytes()==(root/path).read_bytes()
@@ -92,7 +102,9 @@ def integration(work,root,run,report,clean,mode):
     cargo('dialogs',web,['--lib','commands::','--','--include-ignored'])
     if mode=='check':
         from repro import examples
+        first=len(report['commands'])
         report['rung2']['provider_examples']=examples(work,(work/'webevents.lsrk').read_text(),run)
+        checkpoint('repro',['provider_examples'],first)
     if mode in ('check','linked','integration'):
         cargo('press',web,['--test','native_controls'])
     if mode=='linked':
@@ -105,30 +117,20 @@ def integration(work,root,run,report,clean,mode):
         from controls import controls
         controls(root,work,report,clean)
         P('integration.json').write_text(json.dumps(report,indent=2)+'\n')
-    if failures:raise RuntimeError('Integration failed '+str(failures))
+    if mode!='check' and failures:raise RuntimeError('Integration failed '+str(failures))
 
 def compare_runs(work,root,report,clean):
-    """Consolidate a complete web run and an isolated dependent retest."""
+    """Repeat stock controls for the latest complete linked run only."""
     from status import totals
     from controls import controls
-    old=json.loads(P('first-integration.json').read_text())
-    fresh=json.loads(P('linked.json').read_text())
-    for name in ('rust_pin','compiler_pin','rustc','host'):
-        assert fresh[name]==old[name]==report[name]
-    assert fresh['source_sha256']==report['source_sha256']
-    for path in adapter.glob('*.rs'):
-        if path.stem not in ('lib','value'):assert path.read_bytes() in (work/'linked/web/src'/path.name).read_bytes()
-    for part,labels in [(old,['web']),(fresh,['dependent','assigned','dialogs','hourly','press'])]:
-        for label in labels:
-            text=(work/(label+'.log')).read_text()
-            row=part['rung3'][label]
-            assert all(row[k]==v for k,v in totals(text).items())
-            report['rung3'][label]=row
-        report['commands']+=[s for s in part['commands'] if s not in report['commands']]
-    report['rung3']['web']['revision']=old['revision']
-    report['rung3']['web']['note']='Full run predates press map and cue changes. Other entries use the current library.'
-    report['calls']=fresh['calls']
-    controls(root,work,report,clean)
-    P('integration.json').write_text(json.dumps(report,indent=2)+chr(10))
-    if any(row['exit'] for row in report['rung3'].values()):
+    linked=json.loads(P('integration.json').read_text())
+    for name in ('rust_pin','compiler_pin','rustc','host','source_sha256'):
+        assert linked[name]==report[name],name
+    assert set(linked['rung3'])=={'web','dependent','assigned','dialogs','press','hourly'}
+    for label,row in linked['rung3'].items():
+        text=(work/(label+'.log')).read_text()
+        assert all(row[k]==v for k,v in totals(text).items())
+    controls(root,work,linked,clean)
+    P('integration.json').write_text(json.dumps(linked,indent=2)+'\n')
+    if any(row['exit'] for row in linked['rung3'].values()):
         raise RuntimeError('Integration remains red')

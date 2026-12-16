@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+each.lsrk	36	1	>	>=	refused	400	if source.len>dst.len: return -1

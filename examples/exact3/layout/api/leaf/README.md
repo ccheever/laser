@@ -38,12 +38,13 @@ It regenerates observations in scratch, compares them with
 the three test modes and the Wasm replay, builds the mutations, then runs
 the unmodified API and flex tests. See [the evidence](evidence.json).
 The lead can join these five production files with `../check.sh build`.
-The standalone join includes the tree vendor validator exactly once.
+The standalone join gets the tree validator from the newest published
+base snapshot. It compares all joined vendored base files byte for byte
+with that snapshot. Detached API copies use BASE_SNAPSHOTS.
 
 Use `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`
 as in PORTING.md. Select the Rust toolchain with `RUSTUP_TOOLCHAIN=1.100.1`.
-The gate reads the Git revision from the compiler binary's checkout. For
-a detached executable, supply its build revision in `LASER_COMMIT`.
+The gate reads the compiler revision from `K_PIN` or `LASER_PIN`.
 The adapter uses the host triple reported by rustc. Clang and llvm-ar
 come from PATH, with overrides `CLANG` and `LLVM_AR`. On macOS, provide
 llvm-nm on PATH or via `LLVM_NM` for the stock paid-by-use test.
@@ -59,13 +60,15 @@ for each fault. Only shared dependencies come from LEAF_API_DIR.
 The mutation build keeps their transitive declarations in link order
 and joins all five local implementation files, the ABI and private
 checks. The ordinary gate also replays the full join and a compact
-control before checking the hand-selected faults.
+control before checking the hand-selected faults. The latest
+[audit response](AUDIT-RESPONSE.md) identifies the compiler pin for
+each generated sweep and the tests for the six additional mutations.
 
 ```sh
 export LEAF_API_DIR="$(cd .. && pwd)"
 mkdir -p "$CARGO_TARGET_DIR/leaf"
 while read -r file; do
-    kmutate "$file" --root . --run 'python3 -B oracle/fault.py' --jobs 2 \
+    kmutate "$file" --root . --run 'python3 -B oracle/fault.py' --jobs 2 --seed 2 \
         --out "$CARGO_TARGET_DIR/leaf/$file.tsv"
 done < SOURCES
 ```
@@ -77,7 +80,20 @@ JSON line holds two arrays of unsigned words for one call and its result.
 Operations 1, 6, 7, 8, 9 and 11 cover fixed-source measurement, block offer,
 the public cache, the frame, intrinsic projection and posting. Optional
 units carry presence in bit 32. Ratio bits occupy an entire word.
+Minimum flags carry the original pixel payload in bits 32 to 63 when
+bit 11 is set. K tests the magnitude bits before fixed-point rounding.
+Non-finite ratio inputs produce refusals, so no computed NaN result
+crosses the comparison boundary. The generator names a fixed NaN input
+for the zero-over-zero case. All actual results compare bit for bit.
 The Rust fixture files stay unchanged.
+
+For the integrated suites, `oracle/witness.py` adds first-visit probes
+to the emitted K functions in a scratch copy of the native C. Each suite
+starts with an empty trace. The gate records the entry points and dispatch
+operations reached during the tests. A control restores the original
+Rust module in the temporary workspace and requires the Rust tests to
+pass and the K execution check to fail. The delivered K library, Wasm
+module, adapter and benchmark have no probes.
 
 ## Boundary
 
@@ -98,15 +114,15 @@ the two assigned paths.
 
 ## Size
 
-The five production files contain 803 K lines. The following scaffolding
+The five production files contain 818 K lines. The following scaffolding
 is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust runtime adapter under oracle/adapter | 482 |
-| Shared Rust transport in codec.rs | 192 |
-| Rust generator, observer, extra inputs and boundary checks | 873 |
+| Rust runtime adapter under oracle/adapter | 484 |
+| Shared Rust transport in codec.rs | 194 |
+| Rust generator, observer, extra inputs and boundary checks | 1109 |
 | Rust benchmark | 63 |
-| K transport, private checks and replay | 529 |
-| Python build, integration and mutation drivers | 472 |
+| K transport, private checks and replay | 613 |
+| Python build, integration and mutation drivers | 619 |
 | Node Wasm replay and shell entry point | 47 |

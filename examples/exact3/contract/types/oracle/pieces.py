@@ -26,7 +26,7 @@ SPELLING=SYNTAX/"tree/spelling.lsrk"
 ACCOUNT=[(Path("vendor/plan/types.lsrk"),["PLAN_NONE"]),(Path("vendor/plan/semantics/sources.lsrk"),["plan_semantics_words","plan_account_field"])]
 
 def inputs():
-    return [*PLAN,SCHEMA,*LITERAL,SPELLING,ACCOUNT[1][0],*ROUTE_INPUTS,*[p for p,_ in DATA_JSON+DATA_VALUES+CHECK_NUM]]
+    return [*PLAN,SCHEMA,*LITERAL,SPELLING,ACCOUNT[1][0],*ROUTE_INPUTS,*[p for p,_ in DATA_JSON+DATA_VALUES+CHECK_NUM+FACT_MATH+FACT_TEXT]]
 
 def select(names_by_file):
     units=[]
@@ -65,8 +65,23 @@ CHECK_NUM=[
     (Path("vendor/num/lib.lsrk"),["num_is_css_number","num_css","num_css_f64","num_css_percent"]),
 ]
 
+FACT_MATH=[
+    (Path("vendor/base/libm/integral.lsrk"),["base_m_integral","base_floor","base_ceil","base_fabs","base_trunc"]),
+    (Path("vendor/engine/stdlib/number.lsrk"),["STDLIB_SIGN","stdlib_trunc","stdlib_round"]),
+]
+FACT_TEXT=[
+    (Path("vendor/num/records.lsrk"),["NumDecoded","NumDigits"]),
+    (Path("vendor/num/digits.lsrk"),["num_init","num_add","num_high","num_decode","num_shortest","num_shr_round","num_rounded","num_to_decimal"]),
+    (Path("vendor/num/writer.lsrk"),["num_byte","num_bytes","num_repeat"]),
+    (Path("vendor/num/text.lsrk"),["num_ascii","num_unsigned","num_zero","num_decimal_text","num_exponential","num_fixed","num_float"]),
+]
+
 HAPTIC=(ACCOUNT[1][0],["PLAN_HAPTIC_KINDS"])
 def source(path):
+    if path==Path("facts/interval.lsrk"):
+        return select(FACT_MATH)+"\n"+path.read_text()
+    if path==Path("facts/describe.lsrk"):
+        return select(FACT_TEXT)+"\n"+path.read_text()
     if path==Path("checks/haptic.lsrk"):
         return select([HAPTIC])+"\n"+path.read_text()
     if path==Path("checks/simple.lsrk"):
@@ -79,6 +94,8 @@ def source(path):
         return select([(SYNTAX/"lex/grammar_table.lsrk",["CS_HOST_COMMANDS"])])+"\n"+path.read_text()
     if path==Path("routes/table.lsrk"):return route()+path.read_text()
     s=path.read_text()
+    if path==Path("patterns/placement.lsrk"):
+        return select([(ACCOUNT[1][0],["PLAN_RUNNER_OWNED_SOURCES","plan_is_account_source","plan_runner_owned_source","plan_host_owned_source"])])+"\n"+s
     if path==Path("calls/names.lsrk"):
         return select([(SYNTAX/"members/idioms.lsrk",["CS_NOW_REFUSED"])])+"\n"+s
     if path==Path("routes/calls.lsrk"):

@@ -1,0 +1,201 @@
+file	line	original	edit	outcome	follow_up
+advice.lsrk	36	else if t==CA_NUMBER or t==CA_BOOL:	else if t==CA_NUMBER and t==CA_BOOL:	MISMATCH 950 7	-
+advice.lsrk	57	if x[ty+25+j]==63: return false	if true: return false	MISMATCH 331 7	-
+advice.lsrk	58	return true	return false	MISMATCH 331 7	-
+advice.lsrk	64	if t==CA_STR or t==CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b"string")	if t==CA_STR or t!=CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b"string")	MISMATCH 441 7	-
+advice.lsrk	65	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	if t!=CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	MISMATCH 438 7	-
+advice.lsrk	65	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	if t==CA_BOOL or t!=CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	MISMATCH 438 7	-
+advice.lsrk	65	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	if t==CA_BOOL or t==CA_EQ or t==CA_OR and t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	MISMATCH 953 7	-
+advice.lsrk	66	if t==CA_IDENT or t==CA_MEMBER:	if t!=CA_IDENT or t==CA_MEMBER:	MISMATCH 438 7	-
+advice.lsrk	69	if (t==CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length"): return ca_text(edit d:, p: pos, s: b"number")	if (t!=CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length"): return ca_text(edit d:, p: pos, s: b"number")	FAIL test_advice_member_length	-
+advice.lsrk	69	if (t==CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length"): return ca_text(edit d:, p: pos, s: b"number")	if true: return ca_text(edit d:, p: pos, s: b"number")	FAIL test_type_constructor	-
+advice.lsrk	71	if t==CA_INVOKE:	if true:	FAIL test_advice_unbound	-
+advice.lsrk	85	if a<end and base_alphabetic(as_u32(base_scalar(s: d, at: a))):	if a<end or base_alphabetic(as_u32(base_scalar(s: d, at: a))):	MISMATCH 601 7	-
+advice.lsrk	106	if end>=pos+2 and d[end-2]==91 and d[end-1]==93: return end-2	if end>=pos+2 and d[end-2]==91 and d[end-1]!=93: return end-2	MISMATCH 631 7	-
+advice.lsrk	106	if end>=pos+2 and d[end-2]==91 and d[end-1]==93: return end-2	if end>pos+2 and d[end-2]==91 and d[end-1]==93: return end-2	survived	equivalent (mutation-survivors.tsv)
+advice.lsrk	106	if end>=pos+2 and d[end-2]==91 and d[end-1]==93: return end-2	if false: return end-2	MISMATCH 631 7	-
+advice.lsrk	109	if ca_tag(x:, i: index)==CA_BIND and ca_same(x:, a: index, b: arg): return ca_text(edit d:, p: pos, s: b"number")	if true: return ca_text(edit d:, p: pos, s: b"number")	FAIL test_advice_outside_loop	-
+advice.lsrk	122	if t==CA_TERNARY:	if true:	MISMATCH 438 7	-
+advice.lsrk	124	else if t==CA_LIST or t==CA_ADD:	else if t!=CA_LIST or t==CA_ADD:	MISMATCH 438 7	-
+advice.lsrk	126	else if t==CA_EXPR and ca_is(x:, a: node, s: b"Some"):	else if false:	MISMATCH 613 7	-
+advice.lsrk	126	else if t==CA_EXPR and ca_is(x:, a: node, s: b"Some"):	else if t==CA_EXPR or ca_is(x:, a: node, s: b"Some"):	FAIL test_resource_advice	-
+advice.lsrk	134	if end==p: end=ca_arg_leaf(x:, c:, arg: value, edit d:, pos: p)	if end!=p: end=ca_arg_leaf(x:, c:, arg: value, edit d:, pos: p)	MISMATCH 438 7	-
+advice.lsrk	134	if end==p: end=ca_arg_leaf(x:, c:, arg: value, edit d:, pos: p)	if true: end=ca_arg_leaf(x:, c:, arg: value, edit d:, pos: p)	MISMATCH 631 7	-
+advice.lsrk	135	if end>d.len: return CA_FULL	if true: return CA_FULL	MISMATCH 438 7	-
+advice.lsrk	136	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	if node!=0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	MISMATCH 438 7	-
+advice.lsrk	136	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	if node==0 and (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	FAIL test_type_constructor	-
+advice.lsrk	136	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	if node==0 or (end-p!=6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	FAIL test_type_constructor	-
+advice.lsrk	136	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	if node==0 or (end-p==6 or d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	MISMATCH 438 7	-
+advice.lsrk	140	if t==CA_LIST: end=ca_text(edit d:, p: end, s: b"[]")	if t!=CA_LIST: end=ca_text(edit d:, p: end, s: b"[]")	MISMATCH 603 7	-
+advice.lsrk	149	if i!=first:	if false:	MISMATCH 957 7	-
+advice.lsrk	155	if end==p:	if end!=p:	MISMATCH 331 7	-
+advice.lsrk	156	if not quoted: return ca_text(edit d:, p: pos, s: b"\xe2\x80\xa6")	if false: return ca_text(edit d:, p: pos, s: b"\xe2\x80\xa6")	MISMATCH 957 7	-
+advice.lsrk	180	if first!=0:	if false:	MISMATCH 331 7	-
+advice.lsrk	190	if append:	if false:	MISMATCH 581 7	-
+advice.lsrk	199	if pass!=0:	if true:	MISMATCH 325 7	-
+advice.lsrk	204	if first!=0 or append or pass!=0:	if false:	MISMATCH 325 7	-
+advice.lsrk	208	while arg!=0:	while false:	MISMATCH 331 7	-
+advice.lsrk	213	if name!=0 and ty!=0:	if name!=0 or ty!=0:	FAIL test_advice_missing_signature	-
+advice.lsrk	224	if append:	if true:	MISMATCH 331 7	-
+advice.lsrk	227	p=ca_payload(x:, i:, declaration: true, edit d:, pos: p)	p=ca_payload(x:, i:, declaration: false, edit d:, pos: p)	MISMATCH 328 7	-
+advice.lsrk	229	if first!=0 or append:	if first==0 or append:	MISMATCH 325 7	-
+entry.lsrk	4	if not ca_sizes(input: as_u64(x.len), workspace: as_u64(w.len), output: as_u64(d.len)): return CA_FULL-2	if false: return CA_FULL-2	capacity check width	-
+entry.lsrk	4	if not ca_sizes(input: as_u64(x.len), workspace: as_u64(w.len), output: as_u64(d.len)): return CA_FULL-2	if true: return CA_FULL-2	MISMATCH 0 10	-
+entry.lsrk	5	if not ca_valid(x): return CA_FULL-1	if true: return CA_FULL-1	MISMATCH 0 10	-
+entry.lsrk	6	if op<=1: return ca_check_routes_root(x:, root: op==1, edit d:)	if op<1: return ca_check_routes_root(x:, root: op==1, edit d:)	MISMATCH 1129 1	-
+entry.lsrk	7	if w.len<x.len: return CA_FULL	if false: return CA_FULL	FAIL test_ca_precedence	-
+entry.lsrk	7	if w.len<x.len: return CA_FULL	if true: return CA_FULL	MISMATCH 0 10	-
+entry.lsrk	9	if op==2: return ca_gates(x:, c:, edit w:, edit d:, pos: 0)	if false: return ca_gates(x:, c:, edit w:, edit d:, pos: 0)	MISMATCH 39 2	-
+entry.lsrk	10	if op==3: return ca_read_after_assign(x:, edit w:, edit d:, start: 0)	if false: return ca_read_after_assign(x:, edit w:, edit d:, start: 0)	MISMATCH 304 3	-
+entry.lsrk	10	if op==3: return ca_read_after_assign(x:, edit w:, edit d:, start: 0)	if op!=3: return ca_read_after_assign(x:, edit w:, edit d:, start: 0)	MISMATCH 1 10	-
+entry.lsrk	10	if op==3: return ca_read_after_assign(x:, edit w:, edit d:, start: 0)	if true: return ca_read_after_assign(x:, edit w:, edit d:, start: 0)	MISMATCH 1 10	-
+entry.lsrk	11	if op==4 or op==5: return ca_sends(x:, c:, both: op==5, edit w:, edit d:, start: 0)	if false: return ca_sends(x:, c:, both: op==5, edit w:, edit d:, start: 0)	MISMATCH 40 4	-
+entry.lsrk	11	if op==4 or op==5: return ca_sends(x:, c:, both: op==5, edit w:, edit d:, start: 0)	if op==4 or op!=5: return ca_sends(x:, c:, both: op==5, edit w:, edit d:, start: 0)	MISMATCH 1 10	-
+entry.lsrk	11	if op==4 or op==5: return ca_sends(x:, c:, both: op==5, edit w:, edit d:, start: 0)	if op==4 or op==5: return ca_sends(x:, c:, both: op!=5, edit w:, edit d:, start: 0)	MISMATCH 284 4	-
+entry.lsrk	13	if op==7: return ca_check_all(x:, edit w:, edit d:)	if op!=7: return ca_check_all(x:, edit w:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	13	if op==7: return ca_check_all(x:, edit w:, edit d:)	if true: return ca_check_all(x:, edit w:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	14	if op==8: return ca_check(x:, edit w:, edit d:)	if true: return ca_check(x:, edit w:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	15	if op==9: return ca_check_surface_arguments(x:, edit d:)	if false: return ca_check_surface_arguments(x:, edit d:)	MISMATCH 123 9	-
+entry.lsrk	15	if op==9: return ca_check_surface_arguments(x:, edit d:)	if op!=9: return ca_check_surface_arguments(x:, edit d:)	MISMATCH 1 10	-
+entry.lsrk	16	if op==11: return ca_check_properties(x:, c:, edit w:, edit d:)	if op!=11: return ca_check_properties(x:, c:, edit w:, edit d:)	MISMATCH 1 10	-
+entry.lsrk	17	if op==12: return ca_resource_clock_warnings(x:, edit w:, edit d:)	if false: return ca_resource_clock_warnings(x:, edit w:, edit d:)	MISMATCH 897 12	-
+entry.lsrk	17	if op==12: return ca_resource_clock_warnings(x:, edit w:, edit d:)	if op!=12: return ca_resource_clock_warnings(x:, edit w:, edit d:)	MISMATCH 1 10	-
+entry.lsrk	18	if op==13: return ca_chord_codes(x:, edit d:)	if false: return ca_chord_codes(x:, edit d:)	MISMATCH 1278 13	-
+entry.lsrk	19	if op>=14 and op<=16: return ca_shortcuts(x:, op:, edit w:, edit d:)	if op>14 and op<=16: return ca_shortcuts(x:, op:, edit w:, edit d:)	MISMATCH 154 14	-
+entry.lsrk	19	if op>=14 and op<=16: return ca_shortcuts(x:, op:, edit w:, edit d:)	if op>=14 and op<16: return ca_shortcuts(x:, op:, edit w:, edit d:)	MISMATCH 156 16	-
+entry.lsrk	19	if op>=14 and op<=16: return ca_shortcuts(x:, op:, edit w:, edit d:)	if op>=14 or op<=16: return ca_shortcuts(x:, op:, edit w:, edit d:)	MISMATCH 1 10	-
+entry.lsrk	20	if op==23: return ca_display(x:, edit d:)	if true: return ca_display(x:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	22	if op==17: return ca_compute_footprints(x:, c:, edit w:, edit d:)	if false: return ca_compute_footprints(x:, c:, edit w:, edit d:)	MISMATCH 428 17	-
+entry.lsrk	23	if op==18: return ca_expr_read_slots(x:, c:, edit w:, edit d:)	if false: return ca_expr_read_slots(x:, c:, edit w:, edit d:)	MISMATCH 1039 18	-
+entry.lsrk	23	if op==18: return ca_expr_read_slots(x:, c:, edit w:, edit d:)	if op!=18: return ca_expr_read_slots(x:, c:, edit w:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	23	if op==18: return ca_expr_read_slots(x:, c:, edit w:, edit d:)	if true: return ca_expr_read_slots(x:, c:, edit w:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	24	if op==19: return ca_check_locality(x:, edit w:, edit d:)	if false: return ca_check_locality(x:, edit w:, edit d:)	MISMATCH 1056 19	-
+entry.lsrk	24	if op==19: return ca_check_locality(x:, edit w:, edit d:)	if true: return ca_check_locality(x:, edit w:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	25	if op==20: return ca_check_only_writes(x:, edit w:, edit d:)	if false: return ca_check_only_writes(x:, edit w:, edit d:)	MISMATCH 1060 20	-
+entry.lsrk	25	if op==20: return ca_check_only_writes(x:, edit w:, edit d:)	if op!=20: return ca_check_only_writes(x:, edit w:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	25	if op==20: return ca_check_only_writes(x:, edit w:, edit d:)	if true: return ca_check_only_writes(x:, edit w:, edit d:)	MISMATCH 0 10	-
+entry.lsrk	26	if op==21:	if op!=21:	MISMATCH 0 10	-
+entry.lsrk	26	if op==21:	if true:	MISMATCH 0 10	-
+entry.lsrk	27	if ca_is_isolated(x:, fp: 1): return ca_byte(edit d:, p: 0, v: 1)	if false: return ca_byte(edit d:, p: 0, v: 1)	MISMATCH 1037 21	-
+entry.lsrk	29	if op==10:	if false:	MISMATCH 0 10	-
+entry.lsrk	29	if op==10:	if true:	FAIL test_ca_precedence	-
+frame.lsrk	12	if ca_tag(x:, i: own)!=CA_OWN: return false	if false: return false	TIMEOUT	isolated vector 1058
+frame.lsrk	12	if ca_tag(x:, i: own)!=CA_OWN: return false	if true: return false	MISMATCH 1057 19	-
+frame.lsrk	13	if ca_same(x:, a: read, b: own):	if false:	MISMATCH 1057 19	-
+frame.lsrk	13	if ca_same(x:, a: read, b: own):	if true:	survived	MISMATCH 1672 19
+frame.lsrk	18	return true	return false	MISMATCH 1057 19	-
+frame.lsrk	24	if reads==0:	if false:	MISMATCH 1056 19	-
+frame.lsrk	24	if reads==0:	if true:	MISMATCH 1057 19	-
+frame.lsrk	33	if ca_tag(x:, i:)==CA_FP and ca_is_isolated(x:, fp: i) and ca_subset(x:, c: i, reads:):	if ca_tag(x:, i:)==CA_FP and ca_is_isolated(x:, fp: i) or ca_subset(x:, c: i, reads:):	MISMATCH 1058 19	-
+frame.lsrk	33	if ca_tag(x:, i:)==CA_FP and ca_is_isolated(x:, fp: i) and ca_subset(x:, c: i, reads:):	if true:	MISMATCH 1057 19	-
+frame.lsrk	38	if matches==1:	if matches!=1:	MISMATCH 1057 19	-
+frame.lsrk	43	if matches==0:	if false:	MISMATCH 1058 19	-
+frame.lsrk	43	if matches==0:	if matches!=0:	MISMATCH 1058 19	-
+frame.lsrk	50	var first=true	var first=false	MISMATCH 1058 19	-
+frame.lsrk	51	while i!=0:	while i==0:	MISMATCH 1058 19	-
+frame.lsrk	52	if (matches==0 and ca_tag(x:, i:)==CA_READ) or (matches!=0 and w[i]==i):	if (matches==0 and ca_tag(x:, i:)==CA_READ) and (matches!=0 and w[i]==i):	MISMATCH 1058 19	-
+frame.lsrk	52	if (matches==0 and ca_tag(x:, i:)==CA_READ) or (matches!=0 and w[i]==i):	if (matches==0 and ca_tag(x:, i:)==CA_READ) or (matches==0 and w[i]==i):	MISMATCH 1059 19	-
+frame.lsrk	52	if (matches==0 and ca_tag(x:, i:)==CA_READ) or (matches!=0 and w[i]==i):	if false:	MISMATCH 1058 19	-
+frame.lsrk	53	if not first:	if first:	MISMATCH 1058 19	-
+frame.lsrk	55	first=false	first=true	MISMATCH 1058 19	-
+frame.lsrk	58	if matches==0:	if false:	MISMATCH 1058 19	-
+frame.lsrk	58	if matches==0:	if matches!=0:	MISMATCH 1058 19	-
+frame.lsrk	58	if matches==0:	if true:	MISMATCH 1059 19	-
+frame.lsrk	69	if ca_len(x:, i:)==0: return ca_byte(edit d:, p:, v: 253)	if ca_len(x:, i:)!=0: return ca_byte(edit d:, p:, v: 253)	MISMATCH 428 17	-
+frame.lsrk	69	if ca_len(x:, i:)==0: return ca_byte(edit d:, p:, v: 253)	if true: return ca_byte(edit d:, p:, v: 253)	MISMATCH 428 17	-
+frame.lsrk	90	while lo<hi:	while lo<=hi:	TIMEOUT	isolated vector 1624
+frame.lsrk	93	if ca_same(x:, a: row, b: i):	if false:	MISMATCH 1067 20	-
+frame.lsrk	96	if ca_before(x:, a: row, b: i):	if false:	MISMATCH 1632 20	-
+frame.lsrk	102	if w[2*k+1]==0: return w[2*k]	if false: return w[2*k]	MISMATCH 1066 20	-
+frame.lsrk	110	if ca_tag(x:, i: kind)==CA_AFTER:	if false:	MISMATCH 1064 20	-
+frame.lsrk	123	else if ca_tag(x:, i: kind)!=CA_CLOCK:	else if ca_tag(x:, i: kind)==CA_CLOCK:	MISMATCH 1060 20	-
+frame.lsrk	123	else if ca_tag(x:, i: kind)!=CA_CLOCK:	else if false:	MISMATCH 1062 20	-
+frame.lsrk	131	if reason!=0:	if reason==0:	MISMATCH 1060 20	-
+frame.lsrk	139	if i!=0:	if i==0:	MISMATCH 1060 20	-
+frame.lsrk	139	if i!=0:	if true:	MISMATCH 1060 20	-
+frame.lsrk	153	while j!=0:	while false:	MISMATCH 1066 20	-
+frame.lsrk	156	if j!=0:	if true:	MISMATCH 1066 20	-
+frame.lsrk	164	while i!=0:	while false:	MISMATCH 1067 20	-
+frame.lsrk	165	if ca_tag(x:, i:)==CA_WRITE:	if ca_tag(x:, i:)!=CA_WRITE:	MISMATCH 1067 20	-
+frame.lsrk	165	if ca_tag(x:, i:)==CA_WRITE:	if false:	MISMATCH 1067 20	-
+frame.lsrk	165	if ca_tag(x:, i:)==CA_WRITE:	if true:	FAIL test_write_annotation	-
+members.lsrk	2	const CA_SHAPE: u32=116	const CA_SHAPE: u32=117	MISMATCH 1586 7	-
+members.lsrk	3	const CA_FIELD: u32=117	const CA_FIELD: u32=118	MISMATCH 1586 7	-
+members.lsrk	7	let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)	let types=ca_find(x:, root: 2, tag: CA_TYPE, key: c)	MISMATCH 438 7	-
+members.lsrk	9	while j!=0:	while false:	MISMATCH 438 7	-
+members.lsrk	9	while j!=0:	while j==0:	MISMATCH 438 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if ca_same(x:, a: j, b: key) and (tag!=CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	MISMATCH 581 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if ca_same(x:, a: j, b: key) and (tag==CA_STATE and tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	MISMATCH 581 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag!=CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	MISMATCH 947 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE and tag==CA_RESOURCE or tag==CA_PROP):	MISMATCH 441 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag!=CA_RESOURCE or tag==CA_PROP):	MISMATCH 441 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE and tag==CA_PROP):	MISMATCH 438 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag!=CA_PROP):	MISMATCH 438 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if ca_same(x:, a: j, b: key) or (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	MISMATCH 631 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if false:	MISMATCH 438 7	-
+members.lsrk	11	if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):	if true:	MISMATCH 631 7	-
+members.lsrk	21	while ca_tag(x:, i: value)==CA_IDENT:	while ca_tag(x:, i: value)!=CA_IDENT:	MISMATCH 1683 7	-
+members.lsrk	21	while ca_tag(x:, i: value)==CA_IDENT:	while false:	MISMATCH 1683 7	-
+members.lsrk	24	if ca_tag(x:, i: owner)!=CA_LETVIEW: break	if ca_tag(x:, i: owner)==CA_LETVIEW: break	MISMATCH 438 7	-
+members.lsrk	24	if ca_tag(x:, i: owner)!=CA_LETVIEW: break	if false: break	MISMATCH 438 7	-
+members.lsrk	24	if ca_tag(x:, i: owner)!=CA_LETVIEW: break	if true: break	MISMATCH 1683 7	-
+members.lsrk	33	while true:	while false:	MISMATCH 1586 7	-
+members.lsrk	33	while true:	while false:	MISMATCH 1586 7	-
+members.lsrk	35	if t==CA_MEMBER:	if false:	MISMATCH 1586 7	-
+members.lsrk	35	if t==CA_MEMBER:	if t!=CA_MEMBER:	TIMEOUT	isolated vector 438
+members.lsrk	35	if t==CA_MEMBER:	if true:	TIMEOUT	isolated vector 438
+members.lsrk	37	else if t==CA_TERNARY:	else if false:	MISMATCH 1681 7	-
+members.lsrk	37	else if t==CA_TERNARY:	else if t!=CA_TERNARY:	TIMEOUT	isolated vector 438
+members.lsrk	37	else if t==CA_TERNARY:	else if true:	TIMEOUT	isolated vector 438
+members.lsrk	42	var ty: u32=0	var ty: u32=1	survived	equivalent (mutation-survivors.tsv)
+members.lsrk	43	if ca_tag(x:, i: base)==CA_IDENT:	if ca_tag(x:, i: base)!=CA_IDENT:	MISMATCH 438 7	-
+members.lsrk	43	if ca_tag(x:, i: base)==CA_IDENT:	if false:	MISMATCH 438 7	-
+members.lsrk	43	if ca_tag(x:, i: base)==CA_IDENT:	if true:	MISMATCH 1677 7	-
+members.lsrk	45	else if ca_tag(x:, i: base)==CA_INVOKE:	else if ca_tag(x:, i: base)!=CA_INVOKE:	MISMATCH 1677 7	-
+members.lsrk	45	else if ca_tag(x:, i: base)==CA_INVOKE:	else if false:	MISMATCH 1677 7	-
+members.lsrk	45	else if ca_tag(x:, i: base)==CA_INVOKE:	else if true:	survived	FAIL test_literal_or_function
+members.lsrk	50	while node!=arg:	while false:	MISMATCH 1586 7	-
+members.lsrk	50	while node!=arg:	while node==arg:	MISMATCH 1586 7	-
+members.lsrk	52	if ca_tag(x:, i: node)==CA_MEMBER:	if ca_tag(x:, i: node)!=CA_MEMBER:	MISMATCH 1586 7	-
+members.lsrk	52	if ca_tag(x:, i: node)==CA_MEMBER:	if false:	MISMATCH 1586 7	-
+members.lsrk	52	if ca_tag(x:, i: node)==CA_MEMBER:	if true:	MISMATCH 1681 7	-
+windows.lsrk	12	if (m&4)!=0 and ca_eq_ascii(x:, a: key, n: b-key, s: b"tab"): return 1	if (m&4)==0 and ca_eq_ascii(x:, a: key, n: b-key, s: b"tab"): return 1	MISMATCH 155 15	-
+windows.lsrk	12	if (m&4)!=0 and ca_eq_ascii(x:, a: key, n: b-key, s: b"tab"): return 1	if true: return 1	MISMATCH 155 15	-
+windows.lsrk	14	if m==10 and n==2: return 2	if m==10 or n==2: return 2	MISMATCH 191 15	-
+windows.lsrk	15	if m==2 and n==1: return 3	if false: return 3	MISMATCH 227 15	-
+windows.lsrk	16	if m==6 and n==2 and ca_eq_ascii(x:, a: key, n: b-key, s: b"delete"): return 4	if false: return 4	MISMATCH 227 15	-
+windows.lsrk	16	if m==6 and n==2 and ca_eq_ascii(x:, a: key, n: b-key, s: b"delete"): return 4	if m!=6 and n==2 and ca_eq_ascii(x:, a: key, n: b-key, s: b"delete"): return 4	MISMATCH 227 15	-
+windows.lsrk	16	if m==6 and n==2 and ca_eq_ascii(x:, a: key, n: b-key, s: b"delete"): return 4	if m==6 and n!=2 and ca_eq_ascii(x:, a: key, n: b-key, s: b"delete"): return 4	MISMATCH 227 15	-
+windows.lsrk	16	if m==6 and n==2 and ca_eq_ascii(x:, a: key, n: b-key, s: b"delete"): return 4	if m==6 and n==2 or ca_eq_ascii(x:, a: key, n: b-key, s: b"delete"): return 4	MISMATCH 191 15	-
+windows.lsrk	17	if m==4 and n==1:	if false:	MISMATCH 199 15	-
+windows.lsrk	18	if ca_eq_ascii(x:, a: key, n: b-key, s: b"f4"): return 5	if true: return 5	MISMATCH 227 15	-
+windows.lsrk	19	if ca_eq_ascii(x:, a: key, n: b-key, s: b"space"): return 6	if false: return 6	MISMATCH 227 15	-
+windows.lsrk	19	if ca_eq_ascii(x:, a: key, n: b-key, s: b"space"): return 6	if true: return 6	MISMATCH 227 15	-
+windows.lsrk	25	if k==2: return ca_text(edit d:, p:, s: b"opening Task Manager")	if false: return ca_text(edit d:, p:, s: b"opening Task Manager")	MISMATCH 227 15	-
+windows.lsrk	25	if k==2: return ca_text(edit d:, p:, s: b"opening Task Manager")	if k!=2: return ca_text(edit d:, p:, s: b"opening Task Manager")	MISMATCH 199 15	-
+windows.lsrk	26	if k==3: return ca_text(edit d:, p:, s: b"opening Start")	if k!=3: return ca_text(edit d:, p:, s: b"opening Start")	MISMATCH 199 15	-
+windows.lsrk	28	if k==5: return ca_text(edit d:, p:, s: b"closing the window")	if false: return ca_text(edit d:, p:, s: b"closing the window")	MISMATCH 199 15	-
+windows.lsrk	33	return (b-key==1 and x[key]==43) or ca_eq_ascii(x:, a: key, n: b-key, s: b"plus")	return (b-key==1 and x[key]!=43) or ca_eq_ascii(x:, a: key, n: b-key, s: b"plus")	FAIL test_windows_variations	-
+windows.lsrk	33	return (b-key==1 and x[key]==43) or ca_eq_ascii(x:, a: key, n: b-key, s: b"plus")	return (b-key==1 or x[key]==43) or ca_eq_ascii(x:, a: key, n: b-key, s: b"plus")	FAIL test_windows_variations	-
+windows.lsrk	39	if b-key==1 and x[key]==43:	if b-key==1 and x[key]!=43:	MISMATCH 155 15	-
+windows.lsrk	39	if b-key==1 and x[key]==43:	if b-key==1 or x[key]==43:	MISMATCH 155 15	-
+windows.lsrk	50	while i<end:	while false:	MISMATCH 1513 15	-
+windows.lsrk	50	while i<end:	while i<=end:	TIMEOUT	isolated vector 155
+windows.lsrk	51	let j=ca_space_end(x:, a: i, b: end, spaces: false)	let j=ca_space_end(x:, a: i, b: end, spaces: true)	TIMEOUT	isolated vector 155
+windows.lsrk	54	if (mods&m)==mods and ca_mods(x:, a: i, key: k, count: true)==n:	if false:	MISMATCH 1513 15	-
+windows.lsrk	54	if (mods&m)==mods and ca_mods(x:, a: i, key: k, count: true)==n:	if true:	MISMATCH 155 15	-
+windows.lsrk	55	if ca_eq_ascii(x:, a: k, n: j-k, s:) or (ca_plus(x:, key: k, b: j) and ca_plus(x:, key:, b:)): return true	if ca_eq_ascii(x:, a: k, n: j-k, s:) and (ca_plus(x:, key: k, b: j) and ca_plus(x:, key:, b:)): return true	MISMATCH 1513 15	-
+windows.lsrk	55	if ca_eq_ascii(x:, a: k, n: j-k, s:) or (ca_plus(x:, key: k, b: j) and ca_plus(x:, key:, b:)): return true	if false: return true	MISMATCH 1513 15	-
+windows.lsrk	55	if ca_eq_ascii(x:, a: k, n: j-k, s:) or (ca_plus(x:, key: k, b: j) and ca_plus(x:, key:, b:)): return true	if true: return true	MISMATCH 219 15	-
+windows.lsrk	66	while i<end:	while false:	MISMATCH 155 15	-
+windows.lsrk	66	while i<end:	while i<=end:	TIMEOUT	isolated vector 155
+windows.lsrk	68	if p!=pos:	if false:	MISMATCH 207 15	-
+windows.lsrk	68	if p!=pos:	if p==pos:	MISMATCH 155 15	-
+windows.lsrk	76	i=ca_space_end(x:, a: j, b: end, spaces: true)	i=ca_space_end(x:, a: j, b: end, spaces: false)	TIMEOUT	isolated vector 207
+windows.lsrk	83	if (mods&1)!=0:	if (mods&1)==0:	MISMATCH 155 15	-
+windows.lsrk	83	if (mods&1)!=0:	if true:	MISMATCH 155 15	-
+windows.lsrk	86	if (m&4)!=0: n+=1	if (m&4)==0: n+=1	MISMATCH 1513 15	-
+windows.lsrk	87	if (m&8)!=0: n+=1	if true: n+=1	MISMATCH 1513 15	-
+windows.lsrk	88	if ca_has_sibling(x:, text:, key:, b:, m:, n:): return p	if true: return p	MISMATCH 155 15	-
+windows.lsrk	108	if kept==0: return p	if false: return p	MISMATCH 183 15	-
+windows.lsrk	108	if kept==0: return p	if kept!=0: return p	MISMATCH 155 15	-

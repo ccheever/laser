@@ -347,3 +347,77 @@ generator runs one million inputs for each reader in evidence.json.
 A single benchmark sample of 100,000 text scans took 13,642,378 ns in
 Rust and 11,427,463 ns in K with process peaks of 12,096 and 11,716 KiB.
 These are shared-host observations.
+
+## Audit F1–F4 and compiler update 5
+
+The verifier now distinguishes reaching a call from depending on its
+answer. The trace records each test that reaches each successful ABI
+return. Original tests run first during fault injection. All 95 sites
+had a named failing test with exit 101. For 28, including the new path
+error operation, the original tests did not detect the bypass. Those
+sites depend on the additional comparison with the original API.
+The witness list and test origins are in evidence.json.
+
+The outline recorder now observes moves after one, two and three
+points. The estimator vectors compare every raw metric, including
+descent. The reply generator includes form feed and vertical tab.
+A further mutation showed that detached stroke replay could not
+observe a lost fill operand. The private paint test now checks both
+fill rules and both clip rules as well as the operand-free stroke.
+
+The color snapshot comes from 49a000de2. The original code and the
+shared libm reference still differ on some platform calls. The measured
+maximum was one ULP with no class mismatches. The 256-byte canonical
+color output buffer remains a bound of the adapter. The audit did
+not find an input that exceeded it.
+
+Compiler update 5 approved 6,026 of 7,647 main sites and 1,999 of
+3,008 private sites on each width. The remaining checks run at runtime.
+The original and instrumented tests passed. The comparison used
+3,126 Rust vectors, 279 main tests and 23 private tests per target.
+All 95 named changes produced a failing test. A fresh scratch tree
+uses independent copies. On repeat runs the harness deletes stale
+entries, restores symlinks and reuses only byte-identical regular files
+with matching size, timestamp and mode and a single link.
+
+For 100,000 text scans, Rust took 17,933,055 ns and K took
+9,170,851 ns. Peak process RSS was 11,876 KiB for Rust and 12,044
+KiB for K. This is a single shared-host sample.
+
+## Update 6 on 335a4d45
+
+K owns the live scalar pen record, keyword resolution, write suppression,
+dash validation and duplication, the eight-entry FIFO and its byte pool.
+Paired setters return both operands under the context lock. K also
+interns image keys, copies detached path state before self-addition
+and constructs default frames. The host provides allocated backing
+storage and synchronized handles. The case harvest adds 23 query
+prefixes. One million assignments per numeric field and dash compare
+Rust state and command bytes, including negative zero, infinities,
+NaN and subnormals. The companion cache test checks 1,000 steps and
+exact storage boundaries.
+
+An early run passed replay but failed Lean cutpoint certification in
+canvas_replay_getter and three callers. Separating the output formatter
+preserved the query inputs and passed both widths. The final cache
+boundary additions were also run against the same ABI and produced
+the same differential counts and probe output.
+
+The separate private module passed 27 tests on each target.
+Its Lean result was 2,114 approved and 1,039 residual sites per width.
+
+A clean source archive at 66f54d50c passed 3,149 Rust vectors,
+281 tests on the three native arms and Wasm, and 102 named mutations.
+Lean approved 6,138 sites on each width and retained 1,696 checks.
+The integrated tests passed 26 original cases, 1 supplemental
+cases and 32 dependent cases. All 103 instrumented bypasses failed
+a test, including 31 that required a supplemental comparison.
+The file sampler refused 288 of 296 changes with 8 documented
+equivalences and zero timeouts. Per-file pins are in oracle/kmutate.tsv.
+A plus sign marks a sample spanning the Update 4 to Update 5 switch.
+
+Platform math differed from the libm reference on 50,867 of 1,874,942
+scalar outputs with a maximum of 1 ULP and 0 class mismatches.
+For 100,000 65-record text scans, Rust took 17,737,247 ns at 12,008 KiB peak RSS
+and K took 15,133,089 ns at 11,980 KiB. This is one shared Linux host
+sample and covers only the named operation.

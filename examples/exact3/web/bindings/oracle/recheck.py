@@ -8,12 +8,12 @@ def rows(file):
 def run(root):
     return subprocess.run([sys.executable,'-B','oracle/mutant.py'],cwd=root,capture_output=True,text=True)
 
-def recheck(root):
+def recheck(root,paths):
     p=run(root)
     if p.returncode: raise RuntimeError(p.stderr[-2000:])
     report=[]
     seen=set()
-    for path in sorted(Path('oracle/audits').glob('*.tsv')):
+    for path in paths:
         for row in rows(path):
             if row['result']!='SURVIVED': continue
             src=Path(row['file'])
@@ -42,14 +42,15 @@ def recheck(root):
                 print(src,line+1,hit.start(),old,'->',new,verdict,flush=True)
                 report.append(dict(file=str(src),line=line+1,column=hit.start()+1,was=old,became=row['became'],result=verdict))
                 shutil.copyfile(src,root/src)
-    Path('oracle/recheck.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
         root=Path(tmp)/'bindings'
         shutil.copytree('.',root)
-        result=recheck(root)
+        shutil.copyfile('../types.lsrk',root.parent/'types.lsrk')
+        result=recheck(root,sorted(Path('oracle/audits').glob('*.tsv')))
+        Path('oracle/recheck.json').write_text(json.dumps(result,indent=2)+'\n')
         def key(r): return (r['file'],int(r['line']),r['was'],r['became'])
         allowed={key(r) for r in rows(Path('mutation-survivors.tsv'))}
         found={key(r) for r in result if r['result']=='SURVIVED'}

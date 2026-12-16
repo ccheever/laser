@@ -28,19 +28,31 @@ pub trait SecOps: Send + Sync {
     fn delete(&self, item: Item) -> Result<(), i32>;
 }
 
+fn room(a: usize, b: usize, c: usize) -> Option<usize> {
+    let n = k::aa_text_room(a.try_into().ok()?, b.try_into().ok()?, c.try_into().ok()?).unwrap();
+    usize::try_from(n).ok().filter(|&size| size != 0)
+}
+// All longer names fail the same K length check. Even a prefix ending
+// inside a scalar is longer than 64 and is rejected before byte checks.
+fn name_loan(name: &str) -> &[u8] {
+    &name.as_bytes()[..name.len().min(65)]
+}
 fn render(kind: u32, a: &str, b: &str, c: &str, status: i32) -> String {
-    let mut v = vec![0; a.len() + b.len() + c.len() + 128];
-    let n = k::aa_text(
-        kind,
-        a.as_bytes(),
-        b.as_bytes(),
-        c.as_bytes(),
-        status,
-        &mut v,
-    )
-    .unwrap() as usize;
-    assert!(n <= v.len());
-    v.truncate(n);
+    let capacity = room(a.len(), b.len(), c.len()).expect("text size overflow");
+    let mut v = Vec::with_capacity(capacity);
+    // Ask K for the literal bytes and ordered copy requests. Only the
+    // three field markers are substituted. User bytes never enter the plan.
+    let mut plan = [0u8; 128];
+    let n = k::aa_text(kind, b"\x01", b"\x02", b"\x03", status, &mut plan).unwrap();
+    assert!(n > 0);
+    for &request in &plan[..usize::try_from(n).unwrap()] {
+        match request {
+            1 => v.extend_from_slice(a.as_bytes()),
+            2 => v.extend_from_slice(b.as_bytes()),
+            3 => v.extend_from_slice(c.as_bytes()),
+            byte => v.push(byte),
+        }
+    }
     String::from_utf8(v).unwrap()
 }
 fn text(kind: u32, a: &str, b: &str) -> String {
@@ -73,13 +85,16 @@ pub fn read_answer(
     name: &str,
 ) -> Result<Option<String>, SecretError> {
     let status = copied.as_ref().err().copied().unwrap_or_default();
-    match k::aa_read(
-        copied.is_ok(),
-        status,
-        copied.as_deref().unwrap_or_default(),
-    )
-    .unwrap()
-    {
+    let mut rest = copied.as_deref().unwrap_or_default();
+    let code = loop {
+        let part = crate::window(rest);
+        let reply = k::aa_read(copied.is_ok(), status, part).unwrap();
+        rest = &rest[part.len()..];
+        if reply != 20 || rest.is_empty() {
+            break reply;
+        }
+    };
+    match code {
         20 => Ok(Some(String::from_utf8(copied.unwrap()).unwrap())),
         22 => Ok(None),
         28 => Err(error(28, text(8, name, ""))),
@@ -159,7 +174,17 @@ impl<S: SecOps> KeychainBackend<S> {
         root: &Path,
         home: bool,
     ) -> Result<Self, SecretError> {
-        match k::aa_namespace(app.as_bytes(), service.as_bytes(), home).unwrap() {
+        let mut rest = app.as_bytes();
+        let code = loop {
+            let part = crate::window(rest);
+            let first = rest.len() == app.len();
+            let reply = k::aa_namespace(part, name_loan(service), home, first).unwrap();
+            rest = &rest[part.len()..];
+            if reply != 20 || rest.is_empty() {
+                break reply;
+            }
+        };
+        match code {
             20 => Ok(Self {
                 ops,
                 app: app.into(),
@@ -206,7 +231,7 @@ impl<S: SecOps> KeychainBackend<S> {
         let mut status = 0;
         let mut op = "write";
         loop {
-            phase = k::aa_record_step(mode, phase, ok, status, name.as_bytes()).unwrap();
+            phase = k::aa_record_step(mode, phase, ok, status, name_loan(name)).unwrap();
             let result = match phase {
                 1 | 8..=11 => {
                     let (valid, dev, ino) = id(fs::symlink_metadata(&self.lease));

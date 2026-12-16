@@ -3,7 +3,10 @@
 This group owns the journal and incremental policy in Exact3 LLP 1190 and 1186.
 The table is the target interface. See coverage.csv for implemented portions.
 Names in the job rows use the prefix `la_layout_job_`. The shared join order is in
-../PLAN.md. Only SOURCES goes into the combined build.
+../PLAN.md. The lead's flat build consumes SOURCES.
+Our native and Wasm builds also join owners/SOURCES with direct
+imports from ../shared. The sibling modules are staged without changes
+and their hashes are checked in the evidence snapshot.
 
 | Rust public surface | K counterpart | Owner and transfer |
 |---|---|---|
@@ -41,23 +44,31 @@ Three files remain partial. For incremental.rs, K owns the tree journal,
 calculation lookup and ordinary insertion, chunk growth and retention, capture and dirty policies,
 removal, patch and retirement walks, frame priority and handoff. The
 integrated job stack uses the jobs group's ten-word descriptors. The live
-solver instances and their cache, memo and bookmark effects still require
-a Rust job session. The direct K fixture uses the fixed and measured
+job now uses the lead's K accepted-root and ancestor-count tables.
+K marks the dirty range at all four edit sites and snapshots and
+publishes patch chains. Rust still lends the typed bookmark, overlay,
+cache, memo and chain payloads and invokes the solver. The direct K fixture uses the fixed and measured
 factories. The standalone check in repro/live_session.lsrk demonstrates
 why a slot cannot identify the solver outside its session. Rust still
 inserts general CalcValue trees and retains typed mutation payloads.
 
 For incremental/revalidate.rs the file claim is rung 2. The adapter
-calls the K review commands, including counters, escalation, checkpoint
-and retirement policy, refusals and ordered publication. Rust drives
-the async loop, owns typed marks, finds roots, lends provider values
+calls K for first-match root lookup, counters, escalation, checkpoint
+and retirement policy, refusals and ordered publication. K reads the
+borrowed root, observation and patch, validates the suspended job and
+transfers the isolated result with its proof or intrinsic limits. Rust drives
+the async loop, owns typed marks, projects root keys, lends provider values
 and performs tree, solver and scene effects. The separate standalone
 validation cursor runs in K replay. See AUDIT-RESPONSE.md for the tests
 that distinguish these paths.
 
 For incremental/rollback.rs the claim is partial at rung 3. K issues
-the credit, suspension, replacement and undo commands. Rust executes
-the typed tree operations and walks. Only la_txn_wide in restore.lsrk
+the credit, suspension, replacement, eviction and undo commands. K
+moves up to 64 links per call, updates the count table and returns
+the number moved. Rust converts the typed chain slice and updates the
+backing vector. K takes the inserted bookmark and chooses whether to
+retire its overlay. Rust executes tree restoration and ancestor walks.
+Only la_txn_wide in restore.lsrk
 runs through the adapter. The other five functions there are exercised
 at rung 2 against the standalone tree representation.
 
@@ -71,6 +82,8 @@ at rung 2 against the standalone tree representation.
 | la_txn_retire_layout, la_txn_retire_one | Retain a graph root through a LIFO walk. Supply immutable list loans, a patch projection sorted by packed key and space for retired key and index pairs. Report false abandons the walk and drops its hold. |
 | la_txn_save_observation, la_txn_finish_observation | Save the old row once and stage graph holds. Commit drops the saved row. Rollback drops its replacement and transfers the saved row back, including an absent entry. |
 | la_txn_poll_tree | Drive a tree-only journal to yield or completion. Non-tree holds require separate job effects. The adapter drives those via la_txn_end_poll and la_txn_wide_credit. |
+| la_txn_find_root | Project one word per named root with the index high and generation low. The first match wins. The end offset means absent. |
+| la_txn_chain_batch, la_txn_chain_debit | Lend the remaining chain length as u64. Pop the low word's count from the tail. Bit 32 means this is the final batch. Only present positive counts are debited. Remove an entry when its result is zero. |
 | la_txn_review_poll, la_txn_review_answer, la_txn_publication | Preserve phase and root offset in a two-word cursor. A 14-word row holds the u64 question count and offset, current answer, serial, three running counts and refusal token. The producer retains the growable typed answer list across suspension. K selects the ordered publication requests. The drop bridge releases a mismatched box first and drains the accepted prefix in insertion order. |
 | la_txn_undo_program, la_txn_patch_request, la_txn_close_request | Decode all eleven undo variants. Keep a detached move for its second step. Restore the current patch count before publication. Reclaim marks before asking for one bounded release batch. |
 | la_txn_product_program, la_txn_run_request | The typed adapter calls the K program for each main and requests the next action after every job completion. A fresh 64-unit budget accompanies each poll and each release pass. The K-only binaries use la_txn_run for the corresponding private one-root session. |
@@ -94,8 +107,15 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   Rust compiler checks the original Send and Sync constraints.
 * `./check.sh audit` runs the deterministic kmutate sample separately.
   Optionally append a production filename to inspect that file only.
+  For the shared module update, the unchanged fifteen-file sample is
+  retained at its original pin in oracle/mutation-history.json. Source
+  and original replay file hashes guard reuse. The report distinguishes
+  those files from the new sweep.
 * `./check.sh replay` exercises the committed tree, root and product
-  vectors without recapturing Rust output.
+  vectors without recapturing Rust output. The frame tests use their
+  own entry because lists and frames both define la_child_empty.
+  Both test entries run on all three arms. The production targets and
+  Wasm replay use the full graph. See NOTES.md for the remaining loans.
 * After the full check, `python3 -B oracle/reach.py` builds the same
   replay for native execution and adds entry counters to a separate
   diagnostic C copy. Compare `$CARGO_TARGET_DIR/txn/reach.tsv` with
@@ -105,9 +125,19 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   baseline is in oracle/bench.csv. The earlier pinned rerun is in
   oracle/bench-steer.csv. See oracle/bench-update3.csv for the
   previous compiler, oracle/bench-audit.csv for the first audit response
-  and oracle/bench-update4.csv for the rollback audit.
+  oracle/bench-update4.csv for the rollback audit and oracle/bench-update5.csv
+  for the third audit. The shared-module run is in oracle/bench-update7.csv.
 
-A successful run writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
+The optional root and patch differential uses the generated library
+from the full check. Run it in the group directory.
+
+```sh
+out="$CARGO_TARGET_DIR/txn"
+rustc --edition=2024 -Copt-level=3 --extern "txn_k=$out/libtxn_k.rlib" oracle/lookup.rs -o "$out/lookup"
+"$out/lookup"
+```
+
+A successful run of the full check writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
 checked-in file is a snapshot. The lead also collects the new file
 from its disposable group copy. Build and replay need no Rust tree.
 All generated sources, Cargo mirrors and mutation copies live under
@@ -131,6 +161,17 @@ The test must then fail, or the stock-checked example output or private
 observations must change. Both root and observation replacement calls
 are tested independently at selection and release. Commit entry and
 rollback entry have separate substitutions.
+
+The additional in-range trials change a command, a count or a written
+field. For the driver, substituting DROP for PRINT must produce a
+successful exit with different stdout. The example program, fixed
+frame and seeded lookup have the same strict output requirement.
+This catches a caller that checks a command's range and then makes
+the decision again in Rust. The private job tests warm a cache and
+repeat the same layout ID with and without a patched descendant.
+They also observe a 65-entry cleanup, its final map removal, eviction,
+parent escalation, release completion, work counts and run serial.
+
 Private cases run against the original bodies after
 the stock tests and compare signed-zero keys, infinite fractions, chunk boundaries, an
 idle future, bookmark edits and bounded patch restoration. They also
@@ -150,15 +191,18 @@ Native product objects on Linux use function and data sections so
 the linker can remove unrelated functions. The Rust tests and adapter
 still link the ordinary K archive. The release probes inspect the
 symbols of each executable separately. Wasm uses the lead's bulk-memory
-wrapper and a 1 MiB stack for replay. The group introduces no arithmetic
+wrapper and default stack for replay. The runner reserves a result
+byte in a fresh page and reads it through a new view after each call
+because an arena may grow linear memory. The group introduces no arithmetic
 on f32 literals. Calculation keys are input bits, including signed zeros.
 The calculation harness compares 1,048,576 insertions against the
 pinned CalcTable, retaining the input bits of authored NaNs. The
 infinite-fraction case is the only one that generates a NaN.
 
-The fifteen entries in SOURCES contain 2,009 K lines. Local scaffolding
-has 1,324 K test lines, 14 K reproducer lines, 208 Rust harness and
-benchmark lines, 803 Rust adapter lines, 777 Python adapter lines, 640
-other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
-Counts include blanks and comments. Generated bindings, committed data
-and the other groups' producer bridges are excluded.
+The fifteen entries in SOURCES contain 2,035 K lines. The four files in
+owners/SOURCES add 362 K lines. Local scaffolding has 1,708 K test
+lines, 14 K reproducer lines, 253 Rust harness and benchmark lines,
+931 Rust adapter lines, 1,003 Python adapter lines, 771 other Python
+lines, 17 C lines, 14 JavaScript lines and 19 shell lines. Counts
+include blanks and comments. Generated bindings, committed data and
+the other groups' producer bridges are excluded.

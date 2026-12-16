@@ -28,7 +28,8 @@ impl State {
 impl<M: Mode> ModelAssets<M> {
     pub fn work(&self) -> [u64; 2] {
         let s = self.0.borrow();
-        let q = mk::g3_model_assets_work(s.work[0].get(), s.work[1].get(), 0, false).unwrap();
+        let row = s.work.get();
+        let q = mk::g3_model_assets_work(row.batches, row.visits, 0, false).unwrap();
         [q.completed, q.remaining]
     }
     pub fn ready(&self, model: Model) -> bool {
@@ -123,9 +124,9 @@ fn sync_parts(
 ) {
     let mut s = a.assets.0.borrow_mut();
     let stand_part = [STAND_PART, SPOT_PART][usize::from(a.seeded(SolidsFault::StandInOnSpot))];
-    let mut visits = 0;
+    let mut delta = mk::g3_model_work_new().unwrap();
     for (owner, look) in changes.of::<ModelLook>() {
-        visits += 1;
+        assert!(mk::g3_model_work_note(&mut delta, 1, 1).unwrap());
         let had = out.record(owner, 1);
         let previous = had.map_or(u32::MAX, |h| h.words[1] & SHAPE);
         if let Some(h) = had {
@@ -232,7 +233,7 @@ fn sync_parts(
     }
     if !a.seeded(SolidsFault::TurnsUncounted) {
         for (owner, pose) in changes.changed_poses() {
-            visits += 1;
+            assert!(mk::g3_model_work_note(&mut delta, 1, 1).unwrap());
             let Some(h) = out.record(owner, 1) else {
                 continue;
             };
@@ -254,12 +255,7 @@ fn sync_parts(
             );
         }
     }
-    let work = mk::g3_model_assets_work(
-        s.work[0].get(),
-        s.work[1].get(),
-        visits,
-        cfg!(debug_assertions),
-    )
-    .unwrap();
-    s.work[1].set(work.remaining);
+    let mut work = s.work.get();
+    assert!(mk::g3_model_work_publish(&mut work, delta, cfg!(debug_assertions)).unwrap());
+    s.work.set(work);
 }

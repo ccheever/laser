@@ -20,10 +20,11 @@ s=s.replace('self.bytes.extend_from_slice(&v.to_le_bytes());','''
 let at=self.bytes.len();
 let size=std::mem::size_of::<$ty>();
 self.bytes.resize(at+size,0);
-assert_eq!(gd_ffi::gd_put(&mut self.bytes[at..],0,1+size.ilog2(),v as u64).unwrap(),size as u32);''')
+assert_eq!(gd_ffi::gd_put(&mut self.bytes[at..],0,1+size.ilog2(),v as u64).unwrap(),crate::codec::index(size));''')
 s=body(s,'pub fn $name(&mut self) -> Result<$ty','''
 let size=std::mem::size_of::<$ty>();
-let r=gd_ffi::gd_inspect(self.rest(),1+size.ilog2(),0).unwrap();
+let rest=self.rest();
+let r=gd_ffi::gd_inspect(&rest[..size.min(rest.len())],1+size.ilog2(),0).unwrap();
 if r.code!=0 {return Err(DecodeError::End{at:self.at+r.at as usize});}
 self.at+=r.pos as usize;
 Ok(r.ty as $ty)''')
@@ -54,6 +55,8 @@ loop {
     buf.resize(buf.len().checked_mul(2).unwrap(),0);
 }''')
 p.write_text(s)
+p=source/'codec.rs'
+p.write_text(body(p.read_text(),'pub fn len(&mut self, n:', 'self.u32(crate::codec::index(n));'))
 p=source/'fixed.rs'
 s=body(p.read_text(),'pub fn new(text:', '''const { assert!(N <= 255); }
 let mut bytes=[0;N];
@@ -81,18 +84,19 @@ p.write_text(s[:s.index('/// Steps over one value of')].replace('CodecFault, ', 
 exec(Path('oracle/adapter/codec.py').read_text())
 p=source/'lib.rs'
 s=p.read_text()
-s=body(s,'fn decode_list(r: &mut Reader) -> Result<Vec<u8>', '''let result=gd_ffi::gd_byte_prefix(r.rest(),0).unwrap();
+s=body(s,'fn decode_list(r: &mut Reader) -> Result<Vec<u8>', '''let result=gd_ffi::gd_byte_prefix(crate::codec::window(r.rest())?,0).unwrap();
 let span=r.take(result.pos as usize)?;
-crate::codec::status(gd_ffi::GDReader{at:(r.position()-span.len()) as u32+result.at,..result})?;
+crate::codec::status_at(result,r.position()-span.len())?;
 let mut value=vec![0;result.written as usize];
 gd_ffi::gd_append(&mut value,&span[4..],0).unwrap();
 Ok(value)''')
-s=body(s,'fn grown(','''let n=r.count()? as u32;
-let mut at=r.position() as u32;
+s=body(s,'fn grown(','''let n=crate::codec::index(r.count()?);
+let start=r.position();
+let mut at=0;
 for i in 0.. {
-    let pos=r.position() as u32;
+    let pos=crate::codec::index(r.position()-start);
     let action=gd_ffi::gd_grown(n,i,at,pos,i!=0).unwrap();
-    crate::codec::status(action)?;
+    crate::codec::status_at(action,start)?;
     if action.written==0 {return Ok(())}
     at=pos;
     item(r)?;
@@ -107,7 +111,7 @@ s=body(s,'pub fn encode(&self, w:', '''let nodes=Nodes::new(self);
     w.raw(&dst[..n as usize]);''')
 s=body(s,'pub fn decode(r:', '''let mut words=vec![0;64];
     loop {
-        let result=gd_ffi::gd_shape_decode(r.rest(),&mut words).unwrap();
+        let result=gd_ffi::gd_shape_decode(crate::codec::window(r.rest())?,&mut words).unwrap();
         if result.code==8 {words.resize(words.len()*2,0); continue}
         complete(r,result)?;
         return Ok(Nodes::get(&words,0))
@@ -115,37 +119,46 @@ s=body(s,'pub fn decode(r:', '''let mut words=vec![0;64];
 s=body(s,'pub fn least(&self)', 'gd_ffi::gd_measure(&mut Nodes::new(self).words).unwrap()')
 s=body(s,'pub fn skip(&self, r:', '''let mut nodes=Nodes::new(self);
     gd_ffi::gd_measure(&mut nodes.words).unwrap();
-    let result=gd_ffi::gd_skip_value(&nodes.words,r.rest(),r.fault() as u32).unwrap();
+    let result=gd_ffi::gd_skip_value(&nodes.words,crate::codec::window(r.rest())?,r.fault() as u32,&mut vec![0;3*nodes.refs.len()]).unwrap();
     complete(r,result)''')
 s=body(s,'pub fn evolved(','''let old=Nodes::new(self);
     let now=Nodes::new(current);
     let mut mapping=vec![0;old.refs.len()];
-    crate::codec::status(gd_ffi::gd_evolved(&old.words,&now.words,&now.retired,&mut mapping,ty).unwrap())?;
+    let evolved=gd_ffi::gd_evolved(&old.words,&now.words,&now.retired,&mut mapping,ty).unwrap();
+    let mut order=vec![0;old.refs.len()];
+    let closed=gd_ffi::gd_plan_order(&old.words,evolved.reads,&mut order).unwrap();
     let mut entries=vec![0;2*old.refs.len()];
-    for i in 0..old.refs.len(){
-        let plan=gd_ffi::gd_wire_plan(&old.words,&now.words,&mapping,(8*i) as u32,&mut entries).unwrap();
+    for &p in &order[..closed as usize]{
+        let plan=gd_ffi::gd_wire_plan(&old.words,&now.words,&mapping,p,&mut entries).unwrap();
         crate::codec::status(plan)?;
         if plan.written!=0 {
             let fields:Vec<_>=entries.chunks_exact(2).take(plan.reads as usize).map(|pair|WireField{tag:pair[0],skip:old.refs.get(pair[1] as usize).copied().flatten().cloned()}).collect();
             wire.record_fields(plan.ty,&fields)?;
         }
     }
-    Ok(())''')
+    crate::codec::status(evolved)''')
+s=body(s,'pub fn path_names(&self','''let nodes=Nodes::new(self);
+        let mut names=Vec::new();
+        shape_names(self,&mut names,"");
+        // One label is at most the longest name or ten digits, plus a dot.
+        let mut dst=vec![0;path.len()*(names.len().max(10)+1)];
+        let n=gd_ffi::gd_path_names(&nodes.words,&names,path,&mut dst).unwrap();
+        String::from_utf8(dst[..n as usize].to_vec()).unwrap()''')
 s=s[:s.index('fn encode_fields(')]+s[s.index('fn label('):]
 s=s[:s.index('    fn within(')]+s[s.index('    /// Checks that a value saved'):]
 s=s[:s.index('    fn skip_many(')]+s[s.index('    /// The fewest bytes'):]
 p.write_text(s+Path('oracle/adapter/shape.rs').read_text())
 
 p=source/'fixed.rs'
-s=body(p.read_text(),'pub fn push(','''let action=gd_ffi::gd_seq_op(self.len,N as u32,1).unwrap();
+s=body(p.read_text(),'pub fn push(','''let action=gd_ffi::gd_seq_op(self.len,crate::codec::index(N),1).unwrap();
 crate::codec::status(action)?;
 self.items[action.reads as usize]=item;
 self.len=action.pos;
 Ok(())''')
-s=body(s,'pub fn pop(','''let action=gd_ffi::gd_seq_op(self.len,N as u32,0).unwrap();
+s=body(s,'pub fn pop(','''let action=gd_ffi::gd_seq_op(self.len,crate::codec::index(N),0).unwrap();
 self.len=action.pos;
 (action.written!=0).then(||std::mem::take(&mut self.items[action.reads as usize]))''')
-s=body(s,'pub fn clear(','''let a=gd_ffi::gd_seq_op(self.len,N as u32,2).unwrap();
+s=body(s,'pub fn clear(','''let a=gd_ffi::gd_seq_op(self.len,crate::codec::index(N),2).unwrap();
 for _ in 0..a.written { self.pop(); }''')
 guard='''let len = r.u32()? as usize;
         if len > N {
@@ -153,7 +166,7 @@ guard='''let len = r.u32()? as usize;
         }'''
 assert s.count(guard)==2
 s=s.replace(guard,'''let len=r.u32()?;
-crate::codec::status(gd_ffi::gd_capacity(len,N as u32).unwrap())?;''')
+crate::codec::status(gd_ffi::gd_capacity(len,crate::codec::index(N)).unwrap())?;''')
 p.write_text(s)
 
 p=source/'refusal.rs'
@@ -168,7 +181,7 @@ scratch.destination.resize(len,0);
 let mut state=gd_ffi::GDOrder::default();
 let mut answer=0;
 loop {
-    state=gd_ffi::gd_sort_step(&state,&mut scratch.order,&mut scratch.destination,len as u32,answer,rev).unwrap();
+    state=gd_ffi::gd_sort_step(&state,&mut scratch.order,&mut scratch.destination,crate::codec::index(len),answer,rev).unwrap();
     if state.request==2 { break; }
     assert_eq!(state.request,1);
     let (i,j)=(state.left,state.right);
@@ -179,7 +192,7 @@ loop {
     answer=match value{Ordering::Less=>0,Ordering::Equal=>1,Ordering::Greater=>2};
 }''')
 s=body(s,'fn apply_permutation(','''let mut at=0;
-let n=dest.len() as u32;
+let n=crate::codec::index(dest.len());
 loop {
     let action=gd_ffi::gd_swap_next(dest,n,at).unwrap();
     if action==u64::MAX { break; }

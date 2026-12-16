@@ -27,3 +27,16 @@ pub fn test_sr_log_limits() -> bool:
 	if sr_native_log_end(lo: 0,hi: 0,file: 1,from: 0,input: b"",edit result: short.as_mut_slice(),edit first: dst.as_mut_slice())!=SR_INVALID: return false
 	if sr_native_log_end(lo: 0,hi: 0,file: 1,from: 4294836224,input: b"",edit result: result.as_mut_slice(),edit first: dst.as_mut_slice())!=SR_FIRST: return false
 	return result[0]==89 and dst[0]==77
+
+// The transport describes every byte: names or data past the last pair
+// described are refused as invalid (22), not read as a shorter directory.
+pub fn test_sr_directory_transport() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	sizes[0]=1
+	sizes[1]=0
+	if sr_directory(input: b"", names: b"7", sizes: sizes.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if sr_directory(input: b"", names: b"77", sizes: sizes.as_slice(), edit dst: dst.as_mut_slice())!=22: return false
+	if sr_directory(input: b"x", names: b"7", sizes: sizes.as_slice(), edit dst: dst.as_mut_slice())!=22: return false
+	return sr_directory(input: b"", names: b"7", sizes: sizes.as_slice().take(1), edit dst: dst.as_mut_slice())==22

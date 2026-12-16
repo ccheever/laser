@@ -1,0 +1,79 @@
+// The probe uses an unparented world. Compare every queued generation
+// with World's bounded implementation before checking the live, unique
+// entity order published by the Rust hierarchy.
+fn gc_pending_publish(edit store: Slice[u32], edit queue: Slice[u64], tape: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	let n=gc_pending_break_take(edit queue:)
+	if n!=store[4]: return false
+	var seen: u64=0
+	for i in 0..<n:
+		let e=gc_pending_break_entity(queue:, ordinal: i)
+		let old=gc_world_break(store:, i:)
+		if e.index!=old.index or e.generation!=old.generation: return false
+		if gc_world_alive(store:, entity: e):
+			let one: u64=1
+			seen=seen|(one<<e.index)
+	if gc_pending_break_take(edit queue:)!=0: return false
+	var j: u32=0
+	for i in 0..<store[1]:
+		if ((seen>>i)&1)==0: continue
+		if j>=count: return false
+		let at=12*j
+		if tape.read_u32_le(at)!=7 or tape.read_u32_le(at+4)!=i: return false
+		if tape.read_u32_le(at+8)!=store[gc_world_slot(i)]: return false
+		j+=1
+	return j==count and gc_world_release_breaks(edit store:)
+
+@export_abi
+pub fn gc_pending_replay(tape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var memory: FixedArray[u32, 856]=fixed_new()
+	var bank: FixedArray[u64, 64]=fixed_new()
+	let store=memory.as_mut_slice()
+	let queue=bank.as_mut_slice()
+	if not gc_world_new(edit store:): return 1
+	var words: u32=0
+	var at: u32=0
+	var frames: u32=0
+	while at<tape.len:
+		let op=tape.read_u32_le(at)
+		let i=tape.read_u32_le(at+4)
+		let g=tape.read_u32_le(at+8)
+		let e=GcEntity(index: i, generation: g)
+		at+=12
+		if op==5:
+			if not gc_world_despawn(edit store:, entity: e): return at
+			continue
+		if op==6:
+			if not gc_pending_publish(edit store:, edit queue: queue.take_mut(words), tape: tape.tail(at), count: i): return at
+			at+=12*i
+			frames+=1
+			continue
+		if op==8:
+			if not gc_world_staging(edit store:, n: i): return at
+			if not gc_staging_cancel(edit store:): return at
+			continue
+		var extra: u32=1
+		if op==2: extra=i
+		let next=gc_pending_break_words(queue: queue.take(words), extra:)
+		if next<words or next==0 or next>queue.len: return at
+		words=next
+		if op==2:
+			if not gc_world_staging(edit store:, n: i): return at
+			if not gc_staging_commit(edit store:): return at
+			for k in 0..<i:
+				if tape.read_u32_le(at)!=3: return at
+				let index=tape.read_u32_le(at+4)
+				let generation=tape.read_u32_le(at+8)
+				if not gc_pending_break_push(edit queue: queue.take_mut(words), index:, generation:): return at
+				at+=12
+			continue
+		if op==1:
+			let made=gc_world_spawn(edit store:, bytes: b"")
+			if made.index!=i or made.generation!=g: return at
+		else if op==4:
+			if not gc_world_teleport(edit store:, entity: e): return at
+		else: return at
+		if not gc_pending_break_push(edit queue: queue.take_mut(words), index: i, generation: g): return at
+	if frames!=6 or store[4]!=0: return 1
+	return 0

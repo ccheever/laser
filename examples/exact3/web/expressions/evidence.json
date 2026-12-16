@@ -1,6 +1,6 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -10,12 +10,12 @@
       "$LASER build $TMPDIR/expressions.lsrk --release --lean --target=wasm32 -o $TMPDIR/expressions.wasm"
     ],
     "native64": {
-      "approved": 1205,
-      "residual": 510
+      "approved": 1361,
+      "residual": 563
     },
     "wasm32": {
-      "approved": 1205,
-      "residual": 510
+      "approved": 1361,
+      "residual": 563
     }
   },
   "rung2": {
@@ -23,12 +23,103 @@
       "rustc --version",
       "rustc --edition=2021 $TMPDIR/turn.rs -o $TMPDIR/turn",
       "$TMPDIR/turn",
-      "$EXPR_HARVEST web_expressions_harvest",
+      "rustc --edition=2021 --crate-type=rlib --crate-name expr_k -O -L native=$TMPDIR/webjoin -l static=webjoined oracle/adapter/lib.rs -o $TMPDIR/webjoin/libexpr_k.rlib",
+      "cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib --no-run --message-format=json-render-diagnostics",
+      "$CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_",
+      "EXPR_SKIP=web_dataset_collect $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_dataset_color $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_dataset_color_value $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_dataset_definitions $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_dataset_error $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_dataset_program $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_dataset_status $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_dataset_text $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_dataset_walk $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_edits_invalid $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_arity $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_budget $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_conditional $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_disposition $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_finish $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_finite_helper $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_frames $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_literal $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_merge $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_page $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_primitive $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_print $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_read $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_schedule $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_expr_script $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_lower_definitions $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "EXPR_SKIP=web_number_rows $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 web_expressions_controls",
+      "rustc --edition=2021 -O $TMPDIR/turn_compare.rs -L $TMPDIR -lstatic=expressions -o $TMPDIR/turn_compare",
+      "$TMPDIR/turn_compare",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/expressions.wasm"
     ],
-    "oracle": "Rust test binary from oracle/quick.py using Cargo --offline --locked test dependencies",
-    "vectors": 1127,
+    "generated": {
+      "counts": {
+        "web_dataset_collect": 1000000,
+        "web_dataset_color": 1000000,
+        "web_dataset_color_value": 1000000,
+        "web_dataset_constant": 1000000,
+        "web_dataset_program": 1000000,
+        "web_dataset_reads": 1000000,
+        "web_dataset_status": 1000000,
+        "web_dataset_text": 1000000,
+        "web_dataset_walk": 1000000,
+        "web_dataset_word": 1000000,
+        "web_expr_errors": 1000000,
+        "web_expr_print": 1000000,
+        "web_expr_read": 1000000,
+        "web_expr_script": 1000000,
+        "web_number_rows": 1000000,
+        "web_dataset_turn": 1000000,
+        "web_dataset_guard_runtime": 1000000
+      },
+      "seed": 540480018
+    },
+    "bypass_rejected": [
+      "web_dataset_collect",
+      "web_dataset_color",
+      "web_dataset_color_value",
+      "web_dataset_definitions",
+      "web_dataset_error",
+      "web_dataset_program",
+      "web_dataset_status",
+      "web_dataset_text",
+      "web_dataset_walk",
+      "web_edits_invalid",
+      "web_expr_arity",
+      "web_expr_budget",
+      "web_expr_conditional",
+      "web_expr_disposition",
+      "web_expr_finish",
+      "web_expr_finite_helper",
+      "web_expr_frames",
+      "web_expr_literal",
+      "web_expr_merge",
+      "web_expr_page",
+      "web_expr_primitive",
+      "web_expr_print",
+      "web_expr_read",
+      "web_expr_schedule",
+      "web_expr_script",
+      "web_lower_definitions",
+      "web_number_rows"
+    ],
+    "turn_comparison": {
+      "seed": 1839989027,
+      "accepted": 152335,
+      "refusals": [
+        375823,
+        234101,
+        146130,
+        91611
+      ]
+    },
+    "vectors": 1227,
     "by_kind": {
       "wire": 70,
       "disposition": 124,
@@ -42,59 +133,83 @@
       "constant": 34,
       "policy": 126,
       "scope": 90,
+      "merge": 48,
       "stepped": 9,
       "arguments": 6,
       "status": 12,
       "group": 21,
       "read": 254,
       "finite": 2,
-      "script": 34,
-      "scalar": 47,
+      "script": 35,
+      "literal": 49,
+      "scalar": 49,
       "runtime": 13,
       "turn": 12
     },
-    "passed": 1129,
+    "passed": 1234,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "wasm": {
-      "calls": 2282,
-      "bytes": 154751
+      "calls": 2566,
+      "bytes": 164645
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "joined": {
     "commands": [
-      "./check.sh combined"
+      "./check.sh combined",
+      "$LASER test $TMPDIR/webjoin/paint_tests.lsrk --json"
     ],
     "groups": [
+      "sanitize",
       "facts",
+      "edits",
       "lower",
       "expressions"
     ],
     "native64": {
-      "approved": 2808,
-      "residual": 1459,
+      "approved": 5649,
+      "residual": 3008,
       "release_build": true
     },
     "wasm32": {
-      "approved": 2808,
-      "residual": 1459,
+      "approved": 5649,
+      "residual": 3008,
       "release_build": true
     },
     "wasm_replay": {
-      "calls": 2282,
-      "bytes": 393331
+      "calls": 3103,
+      "bytes": 636257
+    },
+    "paint": {
+      "ok": true,
+      "passed": 184,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 39055.652
+    },
+    "cases": {
+      "paint": 92,
+      "program": 92
     }
   },
-  "focused": {
-    "command": "python3 -B oracle/quick.py focused",
-    "passed": 21,
-    "direct": 14,
-    "trace": "oracle/calls.json",
-    "constant": "The retained-row hourly fixture reads the identical JS constant from number_rows.lsrk."
+  "benchmark": {
+    "commands": [
+      "rustc --edition=2021 -O $TMPDIR/bench.rs -L $TMPDIR -lstatic=expressions -o $TMPDIR/bench",
+      "$TMPDIR/bench",
+      "python3 -c 'import resource, subprocess, sys; subprocess.run([sys.argv[1]], stdout=subprocess.DEVNULL, check=True); print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)' $TMPDIR/bench"
+    ],
+    "results": "baseline.json"
   },
   "mutations": {
     "commands": [
@@ -105,10 +220,11 @@
       "SURVIVED": 1
     },
     "dataset_format": {
-      "refused": 5
+      "refused": 74,
+      "SURVIVED": 1
     },
     "expr_script": {
-      "refused": 5
+      "refused": 30
     },
     "disposition": {
       "refused": 5
@@ -141,127 +257,357 @@
     "group": {
       "refused": 5
     },
-    "unreviewed": []
+    "entry": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "finish": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "walk": {
+      "refused": 5
+    },
+    "frames": {
+      "refused": 5
+    },
+    "paint": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "unreviewed": [],
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
   },
   "rung3": {
     "commands": [
       "rustc --edition=2021 -O --crate-type=rlib --crate-name expr_k -L native=$TMPDIR -l static=expressions oracle/adapter/lib.rs -o $TMPDIR/libexpr_k.rlib",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --include-ignored expr_tests:: dataset::tests:: number_rows::tests::",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web",
+      "EXPR_TRACE=1 python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --nocapture --test-threads=1 --include-ignored expr_tests:: dataset::tests:: number_rows::tests::",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test control_slice --test delivery --test dialog_commands --test draft",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test feed --test form --test headings --test list_decl",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test llp1184_web_p1 --test mechanism_matrix --test mode_pins --test no_evaluation",
-      "rustc --edition=2021 -O --crate-type=rlib --crate-name expr_k -L native=$TMPDIR -l static=expressions oracle/adapter/lib.rs -o $TMPDIR/libexpr_k.rlib",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --include-ignored expr_tests:: dataset::tests:: number_rows::tests::",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check"
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test mechanism_matrix -- --test-threads=1",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test authored_data --test account_admission --test back_hint --test baked_arrangement",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bar --test browser_fixture --test caltrain-home --test clock",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test cold-entries --test collection --test commit-window-drawing --test control_differential",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test dialog_commands --test dimensions --test draft --test duo_lab_publication",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test dynamic_controls --test events --test feed --test finite_values",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test form --test grouped_list --test headings --test height_drag",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test inherited_dials --test keyed-stack --test list_decl --test llp1184_regressions",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test llp1184_web_p1 --test llp1184_web_p2 --test modal_derive --test mode_pins",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test nodes --test omitted --test package_admission --test pages",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test paint_edits --test pinned_modules --test products --test refusals",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test reply_mount --test request_retirement_1247 --test resource_reuse --test root",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test root-assets --test root-full --test root-markup --test root-multi",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test root-repeat --test root-route --test root-static --test root-submit",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test root_height --test route_conformance --test route_requests --test routed_items",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test routed_turn_differential --test row-markup --test saves --test scope_publications",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test shadow --test source_state --test sources --test sources-requests",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test sources-status --test state_inputs --test static_data_pages --test token_edits",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test token_shape --test turn --test turn-correctness --test turn-journey",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test tx_split_adoption --test value_projections --test viewport --test viewport_copies",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test wprops",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --doc"
     ],
     "expressions": {
       "passed": 21,
       "failed": 0,
       "ignored": 0,
-      "exit": 0
-    },
-    "dependent": {
-      "passed": 85,
-      "failed": 6,
-      "ignored": 21,
-      "exit": 101,
-      "output": "oracle/failures/dependent.txt"
-    },
-    "crate": {
-      "exit": -2,
-      "output": "oracle/failures/crate.txt"
+      "exit": 0,
+      "direct": 21,
+      "trace": "oracle/calls.json",
+      "calls": 57523
     },
     "library": {
       "passed": 451,
       "failed": 4,
       "ignored": 117,
       "exit": 101,
-      "output": "oracle/failures/library.txt"
+      "output": "oracle/failures/library.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 4,
+        "missing": []
+      }
     },
-    "web00": {
-      "passed": 30,
-      "failed": 2,
-      "ignored": 3,
-      "exit": 101,
-      "output": "oracle/failures/web00.txt"
-    },
-    "web04": {
-      "passed": 22,
-      "failed": 6,
-      "ignored": 6,
-      "exit": 101,
-      "output": "oracle/failures/web04.txt"
-    },
-    "interrupted": {
-      "output": "oracle/failures/web08-interrupted.txt",
-      "reason": "Interrupted the old adapter to relink after the lower group landed. The mechanism matrix had no final result.",
-      "completed_targets": [
-        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.76s"
-      ]
-    },
-    "relinked_expressions": {
-      "passed": 21,
-      "failed": 0,
-      "ignored": 0,
-      "exit": 0
-    },
-    "relinked_library": {
-      "passed": 451,
-      "failed": 4,
-      "ignored": 117,
-      "exit": 101,
-      "output": "oracle/failures/relinked_library.txt"
-    },
-    "relinked_dependent": {
+    "dependent": {
       "passed": 85,
       "failed": 6,
       "ignored": 21,
       "exit": 101,
-      "output": "oracle/failures/relinked_dependent.txt"
-    },
-    "note": "Partial forwarding. Original crate run interrupted for disk usage. Earlier batches precede the lower merge. Relinked results use the updated archive.",
-    "routes_initial": {
-      "passed": 83,
-      "failed": 8,
-      "ignored": 21,
-      "output": "oracle/failures/routes-initial.txt"
-    },
-    "matched_stock": {
-      "library": {
-        "control": "stock-exact-static-web.txt",
-        "observed": 4,
-        "missing": []
-      },
-      "web00": {
-        "control": "stock-exact-static-web.txt",
-        "observed": 2,
-        "missing": []
-      },
-      "web04": {
-        "control": "stock-exact-static-web.txt",
-        "observed": 6,
-        "missing": []
-      },
-      "dependent": {
-        "control": "stock-exact-web-routes-check.txt",
-        "observed": 6,
-        "missing": []
-      },
-      "relinked_library": {
-        "control": "stock-exact-static-web.txt",
-        "observed": 4,
-        "missing": []
-      },
-      "relinked_dependent": {
+      "output": "oracle/failures/dependent.txt",
+      "matched_stock": {
         "control": "stock-exact-web-routes-check.txt",
         "observed": 6,
         "missing": []
       }
+    },
+    "web00": {
+      "passed": 27,
+      "failed": 2,
+      "ignored": 3,
+      "exit": 101,
+      "output": "oracle/failures/web00.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 2,
+        "missing": [
+          "every_browser_fixture_script_parses_without_a_browser"
+        ]
+      },
+      "additional_stock": {
+        "case": "every_browser_fixture_script_parses_without_a_browser",
+        "file": "../timers/oracle/failures/stock-browser.txt",
+        "diagnostic": "Cannot find module 'rolldown/parseAst' at authored_data.rs:663:5"
+      }
+    },
+    "web04": {
+      "passed": 53,
+      "failed": 5,
+      "ignored": 18,
+      "exit": 101,
+      "output": "oracle/failures/web04.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 6,
+        "missing": []
+      }
+    },
+    "web08": {
+      "passed": 2,
+      "failed": 2,
+      "ignored": 3,
+      "exit": 101,
+      "output": "oracle/failures/web08.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 2,
+        "missing": []
+      }
+    },
+    "web12": {
+      "passed": 30,
+      "failed": 2,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web12.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 2,
+        "missing": []
+      }
+    },
+    "web16": {
+      "passed": 26,
+      "failed": 4,
+      "ignored": 4,
+      "exit": 101,
+      "output": "oracle/failures/web16.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 4,
+        "missing": []
+      }
+    },
+    "web20": {
+      "passed": 36,
+      "failed": 3,
+      "ignored": 5,
+      "exit": 101,
+      "output": "oracle/failures/web20.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 3,
+        "missing": []
+      }
+    },
+    "web24": {
+      "passed": 13,
+      "failed": 1,
+      "ignored": 5,
+      "exit": 101,
+      "output": "oracle/failures/web24.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web28": {
+      "passed": 24,
+      "failed": 4,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web28.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 4,
+        "missing": []
+      }
+    },
+    "web32": {
+      "passed": 19,
+      "failed": 7,
+      "ignored": 33,
+      "exit": 101,
+      "output": "oracle/failures/web32.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 7,
+        "missing": []
+      }
+    },
+    "web36": {
+      "passed": 76,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "web40": {
+      "passed": 27,
+      "failed": 2,
+      "ignored": 1,
+      "exit": 101,
+      "output": "oracle/failures/web40.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 2,
+        "missing": []
+      }
+    },
+    "web44": {
+      "passed": 30,
+      "failed": 8,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web44.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 8,
+        "missing": []
+      }
+    },
+    "web48": {
+      "passed": 14,
+      "failed": 0,
+      "ignored": 3,
+      "exit": 0
+    },
+    "web52": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "web56": {
+      "passed": 11,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "output": "oracle/failures/web56.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web60": {
+      "passed": 9,
+      "failed": 1,
+      "ignored": 4,
+      "exit": 101,
+      "output": "oracle/failures/web60.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web64": {
+      "passed": 31,
+      "failed": 2,
+      "ignored": 9,
+      "exit": 101,
+      "output": "oracle/failures/web64.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 2,
+        "missing": []
+      }
+    },
+    "web68": {
+      "passed": 50,
+      "failed": 0,
+      "ignored": 29,
+      "exit": 0
+    },
+    "web72": {
+      "passed": 15,
+      "failed": 1,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web72.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web76": {
+      "passed": 33,
+      "failed": 1,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web76.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web80": {
+      "passed": 17,
+      "failed": 1,
+      "ignored": 1,
+      "exit": 101,
+      "output": "oracle/failures/web80.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web84": {
+      "passed": 16,
+      "failed": 0,
+      "ignored": 5,
+      "exit": 0
+    },
+    "doc": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "matrix": {
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "integration_targets": 86,
+    "integration_totals": {
+      "passed": 581,
+      "failed": 47,
+      "ignored": 133,
+      "source": "Last libtest summary of each Cargo integration test target. Excludes nested test processes, library, dependent and doc tests."
     }
+  },
+  "failure": "Adapter test failures in library, dependent, web00, web04, web08, web12, web16, web20, web24, web28, web32, web40, web44, web56, web60, web64, web72, web76, web80",
+  "invocation": "./check.sh",
+  "repository": {
+    "check": "timeout",
+    "log": "oracle/failures/check-steer.txt",
+    "parts": "oracle/check-parts.txt"
   }
 }

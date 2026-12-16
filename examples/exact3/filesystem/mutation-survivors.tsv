@@ -1,0 +1,19 @@
+file	line	was	became	reason
+directory.lsrk	179	<	<=	fs_relative excludes empty paths and trailing separators. The final component returns inside the loop and all errors terminate it, so i never equals end at the loop header.
+guard.lsrk	15	0	1	The initial final-component offset is overwritten at each slash. The only use after the loop requires exactly three slashes.
+guard.lsrk	20	parts>4	false	Extra components still fail the final parts!=4 test. A path span cannot reach u32::MAX slashes because its length is stored with a header and NUL.
+codec.lsrk	76	<	<=	Every nonempty block has 1 to 3072 bytes. The base encoder returns a positive multiple of four for these sizes.
+codec.lsrk	76	size<0	false	The largest block of 3072 bytes needs exactly 4096 output bytes. The encoder can only return negative for insufficient capacity.
+codec.lsrk	91	<	<=	Equality returns minimum in one branch and old plus increment in the other. The values are identical.
+json.lsrk	113	<	<=	The edit grows scratch by one unused byte. The decoded length determines the copied prefix. A successful span reservation already leaves room in u32 for the header and NUL.
+reply.lsrk	91	<	<=	Space never enters the escape branch and no escape maps to space. Only control bytes, quote and backslash reach this test.
+reply.lsrk	189	<	<=	Error 10000 is the suspended state. The first statement of fs_response returns before any such error reaches this comparison.
+json.lsrk	24	<	<=	The cmp==0 branch replaces the existing item and returns before this comparison.
+retain.lsrk	173	io.err!=0	false	A failed epoch open returns FS_NONE. The sticky error suppresses the listing, no rows are appended, close ignores FS_NONE and the next loop guard or line 183 returns the same error.
+main.lsrk	23	io.err!=0	false	A missing op leaves code 10043 and offset zero. No operation matches. fs_field preserves the first error and fs_parent refuses before any host call.
+main.lsrk	104	io.err==0	true	After a failed root lookup fs_verify immediately rejects. For a lock the existing error suppresses all acquisitions and publication and fs_acquire returns the same unheld state.
+visit.lsrk	52	frame!=0	true	A failed frame allocation sets FS_MORE or FS_FULL. Both block fs_text and fs_call in fs_names. The stream cannot open, the error is unchanged and the same cleanup runs.
+inventory.lsrk	46	io.err!=0	false	fs_file closes failed acquisitions and returns FS_NONE. On that path fs_alloc propagates the same error, the read loop cannot run, close ignores FS_NONE and line 61 returns zero. A resumed hash already has a successful open in its immutable log.
+shared/fs_directory.lsrk	32	>	>=	At u32::MAX the exact conversion and the saturated bound both return 4294967295.
+shared/fs_directory.lsrk	127	>	>=	At equality the span has no room for payload before the table. The following size check rejects zero and every positive size without publishing an offset.
+terminal.lsrk	19	io.err!=0	false	On label allocation failure fs_text returns offset zero and a sticky error. fs_len(0) is zero, every later allocation is suppressed, and the final success guard leaves the same error and requested growth intact.

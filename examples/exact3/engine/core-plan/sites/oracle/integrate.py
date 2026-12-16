@@ -15,7 +15,9 @@ COMPILE=CMD[:CMD.index('--')]+['--no-run']
 
 def execute(rust,work,mode):
     dest=prepare(rust,work,mode)
-    env=dict(os.environ,SITES_ABI=str(work/'abi'),EXACT_CORE_PLAN_CENSUS_OUTPUT=str(work/(mode+'.tsv')))
+    # Omit debug symbols from the large test executables. Keep the
+    # standard test profile, assertions, overflow checks and test set.
+    env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',SITES_ABI=str(work/'abi'),EXACT_CORE_PLAN_CENSUS_OUTPUT=str(work/(mode+'.tsv')))
     env.pop('CP_HARVEST',None)
     env.pop('CP_FORCE_SKIP',None)
     env['CP_ENTRIES']=str(work/(mode+'.entries'))
@@ -49,7 +51,7 @@ def execute(rust,work,mode):
 
 def result(work,mode):
     data=(work/(mode+'.full.log')).read_text()
-    report=dict(mode=mode,command=' '.join(CMD),cwd='$BUILD/overlay',exit=int((work/(mode+'.exit')).read_text()))
+    report=dict(mode=mode,environment={'CARGO_PROFILE_TEST_DEBUG':'0'},command=' '.join(CMD),cwd='$BUILD/overlay',exit=int((work/(mode+'.exit')).read_text()))
     if mode=='probe' and (work/'compile.exit').exists():
         report.update(precompile=' '.join(COMPILE),precompile_exit=int((work/'compile.exit').read_text()))
     outcomes=Counter()
@@ -97,7 +99,7 @@ def audit(work):
     missing=re.findall(r'^missing K returns (.+)$',data,re.M)
     refused=sorted(missing[0].strip().split(',')) if len(missing)==1 else []
     exit_code=int((work/'skip.exit').read_text())
-    row=dict(command='CP_FORCE_SKIP=1 '+' '.join(SKIP),exit=exit_code,
+    row=dict(environment={'CARGO_PROFILE_TEST_DEBUG':'0'},command='CP_FORCE_SKIP=1 '+' '.join(SKIP),exit=exit_code,
              entries=len(actual),mismatch=mismatch,skipped=len(skipped),refused=refused,
              digest=hashlib.sha256((work/'adapter.entries').read_bytes()).hexdigest())
     ok=(not mismatch and exit_code!=0 and refused==names and

@@ -11,7 +11,8 @@ WORKER = set("""ce_button_policy ce_control_type_of ce_editor_flags ce_extent
     ce_fields_bind_step ce_fields_binding ce_fields_keyed_patch ce_fields_keyed_present
     ce_fields_record_equal ce_fields_side_visit ce_fields_site_facts ce_header_flags
     ce_is_split_placeholder ce_markdown ce_navigates ce_repeated_site ce_sort_removals
-    ce_keyed_holds ce_remove_rows ce_merge_sides""".split())
+    ce_keyed_holds ce_remove_rows ce_merge_sides ce_fields_index_get
+    ce_fields_index_edit ce_keyed_put ce_fields_keyed_find""".split())
 STOCK = WORKER | {'ce_fields_video_flags','base_sha256','ce_image_edges','ce_image_is_lazy','ce_fields_slot'}
 NATIVE = set("""ce_uses_pointer ce_separator_role ce_keyboard_hints ce_fields_motion_document
     ce_range_bounds_from_props ce_press_feedback_row ce_uses_reorder ce_fields_shadow_list
@@ -58,11 +59,24 @@ def traced_bindings(src):
     # Cargo captures these diagnostics in the calling test's own output.
     def instrument(m):
         name=m[1]
+        damage = {
+            'ce_fault': 'if out_ret > 0 { dst[0] ^= 1; }',
+            'ce_markdown_text': 'if out_ret > 0 { dst[0] ^= 1; }',
+            'ce_editor_flags': 'out_ret ^= 1;',
+            'ce_sort_removals': 'if keys.len() >= 2 { keys.swap(0, 1); }',
+        }
+        inject = ''
+        if name in damage:
+            inject = f"""
+    if std::env::var("FIELDS_DAMAGE").as_deref() == Ok("{name}") {{
+        {damage[name]}
+        eprintln!("FIELDS_DAMAGED {name}");
+    }}"""
         return m[0].replace('    let mut out_ret =', '''
     if crate::fields_skip() { return Ok(Default::default()); }
     let mut out_ret =''')+'''
     static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| eprintln!("FIELDS_FFI '''+name+'''"));'''
+    ONCE.call_once(|| eprintln!("FIELDS_FFI '''+name+'''"));'''+inject
     src,n=re.subn(r'(?ms)^pub fn (ce_\w+|base_sha256)\([^\n]*\{[^}]*?let st = unsafe \{ laser_\1\(.*?\n    LaserError::from_status\(st\)\?;',instrument,src)
     assert n==len(re.findall(r'(?m)^pub fn (ce_\w+|base_sha256)\(',src))
     return src+'''
@@ -81,7 +95,7 @@ def check(output,root,native=False):
     exe=re.search(r'Running unittests src/lib\.rs \((.+)\)',output)
     if not exe:
         raise RuntimeError('no Cargo library executable')
-    needed=STOCK|EXTRA|(NATIVE|STOCK_PROBE if native else {'ce_carried','ce_remove_table_key'})
+    needed=STOCK|EXTRA|{'ce_remove_table_key'}|(NATIVE|STOCK_PROBE if native else {'ce_carried'})
     record=gate(output,needed)
     # Reuse the exact binary. One run bypasses every FFI entry, another
     # supplies the original Rust answers to the four added comparisons.
@@ -105,7 +119,29 @@ def check(output,root,native=False):
     # trace requirement to both the real and the substituted answers.
     if EXTRA.issubset(symbols(stock.stdout)):
         raise RuntimeError('Rust fallback passed the call gate')
-    return dict(**record,early_return_failures=failed,
+    # A trace alone accepts an adapter which discards a successful
+    # call. Perturb one output at a time *after* returning from K. Each
+    # assertion must depend on its own result. Then repeat with the
+    # deliberately discarding adapter, which still emits all four traces.
+    rejected=[]
+    for name in sorted(EXTRA):
+        def damage(discard):
+            env={**os.environ, 'FIELDS_DAMAGE':name}
+            if discard: env['FIELDS_DISCARD']='1'
+            trial=subprocess.run([exe[1],'--show-output','fields_adapter_probe'],
+                cwd=root,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            if name not in symbols(trial.stdout) or 'FIELDS_DAMAGED '+name not in trial.stdout:
+                raise RuntimeError('missing output perturbation '+name+trial.stdout[-500:])
+            return trial
+        changed=damage(False)
+        if not changed.returncode or 'result '+name not in changed.stdout:
+            raise RuntimeError('adapter discarded '+name+changed.stdout[-600:])
+        fallback=damage(True)
+        require(symbols(fallback.stdout),EXTRA)
+        if fallback.returncode or 'fields_adapter_probe ... ok' not in fallback.stdout:
+            raise RuntimeError('discard control failed '+name)
+        rejected.append(name)
+    return dict(**record,discard_rejected=rejected,early_return_failures=failed,
                 rust_fallback_missing=sorted(EXTRA-symbols(stock.stdout)))
 
 
@@ -125,7 +161,7 @@ def bodies(code):
 
 def delegated(body):
     if re.match(r'return\b',body): return False
-    return bool(re.search(r'fields_bindings::\w+|\b(?:ce_site_\w+|fields_carried|fields_apply)\(',body))
+    return bool(re.search(r'fields_bindings::\w+|\b(?:ce_site_\w+|fields_carried|fields_apply|fields_sort)\(',body))
 
 
 def coverage(root,source):

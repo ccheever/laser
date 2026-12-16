@@ -28,7 +28,6 @@ def focused(name):
         if not test.startswith("test_cs_mem_"): continue
         op=test[len("test_cs_mem_"):].split('_')
         if ('is_method' if op[0]=='is' else op[0]) not in groups[name].split(): continue
-        if op[0]=="view" and op[-1]!="0": continue
         needed.add(test)
     assert needed
     pending=list(needed)
@@ -38,8 +37,8 @@ def focused(name):
             if token in sections and token not in needed:
                 pending.append(token)
                 needed.add(token)
-    Path("focused.lsrk").write_text(''.join(s for k,s in sections.items() if k in needed))
-    subprocess.run([os.environ["LASER"],"test","focused.lsrk"],check=True)
+    return ''.join(s for k,s in sections.items() if k in needed)
 
 if __name__=="__main__":
-    focused(sys.argv[1])
+    Path("focused.lsrk").write_text(focused(sys.argv[1]))
+    subprocess.run([os.environ["LASER"],"test","focused.lsrk"],check=True)

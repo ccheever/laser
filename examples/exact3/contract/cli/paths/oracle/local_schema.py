@@ -26,8 +26,7 @@ def install(src,orig):
 
 
 def stage(source,tree):
-    # The upstream overlay enables serde_json features for materializing
-    # K's result rows. Keep this Cargo graph separate from the stock CLI.
+    # Keep the overlaid schema crate separate from the stock CLI graph.
     if tree.exists():
         assert (tree/'.schema-temp').is_file(), tree
         shutil.rmtree(tree)

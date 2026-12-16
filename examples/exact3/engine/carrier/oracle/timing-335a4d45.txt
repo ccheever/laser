@@ -1,0 +1,34 @@
+Compiler 335a4d45, ./check.sh bench, 2026-12-15 14:48-14:57 PST, macOS 27.0.1 arm64.
+Shared host: load averages 27.94 at start and 68.45 at end (uptime). Other lanes were running; treat as noisy.
+Both arms run in one process in alternating pairs; checksums must match.
+
+base/codec.lsrk equals snapshot 006
+base/digest.lsrk equals snapshot 006
+base/fields.lsrk equals snapshot 003, 004, 005, 006
+base/json.lsrk equals snapshot 006
+base/narrow.lsrk equals snapshot 005, 006
+base/number.lsrk equals snapshot 006
+base/pull.lsrk equals snapshot 006
+base/radix.lsrk equals snapshot 006
+base/table.lsrk equals snapshot 003, 004, 005, 006
+base/text.lsrk equals snapshot 005, 006
+toml/position.lsrk equals snapshot 005, 006
+toml/reader.lsrk equals snapshot 006
+$LASER verify carrier.lsrk --target=native64 --lean --json
+$LASER build carrier.lsrk --target=native64 --lean --release --emit-abi .
+clang -O3 -ffp-contract=off -std=c11 -c carrier.c -o carrier.o
+llvm-ar rcs libkcarrier.a carrier.o
+$LASER verify carrier.lsrk --target=wasm32 --lean --json
+$LASER build carrier.lsrk --target=wasm32 --lean --release -o carrier.wasm
+             2228224  maximum resident set size
+Adapter empty list echo 50000 calls, Rust ns, K adapter ns, checksum
+3048416 3720167 250000
+2777583 4821500 250000
+2590500 3933708 250000
+2571125 3560708 250000
+2444125 3154083 250000
+2359958 3154792 250000
+2355584 3141917 250000
+2744875 3252875 250000
+2336959 3695042 250000
+

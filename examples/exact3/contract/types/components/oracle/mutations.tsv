@@ -1,0 +1,255 @@
+placed	-exact-menu-keys -exact-menu-remove	-exact-menu-key -exact-menu-remove
+navigation	needle: b"navigation"	needle: b"navigations"
+aria	needle: b"aria-"	needle: b"arias-"
+colon	needle: b":",start: 0)>=0	needle: b":",start: 0)>0
+exact	key: b"@exact_rm"	key: b"@exact_r"
+literal	p[0]<4 or	p[0]<3 or
+handler	p[0]<4 or p[1]!=0	p[0]<4 or p[1]==0
+attr-id	testId id alt href	testId ix alt href
+root	i==0 and not ct_cp_word	i==1 and not ct_cp_word
+interior	text image hr progress	text imag hr progress
+image	and p[row+5]!=0	and p[row+5]==0
+attr	if p[at+4]==0: return false	if p[at+4]!=0: return false
+appearance	native=false	native=true
+native	if native: return false	if not native: return false
+named	named=p[row+4]!=0	named=p[row+4]==0
+link	not ct_ag_eq(a: tag,b: b"link")	ct_ag_eq(a: tag,b: b"link")
+label	a: b"text",b: a.tail	a: b"test",b: a.tail
+roots	p[20]!=1	p[20]!=0
+element	i==0 and kind!=0	i==0 and kind==0
+style	kind>=3	kind>3
+hole	kind<=8	kind<8
+ambient	0..<11:	0..<10:
+resolved	p[at]==0 or p[at+1]!=0	p[at]==0 or p[at+1]!=0 and false
+persist	start: settings,count: p[15]	start: settings,count: 0
+untyped	p[params+i]==0	p[params+i]!=0
+effect	start: states,count: p[14]	start: states,count: 0
+body	p[stmts+i]>4	p[stmts+i]>5
+action-prop	p[at+3]==11	p[at+3]==10
+free	start: reads,count: p[19]	start: reads,count: 0
+candidate	ct_cp_declarations(p:,a:) and	ct_cp_declarations(p:,a:) or
+absent	p[row+1])): return id	p[row+1])): return 0
+parents	view column row",key:	view columns row",key:
+blocked	a11y-merge popover role	a11y-merge popover roles
+ancestor	parent==2 or p[node]==3	parent==2 or p[node]==4
+bad	button canvas dialog	buttons canvas dialog
+context	key: b"contextTarget"	key: b"contextTargets"
+slots	h[8*i+1]>=2	h[8*i+1]>2
+reachable	i==0 or p[row+2]!=0	i==0 or p[row+2]==0
+many	h[slot+2]>=8	h[slot+2]>8
+unknown	used>=8	used>8
+use-context	h[links+2*j+1]!=1	h[links+2*j+1]==1
+missing-prop	start: p[at+6],count: p[at+5]	start: p[at+6],count: 0
+slot	p[at+7]!=0 and p[row+5]==0	p[at+7]!=0 and p[row+5]!=0
+stateful	p[10+11*(inner-1)+6]!=0	p[10+11*(inner-1)+6]==0
+nested	if target<=1: return false	if target<=1: return true
+cycle	depth==0 or depth>=level	depth==0 and depth>=level
+depth	1..<17:	1..<16:
+taint	h[8*(target-1)+4]=1	h[8*(target-1)+4]=0
+prune	h[8*i+5]!=0	h[8*i+5]==0
+gate	if mode==0: return 0	if mode==1: return 0
+route	p[row+2]!=0 or p[row+3]==0	p[row+2]==0 or p[row+3]==0
+repeat	used<2 and mode!=2	used<2 and mode==2
+chosen	p[row+4]!=0: h[slot+3]=1	p[row+4]==0: h[slot+3]=1
+graph-source	p[row+3]-1-j+p[row+2]	j
+graph-target	h[edge]=target	h[edge]=i
+graph-order	h[order+count]=node	h[order+count]=root
+graph-transpose	h[edge+2]=i	h[edge+2]=target
+graph-group	h[groups+node]=root	h[groups+node]=node
+graph-size	h[9*n+h[6*n+i]]>1	h[9*n+h[6*n+i]]>2
+graph-self	if h[edge]==i: cycle=1	if h[edge]!=i: cycle=1
+graph-reader	k: h[edge]+2	k: h[edge]+3
+round	p[2]!=0 and p[3]==0	p[2]!=0 and p[3]!=0
+failed-infer	p[5]==0 or p[6]!=0	p[5]!=0 or p[6]!=0
+unchanged	p[5]==0 or p[6]!=0	p[5]==0 or p[6]==0
+patch	1+p[1]+p[2]+p[3]+p[4]	1+p[1]+p[2]+p[4]
+skip-complete	p[i+1]!=0 or form==8	p[i+1]==0 or form==8
+skip-arrow	or form==8	or form==7
+none	code: i/2+1	code: i/2+2
+empty-list	code: i/2+2	code: i/2+1
+condition	i=p[i+6]	i+=4
+strict-refuse	if p[at+1]==0: h[i]=2	if p[at+1]==0: h[i]=1
+strict-self	p[at+2]!=0: h[i]=3	p[at+2]==0: h[i]=3
+strict-incomplete	h[i]==0 and p[at+1]==1	h[i]==0 and p[at+1]==2
+strict-slot	p[name]!=0 and p[name+1]==0	p[name]==0 and p[name+1]==0
+strict-read	h[p[edge]]!=0: h[i]=4	h[p[edge]]==0: h[i]=4
+strict-publish	if op==0: op=1	if op==0: op=4
+cycle-error	it depends on itself	it refers to itself
+generic-error	its expression needs	its expression wants
+none-error	b: b"none",c: b"an	b: b"nothing",c: b"an
+list-error	b: b"[]",c: b"a	b: b"[ ]",c: b"a
+wrapper	while p[i]==0: i+=1	while p[i]==6: i+=1
+plain	p[0]==0 and (form==1 or form==2)	p[0]!=0 and (form==1 or form==2)
+binding-call	(form==1 or form==2)	(form==1 or form==4)
+binding-name	(form==1 or form==2)	(form==4 or form==2)
+binding-inject	if p[1]!=0: return ct_ag_msg(code: 2	if p[1]==0: return ct_ag_msg(code: 2
+binding-remedy	p[0]!=0 or form==3	p[0]!=0 or form==4
+binding-explanation	needs an action name	needs a handler name
+computed-child	form==1 and ref==1	form==1 and ref==2
+computed-call	form!=1 and form!=2	form!=1 and form!=3
+computed-kind	or p[3]!=11	or p[3]!=10
+computed-prop	ref==4 or ref==5	ref==4 or ref==6
+computed-action	ref==4 or ref==5	ref==3 or ref==5
+computed-result	if p[1]==0: return 0\n\t\treturn 0x100000000	if p[1]!=0: return 0\n\t\treturn 0x100000000
+computed-lookup	let at=2+2*i\n\t\t\tif ct_ag_eq(a: b,b: a.tail(p[at]).take(p[at+1])): return ct_ag_result(code: i+2	let at=2+2*i\n\t\t\tif ct_ag_eq(a: b,b: a.tail(p[at]).take(p[at+1])): return ct_ag_result(code: i+3
+router	i==0 and p[5]!=0	i!=0 and p[5]!=0
+first-state	let first=p[1]+p[2]	let first=p[1]
+dirty	p[6+i]!=0:	p[6+i]==0:
+reader	p[at]==1 and p[6+p[at+1]]!=0	p[at]==1 and p[6+p[at+1]]==0
+round-limit	if p[5]<n:	if p[5]<=n:
+pending	if h[i]!=0: pos=ct_ca_selector	if h[i]==0: pos=ct_ca_selector
+prop-lookup	count: args,width: 2	count: 0,width: 2
+use-unknown	if id==0: return 0\n\tlet result	if id!=0: return 0\n\tlet result
+use-root	row: first+4*(id-1)	row: first
+omit	p[0]==0 or p[1]==0 or p[at+3]!=0	p[0]==0 or p[1]!=0 or p[at+3]!=0
+missing	k: 3,edit dst:)\n\t\t\treturn ct_ag_result(code: 0,n: pos)	k: 2,edit dst:)\n\t\t\treturn ct_ag_result(code: 0,n: pos)
+use-action	if p[at+2]==11:	if p[at+2]==10:
+skip-action	if p[1]==0: continue\n\t\t\top=2	if p[1]!=0: continue\n\t\t\top=2
+arg-index	k: arg-1	k: arg
+unknown-name	count: props,width: 4)!=0	count: props,width: 4)==0
+first-unknown	if unknown==0: pos=ct_ca_selector	if unknown==1: pos=ct_ca_selector
+meant	and missing==1 and unknown==1	and missing==2 and unknown==1
+typo	and missing==1 and unknown==1	and missing==1 and unknown==2
+child-file	p[h]!=p[row+2]	p[h]==p[row+2]
+child-line	p[h+1]<=p[row+3]	p[h+1]<p[row+3]
+call-target	syntax-call-target	syntax-call-targets
+call-signature	type-action-signature	type-action-signatures
+call-prop	type-action-prop-shape	type-action-props-shape
+call-provide	type-action-provide-shape	type-action-provides-shape
+keep-site	p[1]==0 and pos==0	p[1]!=0 and pos==0
+consequence	needle: b"`?`",start: 0)<0	needle: b"`?`",start: 0)>=0
+independent	i>=p[2] and p[1]!=0	i>p[2] and p[1]!=0
+explanation	p[0]==2 and p[row+4]!=0	p[0]==2 and p[row+4]==0
+data-child	keep=not ct_cp_child	keep=ct_cp_child
+view-style	kind==1 or kind==3 or kind==6	kind==1 or kind==2 or kind==6
+view-section	kind==3 or kind==6 or kind==9	kind==3 or kind==5 or kind==9
+otherwise	if kind==9: n=ct_ca_selector	if kind==8: n=ct_ca_selector
+postorder	if kind==1 and not refine	if kind==2 and not refine
+view-error	not refine and failed	not refine and not failed
+view-list	tag==8 or tag==9	tag==8 or tag==10
+view-match	if tag==7: n=ct_ca_selector	if tag==8: n=ct_ca_selector
+view-let	if kind==12: n=ct_ca_selector	if kind==11: n=ct_ca_selector
+for-diagnostic	`for` needs a list	`for` requires a list
+match-diagnostic	`match` needs an option	`match` requires an option
+argument	if p[0]!=0: return 0\n\treturn ct_ag_msg(code: 1,fmt: b"`$a` expects `$b`	if p[0]!=0: return 0\n\treturn ct_ag_msg(code: 1,fmt: b"`$a` needs `$b`
+each-refine	else if not refine:\n\t\t\treturn ct_ag_msg(code: 2,fmt: b"`for`	else if refine:\n\t\t\treturn ct_ag_msg(code: 2,fmt: b"`for`
+match-refine	else if not refine:\n\t\t\treturn ct_ag_msg(code: 3,fmt: b"`match`	else if refine:\n\t\t\treturn ct_ag_msg(code: 3,fmt: b"`match`
+element-refine	kind==0 and refine: n=ct_ca_selector	kind==1 and refine: n=ct_ca_selector
+view-unknown	if kind==4:\n\t\tfor i in 0..<p[4]	if kind==7:\n\t\tfor i in 0..<p[4]
+free-bind	\t\telse if form==3:	\t\telse if form==3 or form==2:
+free-push	\t\t\th[depth]=i\n\t\t\tdepth+=1	\t\t\th[depth]=i\n\t\t\tdepth+=2
+free-pop	depth-=p[i+1]	depth-=0
+free-match	hidden=true	hidden=false
+free-selector	index*2+form-1	index*2+form
+free-next	index+=1	index+=0
+initializers-hygiene	name[i]==35	name[i]==36
+initializers-longest	size>best	size>best+1000
+initializers-base	p[i]==1 and	p[i]==0 and
+initializers-dotted	s: b"."	s: b"/"
+initializers-found	best==0	best==1
+initializers-scope	pub fn ct_components_initial(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:\n\tif p[1]!=0: return 0	pub fn ct_components_initial(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:\n\tif p[1]==0: return 0
+initializers-call	if p[0]!=0 and (p[2]	if p[0]==0 and (p[2]
+initializers-record	\tif p[0]!=0 and (p[2]!=0 or p[3]!=0 or ct_cp_word(table: CT_CP_STATUS,key: b)): return 0	\tif p[0]!=0 and (p[2]==0 or p[3]!=0 or ct_cp_word(table: CT_CP_STATUS,key: b)): return 0
+initializers-fn	or p[3]!=0 or	or p[3]==0 or
+initializers-status	pending failed failure	pendingX failed failure
+initializers-action	p[at]==4	p[at]==3
+initializers-prefer	p[at]<category	p[at]>category
+initializers-skip	and not action	and action
+initializers-resource	category==1	category==2
+initializers-derive	category==2	category==3
+initializers-mutation	category==3	category==4
+state-explicit	fmt: b"state `	fmt: b"slot `
+state-list	dst[pos]=8	dst[pos]=9
+state-option	tag==7: dst[pos]=7	tag==7: dst[pos]=8
+state-rewrite	tag!=9	tag!=10
+state-fit	\tif p[0]==2:\n\t\tif p[1]!=0: return 0	\tif p[0]==2:\n\t\tif p[1]==0: return 0
+state-revisit	or p[3]==12	or p[3]!=12
+state-conflict	its writes require	its writes need
+state-arity	args>params	args>=params
+state-empty	and params!=0	and params==0
+state-captures	given=args-captures	given=args
+state-expected	want=params-captures	want=params
+state-argument	operation=1	operation=0
+pipeline-first	n: 0,k: 1	n: 0,k: 2
+pipeline-props	op: 2,count	op: 3,count
+pipeline-injects	op: 3,count	op: 4,count
+pipeline-resources	op: 4,count	op: 5,count
+pipeline-mutations	op: 5,count	op: 6,count
+pipeline-states	\tif p[4]!=0: n=ct_ca_selector(n:,k: 6,edit dst:)	\tif p[4]==0: n=ct_ca_selector(n:,k: 6,edit dst:)
+pipeline-instance	p[9+i]!=0	p[9+i]==0
+pipeline-router	\t\tif i==0 and p[7]!=0 and p[8]!=0: op=9	\t\tif i==0 and p[7]!=0 and p[8]==0: op=9
+pipeline-actions	op: 10,count	op: 11,count
+pipeline-derive	11..<14	11..<13
+pipeline-source	op: 14,count	op: 15,count
+pipeline-calls	15..<20	15..<19
+pipeline-second	n:,k: 12,	n:,k: 13,
+pipeline-late	n:,k: 20,	n:,k: 19,
+pipeline-body	op: 21,count	op: 22,count
+pipeline-writes	n:,k: 22,	n:,k: 23,
+pipeline-answer	op: 23,count	op: 24,count
+pipeline-placeholder	p[9+p[4]+i]!=0	p[9+p[4]+i]==0
+pipeline-uses	p[7]==0	p[7]!=0
+pipeline-finish	27..<31	27..<30
+pipeline-complete	pub fn ct_components_probe(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:\n\tif p[0]==0:\n\t\tfor i in 1..<p.len:\n\t\t\tif p[i]==0: return 0x100000000	pub fn ct_components_probe(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:\n\tif p[0]==0:\n\t\tfor i in 1..<p.len:\n\t\t\tif p[i]!=0: return 0x100000000
+pipeline-limit	p[2]+1>=p[3]+2	p[2]+1<=p[3]+2
+pipeline-slot	p[1]+p[2]+p[i]	p[1]+p[i]
+pipeline-frame	code: p[1]-1	code: p[1]
+declarations-previous	k: h[slot]-1	k: h[slot]
+declarations-current	\t\tif h[slot]!=0:\n\t\t\tpos=ct_ca_selector(n: pos,k: i,edit dst:)	\t\tif h[slot]!=0:\n\t\t\tpos=ct_ca_selector(n: pos,k: i+1,edit dst:)
+declarations-line	first on line	first near line
+declarations-prop	prop `$a` needs	prop `$a` requires
+declarations-inject	inject `$a` needs	inject `$a` requires
+declarations-resource	code: 4+p[1]	code: 5+p[1]
+declarations-mutation	\t\treturn ct_ag_msg(code: 6,fmt: b"mutation `$a`",a:,b:,c:,d:,edit dst:)	\t\treturn ct_ag_msg(code: 7,fmt: b"mutation `$a`",a:,b:,c:,d:,edit dst:)
+declarations-infer	p[2]==0: return 0x700000000	p[2]!=0: return 0x700000000
+declarations-parameter	of action `$b`	for action `$b`
+declarations-function	p[1]!=11	p[1]==11
+declarations-call	and ct_ev_handler_id(a: c)!=0	and ct_ev_handler_id(a: c)==0
+declarations-rename	a[0]-32	a[0]-31
+captures-key	needle: b"@capture:"	needle: b"#capture:"
+captures-known	\t\t\tif p[at+2]==0: continue	\t\t\tif p[at+2]!=0: continue
+captures-suppress	or p[row+4]!=0	or p[row+4]==0
+captures-reported	2*i+1,	2*i+2,
+captures-ordinary	k: 2*i,	k: 2*i+1,
+captures-bound	p[at]!=0	p[at]==0
+captures-target	return id+1	return id+2
+captures-loose	what this action prop	what that action prop
+captures-transfer	carries from this binding	takes from this binding
+signatures-header	pub fn ct_components_expanded(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:\n\tif p[0]==0:\n\t\tfor i in 1..<p.len:\n\t\t\tif p[i]==0: return 0x100000000	pub fn ct_components_expanded(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:\n\tif p[0]==0:\n\t\tfor i in 1..<p.len:\n\t\t\tif p[i]!=0: return 0x100000000
+signatures-component	code: 1+(at-1)/4	code: 2+(at-1)/4
+signatures-start	p[1]==12: return	p[1]!=12: return
+signatures-finish	p[1]==12 or p[2]!=0	p[1]==12 or p[2]==0
+signatures-empty	b"empty"	b"Empty"
+signatures-shape	calls the shape	calls the type
+signatures-reads	answered once at build	answered once
+signatures-literal	return 0x600000000	return 0x500000000
+signatures-complete	\t\tif p[1]!=0 or (p[2]!=0 and p[3]==12): return 0	\t\tif p[1]==0 or (p[2]!=0 and p[3]==12): return 0
+signatures-pages	p[0]==5 and p[1]!=0	p[0]==5 and p[1]==0
+handlers-type	b: b"type"	b: b"kind"
+handlers-first	first=i+1	first=i+2
+handlers-dynamic	p[at+2]==0 and	p[at+2]!=0 and
+handlers-select	an option is chosen	a value is chosen
+handlers-event	ct_ev_handler_id(a: b)==0	ct_ev_handler_id(a: b)!=0
+handlers-supplied	code: count+2	code: count+3
+handlers-bound	if bound: return 0	if bound: return 1
+handlers-check	b"checkbox"	b"checkboxes"
+handlers-range	b"range"	b"ranges"
+handlers-file	b"file"	b"files"
+handlers-key	keydown key keycapture	keydownX key keycapture
+handlers-time	timeupdate durationchange	timeupdateX durationchange
+handlers-hover	hover fullscreenchange	hoverX fullscreenchange
+handlers-field	if field: dst[0]=14	if field: dst[0]=15
+handlers-drop	dst[1]=16	dst[1]=15
+handlers-pan	scroll pan panrelease	scrollX pan panrelease
+handlers-geometry	: n=4	: n=3
+handlers-release	: n=6	: n=5
+handlers-type-bound	args<params and p[2]	args>=params and p[2]
+handlers-extra	params==args+n+1	params==args+n+2
+handlers-record	dst[4+n]=17	dst[4+n]=16
+handlers-arity	args+n==params	args+n!=params
+handlers-tail	start=params-n	start=params
+handlers-given	args>=params	args<params
+handlers-limit	if bounded: return 0	if not bounded: return 0
+handlers-advice	read the number	parse the number
+handlers-radio	the radio's	a radio's
+handlers-checked	whether the control	whether this control

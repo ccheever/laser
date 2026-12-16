@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [],
@@ -7,96 +7,160 @@
     "commands": [
       "rustc --version",
       "python3 ../../base/refresh.py vendor/base",
-      "$LASER verify $TMPDIR/webdata.lsrk --target=native64 --lean --json",
-      "$LASER build $TMPDIR/webdata.lsrk --release --lean --static-lib $TMPDIR/libwebdata.a --emit-abi $TMPDIR",
-      "$LASER verify $TMPDIR/webdata.lsrk --target=wasm32 --lean --json",
-      "$LASER build $TMPDIR/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
+      "$LASER verify $TMPDIR/production/webdata.lsrk --target=native64 --lean --json",
+      "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --static-lib $TMPDIR/libwebdata.a --emit-abi $TMPDIR",
+      "$LASER verify $TMPDIR/production/webdata.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
     ],
+    "vendor": [
+      "$WEB/data/vendor/base/digest.lsrk\t006",
+      "$WEB/data/vendor/base/fields.lsrk\t003,004,005,006",
+      "$WEB/data/vendor/base/json.lsrk\t006",
+      "$WEB/data/vendor/base/number.lsrk\t006",
+      "$WEB/data/vendor/base/pull.lsrk\t006",
+      "$WEB/data/vendor/base/radix.lsrk\t006",
+      "$WEB/data/vendor/base/text.lsrk\t005,006",
+      "$WEB/data/vendor/base: 7 files match 006, copied 0"
+    ],
+    "identical_vendor_declarations": 0,
+    "sources": [
+      "sanitize/vendor/base/ascii.lsrk",
+      "sanitize/vendor/contract/shared.lsrk",
+      "sanitize/vendor/contract/url.lsrk",
+      "sanitize/sanitize.lsrk",
+      "facts/vendor/base/006/text.lsrk",
+      "facts/vendor/plan/types.lsrk",
+      "facts/vendor/plan/entry.lsrk",
+      "facts/vendor/plan/reader.lsrk",
+      "facts/vendor/plan/writer.lsrk",
+      "facts/vendor/plan/code/layout.lsrk",
+      "facts/vendor/plan/code/decode.lsrk",
+      "facts/vendor/plan/values/slots.lsrk",
+      "facts/vendor/plan/values/scalar.lsrk",
+      "facts/vendor/plan/values/shared.lsrk",
+      "facts/vendor/plan/values/text.lsrk",
+      "facts/vendor/plan/values/value.lsrk",
+      "facts/baked_arms.lsrk",
+      "facts/plan.lsrk",
+      "facts/vendor/base/006/pull.lsrk",
+      "facts/vendor/base/006/json.lsrk",
+      "facts/list_maximum.lsrk",
+      "facts/list_hint.lsrk",
+      "data/vendor/base/fields.lsrk",
+      "data/vendor/base/radix.lsrk",
+      "data/vendor/base/number.lsrk",
+      "data/vendor/plan/sources.lsrk",
+      "data/vendor/plan/values/page.lsrk",
+      "data/vendor/plan/values/fields.lsrk",
+      "data/vendor/plan/values/encode.lsrk",
+      "data/vendor/plan/values/shape.lsrk",
+      "data/count.lsrk",
+      "data/entry.lsrk",
+      "data/evaluate.lsrk",
+      "data/registry.lsrk",
+      "data/fold.lsrk",
+      "data/requests.lsrk",
+      "data/types_check.lsrk",
+      "data/protocol.lsrk",
+      "data/esm.lsrk",
+      "data/wire.lsrk",
+      "data/runtime.lsrk",
+      "data/arguments.lsrk",
+      "data/assets.lsrk",
+      "data/selection.lsrk"
+    ],
+    "sha256": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "webjoined.lsrk": "775cf4534dd95c377aacfe2a2ab364c2fa4b018f38e2f25779be7552a271eb3e"
+    },
+    "unique_declarations": 784,
     "native64": {
-      "approved": 83,
-      "residual": 64
+      "approved": 2546,
+      "residual": 1364
     },
     "wasm32": {
-      "approved": 83,
-      "residual": 64
+      "approved": 2546,
+      "residual": 1364
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
       "rustc --edition=2021 -O oracle/count.rs -o $TMPDIR/oracle -L $TMPDIR -lstatic=webdata"
-    ]
+    ],
+    "archive_sha256": "2fa01f1870ca2aba1a59124d0252e0f8bf01415e8aab67fb682693bfffc4de9a"
   },
   "workload": "countLetters 512 ASCII bytes x 30000",
   "samples": [
     {
       "rust": {
-        "ns": 18935166,
-        "maxrss": 15992
+        "ns": 13152582,
+        "maxrss": 29024
       },
       "k": {
-        "ns": 61232224,
-        "maxrss": 15992
+        "ns": 51939155,
+        "maxrss": 29024
       }
     },
     {
       "k": {
-        "ns": 60925756,
-        "maxrss": 15992
+        "ns": 65622734,
+        "maxrss": 29024
       },
       "rust": {
-        "ns": 13480386,
-        "maxrss": 15992
+        "ns": 10142549,
+        "maxrss": 29024
       }
     },
     {
       "rust": {
-        "ns": 11604096,
-        "maxrss": 15992
+        "ns": 10439207,
+        "maxrss": 29024
       },
       "k": {
-        "ns": 62713469,
-        "maxrss": 15992
+        "ns": 53246172,
+        "maxrss": 29024
       }
     },
     {
       "k": {
-        "ns": 61923102,
-        "maxrss": 15992
+        "ns": 41498534,
+        "maxrss": 29024
       },
       "rust": {
-        "ns": 16100174,
-        "maxrss": 15992
+        "ns": 11591625,
+        "maxrss": 29024
       }
     },
     {
       "rust": {
-        "ns": 14627904,
-        "maxrss": 15992
+        "ns": 9657537,
+        "maxrss": 29024
       },
       "k": {
-        "ns": 60550411,
-        "maxrss": 15992
+        "ns": 36213071,
+        "maxrss": 29024
       }
     },
     {
       "k": {
-        "ns": 71937719,
-        "maxrss": 15992
+        "ns": 38377664,
+        "maxrss": 29024
       },
       "rust": {
-        "ns": 8983156,
-        "maxrss": 15992
+        "ns": 9548812,
+        "maxrss": 29024
       }
     },
     {
       "rust": {
-        "ns": 14945441,
-        "maxrss": 15992
+        "ns": 9650224,
+        "maxrss": 29024
       },
       "k": {
-        "ns": 59869149,
-        "maxrss": 15992
+        "ns": 36196961,
+        "maxrss": 29024
       }
     }
   ]

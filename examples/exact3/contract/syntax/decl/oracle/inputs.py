@@ -14,6 +14,11 @@ for file in sorted((crate/"tests").rglob("*.rs"))+[crate/"src/parser/collections
 def component(body):
     return 'component A:\n'+''.join('  '+line+'\n' for line in body.splitlines())
 for body in [
+    'task t mount:\n  /- every(1, act, x=1, y=2)',
+    'task t mount:\n  after(20, done, a=1, b=2)\n  after(2, act, opt=3)',
+    'resource r = fetch() with x, y, z as shape string else empty() when ready',
+    'resource r = fetch() with x, y,',
+
     'state n: number = 1 persist','state n = 1\nderive d = n',
     'params:', 'params:\n  if: box-shadow = "a" range="1" step=2',
     'params:\n  x: color = 3','params:\n  x: color = "" unknown=1',
@@ -150,6 +155,21 @@ inputs.add(component("props:\n  /- gone: list<string>\n  value: option<T>"))
 # The required key keyword follows both flat and indented authority headers.
 for suffix in [' id origin', ':\n  id', ' key', ':', ' key (a,b', ' key (a,)', ' key x', ' key id origin', ':\n  key id']:
     inputs.add('collection items: Thing'+suffix+'\n')
+# Both audits exercised the first saturating value and a larger wrap.
+for status in ["-3","0","0.5","1","4294967294","4294967295","4294967296","5000000000","1e300"]:
+    for path in ["/x","/old"]:
+        inputs.add(f'routes App:\n  redirect "{path}" -> home status={status}\n')
+for head in ['always','after clock','after "run"']:
+    for line in ['writes none','only writes x','command run','expect state x == 1']:
+        inputs.add(f'{head} "p":\n  {line}\n')
+# Only a leading colon opens a typed path parameter.
+for segment in ["docs:uint", ":docs:uint", "docs:", "docs::uint", "::uint", "a//b:bool"]:
+    inputs.add(f'routes App:\n  docs "/{segment}" Page\n')
+# The optional block colon is only consumed immediately before a line end.
+for tail in [":",": x",": 1",""]:
+    inputs.add("component Bad"+tail+"\n  state live = 1\n")
+    inputs.add("routes App"+tail+'\n  home "/" Home\n')
+    inputs.add("collection items: Thing"+tail+"\n  key id\n")
 rng=random.Random(5821)
 for _ in range(25):
     n=rng.randrange(0,4294967300)

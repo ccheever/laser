@@ -1,0 +1,14 @@
+pub fn test_ses_spill_token() -> bool:
+	var h=ses_spill_empty()
+	let initial: SesSourcePath=h.path
+	if initial.size!=0: return false
+	var pool: FixedArray[u8,2]=fixed_new()
+	if ses_spill_bind(edit h:,session: 2,epoch: 1,directory: 7,name: b"",edit pool: pool.as_mut_slice()): return false
+	if ses_spill_bind(edit h:,session: 2,epoch: 1,directory: 7,name: b"tmp",edit pool: pool.as_mut_slice()): return false
+	if h.directory!=0 or not ses_spill_bind(edit h:,session: 2,epoch: 1,directory: 7,name: b"d1",edit pool: pool.as_mut_slice()): return false
+	if ses_spill_bind(edit h:,session: 3,epoch: 1,directory: 8,name: b"d2",edit pool: pool.as_mut_slice()): return false
+	if not ses_path_matches(row: h.path,pool: pool.as_slice(),name: b"d1"): return false
+	if ses_spill_directory(h:,session: 2,epoch: 1)!=7 or ses_spill_directory(h:,session: 1,epoch: 1)!=0: return false
+	if ses_spill_release(edit h:,session: 2,epoch: 1,op: 16)!=0 or ses_spill_release(edit h:,session: 2,epoch: 9,op: 15)!=0: return false
+	if ses_spill_release(edit h:,session: 2,epoch: 1,op: 15)!=7: return false
+	return h.directory==0 and h.path.size==0 and ses_spill_release(edit h:,session: 2,epoch: 1,op: 15)==0

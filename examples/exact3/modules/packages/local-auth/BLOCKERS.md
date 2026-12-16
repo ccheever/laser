@@ -1,81 +1,45 @@
-# Package port constraints
+# Package ownership boundaries
+
+## Open serializer and deserializer types
+
+Each lib.rs publishes types that implement serde's Serialize and Deserialize. The caller chooses the serializer, deserializer, value, error and borrowing lifetime. K can write concrete replies, switch on a known operation, or suspend to request an effect. None of these expresses a public implementation polymorphic over a calling Rust serializer and its associated result types. The bridge would need to expose generic trait implementations or a generated visitor interface with the same typed errors and lifetimes. The adapters retain those derives. This is the remaining language boundary for each partial row.
+
+Package | Rust declarations at the pin | Share | Rust still handles
+---|---|---:|---
+local-auth | src/lib.rs 23–31, 33–38, 40–46 | 22/406 (5.4%) | BiometricStrength, EvaluationEnvironment, LocalAuthCapabilities
+keyboard | src/lib.rs 19–26, 28–35 | 16/291 (5.5%) | KeyboardCurve, KeyboardMetrics
+auth-session | src/lib.rs 25–31, 33–39 | 14/683 (2.0%) | AuthSessionRequest, AuthSessionResult
+
+The counts include the affected declarations, derives and documentation, excluding blank separators. The generated serde code has no separate line count in the Rust source. There is one reproduction per package under repro/serde.lsrk. Run `"$LASER" check repro/serde.lsrk` inside each package.
+
+```
+pub fn encode[S](serializer: S, tag: u32) -> S:
+	return serializer
+```
+
+The checked file includes two comment lines. Update 6 accepts private function parameters with named targets. Those targets are fixed when the module is compiled. They cannot represent a caller-selected serializer with associated Rust types. Rechecking every reproduction on Update 6 gave the same diagnostic.
+
+```
+repro/serde.lsrk: K line 3: use fn name(parameters) -> type:
+```
+
+K owns the fixed package descriptor bytes and operation replies. The original ModuleDoor, L1 session, ModuleSchema and store take typed Rust values. The adapters project those values, lend backing across calls and perform requested host effects. The percentages above exclude that separate scaffolding. No general serde parity claim follows from checking the package operations.
 
 ## Friction
 
-Clang looked for wasm-ld-21. The first build printed `clang: error: unable to execute command: posix_spawn failed: No such file or directory`. A local symlink to the sysroot wasm-ld allows the same K to run on Wasm. The first archive probe passed --static-lib without its filename and printed `ar: error: unknown option -`. Supplying the archive path fixes that invocation.
+- An older compiler printed `use of undeclared identifier 'LaserArena'` for a local arena on Wasm. The new compiler builds the actual door_latest implementation. Keyboard restores the token and deadline into a two-row local arena for each transition. The persistent state is an indexed slice. Destruction clears that state without allocating.
+- A saved `Slice[u8]` field failed with LSR1001. The new representation uses offsets and presence flags. The caller reifies the typed Rust view. Before Update 6, `fn(u32) -> bool` failed with LSR0005. Package decisions use operation tags and consume completions. Callback and slice syntax are no longer blockers for this approach.
+- The original auth-session replay failed four short-prefix cases with `slice.eq_at(0, len=16) out of bounds (slice len=2)`. Guard lengths before comparing. A nontrapping starts_with would simplify that code.
+- Grouping two mutable loans as `edit raw, dst: Slice[u8]` produced `[LSR1003] cannot .tail_mut(...) on read-only Slice`. Repeating edit and the type on both arguments works. A grouped-declaration hint would help.
+- The large error vocabulary check hit `[LEAN_CUTPOINT_FAIL] test_au_tags`. Splitting the comparisons into smaller functions preserved all assertions. More precise cutpoint diagnostics would help.
+- The first archive and linker probes failed with `ar: error: unknown option -` and `clang: error: unable to execute command: posix_spawn failed: No such file or directory`. The driver passes an archive filename and finds the bundled Wasm linker when necessary.
 
-## Host effects and backing storage
+## Extents and counter arithmetic
 
-The injected evaluator, keyboard and browser traits, and the closure passed to serve_one_http, need an open callback.
+The ABI represents slice lengths as u32. The adapters check expansions and cumulative lengths before allocating buffers. The direct checks use synthetic lengths around u32::MAX. Inputs whose backing cannot fit the ABI are outside the demonstrated range. The adapters explicitly reject such extents, including with a panic at infallible host interfaces. Large allocations were not attempted.
 
-```
-pub fn ask(prompt: fn(u32) -> bool) -> bool:
-	return prompt(1)
-```
+At u64::MAX the local-auth reducer panics with `attempt to add with overflow` in the pinned development profile and wraps in host-dev. K uses a wrapping addition. Zero uniquely identifies the overflow. The adapter checks it before publication in the checked profile. Tests exercise the boundary and the preceding value in both profiles.
 
-`laser check` gives `K line 1: [LSR0005] expected type; found \`fn\``. K issues a tagged request and consumes the completion. Rust calls the supplied trait or door.
+## Platform coverage
 
-```
-record Saved:
-	text: Slice[u8]
-pub fn save(s: Slice[u8]) -> u32:
-	let v=Saved(text: s)
-	return v.text.len
-```
-
-`laser check` gives `[LSR1001] Error line 1:1 (0..13): record \`Saved\` field \`text\` stores a second-class view type (violates Law 1/2)`. An owned UTF-8 field with a scoped accessor would help with active callbacks, focused fields and accessories. Keep Rust backing for borrowed typed views across host calls and give K the transition decisions and byte ranges. The current integer record imports cannot carry a string.
-
-### Prefix checks
-
-```
-pub fn test_prefix() -> bool:
-	let s=b"cb"
-	return not s.eq_at(0,b"http://localhost")
-```
-
-The first auth-session expansion failed 4/114 cases. Example from the grant matcher, `pilot=Err("Trap(Bounds { detail: \\"slice.eq_at(0, len=16) out of bounds (slice len=2)\\" })")`. Like Rust strip_prefix, a starts_with operation could return false for short text. I wrote explicit length guards before every prefix comparison.
-
-### Test size and shared edits
-
-The first single-function private vocabulary check failed with `[LEAN_CUTPOINT_FAIL] test_au_tags (line 1325:1 (334194..334224)) [fn_cutpoint]: Lean Checker rejected function \`test_au_tags\` cutpoints or acyclicity check (entire function mask revoked fail-closed)`. Splitting the same comparisons into ten-tag groups passed. I would like a location for the specific rejected cutpoint. This was resolved without removing a comparison.
-
-In au_redirect, `edit raw, dst: Slice[u8]` made the second view read-only. The compiler printed `[LSR1003] cannot .tail_mut(...) on read-only Slice`. Writing `edit raw: Slice[u8], edit dst: Slice[u8]` worked. A diagnostic on the grouped declaration could show where edit stops applying.
-
-## Portable stream storage
-
-The door port implements LatestValueStream as door_latest over Arena[DoorRow]. The keyboard API needs this to survive across mutations. A minimal probe follows.
-
-```
-record Sample:
-	id: u64
-@export_abi
-pub fn stream(id: u64) -> bool:
-	var items: Arena[Sample]=arena_new(0)
-	return items.push(Sample(id: id))
-```
-
-`laser build stream.lsrk --release --lean --target=wasm32 -o stream.wasm` printed
-
-```
-wasm32 clang failed (exit status: 1):
-<stdin>:1314:5: error: use of undeclared identifier 'LaserArena'
- 1314 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
-      |     ^~~~~~~~~~
-```
-
-The portable keyboard implementation uses one caller-backed slot with explicit K writes and a saturated deadline. A portable owner with a borrowable payload would let it reuse the arena implementation directly.
-
-## Generic serialization and injected interfaces
-
-The packages expose Rust Serialize and Deserialize and take generic evaluators, stores and edges. K lacks those open interfaces.
-
-```
-pub fn emit[T](item: T) -> T:
-	return item
-```
-
-`laser check typed.lsrk` prints `typed.lsrk: K line 1: use fn name(parameters) -> type:`. The adapters retain the Rust public types, generic derives and conversions to ModuleSchema, Value, ReducerState, DoorError and host arguments. K supplies the descriptors, concrete operation reply encoding and decisions. Rust retains the external secret store, door, browser, evaluator, local-server and reducer harness. A typed, lifetime-checked borrowing interface would allow replacing these projections.
-
-## Evidence scope
-
-The macOS-only Swift driver is not available on Linux. Its URL literals run against the Rust validator and K. No platform prompt or live identity provider runs. The supplied ignored registry tests stay ignored.
+Linux excludes the macOS-only ignored Swift driver. Its URL literals are included in the validator replay. No OS biometric dialog, identity provider or browser was driven. The auth-session integration exercises the local TCP server. The registry's ignored platform tests remain ignored.

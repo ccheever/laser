@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	18	1	true	false	refused	2	w.full=true
+lib.lsrk	27	1	dst.len-p<5	false	refused	3	if dst.len-p<5:
+lib.lsrk	65	1	<	<=	refused	1	if dst.len-p<n+1:
+lib.lsrk	72	1	<	<=	refused	0	for i in 0..<n: dst[start+i]=DUO_WORDS[at+1+i]
+lib.lsrk	73	1	j==0	true	refused	10	if j==0: dst[start]=dst[start]-32
+lib.lsrk	81	1	<	<=	refused	0	for j in 0..<count:
+lib.lsrk	126	1	>=	>	refused	3	if part>=1 and part<=4:
+lib.lsrk	133	1	==	!=	refused	2	if part==0:
+lib.lsrk	147	1	true	false	refused	3	let _=duo_sentence(edit w:, edit dst:, words:, dot: true)
+lib.lsrk	158	1	s.len==18 and s.eq_at(0,b"arrangementSupport")	false	refused	3	if s.len==18 and s.eq_at(0,b"arrangementSupport"): return 1
+lib.lsrk	158	1	and	or	refused	2	if s.len==18 and s.eq_at(0,b"arrangementSupport"): return 1
+lib.lsrk	159	1	==	!=	refused	2	if s.len==5 and s.eq_at(0,b"items"): return 2
+lib.lsrk	159	1	s.len==5 and s.eq_at(0,b"items")	true	refused	2	if s.len==5 and s.eq_at(0,b"items"): return 2
+lib.lsrk	160	1	==	!=	refused	4	if s.len==9 and s.eq_at(0,b"imageRows"): return 3
+lib.lsrk	160	1	s.len==9 and s.eq_at(0,b"imageRows")	false	refused	3	if s.len==9 and s.eq_at(0,b"imageRows"): return 3
+lib.lsrk	162	1	==	!=	refused	2	if s.len==4 and s.eq_at(0,b"feed"): return 5
+lib.lsrk	162	1	s.len==4 and s.eq_at(0,b"feed")	true	refused	1	if s.len==4 and s.eq_at(0,b"feed"): return 5
+lib.lsrk	163	1	s.len==12 and s.eq_at(0,b"keyboardRows")	false	refused	3	if s.len==12 and s.eq_at(0,b"keyboardRows"): return 6
+lib.lsrk	172	1	==	!=	refused	3	else if kind==4:
+lib.lsrk	174	1	kind==5	false	refused	4	else if kind==5:
+lib.lsrk	186	1	!=	==	refused	8	if base_validate(s)!=as_u64(s.len): return -5
+lib.lsrk	188	1	kind==0	false	refused	3	if kind==0: return -2
+lib.lsrk	188	1	==	!=	refused	3	if kind==0: return -2
+lib.lsrk	189	1	!=	==	refused	2	if argc!=0: return -3
+lib.lsrk	192	1	==	!=	refused	3	if kind==1:
+lib.lsrk	196	1	==	!=	refused	3	else if kind==2:
+lib.lsrk	197	1	size==0xffffffff	true	refused	2	if size==0xffffffff: count=24
+lib.lsrk	198	1	count>24	false	refused	3	if count>24: return -4
+lib.lsrk	201	1	kind==3	true	refused	3	else if kind==3:
+lib.lsrk	201	1	kind==3	false	refused	4	else if kind==3:
+lib.lsrk	205	1	==	!=	refused	2	if size==0xffffffff: count=14
+lib.lsrk	206	1	count>14	true	refused	2	if count>14: return -4
+lib.lsrk	212	1	size==0xffffffff	true	refused	2	if size==0xffffffff: count=200
+lib.lsrk	212	1	size==0xffffffff	false	refused	3	if size==0xffffffff: count=200
+lib.lsrk	217	1	size==0xffffffff	true	refused	8	if size==0xffffffff: count=40
+lib.lsrk	220	1	kind!=1	false	refused	5	if kind!=1:
+lib.lsrk	220	1	kind!=1	true	refused	4	if kind!=1:
+lib.lsrk	222	1	not duo_rows(edit w:, edit dst:, kind:, start: 0, end: count) or w.full	false	refused	3	if not duo_rows(edit w:, edit dst:, kind:, start: 0, end: count) or w.full: return -1
+lib.lsrk	244	1	==	!=	refused	10	if kind==2: return 32768
+lib.lsrk	245	1	==	!=	refused	2	if kind==4 or kind==5: return 65536

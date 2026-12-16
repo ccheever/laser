@@ -17,9 +17,43 @@ pub fn test_term_route_edges() -> bool:
 pub fn test_term_grid_edges() -> bool:
 	facets fuel
 	var tmp: FixedArray[u8,64]=fixed_new()
+	if term_grid_assign(edit row: tmp.as_mut_slice(),start: 1,end: 1,wide: false,empty: false)!=0xffffffffffffffff: return false
+	if term_grid_assign(edit row: tmp.as_mut_slice(),start: 2,end: 65,wide: false,empty: false)!=0xffffffffffffffff: return false
 	if term_grid_sgr(before: 0,after: 0,depth: 0,edit dst: tmp.as_mut_slice().take_mut(63))!=0xffffffff: return false
 	if term_grid_sgr(before: 0x200000000000000,after: 0,depth: 0,edit dst: tmp.as_mut_slice())!=0xffffffff: return false
 	if term_grid_sgr(before: 0,after: 0x100000000000000,depth: 0,edit dst: tmp.as_mut_slice())!=0xffffffff: return false
+	// Short previous planes, invalid UTF-8 and clipped zero-width copies.
+	var data: FixedArray[u8,25]=fixed_new()
+	if term_grid_valid(data: data.as_slice().take(23),count: 1): return false
+	data[0]=24
+	data[4]=24
+	data[8]=25
+	data[24]=27
+	if term_grid_valid(data: data.as_slice(),count: 1): return false
+	data[8]=24
+	if not term_grid_valid(data: data.as_slice().take(24),count: 1): return false
+	var output: FixedArray[u8,512]=fixed_new()
+	let n=term_grid_render(mode: 3,cols: 1,rows: 1,depth: 24,data: data.as_slice().take(24),prev: b"",prior: false,cursor: false,cx: 0,cy: 0,edit dst: output.as_mut_slice())
+	if n==0xffffffffffffffff: return false
+	data[4]=25
+	data[8]=25
+	data[24]=255
+	if term_grid_valid(data: data.as_slice(),count: 1): return false
+	data[24]=32
+	data[19]=64
+	data[22]=128
+	if not term_grid_valid(data: data.as_slice(),count: 1): return false
+	if not term_check_screen(mode: 1,w: 1,h: 1,data: data.as_slice(),prev: b"",prior: false,at: 0,expected: b""): return false
+	data[16]=8
+	if not term_check_screen(mode: 1,w: 1,h: 1,data: data.as_slice(),prev: b"",prior: false,at: 0,expected: b"\x1b[0;4m \x1b[0m"): return false
+	data[16]=16
+	if not term_check_screen(mode: 1,w: 1,h: 1,data: data.as_slice(),prev: b"",prior: false,at: 0,expected: b"\x1b[0;7m \x1b[0m"): return false
+	data[16]=0
+	data[22]=0
+	if not term_check_screen(mode: 1,w: 1,h: 1,data: data.as_slice(),prev: b"",prior: false,at: 0,expected: b"\x1b[0;48;2;0;0;0m \x1b[0m"): return false
+	tmp[0]=1
+	if term_grid_blit(src: b"",edit dst: tmp.as_mut_slice())!=0 or tmp[0]!=1: return false
+	if term_grid_blit(src: b"\x01",edit dst: tmp.as_mut_slice().take_mut(0))!=0: return false
 	var a: FixedArray[u8,26]=fixed_new()
 	var b: FixedArray[u8,26]=fixed_new()
 	a[0]=24
@@ -111,6 +145,10 @@ pub fn test_term_input_edges() -> bool:
 	ends[1]=5
 	if term_input_focus(ids: ends.as_slice(),allowed: b"\x01\x01",has: true,current: 5,back: false)!=1: return false
 	if term_input_focus(ids: ends.as_slice(),allowed: b"\x01",has: true,current: 5,back: true)!=0xffffffff: return false
+	if term_input_focus(ids: ends.as_slice(),allowed: b"\x00\x01",has: false,current: 0,back: false)!=2: return false
+	if term_input_edit(text: b"\xff",replacement: b"",first: 0,last: 0,edit ends: ends.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_input_shortcut(list: b"\xff a",chord: b"a"): return false
+	if term_input_shortcut(list: b" a",chord: b""): return false
 	if term_input_edit(text: b"ab",replacement: b"",first: 0,last: 0,edit ends: ends.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffffffffffe: return false
 	if term_input_edit(text: b"a",replacement: b"b",first: 1,last: 1,edit ends: ends.as_mut_slice(),edit dst: dst.as_mut_slice())!=8589934594: return false
 	if term_input_edit(text: b"ab",replacement: b"c",first: 0,last: 1,edit ends: ends.as_mut_slice(),edit dst: dst.as_mut_slice())!=4294967298: return false

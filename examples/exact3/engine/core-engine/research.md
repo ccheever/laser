@@ -1356,3 +1356,164 @@ scope, secret-bearing fetches, nested lists with a maximum, truncations
 and an LCG sample of byte edits. It compares all four entry fields and
 the account on success. The separate 960-case scheduler probe still
 uses a synthetic decoder peer to observe the order of effects.
+
+## Dirty image output
+
+[observed] cd_kept_begin and cd_kept_append write the wire header,
+counts and entries. ce_image_begin and ce_image_reserve size their
+loans using the wide host lengths before passing any field bytes.
+The evaluator writer helpers match the copies used by state.
+The original values remain Rust objects in the live plan. The
+adapter borrows a serialized value from Value::to_bytes and asks
+K for its place in the output. This preserves the ability to omit
+an oversize row and include a later small row in key order.
+
+[observed] The accepted 101,961 images in the decoder probe matched
+on re-encoding. Another 20 constructed images matched at the field
+and value bounds. The probe checks the complete output including
+empty headers, scoped headers and the contents after a skipped row.
+
+## Exactly sized image loans
+
+[observed] At f77a32a63 two sampled faults survived at image.lsrk
+line 29. The comparison changing > to >= loses every image that
+exactly fills the index. The earlier two-entry case had spare space.
+The new cases use eight bytes and no slots, then 56 bytes and exactly
+nine words for one legacy entry. Both are valid and need no validators.
+
+[observed] Changing the disjunction to a conjunction had no effect.
+CD_NONE exceeds every possible row capacity. Every other return from
+cd_decode_for_account counts entries costing at least 38 bytes after
+the header. The preflight reserves nine words per such entry. The
+capacity check now handles the failure token on its own.
+
+## Full saved-image prefix
+
+[observed] At 605467e0d the sampled comparison changing > to >= at
+line 72 treated a cursor at 524,288 bytes as invalid. The new case
+encodes two text entries with one-byte names and no validators.
+Their payloads occupy 262,139 and 262,045 bytes before plan framing.
+The full image has count two. A third entry leaves both the count
+and bytes unchanged. The stock and adapted encoders now agree on
+101,982 outputs including that boundary.
+
+## Saved values at the boot boundary
+
+[observed] The first dirty take borrowed Rust Value::to_bytes.
+The current adapter instead uses the vendored plan transport. The
+Rust bridge visits a typed value in postorder. The plan importer
+builds the slot and cell arenas. The plan writer emits canonical
+bytes, with a second loan when the first is too small. On boot
+the core-data decoder already admitted each value. The plan decoder
+reads that range again to supply typed events and sharing identities
+to the Rust session. Both passes use K. Integrating a K boot store
+could remove the second decode.
+
+[observed] The pinned Rust and K decoders begin caching eligible
+objects at number 64. The first two equal records each have their
+own allocation. Four runs of 70 equal records compare every adjacent
+pair for shared records and shared strings. The texts span the
+inline limit at 14 and the sharing limit at 24 bytes. A separate
+million values at seed a2ea15b0 exercise both directions, including
+signed zero, nonfinite refusal, nested options and repeating rows.
+The adapter matched the stock image checks on 1,000,369 inputs and
+101,982 outputs using these codecs.
+
+## Sibling workspace reuse at 335a4d45
+
+[observed] The scene projection supplies children and a destination
+with three words per child. During reverse traversal the committed
+count never exceeds the number of children already visited. Each
+next sibling group fits after that prefix. K stages IDs and packed
+inputs there, then replaces each child ID with its schema flags.
+The schema sees one contiguous slice per group and a K-owned
+isolation mask. The second pass reads staging slots in ascending
+order and emits at most one triple per slot. The output cursor
+cannot overtake the next unread slot. This also removes the second
+sorted lookup for every child.
+
+[observed] ce_stack_export needs one byte of initialized sibling
+mask per child of the widest parent. The earlier live adapter needed
+five bytes per sibling in two separate vectors. Both counts exclude
+the input, output, candidate, allocator overhead and spare capacity.
+ce_stack_publish still accepts disjoint storage. The replay compares
+the candidate words, restored child IDs and every published triple
+between the two calls before checking Rust's ranks and policies.
+
+## Borrowing the shared rows at 335a4d45
+
+[observed] All 68 records from types.lsrk passed through an imported
+function that appends the echoed value to a K arena lent by its caller.
+The caller read the inserted row and compared all fields. The record
+probe now checks scalar and row transfer as well as storage. Both
+explicit targets approved 74 sites out of 74. See
+[record loans](oracle/record-loans.json). The arena lives in the K
+invocation. A session crossing Rust calls still needs an external
+owner for non-Copy event objects and callbacks. The graph still joins
+private functions from unchanged providers.
+
+## Joining owners across files
+
+[observed] The ring carries all four order variants as values, including
+the original worker stamp bits. The typed queue driver compares event,
+arrival, wake, order, legacy time, capture and secure state after every
+removal. Five omissions in the real adapter made the comparison fail.
+The Rust payload slots retain only objects from the API owner. They
+cannot be reconstructed from their wire encoding without losing
+construction authority.
+
+[observed] An invalid caller can fail a later precondition even if the
+first precondition was deleted. A contract test for an empty conditional
+map originally followed the constructor with a deliberately invalid
+length. Both programs stopped. Returning directly from the constructor
+probe made the missing precondition observable.
+
+[observed] Letting a test instance have only four Wasm pages is enough
+to force a genuine allocation refusal with a modest number of records.
+The composition test then verifies every committed row and the clone
+test checks the owner and write count. The caller must discard scratch
+rows from a failed clone. A partial scratch allocation is possible
+before the failure. No partially built clone is published.
+
+[observed] A foreign plan can have more derives than the plan retained
+by the snapshot. Its extra-step cache belongs to the individual call.
+Only a same-plan request requires both persistent tables. The sibling
+version of the selector borrows one entry at a time through the
+snapshot group's existing ce_snapshot_derive_source. Two different
+short-table tests distinguish both boundary checks.
+
+## Joining the six incoming groups at e8e8008207
+
+A declaration can be imported and still need a separate native provider.
+The 70 public layouts pass the two-consumer arena probe. The routes
+group had independently declared CeRoutesVisit. The production join
+compares that complete declaration to types.lsrk and emits it once.
+An incompatible local declaration fails assembly. The router packet
+transport, canonical location reader, input drop payload reader and
+drawing dependency selection each use a private symbol prefix. The
+input composition owner also has its own persistent session. The
+archive for windows keeps its route module unmodified.
+
+Reusing the full isolated installers would reset the package manifest,
+build script and lockfile, overwriting earlier adapters. The joined
+overlay uses their individual transformations, limits drawing edits to
+the core-engine sources, remaps only whole module names and shares the
+same ce-bindings package. The stock and native-feature tests remain
+separate. Scratch inputs include the scene and core-route sources for
+the groups' provenance comparisons. The full command retains fresh
+group reports even if a later phase fails.
+
+[observed] On compiler 3214567e both consumers can loan a local
+two-element array of every one of the 70 numeric layouts. The probe
+checks edits and the untouched element across the module boundary.
+The 195-input joined graph has 12,932 approved sites and 8,063
+remaining checks on each target. Its 21 sibling suites have 60 tests.
+The 189-input graph already included all fourteen production groups.
+With their bridges in place the original engine library roster and
+the worker pass. The original contract fixture still stops compilation.
+
+[observed] A memory limit on retention of the scene roots detects
+failures to reserve those rows. It misses a failed push on the separate
+drawer name table. A second Wasm instance receives strictly increasing
+two-byte keys. Its first failed insertion must leave every earlier
+key searchable at its old position and the refused key absent.

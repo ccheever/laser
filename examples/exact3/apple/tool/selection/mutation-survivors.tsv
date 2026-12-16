@@ -81,3 +81,58 @@ selection/presentation.lsrk	34	0	1	The direct string tag never reads the guarded
 selection/presentation.lsrk	44	75	76	The provider requires 75 words, and a 76th word is never read.
 selection/presentation.lsrk	49	75	74	Only rotation data can be observed after a successful policy call. The last timing word is outside that data.
 selection/presentation.lsrk	49	0	1	The rotation parser writes the tag and all four components before reading them. Other styles report only acceptance, independent of previous timing contents.
+selection/glyph.lsrk	33	1	2	Promoted is scratch. The relative walk checks only whether it is nonzero.
+selection/glyph.lsrk	60	or	and	The second operator changes which invalid loans reach at_selection_vector_sites. That call checks both lengths and returns the same status 2 before use.
+selection/glyph.lsrk	74	1	2	The mark is private. An explicit promotion and a possible promotion are both tested for nonzero.
+selection/handles.lsrk	7	2	1	The height word is read only if its setter also wrote it. Resetting the preceding id word twice precedes every binding.
+selection/handles.lsrk	7	2	3	The height word requires its setter. The next initialization writes the photo word before the bindings.
+selection/handles.lsrk	8	3	2	The photo word requires its setter. Height is initialized before any bindings.
+selection/handles.lsrk	8	3	4	The photo word requires its setter. The presence flags overwrite column four before the provider runs.
+selection/handles.lsrk	42	2	1	Selection boundaries 1 and 2 pass the row validator. The handle query makes no other read of column five.
+selection/rulings.lsrk	47	2	3	The extra bit tests for a gesture. For id 83 the preceding gesture-carried branch already accepted that case.
+selection/hints.lsrk	17	id!=KH_StyleId_BackgroundImage	false	The layer reader sees one validated key. Only background image sets bit 1. The earlier continue only saves the other lookups.
+selection/hints.lsrk	19	2	3	The reader sees only id 141 here. The extra bit is set only for id 57. A valid row cannot exhaust the one-entry animation buffer.
+selection/blur.lsrk	6	6	7	ks_svg_filter checks rows.len/6. Both loans hold exactly one complete row and cl_blur reads only its tag and radius.
+selection/theme.lsrk	13	<	<=	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	13	12	11	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	13	12	13	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	14	11	10	Index 10 is the opening parenthesis. A comma at index 11 would leave an empty day colour. A later comma cannot hide that earlier comma inside valid hex.
+selection/theme.lsrk	14	11	12	Index 10 is the opening parenthesis. A comma at index 11 would leave an empty day colour. A later comma cannot hide that earlier comma inside valid hex.
+selection/theme.lsrk	15	>=	>	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	middle>=s.len-1	false	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	-	+	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	1	0	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	1	2	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	28	>=	>	For the whole word px, parsing either the empty prefix or the unit alone fails. Longer values keep the same unit check.
+selection/theme.lsrk	28	2	3	For the whole word px, parsing either the empty prefix or the unit alone fails. Longer values keep the same unit check.
+selection/theme.lsrk	29	>=	>	For rem alone, both the empty prefix and the r left by the em suffix fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	29	3	4	For rem alone, both the empty prefix and the r left by the em suffix fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	30	>=	>	For em alone the empty prefix and the unit both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	30	2	3	For em alone the empty prefix and the unit both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	31	>=	>	For the percent sign alone the empty prefix and the sign both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	31	1	2	For the percent sign alone the empty prefix and the sign both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	33	0x7f800000	0x7f800001	Only the mask operand survives. Finite numbers lack at least one exponent bit. Decimal overflow has a zero significand. The low bit changes neither comparison.
+selection/catalogue.lsrk	28	>=	>	Within the 256 pinned style names every border_ prefix has a suffix. A seven-byte name cannot match.
+selection/catalogue.lsrk	28	7	8	Within the 256 pinned style names every border_ prefix has a suffix. A seven-byte name cannot match.
+selection/catalogue.lsrk	30	2	3	Every heading label is already carried or native. Those labels already have bit zero set so OR 3 and OR 2 both return 7.
+selection/stamp.lsrk	11	true	false	The four callers discard this return value after all parent marks are written.
+selection/stamp.lsrk	45	true	false	The caller discards the return value after the facts projection is filled.
+selection/stamp.lsrk	52	true	false	The display projection writes all four words before returning. Both callers ignore the Boolean.
+selection/stamp.lsrk	59	4	5	Only words 0 through 3 are written or read by the display and selection-binding calls.
+selection/stamp.lsrk	70	1	2	The unused second flag stays zero. The trim provider rejects any nonzero flag and ignores zero flags.
+selection/stamp.lsrk	73	1	2	The trim provider tests for a nonzero ancestor flag. Both 1 and 2 suppress trimming.
+selection/stamp.lsrk	84	0	1	Direct rows overwrite the initial metric. The row-default call is gated by direct, so no other row reads it.
+selection/stamp.lsrk	87	16	17	Adding bit zero to a presentation mask can only change a basic provider answer. Basic already makes ast_carried true.
+selection/stamp.lsrk	87	8	9	Adding bit zero to a presentation mask can only change a basic provider answer. Basic already makes ast_carried true.
+selection/stamp.lsrk	91	0	1	The trim flag is overwritten whenever ast_carried can read it, for property 201 without conflict.
+selection/stamp.lsrk	95	2	3	The additional bit is basic support, which independently makes ast_carried true before any other check.
+selection/stamp.lsrk	95	4	5	The additional bit is basic support, which independently makes ast_carried true before any other check.
+selection/stamp.lsrk	114	<	<=	Every validated job names one of its node's bindings. At length eight the view holds zero bindings, so either guard refuses it.
+selection/stamp.lsrk	114	8	9	Every validated job names one of its node's bindings. At length eight the view holds zero bindings, so either guard refuses it.
+selection/catalogue.lsrk	67	>=	>	The only changed case is ID 256. Exact sc_by_id over the 256 pinned rows returns zero for this ID. The following guard rejects it.
+selection/catalogue.lsrk	67	id>=sc_len(styles)	false	The three sparse IDs exit first. Every remaining out-of-range ID misses every pinned row in sc_by_id. The zero-row guard returns the same refusal.
+selection/catalogue.lsrk	69	row==0	false	The length guard admits exactly 0 through 255. Every one of those bits exists and sc_by_id returns its nonzero offset.
+selection/catalogue.lsrk	69	0	1	Changing the comparison to offset one cannot match any row. Offset one is the root object of SC_ROM. All style rows are separate nonzero children.
+selection/catalogue.lsrk	69	0	1	Changing the refusal result cannot affect output. All 256 in-range IDs resolve and the preceding length guard rejects all others.
+selection/origin.lsrk	68	32	33	The four openers fit the 32-byte array. The consumer sees only the written prefix. The extra byte cannot reach the header or Swift binding.
+selection/origin.lsrk	80	0	1	After validation every constructor branch assigns n from at_registry_add before the first read of n.

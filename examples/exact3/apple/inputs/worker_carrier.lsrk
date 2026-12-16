@@ -52,3 +52,13 @@ pub fn ai_wake_reply(token, queued: bool) -> u32:
 	if not token: return 1
 	if queued: return 3
 	return 0
+
+// A reply crosses the boundary once. Only a failed delivery removes
+// the newly appended tail. Older pending entries stay in their order.
+// 0 ended, 1 enqueue and deliver, 2 accepted, 3 roll back and format.
+@export_abi
+pub fn ai_delivery(worker, attempted, accepted: bool) -> u32:
+	if not worker: return 0
+	if not attempted: return 1
+	if accepted: return 2
+	return 3

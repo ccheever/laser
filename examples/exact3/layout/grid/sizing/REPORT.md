@@ -1,67 +1,107 @@
-# Grid sizing audit
+# Grid sizing results
 
-Both assigned files reached native rung 3. The 1,015 source lines in
-sizing.rs are complete. All 57 test lines in fractional_tracks.rs are
-replayed. This is 1,072 lines by wc -l, with zero files at any other
-highest rung. The original assignment counted two extra lines.
+| Highest rung | Rust files | Lines by wc -l | Status |
+|---|---:|---:|---|
+| 3 | 1 | 1,015 | sizing.rs complete |
+| 3 | 1 | 57 | fractional_tracks.rs replayed |
 
-## Seven checks
+Both assigned files are at native rung 3, 1,072 lines in total. No file
+stops at a lower rung. A new independent review is pending.
 
-1. Laser 378c10b8 and 2f0700f0 both passed the updated join with rustc 1.100.1. All sizing f32 literals have explicit types. The grid silent findings belong to geometry.
-2. The check ran in a git archive on Linux x86-64 with unchanged sizing file hashes. macOS arm64 has a separate time measurement path and was unavailable here.
-3. The archived native owner built and the layout join verified with RUST_TREE, LANE_ROOT and EXACT3_PIN unset.
-4. The overlay replaces only sizing.rs at run time. Both the generated owner and the complete Rust adapter replayed all 64 reference traces.
-5. The coverage rows use wc -l and mark the tests replayed. See the [requested pin](oracle/evidence-378c10b8.json) and [updated pin](evidence.json) for tool revisions and hashes.
-6. The session passed 96 lifecycle rounds plus invalid span, count, exhaustion, refusal priority and retry tests. K checks bounds before narrowing.
-7. On 378c10b8 across six files kmutate tried 240 faults. Tests initially rejected 227 and now reject nine more. The four equivalent changes are listed in [mutation-survivors.tsv](mutation-survivors.tsv).
+Sizing now reads coverage through the lead's published Placement.coverage
+seam. The adapter borrows the K placement owner and no Rust coverage map
+remains ([the seam section](AUDIT-RESPONSE.md#placementcoverage-seam-compiler-3214567e)).
+[The audit response](AUDIT-RESPONSE.md) also answers the third audit (G1',
+G7 and G8) and the earlier G1 to G6. [The evidence](evidence.json) records
+the commands, pins, source hashes and results. They come from an
+unmodified `./check.sh` run from a clean clone of the branch at
+`520cbcbe0c` on Linux x86-64, which exited 0 and left the clone unchanged.
+The run used compiler 3214567e, Rust fa6a2bcc and rustc 1.100.1. The branch
+includes a merge of `origin/port/exact3` taken after the lead published
+the seam.
 
-## Results
+## Checks (clean run, compiler 3214567e)
 
-The owner build has 377 Lean-approved sites and 152 residual checks.
-The joined layout verification has 621 approved and 190 residual.
-The three execution modes passed 81 tests covering eight original
-width vectors, 64 axis traces with 3,885 steps and nine private tests.
-All 57 seeded regressions failed their designated test. Bounded Wasm
-passed the 64 traces in Node.
+* Lean: the optimized owner had 393 approvals and 154 residual checks.
+  The extended layout join had 636 approvals and 192 residual checks.
+* K tests: native-o3, ASan/UBSan and Pilot each passed 104 tests. They
+  cover 8 width vectors from both original tests, 64 axes with 3,885
+  progress calls and 32 private state and boundary tests. Both the
+  arena and the fixed-array Wasm modules passed the 64 axes in Node.
+* Owner: 96 lifecycle rounds, invalid input and allocation refusal
+  probes, 64 reference traces and 25 exported sweep cases, all replayed
+  against the generated K session with no Rust sizing present.
+* Adapter: matched Rust on 91 edge output rows in each build profile.
+  The check refused a stock Rust fallback for each of the ten
+  operations, a finalizer-only bypass and A1 (K called, result
+  discarded). The adapter returned the altered owner's answers.
+* Sweep: 1,000,000 generated finalizer inputs (4,499,086 tracks,
+  1,060,820 `i128::MAX` weights) and 1,000,000 generated axes (3,790,288
+  collects, 881,671 completed, 226,291 with saturated factors) agreed
+  with Rust release. They also agreed with Rust debug, including 563,327
+  overflow panics. The same sweep linked to the altered owner failed as
+  required.
+* Mutation: all 105 seeded mutations failed their named K test on all
+  three arms. The exhaustive kmutate run tried all 1,727 faults across
+  the six files. 1,623 were refused. Of 142 position-exact survivor edits,
+  76 are now refused by K tests, the owner word test or the exported
+  cases. The other 66 are equivalent, each with a reason in
+  [mutation-survivors.tsv](mutation-survivors.tsv).
+* Integration: the overlay runs sizing with the place group's K
+  placement and the lead's coverage-enabled cells owner (220 Lean
+  approvals, 117 residual). Grid passed 65 tests, including the ignored
+  ones. The default block suite passed 181 with 4 ignored. The test
+  sources were unchanged.
+* Coverage seam (R9): the grid suite failed when the adapter skipped
+  the coverage lookup (2 tests), returned `Some(1)` after calling it (3
+  tests) and read the next line (1 test).
 
-On both compiler pins the lead's staged checks passed 96 replay cases and 96
-owner cycles. A supplemental 32-seed run matched 2,048 traces and
-132,399 calls byte for byte. Its reproduction command is in research.md.
+## Measurements and limits
 
-The unmodified grid suite passed 65 tests including ignored cases.
-The default dependent block suite passed 181 with four ignored. Two
-ignored tests ran separately on both trees. Cancellation passed.
-Reuse failed identically on both. The million-line clamp and link-map
-tests kept their default ignored status.
+Eleven paired rounds of 2,000 jobs, with sizing and placement both in K,
+measured K at a median +43.03% (p25 +22.74%, p75 +106.01%) against stock
+Rust. The repeated Rust control measured +18.28% (−38.45%, +46.57%), so
+the host was noisy. The previous run, with only sizing in K and a quiet
+control (−3.48%), gave +25.92% (+23.12%, +31.05%). K is slower on this
+workload. The two runs cannot separate the cost of placement from noise.
 
-The eleven-pair benchmarks saw median K slowdowns of 61.38% on
-378c10b8 and 35.21% on 2f0700f0. Rust controls varied substantially.
-Peak RSS was 2,359,296 bytes for each sample. Keep shipping Rust. See [research.md](research.md)
-for raw samples, comparisons, initial build errors and corrections.
+K owns every sizing.rs operation and the placement owner answers
+coverage. Rust supplies style and track resolution from sibling modules;
+the place group's adapters supply repeat. These are the known limits:
 
-The offline repository check passed 22 cap tests, issue formatting and
-LLP validation. An earlier run during the initial port allowed npm's
-notifier to request metadata despite the offline restriction. No
-package was installed. Subsequent runs disabled the notifier.
+* An absent coverage line becomes zero in the adapter
+  (`unwrap_or_default`). Sizing cannot borrow the placement arenas from
+  its own owner; NOTES.md asks the lead for a form that would allow it.
 
-## Remaining limits
+* K refuses an empty or reversed contribution span, which Rust accepts.
+  The grid never sends one.
+* The native arena accepts up to 2,147,483,646 tracks with a prefix row,
+  or 2,147,483,647 in simple layout. Rust's usize can describe larger
+  axes.
+* Checked overflow follows `debug_assertions` in the adapter. Custom
+  profiles that set overflow checks independently were not tested.
+* macOS arm64 was unavailable.
 
-The arena storage used by the native owner fails on wasm32 with `unknown type name 'LaserArena'`.
-The Wasm test replaces arena storage with 32 rows per array. The native
-owner uses u64 bits for a signed line loan because a signed slice in
-an owner reports `unsupported owner slice or mode`. Joined sources
-remain necessary for record calls. No native sizing row is blocked.
+The parent grid mutation sample has obsolete sizing locations.
+[NOTES.md](NOTES.md) asks the lead to refresh them and the parent
+evidence on integration.
 
 ## Supplemental failure
 
+The extra ignored block run gave the same failure on the reference and
+on the overlay. The tree dumps are identical
+(`02dd653b6d47f69036308b46e6ecb43d84a9a0cbff1f68cd2c48bf314460cead`).
+
 ```text
-test insertion_reuse_without_origin_and_incremental_equals_fresh ... FAILED
 test bounded_runs_and_cancelled_restart ... ok
+test insertion_reuse_without_origin_and_incremental_equals_fresh ... FAILED
 assertion `left == right` failed: uncached seed 1
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out
 ```
 
-The stock and overlay outputs first differ internally at the key for
-node 5. Both have SpaceId(11) on the left and SpaceId(0) on the right.
-Their matching output digest is in evidence.json. This is separate
-from the enabled dependent suite. No independent review ran.
+## Blockers
+
+No hard blocker. The lead must drop `seams.sizing()` from its combined
+install, which now fails on the updated adapter (see NOTES.md). The
+lane's BLOCKERS.md records friction. Under Update 6,
+LSR1005 rejects an `Arena` declared inside a loop body, and `laser build`
+reports no source line for it. The workaround is a helper function.

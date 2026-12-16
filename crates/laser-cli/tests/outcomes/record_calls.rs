@@ -160,7 +160,7 @@ assert.deepEqual([...w],[18n,8n,5n])"#,
 }
 
 #[test]
-fn require_the_declaring_sibling_and_immutable_uncontracted_records() {
+fn require_the_declaring_sibling_and_supported_contracts() {
     let t = Trial::new("nominal");
     graph(&t, FIELDS, MATH, APP);
     let reject = |body: &str| {
@@ -176,8 +176,10 @@ fn require_the_declaring_sibling_and_immutable_uncontracted_records() {
     reject(&APP.replace("fields.lsrk", "math.lsrk"));
     t.write("other.lsrk", FIELDS);
     reject(&APP.replace("fields.lsrk", "other.lsrk"));
+    t.write("app.lsrk", APP);
+    t.write("math.lsrk", &MATH.replace("step(w:", "step(edit w:"));
+    assert!(t.run(LASER, &["check", "app.lsrk"], false).contains("LSR0107"));
     for candidate in [
-        MATH.replace("step(w:", "step(edit w:"),
         MATH.replace(
             "  return Wide(lo:w.lo",
             "  requires w.lo>0\n  return Wide(lo:w.lo",

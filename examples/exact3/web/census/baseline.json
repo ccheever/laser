@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [],
   "rung1": {
@@ -9,14 +9,19 @@
       "$LASER build $WORK/webcensus.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libwebcensus.a",
       "$LASER build $WORK/webcensus.lsrk --release --lean --target=wasm32 -o $WORK/webcensus.wasm"
     ],
-    "sha256": "a523c61e6779dac1b13e676e25e65ed13fcde1d6cb663a0c829fd071d3ccfb1a",
+    "base": {
+      "number.lsrk": "006",
+      "text.lsrk": "006",
+      "fields.lsrk": "006"
+    },
+    "sha256": "c2dcaad1a36f84b8a9b76c774ed7cb64c1af386a76b2bc3b7e430e185aab8070",
     "native64": {
-      "approved": 3,
-      "residual": 0
+      "approved": 322,
+      "residual": 153
     },
     "wasm32": {
-      "approved": 3,
-      "residual": 0
+      "approved": 322,
+      "residual": 153
     }
   },
   "rung2": {
@@ -38,33 +43,33 @@
   "samples": [
     {
       "arm": "rust",
-      "ns": 6197116,
-      "peak_kib": 2164
+      "ns": 4057042,
+      "peak_kib": 2328
     },
     {
       "arm": "k",
-      "ns": 15914584,
-      "peak_kib": 2340
+      "ns": 15106657,
+      "peak_kib": 2312
     },
     {
       "arm": "k",
-      "ns": 15876572,
-      "peak_kib": 2164
+      "ns": 15119782,
+      "peak_kib": 2328
     },
     {
       "arm": "rust",
-      "ns": 8358181,
-      "peak_kib": 2164
+      "ns": 5430816,
+      "peak_kib": 2284
     },
     {
       "arm": "rust",
-      "ns": 6048617,
-      "peak_kib": 2148
+      "ns": 10793775,
+      "peak_kib": 2300
     },
     {
       "arm": "k",
-      "ns": 16905097,
-      "peak_kib": 2164
+      "ns": 24758895,
+      "peak_kib": 2308
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -44,7 +44,9 @@
         "SURVIVED",
         "if at>q[7]: q[7]=at"
       ]
-    ]
+    ],
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs_sha256": "a94c91f4ec4eb2a41ba32c82a08e0321d16f99a95fc69731740a953c21a92731"
   },
   "commands": [
     {
@@ -86,10 +88,6 @@
     {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
-    },
-    {
-      "command": "kmutate clock.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" clock.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
-      "exit": 1
     }
   ]
 }

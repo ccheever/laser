@@ -19,9 +19,12 @@ SimpleTree specialize to the corresponding concrete operation.
 Run `./check.sh` from this directory with the environment below.
 Use `./check.sh build` for just the two Lean gates and release builds,
 `./check.sh bench` for the paired scan samples and `./oracle/audit.sh`
-for a separate kmutate pass. The audit samples one generated fault from
-each implementation file. Increase TREE_FAULTS for a wider sample.
-A content hash avoids rerunning an identical passing replay within the
+for a separate kmutate pass. The audit samples two generated faults from
+each implementation file and each K file in oracle/adapter. Increase
+TREE_FAULTS for a wider sample. The audit preserves kmutate's nonzero
+exit on any survivor, including the equivalent comparisons
+listed in mutation-survivors.tsv. Compare the sampled sites and results
+with oracle/audit.tsv. A content hash avoids rerunning an identical passing replay within the
 audit. The main gate always regenerates Rust observations and compares
 them with the committed vectors. It writes answers.txt, reach.tsv and
 evidence.json under `$CARGO_TARGET_DIR/layout-tree`. Compare these outputs
@@ -32,13 +35,17 @@ Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
 K_PIN as in the pinned compiler environment. The build mode needs no
 Rust checkout. For the full run set EXACT3_PIN, RUSTUP_TOOLCHAIN and
 RUST_TREE to the reference pin, its toolchain and its source directory.
-Use Python 3.10 or later, Node, Clang with wasm32 support and llvm-ar
+Use Python 3.9 or later, Node, Clang with wasm32 support and llvm-ar
 on PATH. Cargo runs offline with the lock file. The check uses the
 parent API scripts and joins core and
 lengths first. Tests also use leaf/table.lsrk and the graph and transaction
 services required for journal checks. The standalone
-build uses the unchanged base 002 text module here. The combined build
-gets that same module once from text/SOURCES.
+build checks the text, table and math files against the newest
+published base snapshot. The legacy vendor/base/002 path now holds
+snapshot 007 for consumers that reference this path directly. The
+combined build gets its text module from text/SOURCES. A detached
+API copy needs BASE_SNAPSHOTS pointing to the snapshot directory.
+Only Cargo builds linked with a separate rustc disable thin LTO.
 
 ## Ownership at the Rust boundary
 
@@ -49,25 +56,37 @@ the leaf service owns the source table. Transactions own the order in
 which snapshots are returned. The tree alone reverses the slot edits
 and charges ancestor repair. See NOTES.md for buffer and retry contracts.
 
-The integrated Rust driver lends the slots to K. K drives child walks,
-read projections, ordering, admission, turn and epoch updates, text and
-limit edits, dependency deltas, ancestor and position checks, recycling,
-ancestor repair order, reparent rollback
-and the stages of a field restore. Rust still owns the stored references
-and runs the high-level insert, style mutation, capture and remove
-bodies in this run. Their standalone K counterparts use session offsets.
+The group build stages shared/tree.lsrk, shared/styles.lsrk and
+shared/leaves.lsrk unchanged. It substitutes session.lsrk for the
+single-body join's portable.lsrk and adds provider.lsrk. In the linked
+job the K slot module issues keys, owns free links and transfers removed
+rows. K retains and exchanges the immutable fields. The job carries
+their block IDs. On write, the adapter preserves a displaced typed view
+only if K reports another hold. The provider lends source views by
+undo ordinal. K chooses whether to retain one, transfer it back or
+retire it. The stock leaf table lends get and set operations.
+
+The typed job still assembles BoxStyle and TextStyle values, computes
+anonymous styles and runs parts of the high-level insertion, mutation,
+classification and removal bodies. Its K projection includes the basic
+box and text attributes and packed text. Oversized strings retain a
+full Rust view and lend only a first page for their snapshot ID. Reads
+and scans use 64-bit lengths. Each scan poll lends up to 16 KiB.
 
 For state_text, use la_tree_state_step with a two-word zeroed cursor
 and at least 80 scratch bytes. Append the indicated prefix, then supply
 the requested field before stepping again. la_tree_state_value formats
-keys, lists, epochs, limits and optional leaf pointers. Rust supplies
-the pointer value and the Debug service of each borrowed complex value.
-For lists pass first=true only for item zero, then present=false for
-the terminator. An empty list needs one call with first=true and
-present=false. The packed same-session comparator is a separate API.
+keys, lists, epochs, limits and optional leaf pointers. For lists pass
+first=true only for item zero, then present=false for the terminator.
+An empty list needs one call with first=true and present=false.
+la_tree_state_nested uses a 320-byte buffer for dependencies, keyword
+counts and local refusals. la_tree_state_string accepts whole UTF-8
+pages. The Unicode escape property comes from oracle/escape_table.rs
+and is committed in state.lsrk. Only the two style objects still need
+Rust Debug. The packed same-session comparator is a separate API.
 
-The adapter directory contains 1,391 lines including its K wire codecs
-and bypass probes. The other oracle files contain 1,956 lines of harness
+The adapter directory contains 1,996 lines including its K wire codecs
+and bypass probes. The other oracle files contain 2,728 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 
@@ -82,9 +101,17 @@ an uncalled entry fails the gate. The stock suites use bindings without these ho
 
 A separate diagnostic build exports a driver for every case from both
 K suites. It records function entry in a copy of the generated native C
-and checks every answer again. A missing function from SOURCES fails
-the gate. This measures direct K replay. The adapter bypass controls
+and checks every answer again. A missing entry from the group build or the three K files in
+oracle/adapter fails the gate. This measures direct K replay. The adapter bypass controls
 separately establish which K entries the Rust driver uses.
+
+The method probe separately arms a named K entry for each LayoutTree
+and TreeMutations method. The probe must fail if the expected entry is
+skipped during that one invocation. A rollback comparison replays a
+63-edge chain under one credit per poll. The bitmap comparison wraps
+the pinned Rust planner in its own module and compares pending edits
+over 200,000 seeded inputs. The Unicode test compares upper and lower
+case mappings and string escaping for every scalar against the pinned Rust standard library.
 
 The seeded text generator covers all six white-space rules, controls,
 multibyte scalars, empty text, part boundaries, truncation and invalid

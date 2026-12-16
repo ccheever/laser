@@ -1,14 +1,10 @@
 file	line	class	was	became	reason
 bytes.lsrk	45	1	false	true	The u32 is zero extended to u64 and its sign bit is always clear.
 bytes.lsrk	46	1	<	<=	base_digits either fails or prints at least the digit zero.
-compose.lsrk	67	1	<	<=	The cursor starts after at least one membership byte. Writes advance or fail.
-mode.lsrk	80	1	<	<=	A nonempty header precedes the cursor check.
-mode.lsrk	85	1	<	<=	The child paint script always has literal bytes on success.
+compose.lsrk	69	1	<	<=	The cursor starts after at least one membership byte. Writes advance or fail.
+mode.lsrk	86	1	<	<=	A nonempty header precedes the cursor check.
+mode.lsrk	91	1	<	<=	The child paint script always has literal bytes on success.
 turn.lsrk	67	1	>	>=	At the boundary adding 512 already yields u32 MAX.
 turn.lsrk	96	1	<	<=	The enabled first hook inserts bytes. Disabled splices on empty input remain empty.
-window_mode.lsrk	78	1	<	<=	An empty decoded name cannot equal a declared axis name.
-window_mode.lsrk	82	1	<	<=	An empty decoded value cannot name a declared mode.
-window_mode.lsrk	116	1	p<0	false	The cursor is sticky on failure and the remaining tuple loop has no other side effects.
-leaf.lsrk	24	1	<	<=	The diagnostic cursor follows a literal prefix or equals sign and cannot be zero.
 pins.lsrk	71	1	<	<=	Exactly four bytes leave no payload. Positive lengths fail the next bounds check and kh_window_with refuses an empty text pin. Scratch digits are discarded on refusal.
 pins.lsrk	73	1	len==KH_NO	false	KH_NO is u32 MAX. With at least four bytes already consumed it exceeds the remaining u32 slice length and fails the next bounds check.

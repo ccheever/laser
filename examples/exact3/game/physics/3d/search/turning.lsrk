@@ -1,0 +1,122 @@
+// The caller supplies the two endpoint poses for each requested time.
+// K chooses the support frames, evaluates the chord bound and controls
+// both the 24 halvings and the seven refinement probes.
+record P3TurningPart:
+	frame: P3ConvexFrame
+	part: u32
+	relative: GMPose
+	offset: GMV3
+	reach: f32
+	rate: GMV3
+	linear: GMV3
+	start: GMPose
+	rot: GMQuat
+	p: GMV3
+	target: bool
+	dynamic: bool
+
+record P3TurningEnd:
+	pose: GMPose
+	rot: GMQuat
+
+record P3Turning:
+	stage: u32
+	trial: f32
+	yes: f32
+	no: f32
+	halves: u32
+	splits: u32
+	probes: u32
+	start: f32
+	floor: f32
+	room: f32
+	distance: f32
+	speed: f32
+	ra: f32
+	rb: f32
+	n: GMV3
+
+fn p3_turning_gap(a, b: P3TurningPart, sa, sb: Slice[u32], x, y: GMPose, n: GMV3) -> f32:
+	facets fuel
+	let left=p3_local_plane(pose: x, relative: a.relative, offset: a.offset, origin: x.t, n: pc_point_from(gm_v3_neg(n)))
+	let right=p3_local_plane(pose: y, relative: b.relative, offset: b.offset, origin: x.t, n: pc_point_from(n))
+	let lo=p3_authored_support(frame: a.frame, s: sa, part: a.part, axis: left)
+	let hi=p3_authored_support(frame: b.frame, s: sb, part: b.part, axis: right)
+	return pc_lower(lo+hi)
+
+@export_abi
+fn p3_turning_begin(a, b: P3TurningPart, sa, sb: Slice[u32], n: GMV3, start, left, eps, slop: f32) -> P3Turning:
+	facets fuel
+	let gap=p3_turning_gap(a:, b:, sa:, sb:, x: a.start, y: b.start, n:)
+	var state=P3Turning(stage: 0, trial: 0.0, yes: 0.0, no: left, halves: 0, splits: 0, probes: 1, start:, floor: 0.0, room: 0.0, distance: 0.0, speed: 0.0, ra: 0.0, rb: 0.0, n:)
+	let threshold=gm_max(a: slop, b: eps)
+	if not gm_finite(gap) or gap< -threshold: return state
+	var x=a.p
+	var y=b.p
+	if a.target: x=a.start.t
+	if b.target: y=b.start.t
+	state.distance=gm_v3_length(gm_v3_sub(a: y, b: x))
+	state.speed=gm_v3_length(gm_v3_sub(a: b.linear, b: a.linear))
+	state.ra=gm_v3_length(a.rate)
+	state.rb=gm_v3_length(b.rate)
+	let resting=gap<=threshold or (not a.dynamic and not b.dynamic)
+	state.floor=gm_min(a: gap, b: 0.0)
+	if slop<0.0 or (slop>0.0 and resting): state.floor= -slop
+	state.room=gap-state.floor
+	state.stage=1
+	state.trial=left
+	return state
+
+fn p3_turning_decide(state: P3Turning, clear: bool) -> P3Turning:
+	var r=state
+	if state.stage==1 and clear:
+		r.stage=0
+		return r
+	if state.stage==3:
+		if clear: r.yes=state.trial
+		else: r.no=state.trial
+		r.splits=r.splits+1
+		if r.splits==7:
+			r.trial=r.yes
+			r.stage=0
+			return r
+	else if clear:
+		r.yes=state.trial
+		r.stage=3
+	else:
+		r.no=state.trial
+		r.trial=gm_max(a: r.no*0.5, b: r.start)
+		if r.halves==24 or r.trial>=r.no:
+			r.stage=0
+			r.trial=0.0
+			return r
+		r.halves=r.halves+1
+		r.stage=2
+		return r
+	r.trial=(r.yes+r.no)*0.5
+	return r
+
+@export_abi
+fn p3_turning_end(a, b: P3TurningPart, sa, sb: Slice[u32], x, y: P3TurningEnd, state: P3Turning) -> P3Turning:
+	facets fuel
+	var r=state
+	for frame in 0..<3:
+		var rate: f32=0.0
+		if frame==1: rate=state.ra
+		if frame==2: rate=state.rb
+		if frame!=0 and (rate==0.0 or a.frame.tag==4 or b.frame.tag==4): continue
+		var left=state.ra+rate
+		var right=state.rb+rate
+		var n=state.n
+		if frame==1:
+			left=0.0
+			n=gm_q_rotate(q: x.rot, v: gm_q_rotate(q: gm_q_inverse(a.rot), v: state.n))
+		if frame==2:
+			right=0.0
+			n=gm_q_rotate(q: y.rot, v: gm_q_rotate(q: gm_q_inverse(b.rot), v: state.n))
+		let error=pc_support_chord_error(dt: state.trial, distance: state.distance, speed: state.speed, spin: rate, a: left, r: a.reach, b: right, s: b.reach)
+		let room=p3_turning_gap(a:, b:, sa:, sb:, x: x.pose, y: y.pose, n:)-state.floor
+		r.probes=r.probes+1
+		if state.room>=0.0 and room>=0.0 and error<=state.room+room+2.0*f32_sqrt(state.room*room):
+			return p3_turning_decide(state: r, clear: true)
+	return p3_turning_decide(state: r, clear: false)

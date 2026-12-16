@@ -1,0 +1,306 @@
+
+// Non-UTF-8 input never reaches Rust's &str API. Exercise the byte boundary.
+pub fn test_cl_values_target_bytes() -> bool:
+  facets no_gc, fuel
+  if cl_values_target_literal(b"\xff") or cl_values_target_literal(b"x\xc0\x80"): return false
+  if not cl_values_ci(s: b"AZ", lower: b"az"): return false
+  return not cl_values_ci(s: b"@[", lower: b"`{")
+
+pub fn test_cl_values_prop_bytes() -> bool:
+  facets no_gc, fuel
+  if cl_values_prop_syntax(name: b"\xff", prop: 229)!=CL_NONE: return false
+  if cl_values_prop_syntax(name: b"x", prop: 331)==CL_NONE: return false
+  if cl_values_prop_syntax(name: b"x", prop: 332)!=CL_NONE: return false
+  if cl_values_aria_bool_literal(kind: 0, text: b"true")!=CL_NONE: return false
+  if cl_values_aria_bool_literal(kind: 1, text: b"True")!=CL_NONE: return false
+  if cl_values_aria_bool_literal(kind: 1, text: b"true")!=1: return false
+  return cl_values_aria_bool_literal(kind: 1, text: b"false")==0
+
+pub fn test_cl_values_shift_limits() -> bool:
+  facets no_gc, fuel
+  var hint: FixedArray[u32,3]=fixed_new()
+  hint[0]=2
+  hint[1]=4
+  if cl_edits_shifted(edit hint: hint.as_mut_slice(), offset: CL_NONE-3): return false
+  if hint[0]!=2 or hint[1]!=4: return false
+  if not cl_edits_shifted(edit hint: hint.as_mut_slice(), offset: CL_NONE-4): return false
+  if hint[0]!=CL_NONE-2 or hint[1]!=CL_NONE: return false
+  hint[1]=0
+  return not cl_edits_shifted(edit hint: hint.as_mut_slice(), offset: 0)
+
+pub fn test_cl_values_metric_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  var short: FixedArray[u8,15]=fixed_new()
+  var tiny: FixedArray[u8,5]=fixed_new()
+  if cl_values_grouped(name: b"\xff", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_values_grouped(name: b"x", edit dst: short.as_mut_slice())!=CL_NONE: return false
+  if cl_values_refuse_authored(name: b"x", text: b"\xff", written: false, kind: 0, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_values_refuse_authored(name: b"\x80", text: b"", written: true, kind: 1, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_values_metric_assert(written: b"\xff", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  let text=b"-exact-grouped-card-fill"
+  // m7. Keep the text fixed while changing the projected expression kind.
+  if cl_values_refuse_authored(name: b"x", text:, written: true, kind: 6, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_values_refuse_authored(name: b"x", text:, written: true, kind: 1, edit dst: tiny.as_mut_slice())!=CL_NONE: return false
+  var nodes: FixedArray[u32,6]=fixed_new()
+  nodes[0]=1
+  nodes[2]=text.len
+  if not cl_values_names(text:, nodes: nodes.as_slice().take(3)): return false
+  if cl_values_names(text:, nodes: nodes.as_slice()): return false
+  nodes[0]=6
+  if cl_values_names(text:, nodes: nodes.as_slice().take(3)): return false
+  nodes[0]=1
+  nodes[1]=1
+  nodes[2]=text.len+1
+  if not cl_values_names(text: b"!-exact-grouped-card-fill", nodes: nodes.as_slice().take(3)): return false
+  if cl_values_metric_assert(written: text, edit dst: dst.as_mut_slice())!=0: return false
+  return cl_values_metric_assert(written: b"wrong", edit dst: tiny.as_mut_slice())==CL_NONE
+
+// Malformed unused nodes must be rejected before any arm is visited.
+pub fn test_cl_values_arm_layout() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,15]=fixed_new()
+  var work: FixedArray[u32,12]=fixed_new()
+  var exact: FixedArray[u32,4]=fixed_new()
+  var small: FixedArray[u32,3]=fixed_new()
+  if cl_values_computed_string_arm(rows: rows.as_slice().take(5), edit work: exact.as_mut_slice())!=0x1ffffffff: return false
+  if cl_values_computed_string_arm(rows: rows.as_slice().take(5), edit work: small.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_values_computed_string_arm(rows: rows.as_slice().take(6), edit work: work.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_values_computed_string_arm(rows: rows.as_slice().take(0), edit work: work.as_mut_slice())!=CL_TAGS_BAD: return false
+  rows[5]=2
+  rows[7]=1
+  if cl_values_computed_string_arm(rows: rows.as_slice(), edit work: work.as_mut_slice())!=CL_TAGS_BAD: return false
+  rows[7]=0
+  rows[8]=1
+  if cl_values_computed_string_arm(rows: rows.as_slice(), edit work: work.as_mut_slice())!=CL_TAGS_BAD: return false
+  rows[8]=0
+  rows[5]=6
+  if cl_values_computed_string_arm(rows: rows.as_slice(), edit work: work.as_mut_slice())!=CL_TAGS_BAD: return false
+  rows[5]=0
+  rows[9]=4
+  return cl_values_computed_string_arm(rows: rows.as_slice(), edit work: work.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_values_axis_limits() -> bool:
+  facets no_gc, fuel
+  var x: u64=0
+  var y: u64=0
+  if not cl_values_axes(text: b"unset", a: 0, b: 5, edit x:, edit y:): return false
+  if not cl_values_axes(text: b"clip ", a: 0, b: 5, edit x:, edit y:): return false
+  if x!=4 or y!=4: return false
+  if cl_values_axis_equal(text: b"clip", a: CL_VALUES_UNKNOWN, b: 4): return false
+  var pair: FixedArray[u64,2]=fixed_new()
+  pair[0]=4
+  pair[1]=4
+  return cl_values_insert(text: b"clip", edit next: pair.as_mut_slice(), n: 1, x: 0, y: 0)==CL_NONE
+
+pub fn test_cl_values_overflow_limits() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u32,6]=fixed_new()
+  var pair: FixedArray[u64,2]=fixed_new()
+  var tmp: FixedArray[u64,2]=fixed_new()
+  let text=b"visibleautohiddenvisibleoverflow"
+  if cl_overflow(text:, end: 24, rows: row.as_slice().take(2), edit cases: pair.as_mut_slice(), edit next: tmp.as_mut_slice())!=CL_TAGS_BAD: return false
+  row[0]=24
+  row[1]=32
+  row[2]=1
+  if cl_overflow(text:, end: 24, rows: row.as_slice(), edit cases: pair.as_mut_slice(), edit next: tmp.as_mut_slice())!=0x400000001: return false
+  row[1]=23
+  if cl_overflow(text:, end: 24, rows: row.as_slice(), edit cases: pair.as_mut_slice(), edit next: tmp.as_mut_slice())!=CL_TAGS_BAD: return false
+  row[1]=33
+  if cl_overflow(text:, end: 24, rows: row.as_slice(), edit cases: pair.as_mut_slice(), edit next: tmp.as_mut_slice())!=CL_TAGS_BAD: return false
+  row[1]=32
+  row[2]=2
+  return cl_overflow(text:, end: 24, rows: row.as_slice(), edit cases: pair.as_mut_slice(), edit next: tmp.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_values_position_limits() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  row[1]=1
+  row[2]=1
+  if cl_values_positioned(node: 0, column: 6, fixed: b"", text: b"a", rows: row.as_slice(), svg: false, host: false, empty: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_values_positioned(node: 0, column: 5, fixed: b"", text: b"\xff", rows: row.as_slice(), svg: false, host: false, empty: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  row[3]=6
+  row[4]=CL_NONE
+  if cl_values_positioned(node: 0, column: 5, fixed: b"", text: b"a", rows: row.as_slice(), svg: false, host: false, empty: false, edit dst: dst.as_mut_slice())!=0: return false
+  row[4]=0
+  row[5]=8
+  return cl_values_position(text: b"relative", nodes: row.as_slice().tail(3), column: 0)==3
+
+pub fn test_cl_values_grid_limits() -> bool:
+  facets no_gc, fuel
+  if cl_values_style_syntax(target: 4, rows: b"")!=1 or cl_values_style_syntax(target: 5, rows: b"")!=1: return false
+  if cl_values_style_syntax(target: 1, rows: b"")!=0: return false
+  var buf: FixedArray[u8,1]=fixed_new()
+  if cl_values_grid_tokens(text: b"\xff", replies: b"", edit dst: buf.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_values_grid_tokens(text: b"2", replies: b"", edit dst: buf.as_mut_slice())!=1: return false
+  if cl_values_grid_tokens(text: b"23", replies: b"", edit dst: buf.as_mut_slice())!=CL_LOCALES_FULL: return false
+  if cl_values_grid_tokens(text: b"x", replies: b"", edit dst: buf.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_values_grid_tokens(text: b"x", replies: b"\x01\x01\x00\x00\x00\x01\x00\x00\x00", edit dst: buf.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_values_style_boundaries() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var payload: FixedArray[u64,1]=fixed_new()
+  if cl_values_ignore(s: b"bottom ", plan: false)!=20: return false
+  if cl_values_ignore(s: b"bottom", plan: true)!=4: return false
+  if cl_values_ignore(s: b"keyboard", plan: true)!=16: return false
+  if cl_values_style_text(name: b"\x80", rows: b"", v: b"", phase: 1, measure: false, written: true, metric: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_values_style_text(name: b"x", rows: b"\xbe", v: b"auto", phase: 3, measure: false, written: true, metric: false, edit dst: dst.as_mut_slice())!=0: return false
+  let auto=cl_values_style_literal(name: b"x", rows: b"\x00", text: b"auto", kind: 1, bits: 0, root: true, ty: 1, label: b"", edit value: payload.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if (auto>>32)!=21: return false
+  if cl_values_probe_row(name: b"x", text: b"min-content", kind: 23, row: 0, unsets: false, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_values_probe_row(name: b"x", text: b"min-content", kind: 23, row: 1, unsets: false, edit dst: dst.as_mut_slice())!=0: return false
+  let diag=cl_values_style_error(action: 2, name: b"x", rows: b"", text: b"x", literal: b"", reason: b"why", clause: b"fix", edit dst: dst.as_mut_slice())
+  if not cl_same(a: dst.as_slice().take(as_u32(diag)), b: b"`x=\x22x\x22`: why; fix"): return false
+  var tasks: FixedArray[u8,2]=fixed_new()
+  if cl_values_style_tasks(syntax: 0, rows: b"", kinds: b"\x07\x01\x01", edit tasks: tasks.as_mut_slice()): return false
+  if cl_values_style_tasks(syntax: 0, rows: b"", kinds: b"\x01\x01", edit tasks: tasks.as_mut_slice()): return false
+  if not cl_values_style_tasks(syntax: 0, rows: b"\x8d", kinds: b"\x0b", edit tasks: tasks.as_mut_slice()): return false
+  if tasks[0]!=6: return false
+  if cl_values_named(code: 2, text: true)!=0: return false
+  return cl_values_named(code: 35, text: true)==35
+
+pub fn test_cl_values_face_requests() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var faces: FixedArray[u32,2]=fixed_new()
+  faces[0]=600
+  let miss=cl_values_check_face(rows: b"B", text: b"italic", kind: 1, bits: 0, italic: 0, faces: faces.as_slice(), edit dst: dst.as_mut_slice())
+  if (miss>>32)!=7: return false
+  let edge=f64_to_bits(600.0)
+  if cl_values_check_face(rows: b"A", text: b"", kind: 4, bits: edge, italic: 0, faces: faces.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  faces[1]=1
+  if cl_values_check_face(rows: b"A", text: b"", kind: 4, bits: edge, italic: 0, faces: faces.as_slice(), edit dst: dst.as_mut_slice())==0: return false
+  return cl_values_check_face(rows: b"A", text: b"", kind: 4, bits: f64_to_bits(599.0), italic: 0, faces: faces.as_slice(), edit dst: dst.as_mut_slice())==0
+
+pub fn test_cl_values_format_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,16]=fixed_new()
+  let n=cl_values_format(edit dst: dst.as_mut_slice(), pos: 0, fmt: b"\x01\x02\x03\x04\x05\x06\x07", a: b"a", b: b"b", c: b"c", d: b"d", e: b"e", f: b"f")
+  if n!=7 or not cl_same(a: dst.as_slice().take(n), b: b"abcdef\x07"): return false
+  if not cl_values_top_space(b"(a b) c") or cl_values_top_space(b"(a b)"): return false
+  var short: FixedArray[u8,1]=fixed_new()
+  return cl_values_number(bits: f64_to_bits(10.0), edit dst: short.as_mut_slice())==CL_NONE
+
+pub fn test_cl_values_field_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var row: FixedArray[u32,6]=fixed_new()
+  row[2]=1
+  if cl_values_check_position_area(text: b"", rows: row.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  row[1]=1
+  if cl_values_check_position_area(text: b"\xff", rows: row.as_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=18
+  return cl_values_scheme_colour(name: b"x", rows: b"\x00", members: b"prefersColorScheme", ends: ends.as_slice(), op: 1, rhs: b"dark", literal: true, yes: b"a", no: b"b", edit dst: dst.as_mut_slice())==0
+
+pub fn test_cl_values_height_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  if cl_values_px(b"1e40px")!=0 or cl_values_px(b"1e30px")!=1: return false
+  if cl_containment_leaf(name: b"x", raw: b"", kind: 0, bits: 0, probe: 5, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_containment_leaf(name: b"x", raw: b"\xff", kind: 0, bits: 0, probe: 4, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  let rejected=cl_containment_leaf(name: b"x", raw: b"auto 1px", kind: 1, bits: 0, probe: 2, edit dst: dst.as_mut_slice())
+  if (rejected>>32)!=2: return false
+  var leaves: FixedArray[u32,3]=fixed_new()
+  var short: FixedArray[u32,2]=fixed_new()
+  let choice=b"\x07\x08\x01\x01\x09\x06"
+  if cl_containment(kinds: choice, edit leaves: leaves.as_mut_slice())!=3: return false
+  if leaves[0]!=2 or leaves[1]!=3 or leaves[2]!=5: return false
+  if cl_containment(kinds: choice, edit leaves: short.as_mut_slice())!=CL_NONE: return false
+  if cl_containment(kinds: b"\x07\x01", edit leaves: leaves.as_mut_slice())!=CL_NONE: return false
+  if cl_containment(kinds: b"\x01\x02", edit leaves: leaves.as_mut_slice())!=CL_NONE: return false
+  return cl_containment(kinds: b"\x0a", edit leaves: leaves.as_mut_slice())==CL_NONE
+
+pub fn test_cl_values_edit_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var hint: FixedArray[u32,3]=fixed_new()
+  if cl_values_describe(code: 40, row: 0, reason: b"x", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_values_near(b"labe\x7f")==CL_NONE: return false
+  if cl_values_near(b"labe\x80")!=CL_NONE: return false
+  if cl_values_spelled(fix: 6, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  hint[0]=2
+  hint[1]=1
+  hint[2]=3
+  if cl_edits_lead(attr: b"x", text: b"ab", word: b"x", hint: hint.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  hint[1]=3
+  return cl_edits_lead(attr: b"x", text: b"ab", word: b"x", hint: hint.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_values_box_limits() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,5]=fixed_new()
+  var plan: FixedArray[u64,3]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  if cl_box_literal(text: b"rotate(1deg)", offset: 0, edit slots: plan.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_LOCALES_FULL: return false
+  rows[1]=9
+  if cl_box_transform(tag: b"\xff", inside: false, svg: true, text: b"transform", rows: rows.as_slice(), leftover: b"", edit meta: meta.as_mut_slice(), edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_box_transform(tag: b"x", inside: false, svg: false, text: b"transform", rows: rows.as_slice(), leftover: b"", edit meta: meta.as_mut_slice(), edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_box_transform(tag: b"x", inside: false, svg: false, text: b"transform", rows: rows.as_slice().take(2), leftover: b"\x01", edit meta: meta.as_mut_slice(), edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_box_transform(tag: b"x", inside: false, svg: false, text: b"transform", rows: rows.as_slice(), leftover: b"\x01", edit meta: meta.as_mut_slice(), edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+
+pub fn test_cl_values_request_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  if not cl_values_height(b"medium").share: return false
+  if cl_values_check_detent(text: b"\xff", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_values_prop_request(syntax: 2, prop: 1)!=2: return false
+  if cl_values_prop_request(syntax: 8, prop: 1)!=4: return false
+  if cl_values_prop_request(syntax: 0, prop: 1)!=5: return false
+  if cl_values_prop_request(syntax: 0, prop: 0)!=0: return false
+  let r=cl_values_check_prop_value(name: b"navigationDetent", prop: 72, kind: 1, text: b"medium", bits: 0, ty: 5, type_name: b"list", edit dst: dst.as_mut_slice())
+  return (r>>32)==2
+
+pub fn test_cl_values_literal_limits() -> bool:
+  facets no_gc, fuel
+  var number: FixedArray[u64,1]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  if cl_values_numeric_literal(kinds: b"\x03\x04", bits: 0, edit number: number.as_mut_slice()): return false
+  if cl_values_flex_component(kind: 4, text: b"auto", index: 2, edit number: number.as_mut_slice(), edit dst: dst.as_mut_slice())!=0x200000002: return false
+  if not cl_same(a: dst.as_slice().take(2), b: b"0%"): return false
+  if cl_values_flex_component(kind: 6, text: b"", index: 1, edit number: number.as_mut_slice(), edit dst: dst.as_mut_slice())!=0x100000000: return false
+  if number[0]!=f64_to_bits(1.0): return false
+  if cl_values_flex_component(kind: 4, text: b"", index: 0, edit number: number.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if cl_values_literal_text(kind: 4, text: b"", bits: f64_to_bits(25.0), edit dst: dst.as_mut_slice())!=2 or not cl_same(a: dst.as_slice().take(2), b: b"25"): return false
+  if cl_values_literal_text(kind: 1, text: b"x", bits: 0, edit dst: dst.as_mut_slice())!=3 or not cl_same(a: dst.as_slice().take(3), b: b"\x22x\x22"): return false
+  if cl_values_literal_text(kind: 2, text: b"", bits: 0, edit dst: dst.as_mut_slice())!=5 or not cl_same(a: dst.as_slice().take(5), b: b"false"): return false
+  if cl_values_literal_text(kind: 3, text: b"", bits: 0, edit dst: dst.as_mut_slice())!=4 or not cl_same(a: dst.as_slice().take(4), b: b"true"): return false
+  if cl_values_constant_text(kind: 11, parts: b"\x01\x0b", text: b"ab", edit dst: dst.as_mut_slice())!=2: return false
+  return cl_values_constant_text(kind: 11, parts: b"\x01\x04", text: b"ab", edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_values_glass_limits() -> bool:
+  facets no_gc, fuel
+  var args: FixedArray[u64,5]=fixed_new()
+  var plan: FixedArray[u64,5]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  // A stale third slot cannot supply the missing right operand.
+  plan[2]=0x200000001
+  if cl_values_glass_group(kinds: b"\x07\x04", args: args.as_slice().take(2), text: b"", edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  args[2]=4
+  args[3]=4
+  args[4]=4
+  let tree=b"\x09\x07\x01\x01\x01"
+  if cl_values_glass_group(kinds: tree, args: args.as_slice(), text: b"auto", edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if plan[2]!=0xbff0000000000000 or plan[3]!=plan[2] or plan[4]!=plan[2]: return false
+  args[2]=1
+  if cl_values_glass_group(kinds: tree, args: args.as_slice(), text: b"auto", edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  return plan[1]==0 and plan[2]==0 and plan[3]==0 and plan[4]==0xbff0000000000000
+
+pub fn test_cl_values_extra_calls() -> bool:
+  facets no_gc, fuel
+  if not cl_values_aria_takes_bool(first: b"true", second: b"false"): return false
+  if cl_values_aria_takes_bool(first: b"true", second: b""): return false
+  if cl_values_aria_takes_bool(first: b"TRUE", second: b"false"): return false
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_values_supported(edit dst: dst.as_mut_slice())
+  if not cl_values_starts(text: dst.as_slice().take(n), prefix: b"translate, scale, rotate, opacity"): return false
+  let a=cl_values_reason(edit_text: b"a", svg: b"b", named: b"c", fallback: b"d", edit dst: dst.as_mut_slice())
+  if a!=0x100000001 or dst[0]!=97: return false
+  let b=cl_values_reason(edit_text: b"", svg: b"b", named: b"c", fallback: b"d", edit dst: dst.as_mut_slice())
+  if b!=1 or dst[0]!=98: return false
+  let c=cl_values_reason(edit_text: b"", svg: b"", named: b"c", fallback: b"d", edit dst: dst.as_mut_slice())
+  if c!=1 or dst[0]!=99: return false
+  let d=cl_values_reason(edit_text: b"", svg: b"", named: b"", fallback: b"d", edit dst: dst.as_mut_slice())
+  return d==1 and dst[0]==100

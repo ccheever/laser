@@ -1,25 +1,28 @@
 fn validate_plan_args_bytes() {
+    let framing = || RuntimeFault::BadArguments {
+        detail: format!("pass one plan list with {} arguments", params.len()),
+    };
+    let arity = u32::try_from(params.len()).map_err(|_| framing())?;
     let mut cursor = [0u32; 203];
     let mut row = [0u32; 5];
     let mut name = &[][..];
     loop {
-        let code =
-            crate::k::ibx_typed(bytes, params.len() as u32, &mut cursor, &row, name).unwrap();
+        if u32::try_from(bytes.len()).is_err() || u32::try_from(name.len()).is_err() {
+            return Err(framing());
+        }
+        let code = crate::k::ibx_typed(bytes, arity, &mut cursor, &row, name)
+            .expect("K typed frame trap");
         let index = cursor[4] as usize;
         let ty = match code {
             0 => return Ok(()),
-            1 => {
-                return Err(RuntimeFault::BadArguments {
-                    detail: format!("pass one plan list with {} arguments", params.len()),
-                });
-            }
+            1 => return Err(framing()),
             2 => {
                 return Err(RuntimeFault::BadArguments {
                     detail: format!("argument {} must match its declared plan type", cursor[2]),
                 });
             }
             3 => params[index],
-            4 => TypesId(index as u32),
+            4 => TypesId(cursor[4]),
             5 => plan.fields[index].ty,
             6 => {
                 name = plan.str(plan.fields[index].name).as_bytes();

@@ -58,6 +58,91 @@ fn boundary(w: &Read, owner: Entity, missing: Entity, stale: Entity) {
             }
         }
     }
+    #[cfg(target_pointer_width = "64")]
+    {
+        use crate::read::Recorder;
+        let wide = 1usize << 32;
+        let last = usize::MAX;
+        let message = |p: Box<dyn std::any::Any + Send>| {
+            p.downcast_ref::<String>()
+                .cloned()
+                .unwrap_or_else(|| p.downcast_ref::<&str>().unwrap().to_string())
+        };
+        for s in [0, 63, 64, 127, 4095] {
+            deps.mark(s);
+        }
+        for slot in [0, wide - 1, wide, wide + 63, last] {
+            let result = catch_unwind(|| deps.has(slot)).map_err(message);
+            writeln!(out, "has {slot} {result:?}").unwrap();
+        }
+        for (a, b, seed) in [
+            (wide, 0, 1),
+            (0, wide, 2),
+            (wide, wide, 0),
+            (64, 1 << 40, 0),
+            (last / 4, last / 4, 3),
+            (last / 4 + 1, 0, 1),
+            (0, last, 3),
+            (last, 0, 1),
+            (0, 0, 3),
+            (1, 1, 3),
+        ] {
+            let mut d = Dependencies::default();
+            if seed & 1 != 0 {
+                d.mark(128);
+            }
+            if seed & 2 != 0 {
+                d.other.push(D::Tick);
+            }
+            let result = catch_unwind(AssertUnwindSafe(|| d.contract(a, b))).map_err(message);
+            writeln!(
+                out,
+                "contract {a} {b} {result:?} {} {} {} {}",
+                d.own.len(),
+                d.other.len(),
+                d.own.capacity(),
+                d.other.capacity()
+            )
+            .unwrap();
+        }
+        for (slot, e, active, faults) in [
+            (
+                wide,
+                Entity {
+                    index: 2,
+                    generation: 0,
+                },
+                true,
+                0,
+            ),
+            (last, missing, true, 0),
+            (last, owner, false, 0),
+            (last, owner, true, 1 << 10),
+            (wide, stale, true, 0),
+            (wide, owner, false, 1 << 10),
+        ] {
+            let r = Recorder {
+                world: w.world,
+                wake: Default::default(),
+                active: active.into(),
+                owner: Some(owner).into(),
+                reads: Default::default(),
+                outside: Default::default(),
+                faults,
+                aborted: false.into(),
+            };
+            let result = catch_unwind(AssertUnwindSafe(|| r.row(slot, e))).map_err(message);
+            writeln!(
+                out,
+                "row {slot} {} {} {active} {faults} {result:?} {:?} {:?}",
+                e.index,
+                e.generation,
+                r.reads.borrow().other,
+                r.outside.borrow().other
+            )
+            .unwrap();
+        }
+    }
     std::panic::set_hook(hook);
     std::fs::write(std::env::var("READ_BOUNDARY").unwrap(), out).unwrap();
 }

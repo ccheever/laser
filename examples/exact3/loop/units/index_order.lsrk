@@ -1,0 +1,54 @@
+// Compare paths in BTreeMap component order. The separator precedes
+// every component byte, including NUL. Keep the insert order on ties.
+fn lo_units_path_greater(keys: Slice[u64], text: Slice[u8], left, right: u64) -> bool:
+	facets no_gc, fuel
+	let a=keys[as_u32(left)*2]
+	let b=keys[as_u32(right)*2]
+	let x=text.tail(as_u32(a>>32)).take(as_u32(a))
+	let y=text.tail(as_u32(b>>32)).take(as_u32(b))
+	for i in 0..<x.len:
+		if i==y.len: return true
+		if x[i]!=y[i]:
+			if x[i]==47: return false
+			if y[i]==47: return true
+			return x[i]>y[i]
+	if x.len!=y.len: return false
+	return left>right
+
+fn lo_units_path_sink(keys: Slice[u64], text: Slice[u8], start, n: u32, edit heap: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	var i=start
+	let row=heap[i]
+	for level in 0..<n:
+		if i>=n/2: break
+		var j=i*2+1
+		if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+		if not lo_units_path_greater(keys:, text:, left: heap[j], right: row): break
+		heap[i]=heap[j]
+		i=j
+	heap[i]=row
+
+fn lo_units_path_order(keys: Slice[u64], text: Slice[u8], n: u32, edit heap: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<n:
+		heap[i]=as_u64(i)
+	for i in 0..<n/2:
+		lo_units_path_sink(keys:, text:, start: n/2-1-i, n:, edit heap:)
+	for i in 0..<n:
+		let at=n-1-i
+		let top=heap[0]
+		heap[0]=heap[at]
+		heap[at]=top
+		if at!=0: lo_units_path_sink(keys:, text:, start: 0, n: at, edit heap:)
+
+// Count trie nodes not already visited along the preceding path.
+fn lo_units_path_nodes(prior, path: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if path.len==0: return 0
+	var equal=prior.len!=0
+	var extra: u64=1
+	for i in 0..<path.len:
+		if path[i]==47:
+			if not equal or (i<prior.len and prior[i]!=47): extra+=1
+		if i>=prior.len or prior[i]!=path[i]: equal=false
+	return extra

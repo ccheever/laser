@@ -37,9 +37,31 @@ out of the top-level web source enumeration.
 
 ### Combined assembly
 
-The lead assembler accepts embed, events and controls. At 0b618a2e6
-the all-group join stops with duplicate NumWidth in
-edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
-Both definitions have the same ten fields. Please use a single copy
-in the shared numeric dependency. Removing controls from the group
-list reproduces the error. No shared type change is requested.
+At 549c1a092f controls, events and embed pass on both targets. Each
+target has 2,746 Lean approvals and 1,125 retained checks. Wasm passed
+5,616 controls and 189 embed comparisons, four event lowerings and
+eight listener checks. Snapshot 007 is identical to 006 for the seven
+base files we use. All thirteen evaluator base files match 007 too.
+
+The 42-group build and the 38 groups left by oracle/held.tsv both fail
+with LSR0203. nodes/bytes.lsrk line 2 imports web_assets_url_for from
+images.lsrk. The join already contains that public function from
+images/paths.lsrk line 31. The import instead picks up
+images/vendor/contract/lower/assets/images.lsrk. That file defines
+cl_images_hint and needs private helpers such as cl_text and cl_same.
+All 30 certification errors name this file. Removing controls from
+the 42-group build keeps that import error and all 30 of those
+diagnostics. It also leaves unresolved references to controls.
+
+Please resolve the nodes import to the existing definition in the
+joined module before looking up images.lsrk by vendor filename. The
+specific import should disappear from the combined header. No change
+to the shared types is needed.
+
+I tested this on the assembled 42-group source in scratch. I removed
+only `from "images.lsrk" import web_assets_url_for` from the header.
+Running `$LASER verify webjoined.lsrk --target=native64 --lean --json`
+then exited 0 with ok and lean_certify_ok true and zero entry
+diagnostics or certification errors. Lean approved 41,012 of 58,982
+sites. This tests the proposed resolution on native64 only. The
+shared assembler and the results of both official attempts stand.

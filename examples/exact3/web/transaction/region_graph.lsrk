@@ -1,0 +1,146 @@
+// Mark the least fixed point of guarded arms and nodes. Zero means
+// absent in a parent or containing-arm field. Actual ranges start at 0.
+fn web_transaction_inside(parent, arm: u32, edit ns: Arena[u8], edit arms: Arena[u8]) -> bool:
+	return (arm!=0 and arm<=arms.len and arms[arm-1]!=0) or (parent!=0 and parent<=ns.len and ns[parent-1]!=0)
+
+fn web_transaction_mark(at, n: u32, edit arms: Arena[u8]) -> i64:
+	facets fuel
+	if at>arms.len or n>arms.len-at: return -3
+	var changed: i64=0
+	for i in 0..<n:
+		if arms[at+i]==0:
+			arms[at+i]=1
+			changed=1
+	return changed
+
+fn web_transaction_close_guard(rid: u32, nodes, regions: Slice[u32], edit ns: Arena[u8], edit arms: Arena[u8]) -> i64:
+	facets fuel
+	if rid>=regions.len/8: return -3
+	if web_transaction_mark(at: regions[rid*8+2], n: regions[rid*8+3], edit arms:)<0: return -3
+	var changed=true
+	while changed:
+		changed=false
+		for i in 0..<ns.len:
+			if ns[i]!=0: continue
+			if web_transaction_inside(parent: nodes[i*5], arm: nodes[i*5+1], edit ns:, edit arms:):
+				ns[i]=1
+				changed=true
+		for i in 0..<regions.len/8:
+			let at=i*8
+			if web_transaction_inside(parent: regions[at], arm: regions[at+1], edit ns:, edit arms:):
+				let added=web_transaction_mark(at: regions[at+2], n: regions[at+3], edit arms:)
+				if added<0: return added
+				if added!=0: changed=true
+	return 0
+
+// The threshold is inclusive. Accumulate at most 1200 to keep the cost
+// representable even when many roots share the same large dependencies.
+fn web_transaction_string_cost(strings: Slice[u32], edit ops: Arena[WebTransactionInstruction], edit total: u64) -> bool:
+	facets fuel
+	for i in 0..<ops.len:
+		let row=ops.at(i)
+		if row.tag==2:
+			if row.first>=strings.len: return false
+			if total<1200: total+=as_u64(strings[row.first])
+	return true
+
+fn web_transaction_derive_cost(id: u32, pool: Slice[u8], derives, inputs, ends, strings: Slice[u32], edit total: u64) -> i64:
+	facets fuel
+	var stack: Arena[WebTransactionBody]=arena_new(0)
+	var ops: Arena[WebTransactionInstruction]=arena_new(0)
+	if id>=derives.len/2: return -3
+	let body=WebTransactionBody(start: derives[2*id], size: derives[2*id+1])
+	if not stack.push(body): return -1
+	let result_code=web_transaction_walk(pool:, derives:, inputs:, ends:, edit stack:, edit ops:)
+	if result_code<0: return result_code
+	if total<1200: total+=as_u64(body.size)
+	if not web_transaction_string_cost(strings:, edit ops:, edit total:): return -3
+	return 0
+
+fn web_transaction_root_cost(start, size: u32, pool: Slice[u8], derives, inputs, ends, strings: Slice[u32], edit seen: Arena[u8], edit total: u64) -> i64:
+	facets fuel
+	var stack: Arena[WebTransactionBody]=arena_new(0)
+	var ops: Arena[WebTransactionInstruction]=arena_new(0)
+	if not stack.push(WebTransactionBody(start:, size:)): return -1
+	let result_code=web_transaction_walk(pool:, derives:, inputs:, ends:, edit stack:, edit ops:)
+	if result_code<0: return result_code
+	if total<1200: total+=as_u64(size)
+	if not web_transaction_string_cost(strings:, edit ops:, edit total:): return -3
+	for i in 0..<ops.len:
+		let op=ops.at(i)
+		if op.tag!=7: continue
+		let id=op.first
+		if id>=seen.len: return -3
+		if seen[id]!=0: continue
+		seen[id]=1
+		let result_id=web_transaction_derive_cost(id:, pool:, derives:, inputs:, ends:, strings:, edit total:)
+		if result_id<0: return result_id
+	return 0
+
+fn web_transaction_node_bytes(nodes, bindings: Slice[u32], pool: Slice[u8], derives, inputs, ends, strings: Slice[u32], edit ns: Arena[u8], edit seen: Arena[u8], edit cost: u64) -> i64:
+	facets fuel
+	var weight: u64=0
+	for i in 0..<ns.len:
+		if ns[i]==0: continue
+		let at=i*5
+		let first=nodes[at+2]
+		let count=nodes[at+3]
+		if first>bindings.len/2 or count>bindings.len/2-first: return -3
+		weight+=1+as_u64(count)+as_u64(nodes[at+4])
+		for b in 0..<count:
+			let j=(first+b)*2
+			let result_code=web_transaction_root_cost(start: bindings[j], size: bindings[j+1], pool:, derives:, inputs:, ends:, strings:, edit seen:, edit total: cost)
+			if result_code<0: return result_code
+	return as_i64(weight)
+
+fn web_transaction_region_bytes(regions: Slice[u32], pool: Slice[u8], derives, inputs, ends, strings: Slice[u32], edit ns: Arena[u8], edit arms: Arena[u8], edit seen: Arena[u8], edit cost: u64) -> i64:
+	facets fuel
+	for j in 0..<regions.len/8:
+		let at=j*8
+		if not web_transaction_inside(parent: regions[at], arm: regions[at+1], edit ns:, edit arms:): continue
+		for k in 0..<2:
+			let p=at+4+2*k
+			let result_id=web_transaction_root_cost(start: regions[p], size: regions[p+1], pool:, derives:, inputs:, ends:, strings:, edit seen:, edit total: cost)
+			if result_id<0: return result_id
+	return 0
+
+fn web_transaction_guard_weight(rid, arm_count: u32, nodes, regions, bindings: Slice[u32], pool: Slice[u8], derives, inputs, ends, strings: Slice[u32], edit stats: Slice[u64]) -> i64:
+	facets fuel
+	var cost: u64=0
+	var ns: Arena[u8]=arena_new(0)
+	var arms: Arena[u8]=arena_new(0)
+	var seen: Arena[u8]=arena_new(0)
+	for i in 0..<nodes.len/5:
+		if not ns.push(0): return -1
+	for i in 0..<arm_count:
+		if not arms.push(0): return -1
+	for i in 0..<derives.len/2:
+		if not seen.push(0): return -1
+	let closed=web_transaction_close_guard(rid:, nodes:, regions:, edit ns:, edit arms:)
+	if closed<0: return closed
+	let weight=web_transaction_node_bytes(nodes:, bindings:, pool:, derives:, inputs:, ends:, strings:, edit ns:, edit seen:, edit cost:)
+	if weight<0: return weight
+	let extra=web_transaction_region_bytes(regions:, pool:, derives:, inputs:, ends:, strings:, edit ns:, edit arms:, edit seen:, edit cost:)
+	if extra<0: return extra
+	stats[0]=as_u64(weight)
+	stats[1]=cost
+	return 0
+
+@export_abi
+pub fn web_transaction_guarded_split(guards: Slice[u32], arm_count: u32, nodes, regions, bindings: Slice[u32], pool: Slice[u8], derives, inputs, ends, strings: Slice[u32]) -> i64:
+	facets fuel
+	if nodes.len%5!=0 or regions.len%8!=0 or bindings.len%2!=0 or derives.len%2!=0: return -3
+	var largest: u64=0
+	var pruned: u64=0
+	var stats: FixedArray[u64,2]=fixed_new()
+	for i in 0..<guards.len:
+		let code=web_transaction_guard_weight(rid: guards[i], arm_count:, nodes:, regions:, bindings:, pool:, derives:, inputs:, ends:, strings:, edit stats: stats.as_mut_slice())
+		if code<0: return code
+		if stats[1]>=1200: return 1
+		var extra=stats[0]
+		if extra>largest:
+			extra=largest
+			largest=stats[0]
+		if extra>=80-pruned: return 1
+		pruned+=extra
+	return 0

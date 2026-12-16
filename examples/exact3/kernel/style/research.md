@@ -1116,3 +1116,354 @@ panic checks and the treatment of text runs. The generated
 oracle uses two streams, advancing the map once per grammar
 iteration. The integration copy keeps the original inputs to
 the schema digest unchanged.
+
+## Compiler 91ed8193
+
+[observed] The combined run through properties and text began
+on 9d7587d8. It exited successfully with 707 changes refused,
+210 binding skips detected, 153 style tests and 30 SVG tests.
+The validation of the pin after the run failed. The installed
+compiler had changed while the suite ran. Its binary digest
+no longer matched the one in the report. The run is excluded
+from published evidence. The new check includes lengths.
+The first fetch at 0b618a2e6 had the new compiler commit on
+the compiler branch only. The test reads the commit by pin
+and uses the installed tools. No local compiler was built.
+
+### Lengths, scales and themes
+
+The [group findings](lengths/research.md) cover scale fallback
+after a missed theme lookup, CSS and Unicode whitespace, and
+comparison requests in relative rows. The integration build
+selects sibling modules for relative units and the wire reader
+to preserve the input to the schema digest.
+
+[observed] The benchmark on 91ed8193 matched all position-try
+outputs. Across nine pairs of 140,000 calls after 7,000 warmups,
+the median paired time change was -16.39%. Median peak resident
+bytes were 2,326,528 for stock and 2,211,840 for integrated.
+Other jobs were active on the shared machine and individual
+samples varied widely. See [the raw values](baseline.json).
+
+## Compiler 335a4d45
+
+[observed] The joined check through lengths passed on 91ed8193
+with 809 fault rejections. The installation changed after the
+last Wasm build and before the end of the Rust tests. The
+new binary was available locally after merging b6a8643bd.
+The published evidence comes from a full rerun. The unchanged
+repository gate also passed on retry in 19.93 seconds with
+22 cap tests and 2,169 references.
+
+[design] The newer shared record and arena support can pass
+formatted numeric rows across modules. It still does not
+make an arbitrary closure with captured state, an Arc with
+a Rust destructor or a reference to a Rust enum into a Copy
+row. These boundaries remain explicit in group ledgers.
+
+[observed] The combined root check on 335a4d45 compared
+30,619 fixed records and 120,000,000 generated inputs across entries.
+All 1293 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 809 seeded changes
+and distinguished all 244 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,439 approved and 2,445 residual
+sites. Wasm had 5,439 approved and 2,445 residual sites.
+
+### Wire and row JSON
+
+[observed] The benchmark including wire on compiler 335a4d45
+matched all position-try outputs. The median paired time
+change over nine pairs of 140,000 calls was -26.15%. Median
+peak resident bytes were 2,342,912 for stock and 2,277,376
+for the integrated build. Concurrent work on the shared
+host limits the interpretation of these timings.
+
+See [the findings](wire/research.md) for the difference between
+structural acceptance and evaluator validation, the new
+intrinsic size and keyframe probes and the treatment of floating
+point numbers in row JSON. The unchanged codec path remains
+available to the schema digest in the private workspace.
+
+[observed] The combined root check on 335a4d45 compared
+38,111 fixed records and 135,000,000 generated inputs across entries.
+All 1609 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 883 seeded changes
+and distinguished all 251 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,666 approved and 2,538 residual
+sites. Wasm had 5,666 approved and 2,538 residual sites.
+
+### Rows and shorthands
+
+[observed] K scans shorthand values and top-level slashes across
+arbitrary byte boundaries. Tests include UTF-8, nested expressions
+and a cursor crossing 2^32. The [group findings](rows/research.md)
+cover CSS integer projection, signed zero in pointer extents,
+NaN comparison and the bounded schema iterator. The original mask
+sequence also runs directly against K in the generated comparison.
+
+## Shared comparison pool
+
+[observed] Compiler 335a4d45 checked shared/records.lsrk and
+shared/comparison.lsrk through a separate consumer. Both tests
+passed on optimized native, ASan with UBSan, Pilot and Node Wasm.
+Wasm approved 27 sites and retained 30. These probes use a full
+u64 identity, immutable pairs and a movable live prefix. The
+shared/ comparison sweep refused 39 of 40 seeds with one equivalent
+minimum-length guard. The record declarations had no eligible fault.
+The first joined production build without Rust also passed.
+
+[limitation] The pool is local to a resolved environment. It
+cannot replace the weak process-wide interner or store a text
+fallback before substitution. See [the contracts](EXPORTS.md)
+and [provider requests](NEEDS.md). Publication alone does not
+change coverage.
+
+### Style tree
+
+[observed] The [tree results](tree/research.md) cover the generated
+graph comparison, typed query examples and refusal cases. In
+particular a failed batch keeps earlier edits and skips relative
+resolution. The graph owner returns growth requests before applying
+the next edit. Its node and child storage has u32 slice limits.
+The initial joined check through rows and the first isolated tree
+run were interrupted before publication. The last complete joined
+result at the interruption was through wire. The standalone rows
+comparison had also completed.
+
+### Snapshot 007
+
+[observed] All vendored K files matched snapshot 007 byte for byte.
+Only the copied index changed. This crate has no TOML dependency.
+The build checks all published hashes and the latest snapshot
+directory. The combined check also recomputes each waiting total
+from the group ledgers and requires every partial row to appear.
+
+[observed] A new steering request interrupted the combined check
+during properties_text. It also interrupted the separate color
+run during calc. The completed standalone tree comparison used
+base 006. It passed 1,714 replay tests, 101 seeded changes and 287
+skipped binding checks. Neither interrupted run is joined evidence.
+The color publication and probes are in gradients/research.md.
+The stale outline coverage path now refers to base 007.
+
+## Contract interfaces
+
+[observed] Separate importing K modules passed with compiler
+335a4d45 on O3, checked ASan with UBSan, Pilot and Node Wasm.
+The table records the first successful builds with each consumer.
+These are importer tests. The upstream contract leads determine
+whether their rows can be marked adopted.
+
+| Entry | Tests | Wasm checks elided | Wasm checks retained |
+|---|---:|---:|---:|
+| value | 5 | 391 | 662 |
+| tree | 1 | 73 | 81 |
+| scale | 3 | 163 | 266 |
+| mono | 1 | 132 | 58 |
+| theme | 1 | 0 | 1 |
+| shadows | 2 | 241 | 316 |
+
+[observed] The first style importer had unresolved motion_finite
+and spring configuration calls. Selecting whole declarations from
+the existing motion, schema and libm copies fixed this. LSR1003
+rejected a local fixed array of an imported record. The public
+value table instead takes three words per value. Two first-run
+test failures found incorrect Display and Animation IDs in the
+consumer and a missing light-dark pair of legacy colors. The
+separate ordinary pair reader now precedes the wide parser. The
+first tree consumer had read-only second buffers in a shared edit
+declaration. Each parameter now explicitly says edit.
+
+[limitation] Scope, unsupported codecs and payload lifetimes are
+documented per entry in EXPORTS.md. An atomic tree batch returns
+its new topology and edit sequence on success. The original
+style_tree.rs applies edits sequentially. Its adapter keeps this
+behavior and does not promise rollback.
+
+### Contract comparisons
+
+[observed] At 6e0ee0b247, the build with no Rust tree emitted a
+native library and a 1,217,936-byte Wasm module. The stock Rust
+oracle in shared/oracle/client.rs linked this native library.
+Seed 517a30e5 produced one million input sets. The five ordered
+scale evaluations matched up to and including the first refusal.
+603,226 sets succeeded in every column. The shadow checks agreed
+on every color, CSS byte and refusal reason. 571,765 box cases and
+428,821 text cases succeeded. Property validation accepted 666,594
+values. For each one Rust decoded K's CSS to the same row value.
+These four counts exclude the explicit nesting and grammar probes.
+The same comparison is now part of the full check. It does not
+test a consumer crate or cover every generated codec.
+
+## Property snapshots
+
+[observed] Two importing tests exercised the 256-bit set and written
+masks, clone independence, limits, defaults and absent rows on O3,
+ASan with UBSan, Pilot and Node Wasm. Lean approved 14 sites and
+kept 36 checks. The first negative fixture left three imports unused
+(LSR0202). Adding short-buffer probes for set, remove and next made
+all seven misuse cases fail with the required contract violation on
+all four targets. The source retains the original KsStyleProps layout.
+
+[limitation] Storage here covers an indexed snapshot of projections,
+including both kinds of presence. Composite values still borrow the
+original owner. A full port of generated storage also needs to own
+the typed values behind those references.
+
+[observed] The first seed-1 sweeps accepted 23 of 40 value edits and
+two of 40 tree edits. Added the missing property limits, malformed
+color and table state tests, nonempty graph copy, exact root capacity
+and index range checks. Reran the edits with private copies of the
+changed functions and their clients in one K test module. Each copy
+used the same provider declarations. For ambiguous repeated operators
+on one line every location was tried. All 25 changes are now refused.
+The value retest also exercises both role colors and display-p3.
+
+[observed] Of 117 changes to scale, theme and paragraph measurement,
+108 failed immediately. New checks for unknown functions, truncation,
+the failing byte offset, theme identity and sequence, and definite
+width caught seven more. An initial theme replay changed part of
+the hex prefix, producing "a number cannot touch a name". Rerunning
+only whole numeric tokens refused all three surviving theme faults.
+Two equivalent guards in the scale parser remain documented in
+[the sweep notes](shared/mutation-survivors.tsv).
+
+[observed] For shadow rows, 37 of 40 edits were refused immediately.
+A two-item case with exact capacity and a truncated final color
+span refused two more. Changing the destination offset comparison
+at equality writes the same value. The regular root run now also
+changes one expression per public linked module, runs its importer
+again and checks for an actual failed test in the three native and
+Pilot arms. Compiler errors and fuel exhaustion cannot pass it.
+
+[observed] The wider value validator passed ten importing K tests on
+O3, ASan with UBSan, Pilot and Node Wasm. Lean approved 541 sites
+and retained 932 in that Wasm importer. The joined build without Rust
+emitted a 1,224,913-byte Wasm library. Against that native library
+the four million comparisons above passed again along with extra
+cases for CSS math, clamps, containers, environment references, font
+lengths, z-index and shadows. The validator requests a separate
+codec on unresolved math. The fold never guesses a scale column for
+a base name which has yet to be substituted.
+
+## Dimension and linked imports
+
+[observed] Before the SVG viewport switch, seven separate importers
+passed 30 tests on native O3, ASan with UBSan, Pilot and Node Wasm.
+The six consumer modules accounted for 28. Two exercised typed
+dimensions, including invalid variants and the maximum indices.
+Each importer detected its own seeded mutation. The dimension
+Wasm probe retained eight checks and discharged eleven with Lean.
+The staged property integration also matched all 1,697 row vectors.
+
+## Compiler 3214567e
+
+[observed] The compiler changed while the joined comparison and tree
+run was still executing. I stopped that run in the lengths mutation
+phase with exit 143. It cannot certify a single pin. The isolated
+compiler and Lean checker for the rerun match the supplied binaries
+byte for byte. The merge added no changes to the motion sources used
+by the validator. The last bulletin still names 335a4d45.
+
+[observed] The updated value sweep began on 335a4d45 or the replacement
+3214567e during the transition. The final retest on 3214567e rejected
+all nine surviving edits, including both possible boundary operators
+on the ambiguous line. Dimension rejected 36 changes initially on
+3214567e. A field-by-field test caught the other four. The earlier
+value sweep remains documented above. The linked tests now total 32
+including three for dimension. The combined result is pending.
+
+[observed] The upstream merge e8e8008207 updated the vendored
+motion playback/engine_timeline.lsrk outside the wire and linked
+closures. I copied it and the clock and timeline rows unchanged.
+Every motion K source in vendor matched its provider. Reassembling
+production after the refresh produced exactly the same style.lsrk
+as the build from 1b833ef6de. The compiler digest for the new run
+is 831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe.
+
+[observed] On 3214567e the build without a Rust tree emitted a
+1,220,344-byte library and 1,227,285-byte Wasm module. Integrated
+examples linked to this archive matched 1,973 SVG, 1,718 gradient,
+3,881 environment, 1,697 row and 420 tree records. All 1,000,152
+new mask comparisons agreed with Rust, including the 262,653 with
+no nonfinite row. All four million linked comparisons passed.
+
+[observed] The position-try benchmark on this pin processed 140,000
+parse, canonical CSS and drop calls after 7,000 warmups. All seven
+answers and the checksum matched over nine paired samples. The
+medians were 29.990 ms and 2,342,912 peak resident bytes for Rust,
+19.731 ms and 2,260,992 bytes for the integrated build, and 35.129 ms
+and 2,326,528 bytes for the repeated Rust control. The median paired
+time change was -37.90%. This is one workload on a busy host. The
+difference between the two Rust series shows why the result is only
+a baseline. The [raw samples](baseline.json) preserve the order.
+
+[observed] The first two repository checks on this pin reached
+"LLP references and metadata: spawnSync python3 ETIMEDOUT" at the
+60-second deadline. The standalone reference check passed with 337
+documents, 2,288 references and 58,266 files. All 22 cap tests and
+the issue check passed in each invocation.
+
+[observed] The third offline npm run check completed in 39.87 seconds.
+All 22 budget tests, issue format and the reference check passed.
+The reference check counted 337 LLP documents, 2,288 references and
+58,266 files with no errors or unchecked references. The lane branch
+was unchanged.
+
+### Consumer combinations on 3214567e
+
+[observed] With RUST_TREE and EXACT3_BASE unset, the independent
+[import check](shared/oracle/bundles.py) ran each requested subset
+through the vendoring command from outside the crate. It combined
+only the import lists. The same client functions and tests ran in
+both checks. The lower module passed 21 tests on all three native
+arms and Node Wasm. Lean elided 581 Wasm checks and retained 952.
+The CLI module passed eight tests with 258 elided and 142 retained.
+These 29 cases repeat the corresponding importer tests from the root
+check. They exercise coexisting declarations without adding to the
+number of distinct tests. They do not establish downstream adoption.
+The request ledger uses the six original requests and their file
+lists. Subsequent contract/lower needs also mention theme role
+resolution and a different set of StyleValue consumers.
+
+[observed] A separate instrumented adapter run against the clean
+archive matched all 35,115 group records, 3,971 root records and
+1,588 generator records. The generated schema matched in all 211,712
+bytes. Stock and integrated builds each passed 153 style and 30
+dependent SVG tests. Skipping each of the 296 traced K calls changed
+the result or failed. All ten new bindings for cells, gradient
+publication, property snapshots and SVG lengths were among those
+detected. Coverage updates await the full combined check.
+
+[observed] Counting the last entry for each implementation file in
+the 17 sweep tables covers 109 paths, including files with no
+eligible changes. The 4,007 seeds include 3,721 initial refusals,
+15 timeouts and 271 survivors. Added cases rejected 187 survivors.
+The remaining 84 have equivalence explanations in the corresponding
+mutation-survivors.tsv files. The group notes describe the timeouts
+and separate cursor probes. Two repeated timeline sweeps supersede
+their earlier counts. These totals span compiler updates and exclude
+the deterministic changes run by check.sh.
+
+[observed] The [CLI comparison](shared/oracle/cli.py) used the
+stock Cargo workspace and the instrumented native archive on
+3214567e. For seed 7d08b3355512a7c9, the one million
+[atomic batches](shared/oracle/batches.rs) produced 460,589
+successes, 405,013 unknown nodes and 134,398 unknown roots.
+Of the failures, 247,312 occurred after earlier edits. For each
+trial Rust first reapplied the operations from the last published
+snapshot. The first error, operation index, ID, diagnostic bytes,
+node fields, root order, child lists, payload actions and preservation
+of the old snapshot agreed. The test checks action destinations
+without storing typed patches in K.
+
+[observed] The [paragraph comparison](shared/oracle/offers.rs)
+used 120 text pairs and 8,400 layout variants. Each width, height,
+baseline presence and baseline value matched the stock Rust bits.
+There were 604,800 definite offers and 201,600 each for max-content
+and min-content. Of the 1,008,000 results, 964,320 had a baseline.
+Both extra checks are outside the root count. Cargo warned about
+unused helpers from the shared property examples and missing
+documentation on test accessors.

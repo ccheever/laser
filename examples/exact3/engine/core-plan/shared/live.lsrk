@@ -1,0 +1,74 @@
+from "types.lsrk" import CpTimeContext
+from "live_types.lsrk" import CpLiveImage
+
+pub fn cp_live_blank() -> CpLiveImage:
+	facets no_gc
+	return CpLiveImage(ready: false, words: 0, bytes: 0, key: 0, has_due: false, deadline: 0)
+
+// The clocks provider sizes and validates the candidate. Keep the
+// context identity separately from the mutable host facts. The initial
+// empty clock has no context key until its first stage.
+pub fn cp_live_keep(edit image: CpLiveImage, edit context: CpTimeContext, edit rows: Arena[u64], edit data: Arena[u8], edit names: Arena[u8], words: Slice[u64], bytes, key: Slice[u8], meta: Slice[u64], has_due: bool, deadline: u64) -> bool:
+	facets no_gc, fuel
+	requires meta.len==4
+	if image.ready or rows.len!=0 or data.len!=0 or names.len!=0: return false
+	if words.len==0 or meta[3]!=as_u64(key.len): return false
+	if key.len==0:
+		if meta[2]!=0: return false
+	else if meta[2]>=meta[3] or key[as_u32(meta[2])]!=47: return false
+	var ok=true
+	for i in 0..<words.len:
+		if not rows.push(words[i]):
+			ok=false
+			break
+	if ok:
+		for i in 0..<bytes.len:
+			if not data.push(bytes[i]):
+				ok=false
+				break
+	if ok:
+		for i in 0..<key.len:
+			if not names.push(key[i]):
+				ok=false
+				break
+	if not ok:
+		while rows.len!=0: rows.pop()
+		while data.len!=0: data.pop()
+		while names.len!=0: names.pop()
+		return false
+	var zone: u32=0
+	if key.len!=0: zone=as_u32(meta[2])+1
+	context=CpTimeContext(epoch_bits: meta[0], offset_bits: meta[1], locale: 0, time_zone: zone)
+	image=CpLiveImage(ready: true, words: words.len, bytes: bytes.len, key: key.len, has_due:, deadline:)
+	return true
+
+pub fn cp_live_lend(image: CpLiveImage, context: CpTimeContext, rows: Arena[u64], data, names: Arena[u8], edit words: Slice[u64], edit bytes: Slice[u8], edit key: Slice[u8], edit meta: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	requires meta.len==4
+	if not image.ready or image.words!=rows.len or image.bytes!=data.len or image.key!=names.len: return false
+	if words.len!=image.words or bytes.len!=image.bytes or key.len!=image.key: return false
+	for i in 0..<words.len: words[i]=rows.at(i)
+	for i in 0..<bytes.len: bytes[i]=data.at(i)
+	for i in 0..<key.len: key[i]=names.at(i)
+	meta[0]=context.epoch_bits
+	meta[1]=context.offset_bits
+	meta[2]=0
+	if image.key!=0: meta[2]=as_u64(context.time_zone-1)
+	meta[3]=as_u64(image.key)
+	return true
+
+pub fn cp_live_sizes(image: CpLiveImage, edit dst: Slice[u64]) -> bool:
+	facets no_gc
+	requires dst.len>=3
+	if not image.ready: return false
+	dst[0]=as_u64(image.words)
+	dst[1]=as_u64(image.bytes)
+	dst[2]=as_u64(image.key)
+	return true
+
+pub fn cp_live_deadline(image: CpLiveImage, edit dst: Slice[u64]) -> bool:
+	facets no_gc
+	requires dst.len>=1
+	if not image.ready or not image.has_due: return false
+	dst[0]=image.deadline
+	return true

@@ -77,7 +77,7 @@ fn wb_room(r: WbRd, count: u32) -> u32:
 	return r.end-r.pos
 
 // Bump allocation in the index. Failure is WE_STORAGE.
-fn wb_alloc(edit idx: Slice[u32], n: u32, edit r: WbRd) -> u32:
+fn wb_idx_alloc(edit idx: Slice[u32], n: u32, edit r: WbRd) -> u32:
 	if r.code!=0: return 0
 	let at=idx[WB_H_HEAP]
 	if at>idx.len or n>idx.len-at:
@@ -121,7 +121,7 @@ fn wb_storage_type(s: Slice[u8], edit r: WbRd) -> u32:
 	return wb_valtype(s:, edit r:)
 
 // FieldType::from_reader.
-fn wb_field(s: Slice[u8], edit r: WbRd) -> bool:
+fn wb_field_type(s: Slice[u8], edit r: WbRd) -> bool:
 	facets fuel
 	let t=wb_storage_type(s:, edit r:)
 	let m=wb_u8(s:, edit r:)
@@ -167,7 +167,7 @@ fn wb_subtype(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit kind: u32, 
 			if r.code!=0: return 0
 		if r.code!=0: return 0
 		// Store [np, nr, canonical, params..., results...].
-		let p=wb_alloc(edit idx:, n: 3+np+nr, edit r:)
+		let p=wb_idx_alloc(edit idx:, n: 3+np+nr, edit r:)
 		if r.code!=0: return 0
 		idx[p]=np
 		idx[p+1]=nr
@@ -181,19 +181,19 @@ fn wb_subtype(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit kind: u32, 
 		return p
 	if op==0x5e:
 		kind=1
-		let _=wb_field(s:, edit r:)
+		let _=wb_field_type(s:, edit r:)
 		return 0
 	if op==0x5f:
 		kind=2
 		let n=wb_size(s:, edit r:, limit: 10000, desc: WB_DESC_FIELDS)
 		for i in 0..<n:
-			if not wb_field(s:, edit r:): return 0
+			if not wb_field_type(s:, edit r:): return 0
 		return 0
 	if op==0x5d:
 		kind=3
 		let v=wb_signed(s:, edit r:, kind: 2)
 		if r.code!=0: return 0
-		if (v>>63)!=0:
+		if (v>>32)!=0:
 			let _=wb_err(edit r:, code: WE_CONT_INDEX)
 			return 0
 		if v>=0x100000:
@@ -226,7 +226,7 @@ fn wb_types(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, cou
 	facets fuel
 	idx[WB_H_NTYPES]=0
 	let room=wb_room(r:, count:)
-	let table=wb_alloc(edit idx:, n: room, edit r:)
+	let table=wb_idx_alloc(edit idx:, n: room, edit r:)
 	idx[WB_H_TYPES]=table
 	var cap: u32=16
 	while cap<room*2 and cap<0x40000000:
@@ -288,7 +288,7 @@ fn wb_types(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, cou
 fn wb_functions(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, count: u32) -> bool:
 	facets fuel
 	let room=wb_room(r:, count:)
-	let base=wb_alloc(edit idx:, n: room*WB_FN, edit r:)
+	let base=wb_idx_alloc(edit idx:, n: room*WB_FN, edit r:)
 	idx[WB_H_FUNCS]=base
 	for i in 0..<count:
 		let at=r.pos
@@ -307,7 +307,7 @@ fn wb_functions(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx,
 fn wb_tables(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, count: u32) -> bool:
 	facets fuel
 	let room=wb_room(r:, count:)
-	let base=wb_alloc(edit idx:, n: room*WB_TB, edit r:)
+	let base=wb_idx_alloc(edit idx:, n: room*WB_TB, edit r:)
 	idx[WB_H_TABLES]=base
 	for i in 0..<count:
 		let at=r.pos
@@ -452,7 +452,7 @@ fn wb_const(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edi
 fn wb_globals(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edit refs: Arena[u8], count: u32) -> bool:
 	facets fuel
 	let room=wb_room(r:, count:)
-	let base=wb_alloc(edit idx:, n: room*WB_GL, edit r:)
+	let base=wb_idx_alloc(edit idx:, n: room*WB_GL, edit r:)
 	idx[WB_H_GLOBALS]=base
 	for i in 0..<count:
 		let at=r.pos
@@ -474,7 +474,17 @@ fn wb_globals(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, e
 		if mutable: idx[g+1]=1
 		idx[g+2]=as_u32(v&0xffffffff)
 		idx[g+3]=as_u32(v>>32)
-		idx[g+4]=0
+		// wasmi folds global.get of an immutable global initialized by
+		// exactly one constant or ref.null operator.
+		var one=wb_rd(start: expr, end: after)
+		var first=wb_ins0()
+		var single: u32=0
+		if wb_op(s:, edit r: one, edit ins: first):
+			let fop=first.op
+			if fop==0x41 or fop==0x42 or fop==0x43 or fop==0x44 or fop==0xd0:
+				var second=wb_ins0()
+				if wb_op(s:, edit r: one, edit ins: second) and second.op==0x0b: single=1
+		idx[g+4]=single
 		cx.nglobals+=1
 		idx[WB_H_NGLOBALS]=cx.nglobals
 	return true
@@ -563,7 +573,7 @@ fn wb_exports(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, e
 fn wb_elements(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edit refs: Arena[u8], count: u32) -> bool:
 	facets fuel
 	let room=wb_room(r:, count:)
-	let base=wb_alloc(edit idx:, n: room*WB_EL, edit r:)
+	let base=wb_idx_alloc(edit idx:, n: room*WB_EL, edit r:)
 	idx[WB_H_ELEMS]=base
 	for i in 0..<count:
 		let at=r.pos
@@ -612,7 +622,7 @@ fn wb_elements(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, 
 			offset=wb_const(s:, edit r:, edit idx:, edit cx:, edit refs:, ty: WB_T_I32, data: false)
 			if r.code!=0: return false
 		if n>10000000: return wb_fail(edit r:, code: WE_ELEM_COUNT, at:, x: 0, y: 0)
-		let items_at=wb_alloc(edit idx:, n:, edit r:)
+		let items_at=wb_idx_alloc(edit idx:, n:, edit r:)
 		if r.code!=0: return false
 		r.pos=items
 		for k in 0..<n:
@@ -643,7 +653,7 @@ fn wb_elements(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, 
 fn wb_datas(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edit refs: Arena[u8], count: u32) -> bool:
 	facets fuel
 	let room=wb_room(r:, count:)
-	let base=wb_alloc(edit idx:, n: room*WB_DT, edit r:)
+	let base=wb_idx_alloc(edit idx:, n: room*WB_DT, edit r:)
 	idx[WB_H_DATAS]=base
 	for i in 0..<count:
 		let at=r.pos
@@ -695,6 +705,7 @@ fn wb_validate(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit refs: Aren
 		let start=r.pos
 		let end=start+len
 		r.end=end
+		r.base=start
 		if id==10:
 			// Code: the count, then delimited bodies.
 			if not wb_order(edit r:, edit cx:, order: 12, at: start): return false

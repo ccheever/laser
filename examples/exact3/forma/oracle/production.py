@@ -38,7 +38,10 @@ def sources(group):
     if order.exists():
         return [folder / line.strip() for line in order.read_text().splitlines()
                 if line.strip() and not line.lstrip().startswith("#")]
-    return sorted(p for p in folder.rglob("*.lsrk")
+    # The first consumer lists the stable sibling modules it introduces.
+    shared = folder / "SHARED"
+    deps = [Path.cwd() / "shared" / f for f in shared.read_text().split()] if shared.is_file() else []
+    return deps + sorted(p for p in folder.rglob("*.lsrk")
                   if not set(p.relative_to(folder).parts[:-1]) & {"oracle", "tests", "vendor", "fixtures"}
                   and not p.name.startswith(("test_", "smoke.")))
 
@@ -48,9 +51,11 @@ def assembly(files):
     providers=list(dict.fromkeys(p.parent/"PROVIDERS" for p in files if (p.parent/"PROVIDERS").is_file()))
     pieces = [library()]
     if providers:
-        pieces.append(select(providers, {"base_scalar", "base_validate", "base_whitespace", "base_flags"}))
+        pieces.append(select(providers, {"base_scalar", "base_validate", "base_whitespace", "base_flags", "base_digits"}))
     for p in files:
         code = p.read_text()
+        if p.parent.name=="shared":
+            code = code.replace("pub record ", "record ").replace("pub fn ", "fn ")
         pieces.append(re.sub(r"(?m)^from .*\n", "", code))
     body = "\n".join(pieces)
     names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) (\w+)", body)
@@ -65,13 +70,22 @@ def assembly(files):
     return body
 
 
+def combined(files):
+    # Public sibling APIs can have an external consumer before a local
+    # group depends on them. Include each production module exactly once.
+    siblings = sorted(p for p in (Path.cwd() / "shared").glob("*.lsrk")
+                      if not p.name.startswith("test_") and p not in files)
+    return assembly([*files, *siblings])
+
+
 def through(group):
     import csv
     with open("GROUPS.tsv") as f:
         order=[row["group"] for row in csv.DictReader(f,delimiter="\t")]
     if group=="core": return library()
     if group!="all": order=order[:order.index(group)+1]
-    return assembly([path for item in order[1:] for path in sources(item)])
+    paths = [path for item in order[1:] for path in sources(item)]
+    return combined(paths) if group=="all" else assembly(paths)
 
 
 if __name__ == "__main__":

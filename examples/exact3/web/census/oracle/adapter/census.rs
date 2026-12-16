@@ -28,15 +28,12 @@ impl Census {
     }
 
     pub fn handler_count(&self, plan: &Plan, count: usize) -> Result<(), String> {
-        let mut data = Vec::new();
-        let records = &self.document_handlers;
         #[cfg(test)]
-        let records = if self.publication_work.count_publication_handlers { &self.emitted } else { records };
-        for (key, classes) in records {
-            for class in classes {
-                census_event(&mut data, 1, key, class);
-            }
-        }
+        let data = if self.publication_work.count_publication_handlers {
+            self.emitted.events()
+        } else { self.document_handlers.events() };
+        #[cfg(not(test))]
+        let data = self.document_handlers.events();
         let routed = plan.facts.route_arms.is_some() || !plan.baked_arms().is_empty();
         let selected = if routed { crate::regions::handler_count(plan) } else { 0 };
         let mut dead = Vec::new();
@@ -57,17 +54,17 @@ impl Census {
     }
 
     pub fn want(&mut self, key: String) {
-        self.expected.insert(key);
+        self.expected.push(key);
     }
 
     pub fn record(&mut self, key: String, class: &'static str) {
         let targets = k::web_census_record(key.as_bytes()).unwrap();
         assert_ne!(targets, 0);
         if targets & 2 != 0 {
-            self.document_handlers.entry(key.clone()).or_default().insert(class);
+            self.document_handlers.append(&key,class);
         }
         if targets & 1 != 0 {
-            self.emitted.entry(key).or_default().insert(class);
+            self.emitted.append(&key,class);
         }
     }
 
@@ -81,12 +78,21 @@ impl Census {
 
     pub fn plan(&mut self, plan: &Plan) {
         self.visit_excluded.take();
-        for node in plan.nodes.iter() {
-            let baked = plan.baked_site(&node);
-            let dead = crate::bindings::dead_length_site(plan, &node);
+        let parent = |id: Option<exact_plan::NodesId>| id.map_or(u32::MAX, |n| n.0);
+        let arm = |id: Option<exact_plan::ArmsId>| id.map_or(u32::MAX, |n| n.0);
+        let nodes: Vec<u32> = plan.nodes.iter().flat_map(|n| [parent(n.parent),arm(n.arm)]).collect();
+        let regions: Vec<u32> = plan.regions.iter().enumerate().flat_map(|(i,r)| {
+            let baked = plan.baked_arms().get(&exact_plan::RegionsId(i.try_into().unwrap()));
+            [parent(r.parent),arm(r.arm),r.arms.start,r.arms.len,baked.map_or(u32::MAX,|&n| n.try_into().unwrap())]
+        }).collect();
+        let arms: Vec<u32> = plan.arms.iter().map(|a| a.region.0).collect();
+        let dead: Vec<u8> = plan.nodes.iter().map(|n| u8::from(crate::bindings::dead_length_site(plan,&n))).collect();
+        let mut claims = vec![0;dead.len()];
+        assert_eq!(k::web_census_claims(&nodes,&regions,&arms,&dead,&mut claims).unwrap(),claims.len() as i64);
+        for (node,flags) in plan.nodes.iter().zip(claims) {
             for key in node.handlers.iter().map(|id| census_key(0,id.0))
                 .chain(node.bindings.iter().map(|id| census_key(1,id.0))) {
-                if k::web_census_dead(baked,dead,self.drops(&key)).unwrap() {
+                if flags & 2 != 0 && !self.drops(&key) {
                     self.record(key.clone(), "build");
                 }
                 self.want(key);
@@ -102,11 +108,7 @@ impl Census {
         for key in &self.expected {
             census_event(&mut data, 0, key, "");
         }
-        for (key, classes) in &self.emitted {
-            for class in classes {
-                census_event(&mut data, 1, key, class);
-            }
-        }
+        data.extend(self.emitted.events());
         let mut bindings = Vec::new();
         for node in plan.nodes.iter() {
             for id in node.bindings.iter() {

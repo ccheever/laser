@@ -1,0 +1,77 @@
+// Expanded with the package's reducer name and function prefix in scratch.
+// The Cargo example links the original crate and the compiled K archive.
+use exact_pkg_PACKAGE::*;
+use exact_module_doubles::{L1Reducer, ReducerInput, ReducerState, StepEnv};
+use exact_module_schema::Target;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+
+fn sample(r: &mut u64) -> u64 {
+    *r ^= *r << 13;
+    *r ^= *r >> 7;
+    *r ^= *r << 17;
+    *r
+}
+fn text(r:&mut u64, index:usize)->String {
+    let mut s=String::new();
+    for _ in 0..(sample(r)%6) {
+        s.push_str(["a", "0", "\r\n", "🪐", "é", "\\", "{}", "[", "\"", "\t", "\0", "ß"][(sample(r)%12) as usize]);
+    }
+    s.push(char::from_u32((index%256) as u32).unwrap());
+    s
+}
+fn main(){
+    let mut r=0xf3a27d9a613u64;
+    let mut cases=0u64;
+    let mut refused=0u64;
+    let mut dst=Vec::new();
+    let mut buf=[0u8;1024];
+    let targets=Target::ALL;
+    let initial=REDUCER.initial_state();
+    for i in 0..1_000_000usize {
+        let x=sample(&mut r);
+        let name=text(&mut r,i);
+        let target=targets[(x % targets.len() as u64) as usize];
+        let id=x.rotate_left(13);
+        let mut v=match i%10 {
+            0=>json!(name),1=>json!(x),2=>json!(null),3=>json!([name,x]),
+            4=>json!({name.clone():true}),5=>json!(false),6=>json!(-(i as i64)),
+            7=>json!({ "unknown":name, "id":x }),8=>json!({}),_=>json!(true)
+        };
+        for j in 0..(x>>60)%5 {
+            v=if j%2==0 {json!([v])} else {json!({"inner":v})};
+        }
+        let mut state=initial.clone();
+        let (tag,op,payload)=generate(i,x,&name,&mut state,v.clone(),target);
+        let input=match tag {
+            1=>ReducerInput::Call {request_id:id,operation:op.to_string(),args:BTreeMap::new()},
+            2=>ReducerInput::Stimulus{kind:op.into(),payload:payload.clone()},
+            3=>ReducerInput::StreamTick{stream_name:op.into()},
+            _=>ReducerInput::Cancel{request_id:id},
+        };
+        let env=StepEnv{now_ms:x,target,provider:"default".into(),grants:Default::default(),binding:exact_module_door::Binding::Double};
+        let (next,effects)=REDUCER.step(&state,&input,&env);
+        let session=state.session.to_string();
+        let durable=state.durable.to_string();
+        let bytes=payload.to_string();
+        let expected=serde_json::to_vec(&(&next.session,&effects)).unwrap();
+        assert_eq!(next.durable,state.durable);
+        dst.resize(expected.len()+32,0);
+        let actual=k::PREFIX_step(tag,op.as_bytes(),id,x,target.as_str().as_bytes(),session.as_bytes(),durable.as_bytes(),bytes.as_bytes(),&mut dst)
+            .unwrap_or_else(|e|panic!("case {i} {op} {session} {durable} {bytes}: {e:?}")) as usize;
+        if dst.get(..actual)!=Some(&expected) {
+            panic!("case {i} {op} {session} {durable} {bytes}: expected {}, got {actual} {}",String::from_utf8_lossy(&expected),String::from_utf8_lossy(&dst[..actual.min(dst.len())]));
+        }
+        // A malformed wire input to a typed Rust operation must fail before publication.
+        let mut broken=v.to_string().into_bytes();
+        let pos=(x as usize)%broken.len();
+        match i%5 {0=>broken[pos]=255,1=>broken.push(i as u8),2=>broken.truncate(pos),3=>broken.insert(0,0),_=>broken.push(b'}')}
+        let valid=serde_json::from_slice::<Value>(&broken).is_ok();
+        buf[0]=71;
+        let got=k::PREFIX_step(0,b"",0,0,b"ios",b"{}",b"{}",&broken,&mut buf).unwrap();
+        if valid {assert_eq!(&buf[..got as usize],b"[{},[]]","case {i} {broken:?}")}
+        else {assert_eq!((got,buf[0]),(u32::MAX-1,71),"case {i} {broken:?}");refused+=1;}
+        cases+=1;
+    }
+    println!("{}",json!({"seed":0xf3a27d9a613u64,"steps":cases,"malformed_probes":cases,"wire_refusals":refused,"entries":ENTRIES}));
+}

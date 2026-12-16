@@ -14,7 +14,10 @@ def headers():
         print(f'pub fn test_gc_saves_head_{i}() -> bool:')
         print(f'\tlet h=gc_saves_head({literal(bytes.fromhex(raw))})')
         fields = ['code', 'version', 'logic', 'content', 'at']
-        print('\treturn ' + ' and '.join(f'h.{k}=={v}' for k, v in zip(fields, expected.split(), strict=True)))
+        values = expected.split()
+        if len(values) != len(fields):
+            raise ValueError(f'header row {i} has {len(values)} fields, expected {len(fields)}')
+        print('\treturn ' + ' and '.join(f'h.{k}=={v}' for k, v in zip(fields, values)))
 
 
 def inspect():
@@ -58,3 +61,6 @@ if __name__ == '__main__':
     for name,run in [('parse',parse_limits),('inspect',input_limits),('write',write_limits),('digest',digest_limits)]:
         if group in ('all',name):
             run(literal)
+    for name in ('capabilities','arrange','description','staging'):
+        if group in ('all', name):
+            print(Path(__file__).with_name(name+'_tests.lsrk').read_text())

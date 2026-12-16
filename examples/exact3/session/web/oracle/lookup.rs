@@ -40,6 +40,18 @@ fn lookups(root: &Path) {
     ];
     docs.push(Some(format!(r#"[[{{"sha256":"{hash}"}}]]"#)));
     docs.push(Some(format!("{},\"other\":true}}}}",&good[..good.len()-2])));
+    docs.push(Some(format!(r#"[{{"browser":{{"sha256":"{hash}"}}}}]"#)));
+    docs.push(Some(json!(hash).to_string()));
+    docs.push(Some(format!(r#"{},"another":false}}"#, &good[..good.len()-1])));
+    for other in ["true","17","[]","{}"] {
+        docs.push(Some(good.replace(&format!("\"{hash}\""),other)));
+    }
+    for n in [128,4096] {
+        docs.push(Some(good.replace(&hash,&"a".repeat(n))));
+    }
+    for n in [63,64,65] {
+        docs.push(Some(good.replace(&hash,&"\\u0061".repeat(n))));
+    }
     for i in 0..12 {
         let mut v = good.clone();
         v.insert_str(
@@ -48,8 +60,25 @@ fn lookups(root: &Path) {
         );
         docs.push(Some(v));
     }
+    // Only a direct member is a digest. A later sibling may not supply
+    // the value or replace an already read digest under another name.
+    let other = "b".repeat(64);
+    let direct = json!({"sha256": hash});
+    let first_shape = docs.len();
+    for browser in [
+        json!({"x": direct}),
+        json!([direct]),
+        json!({"sha256": null, "x": hash}),
+        json!({"sha256": hash, "x": other}),
+        json!({"sha256": hash, "x": {"sha256": other}}),
+        json!({"sha256": [hash]}),
+        json!({"sha256": {"x": hash}}),
+        json!({"sha256": false, "x": hash}),
+    ] {
+        docs.push(Some(json!({"parts": {"browser": browser}}).to_string()));
+    }
     for (i, doc) in docs.iter().enumerate() {
-        if i == 1 || i == 3 {
+        if i == 1 || i == 3 || i == first_shape {
             fs::write(&installed, "installed").unwrap();
         }
         if i == 2 {

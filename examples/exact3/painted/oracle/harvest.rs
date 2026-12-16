@@ -12,7 +12,7 @@ fn frame(b: &mut Vec<u8>, r: Frame) {
     );
 }
 fn string(b: &mut Vec<u8>, s: &str) {
-    words(b, &[s.len() as u32]);
+    words(b, &[u32::try_from(s.len()).expect("K length exceeds u32")]);
     b.extend(s.as_bytes());
 }
 fn tree(b: &mut Vec<u8>, nodes: &[Accessible], parent: u32) {
@@ -37,9 +37,9 @@ fn tree(b: &mut Vec<u8>, nodes: &[Accessible], parent: u32) {
 fn encode(r: &Read) -> Vec<u8> {
     let mut b = vec![];
     tree(&mut b, &r.accessibility, u32::MAX);
-    words(&mut b, &[r.covered.len() as u32]);
+    words(&mut b, &[u32::try_from(r.covered.len()).expect("K length exceeds u32")]);
     words(&mut b, &r.covered);
-    words(&mut b, &[r.owned.len() as u32]);
+    words(&mut b, &[u32::try_from(r.owned.len()).expect("K length exceeds u32")]);
     for &(n, c) in &r.owned {
         words(&mut b, &[n, c]);
     }
@@ -52,7 +52,10 @@ fn encode(r: &Read) -> Vec<u8> {
                 d.paint.is_some() as u32,
                 d.heading.is_some() as u32,
                 d.colour.is_some() as u32,
-                d.font.map_or(u32::MAX, |f| f.size.to_bits()),
+                d.font.map_or(u32::MAX, |f| match f.size.to_bits() {
+                    u32::MAX => f32::NAN.to_bits(), // all-ones is the absence tag
+                    bits => bits,
+                }),
                 d.drawn_by_role.map_or(u32::MAX, |x| x.role as u32),
                 d.drawn_by_role.map_or(0, |x| x.flags),
             ],
@@ -73,7 +76,7 @@ fn encode(r: &Read) -> Vec<u8> {
     b
 }
 fn emit(s: &Snapshot, full: bool, answer: Result<Vec<u8>, &String>) {
-    let (rows, pool) = wire::input(s);
+    let (rows, pool) = wire::fixture(s);
     let colour = wire::colours(s);
     let (ok, expect) = match answer {
         Ok(b) => (true, b),
@@ -83,7 +86,7 @@ fn emit(s: &Snapshot, full: bool, answer: Result<Vec<u8>, &String>) {
     data.extend(s.header.revision.to_le_bytes());
     data.extend([full as u8, ok as u8]);
     for part in [&rows[..], &pool, &colour, &expect] {
-        words(&mut data, &[part.len() as u32]);
+        words(&mut data, &[u32::try_from(part.len()).expect("K length exceeds u32")]);
         data.extend(part);
     }
     let mut f = std::fs::OpenOptions::new()

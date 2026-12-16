@@ -89,3 +89,18 @@ pub fn ai_module_live(state: Slice[u32], live: Slice[u64], id: u64) -> bool:
 	facets fuel
 	if state.len<2 or state[0]>live.len/3: return false
 	return ai_live(live:, count: state[0], id:)!=state[0]
+
+// 0 drop before settlement, 1 drop and settle, 2 publish sample,
+// 3 complete success, 4 complete failure. A failed sample still settles.
+@export_abi
+pub fn ai_module_delivery(called, finish, success: bool) -> u32:
+	if not called: return 0
+	if finish:
+		if success: return 3
+		return 4
+	if success: return 2
+	return 1
+
+@export_abi
+pub fn ai_module_publication(notices, calls: u64) -> bool:
+	return notices!=0 or calls!=0

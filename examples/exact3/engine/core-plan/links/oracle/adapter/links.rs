@@ -77,7 +77,7 @@ pub(crate) fn held(a: &V, b: &V) -> bool {
             1 => return true,
             2 => {
                 let depth = cursor[0] as usize;
-                let index = cursor[2 * depth + 1] as usize;
+                let index = usize::try_from(cursor[2 * depth + 1]).unwrap();
                 loans.truncate(depth);
                 let (a, b) = loans[depth - 1];
                 loans.push((child(a, index), child(b, index)));

@@ -1,0 +1,64 @@
+"""Test the public module graph without flattening or exposing arena loans."""
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sys
+
+from check import build, evidence, laser, root, run, wasm_linker
+
+
+def verify(module, audit=False):
+    wasm_linker()
+    for source in Path("shared").glob("*.lsrk"):
+        shutil.copyfile(source,build/source.name)
+    client="check_"+module+".lsrk"
+    data={"files": {str(p):hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in sorted(Path("shared").glob("*.lsrk"))}}
+    if not audit:
+        tests=json.loads(run(laser,"test",client,"--json"))
+        assert tests["ok"] and tests["passed"] and not tests["failed"]
+        data.update(tests=tests["passed"],arms=tests["arms"])
+        for target in ("native64","wasm32"):
+            proof=json.loads(run(laser,"verify",client,"--lean","--target="+target,"--json"))
+            assert proof["ok"] and proof["lean_certify_ok"]
+            approved=proof["lean_approved_sites"]
+            data[target]=dict(approved=approved,residual=proof["lean_total_sites"]-approved)
+    run(laser,"build",client,"--target=wasm32","--dev" if audit else "--release","--lean","-o","suite.wasm")
+    run("node",root/"oracle/wasm.mjs")
+    guards={"body":["columns","mode","slot"],"geometry":["kind","store","move"],"part":["part","index","part_store","select"],"proxy":["presence","insert","bound"],"scratch":["budget","storage","extent","growth","size"]}
+    if module in guards:
+        run("node",root/"oracle/guards.mjs",module)
+        data["refused_preconditions"]=guards[module]
+    if module=="scratch" and not audit:
+        # Each arena is limited independently in test_scratch_refusal.
+        # Require the release control to pass before editing its build copy.
+        path=build/"scratch.lsrk"
+        original=path.read_text()
+        data["refused_allocations"]=[]
+        try:
+            for field,width in (("poly",3),("buffer",3),("hits",8)):
+                before=f"if not {field}.fill(next*{width},0): return false"
+                assert original.count(before)==1
+                path.write_text(original.replace(before,before.replace("false","true")))
+                run(laser,"build",client,"--target=wasm32","--dev","--lean","-o","suite.wasm")
+                run("node",root/"oracle/wasm.mjs",reject=True)
+                data["refused_allocations"].append(field)
+        finally:
+            path.write_text(original)
+    return data
+
+
+if __name__=="__main__":
+    if sys.argv[1:]:
+        assert sys.argv[1]=="audit" and len(sys.argv)==3
+        verify(sys.argv[2],True)
+    else:
+        evidence["modules"]={}
+        for source in sorted(Path("shared").glob("check_*.lsrk")):
+            name=source.stem.removeprefix("check_")
+            data=verify(name)
+            print(name,data["tests"],data["arms"],data["native64"],data["wasm32"],flush=True)
+            evidence["modules"][name]=data
+        assert evidence["modules"]
+        Path("shared/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

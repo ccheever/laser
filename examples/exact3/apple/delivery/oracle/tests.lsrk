@@ -14,7 +14,7 @@ fn ad_case(op,bad,previous: u32, s,blob,path,expected: Slice[u8]) -> bool:
   if code==0: code=previous
   let n=ad_error(code:,edit dst: dst.as_mut_slice())
   let got=dst.as_slice()
-  return n==expected.len and got.eq_at(0,expected)
+  return n==expected.len and ad_same(got: got,expected: expected)
 
 const AD_HEX: Slice[u8]=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 pub fn test_ad_live() -> bool:
@@ -75,7 +75,7 @@ fn ad_message(code: u32, expected: Slice[u8]) -> bool:
   var dst: FixedArray[u8,64]=fixed_new()
   let n=ad_error(code:,edit dst: dst.as_mut_slice())
   let got=dst.as_slice()
-  return n==expected.len and got.eq_at(0,expected)
+  return n==expected.len and ad_same(got: got,expected: expected)
 
 pub fn test_ad_late_errors() -> bool:
   facets no_gc, fuel
@@ -89,3 +89,18 @@ pub fn test_ad_file_error() -> bool:
   let len=ad_file_error(path: b"x",detail: b"e",edit dst: exact.as_mut_slice())
   let bytes=exact.as_slice()
   return len==21 and bytes.eq_at(0,b"open staged blob x: e")
+
+// Deliberately independent of the production comparisons.
+fn ad_same(got,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if got.len<expected.len: return false
+  for i in 0..<expected.len:
+    if got[i]!=expected[i]: return false
+  return true
+
+pub fn test_ad_different_bytes() -> bool:
+  facets no_gc, fuel
+  if ad_same(got: b"a",expected: b"ab"): return false
+  if ad_same(got: b"ab",expected: b"ac"): return false
+  if ad_same(got: b"ab",expected: b"xb"): return false
+  return ad_same(got: b"ab",expected: b"ab")

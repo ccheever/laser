@@ -9,6 +9,10 @@ covers the ten files in lead/. Other writers keep one coverage.csv in
 each group directory. See [REPORT.md](REPORT.md) for aggregate counts.
 Only implemented rows backed by evidence count. Keep shipping Rust.
 
+See [EXPORTS.md](EXPORTS.md) for the files to vendor and the stable
+interfaces for lower and CLI. [NEEDS.md](NEEDS.md) tracks the inputs
+that the driver still needs from other crates.
+
 ## Public API contract
 
 Each row gives the K name reserved for the Rust item and the owner of
@@ -155,6 +159,13 @@ queries, path expansion and page sources. See [collections](collections/README.m
 for collection declarations, result visibility, placement and writes.
 See [static data](data/README.md) for JSON and text loading, inline
 evaluation, schema checks and canonical Plan values.
+[Checks](checks/README.md) covers component attributes, media
+and capability validation. [Calls](calls/README.md) includes actions,
+posts and tasks. [Patterns](patterns/README.md) covers match arms,
+iteration, persistence, properties and injection. [Components](components/README.md)
+covers component declarations, derives and uses.
+[Refinement facts](facts/README.md) describes the numeric domain,
+branch environments, declaration indexing and graph traversal.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -174,8 +185,8 @@ prefix and releases its loans. Discard the output on a trap.
 
 ### Frames
 
-Stage lead/frame.lsrk and lead/frames.lsrk beside the same schema and
-text provider. K decides storage size, row layout, lookup and insertion.
+Stage lead/frame.lsrk and lead/frames.lsrk beside shared/type_rows.lsrk,
+the same schema and text provider. K decides storage size, row layout, lookup and insertion.
 The branch lends a private u32 buffer of ct_frame_space(count) words.
 Zero means too large. Preserve the old words and supply enough room
 for count + 1 before pushing. The first five words are the CtFrame
@@ -207,6 +218,17 @@ frame whose type words point into concatenated field frames. It returns
 a u64 with position high and type ID low, using the same two sentinels
 at 64 bits. Both operations borrow their inputs.
 
+For typed byte frames, the fourth binding word is the offset of a
+little-endian length followed by one encoded [type](shared/type_rows.lsrk).
+`ct_frame_retype` edits that offset. `ct_frame_binding` accepts a
+position and two separate output loans. The four metadata words give
+the name's byte offset and length followed by reference kind and
+slot. A successful result counts initialized type words. All ones
+indicates an invalid binding and all ones minus one asks for more
+room. Release both views before changing the frame. The adapter
+invalidates a borrowed Rust projection on every successful append
+or edit. A cloned branch shares no writable projection.
+
 ### Diagnostics and surface arguments
 
 ct_sink_push takes an editable u32 loan beginning with a row count,
@@ -214,16 +236,22 @@ a UTF-8 pool and a ten-word candidate. Each row contains ID offset
 and length, message offset and length, a CtSpan and the payload ID.
 K controls admission, duplicate suppression, order and the count.
 ct_sink_keep and ct_sink_keep_unit also accept successful results.
-The driver retains payloads. In the overlay it packs current errors
-before each operation because other passes mutate the list directly.
+The K store keeps the accepted prefix across calls. A split returns
+the removed suffix before the next edit. The holder publishes a
+read-only Rust view on demand and discards it after edits. Hole
+sites use the ordered directory in [the sink API](EXPORTS.md#diagnostic-sink).
+A lookup for a fallback runs before its payload is created.
 
 Surface words start with row count and used bytes, initially zero.
 Each eight-word row contains instance, the four span coordinates,
 a payload ID and the offset and length of its structural type bytes.
 ct_sink_surface_arguments inserts into key order or records permanent
 disagreement. K compares canonical type vectors by bytes. The Rust
-overlay supplies a length-delimited encoding and retains the typed
-objects for borrowed lookup. The driver publishes the completed loans
+overlay supplies a length-delimited encoding. It drops the input
+types. On lookup `ct_surface_types` chooses a range and calls
+[the shared reader](shared/type_rows.lsrk). The returned word count
+selects the typed rows to convert. A per-ID OnceLock keeps only the
+published Rust references alive. The driver publishes the completed loans
 to the component and releases them with the generation. Mutators return
 2 on short storage and 3 for malformed transport. The lookup returns
 all ones on a miss or disagreement and all ones minus one on misuse.
@@ -348,14 +376,18 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
+| `./check.sh joined` | Run both joined builds, direct Wasm, shared tests, generated inputs, suppression and the three joined Cargo suites. Write joined-evidence.json only in scratch. The default gate also requires every independent group. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
 | `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
+| `./check.sh bench-joined facts` | Rebuild all groups and repeat the action control, refinement programs and timed refinement checker with the joined archive. |
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
 
 Before testing the leaf modules the combined check calls the joined
-Wasm library directly with algebra, events, routes, collections and data vectors. It
-checks results and input bytes after each operation. It resolves
+Wasm library directly with algebra, events, routes, collections,
+data, checks, calls, patterns, components, refinement, hole and driver vectors.
+Each Rust surface visit also checks the typed projection of every key.
+It checks results and input bytes after each operation. It resolves
 event IDs using the library's own roster.
 
 The combined check installs the adapters together and links one joined
@@ -363,7 +395,8 @@ K archive. It also checks the individual groups. The suppression test
 compares Rust observations before and after skipping one binding at a
 time. It observes the lazy frame index because a fallback scan returns
 the same position. The generator compares all five URL operations and
-all four literal operations on one million inputs each. Invalid byte
+all four literal operations plus surface arguments on one million
+inputs each. Invalid byte
 strings are checked separately at the K boundary. The Rust APIs take str.
 
 The audit needs kmutate on PATH. It checks native, sanitizer and Pilot
@@ -379,9 +412,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 2066 |
-| Rust adapter including 37 lines for constant extraction | 1533 |
-| Rust benchmarks and allocator meter | 771 |
-| Python runners | 1532 |
-| K replay helpers and private state tests | 836 |
+| Rust harvesters | 2293 |
+| Rust adapter including 37 lines for constant extraction | 1863 |
+| Rust benchmarks and allocator meter | 796 |
+| Python runners | 1909 |
+| K replay helpers and private state tests | 1003 |
 | Shell entry and Node Wasm runners | 23 + 158 |

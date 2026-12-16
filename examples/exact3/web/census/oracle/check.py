@@ -45,6 +45,7 @@ def stage_sources():
     for src in Path('vendor/base').glob('*/*.lsrk'):
         assert src.read_bytes() == Path('../../base/snapshot',latest,src.name).read_bytes()
         stage['base'][src.name] = latest
+        print(src.name,'matches snapshot',latest,flush=True)
         shutil.copyfile(src,work/src.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     from stage import stage_records
@@ -90,8 +91,9 @@ def harvest(rust):
     shutil.copyfile('oracle/harvest.rs', tree/'web/src/census_oracle.rs')
     fresh = work/'actual.tsv'
     fresh.unlink(missing_ok=True)
+    fresh.with_suffix('.live').unlink(missing_ok=True)
     output = run('cargo', 'test', '--offline', '--locked', '-p', 'exact-static-web', '--lib',
-                 'census::census_oracle::harvest_web_census', '--', '--exact', cwd=tree,
+                 'census::census_oracle::harvest_web_census', '--', '--exact','--nocapture', cwd=tree,
                  env=dict(env, WEB_LIB_DIR=str(work), WEB_VECTORS=str(fresh)))
     assert '1 passed' in output
     canonical = fresh.read_bytes().replace(b'\t\n', b'\t-\n')
@@ -99,7 +101,10 @@ def harvest(rust):
         vectors.write_bytes(canonical)
     assert canonical == vectors.read_bytes(), 'oracle changed'
     stage['oracle_tests'] = 1
-    stage['generated_per_entry'] = 1000000
+    generated = dict(re.findall(r'census_generated (\w+) (\d+)',output))
+    assert set(generated) == {'data','record','site','line','source_index','compile_refusal','warning'}
+    stage['generated'] = {name:int(n) for name,n in generated.items()}
+    assert min(stage['generated'].values()) >= 1_000_000
 
 
 from replay import tests
@@ -131,8 +136,16 @@ def bench(rust):
     samples = []
     for arm in ['rust', 'k', 'k', 'rust', 'rust', 'k']:
         rss = work/'rss'
-        ns = run('/usr/bin/time', '-o', rss, '-f', '%M', work/'bench', arm)
-        sample = dict(arm=arm, ns=int(ns), peak_kib=int(rss.read_text()))
+        if sys.platform == 'darwin':
+            args = ['/usr/bin/time', '-l', work/'bench', arm]
+            stage['commands'].append(clean(shlex.join(list(map(str,args)))))
+            result = subprocess.run(args,capture_output=True,text=True,check=True)
+            ns = result.stdout
+            peak = int(re.search(r'(\d+)\s+maximum resident set size',result.stderr)[1])//1024
+        else:
+            ns = run('/usr/bin/time', '-o', rss, '-f', '%M', work/'bench', arm)
+            peak = int(rss.read_text())
+        sample = dict(arm=arm, ns=int(ns), peak_kib=peak)
         samples.append(sample)
         print(sample)
     report.update(workload='one_handler', calls=1000000, samples=samples)
@@ -147,6 +160,29 @@ def main():
     if mode == 'verify':
         return
     stage = report['rung2'] = dict(commands=[])
+    if mode == 'check':
+        # Independent of the Rust build. Two mutation workers and the
+        # lane's two Cargo jobs fit the four-process budget.
+        log = (work/'mutation.log').open('w')
+        audit = subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=log,stderr=subprocess.STDOUT)
+    try:
+        compare()
+    except Exception as error:
+        report['failures'].append(clean(repr(error)))
+        print(report['failures'][-1],flush=True)
+    finally:
+        if mode == 'check':
+            status = audit.wait()
+            log.close()
+            results = work/'audit/counts.json'
+            if results.exists():
+                report['rung2']['kmutate'] = json.loads(results.read_text())
+            if status:
+                report['failures'].append(clean((work/'mutation.log').read_text()[-2500:]))
+                raise RuntimeError('Mutation audit failed')
+
+def compare():
+    global stage
     if mode != 'k':
         rust = reference()
         if mode == 'bench':
@@ -155,17 +191,22 @@ def main():
     replay()
     print('Passed',stage['passed'],'including',stage['vectors'],'oracle comparisons')
     if mode == 'check':
-        run(sys.executable,'-B','oracle/audit.py')
-        stage['kmutate'] = json.loads((work/'audit/counts.json').read_text())
+        from bypass import detect
+        stage['bypass'] = detect(work,run)
         run(sys.executable,'-B','oracle/recheck.py')
         stage['rechecked'] = json.loads((work/'tmp/rechecks.json').read_text())
         from integration import integrate
         stage = report['rung3'] = dict(commands=[])
-        integrate(work,rust,stage,run,clean)
+        try:
+            integrate(work,rust,stage,run,clean)
+        except Exception as error:
+            report['failures'].append(clean(repr(error)))
 
 
 try:
     main()
+    if report['failures']:
+        sys.exit(1)
 except Exception as error:
     report['failures'].append(clean(repr(error)))
     raise

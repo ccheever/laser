@@ -67,6 +67,31 @@ the plan, action access sets or mounted view.
   adapter. Rust's escaped diagnostic spelling uses a committed range table
   regenerated over all Unicode scalars during the check.
 
+## Audit follow-up
+
+A test that only samples bare panes cannot detect an unconditional
+claim to modal presentation. The new probes start from the compiled
+declared-split fixture. They change the presence of the key, back and
+presentation bindings independently. Rust evaluates its own pane,
+placeholder, modal, modal ownership, two property ownership decisions
+and width. K receives the projected input and must reproduce all
+fourteen bytes. The initially hand-written site model is gone. The same
+fixture supplies all four combinations of persistence and owner state.
+Only an unowned persisted slot can satisfy a valid settings reference.
+
+Rust skips quoted spans before trying a token replacement. An empty
+source never enters the loop. An empty needle at an unquoted byte makes
+no progress in Rust, even after a quoted prefix. K returns -3 there.
+The fixture for this refusal runs separately from the harvested Rust
+answers. The empty and wholly quoted cases run through both languages.
+
+The generated bindings contain unsafe calls. The private Rust probe
+keeps the crate's forbid(unsafe_code) and links a separate rlib via
+Cargo's final rustc invocation. The driver reads the actual test program
+and dependency paths from Cargo's JSON output. It runs the two private
+tests from the web package directory. This also works with the pin's
+per-crate output directories.
+
 ## Evidence and limitations
 
 The control builds the original pin. A separate scratch tree adds private
@@ -104,3 +129,43 @@ harness. It is unsuitable for benchmarking. The paired first-acceptance
 workload starts with a valid Rust String. K checks UTF-8 and crosses an
 ABI at each insertion. Use the raw pairs and process RSS for this one
 workload only. There is no whole-application performance claim.
+
+The standalone sanitizer is the unchanged copy from 0b618a2e6.
+The lead merge at 0b618a2e6 changed a private membership test for
+dynamic SVG and MathML. None of the three imported history helpers
+calls it. I rebuilt the combined module using the updated provider.
+The earlier standalone build from 74a884c05 also matched the adapter
+vectors and the wasm32 replay. The new shared types are additive.
+
+On the shared machine the diagnostic call trace grew to hundreds of
+megabytes. The adapter now counts completed writer calls locally and
+appends counts on thread exit. The reader totals the records in one
+pass. I checked those counts against each of the vector rows using
+the real dispatcher. The split policy uses the width, ownership and
+literal modal flag from one K site response per node. The oracle still
+calls the original Rust predicates. The comparison keeps the raw
+diagnostics and ignores
+only panic thread numbers, temporary path names, loopback ports and
+test-runner times when comparing failure text. The dependent counts
+lines directly in Rust files replaced in the adapter tree. That metric
+is expected to change even if the generated JavaScript is identical.
+
+## Integration on compiler 335a4d45
+
+The two full suites shared 51 failures. One normalized failure message
+differed in the size of the Rust routes source after adapter substitution.
+The additional linked failure was a TextColor refusal on a design-mode
+pair in the mechanism matrix. Each invocation visits the same 2,701
+inputs and rewrites the same temporary app. The test writes app.forma
+for the design pairs. On separate invocations the failing companion
+mechanism changed, and a successful linked invocation checked 6,486
+documents. The original failure remains in evidence.json. The repetitions
+are diagnostic only. The cause is unresolved.
+
+A successful publication is weaker evidence than identical bytes. The
+stock control now repeats both ignored routed batches and compares
+relative paths and file hashes, including provenance and page assets,
+then compares the batch, home actions and journey answers byte for byte.
+All 313 published files matched. The phase answering journeys exercises
+the Rust engine. Browser-observed history, focus and accepted DOM state
+remain unverified.

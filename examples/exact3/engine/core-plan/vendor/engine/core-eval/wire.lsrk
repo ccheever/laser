@@ -188,16 +188,29 @@ fn ce_marker_bits(index: u32) -> u64:
 	return as_u64(index+1)<<16
 
 pub fn ce_mark_steps(edit steps: Slice[u64], wire: Slice[u8], markers: Slice[u32]) -> u32:
+	var empty: FixedArray[u64, 1]=fixed_new()
+	return ce_mark_host(edit steps:, positions: empty.as_slice().take(0), wire:, markers:)
+
+pub fn ce_mark_host(edit steps: Slice[u64], positions: Slice[u64], wire: Slice[u8], markers: Slice[u32]) -> u32:
 	let n=steps.len/2
+	if positions.len!=0 and positions.len!=n: return CE_BAD
 	for i in 0..<n:
 		let head=steps[i*2]
-		let pc=as_u32(head>>32)
+		var position=head>>32
+		if positions.len!=0: position=positions[i]
+		// Rust looks up the u32 wire marker but indexes code by the full PC.
+		let pc=as_u32(position)
 		let next=ce_marker_index(markers:, pc:)
 		if next==CE_BAD: continue
 		var mark=ce_marker_bits(next)
-		if wire.len>=2 and pc<wire.len-1 and wire[pc+1]==37: mark=mark|0x80000000
+		let following=position+%1
+		if following<as_u64(wire.len) and wire[as_u32(following)]==37: mark=mark|0x80000000
 		steps[i*2]=head|mark
 	return 0
+
+// Only reached when dispatch actually observes a matching marker.
+pub fn ce_marker_overflow(position: u64) -> bool:
+	return position==0xffffffffffffffff
 
 pub fn ce_handler_word(head: u32, operand: u64) -> u32:
 	if head==21 and operand!=0: return 22

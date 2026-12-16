@@ -57,6 +57,14 @@ pub fn test_gesture_request_identity() -> bool:
 	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 300, session: 42, generation: 9, ticket: 1, status: -5)!= -5: return false
 	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 399, handle: 1, count: 1)!=2: return false
 	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 399, session: 42, generation: 9, ticket: 2, status: 0)!=0: return false
+	// Any nonnegative completion publishes the whole grant and
+	// normalizes its status, even when the host returns progress.
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 310, handle: 1, count: 3)!=3: return false
+	let r=apple_gesture_pending(q.as_slice())
+	let c=AppleCompletion(operation: 310, session: 42, generation: 9, ticket: 3, status: 2, handle: 1, count: 3)
+	let p=apple_gesture_reply(r:, c:)
+	if p.published!=3 or p.consumed!=1 or p.remaining!=0 or p.status!=0: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 310, session: 42, generation: 9, ticket: 3, status: 2)!=0: return false
 	return q[3]==0
 
 @export_abi
@@ -132,6 +140,13 @@ pub fn test_gesture_projection_loans() -> bool:
 	var n: FixedArray[u64,4]=fixed_new()
 	var rect: FixedArray[f64,4]=fixed_new()
 	rect[3]=4.0
+	if apple_gesture_reorder_lifted(origin: 101, list: 100, has_hidden: false, hidden: 11, target: 102, rect: rect.as_slice(), dx: 5.0, dy: 6.0, scale: 7.0, elevation: 8.0, opacity: 9.0, edit nodes: n.as_mut_slice().take_mut(3), edit vals: v.as_mut_slice()): return false
+	if apple_gesture_reorder_lifted(origin: 101, list: 100, has_hidden: false, hidden: 11, target: 102, rect: rect.as_slice(), dx: 5.0, dy: 6.0, scale: 7.0, elevation: 8.0, opacity: 9.0, edit nodes: n.as_mut_slice(), edit vals: v.as_mut_slice().take_mut(8)): return false
+	if apple_gesture_reorder_lifted(origin: 101, list: 100, has_hidden: false, hidden: 11, target: 102, rect: rect.as_slice().take(3), dx: 5.0, dy: 6.0, scale: 7.0, elevation: 8.0, opacity: 9.0, edit nodes: n.as_mut_slice(), edit vals: v.as_mut_slice()): return false
+	if not apple_gesture_reorder_lifted(origin: 101, list: 100, has_hidden: true, hidden: 11, target: 102, rect: rect.as_slice(), dx: 5.0, dy: 6.0, scale: 7.0, elevation: 8.0, opacity: 9.0, edit nodes: n.as_mut_slice(), edit vals: v.as_mut_slice()): return false
+	if n[2]!=11: return false
+	if apple_gesture_reorder_autoscroll(present: false, node: 42, axis: 1, velocity: 7.0, edit dst: n.as_mut_slice()): return false
+	if apple_gesture_reorder_autoscroll(present: true, node: 42, axis: 1, velocity: 7.0, edit dst: n.as_mut_slice().take_mut(2)): return false
 	if not apple_gesture_reorder_lifted(origin: 101, list: 100, has_hidden: false, hidden: 11, target: 102, rect: rect.as_slice(), dx: 5.0, dy: 6.0, scale: 7.0, elevation: 8.0, opacity: 9.0, edit nodes: n.as_mut_slice(), edit vals: v.as_mut_slice()): return false
 	if n[0]!=101 or n[1]!=100 or n[2]!=0 or n[3]!=102: return false
 	if v[3]!=4.0 or v[4]!=5.0 or v[5]!=6.0 or v[6]!=7.0 or v[7]!=8.0 or v[8]!=9.0: return false
@@ -154,3 +169,371 @@ pub fn test_gesture_reorder_requests() -> bool:
 	if apple_gesture_reorder_available_actions(up: false, down: true)!=2 or apple_gesture_reorder_available_actions(up: true, down: false)!=1: return false
 	if apple_gesture_reorder_step_action(0)!=330 or apple_gesture_reorder_step_action(2)!=332 or apple_gesture_reorder_step_action(3)!=0: return false
 	return true
+
+@export_abi
+pub fn test_gesture_height_boundary() -> bool:
+	var rows: FixedArray[u32,18]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	rows[0]=0xffffffff
+	rows[10]=1
+	rows[11]=0xffffffff
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=1: return false
+	rows[17]=0x00000001
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=2: return false
+	rows[17]=0x7f800000
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=1: return false
+	rows[17]=0xbf800000
+	return apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())==1
+
+@export_abi
+pub fn test_gesture_idle_inputs() -> bool:
+	var nodes: FixedArray[u64,3]=fixed_new()
+	var held: FixedArray[u8,3]=fixed_new()
+	nodes[2]=0xffffffffffffffff
+	if apple_gesture_height(nodes: nodes.as_slice(), node: 1): return false
+	if not apple_gesture_height(nodes: nodes.as_slice(), node: 0xffffffffffffffff): return false
+	if not apple_gesture_height(nodes: nodes.as_slice(), node: 0): return false
+	if apple_gesture_held(held.as_slice()): return false
+	held[2]=1
+	if not apple_gesture_held(held.as_slice()): return false
+	if apple_gesture_same_target(present: false, x: 0.0, y: 0.0, tx: 0.0, ty: 0.0): return false
+	if apple_gesture_same_target(present: true, x: 0.0, y: 1.0, tx: 0.0, ty: 0.0): return false
+	if apple_gesture_same_target(present: true, x: 1.0, y: 0.0, tx: 0.0, ty: 0.0): return false
+	return apple_gesture_same_target(present: true, x: 0.0, y: 1.0, tx: -0.0, ty: 1.0)
+
+@export_abi
+pub fn test_gesture_pack_drop() -> bool:
+	var w: FixedArray[u64,7]=fixed_new()
+	var v: FixedArray[u64,6]=fixed_new()
+	var p: FixedArray[u8,7]=fixed_new()
+	w[0]=91
+	p[0]=65
+	if apple_gesture_commit_size(wire: 8, item: 1, before: 0, src: 1, dst: 1)!= -1: return false
+	if apple_gesture_commit_size(wire: 18, item: 1, before: 0, src: 1, dst: 1)!= -1: return false
+	if apple_gesture_commit_size(wire: 9, item: 1, before: 0, src: 1, dst: 1)!=0: return false
+	if apple_gesture_commit_size(wire: 17, item: 0xffffffff, before: 2, src: 0, dst: 1)!=4294967298: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"xyz", before: b"M", src: b"AB", dst: b"C", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice().take_mut(6))!= -2: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"xyz", before: b"M", src: b"AB", dst: b"C", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"\xff", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"", before: b"\xff", src: b"", dst: b"", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"", before: b"", src: b"\xff", dst: b"", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"\xff", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if w[0]!=91 or p[0]!=65: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"xyz", before: b"M", src: b"AB", dst: b"C", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!=0: return false
+	if not p.as_slice().eq_at(0,b"xyzMABC") or w[0]!=17 or w[5]!=1: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 0, capacity: 7)!=3: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 1, capacity: 7)!=0x300000001: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 2, capacity: 7)!=0x400000002: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 3, capacity: 7)!=0x600000001: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 3, capacity: 6)!=0xffffffffffffffff: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 3, capacity: 5)!=0xffffffffffffffff: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 4, capacity: 7)!=0xffffffffffffffff: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!=0: return false
+	if apple_gesture_commit_range(words: w.as_slice(), field: 1, capacity: 0)!=0xffffffffffffffff: return false
+	if apple_gesture_commit_pack(wire: 17, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: true, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!=0: return false
+	return apple_gesture_commit_range(words: w.as_slice(), field: 1, capacity: 0)==0
+
+@export_abi
+pub fn test_gesture_pack_numeric() -> bool:
+	var w: FixedArray[u64,7]=fixed_new()
+	var v: FixedArray[u64,6]=fixed_new()
+	var p: FixedArray[u8,1]=fixed_new()
+	for i in 0..<6: v[i]=0x8000000000000000+as_u64(i)
+	if apple_gesture_commit_pack(wire: 8, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 13, values: v.as_slice().take(5), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!= -1: return false
+	if apple_gesture_commit_pack(wire: 13, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice().take_mut(6), edit pool: p.as_mut_slice())!= -2: return false
+	for tag in 9..<17:
+		if apple_gesture_commit_pack(wire: tag, values: v.as_slice(), item: b"", before: b"", src: b"", dst: b"", present: false, edit words: w.as_mut_slice(), edit pool: p.as_mut_slice())!=0: return false
+		if w[0]!=as_u64(tag): return false
+		var n: u32=0
+		if tag==13: n=6
+		if tag==11 or tag==12 or tag==16: n=2
+		for i in 0..<6:
+			if i<n and w[i+1]!=v[i]: return false
+			if i>=n and w[i+1]!=0: return false
+	return true
+
+@export_abi
+pub fn test_gesture_cue_transfer() -> bool:
+	var h: FixedArray[u64,5]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	var old: FixedArray[u64,1]=fixed_new()
+	var kinds: FixedArray[u64,2]=fixed_new()
+	var ops: FixedArray[u64,2]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	var codes: FixedArray[u32,2]=fixed_new()
+	h[0]=1
+	h[3]=2
+	a[0]=21
+	a[1]=22
+	old[0]=3
+	ops[1]=0x100000000
+	var incoming: FixedArray[u64,1]=fixed_new()
+	incoming[0]=4
+	if apple_gesture_cues(ops: ops.as_slice(), old: old.as_slice(), incoming: incoming.as_slice(), edit kinds: kinds.as_mut_slice()): return false
+	incoming[0]=1
+	if apple_gesture_cues(ops: ops.as_slice(), old: old.as_slice(), incoming: incoming.as_slice(), edit kinds: kinds.as_mut_slice().take_mut(1)): return false
+	if not apple_gesture_cues(ops: ops.as_slice(), old: old.as_slice(), incoming: incoming.as_slice(), edit kinds: kinds.as_mut_slice()): return false
+	if kinds[0]!=3 or kinds[1]!=1: return false
+	h[0]=0
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 2, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice())!= -1: return false
+	h[0]=1
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice().take_mut(1), edit kinds: kinds.as_mut_slice(), cap: 2, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice())!= -1: return false
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice().take_mut(1), cap: 2, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice())!= -1: return false
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice().take_mut(4), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 2, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice())!= -1: return false
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 2, edit ids: ids.as_mut_slice().take_mut(1), edit codes: codes.as_mut_slice())!= -2: return false
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 2, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice().take_mut(1))!= -2: return false
+	if h[3]!=2 or ids[0]!=0: return false
+	if apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 1, edit ids: ids.as_mut_slice(), edit codes: codes.as_mut_slice())!=1: return false
+	if h[3]!=1 or kinds[0]!=1 or a[0]!=22 or ids[0]!=21 or codes[0]!=3: return false
+	return apple_gesture_drain_cues(edit h: h.as_mut_slice(), edit nodes: a.as_mut_slice(), edit kinds: kinds.as_mut_slice(), cap: 2, edit ids: ids.as_mut_slice().take_mut(1), edit codes: codes.as_mut_slice().take_mut(1))==1 and codes[0]==1 and ids[0]==22
+
+@export_abi
+pub fn test_gesture_motion_completion() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=34
+	q[1]=2
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 305, handle: 5, count: 1)!=1: return false
+	if apple_gesture_motion_reply(edit q: q.as_mut_slice(), op: 304, session: 34, generation: 2, ticket: 1, ok: true)!= -1: return false
+	if q[3]!=305: return false
+	if apple_gesture_motion_reply(edit q: q.as_mut_slice(), op: 305, session: 34, generation: 2, ticket: 1, ok: true)!=7: return false
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 301, handle: 5, count: 1)!=2: return false
+	if apple_gesture_motion_reply(edit q: q.as_mut_slice(), op: 301, session: 34, generation: 2, ticket: 2, ok: false)!= -2: return false
+	if q[3]!=0: return false
+	if apple_gesture_frame_next(0)!=306 or apple_gesture_frame_next(306)!=307 or apple_gesture_frame_next(307)!=0: return false
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[1]=5
+	return apple_gesture_registration(ids.as_slice().take(0))== -1 and apple_gesture_registration(ids.as_slice())==0
+
+@export_abi
+pub fn test_gesture_text_loan() -> bool:
+	var p: FixedArray[u8,3]=fixed_new()
+	if apple_gesture_stage_text(text: b"\xc3\xa9!", id_len: 1, edit storage: p.as_mut_slice().take_mut(2))!=0xffffffffffffffff: return false
+	if apple_gesture_stage_text(text: b"\xff", id_len: 1, edit storage: p.as_mut_slice())!=0xffffffffffffffff: return false
+	if p[0]!=0: return false
+	if apple_gesture_stage_text(text: b"\xc3\xa9!", id_len: 1, edit storage: p.as_mut_slice())!=3: return false
+	if apple_gesture_stage_text(text: b"\xc3\xa9!", id_len: 2, edit storage: p.as_mut_slice())!=0x100000002: return false
+	return p.as_slice().eq_at(0,b"\xc3\xa9!")
+
+@export_abi
+pub fn test_gesture_style_limit() -> bool:
+	// A height program can receive finite updates. An unregistered
+	// height rejects later and used to hide a change of <= to < here.
+	if not apple_gesture_observe_style(prop: 4, x: 20.0, y: 0.0): return false
+	if apple_gesture_observe_style(prop: 5, x: 20.0, y: 0.0): return false
+	if apple_gesture_observe_style(prop: 4, x: 20.0, y: f64_from_bits(0x7ff0000000000000)): return false
+	return apple_gesture_observe_when_idle(height: true, registered: true, held: false, same: false)
+
+@export_abi
+pub fn test_gesture_short_headers() -> bool:
+	var h: FixedArray[u64,5]=fixed_new()
+	var ops: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u64,1]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	var b: FixedArray[u64,1]=fixed_new()
+	var y: FixedArray[u64,1]=fixed_new()
+	var t: FixedArray[u32,1]=fixed_new()
+	if apple_gesture_session_create(edit h: h.as_mut_slice().take_mut(4), engine: 1, runtime: 2): return false
+	if not apple_gesture_session_create(edit h: h.as_mut_slice(), engine: 1, runtime: 2): return false
+	h[2]=3
+	h[3]=2
+	h[4]=1
+	if apple_gesture_session_free(edit h: h.as_mut_slice().take_mut(4)): return false
+	if apple_gesture_take_commits(edit h: h.as_mut_slice().take_mut(4))!=0 or h[4]!=1: return false
+	if apple_gesture_last_events(h.as_slice().take(4))!=0: return false
+	if apple_gesture_take_haptics(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), cap: 1)!=0 or h[3]!=2: return false
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: ops.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice(), batch: rows.as_slice(), detach: false, node: 1)!= -1: return false
+	h[3]=1
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: ops.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice().take(0), batch: rows.as_slice(), detach: false, node: 1)!= -1: return false
+	t[0]=5
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: ops.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice(), batch: rows.as_slice(), detach: false, node: 1)!= -2: return false
+	t[0]=6
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: ops.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice(), batch: rows.as_slice(), detach: false, node: 1)!= -2: return false
+	return h[2]==3 and h[3]==1 and h[4]==1
+
+@export_abi
+pub fn test_gesture_storage() -> bool:
+	facets no_gc
+	var s: AppleGestureStore=AppleGestureStore()
+	var ids: FixedArray[u64,3]=fixed_new()
+	var ops: FixedArray[u64,3]=fixed_new()
+	var words: FixedArray[u64,8]=fixed_new()
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	ids[0]=12
+	ids[1]=24
+	ids[2]=36
+	ops[0]=0x100000000
+	ops[1]=0x100000001
+	ops[2]=0x100000002
+	if s.transfer(ids: ids.as_slice().take(2), ops: ops.as_slice())!= -1: return false
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!=0: return false
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!= -1: return false
+	if s.append_commit(node: 12, byte_limit: 6, words: words.as_slice(), text: b"x"): return false
+	if s.append_commit(node: 13, byte_limit: 6, words: words.as_slice().take(7), text: b"x"): return false
+	for i in 0..<7: words[i]=as_u64(i)+40
+	if not s.append_commit(node: 12, byte_limit: 6, words: words.as_slice().take(7), text: b"x"): return false
+	if not s.append_commit(node: 24, byte_limit: 6, words: words.as_slice().take(7), text: b"live"): return false
+	if not s.append_commit(node: 36, byte_limit: 6, words: words.as_slice().take(7), text: b"n"): return false
+	if s.append_commit(node: 36, byte_limit: 6, words: words.as_slice().take(7), text: b"n"): return false
+	ops[0]=1
+	ops[1]=1
+	ids[0]=24
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice().take(2))!= -1: return false
+	ops[1]=2
+	ids[1]=36
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice().take(2))!=2: return false
+	if s.read_commit(index: 2, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())!= -1: return false
+	if s.read_commit(index: 0, edit words: words.as_mut_slice().take_mut(7), edit text: bytes.as_mut_slice())!= -1: return false
+	if s.read_commit(index: 0, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice().take_mut(3))!=4 or bytes[0]!=0: return false
+	if s.read_commit(index: 0, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())!=4: return false
+	if not bytes.as_slice().eq_at(0,b"live") or words[0]!=24: return false
+	for i in 0..<7:
+		if words[i+1]!=as_u64(i)+40: return false
+	if s.read_commit(index: 1, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())!=1 or words[0]!=36 or bytes[0]!=110: return false
+	if s.clear_commits(edit h: h.as_mut_slice())!=0: return false
+	h[4]=2
+	if s.save_cues(ids: ids.as_slice(), codes: ops.as_slice(), count: 4): return false
+	if not s.save_cues(ids: ids.as_slice(), codes: ops.as_slice(), count: 3): return false
+	var a: FixedArray[u64,3]=fixed_new()
+	var b: FixedArray[u64,3]=fixed_new()
+	var c: FixedArray[u64,2]=fixed_new()
+	if s.lend_rows(edit ids: a.as_mut_slice().take_mut(2), edit codes: b.as_mut_slice(), edit commits: c.as_mut_slice()): return false
+	if not s.lend_rows(edit ids: a.as_mut_slice(), edit codes: b.as_mut_slice(), edit commits: c.as_mut_slice()): return false
+	if a[0]!=24 or b[1]!=2 or c[1]!=36: return false
+	// Replace a retired slot. The two survivors use five bytes.
+	ops[0]=0
+	ops[1]=1
+	ops[2]=0x100000000
+	ids[2]=99
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!=2: return false
+	if s.append_commit(node: 99, byte_limit: 6, words: words.as_slice().take(7), text: b"zz"): return false
+	if not s.append_commit(node: 99, byte_limit: 6, words: words.as_slice().take(7), text: b"z"): return false
+	if s.read_commit(index: 2, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())!=1 or words[0]!=99 or words[1]!=36 or bytes[0]!=122: return false
+	h[4]=3
+	if s.clear_commits(edit h: h.as_mut_slice())!=3 or h[4]!=0: return false
+	return s.read_commit(index: 0, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())== -1
+
+@export_abi
+pub fn test_gesture_row_y() -> bool:
+	var rows: FixedArray[u32,18]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	rows[0]=5
+	rows[5]=2
+	rows[9]=6
+	rows[10]=1
+	rows[11]=5
+	rows[12]=6
+	rows[16]=0x3f800000
+	rows[17]=0x3f800000
+	var ys: FixedArray[u32,6]=fixed_new()
+	ys[0]=0x7f7fffff
+	ys[1]=0xff7fffff
+	ys[2]=0x7f800000
+	ys[3]=0xff800000
+	ys[4]=0x7f800001
+	ys[5]=0xffc00000
+	for i in 0..<6:
+		rows[7]=ys[i]
+		let count=apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: false, edit order: order.as_mut_slice())
+		if i<2 and count!=2: return false
+		if i>=2 and count!=0: return false
+		rows[7]=0
+		rows[16]=ys[i]
+		let slots=apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: false, edit order: order.as_mut_slice())
+		if i<2 and slots!=2: return false
+		if i>=2 and slots!=1: return false
+		rows[16]=0x3f800000
+	return true
+
+@export_abi
+pub fn test_gesture_transfer_tags() -> bool:
+	var ops: FixedArray[u64,2]=fixed_new()
+	var kinds: FixedArray[u64,2]=fixed_new()
+	var old: FixedArray[u64,1]=fixed_new()
+	var batch: FixedArray[u64,1]=fixed_new()
+	old[0]=1
+	batch[0]=3
+	ops[1]=0x100000000
+	if not apple_gesture_cues(ops: ops.as_slice(), old: old.as_slice(), incoming: batch.as_slice(), edit kinds: kinds.as_mut_slice()): return false
+	if kinds[0]!=1 or kinds[1]!=3: return false
+	kinds[0]=9
+	ops[1]=0x200000000
+	if apple_gesture_cues(ops: ops.as_slice(), old: old.as_slice(), incoming: batch.as_slice(), edit kinds: kinds.as_mut_slice()): return false
+	return kinds[0]==9 and kinds[1]==3
+
+@export_abi
+pub fn test_gesture_provider_loans() -> bool:
+	facets no_gc, fuel
+	var s: AppleGestureStore=AppleGestureStore()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	tags[0]=5
+	tags[1]=6
+	tags[2]=4
+	ids[2]=0xffffffffffffffff
+	if s.publish_loans(tags: tags.as_slice(), ids: ids.as_slice().take(2), detach: false, node: 0): return false
+	if not s.publish_loans(tags: tags.as_slice(), ids: ids.as_slice(), detach: false, node: 0): return false
+	if s.loan_id(index: 0)!=0 or s.loan_id(index: 1)!=1 or s.loan_id(index: 2)!=2: return false
+	if s.loan_id(index: 3)!=0xffffffffffffffff: return false
+	tags[2]=7
+	if s.publish_loans(tags: tags.as_slice(), ids: ids.as_slice(), detach: true, node: 0): return false
+	if s.loan_id(index: 2)!=2: return false
+	if not s.publish_loans(tags: tags.as_slice().take(1), ids: ids.as_slice().take(1), detach: true, node: 0): return false
+	if s.loan_id(index: 0)!=0 or s.loan_id(index: 1)!=0xffffffffffffffff: return false
+	if not s.publish_loans(tags: tags.as_slice().take(0), ids: ids.as_slice().take(0), detach: true, node: 0): return false
+	return s.loan_id(index: 0)==0xffffffffffffffff
+
+@export_abi
+pub fn test_gesture_visit_storage() -> bool:
+	facets no_gc, fuel
+	var v: AppleGestureStore=AppleGestureStore()
+	var r: FixedArray[u32,9]=fixed_new()
+	var fields_copy: FixedArray[u32,9]=fixed_new()
+	var order: FixedArray[u32,8]=fixed_new()
+	var text: FixedArray[u8,3]=fixed_new()
+	if v.collect_row(fields: r.as_slice().take(8), text: b"x"): return false
+	if v.collect_row(fields: r.as_slice(), text: b"\xff"): return false
+	if v.visit_count()!=0: return false
+	r[7]=0x7f800000
+	if not v.collect_row(fields: r.as_slice(), text: b"bad"): return false
+	r[6]=2
+	r[7]=0
+	if not v.collect_row(fields: r.as_slice(), text: b"\xc3\xa9x"): return false
+	r[0]=42
+	r[1]=1
+	r[3]=12
+	r[4]=4
+	r[5]=1
+	r[7]=0xbf800000
+	r[8]=0x3f800000
+	if not v.collect_row(fields: r.as_slice(), text: b"a"): return false
+	r[2]=9
+	if not v.collect_row(fields: r.as_slice(), text: b"b"): return false
+	if v.visit_count()!=4: return false
+	if v.visit_plan(mounted: true, edit order: order.as_mut_slice().take_mut(7))!= -2: return false
+	if v.visit_plan(mounted: true, edit order: order.as_mut_slice())!=2: return false
+	if order[0]!=1 or order[2]!=2 or order[3]!=0: return false
+	if v.read_row(index: 4, edit fields: fields_copy.as_mut_slice(), edit text: text.as_mut_slice())!=0xffffffffffffffff: return false
+	if v.read_row(index: 1, edit fields: fields_copy.as_mut_slice().take_mut(8), edit text: text.as_mut_slice())!=0xffffffffffffffff: return false
+	if v.read_row(index: 1, edit fields: fields_copy.as_mut_slice(), edit text: text.as_mut_slice().take_mut(2))!=0x300000002 or text[0]!=0: return false
+	if v.read_row(index: 1, edit fields: fields_copy.as_mut_slice(), edit text: text.as_mut_slice())!=0x300000002: return false
+	if not text.as_slice().eq_at(0,b"\xc3\xa9x"): return false
+	if v.read_row(index: 3, edit fields: fields_copy.as_mut_slice(), edit text: text.as_mut_slice())!=0x100000001 or text[0]!=98: return false
+	for i in 0..<9:
+		if fields_copy[i]!=r[i]: return false
+	if not v.clear_visit() or v.visit_count()!=0: return false
+	return v.visit_plan(mounted: false, edit order: order.as_mut_slice())== -1
+
+@export_abi
+pub fn test_gesture_hook_operations() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	if apple_gesture_hook(true)!=310 or apple_gesture_hook(false)!=103: return false
+	q[0]=9
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 102, handle: 0, count: 0)!=0: return false
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 103, handle: 7, count: 2)!=1: return false
+	if q[4]!=7 or q[5]!=2: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 310, session: 9, generation: 0, ticket: 1, status: 0)!= -1: return false
+	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 103, session: 9, generation: 0, ticket: 1, status: 0)!=0: return false
+	q[2]=0xffffffffffffffff
+	return apple_gesture_request(edit q: q.as_mut_slice(), operation: 310, handle: 0, count: 0)==0

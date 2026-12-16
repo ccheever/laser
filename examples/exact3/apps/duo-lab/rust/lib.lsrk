@@ -235,3 +235,13 @@ pub fn duo_bad_arguments(edit dst: Slice[u8]) -> u32:
 	if dst.len<message.len: return 0
 	for i in 0..<message.len: dst[i]=message[i]
 	return message.len
+
+// Production has six fixed shapes and fixed seeds. The oracle checks the
+// complete encoded result of each one against this initial loan.
+@export_abi
+pub fn duo_loan(s: Slice[u8]) -> u32:
+	let kind=duo_kind(s)
+	if kind==2: return 32768
+	if kind==4 or kind==5: return 65536
+	if kind==6: return 1024
+	return 64

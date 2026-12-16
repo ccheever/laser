@@ -32,7 +32,10 @@ def provenance():
     if not pin and os.getenv('KPORT'):
         candidate=Path(os.environ['KPORT'])/'compiler-pin'
         if candidate.is_file(): pin=str(candidate)
-    if pin:
+    if os.getenv('K_PIN'):
+        revision=subprocess.check_output(['printenv','K_PIN'],text=True).strip()
+        source='K_PIN'
+    elif pin:
         revision=subprocess.check_output(['cat',pin],text=True).strip()
         source='compiler-pin file'
     elif any((p/'.git').exists() for p in compiler.parents):
@@ -68,6 +71,9 @@ def run(rung, cmd, cwd='.', mutant=False):
         (S/'failure.log').write_text(log)
         print(log[:900],log[-800:])
         raise RuntimeError(display)
+    elif '--list' in cmd:
+        row['listed']=len(re.findall(r'(?m)^.+: test$',log))
+        assert row['listed']
     elif 'cargo test' in cmd:
         counts = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
         assert counts,log[-600:]
@@ -93,7 +99,13 @@ def build(name, flags):
     out.mkdir(exist_ok=True)
     run(1,f'{laser} build {out}.lsrk --release --lean {flags} --emit-abi {out} --static-lib {out}/lib{name}.a')
 
-def parity(name, code, count):
+def k_count(code):
+    tests=re.findall(r'(?m)^pub fn (test_os_\w+)\(\)',code)
+    assert tests and len(set(tests))==len(tests)
+    return len(tests)
+
+def parity(name, code):
+    count=k_count(code)
     path = S/(name+'.lsrk')
     path.write_text(code)
     log = run(2,f'{laser} test {path}')
@@ -114,13 +126,16 @@ def prepare():
     link = S/'rust'
     if link.is_symlink(): link.unlink()
     link.symlink_to(R,target_is_directory=True)
-    for f in ['Cargo.lock','Cargo.toml','harvest.rs','time.rs','state.rs','bench.rs','wall.txt']:
+    for f in ['Cargo.lock','Cargo.toml','harvest.rs','time.rs','state.rs','bench.rs','grammar.rs','wall.txt']:
         shutil.copy(O/f,ref)
     locales.prepare_time()
 
 def generate():
+    run(2,'cargo test --lib --offline --locked -- --list',ref)
+    listed=evidence['commands'][-1]['listed']
     stock = run(2,'cargo test --lib --offline --locked',ref)
-    assert '25 passed' in stock
+    assert evidence['commands'][-1]['passed']==listed
+    evidence['stock_tests']=listed
     rust = ''.join(p.read_text() for p in (R/'engine/origin-state/src').glob('*.rs'))
     messages = re.findall('=b"(.*)"',Path('messages.lsrk').read_text())
     assert len(messages)==48 and all(m in rust for m in messages)
@@ -131,7 +146,7 @@ def generate():
         counts[name] = len(text.splitlines())-text.count('start ')
     folds.prepare()
     observed = run(2,'cargo test --lib --offline --locked -- --test-threads=1',ref)
-    assert '25 passed' in observed
+    assert evidence['commands'][-1]['passed']==listed
     data = folds.batches()
     assert b''.join(struct.pack('<I',len(b))+b for b in data)==(O/'folds.bin').read_bytes()
     assert (S/'stamps').read_bytes()==(O/'stamps.txt').read_bytes()
@@ -149,15 +164,71 @@ def mutations(data):
         list(pool.map(reject,cases))
     evidence['mutations'] = len(cases)
 
+def grammar():
+    # Keep one result at a time. If either process fails (including a trap),
+    # report the first diverging input, reproducible by its numeric index.
+    from itertools import zip_longest
+    procs=[]
+    binaries=[]
+    for name,cwd in [('grammar',ref),('adapter_grammar',integrate.I)]:
+        run(3,'cargo rustc --offline --locked --bin '+name+' -- -C opt-level=2',cwd)
+        binaries.append(Path(os.environ['CARGO_TARGET_DIR'])/'debug'/name)
+    try:
+        for binary in binaries:
+            procs.append(subprocess.Popen([binary],stdout=subprocess.PIPE))
+        count=0
+        for i,(left,right) in enumerate(zip_longest(*(p.stdout for p in procs))):
+            if left!=right or not left.startswith(str(i).encode()+b' '):
+                subprocess.run([binaries[0],str(i)])
+                raise AssertionError((i,left,right))
+            count+=1
+        for binary,proc in zip(binaries,procs):
+            status=proc.wait()
+            evidence['commands'].append(dict(cmd='$CARGO_TARGET_DIR/debug/'+binary.name,
+                                             rung=3,exit=status,compared=count))
+            if status or count<1_000_000:
+                subprocess.run([binaries[0],str(count)])
+                raise AssertionError((binary,status,count))
+    finally:
+        for proc in procs:
+            if proc.poll() is None: proc.kill()
+            proc.wait()
+    evidence['grammar']={k:count for k in ('agent_seed','posix_locales','Place::launched',
+        'Place::validate','Place::field','WallTime::validate','WallTime::field','reads_wall_clock')}
+    print(count,'grammar trials matched on each entry',flush=True)
+
+def growth():
+    stock=run(3,'cargo run --offline --locked --quiet --bin state -- 400',ref)
+    path=S/'growth.log'
+    path.write_text('')
+    os.environ['OS_GROWTH']=str(path)
+    try:
+        actual=run(3,'cargo run --offline --locked --quiet --bin adapter_state -- 400',integrate.I)
+    finally:
+        del os.environ['OS_GROWTH']
+    assert stock==actual and [int(x.split()[0]) for x in actual.splitlines()]==[10,100,400]
+    samples=[list(map(int,line.split())) for line in path.read_text().splitlines()]
+    assert len(samples)>=100
+    words,mirrors,records=map(max,zip(*samples))
+    # Bound by three full windows, independent of the number of refreshes.
+    assert words<=3*256*1100 and mirrors<=3*256 and records<=3*256,(words,mirrors,records)
+    evidence['refresh']=dict(checkpoints=actual.splitlines(),collections=len(samples),
+                             peak_live_words=words,peak_mirrors=mirrors,peak_records=records)
+
 def integrated():
     integrate.create()
+    run(3,'cargo test --tests --offline --locked -- --list',integrate.I)
+    listed=evidence['commands'][-1]['listed']
     log = run(3,'cargo test --tests --offline --locked --no-fail-fast',integrate.I)
     results = re.findall(r'Running (?:unittests )?\.\./tree/engine/(\S+) \(.*?test result: ok\. (\d+) passed;',log,re.S)
-    assert len(results)==13,results
     totals = {name:int(n) for name,n in results}
-    assert totals['origin-state/src/lib.rs']==25
-    assert totals['origin/development/tests/compiled.rs']==5
-    assert sum(totals.values())==143
+    manifest=(integrate.I/'Cargo.toml').read_text()
+    expected=set(re.findall(r'path="\.\./tree/engine/([^"]+\.rs)"',manifest))
+    assert set(totals)==expected and all(totals.values()),totals
+    assert totals['origin-state/src/lib.rs']==evidence['stock_tests']
+    assert totals['origin/development/tests/compiled.rs']>0
+    ignored=evidence['commands'][-1]['ignored']
+    assert sum(totals.values())+ignored==listed
     for name in ['time','state']:
         output = run(3,f'cargo run --offline --locked --quiet --bin adapter_{name}',integrate.I)
         assert output==(O/(name+'.txt')).read_text(),(name,output[:300])
@@ -165,12 +236,21 @@ def integrated():
     evidence['adapter_vectors'] = ['time','state']
     os.environ['ORIGIN_MODEL_SEED']='7'
     more = run(3,'cargo test --offline --locked --test origin_model -- --ignored',integrate.I)
-    assert '2 passed' in more
-    totals['origin_model_ignored_seed_7_and_200_sessions']=2
+    replayed=evidence['commands'][-1]['passed']
+    assert replayed and replayed==ignored
+    totals['origin_model_ignored_seed_7_and_200_sessions']=replayed
     evidence['integrated']=totals
 
 def main():
     global R, folds, integrate, locales, mutate, traces
+    snapshots=Path('../../base/snapshot')
+    latest=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+    evidence['base']={}
+    for path in sorted(Path('vendor/base').glob('*/*.lsrk')):
+        if path.read_bytes()!=(latest/path.name).read_bytes():
+            raise RuntimeError(f'{path} must match {latest}')
+        print(path,'matches',latest,flush=True)
+        evidence['base'][path.name]=latest.name
     verify('time',join.time_src())
     build('time','--symbol-prefix ostime')
     if sys.argv[1:]==['k']:
@@ -196,30 +276,41 @@ def main():
         print(f'# peak RSS {rss} KiB')
         return
     assert sys.argv[1:]==[]
+    run(2,'rustc --edition=2021 -O oracle/escape.rs -o $S/escape')
+    assert run(2,'$S/escape')==Path('debug_data.lsrk').read_text()
     data = generate()
     state = join.state()
     verify('state',state)
     build('state','--owner OsState')
     verify('portable',join.wasm_state())
     time_tests = join.time_src()+locales.time_tests()
-    parity('time_tests',time_tests,70)
-    parity('state_tests',state.split('owner OsState:')[0]+traces.traces(),20)
-    parity('limits_tests',traces.boundaries(False),21)
+    parity('time_tests',time_tests)
+    parity('state_tests',state.split('owner OsState:')[0]+traces.traces())
+    parity('limits_tests',traces.boundaries(False))
     # Cargo runs outside the parallel section, with the supplied job count.
     with ThreadPoolExecutor(max_workers=1) as pool:
         job = pool.submit(mutations,data)
-        parity('fold_tests',state.split('fn os_op(')[0]+folds.tests(data),47)
+        parity('fold_tests',state.split('fn os_op(')[0]+folds.tests(data))
         for name in ['time','portable','time_tests']:
             wasm(name)
         wasm('portable_tests',traces.portable_tests(data))
         wasm('boundary_tests',traces.boundaries(True))
         log = run(2,f'node oracle/wasm.js {S}/time_tests.wasm {S}/portable_tests.wasm {S}/boundary_tests.wasm')
-        for name,count in [('time_tests',70),('portable_tests',67),('boundary_tests',21)]:
+        for name in ['time_tests','portable_tests','boundary_tests']:
+            count=k_count((S/(name+'.lsrk')).read_text())
             assert f'{name}.wasm {count} passed' in log,log
             evidence['wasm'][name]['passed']=count
         job.result()
     integrated()
+    negative=run(3,'cargo run --offline --locked --quiet --bin bypass',integrate.bypass())
+    assert negative.splitlines()==['K skipped in Place::validate','K skipped in WallTime::field'],negative
+    evidence['bypass_refusals']=negative.splitlines()
+    growth()
+    grammar()
     coverage=run(3,'python3 oracle/km.py prepare')
+    evidence['injected_push_failures']={k:int(n) for k,n in re.findall(r'allocation failures (\w+) (\d+)',coverage)}
+    assert set(evidence['injected_push_failures'])=={'bridge','reclaim','forward','depth'}
+    evidence['adapter_entries_checked']=int(re.search(r'entries (\d+) missing \[\]',coverage)[1])
     evidence['native_k_functions_executed']=int(re.search(r'runtime (\d+) missing \[\]',coverage)[1])
     evidence['commands'].sort(key=lambda row:(row['rung'],row['cmd']))
     temp = S/'evidence.json.tmp'

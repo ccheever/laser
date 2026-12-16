@@ -54,3 +54,29 @@ parse_paren_element_args 1024 (style, style=s)
 parse_paren_element_args 1024 (style, style="s")
 parse_paren_element_args 1024 (style=`a`, style)
 parse_paren_element_args 1024 (style, style)
+expr 0 a ?? b or c
+expr 0 a ?? b || c
+expr 0 a ?? b and c
+expr 0 a ?? b || c or d
+parse_view_let_header 8 let v = a ?? b or c
+parse 0 fn f() -> bool = a ?? b or c\n
+expr 0 c ? a\n  : b
+expr 2 c ? a\n  : b
+expr 0 c ? a\n: b
+expr 2 c ? a\n  b
+expr 0 (c ? a\n  : b)
+parse 0 component C:\n  view:\n    let v = c ? a\n      : b\n    box()\n
+expr 0 `a$`
+expr 0 `$`
+expr 0 `${x}$`
+expr 0 `$$`
+expr 0 `a$b`
+expr 0 `a${b}`
+parse 0 fn f() -> text = `a$`\n
+expr 0 50%;
+expr 0 50 %;
+parse 0 fn f() -> number = 50%;\n
+slate_type_decl 0 type A = { abc: T, abd: T }
+slate_type_decl 0 type A = { abc: T, abc: T }
+slate_enum_eq_decl 0 enum E = Ab | Ba
+slate_enum_eq_decl 0 enum E = Ab | Ab

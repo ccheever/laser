@@ -93,6 +93,9 @@ fn bench() {
 }
 
 pub fn run() {
+    if std::env::args().nth(1).as_deref() == Some("pages") {
+        return page_comparison();
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated();
     }
@@ -103,6 +106,7 @@ pub fn run() {
         return bench();
     }
     traces();
+    audit_boundaries();
     codec_vectors();
     for (i, c) in keys().iter().take(6).enumerate() {
         let pair = expired_pair_key(c.ticket, c.generation);
@@ -286,4 +290,52 @@ fn traces() {
             store.spill.is_some()
         );
     }
+}
+
+fn audit_boundaries() {
+    println!("pub fn test_ses_archive_clamps() -> bool:");
+    println!("\tvar s: FixedArray[u64,16990]=fixed_new()");
+    for i in 0..=3 {
+        let a = AbandonedStore::new(i, i as u64);
+        println!("\tif not ses_archive_new(edit s: s.as_mut_slice(), ram: {i}, disk: {i}, session: 8, epoch: 5): return false");
+        println!(
+            "\tif s[SES_AR_CAP]!={} or s[SES_AR_DISK]!={}: return false",
+            a.ram_cap, a.disk_cap_bytes
+        );
+    }
+    println!("\treturn true");
+    let mut a = AbandonedStore::new(usize::MAX, 4000);
+    for i in 0..1025 {
+        a.insert(make_entry(i / 2, 1024 - i, ""));
+    }
+    let mut digest = 0u64;
+    for t in 0..=512 {
+        let newest = a.ram_by_ticket[&t].newest;
+        let entry = a.get_ram(t, newest).unwrap();
+        assert_eq!(
+            a.lookup_why(t, None),
+            AbandonedLookup::Found(Box::new(entry.why.clone()))
+        );
+        digest = digest.wrapping_mul(65537).wrapping_add(newest);
+    }
+    println!("pub fn test_ses_archive_newest() -> bool:\n\treturn ses_archive_growth(expected: {digest}, compare: true)");
+    println!("pub fn test_ses_archive_saturated() -> bool:");
+    for (best, last) in [
+        (u64::MAX - 1, u64::MAX),
+        (u64::MAX, u64::MAX),
+        (u64::MAX, u64::MAX - 1),
+    ] {
+        let mut a = AbandonedStore::new(1, 10000);
+        a.spill_seq = best - 1;
+        a.insert(make_entry(2, 1, ""));
+        a.insert(make_entry(2, 2, ""));
+        a.record_lost_entry(2, 1, last);
+        let tag = match a.lookup_why(2, Some(1)) {
+            AbandonedLookup::Found(_) => 0,
+            AbandonedLookup::SpillUnreadable => 2,
+            other => panic!("{other:?}"),
+        };
+        println!("\tif not ses_archive_lost_boundary(best: {best}, last: {last}, tag: {tag}): return false");
+    }
+    println!("\treturn true");
 }

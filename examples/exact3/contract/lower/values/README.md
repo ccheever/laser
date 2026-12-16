@@ -21,7 +21,7 @@ and CARGO_TARGET_DIR exported. Use `bash check.sh bench` for paired samples.
 | containment · check_content_visibility, check_contain_intrinsic_height_leaf, contain_intrinsic_height_wire | cl_containment_visibility, cl_containment_leaf, cl_containment | K owns keyword, pixel and rewrite decisions. |
 | overflow · Overflow, of, may_scroll, scrolls_y, may_scroll_y | pair ranges and flags, cl_overflow, cl_overflow_may_scroll, cl_overflow_scrolls_y, cl_overflow_may_scroll_y | K owns ordered pairs and uncertainty. The caller keeps the borrowed text alive through the final query. |
 | contain · CONTAINS_ABSOLUTE, contains_absolute, positioned | CL_VALUES_CONTAINS_ABSOLUTE, cl_values_contains_absolute, cl_values_positioned | K owns containing block and implicit position decisions. |
-| metrics · grouped, names, refuse_authored | cl_values_grouped, cl_values_names, cl_values_refuse_authored | K owns spelling, metric lookup and the authored guard. |
+| metrics · grouped, names, refuse_authored | cl_values_grouped, cl_values_metric_assert, cl_values_names, cl_values_refuse_authored | K owns spelling, metric lookup and the authored guard. |
 | values/tests · record_string_arm_visit | cl_values_computed_string_arm visit count | The test harness observes per-call scratch. |
 
 Synchronous projections use u32 ordinals and byte ranges into checked UTF-8.
@@ -61,13 +61,37 @@ Run `./check.sh` from this directory with the pinned environment and
 data, verifies and builds the joined module, runs the three K engines and
 Wasm, tests seeded faults and runs the crate and dependent. It records
 suite traces, individual binding bypasses, generated comparisons and
-Lean counts in [evidence.json](evidence.json). Per-command logs and the
-two disposable workspaces are under `$CARGO_TARGET_DIR/lower_values`.
-Use `./check.sh bench` for the separate target-name baseline.
+Lean counts in `$CARGO_TARGET_DIR/lower_values/evidence.json`. The
+[recorded run](evidence.json) is a reviewed copy. The parent stages
+this directory without that file and receives a new one. A normal
+run leaves the checkout intact, including the committed vectors.
 
-The 17 production K files contain 2,209 physical lines. The adapter has
-1,780 lines in the Rust files under oracle/adapter except generated.rs,
-plus install.py, included in that count. The other 3,001 lines of
+* `./check.sh k-only` verifies, builds and replays the committed K
+  and vectors with no Rust source. It needs the parent join and vendors.
+* `./check.sh capture` writes new observations only to the scratch
+  directory as answers.tsv and answers.tsv.bindings.
+* `./check.sh audit` runs the wider native mutation sample against
+  the same K and committed vectors. See audit/ under the scratch
+  directory for per-file logs and TSVs. The [recorded audit](mutation-audit.json)
+  gives counts for every source. The default check separately
+  exercises three faults per module using three-arm parity and seed 41.
+* `./check.sh bench` runs the target-name baseline.
+
+The [audit response](AUDIT-RESPONSE.md) describes the per-file binding
+manifest, the retained-body test and the paired guards. The generated
+comparison also passes more than 4 GiB of logical string data through
+a borrowing iterator. The adapter interns large or repeated text by
+content while preserving every row. As in the parent, each physical
+slice and each individual byte range still uses u32 indices.
+
+The oracle compares NaN results by class. Numeric replay preserves
+all other bits, including the sign of zero. The Rust toolchain is
+selected by RUSTUP_TOOLCHAIN. The driver records `rustc --version`,
+K_PIN, EXACT3_PIN and the SHA-256 of the executable used for the run.
+
+The 17 production K files contain 2,214 physical lines. The adapter has
+1,817 lines in the Rust files under oracle/adapter except generated.rs,
+plus install.py, included in that count. The other 3,668 lines of
 scaffolding include check.sh, the capture and replay code, the generated
 input test, bypass driver and suite runners. Neither count includes data,
 documentation, scratch output or compiler-generated bindings. The ten

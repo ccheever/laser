@@ -10,7 +10,64 @@
     "only_linked": [],
     "only_stock": [],
     "location_differences": [],
-    "output": "oracle/stock-exact-static-web.txt"
+    "output": "oracle/stock-exact-static-web.txt",
+    "isolated_pair": {
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bindings_matrix_probe -- --exact bindings_matrix_pair --nocapture",
+      "exit": 0,
+      "passed": 100,
+      "trials": [
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        }
+      ]
+    }
   },
   "exact-web-routes-check": {
     "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check --test routes -- --exact awaited::seeded_routes_awaited_stale_missing_and_wrong_reason declared_split::declared_split_byte_record keyboard::seeded_keyboard_hostless_comparison reference_server_refuses_the_seeded_root_fallback routes_publication_awaits_named_lowering tabs::routes_tabs_script_cost",

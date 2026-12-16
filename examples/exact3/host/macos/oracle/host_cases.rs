@@ -2,7 +2,9 @@
 use std::{fs, path::{Path,PathBuf},io::{self,Read}};
 #[path="stock/launch.rs"] mod reference;
 mod adapter {
-    pub(crate) mod k { include!("abi/mac.rs"); }
+    include!("order.rs");
+    include!("order_check.rs");
+    pub(crate) mod k { include!("host_abi.rs"); }
     pub(crate) fn render(f:impl Fn(&mut [u8])->Result<u64,k::LaserError>)->String{
         let mut bytes=vec![0;f(&mut []).unwrap() as usize];
         assert_eq!(f(&mut bytes).unwrap(),bytes.len() as u64);
@@ -39,6 +41,7 @@ fn launch() {
     check(&["sample"]);
     fs::remove_dir(dir.join("dir.swift")).unwrap();
     let bad=dir.join(std::ffi::OsStr::from_bytes(b"bad\xff.swift"));
+    let mut protocol = 0;
     match fs::write(&bad,"") {
         Ok(())=>{
             check(&["sample"]);
@@ -51,6 +54,7 @@ fn launch() {
             let bytes=bad.as_os_str().as_bytes();
             assert_eq!(adapter::k::mac_launch_step(1,bytes,&mut state).unwrap(),7);
             assert_eq!(adapter::k::mac_launch_step(1,bytes,&mut state).unwrap(),10);
+            protocol += 1;
         }
     }
     symlink("a.swift",dir.join("link.swift")).unwrap();
@@ -64,10 +68,59 @@ fn launch() {
     fs::write(other.join("b.swift"),"").unwrap();
     check(&["sample","other"]);
     check(&["other","sample"]);
-    println!("{n}");
+    println!("{n} {protocol}");
+}
+
+fn scale() {
+    use std::time::Instant;
+    use adapter::k;
+    for n in [1_000usize, 10_000, 50_000] {
+        let names: Vec<_> = (0..n).map(|mut i| {
+            let mut s = String::from("m");
+            for _ in 0..4 {
+                s.push((b'a' + (i % 26) as u8) as char);
+                i /= 26;
+            }
+            s
+        }).collect();
+        let mut packet = Vec::new();
+        for name in &names {
+            packet.extend((name.len() as u32).to_le_bytes());
+            packet.extend(name.as_bytes());
+        }
+        let start = Instant::now();
+        let expected = reference::validate(&names);
+        let rust = start.elapsed();
+        let start = Instant::now();
+        let valid = k::mac_launch_valid(&packet).unwrap();
+        let elapsed = start.elapsed();
+        assert!(valid && expected.is_ok());
+        println!("validate {n} {} {}", rust.as_nanos(), elapsed.as_nanos());
+        packet.extend_from_within(..9);
+        let mut duplicate = names.clone();
+        duplicate.push(names[0].clone());
+        assert_eq!(k::mac_launch_valid(&packet).unwrap(), reference::validate(&duplicate).is_ok());
+
+        let paths: Vec<_> = names.iter().rev()
+            .map(|name| PathBuf::from(format!("modules/app/apple/launch/{name}.swift"))).collect();
+        let mut expected = paths.clone();
+        let start = Instant::now();
+        expected.sort();
+        let rust = start.elapsed();
+        let start = Instant::now();
+        let actual = adapter::ordered(paths);
+        let elapsed = start.elapsed();
+        assert_eq!(actual, expected);
+        println!("order {n} {} {}", rust.as_nanos(), elapsed.as_nanos());
+    }
 }
 
 fn main(){
+    match std::env::args().nth(1).as_deref() {
+        Some("order") => return println!("{}", adapter::check_order()),
+        Some("scale") => return scale(),
+        _ => {}
+    }
     launch();
     let mut input=Vec::new();
     io::stdin().read_to_end(&mut input).unwrap();

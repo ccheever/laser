@@ -1,0 +1,998 @@
+retries stock 0 ok
+retries stock 1 ok
+retries stock 2 ok
+retries stock 3 ok
+retries stock 4 ok
+retries stock 5 ok
+retries stock 6 ok
+retries stock 7 ok
+retries stock 8 ok
+retries stock 9 ok
+retries stock 10 ok
+retries stock 11 ok
+retries stock 12 ok
+retries stock 13 ok
+retries stock 14 ok
+retries stock 15 ok
+retries stock 16 ok
+retries stock 17 ok
+retries stock 18 ok
+retries stock 19 ok
+retries stock 20 ok
+retries stock 21 ok
+retries stock 22 ok
+retries stock 23 ok
+retries stock 24 ok
+retries stock 25 ok
+retries stock 26 ok
+retries stock 27 ok
+retries stock 28 ok
+retries stock 29 ok
+retries linked 0
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18909369) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 1.74s
+retries linked 1 ok
+retries linked 2
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18910123) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+retries linked 3
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18910184) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+retries linked 4
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18910222) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+retries linked 5
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18910261) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.05s
+retries linked 6
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18910271) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.07s
+retries linked 7
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18910288) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+retries linked 8 ok
+retries linked 9
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18910488) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.20s
+retries linked 10
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18910530) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 1.03s
+retries linked 11 ok
+retries linked 12 ok
+retries linked 13 ok
+retries linked 14
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18911262) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.06s
+retries linked 15
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18911352) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.05s
+retries linked 16 ok
+retries linked 17 ok
+retries linked 18 ok
+retries linked 19
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18911645) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+retries linked 20
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18911770) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.07s
+retries linked 21
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18911889) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.06s
+retries linked 22
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18911893) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+retries linked 23
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18911925) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+retries linked 24 ok
+retries linked 25
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18912013) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+retries linked 26
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18912027) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.05s
+retries linked 27
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18912035) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+retries linked 28 ok
+retries linked 29 ok
+alternate stock 0 ok
+alternate linked 0
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18928864) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.56s
+alternate stock 1 ok
+alternate linked 1
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18929222) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.06s
+alternate stock 2
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18929273) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+alternate linked 2
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18929304) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate stock 3
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18929353) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.06s
+alternate linked 3
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18929394) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+alternate stock 4 ok
+alternate linked 4
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18929472) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.06s
+alternate stock 5 ok
+alternate linked 5
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18929664) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.06s
+alternate stock 6 ok
+alternate linked 6
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18929826) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+alternate stock 7 ok
+alternate linked 7 ok
+alternate stock 8 ok
+alternate linked 8 ok
+alternate stock 9 ok
+alternate linked 9 ok
+alternate stock 10 ok
+alternate linked 10
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18930721) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+alternate stock 11 ok
+alternate linked 11 ok
+alternate stock 12
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18930970) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.05s
+alternate linked 12 ok
+alternate stock 13 ok
+alternate linked 13
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18931281) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+alternate stock 14 ok
+alternate linked 14
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18931576) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+alternate stock 15 ok
+alternate linked 15 ok
+alternate stock 16 ok
+alternate linked 16 ok
+alternate stock 17 ok
+alternate linked 17
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18932014) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+alternate stock 18 ok
+alternate linked 18
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18932100) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate stock 19 ok
+alternate linked 19 ok
+alternate stock 20 ok
+alternate linked 20
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18932456) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate stock 21 ok
+alternate linked 21
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18932678) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate stock 22 ok
+alternate linked 22 ok
+alternate stock 23 ok
+alternate linked 23
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18932956) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate stock 24
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18932967) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate linked 24 ok
+alternate stock 25 ok
+alternate linked 25
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18933107) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate stock 26 ok
+alternate linked 26
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18933229) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.07s
+alternate stock 27 ok
+alternate linked 27
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18933279) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.07s
+alternate stock 28 ok
+alternate linked 28 ok
+alternate stock 29 ok
+alternate linked 29
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18933538) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate stock 30 ok
+alternate linked 30
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18933597) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.08s
+alternate stock 31 ok
+alternate linked 31
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (18933670) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.06s
+latest stock 0 ok
+latest linked 0 ok
+latest stock 1 ok
+latest linked 1 ok
+latest stock 2 ok
+latest linked 2 ok
+latest stock 3 ok
+latest linked 3 ok
+latest stock 4 ok
+latest linked 4 ok
+latest stock 5 ok
+latest linked 5 ok
+latest stock 6 ok
+latest linked 6 ok
+latest stock 7 ok
+latest linked 7 ok
+latest stock 8 ok
+latest linked 8 ok
+latest stock 9 ok
+latest linked 9 ok
+latest stock 10 ok
+latest linked 10 ok
+latest stock 11 ok
+latest linked 11 ok
+latest stock 12 ok
+latest linked 12 ok
+latest stock 13 ok
+latest linked 13 ok
+latest stock 14 ok
+latest linked 14 ok
+latest stock 15 ok
+latest linked 15 ok
+latest stock 16 ok
+latest linked 16 ok
+latest stock 17 ok
+latest linked 17 ok
+latest stock 18 ok
+latest linked 18 ok
+latest stock 19 ok
+latest linked 19 ok
+latest stock 20 ok
+latest linked 20 ok
+latest stock 21 ok
+latest linked 21 ok
+latest stock 22 ok
+latest linked 22 ok
+latest stock 23
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (20121076) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+latest linked 23 ok
+latest stock 24 ok
+latest linked 24 ok
+latest stock 25 ok
+latest linked 25 ok
+latest stock 26 ok
+latest linked 26 ok
+latest stock 27 ok
+latest linked 27 ok
+latest stock 28 ok
+latest linked 28 ok
+latest stock 29 ok
+latest linked 29 ok
+latest stock 30 ok
+latest linked 30 ok
+latest stock 31 ok
+latest linked 31 ok

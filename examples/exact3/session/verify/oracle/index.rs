@@ -34,6 +34,7 @@ pub fn run() {
         );
     }
     let mut index = ExactStateIndex::default();
+    let mut paged = ExactStateIndex::default();
     let mut original = Reference::default();
     let mut seed = 7u64;
     for i in 0..4096 {
@@ -51,6 +52,13 @@ pub fn run() {
         };
         let id = usize::MAX - i;
         let expected = original.lookup_or_insert(state.clone(), id);
+        assert_eq!(
+            paged.lookup_pages(state.clone(), id, 1),
+            expected,
+            "paged step {i}"
+        );
+        assert_eq!(paged.merges(), original.merges());
+        assert_eq!(paged.collisions(), original.collisions());
         assert_eq!(index.lookup_or_insert(state, id), expected, "step {i}");
         assert_eq!(index.merges(), original.merges(), "step {i}");
         assert_eq!(index.collisions(), original.collisions(), "step {i}");

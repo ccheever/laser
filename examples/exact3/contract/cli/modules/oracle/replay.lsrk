@@ -36,9 +36,22 @@ fn cli_m_replay(op, a, c: u32, data, text, expected: Slice[u8]) -> bool:
 		d[4]=as_u64(errors)
 		let file=cli_m_get(d:, id: a, i: 0)
 		let scopes=cli_m_get(d:, id: a, i: 1)
-		if op==4: cli_m_expand(edit d:, edit b:, file:, scopes:)
+		if op==4 or op==8: cli_m_expand(edit d:, edit b:, file:, scopes:)
 		else: cli_m_bind_events(edit d:, edit b:, file:, scopes:)
-		if op==7: return d[3]==as_u64(expected[0])
+		if op==8: return d[3]==as_u64(expected[0])
+		if op==7:
+			if d[3]!=as_u64(expected[0]): return false
+			if c==0: return true
+			// A second attribute has a missing scope. With one word less
+			// than the first match needs, resizing must take precedence.
+			let needed=as_u32(d[0]+5*d[1])
+			var tight: FixedArray[u64,16384]=fixed_new()
+			let small=tight.as_mut_slice().take_mut(needed-1)
+			if not cli_m_load(edit d: small, data:): return false
+			let errs=cli_m_list(edit d: small)
+			small[4]=as_u64(errs)
+			cli_m_bind_events(edit d: small, edit b:, file:, scopes:)
+			return small[3]==2
 		return cli_m_compare_tree(edit d:, b:, expected:, first: file, errors:)
 	var result_id: u32=CLI_M_NONE
 	if op==1: result_id=cli_module_written(edit d:, edit b:, ty: a)
@@ -210,3 +223,127 @@ pub fn test_cli_modules_import_window() -> bool:
 	if cli_m_test_window(p: 2, n: 1)!=3: return false
 	if cli_m_test_window(p: 3, n: 0)!=3: return false
 	return cli_m_test_window(p: 4294967295, n: 1)==3
+
+pub fn test_cli_modules_order() -> bool:
+	var words: FixedArray[u64,512]=fixed_new()
+	var bytes: FixedArray[u8,256]=fixed_new()
+	let d=words.as_mut_slice()
+	let b=bytes.as_mut_slice()
+	d[0]=8
+	let obj=cli_m_parse(edit d:, edit b:, src: b"{\"z\":1,\"a\":2,\"z\":3,\"\":4,\"a\":5,\"b\":6,\"a\":7}")
+	let last=cli_m_lookup(d:, b:, obj:, key: b"a")
+	if cli_m_bits(d:, v: last)!=7: return false
+	let out_id=cli_m_encode(edit d:, edit b:, root: obj)
+	if not cli_m_is(d:, b:, id: out_id, word: b"{\"\":4,\"a\":7,\"b\":6,\"z\":3}"): return false
+	if d[3]!=0: return false
+	d[0]=as_u64(d.len)-d[1]*5-3
+	cli_m_order(edit d:, b:, obj:)
+	return d[3]==2
+
+pub fn test_cli_modules_guard_edges() -> bool:
+	var words: FixedArray[u64,96]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	let d=words.as_mut_slice()
+	let b=bytes.as_mut_slice()
+	d[0]=8
+	// At exactly the row count there is no directory slot.
+	if cli_m_kind(d:, id: 0)!=CLI_M_NONE or cli_m_len(d:, id: 0)!=0: return false
+	let stack=cli_m_list(edit d:)
+	cli_m_push(edit d:, id: CLI_M_NONE, value: 42)
+	if d[3]!=0 or cli_m_last(d:, id: stack)!=CLI_M_NONE: return false
+	cli_m_number(edit d:, edit b:, x: 99)
+	if d[3]!=0 or d[2]!=2: return false
+	cli_m_number(edit d:, edit b:, x: 1)
+	if d[3]!=2 or d[2]!=2: return false
+	cli_m_push(edit d:, id: stack, value: 1)
+	if cli_m_len(d:, id: stack)!=0: return false
+	d[3]=0
+	let low=cli_m_jnum(edit d:, event: 9, bits: 3)
+	let high=cli_m_jnum(edit d:, event: 9, bits: 9223372036854775808)
+	let neg=cli_m_jnum(edit d:, event: 10, bits: 18446744073709551615)
+	if cli_m_float(d:, id: low)!=3.0 or cli_m_float(d:, id: high)!=9223372036854775808.0 or cli_m_float(d:, id: neg)!= -1.0: return false
+	let zero=cli_m_jnum(edit d:, event: 11, bits: 0)
+	let minus=cli_m_jnum(edit d:, event: 11, bits: 9223372036854775808)
+	let one=cli_m_jnum(edit d:, event: 11, bits: 4607182418800017408)
+	if not cli_m_json_equal(edit d:, b:, stack:, left: zero, right: minus): return false
+	if cli_m_json_equal(edit d:, b:, stack:, left: one, right: zero): return false
+	let left=cli_m_json(edit d:, event: 1)
+	let right=cli_m_json(edit d:, event: 1)
+	cli_m_push(edit d:, id: left, value: one)
+	cli_m_push(edit d:, id: right, value: zero)
+	return not cli_m_json_equal(edit d:, b:, stack:, left:, right:) and d[3]==0
+
+pub fn test_cli_modules_query_guards() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	var cells: FixedArray[u64,2]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,128]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	var directory: FixedArray[u32,64]=fixed_new()
+	var links: FixedArray[u32,8]=fixed_new()
+	var answer: FixedArray[u32,4]=fixed_new()
+	rows[5]=2
+	rows[9]=3
+	rows[11]=2
+	cells[1]=1
+	for op in 2..<7:
+		let status=cli_module_query(op:, root: 2, bytes: b"", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), edit b: bytes.as_mut_slice(), edit links: links.as_mut_slice(), edit directory: directory.as_mut_slice(), edit d: words.as_mut_slice(), edit reply: answer.as_mut_slice())
+		if op<5 and status!=3: return false
+		if op>=5 and status!=1: return false
+	return true
+
+pub fn test_cli_modules_list_growth_boundary() -> bool:
+	var words: FixedArray[u64,17]=fixed_new()
+	let d=words.as_mut_slice()
+	d[0]=8
+	let stack=cli_m_list(edit d:)
+	cli_m_push(edit d:, id: stack, value: 7)
+	d[0]+=1
+	// Two spare words cannot hold a growth from one slot to three.
+	cli_m_push(edit d:, id: stack, value: 8)
+	return d[3]==2 and cli_m_len(d:, id: stack)==1 and cli_m_last(d:, id: stack)==7
+
+// A shape with no fields still publishes three keys. Inspect the
+// exported directory and payload directly, before any conversion.
+pub fn test_cli_modules_typed_order() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,20]=fixed_new()
+	var cells: FixedArray[u64,5]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,512]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	var directory: FixedArray[u32,256]=fixed_new()
+	var links: FixedArray[u32,64]=fixed_new()
+	var answer: FixedArray[u32,4]=fixed_new()
+	rows[3]=1
+	rows[5]=2
+	rows[8]=33
+	rows[11]=3
+	cells[1]=1
+	cells[2]=as_u64(CLI_M_NONE)
+	rows[13]=2
+	rows[15]=1
+	edges[0]=2
+	rows[17]=3
+	rows[18]=3
+	rows[19]=2
+	cells[4]=3
+	let d=words.as_mut_slice()
+	let b=bytes.as_mut_slice()
+	let dir=directory.as_mut_slice()
+	let status=cli_module_query(op: 6, root: 4, bytes: b"T", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), edit b:, edit links: links.as_mut_slice(), edit directory: dir, edit d:, edit reply: answer.as_mut_slice())
+	if status!=0: return false
+	let root=4*answer[1]
+	if dir[root]!=0 or dir[root+1]!=3 or dir[root+3]!=3: return false
+	for i in 0..<3:
+		let pair=4*as_u32(d[dir[root+2]+i])
+		if dir[pair]!=0 or dir[pair+1]!=3 or dir[pair+3]!=2: return false
+		let key=4*as_u32(d[dir[pair+2]])
+		if dir[key]!=0 or dir[key+1]!=0: return false
+		let p=dir[key+2]
+		let n=dir[key+3]
+		if i==0 and (n!=10 or not b.eq_at(p,b"properties")): return false
+		if i==1 and (n!=8 or not b.eq_at(p,b"required")): return false
+		if i==2 and (n!=4 or not b.eq_at(p,b"type")): return false
+	return true

@@ -1,4 +1,6 @@
 from collections import defaultdict
+exec((root/'oracle/entries.py').read_text())
+exec((root/'oracle/controls.py').read_text())
 
 def integrate():
     dest=mirror()
@@ -11,12 +13,19 @@ def integrate():
         # harness captures these writes, including those on child threads.
         abi=(work/'abi/local.rs').read_text()
         def mark(m):
-            return m[0]+'\n    eprintln!("K_CALL '+m[1]+'");'
+            name=m[1]
+            event='\n    eprintln!("K_CALL '+name+'");'
+            if name=='ls_wake_arg':
+                event+='\n    eprintln!("K_WAKE {op}");'
+            op='Some(op)' if name=='ls_ffi' else 'None'
+            return m[0]+event+'\n    crate::k::completed("'+name+'", '+op+');'
         traced=re.sub(r'pub fn (ls_\w+)\([^{}]*\) -> Result<[^{}]*\{(?:.*?LaserError::from_status\(st\)\?;)',mark,abi,flags=re.S)
         assert traced.count('K_CALL ')==abi.count('pub fn ls_')
-        (work/'traced.rs').write_text(traced)
+        (work/'traced.rs').write_text(traced+'\n'+(root/'oracle/entry_trace.rs').read_text())
         for src in sorted((root/'oracle/adapter').glob('*.rs')):
             contents=src.read_text()
+            if src.name=='ffi.rs':
+                contents=trace_entries(contents)
             if src.name=='wake.rs':
                 original=(ref/'src/wake.rs').read_text()
                 contents+='\n'+original[original.index('#[cfg(all(test,'):]
@@ -57,6 +66,8 @@ def integrate():
                 current=package+' '+line.split()[1]
             elif current and line.startswith('K_CALL '):
                 calls[current].add(line.split()[1])
+        if package==pkg:
+            attribution=check_entries(log)
         if package==pkg and os.name=='posix':
             exhaustion_children(log)
         # These tests deliberately execute only the broken alternative.
@@ -77,6 +88,8 @@ def integrate():
         result['with_captured_calls']=sum(bool(calls[package+' '+name]) for name in passed)
         assert len(passed)==result['passed'] and result['with_captured_calls']>0
         print(package,result,flush=True)
+        if package==pkg:
+            result.update(attribution)
         return result
     try:
         install()
@@ -96,6 +109,7 @@ def integrate():
         boundary=limits()
         assert (root/'oracle/vectors.txt').read_text().endswith(boundary)
         results['reducer_limit_cases']=len(boundary.splitlines())
+        results['rust_only_port_refused']=port_bypass(base)
         # A bypass at one K binding per source module. Execute the five
         # original tests in a second build of the disposable mirror only.
         faults={
@@ -105,7 +119,8 @@ def integrate():
             'ls_poll':('1','wake::tests::a_pending_wake_wins_over_a_ready_listener'),
             'ls_admit':('true','host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease'),
         }
-        traced=(work/'traced.rs').read_text()
+        clean=(work/'traced.rs').read_text()
+        traced=clean
         tests=[]
         for binding,(value,name) in faults.items():
             assert binding in calls[pkg+' '+name],(binding,name)
@@ -123,6 +138,8 @@ def integrate():
         failed=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
         assert sorted(failed)==sorted(tests) and 'refused' in log,log[-2000:]
         results['skipped_call_refused']={fn:name for fn,(_,name) in faults.items()}
+        (work/'traced.rs').write_text(clean)
+        results['wrong_answers_refused']=result_controls(base,dest)
         return results
     finally:
         for p in (root/'oracle/adapter').glob('*.rs'):

@@ -58,7 +58,7 @@ fn apply(value: &Expr, name: &str, span: Span, visibility: bool) -> Result<Expr,
     let mut kinds = Vec::new();
     let mut leaves = std::collections::BTreeMap::new();
     while let Some(node) = todo.pop() {
-        let index = kinds.len() as u32;
+        let index = u32::try_from(kinds.len()).expect("projection exceeds the K u32 limit");
         let kind = match node {
             Expr::Ternary(_, a, b, _) => {
                 todo.extend([b.as_mut(), a.as_mut()]);

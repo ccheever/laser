@@ -1,0 +1,62 @@
+// Only the first count keys are live, in ascending SurfaceId order.
+// The caller moves an opaque retain at the returned index with each edit.
+pub record GmLayerIndex:
+	count: u32
+
+@export_abi
+pub fn gm_layers_clear(edit index: GmLayerIndex) -> u32:
+	index.count=0
+	return 0
+
+@export_abi
+pub fn gm_layers_empty(index: GmLayerIndex) -> bool:
+	return index.count==0
+
+@export_abi
+pub fn gm_layers_capacity(index: GmLayerIndex, capacity: u32) -> u32:
+	requires index.count<=capacity
+	if index.count<capacity: return 0
+	if capacity==0: return 4
+	if capacity>=0x80000000: return 0xffffffff
+	return capacity*2
+
+fn gm_layers_lower(keys: Slice[u32], count: u32, id: u32) -> u32:
+	requires count<=keys.len
+	facets fuel
+	var first: u32=0
+	var last=count
+	while first<last:
+		let mid=first+(last-first)/2
+		if keys[mid]<id: first=mid+1
+		else: last=mid
+	return first
+
+@export_abi
+pub fn gm_layers_find(index: GmLayerIndex, keys: Slice[u32], id: u32) -> u32:
+	requires index.count<=keys.len
+	facets fuel
+	let i=gm_layers_lower(keys:,count: index.count,id:)
+	if i<index.count and keys[i]==id: return i
+	return keys.len
+
+// Insertion of an existing key returns its slot without growing the prefix.
+// keys.len reports an absent removal or an insertion needing more storage.
+@export_abi
+pub fn gm_layers_edit(edit index: GmLayerIndex, edit keys: Slice[u32], id: u32, erase: bool) -> u32:
+	requires index.count<=keys.len
+	facets fuel
+	let i=gm_layers_lower(keys:,count: index.count,id:)
+	if i<index.count and keys[i]==id:
+		if erase:
+			index.count=index.count-1
+			for j in i..<index.count:
+				keys[j]=keys[j+1]
+		return i
+	if erase or index.count==keys.len: return keys.len
+	var at=index.count
+	while at>i:
+		keys[at]=keys[at-1]
+		at=at-1
+	keys[i]=id
+	index.count=index.count+1
+	return i

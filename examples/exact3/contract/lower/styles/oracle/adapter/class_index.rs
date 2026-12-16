@@ -20,17 +20,17 @@ pub fn encode<'a>(
     (existing, decls)
 }
 
-pub fn index<'a>(keys: impl Iterator<Item = &'a String>, styles: &[StyleDecl]) -> Vec<u32> {
-    let (keys, decls) = encode(keys, styles);
-    let mut words = vec![0; 3 * styles.len()];
-    let used = cl_ffi::cl_styles_class_index(&keys, &decls, &mut words).unwrap();
+pub fn index(classes: &Classes, decls: &[u8], cursor: &mut [u32; 4]) -> Option<(usize, u32)> {
+    let code = cl_ffi::cl_styles_class_index(&classes.index, &classes.arena, decls, cursor).unwrap();
     crate::tags::record("class_index");
-    assert_ne!(used, u32::MAX);
-    words.truncate(used as usize);
-    words
+    match code {
+        0 => None,
+        1 => Some((cursor[1] as usize, cursor[2])),
+        _ => panic!("invalid class declaration or registry"),
+    }
 }
 
-pub fn publish(s: &StyleDecl, duplicate: u32, omitted: usize) -> (bool, Option<crate::LowerError>) {
+pub fn publish(s: &StyleDecl, duplicate: u32, omitted: usize) -> (u32, Option<crate::LowerError>) {
     let mut dst = vec![0; s.name.len() + 64];
     let code = cl_ffi::cl_styles_class_publish(
         s.name.as_bytes(),
@@ -40,11 +40,8 @@ pub fn publish(s: &StyleDecl, duplicate: u32, omitted: usize) -> (bool, Option<c
     )
     .unwrap();
     crate::tags::record("class_publish");
-    let insert = match code >> 32 {
-        1 => false,
-        2 => true,
-        _ => panic!("invalid class publication"),
-    };
+    let action = (code >> 32) as u32;
+    assert!(matches!(action, 1 | 2));
     let n = code as u32 as usize;
     let error = (n != 0).then(|| {
         let (id, message) = std::str::from_utf8(&dst[..n])
@@ -58,5 +55,5 @@ pub fn publish(s: &StyleDecl, duplicate: u32, omitted: usize) -> (bool, Option<c
             span: s.span,
         }
     });
-    (insert, error)
+    (action, error)
 }

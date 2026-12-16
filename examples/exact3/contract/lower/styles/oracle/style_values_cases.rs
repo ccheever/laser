@@ -67,6 +67,32 @@ fn sample(name: &str, v: &Expr, split: bool, stop: u8) {
     emit("style_values", name, &input, status, &out);
 }
 pub fn run() {
+    // A name alone reaches only valid shorthand families. Check the
+    // family predicate on arbitrary ordered style IDs as well.
+    use exact_kernel_style::StyleId::*;
+    for rows in [
+        &[Width, Width][..],
+        &[Width, Width, Width, Width],
+        &[PaddingTop, PaddingRight, PaddingBottom, PaddingLeft],
+        &[PaddingTop, PaddingLeft, PaddingBottom, PaddingRight],
+        &[PaddingLeft, PaddingRight],
+        &[PaddingRight, PaddingLeft],
+        &[PaddingTop, PaddingBottom],
+        &[PaddingTop, PaddingTop],
+        &[],
+        &[PaddingLeft],
+        &[PaddingTop, PaddingRight, PaddingBottom],
+    ] {
+        let ids: Vec<_> = rows.iter().map(|r| *r as u8).collect();
+        emit(
+            "style_family",
+            "",
+            &ids,
+            u64::from(crate::values::four_sided(rows)),
+            &[],
+        );
+    }
+
     let sp = Span::point(71, 4);
     let id = Expr::Ident("value".into(), sp);
     let text = Expr::Str("none".into(), sp);

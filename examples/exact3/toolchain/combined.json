@@ -1,65 +1,122 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "types_sha256": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
   "base": {
     "vendor/base/ascii.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/checksum.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/codec.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/cursor.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/digest.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/fields.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/ignore.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/json.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/order.lsrk": [
       "002",
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/pull.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/radix.lsrk": [
-      "006"
+      "006",
+      "007"
+    ],
+    "vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
     ],
     "vendor/base/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
+    ],
+    "vendor/filesystem/vendor/base/codec.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/filesystem/vendor/base/digest.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/filesystem/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/filesystem/vendor/base/json.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/filesystem/vendor/base/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/filesystem/vendor/base/pull.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/filesystem/vendor/base/radix.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/filesystem/vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
     ],
     "vendor/grants/vendor/base/006/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "groups": {
@@ -74,11 +131,14 @@
         "payload/elf.lsrk": "a78e9c29a0713c1533b04e060fd7825bd807372ef64cde463e1297acc795650e",
         "payload/paths.lsrk": "3f22fac5cd08611146403a591a4fb0f5a90fe5f3894289d4638fba6f96d19a04",
         "payload/verify.lsrk": "e13824295a45ebd6d91e5912a4a33f8e9e52bdcdb4c1a03bff094c16e91ca5fb",
-        "payload/message.lsrk": "b73dd012f5d53bd3c3606f1989e8957efb48d62c0a752d9b94019d379009e3e4",
+        "payload/message.lsrk": "f70820c1e46e5ed5196f46bcd65a2d9e7ad969ddcff8da0428a5c1b098d47c8f",
         "payload/walk.lsrk": "551e3a2cbf4197723c3ac47c635ce502e139b24edff0cbcbd3cb7fb862f4fe64",
         "payload/diagnostic.lsrk": "656222ab957e2243a32141ca529f6525e580354fe9a3d493d8863dd3e99a9b5b"
       },
-      "check": "included in linked payload gate"
+      "command": "./check.sh",
+      "exit": 0,
+      "evidence_sha256": "9f39cca9c6bd7741d223bb6a64b37ba82a32a254895b25ab45e37882a4a103e5",
+      "coverage_sha256": "57d18eec0691fc5fb07d334f17103bfad3c7831387c19cad95530f2879f06759"
     },
     "storage": {
       "state": "lead",
@@ -99,10 +159,13 @@
         "storage/admission.lsrk": "1e1b2ca61346494fc8ad41bb65d7c0743e8868352bb0406b21fbfeb31ac07784",
         "storage/tree.lsrk": "8a4b786ddd457ae00c919777bd8b471d86dc68f171f0b62492c3dcbef0fcc85d",
         "storage/recheck.lsrk": "fe33f0e4c8d978d2f341f4d23aa44700e01b73017a0094c497a5edc2aefc69b5",
-        "storage/winwrite.lsrk": "5cb1d6e9721aa22eef38e3a7247d7d9f17936500085f726d7ec50b8c1e86e42e"
+        "storage/winwrite.lsrk": "5cb1d6e9721aa22eef38e3a7247d7d9f17936500085f726d7ec50b8c1e86e42e",
+        "storage/locations.lsrk": "45517bed402a23abe24bffe43fdae7ea22d9eaff28be40d38d2e417748860b30"
       },
       "command": "./check.sh",
-      "exit": 0
+      "exit": 0,
+      "evidence_sha256": "eae6efcf01412c8ff316ada18b6edb502d4b7e10197cb3bfd1776fea1458b34d",
+      "coverage_sha256": "58f8effa4786ff3c36a6cd8eb9fb08ff0f0759a077e3c50cef7785e21aba73d5"
     },
     "transport": {
       "state": "lead",
@@ -112,11 +175,11 @@
         "transport/protocol.lsrk": "f28616889d16eb66c83e094f7a5f1a46c8f0334ffb29375b284704098b17b509",
         "transport/read.lsrk": "086aabd8b914179a5fbf832228d9e8ea89740492fc44ee5a9a0cd719d7240977",
         "transport/head.lsrk": "cf70fb082aa3eee0b289159a4dc52984bdcf58215d1e52a1a7f3269c4af3554b",
-        "transport/record.lsrk": "7294fe827605e7ed889b39beae6317db905d8f3e3fa2b577ba834e0c4fcc395f",
-        "transport/deadline.lsrk": "8a0e2088ca51949f12e1b49408667d464b4f16b49647c5e25c0ec662db65feea",
+        "transport/record.lsrk": "846a5fa6b861225a0111bd25149265486b259e819d62274356d552f8ea1094c9",
+        "transport/deadline.lsrk": "9d4814551d4ccc9a48d043a6853df83ad2004b76505cd216c71aa18508ae0078",
         "transport/stage.lsrk": "a38e41b2c2ec93f268e10bfdc58d2815e52f2805909e759a303ebe003edea206",
         "transport/archives.lsrk": "e997a33465f6eb7f96b03d8c8a5ead02f7dfed0d0f1651ffea01daee436cf034",
-        "transport/route.lsrk": "bdd89fad6d488704475bdbc2e6efbf0918ca6c20cdd178820cd155198642e642",
+        "transport/route.lsrk": "7c170a57763f54a90ae4917bf4412babcc6df98d07b96cc1c242e7cfbef02afa",
         "transport/errors.lsrk": "0af0af13925499b54f72f9ae4dc6a1f0e8fad6539ae213ba7ee9cf0ea8199f1b",
         "transport/pem.lsrk": "6daa92c3f41d15961ba9184fc96e00345e64e1a2a7598e0c6a11085fe438e819",
         "transport/bundle.lsrk": "177abc70bec3c99567a02aaef6fcb00c2760315d6abfa5af00a13855848a9c37",
@@ -125,7 +188,9 @@
         "transport/request.lsrk": "0bd8bc2a31a41e85229b59309ad8824d4b71032f99254a089bf6ecce5da6067e"
       },
       "command": "./check.sh",
-      "exit": 0
+      "exit": 0,
+      "evidence_sha256": "c71e79f114425f71135a93867a67059b7e82689cfb17404d7b0f6a7dbc57ae8e",
+      "coverage_sha256": "1c1e4f7534813f09e5be7e856bb735c91f776f689977578ee1ddd5e535cfae51"
     },
     "signing": {
       "state": "lead",
@@ -136,7 +201,9 @@
         "signing/authenticate.lsrk": "0005a4f1d3188e2d6eabe3ba2f7ba90928954af3dd8baf871d675af2dcb65c94"
       },
       "command": "./check.sh",
-      "exit": 0
+      "exit": 0,
+      "evidence_sha256": "36816a87c262b57dd6b111f0a3118df5cc9f1e89a0c7aa5e3147941850830a78",
+      "coverage_sha256": "c6195ca318722385a47580d2c8317c073834122b259bd88626cf82364effed7a"
     },
     "archive": {
       "state": "lead",
@@ -144,35 +211,122 @@
       "sources": {
         "archive/parts.lsrk": "93dc3393fa1b437ee62192035f5a7a7777fc98427c4268582525052f4cbd7d8b",
         "archive/layout.lsrk": "e7238086484e29b1bdcc8daa2166a436b908364cad7af21d20ee68f4f360a653",
-        "archive/size.lsrk": "9c0ca5eb05012d528e949b77ffdfc1fc7df1080b10cf75433a354e7eb9b3ae64"
+        "archive/size.lsrk": "9c0ca5eb05012d528e949b77ffdfc1fc7df1080b10cf75433a354e7eb9b3ae64",
+        "archive/windows.lsrk": "5b67cec1d0467658385c228c4f33f161a13a59d60e7cf82e8f5d655666efb8d7",
+        "archive/manifest.lsrk": "d5193d0951d866fd29829f2a4988e8d6cac832441a89d15db4f94222d88bb60f",
+        "archive/part_index.lsrk": "ba14f4a0053b3779285c38db7fbe7dd07870609019418bdf8d2577c4684f7ef6",
+        "archive/participant.lsrk": "2f3fd14294e686f4d422ff94776c98a1f27640a6ba0fa784e5eb5267629cdcb6",
+        "archive/bootstrap.lsrk": "db8da60beb7b70b07bae3320f07010340d8173d09d3ec627a1c09e13be408c21",
+        "archive/pin.lsrk": "360083b3d412733d17d8240dbd2e0e7da8a097942418c0e9270806009c180f18",
+        "archive/unpack.lsrk": "b2f34018fa7177becccca5c1d36712eff67cf14b6434fa8e87028c831f25a82f",
+        "archive/ustar.lsrk": "a3d815536765dca3052a1f7dd7266879ac065fe6b15279625727ccb6e1b51848",
+        "archive/wire.lsrk": "3444830908e863880b879c6e1d60c2bf39d09d3a04251e6f1557473cd2f051ec",
+        "archive/retention.lsrk": "c80ad74aad10cb6de83a470f70b6d97c366bb6668511fe4663c6110b41c8c567",
+        "archive/gzip.lsrk": "52171b78b5571467d9de4f525177202062d7f5ce3b8b28c190201fbfb44645db"
       },
       "command": "./check.sh",
-      "exit": 0
+      "exit": 0,
+      "evidence_sha256": "86e933089cc683e4080798c364b211ade22bdf72af15861479c25758a5b9c929",
+      "coverage_sha256": "45bc1ceec9cdf783e24e9ec2c6e5eb830c7edc64153028c025a44aedd276e9d2"
     },
     "client": {
-      "state": "open",
-      "landed": false
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "client/update.lsrk": "bf2bedf88c730472147365e6c5a901469296e59fe4cb0eb991a3037c81da1114",
+        "client/bridge.lsrk": "1f08c16c5557da242152e9e33f92dc3ac11283d184a4cd7de0a31a6539d773bf",
+        "client/cache.lsrk": "3b447b61e12813f82f309c25bd0472632726272d6fa2abc148bfe279c66e224a",
+        "client/state.lsrk": "952e526b04e6585108694eb033700060e1e51fb42f49a1aed108e0a05de1c6f6",
+        "client/writer.lsrk": "886275f11c1677d71cd0f67600012e44e99c84d935159433cab17f1ed909f495",
+        "client/exchange.lsrk": "a2c35a7dc0987d10a96ad3acfd8d629c1c5e6b536ae31ad39fa514efcfcba920",
+        "client/load.lsrk": "a21754065a3b5365b3f5572ea611c77374fd6bb60652b00681a392e4d2244f08",
+        "client/app.lsrk": "993fbbb7dcfdedd47d3910f21a1e2929a18124f26aa00741800d57c6d5074241"
+      },
+      "command": "./check.sh",
+      "exit": 0,
+      "evidence_sha256": "4b79f3dda6809948ad93396c7bdcec5b5ccdf1fb759fba04926152060507d096",
+      "coverage_sha256": "233d9cd5ada413cfe2e7487389dcd124c55c82941aeb083e204bd8794fb79444"
     },
     "catalog": {
-      "state": "open",
-      "landed": false
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "catalog/history.lsrk": "d729802c9c2b02d3942ebf1254e46a8e1ee12cd04615f12f624272268f2053d1",
+        "catalog/rows.lsrk": "6ba7156531937069fc885ceaa4be5208afe1ce933255fa238eafbe8169a7cc48",
+        "catalog/text.lsrk": "d3d7882a1c29d383d8b6e784a7dc5426d8ab46f38dcc41a0e4ef77b5cde8db48",
+        "catalog/anchor.lsrk": "5814b5ebfc167cbb3e49ddd23ab9dacdb93a5f40a1a26606491b9f538ac3ad07",
+        "catalog/derive.lsrk": "d2de6c2fb3bb7a01b9a88135d78bb808cfa7a16a51e972bd0a906cfd4f67e8e8",
+        "catalog/signatures.lsrk": "66e84558a8deb5a10a00133075fe9164744533d1ec49aaf22b2e122c231e010e",
+        "catalog/verified.lsrk": "c1d23100f958c60fa84e7756df76b600c8dc1ce188f1920a1f26e3b7b707334e"
+      },
+      "command": "./check.sh",
+      "exit": 0,
+      "evidence_sha256": "3dbf545a49ea08ef7dd30d929fc7e02b5618e956d2e9ef242fa64174051842a9",
+      "coverage_sha256": "71f6feed8d8466a2e597433f591281526f02022f79843e0807ccfc3f87a50fd0"
     },
     "origin": {
-      "state": "open",
-      "landed": false
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "origin/floor.lsrk": "b8fef3d2a6833dfcc1432d8b1071ab34285f79aaed5c17c54e9baed4725b5efa",
+        "origin/labels.lsrk": "2ed4d6184cdcdeb9c56a80e8753e2bc41d67e9f828e13d223cc501ba1e923bea",
+        "origin/stage.lsrk": "bcf67db3ced47446e2d0e970c657b0c5c236c112027c16def1250b92e4cb9ed4",
+        "origin/scan.lsrk": "22081dc23b6a81449d92b5260ba26623aa4651b89dcdbb6906c8228e75349d02",
+        "origin/guard.lsrk": "8f9c4de440961ea2f357021deed5000899031a39e2f9fa0397eff099539c4aaa",
+        "origin/finish.lsrk": "1fdae28ebe8d155bed029aae634d19bba0dd7826105dee2cfd1ee070e76f0e37",
+        "origin/chain.lsrk": "46c4a7537dc19e42e773b46f515e8ec6bbcb3fe812264280403eea27b51050e1"
+      },
+      "command": "./check.sh",
+      "exit": 0,
+      "evidence_sha256": "a3c56d8bc385d2d519e357694f87de041c3cfd1ceb37527a1968056acbf8f64b",
+      "coverage_sha256": "97e7cc4cd342291c5df5474f25a73c1d5fb12972a6436ee3e5bdb71905d147b9"
     },
     "rotation": {
-      "state": "open",
-      "landed": false
+      "state": "done",
+      "landed": true,
+      "sources": {},
+      "command": "./check.sh",
+      "exit": 0,
+      "evidence_sha256": "68f12f16d5936dc9b237c2f51bce0fea59f0988057cd253268dc926d8a716155",
+      "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
     },
     "publish": {
-      "state": "open",
-      "landed": false
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "publish/ledger.lsrk": "547592761ce5f2862110c6229187e33bed872df31c76549ae49d2c6c1a21fcef",
+        "publish/floor.lsrk": "1ef0e0ce663b71c209d37f420df862697fa01cb70299586ff71727be4d0fd4a2",
+        "publish/policy.lsrk": "a1745d412b999e664b2722cfb2ad8ca3b8795ab9e40f09108c5bfeedcad1cd8f",
+        "publish/dispatch.lsrk": "29b0cfe589f3e53c408fa709e92b30f3a60cc5b3e9274231bf952768dc4d1245",
+        "publish/receipts.lsrk": "2cbe68cf5f91d02526fff2c4a3d55a60697e37f6dad9b41111d0f643fe61fe57",
+        "publish/stage.lsrk": "652dbf5703db542d8a10b8464c99ff98023643063e9a241606f4cf5fe4d51388",
+        "publish/backup.lsrk": "af28073910fc76ef2122f508a7850f2135c0fb12bf1631af2ddf4279ea794b4e",
+        "publish/legs.lsrk": "be8a9561cca32f7cc1fd8131fb1d0948b1b4045846481d5eefd4a959baecd664",
+        "publish/record_path.lsrk": "822acc54ff38b126b1e7224d15dab5208da95e9a707c133e6888918ccea2286b",
+        "publish/pages.lsrk": "9d6778914b951e35e356bb68bb8cc14d9bd205dc40861fa531a1a4ffe185c292",
+        "publish/reader.lsrk": "16efffe2eb6f444d02b856f32955051da32b1319edb074cd4da8d6808dde9719",
+        "publish/signer.lsrk": "37813cb08c3aec674e05e2c30e610172e90a7e6b08569acba3eb0c20098d9eeb",
+        "publish/receipt_install.lsrk": "bac763dd2ec02230baef49423fc025d3ebb8c2e4862d60f0c953ffd1b7ca666b",
+        "publish/trustledger.lsrk": "529a49d81fd7fa26d56b52c0068ea700986393c9d5778388ddb0b23e636f80e1",
+        "publish/durable.lsrk": "d237a092063c75519868000af910016919c9cd70991ccbdced5a923561161fff",
+        "publish/headlog.lsrk": "d2f3e445f42a707fbbec2d50f5354fd3caf9aa0ad6f860f794c88802d5bca1c6",
+        "publish/held.lsrk": "e13194b1f0626a3bc2436a82219b7b76a443f30028dc9a381e16b5d8d251e6ec",
+        "publish/staged.lsrk": "56011d37c8b2085a9e1f16b93c191dd4baaf0308422eb76ecd3972fcd4000e63"
+      },
+      "command": "./check.sh",
+      "exit": 0,
+      "evidence_sha256": "3417fb56c01d78ecc9e6c293bebddb53a52e81327a46b90a08bf0a59ced66437",
+      "coverage_sha256": "ca22c1eee338a4f2737ab9163cd5a70ce856b8ba4927d0b5c489212e862154a7"
     }
   },
   "failures": [
     "joined"
   ],
+  "tools_sha256": {
+    "LASER": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+  },
+  "seams": 77,
   "records": {
     "records": 26,
     "fields": 145,
@@ -211,6 +365,22 @@
         "exit": 0
       },
       {
+        "command": "$LASER check tables.lsrk",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build tables.lsrk --release --lean --emit-abi . --static-lib libtables.a",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 loans.rs -L . -l static=tables -o loans",
+        "exit": 0
+      },
+      {
+        "command": "./loans",
+        "exit": 0
+      },
+      {
         "command": "$LASER build consumer.lsrk --release --lean --static-lib records.a",
         "exit": 0
       },
@@ -224,14 +394,23 @@
       }
     ],
     "three_arm": true,
+    "edited": 26,
+    "row_signatures_checked": 26,
+    "native_row_copies": 26,
+    "empty_row_refusals": 52,
     "wasm32": true
+  },
+  "shared": {
+    "command": "./shared/check.sh",
+    "exit": 0,
+    "evidence_sha256": "f09a76c4be8abd60ed0cb78d153077970dcf5682b383fdacedd0e45480e4af7a"
   },
   "joint": {
     "command": "python3 -B oracle/check.py full",
     "exit": 1,
-    "tail": "Lean 4578 2254 residual\n519 native adapter comparisons and 6 live host pairs\n11000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 205, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 202, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
-    "source_sha256": "10463eaef4671f6cc9e49b72d995461456f973b4934ea4846b89abb35006ee4f",
-    "evidence_sha256": "5c5f0ede04e01a6e4bdb3fe94b3b087743e8af5fb301a81d848fb99c2f2ac731"
+    "tail": "ive adapter comparisons and 6 live host pairs\n1112064 Unicode target refusals matched\n11000000 generated payload comparisons\n538 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\nseed 26 refused\nseed 27 refused\n28 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 241, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 238, in check\n    integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 129, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
+    "source_sha256": "228517295dc7d76dc9e64b418903e5b18e4ef1c310ed6b18d0b04fcaf388af2f",
+    "evidence_sha256": "9130eca515c351b96b0e0af7e58ca789564cc0a51288c74778e8a1e04579c144"
   },
   "passed": false
 }

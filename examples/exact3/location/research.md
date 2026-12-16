@@ -1,8 +1,8 @@
 # Location experiment
 
 Rust is pinned at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The second audit run uses rustc 1.100.1 (20ddd0171 2026-11-25) and Laser
-378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe on macOS arm64.
+The third audit run uses rustc 1.100.1 (20ddd0171 2026-11-25) and Laser
+91ed8193ec878057442a32463ff2c33e4a7b57be on macOS arm64.
 No shipping source or compiler changes are required.
 
 ## What ran
@@ -23,10 +23,9 @@ answers. To access private fixtures, a second crate root in scratch includes
 the original production modules by path with the same private visibility.
 The original candidate implementations, case constructors and generators
 supply the trial inputs. The recorder builds with debug assertions enabled
-for the observed index. The binary file has 164,728 records and 69,553,066
-bytes. Its SHA-256 is in evidence.json. The first 1,962 records and 30 additional
-entity cases are new. Omitting those records reproduced the round-one
-SHA-256 for all 162,736 earlier records in their original order.
+for the observed index. The binary file has 164,836 records and 69,576,104
+bytes. Its SHA-256 is in evidence.json. The first 2,070 records are the
+round-two (1,962) and round-three (108) additions.
 The four additional loan probes live in a separate 5,394,436-byte file.
 
 Each record has little-endian u32 operation, redirect status and outcome.
@@ -38,30 +37,41 @@ pane counts, reversed addresses, typed stack entries and each pop.
 
 | Check | Observed |
 |---|---:|
-| Optimized native C, -O3 and -ffp-contract=off | 164,728 matched |
-| Forced checks, ASan and UBSan, -O0 | 164,728 matched |
-| Node, freestanding Wasm with a 1 MiB stack | 164,728 matched |
-| Existing K tests on all three arms and separately on Wasm | 43/43 |
+| Optimized native C, -O3 and -ffp-contract=off | 164,836 matched |
+| Forced checks, ASan and UBSan, -O0 | 164,836 matched |
+| Node, freestanding Wasm with a 1 MiB stack | 164,836 matched |
+| Existing K tests on all three arms and separately on Wasm | 44/44 |
 | Full browser vectors under laser test | 23,823/23,823 |
-| Focused laser test vectors, including 13 browser records | 642/642 |
-| Distinct three-arm vectors | 24,452 |
-| Lean-approved CheckIr sites, both targets | 2,911/3,476 |
-| Residual sites kept checked | 565 |
-| Seeded K source mutations refused by an output mismatch | 59/59 |
+| Focused laser test vectors, including 13 browser records | 748/748 |
+| Distinct three-arm vectors | 24,558 |
+| Lean-approved CheckIr sites, both targets | 3,010/3,584 |
+| Residual sites kept checked | 574 |
+| Seeded K source mutations refused by an output mismatch | 65/65 |
+| Generated declared and entity cases against Rust, native | 9,000,000 matched |
+| Generated URL, wire, stored and typed-table cases against Rust, native | 26,000,000 matched |
+| Skip-K seeds refused by the integrated suites | 3/3 |
+
+The declared generator draws a million cases for each of nine entry
+points on generated tables. It compared 808,935 successes and 8,191,065
+refusals. The URL generator draws a million for each of eleven URL
+functions, two byte readers and thirteen typed-table calls. The typed
+calls use four fixed tables, and 3,348,415 of those 13,000,000 cases
+returned a value. Neither generator runs on the forced or Wasm builds.
 
 All 19,999 declared seeds, the 1,848 exhaustive values, all 11 acceptance
 values, four codecs, altered encodings, Unicode, binary corruptions, cold
 Back and the large root names run in the full native and Wasm set. There
-are 1,916 serialized states and 2,603 restore-to-URL answers. A native ABI
+are 1,921 serialized states and 2,614 restore-to-URL answers. A native ABI
 probe separately checked 10,000 policy conversions, 1,231 short loans
 followed by successful retries, four invalid UTF-8 values and four ordered
 callback requests. Each named mutation in oracle/mutate.py compiles with Lean, then runs on
 all records of its operation in Wasm. A compile error, trap or capacity
 mismatch cannot kill a mutant.
 
-The completed audit run took 8 minutes 34 seconds in one check.sh
-invocation from outside the checkout on macOS arm64. The Cargo target
-and Laser cache were warm. It groups at most eight URL
+The completed third run took 13 minutes 34 seconds in one check.sh
+invocation on macOS arm64, of which the two generators took about four.
+The Cargo target and Laser cache were warm. The round-two run took 8
+minutes 34 seconds. It groups at most eight URL
 comparisons per test, with one fixed array sized for the largest loan in
 the group. Every call resets the header. The first mismatch returns the
 one-based record ID. The URL pass takes 24 batches with two simultaneous
@@ -89,11 +99,16 @@ The per-file mutation command is in README.md. The sampled totals and
 explanations are in mutation-sweep.tsv and mutation-survivors.tsv.
 All 26 implementation files were submitted, including the vendored text
 helper and the string-only cases file, for which kmutate found no edit.
-The 6,119 committed records allow testing a mutated copy without a Rust
+The 6,232 committed records allow testing a mutated copy without a Rust
 checkout. Each run joins and recompiles its own K. The runner also tries
 all 481 loans from 32 to 512 words on a one-owner call, checks private
 state and injects synthetic length and failure cases. See AUDIT-RESPONSE.md
 for the distinction between sampled refusals and named answer mismatches.
+The round-three sweep used `--max 40 --seed 1` and ran twice. The
+compiler binary was replaced by 91ed8193 while the first pass was
+running, so that pass mixes two compilers. The second pass ran wholly at
+91ed8193 after the full check. Both gave 997 changes, 970 refusals, no
+timeout and 27 survivors, with the same verdict on every change.
 
 ## Evidence limits and ownership
 
@@ -101,7 +116,7 @@ Only the fully covered operation sets can promote a row. URL and redirect
 reach rung 3. Entity reaches rung 2 because Rust const fn cannot call the
 generated policy binding. The other 19 rows stay at rung 1 even though
 many of their calls passed the original integrated tests. The three-arm
-suite leaves 140,276 records without Pilot evidence. The whole-corpus
+suite leaves 140,278 records without Pilot evidence. The whole-corpus
 native and sanitizer drivers use the same K comparator as the generated
 tests. They cannot establish Pilot parity by themselves.
 
@@ -116,7 +131,11 @@ timeout is an observation, not a fuel diagnostic for that specific URL.
 Full Pilot coverage remains open. No speed or adoption conclusion follows.
 
 All nine production modules have K counterparts, covering 3,553 Rust
-lines. The ten private trial files are tests. Four have K counterparts
+lines. Eight are complete (2,159 lines). `model.rs` (1,394 lines) is
+partial for three reasons. Rust derives the serde traits for Reason.
+Table construction is never compared on generated typed tables. The
+destination, location and validate calls have fixed vectors only. The
+ten private trial files are tests. Four have K counterparts
 for the three alternate spellings and the ticket lifetime model, adding
 386 lines of test code. Six trial files and the other three test files
 are replayed, covering 2,513 lines. Counts use wc -l. The supplied manifest
@@ -143,14 +162,16 @@ no generic serializer framework in this library.
 
 ## Shared helpers and authoring
 
-There is no Exact3 workspace dependency. Base snapshot 001 supplies
-vendor/base/001/text.lsrk unchanged, SHA-256
-bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc.
+There is no Exact3 workspace dependency. Base snapshot 006 supplies
+vendor/base/text.lsrk unchanged, SHA-256
+dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866.
+The check compares it with the newest snapshot on every run. Earlier
+revisions vendored snapshot 001.
 The boundary uses base_validate. The word store needs its own scalar decoder
 for lossy percent-decoding and ELV field checks. Other local helpers include
 ordered linked maps, shape and trie buckets, decimal conversion, UTF-8
-ordering and whitespace, percent coding and little-endian numbers. Snapshot
-001's Arena vector needs a hosted target. This implementation shares a
+ordering and whitespace, percent coding and little-endian numbers. The
+base Arena vector needs a hosted target. This implementation shares a
 freestanding store across native and Wasm.
 
 The new integer-only public record import does not remove a join here.
@@ -165,6 +186,14 @@ actual peak words before sizing a test.
 
 ## Failures encountered
 
+- Round three: the reviewer's five declared inputs, recorded as vectors
+  and replayed on the unfixed K, gave `vectors 164729 matched 17 failed`
+  across operations 25 to 29, for example
+  `FAIL #1963 op=25 ... expected=1 detail actual=5 item`. After the
+  changes listed in AUDIT-RESPONSE.md all 164,836 match.
+- Rust panics at model.rs:638 (`&pattern[1..]`) on a live declared row
+  with an empty pattern and static pages. The declared generator clears
+  the pages for that row, so K is not compared on it.
 - Before the legacy fix the native comparison reported
   `FAIL #0 op=25 trap=0 mismatch=3 raw=/nope` and
   `expected=5 home actual=0`. There were 119 mismatches over 20,767 calls.
@@ -193,7 +222,8 @@ actual peak words before sizing a test.
   real result mismatch.
 
 - Initial SDK linker output included `unknown target arm64e.x1-macos`.
-  The caller supplied the Command Line Tools 26.5 SDK via SDKROOT. Apple ar rejected
+  Earlier runs set SDKROOT by hand. The check now finds the Command Line
+  Tools macOS 26 SDK through pkgutil. Apple ar rejected
   `illegal option -- D`. Compiling emitted C and using ar rcs works.
 - Rustc outside the reference toolchain returned E0514. Missing dependency
   paths gave E0463 and the system linker returned `Unknown attribute kind

@@ -1,0 +1,159 @@
+fn web_sources_append_pages(edit dst: Slice[u8], n: i64, app: u8) -> i64:
+	var pos=web_sources_put(edit dst:, n:, s: WEB_SOURCES_PAGE_HEAD)
+	pos=web_sources_put(edit dst:, n: pos, s: WEB_SOURCES_PAGES)
+	if app==1: pos=web_sources_put(edit dst:, n: pos, s: WEB_SOURCES_PAGE_APP)
+	return web_sources_put(edit dst:, n: pos, s: WEB_SOURCES_PAGE_END)
+
+pub fn web_sources_page_helpers(app: u8, edit dst: Slice[u8]) -> i64:
+	if app>1: return -3
+	return web_sources_append_pages(edit dst:, n: 0, app:)
+
+pub fn web_sources_members(gates: Slice[u8], app: u8, edit dst: Slice[u8]) -> i64:
+	if app>1: return -3
+	if not web_sources_valid(gates): return -2
+	let n=web_sources_put(edit dst:, n: 0, s: gates)
+	let start=b"const row=resources[index],enabled=f.gate(item)"
+	if app==1:
+		return web_sources_replace(edit dst:, n:, hook: start, body: b"if(!f.appMember){const row=resources[index],enabled=f.gate(item);if(pageScalarGate(row,index,forced.has(family),enabled,enabled?f.args(item):null))changed=true;return index;}const row=resources[index],enabled=f.gate(item)", err: -10)
+	return web_sources_section(edit dst:, n:, start:, end: b"\n        return index;", body: b"const row=resources[index],enabled=f.gate(item);if(pageScalarGate(row,index,forced.has(family),enabled,enabled?f.args(item):null))changed=true;", err: -11)
+
+pub fn web_sources_pages_emit(runtime: Slice[u8], keyed, app: u8, edit dst: Slice[u8]) -> i64:
+	if keyed>1 or app>1: return -3
+	if not web_sources_valid(runtime): return -2
+	var n=web_sources_put(edit dst:, n: 0, s: runtime)
+	if keyed==1:
+		n=web_sources_replace(edit dst:, n:, hook: b"if(!f.entries)return;", body: b"if(f.pageLimit){if(pageGate(f,family))changed=true;return;}if(f.inputs){if(pageScalarGate(f,family,forced.delete(family)))changed=true;return;}if(!f.entries)return;", err: -14)
+	else:
+		n=web_sources_replace(edit dst:, n:, hook: b"for(const r of resources){const enabled=r.gate();if(enabled!==r.enabled){", body: b"for(const [index,r]of resources.entries()){if(r.pageLimit){if(pageGate(r,index))changed=true;continue;}if(r.inputs){if(pageScalarGate(r,index,forced.delete(index)))changed=true;continue;}const enabled=r.gate();if(enabled!==r.enabled||enabled&&!r.platform&&!r.pending&&forced.has(index)){", err: -15)
+		n=web_sources_replace(edit dst:, n:, hook: b"else if(r.enabled!==before[index]||forced.has(index))", body: b"else if(!r.pageLimit&&!r.inputs&&(r.enabled!==before[index]||forced.has(index)))", err: -16)
+	n=web_sources_replace(edit dst:, n:, hook: b"resources:resources.map(r=>(", body: b"resources:resources.map(r=>r.pageLimit?pageResource({...r}):(", err: -17)
+	n=web_sources_replace(edit dst:, n:, hook: b"...saved.resources);", body: b"...saved.resources);for(const row of resources)if(row.pageLimit)pageRestore(row);", err: -18)
+	n=web_sources_replace(edit dst:, n:, hook: b"row.active=null;row.pending=false;row.failed=!success;row.failure=answer.failure||null;if(success)row.value=answer.value;", body: b"if(row.pageLimit)pageAnswer(row,entry,answer);else{row.active=null;row.pending=false;row.failed=!success;row.failure=answer.failure||null;if(success)row.value=answer.value;}", err: -19)
+	if app==1:
+		n=web_sources_replace(edit dst:, n:, hook: b"for(const entry of wanted)if(!entry.capability){", body: b"for(const entry of wanted)if(!entry.capability){if(entry.request.pageArgs)continue;", err: -20)
+	return web_sources_append_pages(edit dst:, n:, app:)
+
+// part 0 is the transaction, part 1 the route head. The caller commits
+// a successful head edit even if the subsequent transaction edit fails.
+pub fn web_sources_order_gates(text: Slice[u8], order: Slice[u32], keyed, part: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if keyed>1 or part>1: return -3
+	if not web_sources_valid(text): return -2
+	if not web_sources_order_needed(order) or (part==1 and keyed==1): return web_sources_put(edit dst:, n: 0, s: text)
+	if part==1:
+		let marker=b"function routeGates(){"
+		var found=false
+		for i in 0..<text.len:
+			if web_sources_at(s: text, offset: i, word: marker):
+				found=true
+				break
+		if not found: return web_sources_put(edit dst:, n: 0, s: text)
+		return web_sources_reorder(text:, order:, hook: b"for(const [index,row]of resources.entries()){", prefix: b"for(const index of [", suffix: b"]){const row=resources[index];", edit dst:)
+	if keyed==1:
+		return web_sources_reorder(text:, order:, hook: b"resources.forEach((f,family)=>{", prefix: b"[", suffix: b"].forEach(family=>{const f=resources[family];", edit dst:)
+	return web_sources_reorder(text:, order:, hook: b"for(const [index,r]of resources.entries()){", prefix: b"for(const index of [", suffix: b"]){const r=resources[index];", edit dst:)
+
+fn web_sources_reorder(text: Slice[u8], order: Slice[u32], hook, prefix, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let at=web_sources_once(s: text, hook:)
+	if at<0:
+		if hook.eq_at(0,b"resources"): return -21
+		if hook.len==45: return -23
+		return -24
+	var n=web_sources_put(edit dst:, n: 0, s: text.take(as_u32(at)))
+	n=web_sources_put(edit dst:, n:, s: prefix)
+	for i in 0..<order.len:
+		if i>0: n=web_sources_put(edit dst:, n:, s: b", ")
+		n=web_sources_number(edit dst:, n:, x: order[i])
+	n=web_sources_put(edit dst:, n:, s: suffix)
+	return web_sources_put(edit dst:, n:, s: text.tail(as_u32(at)+hook.len))
+
+fn web_sources_check(field, bounded, maximum: u32, edit dst: Slice[u8]) -> i64:
+	var n: i64=0
+	if bounded==1: n=web_sources_put(edit dst:, n:, s: b"if(")
+	n=web_sources_put(edit dst:, n:, s: b"pageView(row,")
+	n=web_sources_number(edit dst:, n:, x: field)
+	if bounded==0: return web_sources_put(edit dst:, n:, s: b");")
+	n=web_sources_put(edit dst:, n:, s: b").length>")
+	n=web_sources_number(edit dst:, n:, x: maximum)
+	return web_sources_put(edit dst:, n:, s: b")throw Error('ValueTooLarge');")
+
+// Each derived view is (resource, field, has maximum, maximum). Insert
+// the rendered checks lexically to preserve BTreeSet order and equality.
+pub fn web_sources_projection_checks(resource: u32, views: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if views.len%4!=0: return -3
+	var n: i64=0
+	var buf: FixedArray[u8,96]=fixed_new()
+	let count=views.len/4
+	for i in 0..<count:
+		let at=i*4
+		if views[at]!=resource: continue
+		if views[at+2]>1: return -3
+		let size=web_sources_check(field: views[at+1], bounded: views[at+2], maximum: views[at+3], edit dst: buf.as_mut_slice())
+		if size<0: return size
+		if n==0:
+			n=web_sources_put(edit dst:, n:, s: b"check:row=>{")
+			if n<0: return n
+		let check=buf.as_slice().take(as_u32(size))
+		var pos: u32=12
+		var duplicate=false
+		while pos<as_u32(n):
+			var j: u32=0
+			while j<check.len and j<as_u32(n)-pos and check[j]==dst[pos+j]:
+				j+=1
+			if j==check.len:
+				duplicate=true
+				break
+			if pos+j<as_u32(n) and check[j]<dst[pos+j]: break
+			while pos<as_u32(n):
+				pos+=1
+				if dst[pos-1]==59: break
+		if not duplicate:
+			n=web_sources_splice(edit dst:, n: as_u32(n), span: WebSpan(start: pos, count: 0), body: check)
+			if n<0: return n
+	if n==0: return 0
+	return web_sources_put(edit dst:, n:, s: b"},")
+
+// The caller supplies lowered expressions and the validated reply decoder.
+// Sentinel source is absent. Module requests have no HTTP origin.
+pub fn web_sources_paginated_row(limit, source: u32, app: u8, has_gate: bool, name, origin, checks, gate, query, args, next_expr, decode: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if app>1: return -3
+	if app==0 and source==4294967295: return -22
+	if not web_sources_valid(checks) or not web_sources_valid(gate) or not web_sources_valid(query): return -2
+	if not web_sources_valid(args) or not web_sources_valid(next_expr) or not web_sources_valid(decode): return -2
+	var n=web_sources_put(edit dst:, n: 0, s: b"pages({")
+	n=web_sources_put(edit dst:, n:, s: checks)
+	n=web_sources_put(edit dst:, n:, s: b"pageLimit:")
+	n=web_sources_number(edit dst:, n:, x: limit)
+	n=web_sources_put(edit dst:, n:, s: b",source:")
+	n=web_sources_quote(edit dst:, n:, s: name)
+	n=web_sources_put(edit dst:, n:, s: b",origin:")
+	if app==1:
+		n=web_sources_put(edit dst:, n:, s: b"\"\"")
+	else:
+		n=web_sources_quote(edit dst:, n:, s: origin)
+	n=web_sources_put(edit dst:, n:, s: b",gate:()=>")
+	if not has_gate:
+		n=web_sources_put(edit dst:, n:, s: b"true")
+	else:
+		n=web_sources_put(edit dst:, n:, s: gate)
+	n=web_sources_put(edit dst:, n:, s: b",query:()=>")
+	n=web_sources_put(edit dst:, n:, s: query)
+	n=web_sources_put(edit dst:, n:, s: b",request:p0=>")
+	if app==1:
+		n=web_sources_put(edit dst:, n:, s: b"({pageArgs:[")
+	else:
+		n=web_sources_put(edit dst:, n:, s: b"pageRequest(")
+		n=web_sources_number(edit dst:, n:, x: source)
+		n=web_sources_put(edit dst:, n:, s: b",[")
+	n=web_sources_put(edit dst:, n:, s: args)
+	if app==1:
+		n=web_sources_put(edit dst:, n:, s: b"]})")
+	else:
+		n=web_sources_put(edit dst:, n:, s: b"])")
+	n=web_sources_put(edit dst:, n:, s: b",next:(p0,p1)=>")
+	n=web_sources_put(edit dst:, n:, s: next_expr)
+	n=web_sources_put(edit dst:, n:, s: b",decode:pageDecoder((v,charge,text)=>")
+	n=web_sources_put(edit dst:, n:, s: decode)
+	return web_sources_put(edit dst:, n:, s: b")})")

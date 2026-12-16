@@ -1,0 +1,3 @@
+from "cli_providers.lsrk" import cli_params_of
+
+const CLI_FE_PARAMS_INPUT: Slice[u8]=b"app.contract"

@@ -1,5 +1,5 @@
 """Locations common to a standalone check and its integration subprocesses."""
-import os, shutil, re, collections
+import os, re, collections
 from pathlib import Path
 
 root = Path.cwd()
@@ -14,7 +14,8 @@ rust = Path(tree).resolve() if tree else None
 laser = os.environ['LASER']
 
 def prepare(mode):
-    global work
+    global work,rust
+    if mode=='k-only': rust=None
     if mode in ('bench', 'k-only'):
         work = work.with_name(name+'-'+mode)
     if mode != 'k-only' and not rust:
@@ -43,7 +44,7 @@ def audit(raw):
     names=collections.Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',src,re.M))
     dupe=[n for n,v in names.items() if v>1]
     assert not dupe,dupe
-    allowed={'and','or','not','if','return','as_u32','as_u64','fixed_new','as_mut_slice','as_slice','read_u32_le'}
+    allowed={'and','or','not','if','return','as_u32','as_u64','fixed_new','as_mut_slice','as_slice','read_u32_le','tail','take','as_u8','as_i64'}
     unknown=set(re.findall(r'\b(\w+)\s*\(',src))-names.keys()-allowed
     assert not unknown,unknown
     assert not re.search(r'\.eq_at\s*\(|\b(?:f32|arena_new|Slice\[i64\]|Arena\[)|\b\d+\.\d+',src)

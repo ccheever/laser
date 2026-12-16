@@ -10,6 +10,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 repo = Path.cwd()
 oracle = repo / 'oracle'
@@ -281,14 +282,8 @@ def audit():
         known = {tuple(row[:4]) for row in list(csv.reader(stream, delimiter='\t'))[1:] if row[4]}
     seen = set()
     for module in ('cap', 'excerpt', 'diff'):
-        path = work / (module+'-audit.tsv')
-        path.unlink(missing_ok=True)
-        command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-                   'exec "$LASER" test '+module+'_test.lsrk')
-        run(2, 'audit_'+module, ['kmutate', module+'.lsrk', '--root', '.', '--jobs', '2',
-            '--max', '40', '--seed', '1', '--timeout', '180', '--out', path, '--run', command],
-            cwd=root, audit=True)
-        entry = evidence['rungs']['2'][-1]
+        import samples
+        path, _, entry = samples.sample(module,root,oracle,run,evidence,clean,audit=True)
         with path.open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t'))
         entry['seeded'] = len(rows)
@@ -296,8 +291,10 @@ def audit():
         entry['timeouts'] = [r for r in rows if r['result']=='timeout']
         entry['survivors'] = [r for r in rows if r['result']=='SURVIVED']
         seen.update((r['file'],r['line'],r['was'],r['became']) for r in entry['survivors'])
-        if len(rows) != 40 or entry['refused_count']+len(entry['timeouts'])+len(entry['survivors']) != 40:
+        if len(rows) != 40 or entry['refused_count']+len(entry['survivors']) != 40:
             failures.append('incomplete mutation audit for '+module)
+        elif {r for r in seen if r[0]==module+'.lsrk'} == {r for r in known if r[0]==module+'.lsrk'}:
+            samples.retain(path,entry,evidence)
         print(module, entry['refused_count'], 'refused,', len(entry['timeouts']), 'timeout,',
               len(entry['survivors']), 'survived')
     for fault in sorted(seen-known):
@@ -363,6 +360,23 @@ def summarize(text):
     return dict(zip(('passed', 'failed', 'ignored'), total)), failures
 
 
+def current_paths():
+    # A dependency can change during the long group audits. In particular
+    # the filesystem host and its generated ABI must describe the same call.
+    artifacts = target/'cli-paths'
+    driver = repo/'paths/oracle'
+    with tempfile.TemporaryDirectory(dir=work) as fresh:
+        for args, joined, built in [
+            (['directory.py','join'], 'fs.lsrk', 'fs.lsrk'),
+            (['local_schema.py'], 'cli_local.lsrk', 'local-schema/cli_local.lsrk'),
+        ]:
+            subprocess.run([sys.executable,driver/args[0],*args[1:]],cwd=fresh,check=True)
+            if (Path(fresh)/joined).read_bytes() != (artifacts/built).read_bytes():
+                return False
+    return all((driver/'adapter/directory'/f).read_bytes()==(artifacts/'cli_fs'/f).read_bytes()
+               for f in ('mod.rs','host.rs'))
+
+
 def integrate(groups='render'):
     evidence['integration_groups'] = groups.split(',')
     # The gallery tests use 'target' as a path component to distinguish
@@ -395,6 +409,7 @@ def integrate(groups='render'):
         required |= expected('tests/it/midi.rs','midi')
     if 'paths' in groups.split(','):
         required |= expected('tests/it/sdk_root.rs','sdk_root')
+        required |= expected('tests/it/asset_paths.rs','asset_paths')
     evidence['required_cases']=sorted(required)
     failed = {}
     for stage, name in [('stock', 'reference_suite'), ('install', 'adapter_suite')]:
@@ -420,7 +435,7 @@ def integrate(groups='render'):
         entry['fmt_direct'] = len(re.findall(r'^test fmt::\w+ \.\.\. ok$', output, re.M))
         entry['unsaved_direct'] = len(re.findall(r'^test unsaved::\w+ \.\.\. ok$', output, re.M))
         entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
-        for module in ('sdk_root', 'asset_paths', 'resolve', 'agent_manifest'):
+        for module in ('sdk_root', 'asset_paths', 'resolve', 'agent_manifest', 'account_cli', 'midi', 'grants::literals::tests'):
             entry[module] = len(re.findall(r'^test '+module+r'::.* \.\.\. ok$',output,re.M))
         passed=set(re.findall(r'^test (\S+) \.\.\. ok$',output,re.M))
         entry['missing_cases']=sorted(required-passed)
@@ -437,6 +452,11 @@ def integrate(groups='render'):
 def main():
     inventory()
     if suites:
+        evidence['integration_groups'] = sys.argv[2].split(',')
+        if 'paths' in evidence['integration_groups'] and not current_paths():
+            run(3,'refresh_paths',['./paths/check.sh','--group'],repo)
+            if failures or not current_paths():
+                raise RuntimeError('path dependencies changed during build or failed verification')
         integrate(sys.argv[2])
         return
     prepare()
@@ -456,6 +476,9 @@ def main():
     if not any(k.startswith("build_") for k in failures):
         sweep()
     wasm()
+    if not failures:
+        from audit_gate import before_audit
+        before_audit()
     mutate()
     audit()
     if not group_only and not any(k.startswith("build_") for k in failures):

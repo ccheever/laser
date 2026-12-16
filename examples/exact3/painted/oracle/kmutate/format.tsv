@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+format.lsrk	5	1	kind==2	true	refused	3	if kind==2: return painted_bytes(edit dst:, edit w:, s: b"covered=")
+format.lsrk	7	1	index==0	true	refused	2	if index==0: return true
+format.lsrk	9	1	==	!=	refused	3	if index==4: return painted_bytes(edit dst:, edit w:, s: b" input=")
+format.lsrk	12	1	index==2	true	refused	4	if index==2: return painted_bytes(edit dst:, edit w:, s: b" paint=")
+format.lsrk	12	1	index==2	false	refused	3	if index==2: return painted_bytes(edit dst:, edit w:, s: b" paint=")
+format.lsrk	14	1	index==4	false	refused	2	if index==4: return painted_bytes(edit dst:, edit w:, s: b" font=")
+format.lsrk	15	1	==	!=	refused	2	if index==5: return painted_bytes(edit dst:, edit w:, s: b" colour=")
+format.lsrk	15	1	index==5	false	refused	3	if index==5: return painted_bytes(edit dst:, edit w:, s: b" colour=")
+format.lsrk	16	1	==	!=	refused	3	if index==6: return painted_bytes(edit dst:, edit w:, s: b" role=")
+format.lsrk	23	1	not painted_bytes(edit dst:, edit w:, s: b"  ")	false	refused	3	if not painted_bytes(edit dst:, edit w:, s: b"  "): return false
+format.lsrk	35	1	not painted_indent(depth:, edit dst:, edit w:)	true	refused	2	if not painted_indent(depth:, edit dst:, edit w:): return -1
+format.lsrk	37	1	fields.len-pos<4	false	refused	2	if fields.len-pos<4: return -2
+format.lsrk	40	1	n>fields.len-pos	false	refused	3	if n>fields.len-pos: return -2
+format.lsrk	43	1	==	!=	refused	3	if kind==0 and j==6:
+format.lsrk	49	1	not	(removed)	refused	3	if not painted_sep(kind:, index: j, edit dst:, edit w:): return -1
+format.lsrk	54	1	fields.len!=pos	false	refused	3	if fields.len!=pos: return -2
+format.lsrk	54	1	fields.len!=pos	true	refused	2	if fields.len!=pos: return -2
+format.lsrk	55	1	==	!=	refused	3	if kind==0 and platform:
+format.lsrk	55	1	kind==0 and platform	true	refused	2	if kind==0 and platform:
+format.lsrk	59	1	not painted_bytes(edit dst:, edit w:, s: b"\n") or w.full	true	refused	4	if not painted_bytes(edit dst:, edit w:, s: b"\n") or w.full: return -1
+format.lsrk	67	1	!=	==	refused	3	while divisor!=0:
+format.lsrk	79	1	==	!=	refused	3	if ids.len==0: return 0
+format.lsrk	81	1	==	!=	refused	2	if kind==3: width=8
+format.lsrk	81	1	kind==3	false	refused	2	if kind==3: width=8
+format.lsrk	82	1	!=	==	refused	3	if ids.len%width!=0: return -2
+format.lsrk	87	1	p<ids.len	false	refused	3	while p<ids.len:
+format.lsrk	87	1	<	<=	refused	2	while p<ids.len:
+format.lsrk	90	1	kind==3	false	refused	2	if kind==3:
+format.lsrk	99	1	w.full	false	refused	2	if w.full: return -1
+format.lsrk	104	1	painted_clips(tags)	true	refused	2	if painted_clips(tags): return 0
+format.lsrk	106	1	not painted_bytes(edit dst:, edit w:, s: b"clip facts are unspecified; publish clip and spatial records before rasterizing")	true	refused	3	if not painted_bytes(edit dst:, edit w:, s: b"clip facts are unspecified; publish clip and spatial records before rasterizing"): return -1
+format.lsrk	118	1	<	<=	refused	3	while pos<src.len:
+format.lsrk	122	1	or	and	refused	3	if not access or depth==0: return -2
+format.lsrk	125	1	<	<=	refused	3	if src.len-pos<5: return -2
+format.lsrk	125	1	src.len-pos<5	true	refused	2	if src.len-pos<5: return -2
+format.lsrk	130	1	access	true	refused	3	if access:
+format.lsrk	133	1	kind==2 and phase==1	true	refused	2	if kind==2 and phase==1: phase=2
+format.lsrk	135	1	kind>=2	false	refused	2	if kind>=2: phase+=1
+format.lsrk	135	1	>=	>	refused	3	if kind>=2: phase+=1
+format.lsrk	142	1	!=	==	refused	3	if depth!=0 or (not access and phase!=4): return -2

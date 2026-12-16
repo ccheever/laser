@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/import/engine.rs,589,src,untouched,0,,exchange
-forma/src/import/kinds.rs,402,src,untouched,0,,exchange
-forma/src/import/landing.rs,647,src,untouched,0,,exchange
-forma/src/import/mod.rs,898,src,untouched,0,,exchange
-forma/src/import/reach.rs,157,src,untouched,0,,exchange
-forma/tests/it/import_kinds.rs,834,test,untouched,0,,exchange
+forma/src/import/engine.rs,589,src,complete,3,selectors.lsrk winners.lsrk aliases.lsrk cycles.lsrk assemble.lsrk,K expands selectors and resolves themed winners and aliases. Rust invokes requested closures.
+forma/src/import/kinds.rs,402,src,complete,3,bare.lsrk proposals.lsrk probe.lsrk,K rewrites variables and requests individual and joint probes from the K checker.
+forma/src/import/landing.rs,647,src,complete,3,landing.lsrk layout.lsrk reads.lsrk reasons.lsrk refusals.lsrk narrow.lsrk settle.lsrk,K lays out axes and tokens and owns work charges and refusal propagation. Rust supplies checker replies.
+forma/src/import/mod.rs,898,src,complete,3,comments.lsrk blocks.lsrk spelling.lsrk literal.lsrk json.lsrk index.lsrk reconcile.lsrk reach.lsrk dials.lsrk,CSS and JSON readers. Bounds and color probes. Reconciliation and role analysis. Rust projects typed results and loans cache storage.
+forma/src/import/reach.rs,157,src,complete,3,reach.lsrk,K indexes forward names and paired definitions. Reverse traversal and role spellings.
+forma/tests/it/import_kinds.rs,834,test,replayed,3,proposals.lsrk probe.lsrk landing.lsrk narrow.lsrk,All 13 unmodified cases passed through K. All 65 public call traces match stock inputs and results.

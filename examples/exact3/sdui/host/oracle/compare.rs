@@ -10,6 +10,13 @@ mod projection {
     use exact_sdui_host::*;
     use exact_sdui_wire::{NodeKind,NumFmt,WireError};
     /*project*/
+    pub fn encode_previous(sc:&ProjectedScene,prev:&ProjectedScene,since:u32)->Result<Vec<u8>,WireError>{
+        encode(sc,Some(prev),since)
+    }
+    pub fn written(sc:&ProjectedScene,prev:Option<&ProjectedScene>,since:u32)
+            ->(Vec<u8>,Result<Vec<u8>,WireError>) {
+        (json(sc),encode(sc,prev,since))
+    }
     pub fn check(input:&[u8],t:&mut [u64])->bool{
         let r=ProjectedScene::from_prj1_bytes(input);
         let status=k::sh_prj_decode(input,t).unwrap();
@@ -60,15 +67,23 @@ fn verify(r:Result<Vec<u8>,WireError>,a:u64,b:&[u8],input:&[u8])->bool{
     }
 }
 fn main(){
+    writers::compare_outputs();
     let mut seed=0x1222facecafe;
     let mut tmp=vec![];
     let mut rows=vec![0;4096*29+5];
     let mut dst=vec![0;65536];
     let mut ok=[0;4];
-    for i in 0..1000000 {
-        let b=vary(&mut seed,PRJ,&mut tmp);
+    let primary=[PRJ,SDV,DGL,MATH];
+    let sets=[PRJ_ALL,SDV_ALL,DGL_ALL,MATH_ALL];
+    let sizes=sets.map(|v|v.len());
+    let extra=32*sizes.iter().max().unwrap();
+    let mut spread=0x53eeda11;
+    for i in 0..1000000+extra {
+        let input=|k:usize|if i<1000000 {primary[k]}else{sets[k][(i-1000000)%sizes[k]]};
+        let random=if i<1000000 {&mut seed}else{&mut spread};
+        let b=vary(random,input(0),&mut tmp);
         ok[0]+=projection::check(b,&mut rows) as usize;
-        let b=vary(&mut seed,SDV,&mut tmp);
+        let b=vary(random,input(1),&mut tmp);
         let r=decode_sdv1(b);
         let status=k::sh_sdv_decode(b,&mut rows).unwrap();
         assert_eq!(status,r.as_ref().err().map_or(0,|e|e.clone() as u32+1),"{b:?}");
@@ -78,14 +93,18 @@ fn main(){
             let a=k::sh_sdv_encode(rows[0] as _,rows[1] as _,bridge::span(b,rows[2]),b,&rows[4..4+7*n],&mut dst).unwrap();
             ok[1]+=verify(encode_sdv1(&s),a,&dst,b) as usize;
         }
-        let b=vary(&mut seed,DGL,&mut tmp);
+        let b=vary(random,input(2),&mut tmp);
         let wire=&[0;6];
         ok[2]+=verify(lower_diagram_leaf(wire,Some(b)),k::sh_diagram(wire,b,true,&mut dst).unwrap(),&dst,b) as usize;
-        let b=vary(&mut seed,MATH,&mut tmp);
+        let b=vary(random,input(3),&mut tmp);
         let bold=i%2==0;
         ok[3]+=verify(lower_math_leaf(b,18.,bold),k::sh_math(b,18.,bold,&mut dst).unwrap(),&dst,b) as usize;
+        if i==999999 {
+            println!("PRJ1 SDV1 DGL1 math 1000000 each seed 0x1222facecafe accepted {ok:?}");
+            ok=[0;4];
+        }
     }
-    println!("PRJ1 SDV1 DGL1 math 1000000 each seed 0x1222facecafe accepted {ok:?}");
+    println!("additional fixture mutations {extra} each seed 0x53eeda11 unique seeds {sizes:?} accepted {ok:?}");
     for (name,std,portable,laser) in [
         ("sin",f64::sin as fn(f64)->f64,libm::sin as fn(f64)->f64,k::base_sin as fn(u64)->_),
         ("cos",f64::cos,libm::cos,k::base_cos),

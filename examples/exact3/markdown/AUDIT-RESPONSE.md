@@ -1,5 +1,248 @@
 # Response to the independent Markdown audit
 
+## Fourth review, December 15
+
+The seven rows reopened for F1 have returned to complete at rung 3.
+The current [coverage table](coverage.csv) and the
+[native size contract](README.md#native-size-contract) supersede the
+historical limits below.
+
+### F1. A u32 word index limited several operations to about 80 MB
+
+I committed the seven [Rust comparisons](oracle/ceiling.rs) in 3991121d1
+before changing K. All seven failed with
+`Markdown exhausted the addressable word region`. The first failing
+allocation for a single 90 MB line required more than 4.59 billion
+words. The same issue affected a multiline paragraph that could not
+release its opening brackets and every request needing a full parse.
+
+The native adapter can now lend disjoint slices of zeroed u64 words.
+K addresses them with a bank number and a local offset. A single
+absolute index includes both scratch and the published result, so a
+block or a UTF-8 sequence can cross the boundary. K still computes
+all widths, rows, offsets, parsing, output and capacity status. The
+host chooses the loan size and retries. Both
+[generated K](wide/mw.lsrk) [variants](wide/mx.lsrk) are committed.
+The build derives them again from local K and checks byte equality.
+The smaller implementation keeps its windowed plain path and allows
+dirty scratch. See [research.md](research.md#fourth-review-and-compiler-update-6)
+for the representation and memory measurements.
+
+* The exact seven failures now agree with stock. They include plain on
+  84.0, 84.3 and 90 MB lines, 81 MB of unmatched brackets, a 90 MB
+  selection, and style, wire style, wire edit and pieces on 86 MB.
+* The matrix compares all six operations on one paragraph with emphasis
+  at both ends at 1, 16, 80 and 256 million bytes. All 24 pairs agree.
+  This is separate from the four repeated-italic cases in round three.
+* A real 4 GiB byte slice exercises the refusal values. A slice one
+  byte shorter checks reply admission against Rust. An input field over
+  u32::MAX is refused before conversion. Strings and lists are empty,
+  optional results absent, Boolean results false and records default.
+  JSON append leaves its destination unchanged. The host still needs
+  memory for the live parse and result. I did not run all six operations
+  on a full 4 GiB minus one byte document.
+* [Wide replay](oracle/wide_check.py) checks the committed corpus on each
+  native implementation. Small strides force cross-bank reads and writes.
+  A long heading argument and JSON escaping reach the last bank even on
+  the 128-bank implementation. The stock check verifies the heading and
+  invalid configuration witnesses independently.
+
+### F2. A stock body could bypass K in a single public function
+
+[The probe](oracle/bypass.py) retains the five early-return faults and
+checks every public entry separately. [One set of expressions](oracle/visits.rs)
+runs first on stock and then on the adapter. It constructs arguments
+outside the measured call, clears the trace, compares the full return
+value or appended bytes and checks the matching operation tag. The
+trace is written in a scratch copy of the generated binding after its
+successful foreign call. Coverage must match the adapter inventory.
+
+A second scratch build replaces only wire::json_string with the
+unmodified Rust definition. It produces identical bytes. The trace
+assertion rejects the substitution. This also catches the auditor's
+seed when the whole check runs on a modified adapter.
+
+### F3. Wasm sizes differed across hosts
+
+The prior reviewer measured 321,701 bytes on Linux and the prior evidence
+reported 294,325 on macOS. Both recorded the same Lean totals. The gate
+now records the actual file length, SHA-256 and available clang and
+wasm-ld versions alongside the host and compiler digest. It replays the
+binary produced on that host. I did not independently reproduce the
+Linux build or isolate the cause of the byte difference.
+
+### Mutations on update 6
+
+The seven rejected review edits remain covered by the original corpus
+and private checks. For m3 the skipped final byte of the window must be
+LF, which the loop ignores. The [ledger](mutation-survivors.tsv) includes
+that argument and nine equivalences found in the new sweep.
+
+The [new search](oracle/mutation-counts-4.tsv) covers the only two new
+implementation files, including an additional sample on mx after
+preserving Rust's conversion of post-edit endpoints. Of 86 seeded
+faults, 72 failed immediately, one stalled and 13 initially passed.
+Four of those 13 now fail on new checks. Reads from banks 68 and 110
+must preserve the heading argument, a non-colon must invalidate an
+atom key and an emphasis pop must clip the delimiter search bound.
+I replayed each exact edit and observed the failure. Dropping LF
+advancement in mx_after timed out in the initial search. A new
+three-byte newline case with a per-call alarm now stops that mutant
+even before the larger corpus. The protected replay passes unchanged.
+
+The original [761](oracle/mutation-counts.tsv),
+[233](oracle/mutation-counts-2.tsv) and [153](oracle/mutation-counts-3.tsv)
+samples are retained. The first spanned the transition from 378c10b8
+to 2f0700f0, the second ran under 9d7587d8 and the third spanned the
+switch from 9d7587d8 to 91ed8193. The first and third logs lack a
+per-mutant compiler digest, so individual results cannot be assigned to
+one side of those transitions with certainty. The current gate repeats
+the 93 saved regression edits on the current compiler.
+
+### Clean verification on compiler update 6
+
+On December 15 the unmodified check in an archive of
+56b71b5dcc391cf56d9b7bbde84ea51447fdacd5 passed in 28 minutes
+23 seconds on macOS arm64. It used new build and compiler caches,
+compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039, Rust 1.100.1
+and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+A second build with RUST_TREE unset passed with matching compiler
+and source digests for all three units. The archived crate hashes
+were unchanged. The [evidence](evidence.json) is the full run output.
+
+| Native unit | Lean approvals | Residual checks |
+|---|---:|---:|
+| Reusable md | 1,924 of 4,523 | 2,599 |
+| Eight-bank mw | 3,038 of 4,458 | 1,420 |
+| 128-bank mx | 2,842 of 4,818 | 1,976 |
+
+* The reusable native build reached 197 of 197 local functions.
+  Both native arms and Wasm replayed 84,872 captured requests,
+  198,656 generated requests and 1,093 boundary cases. Wasm occupied
+  294,325 bytes with the recorded macOS tools.
+* All 2,215 Pilot batches in 32 shards passed, with 81,276 original
+  inputs and 3,596 smaller companions. The audit counted 93 test
+  names and 42 operations. All four reader checks and 132 three-arm
+  edge tests passed. Both wide variants matched 72,572 committed
+  vectors. All 52 seeded and 93 saved regression mutations failed.
+* The adapter suite matched all 90 stock names. The three dependent
+  reader tests and three adapter refusal tests passed. Both runtime
+  probes recorded operation 5. Eight earlier large-input tests and
+  ten fourth-round cases passed. The adapter rejected five binding
+  bypasses and the stock substitution, and traced 30 public calls.
+* The vendor matched snapshot 006. Validation and both case mappings
+  matched for 1,112,064 scalars. One million generated inputs per
+  typed entry plus raw UTF-8 comparisons passed.
+
+## Third review, December 15
+
+Historical results follow. Round four resolved the size finding.
+
+The third reviewer refuted the lib.rs row on an 80 MB paragraph. I
+reopened the row in 0917df90f. It remains **partial** after the fixes
+below. The other eleven source rows and six test rows are unchanged.
+
+### F1. The plain request exhausted the addressable region
+
+I committed the original input in [large.rs](oracle/large.rs) before
+changing K and replayed it on the old adapter. For `"*a*\n"` repeated
+20,000,000 times, Rust returned 40,000,000 bytes. K failed with
+`Markdown exhausted the addressable word region`. Its initial estimate
+was 4,400,004,096 words. This exceeds the u32 element count even on
+native64. The document is a single paragraph, so breaking only on
+blank lines would not help this example.
+
+[stream.lsrk](stream.lsrk) now reuses the parser tables for unconfigured
+plain text, including plain ranges. It reads complete lines, defers
+unfinished blocks and retains open fences and tables. It can also
+release a prefix of a multiline paragraph when the emphasis pairs have
+resolved and neither inline lookahead nor block classification needs
+the suffix. Otherwise it increases the window until it can decide.
+It tracks consumed UTF-16 units, copies only selected output into the
+far end of the loan and publishes it in document order. All boundary
+decisions and text conversion stay in K. The Rust caller still lends
+the buffer and handles retries.
+
+* The original paragraph shape matched Rust byte for byte at 1, 16,
+  80 and 256 million input bytes. The results contained 500,000,
+  8,000,000, 40,000,000 and 128,000,000 bytes.
+* A separate 8 MB regression supplies five million words for four
+  million output bytes plus parser storage. A near-EOF range succeeds
+  with one million words. The pre-fix request needed over 440 million.
+* Tests place links, code, fences, quotes, Unicode, list markers, tables,
+  figures and footnotes around the 16 KiB boundary. Private K tests
+  also force small windows and retries. An exploratory native probe
+  compared 400,000 generated documents and ranges using windows of
+  one to 25 bytes. It matched stock Rust. That probe was separate
+  from the committed gate.
+* **Remaining size limit.** A window that cannot be released can grow
+  as large as a block. Configured plain text and the other full-parse
+  requests still allocate dense document-wide storage. The minimum
+  is 4,096 + 51 times bytes + 16 times LF count + argument bytes in
+  words, before configuration and result expansion. An unresolved
+  80 MB block with 20 million LFs can still exceed the limit. See
+  [README](README.md#native-size-contract) for bounds.
+
+### F2. Audit host linker
+
+The reviewer reported ld64.lld 21 rejecting the selected SDK stubs
+and wasm-ld missing. This stopped that rerun before three-arm parity.
+The lane host supplies ld64.lld and wasm-ld 22.1.8 on PATH. The README
+lists these prerequisites. I left every arm enabled. I could not verify
+the reviewer's machine or repair its toolchain from this lane.
+
+### Third mutation sweep
+
+The [third sweep](oracle/mutation-counts-3.tsv) used archive 9918cc38c,
+seed 6, the joined K program and the committed Wasm corpus in each
+copy. I ran kmutate on every implementation file, including the new
+streaming module and shared text. Of 153 faults, 135 failed immediately.
+There were no timeouts. Five equivalent edits have explanations in
+[the ledger](mutation-survivors.tsv), including one repeat from round
+one. The [regression list](oracle/mutation-tests.tsv) includes the
+other 13. The new checks cover the following cases.
+
+* Headings, rules and blank lines terminate ordinary text. A possible
+  figure at the start of a continuation needs the surrounding block.
+* The last temporary result must fit below all accumulated bytes.
+  One word short fails and the exact fit preserves every byte.
+* Bold and italic pairs create delimiter events before the style pass.
+  The updated test refuses a change back to repainting interiors.
+* A high surrogate requires a backslash and u before its low surrogate.
+  A prefix ending at the last case-ignorable character has no following
+  cased character. A cached URL candidate needs room for a host.
+* A blank line or a less indented item stops ordered renumbering.
+  A plain range beginning after a replaced marker omits that marker.
+
+### Clean verification after the third review
+
+On December 15 the full check passed in 53 min 44 s on a fresh macOS
+arm64 archive of 34fed00f862e122dd5b053a7c85543526188f7d7. Update 5
+became the active compiler during the sweep. The archive used an
+unchanging copy of 91ed8193, the corresponding rebuilt checker and
+Rust 1.100.1. I merged the integration branch containing that compiler
+and verified that its crates matched the pin. The Markdown files,
+base refresh script and snapshots were unchanged by that merge.
+[The evidence](evidence.json) is the full run record. The standalone
+build with RUST_TREE unset passed on identical source and compiler
+hashes. All archived crate files were unchanged after both builds.
+
+* Lean approved 1,924 of 4,523 sites with 2,599 residual checks.
+  The native replay reached 197 of 197 local implementation functions.
+* Both native builds and Wasm matched 84,872 original, 1,093 boundary
+  and 198,656 generated requests. The 2,215 Pilot batches included
+  81,276 original inputs and 3,596 smaller companions. All 80 boundary
+  batches, 52 private checks and four reader tests passed.
+* Rust regenerated all 72,572 committed vectors. The 52 hand-seeded
+  mutations, 93 regression mutations and five adapter bypasses were
+  rejected. All 1,112,064 Unicode scalars matched snapshot 006.
+* The 90 stock test names matched the adapter suite. Three additional
+  adapter tests, three terminal tests and eight size and range tests
+  passed. Both runtime probes saw operation 5. A million generated
+  inputs per typed entry plus the raw UTF-8 comparisons matched.
+* Coverage remains at rung 3 with eleven complete sources (5,114
+  lines), one partial source (88) and six replayed tests (3,396).
+
 ## Second review, December 15
 
 The second reviewer confirmed ten implementation rows and found no
@@ -208,16 +451,14 @@ Every comparison must fail in the second run. The integrated test list
 is compared with the stock list on the host including the ignored case.
 The overlay uses no serde decoder or encoder.
 
-## Clean rerun on update 4
+## Historical clean rerun on update 4
 
 I extracted `git archive 950e3f22ec471c7250af74070d0c7bb623c8abd9`
 on macOS arm64 with new build and compiler cache directories and a
 private copy of compiler 9d7587d8. The full check passed in 20 min
 34 s on December 15. The standalone build passed with RUST_TREE unset.
 The source and compiler digests agreed between both runs. The archived
-crate had identical file hashes before and after. The committed
-[evidence](evidence.json) is the full run record. Linux awaits independent
-verification.
+crate had identical file hashes before and after. That run record has since been superseded by the update 5 evidence.
 
 * Lean approved 1,893 of 4,426 sites with 2,533 residual checks.
   The instrumented native run reached 195 of 195 local function entries.
@@ -236,7 +477,7 @@ verification.
   3,329 µs for large style and 13,722 µs for nested emphasis at
   99,996 bytes. Rust took 836, 42,559 and 192,933 µs respectively.
 
-The two reopened rows return to complete at rung 3. All source items
+At the end of round two the two reopened rows returned to complete at rung 3. All source items
 have K implementations. The host supplies the region and converts
 values, with no Rust fallback. The slice, host memory and Pilot limits
-above still apply. The next independent verdict is pending.
+above still apply. The third review above supersedes that lib.rs result.

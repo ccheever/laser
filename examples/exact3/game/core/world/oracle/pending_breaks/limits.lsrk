@@ -1,0 +1,34 @@
+
+pub fn test_gc_pending_space() -> bool:
+	facets no_gc
+	var memory: FixedArray[u64, 5]=fixed_new()
+	let q=memory.as_mut_slice()
+	if gc_pending_break_words(queue: q.take(0), extra: 0)!=1: return false
+	if gc_pending_break_words(queue: q.take(0), extra: 4294967294)!=4294967295: return false
+	if gc_pending_break_words(queue: q, extra: 4294967295)!=0: return false
+	if gc_pending_break_take(edit queue: q.take_mut(0))!=0: return false
+	if gc_pending_break_push(edit queue: q.take_mut(0), index: 1, generation: 1): return false
+	if gc_pending_break_push(edit queue: q.take_mut(1), index: 1, generation: 1): return false
+	if gc_pending_break_words(queue: q, extra: 4)!=5: return false
+	if gc_pending_break_words(queue: q, extra: 5)!=10: return false
+	if gc_pending_break_words(queue: q, extra: 12)!=13: return false
+	q[0]=5
+	if gc_pending_break_words(queue: q, extra: 1)!=0: return false
+	if gc_pending_break_take(edit queue: q)!=4294967295: return false
+	if gc_pending_break_push(edit queue: q, index: 1, generation: 1): return false
+	return q[0]==5
+
+pub fn test_gc_pending_generations() -> bool:
+	facets no_gc
+	var memory: FixedArray[u64, 3]=fixed_new()
+	let q=memory.as_mut_slice()
+	if not gc_pending_break_push(edit queue: q, index: 4294967295, generation: 0): return false
+	if not gc_pending_break_push(edit queue: q, index: 1, generation: 4294967295): return false
+	if gc_pending_break_push(edit queue: q, index: 1, generation: 1): return false
+	if q[0]!=2 or q[1]!=4294967295 or q[2]!=18446744069414584321: return false
+	if gc_pending_break_words(queue: q, extra: 1)!=6: return false
+	if gc_pending_break_take(edit queue: q)!=2 or q[0]!=0: return false
+	let first=gc_pending_break_entity(queue: q, ordinal: 0)
+	let last=gc_pending_break_entity(queue: q, ordinal: 1)
+	if first.index!=4294967295 or first.generation!=0: return false
+	return last.index==1 and last.generation==4294967295

@@ -1,17 +1,17 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/3d/examples/animated_wasm.rs,27,example,untouched,0,,Interface published
-game/3d/src/animate.rs,736,src,partial,1,upload.lsrk,"K reserves matrix and weight capacity and maintains the sorted dirty set. Owner lookup, playback, evaluation and callback integration in progress."
-game/3d/src/animate_clock.rs,180,src,complete,2,clock.lsrk,"All seven operations and state endpoints. 434 real clock pairs, same-tick replacement, backward ticks, restart and phase boundaries."
-game/3d/src/animate_draw.rs,151,src,untouched,0,,Interface published
-game/3d/src/animate_upload.rs,115,src,partial,2,upload.lsrk palette.lsrk,"K owns stage selection, packing, coalescing, refresh and marked slot decisions. View lookup and evaluator callbacks still use the Rust host."
-game/3d/src/model_animated.rs,182,src,untouched,0,,Interface published
-game/3d/src/palette_bytes.rs,10,src,complete,2,palette.lsrk,13 destination lengths compared with Rust and a 49-row extra-capacity case. Partial rows and untouched bytes checked.
-game/3d/tests/animated.rs,274,test,untouched,0,,Interface published
-game/3d/tests/animation_blends.rs,204,test,untouched,0,,Interface published
-game/3d/tests/animation_pixels.rs,236,test,untouched,0,,Interface published
-game/3d/tests/animation_scene/mod.rs,346,test,untouched,0,,Interface published
-game/3d/tests/animation_scene/reference.rs,363,test,untouched,0,,Interface published
-game/3d/tests/animation_states.rs,533,test,untouched,0,,Interface published
-game/3d/tests/animation_ticks.rs,464,test,untouched,0,,Interface published
-game/3d/tests/palette_timing.rs,46,test,untouched,0,,Interface published
-game/3d/tests/palette_work/mod.rs,109,test,untouched,0,,Interface published
+game/3d/examples/animated_wasm.rs,27,example,complete,3,workload.lsrk ../models/bundle.lsrk,"Native clients compared both browser frames, the CPU loop and all three palette stages. Verified as Wasm library functions. Browser execution itself is outside the native join."
+game/3d/src/animate.rs,736,src,partial,3,upload.lsrk pose.lsrk rig.lsrk slots.lsrk session.lsrk,Open animation_work. Rust updated the shared readout and cleared animation and socket counts. Open playing_slots. Rust searched the K-maintained active slot list for socket queries.
+game/3d/src/animate_clock.rs,180,src,complete,3,clock.lsrk,"All seven operations and state endpoints. 434 real clock pairs, same-tick replacement, backward ticks, restart and phase boundaries."
+game/3d/src/animate_draw.rs,151,src,complete,3,shader.lsrk placement.lsrk upload.lsrk,"K produces both fragment variants, the expanded vertex, projected skinned and rigid bounds and depth. Joined in the original scene and device cases."
+game/3d/src/animate_upload.rs,115,src,partial,3,upload.lsrk palette.lsrk slots.lsrk,Open animation_work. Rust updated the shared readout and cleared animation and socket counts.
+game/3d/src/model_animated.rs,182,src,partial,3,slots.lsrk ../models/sync.lsrk,"Open model_work. Rust counted visits and submitted batches across rigid, moving and stand-in draws."
+game/3d/src/palette_bytes.rs,10,src,complete,3,palette.lsrk,13 destination lengths compared with Rust and a 49-row extra-capacity case. Partial rows and untouched bytes checked.
+game/3d/tests/animated.rs,274,test,replayed,3,clock.lsrk palette.lsrk upload.lsrk,"All 7 original cases passed with native animation entry witnesses, including ignored cases run explicitly."
+game/3d/tests/animation_blends.rs,204,test,replayed,3,clock.lsrk palette.lsrk upload.lsrk,"All 1 original cases passed with native animation entry witnesses, including ignored cases run explicitly."
+game/3d/tests/animation_pixels.rs,236,test,replayed,3,pose.lsrk rig.lsrk upload.lsrk,"Eight original tests passed. Seven called the ABI. The remaining raw crowd input is compared separately through K sampling, world poses and skinning."
+game/3d/tests/animation_scene/mod.rs,346,test,replayed,3,pose.lsrk rig.lsrk clock.lsrk,"Shared scene and reference helpers run by the native animation cases. Arm, blend and crowd poses compared directly in the group replay."
+game/3d/tests/animation_scene/reference.rs,363,test,replayed,3,pose.lsrk rig.lsrk clock.lsrk,"Shared scene and reference helpers run by the native animation cases. Arm, blend and crowd poses compared directly in the group replay."
+game/3d/tests/animation_states.rs,533,test,partial,3,clock.lsrk palette.lsrk upload.lsrk,Twelve cases passed with native K witnesses. A thirteenth reaches K but fails at line 299 on both unmodified Rust and the adapter. See BLOCKERS.md.
+game/3d/tests/animation_ticks.rs,464,test,replayed,3,clock.lsrk palette.lsrk upload.lsrk,"All 10 original cases passed with native animation entry witnesses, including ignored cases run explicitly."
+game/3d/tests/palette_timing.rs,46,test,replayed,3,workload.lsrk pose.lsrk rig.lsrk,"Both ignored originals passed. The 120-frame device path reaches K. The CPU timing case itself stays in Rust. Its exact default 1,000-frame input and all three stages have a separate native K checksum comparison."
+game/3d/tests/palette_work/mod.rs,109,test,replayed,3,workload.lsrk pose.lsrk rig.lsrk,"Both ignored originals passed. The 120-frame device path reaches K. The CPU timing case itself stays in Rust. Its exact default 1,000-frame input and all three stages have a separate native K checksum comparison."

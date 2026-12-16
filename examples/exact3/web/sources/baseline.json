@@ -1,0 +1,226 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER --version",
+      "$LASER build $TMPDIR/websources.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebsources.a",
+      "$LASER verify $TMPDIR/websources.lsrk --target=native64 --lean --json",
+      "$LASER build $TMPDIR/websources.lsrk --release --lean --target=wasm32 -o $TMPDIR/websources.wasm",
+      "$LASER verify $TMPDIR/websources.lsrk --target=wasm32 --lean --json"
+    ],
+    "native64": {
+      "approved": 1026,
+      "residual": 277
+    },
+    "wasm32": {
+      "approved": 1026,
+      "residual": 277
+    }
+  },
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O $TMPDIR/bench.rs -L $TMPDIR -lstatic=websources -o $TMPDIR/bench",
+      "$TMPDIR/bench",
+      "rustc --edition=2021 -O $TMPDIR/pages.rs -o $TMPDIR/pages",
+      "$TMPDIR/pages",
+      "rustc --edition=2021 -O $TMPDIR/page_bench.rs -L $TMPDIR -lstatic=websources -o $TMPDIR/page_bench",
+      "$TMPDIR/page_bench"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "carrier": {
+    "iterations": 800000,
+    "columns": [
+      "rust_ns",
+      "k_ns"
+    ],
+    "pairs": [
+      [
+        230417,
+        21933542
+      ],
+      [
+        224333,
+        5108667
+      ],
+      [
+        231250,
+        574416
+      ],
+      [
+        328292,
+        36194166
+      ],
+      [
+        7949792,
+        15960584
+      ],
+      [
+        4464334,
+        698084
+      ],
+      [
+        2023125,
+        692667
+      ],
+      [
+        320333,
+        696708
+      ],
+      [
+        324417,
+        702208
+      ],
+      [
+        326875,
+        685625
+      ],
+      [
+        318750,
+        706375
+      ]
+    ],
+    "heap_bytes_per_call": [
+      0,
+      0
+    ],
+    "paired_ns_per_batch": [
+      -3766250,
+      -1330458,
+      343166,
+      358750,
+      376375,
+      377791,
+      387625,
+      4884334,
+      8010792,
+      21703125,
+      35865874
+    ]
+  },
+  "page_helpers": {
+    "iterations": 1000,
+    "columns": [
+      "rust_ns",
+      "k_ns",
+      "rust_control_ns",
+      "rust_cached_ns"
+    ],
+    "pairs": [
+      [
+        2468583,
+        671916,
+        2332000,
+        177083
+      ],
+      [
+        1802833,
+        594792,
+        3149125,
+        176292
+      ],
+      [
+        3571417,
+        474708,
+        2342916,
+        231875
+      ],
+      [
+        2673084,
+        582000,
+        3300875,
+        208959
+      ],
+      [
+        1769792,
+        1076083,
+        2219458,
+        403083
+      ],
+      [
+        1617208,
+        678916,
+        1619166,
+        199875
+      ],
+      [
+        2228166,
+        597334,
+        3366875,
+        193750
+      ],
+      [
+        1602458,
+        450792,
+        1559584,
+        187750
+      ],
+      [
+        2370333,
+        737208,
+        2942125,
+        181750
+      ],
+      [
+        2206792,
+        951375,
+        3119250,
+        204208
+      ],
+      [
+        2263750,
+        761375,
+        2309834,
+        375000
+      ]
+    ],
+    "k_buffer": 12288,
+    "capacity_columns": [
+      "bytes",
+      "rust_capacity",
+      "rust_clone_capacity"
+    ],
+    "rust_buffers": [
+      [
+        7976,
+        7976,
+        7976
+      ],
+      [
+        8952,
+        8952,
+        8952
+      ]
+    ],
+    "k_minus_cached_ns": [
+      242833,
+      263042,
+      373041,
+      386375,
+      403584,
+      418500,
+      479041,
+      494833,
+      555458,
+      673000,
+      747167
+    ],
+    "paired_ns_per_batch": [
+      -3096709,
+      -2091084,
+      -1796667,
+      -1633125,
+      -1630832,
+      -1502375,
+      -1255417,
+      -1208041,
+      -1151666,
+      -938292,
+      -693709
+    ]
+  }
+}

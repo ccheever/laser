@@ -1,0 +1,164 @@
+pub fn test_cli_loc_selection_members() -> bool:
+	facets no_gc, fuel
+	var members: Arena[CliLocMember]=arena_new(0)
+	var item=CliLocMember(key: 2,first: 0,last: 1,offset: 0)
+	if not cli_loc_member(row: item,edit rows: members): return false
+	item.key=10
+	if not cli_loc_member(row: item,edit rows: members): return false
+	item.key=1
+	if not cli_loc_member(row: item,edit rows: members): return false
+	item.key=10
+	item.first=1
+	item.last=2
+	if not cli_loc_member(row: item,edit rows: members): return false
+	if members.len!=3: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	let want=b"{\"1\":0,\"10\":1,\"2\":0}"
+	let rc=cli_loc_object(values: b"01",rows: members,p: 0,edit dst: dst.as_mut_slice())
+	return rc==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_cli_loc_arms() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u32,36]=fixed_new()
+	raw[1]=4
+	raw[2]=1
+	raw[4]=1
+	raw[5]=1
+	for i in 0..<5:
+		raw[i*6+7]=1
+		raw[i*6+8]=1
+		raw[i*6+10]=1
+		raw[i*6+11]=4
+	raw[8]=2
+	raw[11]=3
+	var docs: FixedArray[u32,6]=fixed_new()
+	docs[1]=1
+	docs[2]=1
+	docs[3]=3
+	docs[4]=4
+	docs[5]=1
+	var ix: FixedArray[u64,4]=fixed_new()
+	ix[0]=3
+	ix[1]=9
+	ix[3]=36
+	var work: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=cli_loc_selections(data: b"x- 2y",docs: docs.as_slice(),raw: raw.as_slice(),index: ix.as_slice(),program: b"",code: b"\x0a",base: 5,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let want=b"{\"arm_program\":{\"code\":\"0a\",\"strings\":[]},\"attribute_rows\":{\"9\":{\"arms\":[{\"attribute\":\"y\",\"conditions\":[{\"leaves\":[0,1],\"literal\":false,\"range\":[0,3]}],\"declaration\":0,\"file\":\"x\",\"leaves\":[{\"guard\":0,\"literal\":true,\"range\":[0,3]},{\"guard\":1,\"literal\":true,\"range\":[0,3]}],\"winner\":[5,1]}]}},\"inputs\":[\"y\"],\"omitted\":{},\"rows\":{},\"tokens\":{}}"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if cli_loc_selections(data: b"x-(2y",docs: docs.as_slice(),raw: raw.as_slice(),index: ix.as_slice(),program: b"",code: b"\x0a",base: 5,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	return cli_loc_selections(data: b"x- 2y",docs: docs.as_slice(),raw: raw.as_slice(),index: ix.as_slice(),program: b"",code: b"",base: 5,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_loc_choice_range() -> bool:
+	facets no_gc, fuel
+	var doc: FixedArray[u32,6]=fixed_new()
+	doc[1]=1
+	doc[2]=1
+	doc[3]=3
+	var r: FixedArray[u32,5]=fixed_new()
+	r[1]=1
+	r[2]=1
+	r[3]=1
+	r[4]=CLI_LOC_NONE
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=cli_loc_range_json(data: b"xa\r\n",docs: doc.as_slice(),r: r.as_slice(),p: 0,edit dst: dst.as_mut_slice())
+	let want=b"{\"col\":1,\"end\":1,\"end_col\":2,\"end_line\":1,\"file\":\"x\",\"line\":1,\"start\":0}"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	doc[1]=0
+	if cli_loc_range_json(data: b"xa\r\n",docs: doc.as_slice(),r: r.as_slice(),p: 0,edit dst: dst.as_mut_slice())!=-10: return false
+	doc[1]=1
+	doc[3]=0
+	return cli_loc_range_json(data: b"xa\r\n",docs: doc.as_slice(),r: r.as_slice(),p: 0,edit dst: dst.as_mut_slice())==-11
+
+pub fn test_cli_loc_choice_guards() -> bool:
+	facets no_gc, fuel
+	var docs: FixedArray[u32,6]=fixed_new()
+	var raw: FixedArray[u32,36]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var work: FixedArray[u8,256]=fixed_new()
+	var ix: FixedArray[u64,4]=fixed_new()
+	if cli_loc_arm_json(data: b"",docs: docs.as_slice(),r: raw.as_slice(),offset: 0,p: 0,edit dst: dst.as_mut_slice())!=-12: return false
+	if cli_loc_choice(data: b"",docs: docs.as_slice(),r: raw.as_slice().take(6),token: false,p: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	raw[2]=1
+	if cli_loc_choice(data: b"",docs: docs.as_slice(),r: raw.as_slice().take(5),token: false,p: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	raw[2]=0
+	ix[3]=5
+	let n=cli_loc_selections(data: b"",docs: docs.as_slice(),raw: raw.as_slice(),index: ix.as_slice(),program: b"\x00\xff",code: b"",base: 0,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let want=b"{\"inputs\":[\"\"],\"omitted\":{},\"program\":[0,255],\"rows\":{\"0\":{\"candidates\":[],\"guards\":[],\"inputs\":[],\"winner\":[0,0]}},\"tokens\":{}}"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	ix[0]=1
+	raw[1]=1
+	ix[3]=9
+	let size=cli_loc_selections(data: b"",docs: docs.as_slice(),raw: raw.as_slice(),index: ix.as_slice(),program: b"",code: b"",base: 0,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let tokens=b"{\"inputs\":[\"\"],\"omitted\":{},\"rows\":{},\"tokens\":{\"0\":{\"candidates\":[],\"tuples\":[[{\"links\":[],\"winner\":0},{\"links\":[],\"winner\":0}]]}}}"
+	return size==as_i64(tokens.len) and dst.as_slice().eq_at(0,tokens)
+
+pub fn test_cli_loc_omissions() -> bool:
+	facets no_gc, fuel
+	var records: FixedArray[u32,20]=fixed_new()
+	var ix: FixedArray[u64,4]=fixed_new()
+	var requests: FixedArray[u32,11]=fixed_new()
+	requests[0]=3
+	requests[1]=7
+	requests[5]=1
+	requests[7]=1
+	requests[8]=1
+	requests[9]=1
+	requests[10]=2
+	var tokens: FixedArray[u32,6]=fixed_new()
+	tokens[2]=1
+	tokens[3]=1
+	tokens[4]=1
+	var dials: FixedArray[u32,6]=fixed_new()
+	dials[1]=1
+	dials[2]=1
+	dials[3]=2
+	dials[4]=7
+	dials[5]=1
+	var coords: FixedArray[u32,2]=fixed_new()
+	coords[0]=1
+	coords[1]=1
+	let data=b"xyinherit"
+	let empty=coords.as_slice().take(0)
+	if cli_loc_omitted_rows(app: 0,base: 1,data:,emitted: empty,requests: requests.as_slice(),tokens: tokens.as_slice(),dials: dials.as_slice(),aliases: coords.as_slice(),declarations: coords.as_slice(),edit records: records.as_mut_slice(),edit index: ix.as_mut_slice())!=1: return false
+	if ix[0]!=2 or ix[1]!=12884901895 or ix[2]!=1 or ix[3]!=21 or records[0]!=0 or records[3]!=1: return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	var docs: FixedArray[u32,6]=fixed_new()
+	docs[1]=1
+	docs[3]=1
+	let n=cli_loc_omission(data:,docs: docs.as_slice(),r: records.as_slice(),p: 0,edit dst: dst.as_mut_slice())
+	if n<270 or not dst.as_slice().eq_at(0,b"{\"alias\":{\"col\":1"): return false
+	for i in 2..<5:
+		records[0]=i
+		let size=cli_loc_omission(data:,docs: docs.as_slice(),r: records.as_slice().take(3),p: 0,edit dst: dst.as_mut_slice())
+		if size<100 or not dst.as_slice().eq_at(0,b"{\"refused\":\"dial-provenance."): return false
+		if i==2 and not dst.as_slice().eq_at(28,b"chain"): return false
+		if i==3 and not dst.as_slice().eq_at(28,b"when"): return false
+		if i==4 and not dst.as_slice().eq_at(28,b"kind"): return false
+	return true
+
+pub fn test_cli_loc_ambiguous() -> bool:
+	facets no_gc, fuel
+	var tokens: FixedArray[u32,12]=fixed_new()
+	tokens[2]=1
+	tokens[3]=1
+	tokens[4]=1
+	tokens[6]=1
+	tokens[8]=1
+	tokens[9]=1
+	tokens[10]=1
+	var dials: FixedArray[u32,6]=fixed_new()
+	dials[1]=1
+	dials[2]=1
+	dials[3]=2
+	dials[4]=7
+	dials[5]=1
+	var requests: FixedArray[u32,11]=fixed_new()
+	requests[5]=1
+	var recs: FixedArray[u32,3]=fixed_new()
+	var ix: FixedArray[u64,4]=fixed_new()
+	let empty=dials.as_slice().take(0)
+	let data=b"xyinherit"
+	if cli_loc_omitted_rows(app: 2,base: 0,data:,emitted: empty,requests: requests.as_slice(),tokens: tokens.as_slice(),dials: dials.as_slice(),aliases: tokens.as_slice().take(4),declarations: tokens.as_slice().take(2),edit records: recs.as_mut_slice(),edit index: ix.as_mut_slice())!=1: return false
+	if recs[0]!=2 or ix[3]!=3: return false
+	return cli_loc_omitted_rows(app: 2,base: 0,data:,emitted: empty,requests: requests.as_slice(),tokens: tokens.as_slice(),dials: dials.as_slice(),aliases: tokens.as_slice().take(4),declarations: tokens.as_slice().take(2),edit records: recs.as_mut_slice().take_mut(2),edit index: ix.as_mut_slice())==-1

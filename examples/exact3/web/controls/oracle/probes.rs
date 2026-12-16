@@ -1,4 +1,40 @@
 fn main() {
+    let row_mask = |h: &Hooks, arg: bool| {
+        [
+            h.single_line(),
+            h.input_text(),
+            h.retires(),
+            h.drops_controls(),
+            h.all_read(),
+            h.disabled,
+            h.inert,
+            h.many,
+            h.activates_early(),
+            h.event_dispatch() == Some(true),
+            h.selected,
+            h.retired_events,
+            h.selected && h.text_rows && arg && !h.routed,
+            h.retires(),
+        ]
+        .into_iter()
+        .rev()
+        .fold(0u32, |m, f| m << 1 | u32::from(f))
+    };
+    if !AUDIT {
+        // A text-only reader without restoration and an editable-only editor.
+        for bits in [1 | (1 << 9) | (1 << 26), 1 | (1 << 23)] {
+            let h = state(bits);
+            let activation = h.ordinary_activation().unwrap();
+            println!("[0,{},0,5,0,{activation:?}]", h.control_mask());
+        }
+        // Start with one single-line input, then change one selector at a time.
+        let text = (1u64 << 9) | (1 << 10);
+        for change in [0, 1 << 9, 1 << 10, 1 << 11, 1 << 19, 1 << 23, 1 << 25, 1 << 29] {
+            let h = state(text ^ change);
+            let mask = row_mask(&h, false);
+            println!("[50,{},0,0,0,\"{mask}\"]", h.control_mask());
+        }
+    }
     for (i, r) in RULES.iter().enumerate() {
         for absent in [None, Some(WRITER_ABSENT)] {
             let decision = decide(r, absent);
@@ -37,6 +73,8 @@ fn main() {
             emit(0, &h, &h.ordinary_activation().unwrap());
             emit(1, &h, &h.ordinary_bootstrap(arg).unwrap());
             let rows = h.ordinary_rows("", arg);
+            emit(11, &h, &rows.record);
+            emit(14, &h, &rows.listeners);
             emit(17, &h, &rows.retire);
         }
         if !AUDIT {
@@ -54,26 +92,7 @@ fn main() {
             for (j, s) in h.return_order().iter().enumerate() {
                 emit(44 + j as u32, &h, s);
             }
-            let mask = [
-                h.single_line(),
-                h.input_text(),
-                h.retires(),
-                h.drops_controls(),
-                h.all_read(),
-                h.disabled,
-                h.inert,
-                h.many,
-                h.activates_early(),
-                h.event_dispatch() == Some(true),
-                h.selected,
-                h.retired_events,
-                h.selected && h.text_rows && arg && !h.routed,
-                h.retires(),
-            ]
-            .into_iter()
-            .rev()
-            .fold(0u32, |m, f| m << 1 | u32::from(f));
-            emit(50, &h, &mask.to_string());
+            emit(50, &h, &row_mask(&h, arg).to_string());
             let prev = h.clone();
             h.fresh_only(
                 arg,
@@ -110,10 +129,12 @@ fn main() {
                 let mut single = h.clone();
                 single.fresh_only = false;
                 single.presses = true;
-                single.disabled = false;
-                single.inert = false;
                 single.unread = true;
-                emit(2, &single, &single.text_activation(arg).unwrap());
+                for closed in 0..4 {
+                    single.disabled = closed & 1 != 0;
+                    single.inert = closed & 2 != 0;
+                    emit(2, &single, &single.text_activation(arg).unwrap());
+                }
             }
             emit(3, &h, &h.text_history());
             let mut row = RowHooks {
@@ -124,6 +145,7 @@ fn main() {
                 row.attrs.push_str("if(name==='value'&&row.tag==='textarea'){if(fresh)node.defaultValue=value;continue;}");
             }
             h.text_rows(&mut row);
+            emit(25, &h, row.press);
             for (j, s) in [
                 &row.attrs,
                 &row.record,

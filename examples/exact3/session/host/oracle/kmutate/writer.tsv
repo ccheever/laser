@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	6	1	w.failed	true	refused	3	if w.failed: return -1
+writer.lsrk	6	1	w.failed	false	refused	4	if w.failed: return -1
+writer.lsrk	11	1	or	and	refused	3	if w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len):
+writer.lsrk	11	1	w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len)	true	refused	3	if w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len):
+writer.lsrk	11	1	w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len)	false	refused	4	if w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len):
+writer.lsrk	11	1	!=	==	refused	4	if w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len):
+writer.lsrk	11	1	>	>=	refused	4	if w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len):
+writer.lsrk	11	1	or	and	refused	4	if w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len):
+writer.lsrk	11	2	-	+	refused	4	if w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len):
+writer.lsrk	12	1	true	false	refused	3	w.failed=true
+writer.lsrk	13	1	false	true	refused	4	return false
+writer.lsrk	14	1	<	<=	refused	0	for i in 0..<s.len:
+writer.lsrk	15	2	+	-	refused	4	dst[w.at+i]=s[i]
+writer.lsrk	17	1	true	false	refused	4	return true
+writer.lsrk	21	1	false	true	refused	4	var w=HostWriter(at: 0, failed: false)
+writer.lsrk	26	1	n<0	false	refused	4	if n<0:
+writer.lsrk	26	1	<	<=	refused	4	if n<0:
+writer.lsrk	26	1	n<0	true	refused	4	if n<0:
+writer.lsrk	27	1	true	false	refused	4	w.failed=true
+writer.lsrk	28	1	false	true	refused	4	return false
+writer.lsrk	30	1	true	false	refused	5	return true
+writer.lsrk	34	1	false	true	refused	4	let n=base_digits(bits: x, is_signed: false, edit dst: dst.tail_mut(w.at))
+writer.lsrk	49	1	>=	>	refused	4	if r.pos>=src.len:
+writer.lsrk	49	1	r.pos>=src.len	true	refused	4	if r.pos>=src.len:
+writer.lsrk	49	1	r.pos>=src.len	false	refused	4	if r.pos>=src.len:
+writer.lsrk	50	1	true	false	refused	4	r.bad=true
+writer.lsrk	57	1	src.len-r.pos<4	false	refused	4	if src.len-r.pos<4:
+writer.lsrk	57	1	src.len-r.pos<4	true	refused	4	if src.len-r.pos<4:
+writer.lsrk	57	1	<	<=	refused	3	if src.len-r.pos<4:
+writer.lsrk	58	1	true	false	refused	3	r.bad=true
+writer.lsrk	65	1	src.len-r.pos<8	true	refused	3	if src.len-r.pos<8:
+writer.lsrk	65	1	src.len-r.pos<8	false	refused	3	if src.len-r.pos<8:
+writer.lsrk	65	1	<	<=	refused	4	if src.len-r.pos<8:
+writer.lsrk	66	1	true	false	refused	3	r.bad=true
+writer.lsrk	75	1	or	and	refused	3	if r.bad or n>src.len-r.pos:
+writer.lsrk	75	1	r.bad or n>src.len-r.pos	false	refused	5	if r.bad or n>src.len-r.pos:
+writer.lsrk	75	1	>	>=	refused	4	if r.bad or n>src.len-r.pos:
+writer.lsrk	75	1	r.bad or n>src.len-r.pos	true	refused	3	if r.bad or n>src.len-r.pos:
+writer.lsrk	76	1	true	false	refused	4	r.bad=true
+writer.lsrk	77	1	false	true	refused	4	return false

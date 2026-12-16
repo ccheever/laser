@@ -21,23 +21,23 @@ The caller releases scratch on success, refusal or trap. No retained borrow.
 |---|---|
 | events Carried, Attachment, Lowered, Disposition | WebEvent carried, attachment, dom and inline_code. Events owns immutable spellings, tags and refusal text. |
 | disposition, admit, admit_for, extended, on_control | events_lower, events_extended, events_control. Events selects a row or refusal for each wire ID. |
-| arguments, event_field | events_argument, events_field. Events owns order, arity errors and output bytes. |
+| arguments, event_field | events_argument, events_arity_error, events_field. Events owns order, arity errors and output bytes. |
 | replace_once, retirement_turn, wire, row_wire | events_replace, events_patch, events_retirement, events_wire, events_click. Events owns hook counts and ordered edits. Hooks owns the enclosing row template. |
 | reach | Sibling reach.rs, owned separately. Events requests its runtime for edge rows. |
 | form, multiple, extended_events, kinds | events_form, events_multiple, events_extended_events, events_kinds. Borrowed node ranges and handler facts. |
-| node_has_gesture, binding_declares_gesture, layout_pan | events_gesture_request, events_gesture, events_declares, events_pan over dataset, instruction and handler facts. |
+| node_has_gesture, binding_declares_gesture, layout_pan | events_gesture_request, events_gesture, events_declares, events_pan_site, events_pan over dataset, instruction and handler facts. |
 | keyboard, menu_record, key_record, hover, focused_blur | events_keyboard, events_menu, events_key, events_hover, events_blur over the current handler set. |
 | runtime, direct_form_runtime | events_runtime with selection flags. Events owns JS selection, order and text. |
-| commands Selection, enabled, browser, requires_sync_activation, reaches_command, selected | commands_select, commands_enabled, commands_browser, commands_activation, commands_reaches. Events owns feature bits, facts caches per plan. |
+| commands Selection, enabled, browser, requires_sync_activation, reaches_command, selected | commands_wants, commands_select, commands_enabled, commands_browser, commands_activation, commands_reaches. Events owns feature bits, facts caches per plan. |
 | HandlerSite, handler_body, handles_key, dialog_command | WebHandlerSite, commands_handler, commands_handles_key, commands_dialog. Census supplies the expression and owns the body. Events returns row capture. |
 | prove_row_ids, share_dialog_copies | commands_prove, commands_share. Events returns ordered handler and alias deltas, nodes supplies idref facts. |
 | lower, transactional, popovers | commands_lower, commands_error, commands_transactional, commands_popovers. Events decides validity, effects and ordering. |
 | turn_template, wire | commands_turn, events_patch, commands_emit. Events owns dialog hooks, rollback and queue scripts. |
 | SchemeCookie, scheme_path, scheme_head, scheme_turn | WebSchemeCookie (planned owner handle), commands_path, commands_head, commands_scheme. Census retains cookie strings. Events computes prefix and turn edits. |
-| focus reachable, validate, row, runtime | focus_arm, focus_named, focus_reachable, focus_validate, focus_error, focus_row, focus_emit. Events owns mount counts, nearest row and script. |
+| focus reachable, validate, row, runtime | focus_arm, focus_query, focus_reachable, focus_step, focus_result, focus_validate, focus_error, focus_row, focus_emit. Events owns mount counts, nearest row and script. |
 | press_haptic marker, install, publish | events_cues, events_effect, events_attribute, events_install, events_haptic. Facts commits the cache and page bit. Events owns decisions, attributes and script. |
 | press_rows PressRows, press_rows | events_press_map, events_press_rows. Events resolves templates, finds first addresses, selects the first fallback, and returns name-indexed source slots, flags and manifest. |
-| destructive uses_ink, live, stylesheet | events_ink, events_ancestor, events_route_request, events_ink_finish, events_stylesheet. Events owns reachability selection, ink and CSS. |
+| destructive uses_ink, live, stylesheet | events_ink, events_ancestor, events_route_request, events_overlay, events_ink_finish, events_stylesheet. Events owns reachability selection, ink and CSS. |
 | shortcuts Policy, read, publish | events_policy, events_chords, events_shortcuts. Events owns chord vectors and policy encoding. |
 | tooltip Policy, from_manifest, publish | events_policy, events_tooltip_part, events_tooltip. Events owns settings, template alternatives and style deltas. |
 
@@ -66,14 +66,23 @@ module queries and shared capture and alias updates. K folds the
 operation stream and applies ordered template edits. The event path
 asks sibling owners for the row template and reach geometry. The
 adapter collects Rust payloads and maintains the static spelling cache.
-The focus reader selects aliases and branches from supplied facts.
+The focus reader asks for a literal only after an alias miss. It folds
+one target path at a time into a private WebEventsFocus record. A
+scalar transports nearest depth and two bounded counts between
+provider calls. K selects activation, key and modal commands using
+one traversal with three named predicates.
 The ink reader requests the ancestor, snapshot and scoped expression
-results it needs. The adapter performs those lookups and applies the
-returned arm choices to a temporary plan.
+results it needs. K merges ordered snapshot pairs with local When
+answers and preserves the sparse guard marker. The adapter copies
+the resulting pairs to the plan owner's map.
 
 The two policy readers start with the already parsed application
 manifest. A schema-independent transport represents the relevant
-Value as a table of tags, offsets, scalar spellings and subtree ends.
+Value as a table of tags, offsets, scalar bytes and subtree ends.
+Numbers carry eight little-endian bytes for u64, i64 or binary64.
+K chooses integer or JSON float spelling and writes the refusal.
+JSON numbers exclude NaN and infinities. The separate range check
+rejects NaN by class. Both signs of zero have vectors.
 K resolves map and sequence fields, checks tags, chooses defaults,
 reports refusals and builds the output. The Rust policy containers
 retain the resulting eight settings or an immutable table and the
@@ -92,14 +101,21 @@ materialized as a BTreeMap for the Rust consumer.
 
 ## Running the checks
 
-Source the lane environment. Set RUST_TREE to the pinned Rust checkout
-when running outside a lane. The driver uses CARGO_TARGET_DIR for private
+Source the port environment. Set RUST_TREE to the pinned Rust checkout
+or supply EXACT3_BASE. The compiler and pins come from LASER, K_PIN
+and EXACT3_PIN. The driver uses CARGO_TARGET_DIR for private
 copies and LASER_CACHE_DIR for compiler output. Cargo stays offline and
 locked. The default check rebuilds the production library, replays the
 vectors, regenerates them with the original Rust implementation,
 runs generated comparisons, checks binding bypasses, runs the mutation
 sweep, and exercises the linked and stock publisher. It writes
-evidence.json even on failure. A red integration run exits nonzero.
+evidence.json even on failure. A completed run with a red package or dependent exits 3.
+An earlier assertion or driver failure exits 1.
+
+* `./check.sh rung2` runs the same steps through the adapter oracle
+  and mutation sweep. It omits the package gate and writes rung2.json.
+  `./check.sh rung2-report` verifies saved checkpoints and the mutation
+  ledger. Both exit zero on a successful rung 2 check.
 
 * `./check.sh test` runs the three K paths without Cargo.
 * `./check.sh harvest` compares freshly recorded Rust vectors with
@@ -115,6 +131,14 @@ evidence.json even on failure. A red integration run exits nonzero.
 * `./check.sh mutations` copies sources to scratch. The per-file driver
   `oracle/audit.sh` also accepts one or more source filenames. The
   ledger lists every accepted equivalent change from the last sweep.
+  Per the compiler team's Update 6 guidance, oracle/sweep.py retains a
+  result only when the K source, projected replay including reachable
+  helpers, wasm runner and output table match its recorded hashes.
+  Each table retains its own compiler pin in oracle/kmutate/inputs.json.
+  To force a fresh sweep use oracle/audit.sh with the source filename,
+  then rerun the gate to refresh the affected result.
+  The proof stage also seeds M1 through M10 from the independent audit.
+  Each must reach a named failing assertion in the wasm32 replay.
 * `./check.sh integration` uses the staged library. The linked web
   package replaces only the eight assigned production modules and
   adds library discovery in its private build script. The dependent is
@@ -124,23 +148,28 @@ evidence.json even on failure. A red integration run exits nonzero.
 * `python3 -B oracle/join_check.py` stages the lead's assembly for
   this group, the lead subset, all landed groups, and a control
   excluding events. Run with TMPDIR under scratch.
+* `python3 -B repro/import_control.py` checks both staged import maps
+  against join.json and runs a minimal native verification. It returns
+  the verification status. See import-control.json for the provider error.
 
 
 ## Scope of the recorded run
 
-The 18 production K files contain 2,235 lines. The oracle contains
-1,367 Rust lines, 908 K test lines, 894 Python lines, 17 shell lines
+The 18 production K files contain 2,348 lines. The oracle contains
+1,467 Rust lines, 1,059 K test lines, 1,100 Python lines, 28 shell lines
 and 14 JavaScript lines, plus the check launcher and the vectors.
-The adapter has 1,481 additional Rust lines. The provider examples
-under repro contain 49 K lines. Generated bindings, dependencies and
+The adapter has 1,498 additional Rust lines. The provider examples
+under repro contain 54 K lines. Generated bindings, dependencies and
 scaffolding are excluded from coverage.
 
 Use `./check.sh census` for the two census consumers. After staging
 the library and linked suite, `./check.sh direct` places four adapters
 beside their unchanged Rust counterparts, checks their outputs, runs
-eight deliberate early returns and compares one million generated
+eight deliberate early returns and one substitution of the original
+Rust implementation. Each adapter must call specific K bindings
+within its comparison. The test also compares one million generated
 route plans. The separate test build uses a distinct build-script
-target. `./check.sh repro` runs the provider examples with the regions
+target. `./check.sh repro` runs the provider examples with the regions and windows
 sources and the actual assigned thread trace. It reports the cases
 that never entered a binding. The trace examples describe coverage.
 They do not count as differential observations.
@@ -150,5 +179,3 @@ modes allow focused retests during a long full package run. After a
 split run, `./check.sh report` verifies the recorded Rust and compiler
 pins, host, rustc and production fingerprint before merging results.
 A package failure or an unexplained mutant still fails that command.
-The earlier attempt in first-integration.json and linked.json predates
-the current implementation. Use evidence.json for the current result.

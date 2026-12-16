@@ -10,8 +10,9 @@ node oracle/wasm.mjs | tee "$S/wasm.log"
 clang -std=c11 -O3 -ffp-contract=off -c "$S/abi/gd.c" -o "$S/gd.o"
 here=$PWD
 cd "$RUST_TREE/game"
-cargo build --offline --locked --release -p exact-game-data
+python3 "$here/oracle/artifacts.py" debug exact-game-data > "$S/check.args"
+paths=()
+while IFS= read -r flag; do paths+=("$flag"); done < "$S/check.args"
 rustc --test -Cdebug-assertions=yes --edition=2021 -Copt-level=3 -Coverflow-checks=yes "$here/oracle/check.rs" \
-  --extern exact_game_data="$CARGO_TARGET_DIR/release/libexact_game_data.rlib" \
-  -Clink-arg="$S/gd.o" -o "$S/check"
-"$S/check" | tee "$S/diff.log"
+"${paths[@]}" -Clink-arg="$S/gd.o" -o "$S/check"
+"$S/check" --test-threads=1 --nocapture | tee "$S/diff.log"

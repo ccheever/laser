@@ -1,0 +1,91 @@
+// Replacement owns the operation, the name attempt, bytes committed,
+// first failure and pending operand. One completion consumes exactly
+// one outstanding operation. Only the host retains native handles.
+// Replies are ok=0, already exists=1, interrupted=2 or other error=3.
+// A refused caller loan or invalid reply does not consume the operation.
+fn xcli_f_reserve(name: Slice[u8], pid, attempt: u32, edit d: Slice[u8]) -> u32:
+	if d.len==0: return 0
+	d[0]=46
+	let used=xcli_ce_lossy(s: name, edit tmp: d.tail_mut(1))
+	if used<0: return 0
+	var p=1+as_u32(used)
+	xcli_p_b(edit d:, edit p:, s: b".exact-fix.")
+	xcli_p_decimal(edit d:, edit p:, bits: as_u64(pid))
+	xcli_p_b(edit d:, edit p:, s: b".")
+	xcli_p_decimal(edit d:, edit p:, bits: as_u64(attempt))
+	return p
+
+// Replies are scoped to the current operation. Finish is rename for an
+// ordinary application, unlink for a rehearsal, or a caller's test hook.
+// Cleanup never overwrites the primary result. Returning zero consumes
+// the invocation. A terminal state rejects further calls.
+@export_abi
+pub fn xcli_fix_replace(name, before, now: Slice[u8], pid, mode: u32, unix: bool, length: u64, reply: u32, count: u64, edit state: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<6: return -1
+	let prior=state[0]
+	if prior>12 or reply>3: return -2
+	if prior==0 and (reply!=0 or count!=0): return -2
+	let committed=state[2]
+	if committed>length: return -2
+	var attempt=state[1]
+	var result=state[3]
+	var written=committed
+	var op=prior+1
+	var operand: u64=0
+	if prior==12: op=0
+	else if prior==11 and reply==0: op=0
+	else if prior==1 and reply==1:
+		attempt+=1
+		if attempt==1000:
+			result=3
+			op=0
+		else: op=1
+	else if prior==6 and reply==2: op=6
+	else if reply!=0 and prior!=3 and prior!=9:
+		result=1
+		state[5]=prior
+		if prior==1: op=0
+		else if prior>=6 and prior<=8: op=9
+		else: op=12
+	else if prior==6:
+		if count>length-committed: return -2
+		if count==0:
+			result=4
+			op=9
+		else:
+			written+=count
+			if written<length: op=6
+	else if prior==9 and result!=0: op=12
+	else if prior==10:
+		if dst.len<71: return -1
+		let size=dg_revision(bytes: now, edit dst:)
+		if size!=71: return -2
+		if before.len!=71 or not dst.eq_at(0,before):
+			result=2
+			op=12
+			operand=71
+	if op==1:
+		let size=xcli_f_reserve(name:, pid:, attempt: as_u32(attempt), edit d: dst)
+		if size==0 or size>dst.len: return -1
+		operand=as_u64(size)
+	if op==3 and not unix: op=4
+	if op==4 and unix: operand=as_u64(mode)|128
+	if op==6:
+		if written==length: op=7
+		else: operand=length-written
+	if op==7: operand=as_u64(mode)
+	if op==0:
+		if result==3:
+			let full=b"every temporary name beside it is taken"
+			if dst.len<full.len: return -1
+			var p: u32=0
+			xcli_p_b(edit d: dst, edit p:, s: full)
+			operand=as_u64(p)
+		state[0]=13
+	else: state[0]=op
+	state[1]=attempt
+	state[2]=written
+	state[3]=result
+	state[4]=operand
+	return as_i64(op)

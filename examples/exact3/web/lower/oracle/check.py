@@ -85,10 +85,15 @@ def replay(source):
                      Path("oracle/private.lsrk").read_text(),*extra]).expandtabs(2)
     path.write_text(source+'\n'+cases)
     result=json.loads(run(laser,'test',path,'--json'))
-    assert result['ok'] and result['passed']==cases.count('pub fn test_')
+    assert result['ok'] and result['passed']==(source+'\n'+cases).count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
-    print(result)
+    assert result['test_report_version']==2 and result['entry_errors']==0
+    entry,=result['entries']
+    assert entry['path']==str(path) and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed'] and all(t['status']=='passed' for t in entry['tests'])
+    assert result['fuel_exhausted']==0 and result['failed']==0
+    print({k:v for k,v in result.items() if k!='entries'})
     if mode not in ('k','harvest'):
         from mutations import seed
         seed(work,stage,run,laser,cases)
@@ -96,17 +101,23 @@ def replay(source):
 
 
 try:
-    if mode not in ('k','check','seeds','bench','harvest'):
+    if mode not in ('k','check','seeds','bench','harvest','finite','probe'):
         raise RuntimeError('Unknown check mode '+mode)
     source=build()
     stage=evidence['rung2']=dict(commands=[])
-    if mode not in ('k','seeds'): roster()
+    if mode not in ('k','seeds','finite'): roster()
+    if mode in ('check','probe'):
+        from probe import probe
+        evidence['adapter_probe']=probe(work,rust)
+    if mode in ('harvest','finite'):
+        from fixture import fixture
+        evidence['finite']=fixture(work,rust,work,clean,mode=='harvest')
     if mode in ("check","harvest"):
         from verify import verify
         verify(work,rust,stage,run,mode)
         from stress import native
         native(work,rust,stage,run)
-    if mode!='bench': replay(source)
+    if mode not in ('bench','finite','probe'): replay(source)
     if mode=="check": Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if mode=='check':
         from combined import combined
@@ -123,6 +134,9 @@ try:
         evidence['stock']=control
         evidence['stock_web']=stock(work,rust,clean,True)
         Path('oracle/web-stock.json').write_text(json.dumps(evidence['stock_web'],indent=2)+'\n')
+        from fixture import fixture
+        evidence['finite']=fixture(work,rust,work,clean)
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
         evidence['mutation_sweep']=summary(work,True)
         if failed: sys.exit(1)
 except Exception as error:

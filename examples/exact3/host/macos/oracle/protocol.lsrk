@@ -160,10 +160,7 @@ pub fn test_mac_launch_sources() -> bool:
 	if mac_launch_step(reply:1,path:b"a.swift",edit state:st.as_mut_slice())!=7: return false
 	if mac_launch_step(reply:1,path:b"a.swift",edit state:st.as_mut_slice())!=6: return false
 	if mac_launch_step(reply:3,path:b"",edit state:st.as_mut_slice())!=8: return false
-	let files=b"\x01\x00\x00\x00a\x01\x00\x00\x00c"
-	if mac_launch_insert(previous:files,path:b"b")!=1: return false
-	if mac_launch_insert(previous:files,path:b"0")!=0: return false
-	return mac_launch_insert(previous:files,path:b"d")==2
+	return true
 
 pub fn test_mac_launch_refused() -> bool:
 	facets fuel
@@ -207,15 +204,17 @@ pub fn test_mac_admit_short() -> bool:
 pub fn test_mac_launch_order_bounds() -> bool:
 	facets fuel
 	var st: FixedArray[u32,2]=fixed_new()
+	if mac_launch_step(reply:0,path:b"",edit state:st.as_mut_slice().take_mut(1))!=0: return false
 	if mac_launch_step(reply:1,path:b"",edit state:st.as_mut_slice())!=0: return false
 	st[1]=1
 	if mac_launch_step(reply:0,path:b"",edit state:st.as_mut_slice())!=0: return false
 	st[0]=6
 	if mac_launch_step(reply:0,path:b"",edit state:st.as_mut_slice())!=0: return false
-	if mac_launch_insert(previous:b"\x01",path:b"x")!=0xffffffff: return false
-	if mac_launch_insert(previous:b"\x00\x00\x00\x00",path:b"x")!=1: return false
-	if mac_launch_insert(previous:b"\x02\x00\x00\x00x",path:b"x")!=0xffffffff: return false
-	return mac_launch_insert(previous:b"\x01\x00\x00\x00x",path:b"x")==1
+	var merge: FixedArray[u64,5]=fixed_new()
+	if mac_launch_order(count:1,left:b"",right:b"",edit state:merge.as_mut_slice().take_mut(4))!=0: return false
+	if mac_launch_order(count:0x8000000000000000,left:b"",right:b"",edit state:merge.as_mut_slice())!=0: return false
+	if mac_launch_order(count:0,left:b"",right:b"",edit state:merge.as_mut_slice())!=1: return false
+	return mac_launch_order(count:0,left:b"",right:b"",edit state:merge.as_mut_slice())==4
 
 pub fn test_mac_plist_nonliteral() -> bool:
 	facets fuel
@@ -286,18 +285,43 @@ pub fn test_mac_select_weights() -> bool:
 	if mac_font_weights(dynamic:false,choices:values.as_slice().take(7),edit dst:buf.as_mut_slice())!=9: return false
 	return mac_font_weights(dynamic:false,choices:values.as_slice(),edit dst:buf.as_mut_slice())==0
 
-pub fn test_mac_launch_retain() -> bool:
+pub fn test_mac_launch_order() -> bool:
 	facets fuel
-	var files: FixedArray[u8,15]=fixed_new()
-	if mac_launch_retain(path:b"b",used:0,edit files:files.as_mut_slice())!=5: return false
-	if mac_launch_retain(path:b"a",used:5,edit files:files.as_mut_slice().take_mut(9))!=10: return false
-	if files[4]!=98: return false
-	if mac_launch_retain(path:b"a",used:5,edit files:files.as_mut_slice())!=10: return false
-	if mac_launch_retain(path:b"c",used:10,edit files:files.as_mut_slice())!=15: return false
-	if not files.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00c"): return false
-	if mac_launch_retain(path:b"x",used:16,edit files:files.as_mut_slice())!=0xffffffffffffffff: return false
-	if mac_launch_retain(path:b"\xff",used:0,edit files:files.as_mut_slice())!=0xffffffffffffffff: return false
-	return mac_launch_retain(path:b"z",used:2,edit files:files.as_mut_slice())==0xffffffffffffffff
+	var st: FixedArray[u64,5]=fixed_new()
+	if mac_launch_order(count:3,left:b"",right:b"",edit state:st.as_mut_slice())!=1: return false
+	if st[2]!=0 or st[3]!=1: return false
+	if mac_launch_order(count:3,left:b"z",right:b"a",edit state:st.as_mut_slice())!=2 or st[4]!=1: return false
+	if mac_launch_order(count:3,left:b"z",right:b"",edit state:st.as_mut_slice())!=2 or st[4]!=0: return false
+	if mac_launch_order(count:3,left:b"",right:b"",edit state:st.as_mut_slice())!=1: return false
+	if st[2]!=2 or st[3]!=3: return false
+	if mac_launch_order(count:3,left:b"a",right:b"",edit state:st.as_mut_slice())!=2 or st[4]!=2: return false
+	if mac_launch_order(count:3,left:b"",right:b"",edit state:st.as_mut_slice())!=3: return false
+	if st[2]!=0 or st[3]!=2: return false
+	if mac_launch_order(count:3,left:b"a",right:b"a",edit state:st.as_mut_slice())!=2 or st[4]!=0: return false
+	if mac_launch_order(count:3,left:b"z",right:b"a",edit state:st.as_mut_slice())!=2 or st[4]!=2: return false
+	if mac_launch_order(count:3,left:b"z",right:b"",edit state:st.as_mut_slice())!=2 or st[4]!=1: return false
+	if mac_launch_order(count:3,left:b"",right:b"",edit state:st.as_mut_slice())!=3: return false
+	return mac_launch_order(count:3,left:b"",right:b"",edit state:st.as_mut_slice())==4
+
+pub fn test_mac_launch_heap_sift() -> bool:
+	facets fuel
+	let distinct=b"\x01\x00\x00\x00b\x01\x00\x00\x00c\x01\x00\x00\x00a"
+	let repeated=b"\x01\x00\x00\x00b\x01\x00\x00\x00b\x01\x00\x00\x00a"
+	return mac_launch_valid(distinct) and not mac_launch_valid(repeated)
+
+pub fn test_mac_launch_heap_parents() -> bool:
+	facets fuel
+	let distinct=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00d\x01\x00\x00\x00c"
+	let repeated=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00b\x01\x00\x00\x00c"
+	return mac_launch_valid(distinct) and not mac_launch_valid(repeated)
+
+pub fn test_mac_launch_many() -> bool:
+	facets fuel
+	let s=b"\x01\x00\x00\x00d\x02\x00\x00\x00aa\x01\x00\x00\x00z\x01\x00\x00\x00c\x01\x00\x00\x00a\x01\x00\x00\x00b\x02\x00\x00\x00aa"
+	if not mac_launch_valid(s.take(s.len-6)) or mac_launch_valid(s): return false
+	if not mac_launch_check(names:s.take(s.len-6),index:false) or mac_launch_check(names:s,index:false): return false
+	let t=b"\x01\x00\x00\x00b\x01\x00\x00\x00a\x01\x00\x00\x00c\x01\x00\x00\x00c"
+	return mac_launch_valid(t.take(15)) and not mac_launch_valid(t)
 
 pub fn test_mac_variable_needles() -> bool:
 	facets fuel
@@ -317,31 +341,29 @@ pub fn test_mac_variable_needles() -> bool:
 
 pub fn test_mac_launch_session() -> bool:
 	facets fuel
-	var st: FixedArray[u32,5]=fixed_new()
+	var st: FixedArray[u32,3]=fixed_new()
 	var data: FixedArray[u8,11]=fixed_new()
-	if mac_launch_session(modules:2,reply:0,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=1: return false
+	if mac_launch_session(modules:2,reply:0,path:b"",edit state:st.as_mut_slice())!=1: return false
 	for m in 0..<2:
-		if st[2]!=m or st[3]!=0: return false
+		if st[2]!=m: return false
 		for i in 0..<5:
-			if mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=i+2: return false
-		if mac_launch_session(modules:2,reply:1,path:b"x.swift",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=7: return false
-		if mac_launch_session(modules:2,reply:1,path:b"x.swift",edit state:st.as_mut_slice(),edit files:data.as_mut_slice().take_mut(10))!=13: return false
-		if st[4]!=11 or st[0]!=7 or st[1]!=0 or st[3]!=0: return false
-		if mac_launch_session(modules:2,reply:1,path:b"x.swift",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=6: return false
-		if st[1]!=1 or st[3]!=11 or st[4]!=0: return false
-		if mac_launch_session(modules:2,reply:3,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=8: return false
-		let next=mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())
+			if mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice())!=i+2: return false
+		if mac_launch_session(modules:2,reply:1,path:b"x.swift",edit state:st.as_mut_slice())!=7: return false
+		if mac_launch_session(modules:2,reply:1,path:b"x.swift",edit state:st.as_mut_slice())!=13: return false
+		if st[1]!=1 or st[0]!=6: return false
+		if mac_launch_session(modules:2,reply:3,path:b"",edit state:st.as_mut_slice())!=8: return false
+		let next=mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice())
 		if (m==0 and next!=1) or (m==1 and next!=14): return false
-	if mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=0: return false
+	if mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice())!=0: return false
 	return mac_launch_error(code:12,relative:b"abc",detail:b"x",edit dst:data.as_mut_slice())==11 and data.as_slice().eq_at(0,b"read abc: x")
 
 pub fn test_mac_launch_bad_ack() -> bool:
 	facets fuel
-	var st: FixedArray[u32,5]=fixed_new()
+	var st: FixedArray[u32,3]=fixed_new()
 	var buf: FixedArray[u8,96]=fixed_new()
 	st[0]=8
-	if mac_launch_session(modules:1,reply:2,path:b"",edit state:st.as_mut_slice(),edit files:buf.as_mut_slice())!=0: return false
-	if mac_launch_session(modules:0,reply:1,path:b"",edit state:st.as_mut_slice(),edit files:buf.as_mut_slice())!=0: return false
+	if mac_launch_session(modules:1,reply:2,path:b"",edit state:st.as_mut_slice())!=0: return false
+	if mac_launch_session(modules:0,reply:1,path:b"",edit state:st.as_mut_slice())!=0: return false
 	let expected=b"launch requires an app directory at x with Swift sources"
 	let size=mac_launch_error(code:9,relative:b"x",detail:b"",edit dst:buf.as_mut_slice())
 	return size==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
@@ -635,3 +657,68 @@ pub fn test_mac_package_stages() -> bool:
 	if mac_image_job(previous:1,signed:true,hardened:true,identity:true,notary:false,ok:true)!=4: return false
 	if mac_image_job(previous:7,signed:true,hardened:false,identity:false,notary:true,ok:true)!=10: return false
 	return mac_image_job(previous:7,signed:false,hardened:false,identity:false,notary:false,ok:true)==11
+
+pub fn test_mac_documents_leaf_boundary() -> bool:
+	facets fuel
+	if mac_document(src:b"app:/.htm")!= -2 or mac_document(src:b"app:/a.htm")!=5: return false
+	if mac_document(src:b".html")!= -2 or mac_document(src:b"x.html")!=0: return false
+	if mac_document(src:b"a/.htm")!= -2 or mac_document(src:b"a/x.htm")!=0: return false
+	return mac_document(src:b"/./.html")== -2 and mac_document(src:b"/./..html")==3
+
+pub fn test_mac_prebuilt_decode_map() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,7]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	let s=b"{\"archive\":\"a\",\"\\u0066ormat\":1,\"recipe\":\"r\",\"builder\":\"\\u0062\"}"
+	if mac_pack_decode(s:,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=1: return false
+	if not mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"b",recipe:b"r",archive:b"a"): return false
+	if mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"B",recipe:b"r",archive:b"a"): return false
+	if mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"b",recipe:b"",archive:b"a"): return false
+	if mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"b",recipe:b"r",archive:b"A"): return false
+	let duplicate=b"{\"format\":2,\"\\u0066ormat\":1,\"recipe\":\"r\",\"archive\":\"a\"}"
+	if mac_pack_decode(s:duplicate,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	let unknown=b"{\"format\":1,\"build\":\"b\",\"recipe\":\"r\",\"archive\":\"a\"}"
+	return mac_pack_decode(s:unknown,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())==0
+
+pub fn test_mac_prebuilt_decode_seq() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,7]=fixed_new()
+	var data: FixedArray[u8,48]=fixed_new()
+	let valid=b"[255,\"\",\"r\",\"a\"]"
+	if mac_pack_decode(s:valid,edit slots:slots.as_mut_slice().take_mut(6),edit data:data.as_mut_slice())!=2: return false
+	if mac_pack_decode(s:valid,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice().take_mut(valid.len-1))!=2: return false
+	if mac_pack_decode(s:valid,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice().take_mut(valid.len))!=1: return false
+	if slots[0]!=255 or mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"",recipe:b"r",archive:b"a"): return false
+	if mac_pack_decode(s:b"[256,\"\",\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[4294967296,\"\",\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[-0,\"\",\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,0,\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,\"b\",\"r\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,\"b\",\"r\",\"a\",0]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,\"b\",\"r\",\"a\"]x",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,\"b\",\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=1: return false
+	return mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"b",recipe:b"r",archive:b"a")
+
+pub fn test_mac_prebuilt_two_args() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let data=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x00\x00\x00\x00"
+	let want=b"[[\"a\",\"b\"],null,\"\",null,[]]"
+	let n=mac_recipe(data:,argc:2,sources:0,deployment:false,store:false,edit dst:dst.as_mut_slice())
+	return n==as_u64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_mac_prebuilt_operations() -> bool:
+	facets fuel
+	let write=b"\x00\x01\x04\x05\x06\x08\x09"
+	let read=b"\x00\x02\x03\x0d\x05\x07\x09"
+	let rejected=b"\x00\x0c\x0a\x0c\x0c\x0b"
+	for i in 0..<6:
+		if mac_pack_step(importing:false,previous:as_u32(write[i]),ok:true)!=as_u32(write[i+1]): return false
+		if mac_pack_step(importing:true,previous:as_u32(read[i]),ok:true)!=as_u32(read[i+1]): return false
+		if mac_pack_step(importing:true,previous:as_u32(read[i]),ok:false)!=as_u32(rejected[i]): return false
+		if i!=0 and mac_pack_step(importing:false,previous:as_u32(write[i]),ok:false)!=12: return false
+	for i in 1..<14:
+		if i==5: continue
+		if i!=2 and i!=3 and i!=7 and i!=13 and mac_pack_step(importing:true,previous:i,ok:true)!=0: return false
+		if i!=1 and i!=4 and i!=6 and i!=8 and mac_pack_step(importing:false,previous:i,ok:true)!=0: return false
+	return mac_pack_step(importing:false,previous:0,ok:false)==0

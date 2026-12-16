@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-arms.lsrk	15	1	or	and	refused	1	if comma or i>0:
-arms.lsrk	15	1	>	>=	refused	1	if comma or i>0:
-arms.lsrk	15	1	comma or i>0	false	refused	1	if comma or i>0:
-arms.lsrk	15	1	comma or i>0	true	refused	1	if comma or i>0:
 arms.lsrk	21	1	==	!=	refused	5	if a[5+arm]==0:
-arms.lsrk	27	1	!=	==	refused	2	if a[3]!=0:
-arms.lsrk	27	1	a[3]!=0	true	refused	1	if a[3]!=0:
-arms.lsrk	28	1	some	false	refused	1	if some:
-arms.lsrk	34	1	a[4]!=0	true	refused	6	if a[4]!=0:
-arms.lsrk	46	1	!=	==	refused	2	if a[3]!=0 and not capture:
-arms.lsrk	55	1	>	>=	refused	1	if n>1:
-arms.lsrk	68	1	a[4]!=0	true	refused	2	if a[4]!=0:
-arms.lsrk	68	1	a[4]!=0	false	refused	1	if a[4]!=0:
-arms.lsrk	76	1	pass==0	false	refused	4	if pass==0:
-arms.lsrk	80	1	false	true	refused	1	web_shapes_layout(edit p:, edit d:, a:, e:, t:, capture: false)
-arms.lsrk	82	1	pass==1	false	refused	2	if pass==1:
-arms.lsrk	83	1	a[7]==0	false	refused	2	if a[7]==0:
-arms.lsrk	96	1	a[3]!=0	false	refused	2	if a[3]!=0:
-arms.lsrk	100	1	!=	==	refused	1	if a[4]!=0:
-arms.lsrk	100	1	a[4]!=0	false	refused	2	if a[4]!=0:
-arms.lsrk	110	1	a[5]!=0	true	refused	1	if a[5]!=0:
-arms.lsrk	110	1	!=	==	refused	1	if a[5]!=0:
-arms.lsrk	117	1	!=	==	refused	1	if a[9]!=0:
-arms.lsrk	121	1	a[12]!=0	false	refused	1	if a[12]!=0:
-arms.lsrk	137	1	and	or	refused	2	if a[3]!=0 and a[13]!=0 and a[19]!=0 and a[20]==0 and a[21]==0 and a[22]==0:
-arms.lsrk	137	1	a[3]!=0 and a[13]!=0 and a[19]!=0 and a[20]==0 and a[21]==0 and a[22]==0	false	refused	1	if a[3]!=0 and a[13]!=0 and a[19]!=0 and a[20]==0 and a[21]==0 and a[22]==0:
-arms.lsrk	137	1	a[3]!=0 and a[13]!=0 and a[19]!=0 and a[20]==0 and a[21]==0 and a[22]==0	true	refused	1	if a[3]!=0 and a[13]!=0 and a[19]!=0 and a[20]==0 and a[21]==0 and a[22]==0:
-arms.lsrk	137	1	!=	==	refused	2	if a[3]!=0 and a[13]!=0 and a[19]!=0 and a[20]==0 and a[21]==0 and a[22]==0:
-arms.lsrk	143	1	true	false	refused	1	web_shapes_layout(edit p:, edit d:, a:, e:, t:, capture: true)
-arms.lsrk	145	1	!=	==	refused	1	if a[9]!=0:
-arms.lsrk	164	1	==	!=	refused	1	let option=a[0]==2 and a[1]==2
-arms.lsrk	166	1	and	or	refused	2	if not conditional and not option and not keyed:
-arms.lsrk	166	1	not conditional and not option and not keyed	true	refused	1	if not conditional and not option and not keyed:
-arms.lsrk	169	1	keyed	true	refused	2	if keyed:
-arms.lsrk	170	1	!=	==	refused	1	if a[9]!=0:
-arms.lsrk	177	1	!=	==	refused	1	if a[5]!=0: second+=1
-arms.lsrk	180	1	conditional and a[18]!=0 and a[5]!=0	false	refused	2	if conditional and a[18]!=0 and a[5]!=0:
-arms.lsrk	189	1	<	<=	refused	0	for i in 0..<a[1]:
-arms.lsrk	231	1	a[1]==2	false	refused	2	if a[1]==2:
-arms.lsrk	232	1	false	true	refused	2	web_shapes_branch(edit p:, edit d:, a:, e:, t:, arm: 1, name: second, some: false)
+arms.lsrk	21	1	a[5+arm]==0	true	refused	5	if a[5+arm]==0:
+arms.lsrk	34	1	a[4]!=0	true	refused	4	if a[4]!=0:
+arms.lsrk	46	1	!=	==	refused	5	if a[3]!=0 and not capture:
+arms.lsrk	55	1	>	>=	refused	6	if n>1:
+arms.lsrk	68	1	a[4]!=0	true	refused	6	if a[4]!=0:
+arms.lsrk	76	1	pass==0	true	refused	6	if pass==0:
+arms.lsrk	82	1	pass==1	false	refused	7	if pass==1:
+arms.lsrk	88	1	a[8]!=0 or (a[22]&1)!=0	false	refused	4	if a[8]!=0 or (a[22]&1)!=0:
+arms.lsrk	88	1	!=	==	refused	5	if a[8]!=0 or (a[22]&1)!=0:
+arms.lsrk	100	1	a[4]!=0	true	refused	6	if a[4]!=0:
+arms.lsrk	117	1	!=	==	refused	5	if a[9]!=0:
+arms.lsrk	138	1	<	<=	refused	1	for i in 23..<a.len:
+arms.lsrk	139	1	a[i]!=0	true	refused	5	if a[i]!=0:
+arms.lsrk	142	1	unused	true	refused	4	if unused:
+arms.lsrk	142	1	unused	false	refused	4	if unused:
+arms.lsrk	150	1	a[9]!=0	true	refused	4	if a[9]!=0:
+arms.lsrk	150	1	!=	==	refused	4	if a[9]!=0:
+arms.lsrk	165	1	a.len<23	false	refused	7	if a.len<23: return -3
+arms.lsrk	166	1	as_u64(e.len)!=8+as_u64(a[15])+as_u64(a[16])+as_u64(a[17])	false	refused	4	if as_u64(e.len)!=8+as_u64(a[15])+as_u64(a[16])+as_u64(a[17]): return -3
+arms.lsrk	171	1	not conditional and not option and not keyed	true	refused	9	if not conditional and not option and not keyed:
+arms.lsrk	171	1	not	(removed)	refused	5	if not conditional and not option and not keyed:
+arms.lsrk	187	1	a[5]!=0	false	refused	7	if a[5]!=0: second+=1
+arms.lsrk	187	1	!=	==	refused	4	if a[5]!=0: second+=1
+arms.lsrk	190	1	and	or	refused	5	if conditional and a[18]!=0 and a[5]!=0:
+arms.lsrk	190	1	conditional and a[18]!=0 and a[5]!=0	false	refused	6	if conditional and a[18]!=0 and a[5]!=0:
+arms.lsrk	195	1	option	true	refused	4	if option: count+=1
+arms.lsrk	195	1	option	false	refused	5	if option: count+=1
+arms.lsrk	197	1	!=	==	refused	6	if conditional and a[18]!=0 and a[5]!=0:
+arms.lsrk	203	1	<	<=	refused	1	for i in 0..<a[1]:
+arms.lsrk	204	1	a[5+i]!=0	true	refused	7	if a[5+i]!=0:
+arms.lsrk	204	1	!=	==	refused	7	if a[5+i]!=0:
+arms.lsrk	216	1	option	false	refused	6	if option:
+arms.lsrk	245	1	a[1]==2	false	refused	6	if a[1]==2:
+arms.lsrk	256	1	!=	==	refused	3	if a.len!=6 or e.len!=1: return -3
+arms.lsrk	261	1	==	!=	refused	7	if a[0]==3 and a[1]==1:
+arms.lsrk	263	1	and	or	refused	7	if a[3]!=0 and a[4]!=0:
+arms.lsrk	263	1	!=	==	refused	6	if a[3]!=0 and a[4]!=0:
+arms.lsrk	281	1	i>0	false	refused	6	while i>0:
+arms.lsrk	285	1	rest==0	false	refused	9	if rest==0: break

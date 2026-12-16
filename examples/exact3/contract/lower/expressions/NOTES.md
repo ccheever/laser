@@ -2,35 +2,56 @@
 
 ## For the lead
 
-The frozen declarations suffice. The group uses the shared foundation and
-base number, Plan value and assembly modules, and the collection width
-projection from contract types. Join sources.txt in order and deduplicate
-vendor paths. The group count is 2,942 physical lines or 2,949 split lines.
+The frozen declarations suffice. Keep sources.txt in order, including
+templates.lsrk after the exact-num writer. Deduplicate the identical
+vendor paths. The group has 2,942 physical lines in the Rust inventory
+or 2,949 segments in the aggregate ledger.
 
-* cl_expr_code(rows, edges, edit code, expr, scope, locals) returns length
-  including Return. The current input is a postorder checked projection
-  described in README.md. It needs an entry mapping from checked expression
-  occurrences to these IDs, and resolved IDs for names, strings and types
-  from the same live builder. A raw CsExpr ID alone is insufficient.
-  A CL_NONE return discards the body. Do not publish partial bytes.
-* cl_declare_shapes returns a schedule for ty_id. Entry consumes the
-  prefix through the first failure, in order. cl_expr_static_binding and
-  cl_expr_static_ref use a job-private derive cache in checked name order.
-  Pass initialize only on admission, never on retry. A derive completion
-  requires the code and type to have been committed by this builder.
-* cl_compile_assert_plan operates on left and right code requests. A
-  successful response retains only its ID. The caller supplies a temporary
-  builder, a checked file and the ordered code and diagnostic stores.
-  Route pages use cl_compile_route_pages_plan before this same loop.
-* cl_stmts takes a checked block, with expression and statement occurrences
-  in the same generation. It still needs effects, site and origin
-  publication in the action visitor. Bind match subjects and arm sources
-  through match_view before supplying the arm edges. The sharing visitor
-  must issue any shared read before compiling its body.
+* The consumer in visits.lsrk imports the lead's occurrences, typed and
+  functions modules. Stage it as a caller of expressions.lsrk. Keep the
+  assembler manifest separate to avoid making typed.lsrk import itself.
+  Remove table.lsrk from the assembler join and import base_map_bytes
+  from the same table module as functions.lsrk. See oracle/services.py.
+  A flat parent join can append visits.lsrk after the three shared
+  modules and the expression sources, stripping its import lines.
+* The function map, resolved load checks and scoped ternary records now
+  run through these services. The remaining need in expr.rs is a live
+  projection from the checked file to ordered expression children and
+  scope edges. Supply the checked lexical reference kind and target,
+  a type handle for each visit and the actual branch inference events
+  for Ternary, Let, Match and Typed. The types group's ternaries.lsrk
+  records supplied results. It does not compute those results. Preserve
+  missing versus failed versus typed, even on early exits.
+* Give the active builder a way to admit an emitted range and return
+  its code handle in one K invocation. The native adapter currently
+  replays the private emission on receipt of the offset and compares
+  all bytes before cl_typed_commit. A persistent job would avoid that
+  replay and rehydrating the function arena for each query.
+* cl_expr_code consumes postorder rows as specified in README.md. It
+  returns a length including Return. Discard the body on CL_NONE. An
+  unprojected expression still needs the typed visitor. Supply checked
+  type and string IDs from the same builder that will intern this body.
+* Join callback_scope.lsrk with callbacks.lsrk. The live adapter inserts
+  the typed arrow at the split returned by cl_expr_callback_scope. Keep
+  the builder’s actual branch target and parameter types in the same
+  generation as the child visit. On failure unwind only the locals this
+  callback reserved, preserving any effects of a failed nested request.
+* Consume cl_declare_shapes through the first failed ty_id in order.
+  Initialize the static derive cache once on admission. A retry retains
+  the name order and generation. cl_expr_static_program issues reservations
+  before reporting a shape mismatch. Install a derive only after both
+  the body and derive are public to the same job.
+* cl_expr_eval_begin requests shared bodies and a temporary builder.
+  cl_compile_route_pages_plan selects the first pages attribute per
+  route before cl_compile_assert_plan runs. Supply a code or diagnostic
+  handle for each side. On any error discard the temporary plan. Use
+  cl_expr_eval_reply for declaration, bake and finish completions.
+* cl_expr_action_step selects the publication order. Supply the origin,
+  sites and builder from the live action. Rebase the writes appended
+  since admission only. Feed cl_expr_write_scan breadth-first child
+  counts and the four span words from each checked write-id read.
+  cl_expr_match_step borrows classification, pattern and binding
+  services from match_view. Abort the private frame on service refusal.
 
-The remaining entry paths need a shared live ClLowerer with scoped lookup,
-type reservation, string and body interning, diagnostic storage and final
-Plan publication. The staged Plan builder in the Plan crate supplies
-operations on its own arenas. This group has no handle to those arenas in
-a live contract lowering job. The standalone tests use borrowed projections.
-The Rust adapters are evidence at those seams only.
+The Cargo evidence uses borrowed Rust projections at these boundaries.
+It does not establish that the full K entry job can yet call this group.

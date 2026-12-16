@@ -110,3 +110,54 @@ pub fn at_specimen(index: u32, ok: bool) -> u32:
   if index==2: return 34
   if index==3: return 34|256
   return 0
+
+// The low byte is the first argument, the next byte its exclusive end.
+@export_abi
+pub fn at_span(state: u32) -> u32:
+  if state==4: return 21<<8
+  if state==5: return 21|(30<<8)
+  return 0
+
+// Prefix for a static argument. Dynamic values use their own loan tags.
+@export_abi
+pub fn at_base(id: u32) -> u32:
+  if id==20 or id==25: return 1
+  if id==24 or id==27 or id==29: return 2
+  return 0
+
+// A long prefix is already a host string. Never pass it or the complete
+// expanded output across the u32 boundary. The pattern determines each
+// literal run and each borrow of the unchanged prefix. Tags 0 end,
+// 1 borrow prefix, 2+n append n bytes, even for the empty final run.
+fn at_run(pattern: Slice[u8],part: u32,edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var start: u32=0
+  var index: u32=0
+  for i in 0..<pattern.len:
+    if pattern[i]==64:
+      if index==part: return 2+at_copy(edit dst:,pos: 0,value: pattern.tail(start).take(i-start))
+      if index+1==part: return 1
+      start=i+1
+      index+=2
+  if index==part: return 2+at_copy(edit dst:,pos: 0,value: pattern.tail(start))
+  return 0
+
+@export_abi
+pub fn at_piece(aliases: bool,part: u32,edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if aliases: return at_run(pattern: AT_BODY,part:,edit dst:)
+  return at_run(pattern: AT_DECL,part:,edit dst:)
+
+// The whole worker spelling fits in the short path. Only K chooses
+// whether at_binding can see the complete prefix in a single request.
+@export_abi
+pub fn at_window(size: u64) -> u32:
+  if size<=8192: return 0
+  return 65536
+
+@export_abi
+pub fn at_fragment(src: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if src.len>dst.len: return false
+  let copied=at_copy(edit dst:,pos: 0,value: src)
+  return copied==as_u64(src.len)

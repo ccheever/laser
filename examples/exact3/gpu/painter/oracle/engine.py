@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 from exgl import literal
 
-def source():
+def source(out=None):
     src=Path("vendor/device/schema.lsrk").read_text()+"\n"
     for name in ['painter','destination','glyph','blur']:
         tag='DESTINATION_SUFFIX' if name=='destination' else name.upper()+'_WGSL'
@@ -11,7 +11,23 @@ def source():
         src+=f"const gp_{tag}: Slice[u8]="+literal(data.hex())+"\n"
     for name in ('shaders','resources','encode','gpu','atlas','color','list','bindings','passes'):
         src+=Path(name+".lsrk").read_text()+"\n"
-    return src
+    return shared(src, ['inbox','cache','journal'],out)
+
+def shared(src,modules,out):
+    # The published ABI compiles the record graph. Isolated replay copies
+    # use the same declarations locally for their fixed test arrays.
+    fields=Path('payload.lsrk')
+    types=set()
+    for module in modules:
+        for line in Path(module+'.lsrk').read_text().splitlines():
+            if line.startswith('from "payload.lsrk" import '):
+                types.update(line.split(' import ')[1].split(', '))
+            elif not line.startswith('from '):
+                src+=line+'\n'
+    if out is None:
+        return fields.read_text()+'\n'+src
+    (out/fields.name).write_bytes(fields.read_bytes())
+    return 'from "payload.lsrk" import '+', '.join(sorted(types))+'\n'+src
 
 def cases(s,r,target,run):
     import shutil
@@ -27,12 +43,12 @@ def cases(s,r,target,run):
     with (src/'glyph.rs').open('a') as f:
         f.write('\n'+Path('oracle/atlas.rs').read_text())
     with (src/'gpu.rs').open('a') as f:
-        for path in ["oracle/adapter/state.rs","oracle/session.rs","oracle/lists.rs","oracle/resources.rs"]:
+        for path in ["oracle/state.rs","oracle/session.rs","oracle/lists.rs","oracle/resources.rs"]:
             f.write('\n'+Path(path).read_text())
     # Exercise the unchanged render loop on independently constructed step streams.
     encode=(src/'encode.rs').read_text()
     with (src/'encode.rs').open('a') as f:
-        f.write('\n'+Path('oracle/adapter/steps.rs').read_text())
+        f.write('\n'+Path('oracle/steps.rs').read_text())
         f.write('\n'+Path('oracle/passes.rs').read_text())
         f.write("""fn render_fixture(state:&mut EncodeState<'_>,replay:&Replay,steps:Vec<Step>,blur_tiles:Vec<(BlurTile,Option<u32>)>)->bool {
             let f=&mut *state.frame;
@@ -50,7 +66,7 @@ def cases(s,r,target,run):
 def check(s,r,target,run,test,e,laser):
     src=source()
     k=s/"engine.lsrk"
-    k.write_text(src)
+    k.write_text(source(s))
     v=run(laser,"verify",k,"--lean")
     a,n=map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",v).groups())
     run(laser,"build",k,"--lean","--release","--emit-abi",s/"engine_abi","--static-lib",s/"libengine.a")
@@ -90,9 +106,17 @@ def check(s,r,target,run,test,e,laser):
            ("if (mask&bit)!=0","if (mask&bit)==0"),("slot*(gp_MIB/2)","slot*(gp_MIB/4)"),
            ("if not same:","if same:"),("group+=3","group+=2"),
            ("op: 7+axis","op: 8+axis"),("not scratch:","scratch:")]
+    # Select by vector family. Additional ink inputs must never move
+    # another family's tests outside its mutation replay.
+    groups=[(16,"shader layout capacity fits pipeline offset instance session"),
+            (23,"bank pad"),(25,"ink"),(33,"steps style diminish entry list route run admit"),
+            (40,"create destroy descriptor"),(len(seeds),"passes")]
+    tags=[line.split()[0] for line in Path("oracle/engine.txt").read_text().splitlines()]
+    assert len(tags)==len(rows) and set(tags)==set(" ".join(g for _,g in groups).split())
     for j,(old,new) in enumerate(seeds):
         assert old in src
-        part=rows[:161] if j<16 else rows[161:176] if j<23 else rows[176:236] if j<25 else rows[236:434] if j<33 else rows[434:503] if j<40 else rows[503:]
+        family=next(names.split() for upper,names in groups if j<upper)
+        part=[case for tag,case in zip(tags,rows) if tag in family]
         suite=tests[:tests.index("pub fn test_gp_")]+"\n".join(part)
         test(src.replace(old,new)+suite,f"engine_seed{j}",True)
     run(laser,"build",s/"engine_test.lsrk","--lean","--release","--target=wasm32","-o",s/"engine.wasm")

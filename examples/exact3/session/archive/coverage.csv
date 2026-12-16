@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/abandoned.rs,980,src,partial,2,filters.lsrk ring.lsrk spill.lsrk pool.lsrk schema.lsrk encode.lsrk decode.lsrk,K owns row allocation and payload storage plus lookup rotation and JSON. Rust lends contiguous buffers and caches get_ram projections and performs OS requests. Full suite fails on stock too
+session/src/abandoned.rs,980,src,partial,2,filters.lsrk ring.lsrk spill.lsrk pool.lsrk resident.lsrk schema.lsrk encode.lsrk decode.lsrk,K owns RAM indexing and generations plus block and page allocation decisions and spill handles and JSON. Rust supplies backing and OS calls and caches the borrowed get_ram projection. Row loans and large custom segments remain u32 bounded. Stock suite failures prevent rung 3

@@ -10,7 +10,7 @@ import statistics
 import subprocess
 import sys
 import time
-from integration import install
+from integration import install,refresh_stock
 from join import groups,stitch
 import run
 
@@ -22,18 +22,20 @@ def build():
     info=json.loads(run.run(run.laser,'build','joined.lsrk','--release','--lean',
                             '--emit-abi','abi','--static-lib','libmanual.a','--json'))
     assert info['ok'] and info['verification_mode']=='lean4'
-    os.environ['XCLI_BUILD']=str(work)
+    os.environ.pop('XCLI_BUILD',None)
     os.environ.pop('CARGO_PROFILE_RELEASE_LTO',None)
     target=Path(os.environ['CARGO_TARGET_DIR'])/'xcli'/'shipping'
     os.environ['CARGO_TARGET_DIR']=str(target)
     original=work/'workspace'
     shutil.copytree(run.tree,original,symlinks=True,
         ignore=lambda p,ns: {'.git','target'} if Path(p)==run.tree else set())
+    refresh_stock(run.tree,original)
     assert 'lto = "thin"' in (original/'Cargo.toml').read_text()
     command=['cargo','build','--offline','--locked','--release','-p','exact-cli','--bin','exact']
     bins={}
     for version in ['rust','adapter']:
         if version=='adapter':
+            os.environ['XCLI_BUILD']=str(work)
             install(oracle,work,original)
         print('Compiling',version,'with workspace release settings',flush=True)
         subprocess.run(command,cwd=original,check=True)

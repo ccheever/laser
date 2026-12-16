@@ -1,0 +1,197 @@
+from "text.lsrk" import base_find, base_validate
+
+record WebCssToken:
+	start: u32
+	end: u32
+	tag: u8
+	id: u32
+
+// Rust accepts a leading plus in usize::from_str. Any ID too large
+// for the entry table is preserved verbatim, as is an unmatched marker.
+fn web_css_scan(text: Slice[u8], pos: u32) -> WebCssToken:
+	facets fuel
+	var token=WebCssToken(start: text.len, end: text.len, tag: 0, id: 0xffffffff)
+	let first=base_find(s: text, needle: WEB_CSS_MARK, start: pos)
+	if first<0: return token
+	let a=as_u32(first)+1
+	let last=base_find(s: text, needle: WEB_CSS_MARK, start: a)
+	if last<0: return token
+	let b=as_u32(last)
+	token.start=a-1
+	token.end=b+1
+	if a==b or not web_css_kind(text[a]): return token
+	var i=a+1
+	if i<b and text[i]==43: i+=1
+	if i==b: return token
+	var id: u32=0
+	while i<b:
+		let c=text[i]
+		if c<48 or c>57 or id>429496728: return token
+		id=id*10+(as_u32(c)-48)
+		i+=1
+	token.id=id
+	token.tag=text[a]
+	return token
+
+fn web_css_allowed(s: Slice[u32], text: Slice[u8], edit flags: Slice[u32]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<text.len:
+		let t=web_css_scan(text:, pos:)
+		if t.id<s[3]: flags[t.id]+=1
+		pos=t.end
+	for i in 0..<s[3]:
+		let uses=flags[i]
+		flags[i]=0
+		let r=5+i*6
+		let code=s[r+5]
+		if s[0]!=0 and uses>=2 and code!=0 and web_css_saves(uses:, docs: 1, size: s[r+1], width: web_css_name_len(code-1), extra: 32):
+			flags[i]=1
+	return true
+
+// Bit zero means allowed. Bit one records a rendered class. Map each
+// original activation offset from the most recent completed token.
+fn web_css_part(s: Slice[u32], data, text: Slice[u8], edit flags: Slice[u32], offsets: Slice[u32], edit mapped: Slice[u32], edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var n=pos
+	var i: u32=0
+	for j in 0..<offsets.len:
+		mapped[j]=offsets[j]
+	while i<text.len:
+		let t=web_css_scan(text:, pos: i)
+		if t.id>=s[3]:
+			n=web_css_put(edit dst:, pos: n, s: text.tail(i).take(t.end-i))
+		else:
+			n=web_css_put(edit dst:, pos: n, s: text.tail(i).take(t.start-i))
+			let r=5+t.id*6
+			var code: u32=0
+			if s[0]!=0 and (flags[t.id]&1)!=0: code=s[r+5]
+			if code!=0: flags[t.id]=flags[t.id]|2
+			let css=data.tail(s[r]).take(s[r+1])
+			n=web_css_render(tag: t.tag, css:, code:, edit dst:, pos: n)
+		if n<0: return n
+		i=t.end
+		if t.start==text.len: break
+		for j in 0..<offsets.len:
+			if offsets[j]>=i:
+				let remapped=n-pos+as_i64(offsets[j]-i)
+				if remapped>4294967295: return -3
+				mapped[j]=as_u32(remapped)
+	return n
+
+@export_abi
+pub fn web_css_resolve(s: Slice[u32], data, text: Slice[u8], edit flags: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_css_valid(s:, data:): return -3
+	if flags.len<s[3]: return -1
+	if base_validate(text)!=as_u64(text.len): return -2
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return web_css_part(s:, data:, text:, edit flags:, offsets: s.take(0), edit mapped: empty.as_mut_slice(), edit dst:, pos: 0)
+
+fn web_css_rule_list(s: Slice[u32], data: Slice[u8], flags: Slice[u32], pairs: bool, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	if s[0]==0: return pos
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<s[3]:
+		if not order.push(0): return -1
+	for i in 0..<s[3]:
+		let r=5+i*6
+		let code=s[r+5]
+		if code!=0 and (flags[i]&2)!=0: order[code-1]=r
+	var n=pos
+	for i in 0..<order.len:
+		let r=order.at(i)
+		if r==0: continue
+		let body=data.tail(s[r]).take(s[r+1])
+		if not pairs: n=web_css_put(edit dst:, pos: n, s: b".")
+		n=web_css_class(edit dst:, pos: n, code: i+1)
+		if pairs:
+			n=web_css_put(edit dst:, pos: n, s: b":")
+			n=web_css_uint(edit dst:, pos: n, value: body.len, radix: 10)
+			n=web_css_put(edit dst:, pos: n, s: b":")
+			n=web_css_put(edit dst:, pos: n, s: body)
+		else:
+			n=web_css_put(edit dst:, pos: n, s: b"{")
+			n=web_css_html(css: body, context: 1, edit dst:, pos: n)
+			n=web_css_put(edit dst:, pos: n, s: b"}")
+		if n<0: return n
+	return n
+
+@export_abi
+pub fn web_css_rules(s: Slice[u32], data: Slice[u8], flags: Slice[u32], pairs: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_css_valid(s:, data:): return -3
+	if flags.len<s[3]: return -1
+	return web_css_rule_list(s:, data:, flags:, pairs:, edit dst:, pos: 0)
+
+fn web_css_segment(s: Slice[u32], data, text: Slice[u8], edit flags: Slice[u32], edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return web_css_part(s:, data:, text:, edit flags:, offsets: s.take(0), edit mapped: empty.as_mut_slice(), edit dst:, pos:)
+
+fn web_css_cut(text: Slice[u8], at: u32) -> u32:
+	if at>=text.len: return text.len
+	if (text[at]&192)==128: return 0xffffffff
+	return at
+
+fn web_css_reset_file(geometry: Slice[u32], count: u32, edit updated: Slice[u32], edit flags: Slice[u32]) -> unit:
+	facets fuel
+	for i in 0..<geometry.len:
+		updated[i]=geometry[i]
+	for i in 0..<count:
+		flags[i]=0
+
+// geometry [kind, shape bytes, activation start/end, relative offsets...].
+// K owns selection and installation. The caller adopts both outputs together.
+// Kind zero has no ranges, one is a data activation, two a region.
+@export_abi
+pub fn web_css_sheet_emit(s: Slice[u32], data, text: Slice[u8], geometry: Slice[u32], edit updated: Slice[u32], edit flags: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_css_valid(s:, data:) or geometry.len<4 or geometry[0]>2: return -3
+	if updated.len<geometry.len or flags.len<s[3]: return -1
+	if base_validate(text)!=as_u64(text.len): return -2
+	web_css_reset_file(geometry:, count: s[3], edit updated:, edit flags:)
+	if base_find(s: text, needle: WEB_CSS_MARK, start: 0)<0: return web_css_put(edit dst:, pos: 0, s: text)
+	let _=web_css_allowed(s:, text:, edit flags:)
+	var a=text.len
+	var b=text.len
+	var shape: u32=0
+	if geometry[0]!=0:
+		a=web_css_cut(text:, at: geometry[2])
+		b=web_css_cut(text:, at: geometry[3])
+		if a>b or b>text.len: return -3
+		if geometry[0]==2:
+			shape=geometry[1]
+			if shape>a: shape=a
+			if web_css_cut(text:, at: a-shape)>text.len: return -3
+	var buf: Arena[u8]=arena_new(0)
+	if dst.len>4294967292: return -1
+	if not web_css_space(edit buf:, n: dst.len+3): return -1
+	let head=web_css_segment(s:, data:, text: text.take(a-shape), edit flags:, edit dst: buf.as_mut_slice(), pos: 0)
+	if head<0: return head
+	let begin=web_css_segment(s:, data:, text: text.tail(a-shape).take(shape), edit flags:, edit dst: buf.as_mut_slice(), pos: head)
+	if begin<0: return begin
+	let end=web_css_part(s:, data:, text: text.tail(a).take(b-a), edit flags:, offsets: geometry.tail(4), edit mapped: updated.tail_mut(4), edit dst: buf.as_mut_slice(), pos: begin)
+	if end<0: return end
+	let total=web_css_segment(s:, data:, text: text.tail(b), edit flags:, edit dst: buf.as_mut_slice(), pos: end)
+	if total<0: return total
+	let bytes=buf.as_slice().take(as_u32(total))
+	let slot=base_find(s: bytes.take(as_u32(head)), needle: WEB_CSS_SLOT, start: 0)
+	var shift: i64=0
+	var n: i64=0
+	var cursor: u32=0
+	if slot>=0:
+		n=web_css_put(edit dst:, pos: 0, s: bytes.take(as_u32(slot)))
+		// StyleElement already escapes every '<', so the inline style
+		// sanitizer on these generated class rules is the identity.
+		n=web_css_rule_list(s:, data:, flags:, pairs: false, edit dst:, pos: n)
+		if n<0: return n
+		cursor=as_u32(slot)+3
+		shift=n-as_i64(cursor)
+	n=web_css_put(edit dst:, pos: n, s: bytes.tail(cursor))
+	if n<0: return n
+	if geometry[0]!=0:
+		updated[1]=as_u32(begin-head)
+		updated[2]=as_u32(begin+shift)
+		updated[3]=as_u32(end+shift)
+	return n

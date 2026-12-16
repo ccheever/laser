@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -28,7 +28,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_fix_rows --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_fix_rows --wasm-export laser_xcli_fix_class --wasm-export laser_xcli_fix_probe --wasm-export laser_xcli_fix_replace --wasm-export laser_xcli_fix_file --wasm-export laser_xcli_fix_io --wasm-export laser_xcli_fix_emit --wasm-export laser_xcli_fix_identity --wasm-export laser_xcli_fix_schedule --wasm-export laser_xcli_fix_groups --wasm-export laser_xcli_fix_records --wasm-export laser_xcli_fix_read --wasm-export laser_xcli_fix_malformed --wasm-export laser_xcli_fix_decode --json",
       "exit": 0
     },
     {
@@ -42,6 +42,122 @@
     {
       "cmd": "$WORK/bridge",
       "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/harvest.rs @flags --cfg typed -L . -lstatic=manual -o typed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/typed",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/files.rs @flags -o stockfiles",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockfiles",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/files.rs @flags --cfg typed -L . -lstatic=manual -o kfiles",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kfiles",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked -p exact-diag --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --test stock.rs @devflags -o stock",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stock --test-threads=1",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --test host_tests.rs @devflags -L . -lstatic=manual -o host_tests",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/host_tests --test-threads=1",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/decide.rs @flags -o stockdecide",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockdecide",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/decide.rs @flags --cfg typed -L . -lstatic=manual -o kdecide",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kdecide",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/drive.rs @flags -o stockdrive",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockdrive",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/drive.rs @flags --cfg typed -L . -lstatic=manual -o kdrive",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kdrive",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc ./fix/oracle/reader.rs @flags -L . -lstatic=manual -o reader",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/reader",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/input/ops/input_cases.rs @flags -o stockinput",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockinput",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/input/ops/input_cases.rs @flags --cfg typed -L . -lstatic=manual -o kinput",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kinput",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/decode_cases.rs @flags -L . -lstatic=manual -o decode",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/decode",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     },
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
@@ -77,15 +193,15 @@
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "generated": 4002,
+  "generated": 4007,
   "lean": {
-    "approved": 1447,
-    "residual": 1027,
-    "modules": 8
+    "approved": 4145,
+    "residual": 2567,
+    "modules": 10
   },
   "tests": {
     "ok": true,
-    "passed": 38,
+    "passed": 361,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -95,14 +211,93 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 10631.665
+    "elapsed_ms": 22050.743
   },
   "wasm32": {
-    "approved": 1447,
-    "residual": 1027,
-    "calls": 684
+    "approved": 4156,
+    "residual": 2569,
+    "calls": 11669
   },
-  "compared": 4002,
+  "compared": 4007,
+  "adapter_lists": 4007,
+  "stockfiles": 18,
+  "kfiles": 18,
+  "replacement_tests": {
+    "stock": [
+      "test tests::a_failed_rename_leaves_the_file_and_no_copy ... ok",
+      "test tests::a_file_that_changed_is_left_as_it_is_now ... ok",
+      "test tests::a_name_already_taken_is_never_reused_nor_followed ... ok",
+      "test tests::a_rehearsal_runs_every_step_but_the_rename_and_leaves_no_copy ... ok",
+      "test tests::extended_attributes_and_acls_are_kept_on_macos ... ok",
+      "test tests::the_mode_is_kept_even_when_it_forbids_writing ... ok"
+    ],
+    "host_tests": [
+      "test tests::a_failed_rename_leaves_the_file_and_no_copy ... ok",
+      "test tests::a_file_that_changed_is_left_as_it_is_now ... ok",
+      "test tests::a_name_already_taken_is_never_reused_nor_followed ... ok",
+      "test tests::a_rehearsal_runs_every_step_but_the_rename_and_leaves_no_copy ... ok",
+      "test tests::extended_attributes_and_acls_are_kept_on_macos ... ok",
+      "test tests::the_mode_is_kept_even_when_it_forbids_writing ... ok"
+    ]
+  },
+  "stockdecide": 48,
+  "kdecide": 48,
+  "stockdrive": {
+    "schedules": 20,
+    "paths": 40
+  },
+  "kdrive": {
+    "schedules": 20,
+    "paths": 40
+  },
+  "record_generator": {
+    "counts": [
+      187546,
+      86276,
+      17449,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      25970,
+      14673,
+      51436,
+      34849,
+      9686,
+      13012,
+      9649,
+      9454,
+      147398,
+      10623,
+      8079,
+      58745,
+      41577,
+      128815,
+      12134,
+      59285,
+      6222,
+      55879,
+      6279,
+      4964
+    ],
+    "seed": "d942f5c16a08e701",
+    "total": 1000000
+  },
+  "stockinput": 84,
+  "kinput": 84,
+  "decoder": {
+    "accepted": 499996,
+    "refused": 500004
+  },
   "mutations": [
     "component",
     "revision",
@@ -111,6 +306,79 @@
     "applied",
     "summary",
     "reason",
-    "dry run"
+    "dry run",
+    "severity",
+    "next applicability",
+    "next title",
+    "original fix",
+    "stale",
+    "producer",
+    "invalid edits",
+    "old file",
+    "unrepaired",
+    "record fixes",
+    "sibling",
+    "exhaustion",
+    "mode",
+    "zero write",
+    "short write",
+    "retry",
+    "sync",
+    "stale",
+    "first error",
+    "cleanup",
+    "regular",
+    "links",
+    "missing",
+    "stale plan",
+    "range text",
+    "overlap",
+    "order",
+    "edit offsets",
+    "all edit groups",
+    "dry finish",
+    "written",
+    "revision",
+    "root parent",
+    "edit ordinal",
+    "file ordinal",
+    "level",
+    "empty record",
+    "machine only",
+    "link members",
+    "result index",
+    "advice",
+    "absolute name",
+    "dot removal",
+    "opaque path",
+    "stdin",
+    "bounded read",
+    "over limit",
+    "interrupted",
+    "close file",
+    "classify object",
+    "receipt",
+    "ill typed argv",
+    "repeated key",
+    "syntax",
+    "position",
+    "missing",
+    "record index",
+    "expected",
+    "fix title",
+    "syntax text",
+    "limit text",
+    "diagnostic schema",
+    "high word",
+    "low word",
+    "class",
+    "severity tag",
+    "applicability",
+    "edit variant",
+    "command variant",
+    "array length",
+    "optional",
+    "arguments",
+    "children"
   ]
 }

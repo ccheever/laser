@@ -232,3 +232,74 @@ pinned to the scratch overlay of this Rust revision.
 
 A single sample of 100,000 dashed-path validations took 14,042,721 ns in
 Rust and 11,202,119 ns in K. The process peaks were 11,896 and 11,920 KiB.
+
+## Audit F1–F4 and compiler update 5
+
+The size-only integration test passed when all four coordinates of
+a line were zeroed. The new verifier, given that witness alone, refused
+the run with UNDETECTED BYPASS. The reference geometry for the new
+input was Move(1.25, -2.5) then Line(37.0, 8.75). The comparison passed
+on the original overlay and failed by name with exit 101 when the
+line conversion returned zero. All 23 skips had named failures. The
+original tests caught 19. The four supplemental witnesses cover the
+line, runtime decoder and two template entries. The earlier trace-only
+claim for the shape conversion was too strong.
+
+The segment guard now runs on actual Rust encoding results for
+65,534 through 65,537 segments. Three more mutations required tests
+of a bad verb, invalid label bytes and the final u32 size boundary.
+The last case uses the writer's actual size check with a synthetic
+counter. There was no 4 GiB allocation. Repeating the sample rejected
+all 12 encoder mutations. The new region diagnostic vectors cover
+five argument tests and three folding budget cases. The tests reuse
+the compiler and the original operand descriptions. Engine and style
+snapshots remain outside this K graph.
+
+The SVG subset is from 49a000de2 and supplies the trigonometry used
+by arc conversion. The platform math comparison found a maximum of
+one ULP with no class mismatches. Compiler update 5 approved 4,760
+of 5,647 sites on both widths. The other checks run at runtime.
+All 269 tests passed on the native arms and Wasm with 2,873 vectors.
+The 51 named mutations each produced an actual failed test.
+The repeated workspace comparison uses independent files and verifies
+old bytes before reuse. The dev libraries and release artifacts still
+come from Cargo messages.
+
+For 100,000 dashed-path checks, Rust took 21,239,765 ns and K took
+11,156,226 ns. Peak process RSS was 11,952 KiB for Rust and 11,816
+KiB for K. This is a single shared-host sample.
+
+## Update 6 on 335a4d45
+
+K sorts indices over typed rows, collapses duplicate bindings to the
+last declaration, retains source order for region reasons and locates
+equal ranges by binary search. The encoder accepts a typed header and
+paint rows. K packs the label, formats failures and assembles the
+catalogue from source and diagnostic headers. The host still traverses
+the plan, evaluates styles and implements generic serde dispatch.
+
+The comparison adds one million bit-preserving binding rows and
+geometry numbers, including both zeros, infinities, NaN and subnormals.
+It checks 31,250 stable and last-wins indices against BTreeMap. Four
+live snapshots feed the first K replay of the style oracle. The tests
+also cover 128 site and paint witnesses, five over-limit diagnostics,
+486 accepted folds across 23 families and a missing-family control.
+The first integration attempt exposed a missing shared borrow for the
+generated header and a stale map type in the line probe. The new probe
+loads the same fixture into the K index.
+
+A clean source archive at 59c711ff9 passed 3,057 Rust vectors,
+288 tests on the three native arms and Wasm, and 61 named mutations.
+Lean approved 5,107 sites on each width and retained 1,014 checks.
+The integrated tests passed 33 original cases, 2 supplemental
+cases and 17 dependent cases. All 28 instrumented bypasses failed
+a test, including 5 that required a supplemental comparison.
+The file sampler refused 181 of 188 changes with 7 documented
+equivalences and zero timeouts. Per-file pins are in oracle/kmutate.tsv.
+A plus sign marks a sample spanning the Update 4 to Update 5 switch.
+
+Platform math differed from the libm reference on 65,364 of 7,621,857
+scalar outputs with a maximum of 1 ULP and 0 class mismatches.
+For 100,000 dashed-path validations, Rust took 26,464,976 ns at 12,044 KiB peak RSS
+and K took 17,124,775 ns at 11,992 KiB. This is one shared Linux host
+sample and covers only the named operation.

@@ -1,3 +1,4 @@
+from source import joined
 """Rebuild one crate from its pinned Rust oracle and ordered K sources."""
 import shutil, csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -45,7 +46,7 @@ build = run("cargo","build","--offline","--locked","--release","--message-format
 dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith("{")
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
-source = "\n".join((here/name).read_text() for name in (here/"modules").read_text().split())
+source=joined(here, "modules")
 names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",source,re.M)
 assert len(names)==len(set(names)), "duplicate name in joined K"
 k = out / (prefix+".lsrk")
@@ -78,14 +79,7 @@ def revision(value):
         raise ValueError("Expected a full git revision")
     return value
 
-# Prefer the checkout that built this executable. A packaged binary can
-# instead supply its build revision in K_PIN or an explicit LASER_SOURCE.
-binary=Path(shutil.which(laser) or laser).resolve()
-tree=Path(os.environ.get("LASER_SOURCE",binary.parent.parent.parent))
-if "LASER_SOURCE" in os.environ or (tree/".git").exists() and (tree/"crates/laser-cli").is_dir():
-    compiler_pin=revision(run("git","rev-parse","HEAD",cwd=tree).stdout)
-else:
-    compiler_pin=revision(os.environ["K_PIN"])
+compiler_pin=revision(os.environ["K_PIN"])
 reference=revision(run("git","rev-parse","HEAD",cwd=root).stdout if (root/".git").exists() else os.environ["EXACT3_PIN"])
 evidence = dict(crate=package,exact3_pin=reference,
     compiler_pin=compiler_pin,
@@ -107,6 +101,25 @@ for file,name in [("spawn","is_path"),("tables","distance")]:
     leaves.append(code[a:code.index("\n}",a)+2])
 (out/"leaves.rs").write_text("\n".join(leaves))
 os.environ["LEAVES"]=str(out/"leaves.rs")
+# Execute the actual fixture construction from the crate's world-start test.
+fixture=(game/crate/"tests/content_ceiling.rs").read_text()
+definition=fixture[fixture.index("#[derive"):fixture.index("exact_game_core::authored!")]
+body=fixture[fixture.index("    let row ="):fixture.index("    let source =")]
+(out/"ceiling_fixture.rs").write_text(definition+"fn largest()->(Vec<u8>,usize) {\n"+body+"    (bytes,overhead)\n}")
+os.environ["CEILING_FIXTURE"]=str(out/"ceiling_fixture.rs")
+rustc("generated.rs","generated","-C","link-arg="+str(out/"native.o"))
+total,bundles,names,paths=map(int,run(out/"generated").stdout.split())
+assert total>=1_000_000
+evidence["generated"]=dict(seed="a306bb21",each=total,accepted=dict(bundles=bundles,names=names,paths=paths))
+probe=here/"oracle/ceiling.mjs"
+sizes=int(run("node",probe,"library.wasm").stdout)
+guard="not gs_content_fits(as_u64(data.len)) or data.len<20"
+assert source.count(guard)==1
+(out/"no_limit.lsrk").write_text(source.replace(guard,"data.len<20"))
+run(laser,"build","no_limit.lsrk","--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","no_limit.wasm")
+rejected=run("node",probe,"no_limit.wasm",allow=True)
+assert rejected.returncode and "bundle content limit at 268435457" in rejected.stdout
+evidence["ceiling"]=dict(wasm=sizes,drop_reader_guard_rejected=True,comparison="Rust Scenes vs native K at 2^28 and both neighbors",table_bytes=(1<<28)-(out/"table-prefix.bin").stat().st_size+4)
 original=game/crate/"src/refusal.rs"
 (out/"original.rs").write_text('#[path = '+json.dumps(str(original))+'] mod original;')
 os.environ["REFUSAL_SOURCE"]=str(out/"original.rs")

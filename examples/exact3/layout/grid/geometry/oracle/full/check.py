@@ -115,6 +115,16 @@ def harvest():
         assert n<=4096 and m<=48 and end<=len(data),(n,m,tag)
         groups[tag].add(data[pos:end])
         pos=end
+    # The stock Cargo tests use checked subtraction. Also drive the release
+    # arm of the same ABI with the optimized Rust helper's point results.
+    # suite.py verified every helper row against a fresh Rust run first.
+    for row in Path("oracle/vectors.tsv").read_text().splitlines():
+        op, *fields = row.split("\t")
+        if op != "point_bits":
+            continue
+        mode, direction, pi, pb, ci, cb, i, b, point = map(int, fields)
+        groups[10].add(struct.pack("<5I4i2qIQ", 12, 2, 10, mode, direction,
+                                   pi, pb, ci, cb, i, b, 0, point))
     groups={tag:sorted(groups[tag]) for tag in sorted(groups)}
     data=b"".join(row for rows in groups.values() for row in rows)
     path=Path("oracle/full/vectors.bin.gz")

@@ -55,3 +55,507 @@ fn web_nodes_check_edges(data: Slice[u8]) -> u32:
 		if web_nodes_edges(name:, prefix:, suffix:, keyed: true)!=keyed: return pos
 		pos+=a+b+c
 	return 0
+
+pub fn test_web_nodes_resolution() -> u32:
+	var sites: FixedArray[u32,18]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	arms[0]=3
+	arms[1]=8
+	sites[3]=2
+	sites[9]=1
+	var decls: FixedArray[u32,12]=fixed_new()
+	decls[0]=1
+	decls[3]=2
+	decls[6]=2
+	decls[9]=2
+	let bad=as_u64(2)<<32
+	let missing=as_u64(5)<<32
+	let cond=as_u64(6)<<32
+	if web_idref_read(name: b"id", source: 1, mode: 0, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice().take(6), text: b"id")!=1: return 1
+	if web_idref_read(name: b"id", source: 0, mode: 0, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice().take(6), text: b"id")!=missing: return 2
+	sites[10]=1
+	if web_idref_read(name: b"id", source: 0, mode: 1, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice().take(6), text: b"id")!=cond: return 3
+	if web_idref_read(name: b"id", source: 1, mode: 0, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id")!=((as_u64(7)<<32)|as_u64(1)): return 4
+	sites[7]=3
+	sites[13]=3
+	if web_idref_read(name: b"id", source: 1, mode: 0, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id")!=((as_u64(8)<<32)|as_u64(1)): return 5
+	sites[6]=2
+	if web_idref_read(name: b"id", source: 1, mode: 0, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id")!=2: return 6
+	decls[7]=1
+	if web_idref_read(name: b"id", source: 1, mode: 2, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id")!=((as_u64(9)<<32)|as_u64(1)): return 7
+	decls[9]=3
+	if web_idref_read(name: b"id", source: 1, mode: 2, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id")!=bad: return 8
+	return 0
+
+pub fn test_web_nodes_control_state() -> u32:
+	var bindings: FixedArray[u32,2]=fixed_new()
+	bindings[0]=17
+	let flags=web_nodes_control_flags(kind: 5, tag: b"textarea", bindings: bindings.as_slice(), events: 8, changes: false, descendants: false, turns: false, resources: false, controlled: true)
+	if flags!=487: return 1
+	if web_nodes_control_flags(kind: 8, tag: b"input", bindings: bindings.as_slice(), events: 4, changes: false, descendants: false, turns: true, resources: false, controlled: false)!=27: return 2
+	bindings[1]=1
+	if web_nodes_control_flags(kind: 8, tag: b"select", bindings: bindings.as_slice(), events: 0, changes: false, descendants: true, turns: false, resources: false, controlled: false)!=25: return 3
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=flags
+	rows[2]=1
+	rows[3]=1
+	if web_nodes_page_flags(rows: rows.as_slice(), split: false, handlers: false, resources: false, timers: false, mutations: false, routes: true, stateful: false)!=8: return 4
+	if web_nodes_page_flags(rows: rows.as_slice(), split: true, handlers: false, resources: false, timers: false, mutations: false, routes: true, stateful: true)!=15: return 5
+	return 0
+
+pub fn test_web_nodes_runtime_atomic() -> u32:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var detail: FixedArray[u32,1]=fixed_new()
+	dst[0]=88
+	let missing=web_nodes_runtime(html: b"$image(x)", flags: 2, image: b"i", media: b"", href: b"", motion: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if missing!=-3 or detail[0]!=2 or dst[0]!=88: return 1
+	let twice=b"document.createElement(row.tag)document.createElement(row.tag)"
+	if web_nodes_runtime(html: twice, flags: 16, image: b"", media: b"", href: b"", motion: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3 or detail[0]!=4 or dst[0]!=88: return 2
+	let html=b"<script>(()=>{$image(x)$media(x)$href(x)$mcss(x)"
+	let expect=b"<script>(()=>{IMHL$image(x)$media(x)$href(x)$mcss(x)"
+	if web_nodes_runtime(html:, flags: 14, image: b"I", media: b"M", href: b"H", motion: b"L", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expect.len-1))!=-1 or dst[0]!=88: return 3
+	if web_nodes_runtime(html:, flags: 14, image: b"I", media: b"M", href: b"H", motion: b"L", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(expect.len): return 4
+	if detail[0]!=4 or not dst.as_slice().eq_at(0,expect): return 5
+	return 0
+
+pub fn test_web_nodes_boundaries() -> u32:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var ns: FixedArray[u8,1]=fixed_new()
+	if web_nodes_emit(kind: 38, field: 0, edit dst: dst.as_mut_slice())!=-3: return 1
+	if web_nodes_control(kind: 12, field: 0, edit dst: dst.as_mut_slice())!=-3: return 2
+	if web_nodes_prop(id: 4294967295, field: 2, edit dst: dst.as_mut_slice())!=-3: return 3
+	if web_nodes_prop(id: 0, field: 4, edit dst: dst.as_mut_slice())!=-3: return 4
+	if web_nodes_element(kind: 7, control: 0, editable: false, href: false, symbol: false, semantic: true, tag: b"div", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 5
+	if web_nodes_url(raw: b"javascript:void(0)", sink: 0)==0 or web_nodes_url(raw: b"//a", sink: 1)==0: return 6
+	if web_nodes_url(raw: b"http:x", sink: 1)!=0 or web_nodes_url(raw: b"tel:x", sink: 1)==0: return 7
+	if web_nodes_url(raw: b"symbol:hi", sink: 1)!=8 or web_nodes_url(raw: b"\xff", sink: 1)!=6: return 8
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if web_nodes_references(value: b"a", single: false, ids: b"aa", ends: ends.as_slice())!=5: return 9
+	if web_nodes_references(value: b"a b", single: true, ids: b"aa", ends: ends.as_slice())!=3: return 10
+	if web_nodes_references(value: b"a b", single: false, ids: b"ab", ends: ends.as_slice())!=0: return 11
+	if web_nodes_references(value: b"a b", single: false, ids: b"a", ends: ends.as_slice())!=2: return 12
+	return 0
+pub fn test_web_nodes_metadata() -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if web_nodes_data_name(word: b"team-2", edit dst: dst.as_mut_slice())!=-3: return 1
+	if web_nodes_data_name(word: b"exact-team", edit dst: dst.as_mut_slice())!=-3: return 2
+	if web_nodes_data_name(word: b"team-a2", edit dst: dst.as_mut_slice())!=12: return 3
+	if not dst.as_slice().eq_at(0,b"data-team-a2"): return 4
+	if web_nodes_data_name(word: b"exact-slider-fill", edit dst: dst.as_mut_slice())!=22: return 5
+	var rows: FixedArray[u32,10]=fixed_new()
+	var detail: FixedArray[u32,2]=fixed_new()
+	rows[2]=1
+	rows[4]=5
+	rows[5]=1
+	rows[7]=1
+	rows[8]=5
+	rows[9]=7
+	if web_nodes_viewport(rows: rows.as_slice(), text: b"covercontain", root: 0, fragment: false, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 6
+	if detail[0]!=1 or detail[1]!=3: return 7
+	if web_nodes_viewport(rows: rows.as_slice(), text: b"covercontain", root: 0, fragment: true, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return 8
+	rows[6]=1
+	rows[5]=0
+	rows[9]=14
+	let expected=b",viewport-fit=cover,interactive-widget=resizes-visual"
+	let n=web_nodes_viewport(rows: rows.as_slice(), text: b"coverresizes-visual", root: 0, fragment: false, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return 9
+	return 0
+
+pub fn test_web_nodes_live_writers() -> u32:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var raw: FixedArray[u8,64]=fixed_new()
+	var quoted: FixedArray[u8,128]=fixed_new()
+	let scoped=b"\x22\\u003ca@42:\x22+encodeURIComponent(JSON.stringify($ids.slice(0,2)))"
+	let n=web_nodes_instance(name: b"<a", site: 42, depth: 2, edit raw: raw.as_mut_slice(), edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(scoped.len) or not dst.as_slice().eq_at(0,scoped): return 1
+	let bool_value=b"inert:(on?\x22\x22:null)"
+	let b=web_nodes_expression(name: b"inert", value: b"on", printer: 3, literal: false, edit dst: dst.as_mut_slice())
+	if b!=as_i64(bool_value.len) or not dst.as_slice().eq_at(0,bool_value): return 2
+	let target=b"target:'_blank',rel:'noopener','data-route-window':'reuse'"
+	let t=web_nodes_link_target(target: b"_exact_reuse", retained: b"", constant: true, rel: false, edit dst: dst.as_mut_slice())
+	if t!=as_i64(target.len) or not dst.as_slice().eq_at(0,target): return 3
+	if web_nodes_expression(name: b"src", value: b"v", printer: 8, literal: false, edit dst: dst.as_mut_slice())!=13: return 4
+	if not dst.as_slice().eq_at(0,b"src:$image(v)"): return 5
+	if web_nodes_instance(name: b"ab", site: 0, depth: 0, edit raw: raw.as_mut_slice().take_mut(4), edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return 6
+	return 0
+
+pub fn test_web_nodes_dialog() -> u32:
+	var sites: FixedArray[u32,12]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	var meta: FixedArray[u32,4]=fixed_new()
+	var decls: FixedArray[u32,6]=fixed_new()
+	decls[0]=1
+	decls[3]=2
+	meta[0]=1
+	meta[2]=1
+	meta[3]=1
+	if web_nodes_command(name: b"id", source: 1, mapped: true, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id", meta: meta.as_slice())!=1: return 1
+	sites[3]=1
+	sites[9]=1
+	sites[11]=1
+	if web_nodes_command(name: b"id", source: 1, mapped: true, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id", meta: meta.as_slice())!=((as_u64(1)<<32)|as_u64(1)): return 2
+	meta[2]=2
+	if web_nodes_command(name: b"id", source: 1, mapped: true, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id", meta: meta.as_slice())!=(as_u64(11)<<32): return 3
+	if web_nodes_native_dialog(source: 0, target: 1, nearest: 2, sites: sites.as_slice(), arms: arms.as_slice(), stack: false, visit: true)!=8: return 4
+	if web_nodes_native_dialog(source: 0, target: 1, nearest: 2, sites: sites.as_slice(), arms: arms.as_slice(), stack: true, visit: true)!=0: return 5
+	var nodes: FixedArray[u32,4]=fixed_new()
+	var regions: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	nodes[2]=1
+	nodes[1]=2
+	arms[1]=1
+	regions[3]=1
+	if web_nodes_arms(site: 1, nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[0]!=0 or dst[1]!=1: return 6
+	nodes[0]=2
+	if web_nodes_arms(site: 1, nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), edit dst: dst.as_mut_slice())!=-3: return 7
+	return 0
+
+pub fn test_web_nodes_dataset_state() -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let raw=b"{\x22z\x22:\x22a\\r\\u0026\x22, \x22a\x22:\x22i\x22,\x22z\x22:\x22\\r<\x22}"
+	let expected=b" data-a=\x22i\x22 data-z=\x22&#13;&lt;\x22"
+	if web_nodes_dataset(s: raw, edit dst: dst.as_mut_slice())!=as_i64(expected.len): return 1
+	if not dst.as_slice().eq_at(0,expected): return 2
+	if web_nodes_dataset(s: raw, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=-1: return 3
+	if web_nodes_dataset(s: b"{\x22x\x22:\x22a\x22}", edit dst: dst.as_mut_slice())!=-3: return 4
+	if web_nodes_dataset(s: b"{\x22a\x22:\x22\\u0000\x22}", edit dst: dst.as_mut_slice())!=-3: return 5
+	if web_nodes_dataset(s: b"{\x22a\x22:2}", edit dst: dst.as_mut_slice())!=-3: return 6
+	if web_nodes_dataset(s: b"{\x22a\x22:\x22b\x22,}", edit dst: dst.as_mut_slice())!=-3: return 7
+	if web_nodes_dataset(s: b" { } ", edit dst: dst.as_mut_slice())!=0: return 8
+	return 0
+
+fn web_nodes_check_urls(data: Slice[u8]) -> u32:
+	var reason: FixedArray[u8,256]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let sink=as_u32(data[i])
+		let n=as_u32(data[i+1])
+		let expected=as_u32(data[i+2])
+		let length=as_u32(data[i+3])
+		i+=4
+		let raw=data.tail(i).take(n)
+		if web_nodes_url(raw:, sink:)!=expected: return i
+		if web_nodes_url_error(raw:, sink:, edit dst: reason.as_mut_slice())!=as_i64(length): return i
+		i+=n
+		if not reason.as_slice().eq_at(0,data.tail(i).take(length)): return i
+		i+=length
+	return 0
+
+pub fn test_web_nodes_semantic() -> u32:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var ns: FixedArray[u8,1]=fixed_new()
+	ns[0]=9
+	if web_nodes_element(kind: 7, control: 0, editable: false, href: false, symbol: false, semantic: true, tag: b"main", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 1
+	if ns[0]!=9: return 2
+	if web_nodes_element(kind: 0, control: 0, editable: false, href: false, symbol: false, semantic: true, tag: b"main", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return 3
+	if ns[0]!=0 or not dst.as_slice().eq_at(0,b"main"): return 4
+	if web_nodes_element(kind: 7, control: 0, editable: false, href: false, symbol: false, semantic: false, tag: b"", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return 5
+	if ns[0]!=1 or not dst.as_slice().eq_at(0,b"svg"): return 6
+	if web_nodes_element(kind: 8, control: 3, editable: false, href: false, symbol: false, semantic: false, tag: b"", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 7
+	if web_nodes_element(kind: 8, control: 9, editable: true, href: false, symbol: false, semantic: false, tag: b"", edit ns: ns.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 8
+	return 0
+
+pub fn test_web_nodes_proofs() -> u32:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var results: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	ends[0]=3
+	ends[1]=6
+	let quote=b"\x22a\x22\x22b\x22"
+	if web_nodes_keyed(value: b"((\x22a\x22+String(k))+\x22b\x22)", key: b"k", literals: quote, ends: ends.as_slice(), edit edges: results.as_mut_slice())!=1: return 1
+	if results[0]!=0 or results[1]!=1: return 2
+	if web_nodes_keyed(value: b"String(k)", key: b"k", literals: quote, ends: ends.as_slice(), edit edges: results.as_mut_slice())!=1: return 3
+	if results[0]!=2 or results[1]!=2: return 4
+	if web_nodes_keyed(value: b"String(foo)", key: b"k", literals: quote, ends: ends.as_slice(), edit edges: results.as_mut_slice())!=0: return 5
+	let expected=b"'aria-labelledby':\x22a\x22+' '+\x22b\x22"
+	if web_nodes_reference_expr(name: b"aria-labelledby", values: quote, ends: ends.as_slice(), single: false, edit dst: dst.as_mut_slice())!=as_i64(expected.len): return 6
+	if not dst.as_slice().eq_at(0,expected): return 7
+	if web_nodes_reference_expr(name: b"for", values: quote, ends: ends.as_slice(), single: true, edit dst: dst.as_mut_slice())!=-3: return 8
+	if web_nodes_alert(site: 66, mode: 0, proof: 0, repeated: false, name: b"", edit dst: dst.as_mut_slice())!=15: return 9
+	if not dst.as_slice().eq_at(0,b"_exact_alert_66"): return 10
+	if web_nodes_alert(site: 0, mode: 2, proof: 7, repeated: true, name: b"id", edit dst: dst.as_mut_slice())!=-17: return 11
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[2]=1
+	rows[3]=2
+	rows[4]=1
+	rows[5]=1
+	if web_nodes_alert_targets(site: 0, rows: rows.as_slice(), edit dst: results.as_mut_slice())!=0: return 12
+	if results[0]!=3 or results[1]!=2: return 13
+	rows[6]=1
+	rows[7]=1
+	if web_nodes_alert_targets(site: 0, rows: rows.as_slice(), edit dst: results.as_mut_slice())!=5: return 14
+	return 0
+
+pub fn test_web_nodes_scalars() -> u32:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var helper: FixedArray[u8,1]=fixed_new()
+	let attr=b" tabindex=\x22-1.5\x22"
+	if web_nodes_scalar(id: 13, ns: 0, ty: 3, bits: 13832806255468478464, tag: b"div", text: b"", ids: b"", ends: empty.as_slice().take(0), published: b"", edit dst: dst.as_mut_slice())!=as_i64(attr.len): return 1
+	if not dst.as_slice().eq_at(0,attr): return 2
+	if web_nodes_scalar(id: 13, ns: 0, ty: 3, bits: 9218868437227405312, tag: b"div", text: b"", ids: b"", ends: empty.as_slice().take(0), published: b"", edit dst: dst.as_mut_slice())!=-3: return 3
+	let image=b" src=\x22/assets/new.svg?x&amp;y\x22"
+	if web_nodes_scalar(id: 1, ns: 0, ty: 0, bits: 0, tag: b"img", text: b"assets/raw.svg?x&y", ids: b"", ends: empty.as_slice().take(0), published: b"assets/new.svg", edit dst: dst.as_mut_slice())!=as_i64(image.len): return 4
+	if not dst.as_slice().eq_at(0,image): return 5
+	if web_nodes_range(mode: 1, value: b"\xc2\xa0-0.50 ", edit helper: helper.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return 6
+	if helper[0]!=0 or not dst.as_slice().eq_at(0,b"-0.5"): return 7
+	if web_nodes_range(mode: 1, value: b"NaN", edit helper: helper.as_mut_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=48: return 8
+	let dynamic=b"($num(String(n))??0)"
+	if web_nodes_range(mode: 2, value: b"n", edit helper: helper.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(dynamic.len): return 9
+	if helper[0]!=1 or not dst.as_slice().eq_at(0,dynamic): return 10
+	if web_nodes_binding_kind(id: 222, prop: true)!=3 or web_nodes_binding_kind(id: 222, prop: false)!=0: return 11
+	return 0
+
+pub fn test_web_nodes_page() -> u32:
+	var rows: FixedArray[u32,2]=fixed_new()
+	rows[1]=1
+	rows[0]=16
+	if web_nodes_live(rows: rows.as_slice(), joined: false, modal: false, repeated: false, scoped: false)!=6: return 1
+	rows[0]=55
+	if (web_nodes_live(rows: rows.as_slice(), joined: false, modal: false, repeated: false, scoped: false)&2)==0: return 2
+	rows[0]=3
+	if web_nodes_live(rows: rows.as_slice(), joined: false, modal: false, repeated: false, scoped: false)!=0: return 3
+	rows[0]=219
+	rows[1]=2
+	if web_nodes_live(rows: rows.as_slice(), joined: false, modal: false, repeated: false, scoped: false)!=2: return 4
+	rows[0]=36
+	if web_nodes_live(rows: rows.as_slice(), joined: false, modal: false, repeated: false, scoped: false)!=3: return 5
+	rows[0]=44
+	if web_nodes_live(rows: rows.as_slice(), joined: false, modal: false, repeated: true, scoped: true)!=64: return 6
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_nodes_extra(parent: true, chosen: true, selected: 10, view: 10, edit dst: dst.as_mut_slice())!=9: return 7
+	if web_nodes_extra(parent: true, chosen: true, selected: 11, view: 10, edit dst: dst.as_mut_slice())!=0: return 8
+	if web_nodes_changing(resource: false, router: 22, loads: rows.as_slice(), stores: rows.as_slice().take(0)): return 9
+	if not web_nodes_changing(resource: false, router: 45, loads: rows.as_slice(), stores: rows.as_slice().take(0)): return 10
+	return 0
+
+pub fn test_web_nodes_at_site() -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let image=b" loading=\x22eager\x22 decoding=\x22async\x22 width=\x2242\x22 src=\x22/icon.svg\x22"
+	let n=web_nodes_attribute_at(site: 2, id: 1, ns: 0, ty: 0, bits: 0, flags: 2048, tag: b"img", value: b"/icon.svg", published: b"", grouped: b"", viewbox: b"", marker: b"", dims: b" width=\x2242\x22", instance: b"", resolved: b"", title: b"", message: b"", edit dst: dst.as_mut_slice())
+	if n!=as_i64(image.len) or not dst.as_slice().eq_at(0,image): return 1
+	let alert=b" role=\x22alertdialog\x22 aria-labelledby=\x22a&amp;b\x22 aria-describedby=\x22m\x22"
+	let m=web_nodes_attribute_at(site: 2, id: 21, ns: 0, ty: 0, bits: 0, flags: 0, tag: b"dialog", value: b"alertdialog", published: b"", grouped: b"", viewbox: b"", marker: b"", dims: b"", instance: b"", resolved: b"", title: b"a&b", message: b"m", edit dst: dst.as_mut_slice())
+	if m!=as_i64(alert.len) or not dst.as_slice().eq_at(0,alert): return 2
+	let scoped=b" id=\x22a&amp;b@5\x22"
+	let i=web_nodes_attribute_at(site: 2, id: 44, ns: 0, ty: 0, bits: 0, flags: 64, tag: b"main", value: b"a&b", published: b"", grouped: b"", viewbox: b"", marker: b"", dims: b"", instance: b"5", resolved: b"", title: b"", message: b"", edit dst: dst.as_mut_slice())
+	if i!=as_i64(scoped.len) or not dst.as_slice().eq_at(0,scoped): return 3
+	return 0
+
+pub fn test_web_nodes_input_fields() -> u32:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let expected=b"referrerpolicy\x00no-referrer\x00drag\x007\x00buzz\x00\x00"
+	let n=web_nodes_input(kind: 11, tag: b"iframe", drag: b"drag\x007\x00", haptic: b"buzz", edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return 1
+	if web_nodes_input(kind: 11, tag: b"iframe", drag: b"\x007\x00", haptic: b"", edit dst: dst.as_mut_slice())!=-3: return 2
+	if web_nodes_input(kind: 11, tag: b"iframe", drag: b"key\x00", haptic: b"", edit dst: dst.as_mut_slice())!=-3: return 3
+	if web_nodes_input(kind: 11, tag: b"iframe", drag: b"key\x00value", haptic: b"", edit dst: dst.as_mut_slice())!=-3: return 4
+	if web_nodes_input(kind: 11, tag: b"iframe", drag: b"", haptic: b"a\x00", edit dst: dst.as_mut_slice())!=-3: return 5
+	return 0
+
+pub fn test_web_nodes_copies() -> u32:
+	var tape: FixedArray[u32,256]=fixed_new()
+	let source=b"{\x22nodes\x22:[{\x22component\x22:\x22A\x22,\x22chain\x22:[1,{\x22z\x22:1,\x22a\x22:2}]},{\x22component\x22:\x22B\x22,\x22chain\x22:[]},{\x22component\x22:\x22\\u0041\x22,\x22chain\x22:[1,{\x22a\x22:2,\x22z\x22:1}]}]}"
+	var ids: FixedArray[u32,3]=fixed_new()
+	if web_nodes_copies(source:, edit tape: tape.as_mut_slice(), edit dst: ids.as_mut_slice())!=3: return 1
+	if ids[0]!=1 or ids[1]!=2 or ids[2]!=1: return 2
+	if web_nodes_copies(source:, edit tape: tape.as_mut_slice(), edit dst: ids.as_mut_slice().take_mut(2))!=-1: return 3
+	if web_nodes_copies(source: b"{\x22nodes\x22:[]}", edit tape: tape.as_mut_slice(), edit dst: ids.as_mut_slice())!=0: return 4
+	if web_nodes_copies(source: b"{\x22nodes\x22:[{}]}", edit tape: tape.as_mut_slice(), edit dst: ids.as_mut_slice())!=-3: return 5
+	if web_nodes_copies(source: b"{\x22nodes\x22:[[]]}", edit tape: tape.as_mut_slice(), edit dst: ids.as_mut_slice())!=-3: return 6
+	if web_nodes_copies(source: b"{}", edit tape: tape.as_mut_slice(), edit dst: ids.as_mut_slice())!=-3: return 7
+	return 0
+
+pub fn test_web_nodes_placement() -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,5]=fixed_new()
+	var detail: FixedArray[u32,2]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[4]=14
+	if web_nodes_viewport(rows: rows.as_slice(), text: b"resizes-visual", root: 1, fragment: false, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 1
+	if detail[0]!=0 or detail[1]!=1: return 2
+	if web_nodes_viewport(rows: rows.as_slice(), text: b"resizes-visual", root: 0, fragment: true, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 3
+	let label=b" aria-label=\x22javascript:x\x22"
+	if web_props_print(id: 3, ns: 0, ty: 0, tag: b"div", value: b"javascript:x", ids: b"", ends: rows.as_slice().take(0), edit dst: dst.as_mut_slice())!=as_i64(label.len): return 4
+	if not dst.as_slice().eq_at(0,label): return 5
+	if web_nodes_art(source: b"symbol:sf/chevron.backward", op: 0, edit dst: dst.as_mut_slice())!=9: return 6
+	if not dst.as_slice().eq_at(0,b"0 0 24 24"): return 7
+	if web_nodes_art(source: b"symbol:icon||box|evenodd:M1 1Z|", op: 1, edit dst: dst.as_mut_slice())<=0: return 8
+	if not dst.as_slice().eq_at(0,b"<path d=\x22M1 1Z\x22 fill=\x22currentColor\x22 fill-rule=\x22evenodd\x22"): return 9
+	return 0
+
+pub fn test_web_nodes_loading_binding() -> u32:
+	var rows: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	rows[0]=310
+	if web_nodes_loading_at(rows: rows.as_slice(), priority: b"high", edit dst: dst.as_mut_slice())!=0: return 1
+	rows[0]=311
+	if web_nodes_loading_at(rows: rows.as_slice(), priority: b"high", edit dst: dst.as_mut_slice())!=5: return 2
+	if not dst.as_slice().eq_at(0,b"eager"): return 3
+	return 0
+
+pub fn test_web_nodes_activation_flags() -> u32:
+	var views: FixedArray[u32,9]=fixed_new()
+	views[0]=5
+	views[2]=3
+	views[3]=7
+	views[6]=12
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[0]=1
+	rows[2]=42
+	rows[4]=14
+	if web_nodes_runtime_flags(nodes: views.as_slice(), view: rows.as_slice().take(4), all_rows: rows.as_slice(), cold: true, outside: false, development: true, transactional: false, routes: false, stateful: false, joined: false, modal: false)!=94: return 1
+	views[1]=1
+	if web_nodes_runtime_flags(nodes: views.as_slice(), view: rows.as_slice().take(4), all_rows: rows.as_slice(), cold: true, outside: false, development: true, transactional: false, routes: false, stateful: false, joined: false, modal: false)!=95: return 2
+	var buf: FixedArray[u8,2048]=fixed_new()
+	if web_nodes_guard_script(sink: 1, table: b"{}", edit dst: buf.as_mut_slice())<=0: return 3
+	if not buf.as_slice().eq_at(0,b"const $imageAssets={};function $image("): return 4
+	if web_nodes_hook_error(code: 4, edit dst: buf.as_mut_slice())<=0: return 5
+	if not buf.as_slice().eq_at(0,b"SVG live projection needs exactly one hook"): return 6
+	return 0
+
+pub fn test_web_nodes_scalar_errors() -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	let wrong=b"property checked needs a Presence value"
+	let n=web_nodes_scalar_error(id: 4, ns: 0, ty: 0, bits: 0, tag: b"input", text: b"true", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if n!=as_i64(wrong.len) or not dst.as_slice().eq_at(0,wrong): return 1
+	let missing=b"property accessibilityLabelledBy references unresolved or duplicate id gone; give exactly one element that id"
+	let m=web_nodes_scalar_error(id: 235, ns: 0, ty: 0, bits: 0, tag: b"div", text: b"gone", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if m!=as_i64(missing.len) or not dst.as_slice().eq_at(0,missing): return 2
+	return 0
+
+pub fn test_web_nodes_scope_writers() -> u32:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var detail: FixedArray[u32,1]=fixed_new()
+	let a=web_nodes_scoped(id: 14, ns: 0, flags: 3072, literal: false, tag: b"a", value: b"v", raw: b"", target: b"", companion: b"", published: b"", dims: b"", title: b"", message: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if a!=17 or detail[0]!=3 or not dst.as_slice().eq_at(0,b"href:routeHref(v)"): return 1
+	let asset=b"loading:'lazy',decoding:'async',src:\x22/assets/a.svg\x22"
+	let b=web_nodes_scoped(id: 1, ns: 0, flags: 0, literal: true, tag: b"img", value: b"", raw: b"assets/a.svg", target: b"", companion: b"", published: b"", dims: b"", title: b"", message: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if b!=as_i64(asset.len) or not dst.as_slice().eq_at(0,asset): return 2
+	let rel=b"rel:\x22help noopener\x22"
+	let c=web_nodes_scoped(id: 304, ns: 0, flags: 256, literal: true, tag: b"a", value: b"", raw: b"help", target: b"_BLANK", companion: b"", published: b"", dims: b"", title: b"", message: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if c!=as_i64(rel.len) or not dst.as_slice().eq_at(0,rel): return 3
+	let hidden=b"'aria-label':x,'aria-hidden':(x==='')"
+	let d=web_nodes_scoped(id: 3, ns: 0, flags: 8, literal: false, tag: b"svg", value: b"x", raw: b"", target: b"", companion: b"", published: b"", dims: b"", title: b"", message: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if d!=as_i64(hidden.len) or not dst.as_slice().eq_at(0,hidden): return 4
+	let alert=b"role:\x22alertdialog\x22,'aria-labelledby':x,'aria-describedby':y"
+	let e=web_nodes_scoped(id: 21, ns: 0, flags: 0, literal: true, tag: b"dialog", value: b"\x22alertdialog\x22", raw: b"alertdialog", target: b"", companion: b"", published: b"", dims: b"", title: b"x", message: b"y", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if e!=as_i64(alert.len) or not dst.as_slice().eq_at(0,alert): return 5
+	return 0
+
+pub fn test_web_nodes_site_index() -> u32:
+	var nodes: FixedArray[u32,6]=fixed_new()
+	var regions: FixedArray[u32,2]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var loops: FixedArray[u32,1]=fixed_new()
+	var nav: FixedArray[u32,3]=fixed_new()
+	var origins: FixedArray[u32,3]=fixed_new()
+	var sites: FixedArray[u32,18]=fixed_new()
+	var paths: FixedArray[u32,2]=fixed_new()
+	nodes[3]=1
+	nodes[4]=2
+	regions[0]=1
+	loops[0]=1
+	nav[0]=1
+	origins[2]=8
+	let n=web_nodes_sites_build(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), loops: loops.as_slice(), navigation: nav.as_slice(), origins: origins.as_slice(), edit sites: sites.as_mut_slice(), edit paths: paths.as_mut_slice())
+	if n!=2 or sites[12]!=1 or sites[13]!=8 or sites[14]!=1 or sites[15]!=1 or sites[16]!=0 or sites[17]!=1: return 1
+	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=1: return 2
+	var facts: FixedArray[u32,12]=fixed_new()
+	facts[0]=1
+	facts[3]=2
+	facts[6]=2
+	facts[7]=4
+	var decls: FixedArray[u32,12]=fixed_new()
+	if web_nodes_declarations(count: 3, facts: facts.as_slice(), text: b"id", edit decls: decls.as_mut_slice())!=12: return 3
+	if decls[7]!=1 or decls[9]!=0: return 4
+	if web_nodes_reference(source: 2, id: 235, literal: true, binding: true, constant: false, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 0, stack: false, visit: false)!=1: return 5
+	if web_nodes_reference(source: 2, id: 69, literal: false, binding: true, constant: true, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=((as_u64(9)<<32)|as_u64(1)): return 6
+	if web_nodes_reference(source: 2, id: 69, literal: false, binding: false, constant: false, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=(as_u64(15)<<32): return 7
+	nodes[2]=3
+	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=1: return 8
+	nodes[3]=0
+	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=-3: return 9
+	return 0
+
+pub fn test_web_nodes_binding_literal() -> u32:
+	var dst: FixedArray[u8,8]=fixed_new()
+	if web_nodes_literal(value: b" \x22\\u0061\x22\n", edit dst: dst.as_mut_slice())!=1 or dst[0]!=97: return 1
+	if web_nodes_literal(value: b"\x22\x22", edit dst: dst.as_mut_slice())!=0: return 2
+	if web_nodes_literal(value: b"\x22a\x22+x", edit dst: dst.as_mut_slice())!=-3: return 3
+	var ops: FixedArray[u32,4]=fixed_new()
+	ops[0]=1
+	ops[1]=12
+	ops[2]=2
+	if web_nodes_hatch_word(ops.as_slice())!=12: return 4
+	ops[0]=0
+	if web_nodes_hatch_word(ops.as_slice())!=-1: return 5
+	return 0
+
+pub fn test_web_nodes_select_fields() -> u32:
+	var detail: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let progress=web_nodes_select(kind: 8, control_type: b"progress", role: b"", source: b"", tag: b"", has_value: true, editable: false, href: false, semantic: false, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if progress!=8 or detail[0]!=0 or detail[1]!=11 or not dst.as_slice().eq_at(0,b"progress"): return 1
+	let refusal=b"control Radio projection: radio needs controlled group selection; use a select"
+	let n=web_nodes_select(kind: 8, control_type: b"radio", role: b"", source: b"", tag: b"", has_value: false, editable: false, href: false, semantic: false, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(refusal.len) or detail[0]!=2 or not dst.as_slice().eq_at(0,refusal): return 2
+	let symbol=web_nodes_select(kind: 2, control_type: b"", role: b"", source: b"symbol:back", tag: b"time", has_value: false, editable: false, href: false, semantic: true, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if symbol!=3 or detail[0]!=1 or detail[2]!=1: return 3
+	return 0
+
+pub fn test_web_nodes_frame_refusals() -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	let a=b"property src is not supported on div; use its declared element"
+	let b=b"property checked is not supported on iframe; use its declared element"
+	let n=web_nodes_scalar_error(id: 42, ns: 0, ty: 0, bits: 0, tag: b"div", text: b"/app", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if n!=as_i64(a.len) or not dst.as_slice().eq_at(0,a): return 1
+	let m=web_nodes_scalar_error(id: 4, ns: 0, ty: 1, bits: 1, tag: b"iframe", text: b"", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if m!=as_i64(b.len) or not dst.as_slice().eq_at(0,b): return 2
+	if web_nodes_scalar_error(id: 42, ns: 0, ty: 0, bits: 0, tag: b"iframe", text: b"/app", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return 3
+	return 0
+
+pub fn test_web_nodes_semantic_binding() -> u32:
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=32
+	rows[1]=21
+	rows[2]=33
+	rows[3]=22
+	if web_nodes_binding(id: WEB_NODES_P_SEMANTICTAG, rows: rows.as_slice())!=2: return 1
+	if web_nodes_binding(id: WEB_NODES_P_SEMANTICTAG, rows: rows.as_slice().take(2))!=0: return 2
+	return 0
+
+pub fn test_web_nodes_input_utf8() -> u32:
+	var dst: FixedArray[u8,80]=fixed_new()
+	if web_nodes_input(kind: 11, tag: b"\xff", drag: b"", haptic: b"", edit dst: dst.as_mut_slice())!=-2: return 1
+	if web_nodes_input(kind: 11, tag: b"iframe", drag: b"k\x00\xff\x00", haptic: b"", edit dst: dst.as_mut_slice())!=-2: return 2
+	if web_nodes_input(kind: 11, tag: b"iframe", drag: b"", haptic: b"\xff", edit dst: dst.as_mut_slice())!=-2: return 3
+	return 0
+
+pub fn test_web_nodes_raw_key() -> u32:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var results: FixedArray[u32,2]=fixed_new()
+	ends[0]=3
+	if web_nodes_keyed(value: b"k", key: b"k", literals: b"\x22a\x22", ends: ends.as_slice(), edit edges: results.as_mut_slice())!=1: return 1
+	if results[0]!=1 or results[1]!=1: return 2
+	if web_nodes_keyed(value: b"(\x22a\x22+k)", key: b"k", literals: b"\x22a\x22", ends: ends.as_slice(), edit edges: results.as_mut_slice())!=1: return 3
+	if results[0]!=0 or results[1]!=1: return 4
+	if web_nodes_keyed(value: b"k)", key: b"k", literals: b"\x22a\x22", ends: ends.as_slice(), edit edges: results.as_mut_slice())!=0: return 5
+	return 0
+
+pub fn test_web_nodes_number_errors() -> u32:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	let message=b"property tabIndex needs a Number value"
+	let n=web_nodes_scalar_error(id: 13, ns: 0, ty: 0, bits: 0, tag: b"div", text: b"2", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if n!=as_i64(message.len) or not dst.as_slice().eq_at(0,message): return 1
+	if web_nodes_scalar_error(id: 13, ns: 0, ty: 2, bits: 2, tag: b"div", text: b"", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return 2
+	if web_nodes_scalar_error(id: 13, ns: 0, ty: 3, bits: 0, tag: b"div", text: b"", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return 3
+	let m=web_nodes_scalar_error(id: 13, ns: 0, ty: 3, bits: 9218868437227405312, tag: b"div", text: b"", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if m!=as_i64(message.len) or not dst.as_slice().eq_at(0,message): return 4
+	return 0

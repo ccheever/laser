@@ -1,5 +1,5 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "groups": {
     "parse": {
@@ -15,8 +15,16 @@
         "./check.sh"
       ],
       "exit": 0,
-      "tests": 227,
-      "faults": 19
+      "tests": 331,
+      "faults": 35
+    },
+    "fix": {
+      "command": [
+        "./check.sh"
+      ],
+      "exit": 0,
+      "tests": 261,
+      "faults": 69
     }
   },
   "shared": {
@@ -61,18 +69,49 @@
       "parse/output.lsrk",
       "parse/refusals.lsrk",
       "parse/parse.lsrk",
+      "admission/atomic.lsrk",
+      "admission/fmt.lsrk",
+      "admission/check.lsrk",
+      "admission/overlays.lsrk",
       "catalog/version.lsrk",
       "catalog/help.lsrk",
       "catalog/input.lsrk",
       "catalog/vendor/diag/data.lsrk",
       "catalog/envelope.lsrk",
       "catalog/output.lsrk",
-      "catalog/operations.lsrk"
+      "catalog/operations.lsrk",
+      "catalog/vendor/diag/apply.lsrk",
+      "catalog/vendor/diag/bridge.lsrk",
+      "catalog/vendor/diag/build.lsrk",
+      "catalog/vendor/diag/catalog.lsrk",
+      "catalog/vendor/diag/emit.lsrk",
+      "catalog/vendor/diag/fixture.lsrk",
+      "catalog/vendor/diag/ingest.lsrk",
+      "catalog/vendor/diag/refusal.lsrk",
+      "catalog/vendor/diag/render.lsrk",
+      "catalog/vendor/diag/revision.lsrk",
+      "catalog/vendor/diag/trees.lsrk",
+      "catalog/vendor/diag/walk.lsrk",
+      "catalog/archive.lsrk",
+      "catalog/explain.lsrk",
+      "catalog/build.lsrk",
+      "catalog/revision.lsrk",
+      "fix/model.lsrk",
+      "fix/findings.lsrk",
+      "fix/replace.lsrk",
+      "fix/file.lsrk",
+      "fix/vendor/op/json.lsrk",
+      "fix/vendor/op/diag.lsrk",
+      "fix/vendor/op/records.lsrk",
+      "fix/schedule.lsrk",
+      "fix/read.lsrk",
+      "fix/records.lsrk",
+      "fix/decode.lsrk"
     ],
     "pending": [],
     "native": {
-      "approved": 1608,
-      "residual": 975,
+      "approved": 4321,
+      "residual": 2623,
       "command": [
         "$LASER",
         "build",
@@ -87,8 +126,8 @@
       ]
     },
     "wasm32": {
-      "approved": 1608,
-      "residual": 975,
+      "approved": 4321,
+      "residual": 2623,
       "command": [
         "$LASER",
         "build",
@@ -98,6 +137,10 @@
         "--target=wasm32",
         "--wasm-export",
         "laser_xcli_word",
+        "--wasm-ld-arg",
+        "-z",
+        "--wasm-ld-arg",
+        "stack-size=2097152",
         "--json"
       ]
     }

@@ -8,13 +8,16 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import (audit, evidence, failures, finish, laser, oracle, repo,
-                          run, rust, rustc, target, work)
+                          run, rust, rustc, target, wasm_replay, work)
 
 
 def check_root():
     for name in ['root_cases.rs','root_test.in','root.tsv','replay.py']:
         shutil.copyfile(oracle / name, work / name)
-    run(2,'prepare',['python3',oracle/'prepare.py'])
+    inputs = run(2,'prepare',['python3',oracle/'prepare.py'])
+    match = re.search(r"SDK build inputs (\d+) (.+)",inputs)
+    assert match and int(match[1])==len(match[2].split())
+    evidence["rungs"]["2"][-1].update(sdk_builds=match[2].split())
     run(2,'compile_vectors',['rustc','--edition=2024','root_cases.rs','-o','vectors'])
     rows = run(2,'vectors',['./vectors'])
     assert rows==(oracle/'root.tsv').read_text() and rows, 'changed SDK transcripts'
@@ -178,7 +181,7 @@ def check_missing():
 
 
 def build_schema():
-    # Keep upstream result materialization features out of the CLI graph.
+    # Build the schema adapter separately from the original reference.
     directory=work/'local-schema'
     directory.mkdir(exist_ok=True)
     helper=oracle/'local_schema.py'
@@ -215,7 +218,7 @@ def check_resolution():
         assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
     schema=build_schema()
     rustc('resolution_cases','resolution_cases','-L','native=.','-l','static=package',
-          '-l','static=missing',*schema,deps=deps)
+          '-l','static=missing','-l','static=overlay_lookup',*schema,deps=deps)
     run(2,'control_resolver',['./resolution_cases','control'])
     for name in (work/'resolve_entries.txt').read_text().splitlines():
         text = run(2,'bypass_resolver_'+name,['./resolution_cases',name],exits=(7,))
@@ -225,7 +228,7 @@ def check_resolution():
     match = re.search(r'resolver comparisons (\d+) refused (\d+)',text)
     assert match and 0<int(match[2])<int(match[1])
     evidence['rungs']['2'][-1].update(cases=int(match[1]),refused=int(match[2]))
-    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package','-l','static=missing',deps=deps)
+    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package','-l','static=missing','-l','static=overlay_lookup',deps=deps)
     text = run(2,'generated_resolution',['./resolver_sweep'])
     match = re.search(r'seed (\w+) resolve (\d+) refused (\d+) io (\d+)',text)
     assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
@@ -254,9 +257,17 @@ def main():
     for path in [repo.parent/'shared.lsrk',*repo.glob('*.lsrk'),
                  *(repo.parent / 'vendor/base' / (n+'.lsrk') for n in ('fields','number','text','radix','json','pull'))]:
         shutil.copyfile(path, work/path.name)
+    sys.path.insert(0,str(repo.parent/'shared/oracle'))
+    for module in ('context','overlays','resolve_inputs'):
+        path=repo.parent/'shared'/(module+'.lsrk')
+        shutil.copyfile(path,work/path.name)
+    from stage_session import stage_session
+    stage_session(repo.parent,work)
+    shutil.copyfile(repo.parent/'shared/missing_key.lsrk',work/'missing.lsrk')
+    evidence['missing_key']=['shared/missing_key.lsrk','session/cx_keys.lsrk']
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing','overlay_lookup'):
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
@@ -267,8 +278,10 @@ def main():
     check_manifest('glob')
     check_manifest('manifest')
     check_missing()
+    run(2,'replay_overlay_lookup',[laser,'test','overlay_lookup_test.lsrk'])
+    wasm_replay('overlay_wasm',('overlay_lookup',))
     check_resolution()
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing','overlay_lookup'):
         audit(module)
     if not sys.argv[1:]:
         integrate()

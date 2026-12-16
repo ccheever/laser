@@ -2,6 +2,7 @@ from typed import typed_case
 from continuations import probes
 from join import joined
 import verify
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,41 @@ mode = sys.argv[1:]
 native = os.environ.copy()
 if os.environ.get("AT_SDKROOT"):
     native["SDKROOT"] = os.environ["AT_SDKROOT"]
+    # Homebrew clang's default config names the newest SDK, whose stubs
+    # its lld cannot read; without the config clang honours SDKROOT.
+    native["CLANG_NO_DEFAULT_CONFIG"] = "1"
+def sanitizer_probe():
+    """Homebrew LLVM 21's ASan runtime deadlocks in its initializer on macOS 27
+    (dyld calls malloc while ASan initializes). Where a probe hangs and the
+    system clang's runtime starts, compile only the -fsanitize arm with the
+    system clang. Every other compile keeps the clang on PATH."""
+    host = dict(native)
+    if sys.platform != "darwin":
+        return None
+    probe = work/"asan-probe"
+    probe.mkdir(exist_ok=True)
+    (probe/"t.c").write_text("int main(void){return 0;}\n")
+    def starts(cc):
+        r = subprocess.run([cc,"-fsanitize=address,undefined","-fuse-ld=lld","t.c","-o","t"],cwd=probe,env=host,capture_output=True)
+        if r.returncode:
+            return False
+        # The deadlock is intermittent, so one clean start proves nothing.
+        try:
+            return all(subprocess.run(["./t"],cwd=probe,timeout=60).returncode == 0 for _ in range(20))
+        except subprocess.TimeoutExpired:
+            return False
+    if starts(shutil.which("clang",path=host["PATH"])):
+        return None
+    if not starts("/usr/bin/clang"):
+        raise SystemExit("No clang on this host starts an ASan program")
+    shim = probe/"bin"
+    shim.mkdir(exist_ok=True)
+    real = shutil.which("clang",path=host["PATH"])
+    (shim/"clang").write_text(f'#!/bin/sh\nfor a in "$@"; do case $a in -fsanitize=*) exec /usr/bin/clang "$@";; esac; done\nexec {real} "$@"\n')
+    (shim/"clang").chmod(0o755)
+    native["PATH"] = f"{shim}:{host['PATH']}"
+    return dict(reason="the ASan runtime of the clang on PATH hangs at start",sanitizer_cc="/usr/bin/clang",other_cc=real)
+
 def run(args, cwd=work, env=None):
     result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
     if result.returncode:
@@ -38,14 +74,16 @@ def workspace():
         run(["git", "init", "-q"], tree)
     src = tree / "apple/tool/src"
     (src.parent/"build.rs").unlink(missing_ok=True)
-    for name in ("failure.rs", "main.rs", "lib.rs", "selection.rs"):
+    for name in ("failure.rs", "main.rs", "lib.rs", "selection.rs", "selection/canvas.rs"):
         shutil.copyfile(root / "apple/tool/src" / name, src/name)
     examples = src.parent / "examples"
     examples.mkdir(exist_ok=True)
     from inputs import commands
     (examples/"diagnostic_args.json").write_text(json.dumps(commands(src)))
     shutil.copyfile("oracle/qualification_control.rs",examples/"diagnostic_control.inc")
+    shutil.copyfile("oracle/path_generated.rs",examples/"diagnostic_path.inc")
     shutil.copyfile("oracle/decode_generated.rs",examples/"diagnostic_random.inc")
+    shutil.copyfile("oracle/adapter/pieces.rs",examples/"diagnostic_pieces.inc")
     shutil.copyfile("oracle/dispatch.rs",examples/"diagnostic_dispatch.inc")
     shutil.copyfile("oracle/adapter/fields.rs", examples/"diagnostic_fields.inc")
     shutil.copyfile("oracle/reference.rs", examples/"diagnostic_reference.rs")
@@ -55,6 +93,21 @@ def literal(s):
 
 def binary(data):
     return 'b"' + ''.join(f'\\x{c:02x}' for c in data) + '"'
+
+def compact(v):
+    return json.dumps(v,separators=(",",":"),ensure_ascii=False)
+
+def run_case(kind, arg, expected):
+    # Rust's input names both streams. The reply names them by number, and
+    # at_run_replay copies them in as the adapter does.
+    program,args,status,out,err,error,ok = json.loads(arg) if isinstance(arg,str) else arg
+    rank,want = json.loads(expected) if isinstance(expected,str) else expected
+    loan = compact([program,args,status,error,ok])
+    return (f"\treturn at_run_replay(m: {kind}, s: {literal(loan)}, stdout_text: {literal(out)}, "
+            f"stderr_text: {literal(err)}, rank: {rank}, want: {literal(want)})\n")
+
+def unit_tests():
+    return "\n".join(Path(f"oracle/{n}").read_text() for n in ("misuse.lsrk","run_tests.lsrk","guard_tests.lsrk"))
 
 def replay(rows):
     tests = []
@@ -68,6 +121,8 @@ def replay(rows):
             _,raw,ok,want=row
             body=f"pub fn test_at_decode_{i}() -> bool:\n\tfacets fuel\n"
             body+=f"\treturn at_diagnostics_decode_case(raw: {binary(raw)}, ok: {str(ok).lower()}, want: {literal(want)})\n"
+        elif name == "io" and 40<=row[1]<=42:
+            body += run_case(*row[1:])
         elif name == "io":
             _,kind,arg,expected = row
             n = len(expected.encode())
@@ -93,13 +148,23 @@ def replay(rows):
 \tlet n=at_swift_module_cache(dir: {literal(path)}, override_path: {literal(override or "")}, present: {str(override is not None).lower()}, edit d: d.as_mut_slice())
 \treturn n=={n} and d.as_slice().eq_at(0,{literal(text)})
 """
-        elif name == "artifact":
+        elif name == "artifact_path":
+            _,root,path,expected=row
+            n=len(expected.encode())
+            body += f"""\tvar d: FixedArray[u8,{max(1,n)}]=fixed_new()
+\tvar hash: FixedArray[u8,71]=fixed_new()
+\tvar size: FixedArray[u64,1]=fixed_new()
+\tlet n=at_artifact(root: {binary(root)}, path: {binary(path)}, data: b"", edit display: d.as_mut_slice().take_mut({n}), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
+\treturn n=={n} and base_compare(a: d.as_slice().take(n), b: {literal(expected)})==0
+"""
+        elif name in ("artifact","artifact_repeat"):
             _,raw,expected = row
+            if name=="artifact_repeat": raw=b"a"*raw
             assert len(raw)==expected["bytes"]
             path=expected["path"]
             body += f"""\tvar d: FixedArray[u8,{len(path)}]=fixed_new()
 \tvar hash: FixedArray[u8,71]=fixed_new()\n\tvar size: FixedArray[u64,1]=fixed_new()
-\tlet n=at_artifact(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data: {binary(raw)}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
+\tlet n=at_artifact(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data: {literal("a"*len(raw)) if name=="artifact_repeat" else binary(raw)}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
 \treturn size[0]=={expected["bytes"]} and n=={len(path)} and d.as_slice().eq_at(0,{literal(path)}) and hash.as_slice().eq_at(0,{literal(expected["revision"])})
 """
         else:
@@ -121,6 +186,10 @@ def main():
         raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration|baseline]")
     if not mode:
         verify.published()
+    shim = sanitizer_probe()
+    if shim:
+        print("Sanitizer arm uses",shim["sanitizer_cc"],"because",shim["reason"],flush=True)
+    compiler_hash=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     source = joined()
     (work/"diagnostics.lsrk").write_text(source)
     build = ["build","diagnostics.lsrk","--lean","--release","--static-lib","libdiag.a","--emit-abi","abi"]
@@ -165,7 +234,7 @@ def main():
     if decoded!=Path("oracle/decode.jsonl").read_text():
         raise ValueError("Qualification references changed")
     decoder=list(map(json.loads,decoded.splitlines()))
-    tests = replay(rows)+"\n"+Path("oracle/misuse.lsrk").read_text()+probes()
+    tests = replay(rows)+"\n"+unit_tests()+probes()
     tests+="\n"+replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()
     import wire
     import label_cases
@@ -187,7 +256,7 @@ def main():
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
     generated = json.loads(run([optimized("generated")],tree))
-    assert all(generated[key]>=1000000 for key in ("wire","decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
+    assert all(generated[key]>=1000000 for key in ("artifact_path","root","cache","wire","decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal","pieces","trim","gone","run"))
     print(generated,flush=True)
     portable = verify.wasm(source,tests,count,run,native)
     ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
@@ -195,24 +264,33 @@ def main():
     original=commands.capture()
     integration = overlay.integrate()
     streams=commands.compare(original)
+    from adapter import limits
+    sizes=limits.run()
     for name, result in [("control",control),("fulltool",integration[-1])]:
         output=(work/(name+".log")).read_text()
         refusal=re.search(r"Swift has [0-9]+ lines, ceiling [0-9]+; reduce its source",output)
         if refusal:
             result["refusal"]=refusal[0]
+    from adapter import trace
+    skipped_tests=[] if sys.platform=="darwin" else ["tool_children_inherit_a_raised_open_file_limit","a_carrier_build_starts_under_a_raised_open_file_limit"]
+    traced=trace.check(skipped_tests)
     labels_result=labels.check()
     label_replay=label_cases.replay(work,native,run)
     probe=bypass.check()
     print("Adapter early returns refused",len(probe["refused"]),flush=True)
     import original as controls
-    seeds = controls.run()
+    seeds = controls.run(native)
     import codec_controls
     codec=codec_controls.check(source,replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()+"\n"+wire.typed(literal),work,native)
     survey = verify.survey()
-    skips=["Windows build host enforcement (cfg windows)","ignored simulator qualification (requires a live simulator)"]
-    if sys.platform!="darwin":
-        skips.extend(["tool_children_inherit_a_raised_open_file_limit","a_carrier_build_starts_under_a_raised_open_file_limit"])
-    evidence = dict(skipped=skips,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+    skips=["Windows build host enforcement (cfg windows)","ignored simulator qualification (requires a live simulator)",*skipped_tests]
+    gate=integration_gate(control,integration)
+    if compiler_hash!=hashlib.sha256(Path(laser).read_bytes()).hexdigest():
+        raise RuntimeError("Laser changed during the check. Rerun under one pin.")
+    evidence = dict(skipped=skips,host_workaround=shim,compiler_sha256=compiler_hash,
+                    archive_sha256=hashlib.sha256((work/"libdiag.a").read_bytes()).hexdigest(),
+                    bindings_sha256=hashlib.sha256((work/"abi/diagnostics.rs").read_bytes()).hexdigest(),
+                    compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                     host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                     rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
                     rung2=dict(reference=" ".join(command),command="laser test tests.lsrk",
@@ -224,11 +302,31 @@ def main():
                                wasm=portable,mutations=seeds,
                                kmutate=dict(command="python3 -B oracle/mutate.py",seed=1,refused=survey)),
                     decoder_control=dict(command=" ".join(control_cmd),vectors=len(decoder),refused=sum(not r[2] for r in decoder)),
-                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,labels=labels_result,probe=probe,
+                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,labels=labels_result,probe=probe,trace=traced,limits=sizes,
+                               gate=gate,
                                signal="Checked TERM arguments then used signal zero for refusal tests"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    if any(t["status"] or not t.get("suites") for t in [control,*integration]):
-        raise SystemExit("Integration checks failed. See evidence.json and scratch logs.")
+    if gate["differences"]:
+        raise SystemExit("Integration differs from the unmodified Rust: "+json.dumps(gate["differences"]))
+    print("All stages hold.",flush=True)
+
+def integration_gate(control,integration):
+    """The overlay holds when every suite ran and each failing test also
+    fails, with the same refusal, on the unmodified Rust control."""
+    known=set(control.get("failures",[]))
+    differences=[]
+    if not control.get("suites"):
+        differences.append(dict(command=control["command"],reason="control ran no suite"))
+    for t in integration:
+        failed=set(t.get("failures",[]))
+        if not t.get("suites"):
+            differences.append(dict(command=t["command"],reason="no suite ran"))
+        elif t["status"] and (not failed or not failed<=known or t.get("failed")!=len(failed)):
+            differences.append(dict(command=t["command"],failures=sorted(failed-known),failed=t.get("failed")))
+        elif failed and t.get("refusal")!=control.get("refusal"):
+            differences.append(dict(command=t["command"],refusal=t.get("refusal"),control=control.get("refusal")))
+    return dict(rule="each failure also fails on the unmodified Rust with the same refusal",
+                control_failures=sorted(known),differences=differences)
 
 if __name__=="__main__":
     main()

@@ -20,16 +20,18 @@ unsafe impl GlobalAlloc for Meter {
 }
 #[global_allocator]
 static ALLOC: Meter = Meter;
+#[allow(dead_code)]
+mod adapter {
+    use crate::ffi;
+    include!("adapter/sheet.rs");
+}
 fn k(end: SheetEnd, s: &str) -> Result<String, AuthError> {
-    let mut v = vec![0; s.len()];
-    match ffi::aa_answer(end as u32, s.as_bytes(), &mut v).unwrap() {
-        -1 => Err(AuthError::AccessDenied),
-        -2 => Err(AuthError::AuthorizationRefused),
-        n => {
-            assert_eq!(n, v.len() as i64);
-            Ok(String::from_utf8(v).unwrap())
-        }
-    }
+    let event = match end {
+        SheetEnd::Callback => adapter::SheetEnd::Callback,
+        SheetEnd::Cancelled => adapter::SheetEnd::Cancelled,
+        SheetEnd::Failed => adapter::SheetEnd::Failed,
+    };
+    adapter::answer(event, s)
 }
 fn sample(f: fn(SheetEnd, &str) -> Result<String, AuthError>) -> (u128, usize, usize, usize) {
     let mut sum = 0;

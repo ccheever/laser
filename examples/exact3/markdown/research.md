@@ -1,5 +1,10 @@
 # Markdown port observations
 
+The sections follow the order of implementation. For the current storage
+layout, see [the fourth review](#fourth-review-and-compiler-update-6)
+and [the current interface](README.md#native-size-contract). Earlier
+estimates and failure reports describe the revisions tested then.
+
 ## Initial slice before the revised instructions
 
 The original video workload used 256 passes over 4,096 validated
@@ -511,5 +516,82 @@ identical hashes before and after both runs. Lean approved 1,893 of
 4,426 sites with 2,533 residual. The 195 local functions all ran.
 The 233 additional mutations yielded twelve new regression tests,
 eight equivalences including one repeat and 213 immediate rejections.
-[The clean rerun](AUDIT-RESPONSE.md#clean-rerun-on-update-4) records
+[The clean rerun](AUDIT-RESPONSE.md#historical-clean-rerun-on-update-4) records
 the test counts and the remaining host limits.
+
+## Third review and compiler update 5
+
+The reviewer found that a single paragraph of 20 million lines of
+italic text needed more than u32::MAX scratch words. I reproduced
+the panic on 0917df90f before changing dispatch. The stock result
+contained 40 million bytes.
+
+A single newline does not terminate a Markdown paragraph. A scanner
+that flushes every line loses cross-line syntax, and a scanner that
+flushes only paragraphs retains this entire input. The new unconfigured
+plain path proposes 16 KiB windows and extends them through the ending
+LF. The last block can require more context. A fence keeps its opening
+line. Tables, possible figures and unresolved inline pairs stay in
+the next window. An ordinary multiline body can end a window when
+the next line can start independently and its markers are resolved.
+A window with no safe cut grows geometrically. The caller retries on
+insufficient capacity. K can publish a short selection without building
+the full output. Temporary storage grows upward and result bytes grow
+downward. They must not overlap. The final reversal restores byte order.
+
+The broad native window experiment exposed the internal stream entry
+in a scratch copy of generated C, preserving its body. Rust compared
+400,000 documents at proposed widths 1 through 25, including partial
+ranges and grammar fragments. The permanent tests use the public
+adapter at production scale and test smaller windows inside K. The
+paired 256 MB probe was memory-intensive. One exploratory run across
+the four sizes reached 33,201,471,488 bytes maximum RSS for the process
+running both libraries, so this is not a K-only memory measurement.
+
+A third sweep sampled 153 changes including 32 in stream.lsrk. The
+13 new non-equivalent cases now fail at individual vectors or guards.
+That revision’s full run and resource limits are in the
+[third review response](AUDIT-RESPONSE.md#third-review-december-15).
+The earlier full counts refer to their respective revisions. The
+video baseline remains the original one-shot measurement.
+
+## Fourth review and compiler update 6
+
+At 3991121d1 all seven large reproductions failed on the old interface.
+The stock operation completed in every comparison. The adapter reached
+its last u32 loan and reported the following panic.
+
+    Markdown exhausted the addressable word region
+
+Counting physical lines is useful for sizing, but cannot bound an
+unresolved paragraph. The change keeps that paragraph intact and
+widens the storage addresses. The full-document specializations share
+the original K parser and its byte-based source coordinates. The K
+source generator replaces a word reference with a call selecting the
+bank and local index. It snapshots both counted-loop endpoints and
+advances the induction variable before the loop body, preserving
+continue and break. It leaves the u64 wrapping footnote arithmetic
+alone. Selection endpoints after an edit narrow to u32 as in Rust.
+See [the generator](oracle/widen.py) and [the contract](README.md#native-size-contract).
+
+I tried rows of multiple u64 fields. On this pin a mutable record-slice
+ABI computes the byte count and checks it against INT32_MAX. Scalar
+slices of u64 have u32 element counts and support a larger address
+range on native64. Using a long list of disjoint banks also has a
+measurable cost. In scratch the 128-descriptor prototype took about
+1.7 seconds of CPU for a one-million-byte plain request. A four-bank
+prototype took about 0.03 seconds. The shipped eight-bank version
+covers the 256 MB cases with room for output, and larger loans switch
+to the full list. The wide variants rely on zero-filled storage and
+omit the reusable workspace's pass over every unused column.
+
+The initial paired run of [the six-operation comparison](oracle/ceiling.rs)
+and a real 4 GiB refusal test took 210 seconds on a shared machine.
+The process peaked at 37,059,903,488 bytes resident including the stock
+implementation. The 256 MB input is one paragraph with markup at both
+ends and a selection near the far end. The comparison checks exact bytes
+or full Debug values. The 4 GiB minus one check exercises reply admission,
+which can answer without a full parse. The wide replay also uses small
+bank strides so every bank boundary is reachable on the committed corpus
+and a long string of escaped zero bytes. Real memory remains a condition
+of running a dense parse. A complete 4 GiB parse was not measured.

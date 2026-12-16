@@ -4,3 +4,4 @@ encode.lsrk	51	<	<=	base_digits returns -1 or a decimal length starting at one, 
 types.lsrk	39	16	17	available starts at 15. Union only adds bits, so bit zero is already set.
 types.lsrk	40	32	33	available starts at 15. Union only adds bits, so bit zero is already set.
 types.lsrk	41	64	65	available starts at 15. Union only adds bits, so bit zero is already set.
+render.lsrk	14	*%	*	The 24-bit significand times 1000 fits in u64, so checked and wrapping multiplication agree.

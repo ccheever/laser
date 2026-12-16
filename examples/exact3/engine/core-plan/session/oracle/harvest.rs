@@ -1,3 +1,12 @@
+extern crate alloc;
+use exact_core_plan::{Counts, IntoPlan, LaunchRoute, Links, PlanRef, require_supported};
+mod boot_reference;
+use exact_core_plan::RunLink;
+mod run_reference;
+mod timer_reference;
+mod style_reference;
+mod mounted_reference;
+mod clock_reference;
 use exact_core::SlotId;
 use exact_core_plan::{ActionError, Session, StyleColumn};
 use exact_plan::Plan;
@@ -151,16 +160,42 @@ include!("parameters.rs");
 include!("gates.rs");
 include!("intents.rs");
 include!("reads.rs");
+include!("settings.rs");
+include!("viewport.rs");
+include!("mount.rs");
+include!("boot_order.rs");
+include!("parent.rs");
+include!("marked.rs");
+include!("forward_cases.rs");
+include!("changes.rs");
+include!("urls.rs");
+include!("answers.rs");
+include!("effects.rs");
+include!("agenda.rs");
+include!("region_work.rs");
+include!("values.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--clock-check") { return context_turns(); }
+    if std::env::args().nth(1).as_deref() == Some("--style-check") { return style_reference::live(); }
+    if std::env::args().nth(1).as_deref() == Some("--boot-check") { return boot_reference::live(); }
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
     write_sites();
     committed_effects();
     direct_turns();
+    pending_prefix_turn();
+    pending_values_turn();
+    marked_turns();
+    forward_cases();
+    changed_slots();
+    window_commands();
+    reply_order::cases();
+    effect_cases::cases();
     named_root_turns();
     timer_views();
     inherited_timers();
     live_completions();
+    context_turns();
     site_views();
     delivered_args();
     arithmetic_turns();
@@ -180,10 +215,17 @@ fn main() {
     journal_turns(&stateful);
     callback_drains(&stateful);
     command_batches();
+    command_payloads();
+    modal_batches();
     geometry_turns();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_views start"); }
     resource_views();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_views end"); }
     resource_refresh_views();
+    structural_cases();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_page_views start"); }
     resource_page_views();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_page_views end"); }
     component_cases();
     component_failures();
     visible_reads();
@@ -202,7 +244,21 @@ fn main() {
     gate_cases();
     callback_cases();
     source_cases();
+    run_reference::cases(&stateful);
+    timer_reference::cases(&stateful);
+    style_reference::cases();
+    clock_reference::cases();
+    mounted_reference::cases(&stateful);
+    setting_candidates();
+    boot_reference::cases(&stateful);
+    viewport_cases();
+    mount_cases();
+    boot_partitions();
+    parent_cases();
     scalar_intents();
+    agenda_cases(&stateful);
+    region_work::cases();
+    value_actions();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

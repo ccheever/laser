@@ -1,7 +1,7 @@
 # Contract lowering collections
 
 The group is partially integrated at Exact3 fa6a2bcc with Laser
-9d7587d8 and Rust 1.100.1. The seven paths assigned to this group
+3214567e and Rust 1.100.1. The seven paths assigned to this group
 contain 3,580 physical lines. A rung describes evidence for the
 claimed behavior. A partial row's line count includes the remaining
 Rust work.
@@ -13,100 +13,204 @@ Rust work.
 | 1 | 0 | 0 | |
 | 0 | 3 | 1,617 | Other integration suites awaiting full replay |
 
-## Independent audit follow-up
+## Shared services and compiler update 7
 
-[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) addresses F1–F7. The reviewer
-found no semantic mismatch. The current driver validates vector arity
-on Python 3.9-compatible interfaces and checks the shared base files
-against published snapshots. The 19 K files all match snapshot 006.
+Neither partial row was raised. Commit aa63bb5e89 covers collection.rs
+first. Commit fabb3d5d29 then covers origin.rs. The group imports all
+six services identified by the lead. [NOTES.md](NOTES.md) specifies
+the remaining provider requests.
 
-## Seven checks
+* **collection.rs** uses K for kept class lookup and inline overrides,
+  attribute visits, authored margin spans and row references, theme
+  defaults and mode variation, paired function bodies, simple checked
+  expressions and keep-mounted binding publication. Rust still owns
+  the checked syntax projection, inherited and conditional style
+  expansion, kernel evaluation, inference, folding and some errors.
+* **origin.rs** resolves arguments under their write using K visits and
+  schema field IDs. K emits complete simple subjects and removal
+  arguments and appends checked leaf instructions through the live
+  assembler. The host still supplies complex expressions, coercion,
+  code interning, job state, typed Plan admission and account callbacks.
+  The two additional Plan writers need the same live tables.
+* All 19 shared base files matched 007. The merge of e8e8008207 left
+  the current K join and its sibling modules byte-identical. The
+  parent installer accepted the new adapter in scratch. The parent
+  library could not be assembled because its controls vendor check
+  reported `unreviewed vendor difference` for color/common.lsrk.
+  This result covers the standalone group.
+* The entry verification certified 1,448 of 2,265 sites with 817
+  residual checks. The native library with all eleven modules certified
+  2,662 of 3,600 with 938 residual. The Wasm suite certified 4,412 of
+  5,496 with 1,084 residual. Each laser test invocation names one
+  nonempty file. The updated multiple-file behavior adds no test here.
+* The 51-case reference recorded 169 calls and 139 distinct inputs.
+  The 408 reference vectors and 44 private tests passed on native
+  optimized, ASan/UBSan, Pilot and Wasm. The generated total was
+  15,000,014 comparisons. In addition to the earlier twelve families,
+  each of the mode tables, bodies and fragments had one million cases.
+  The [per-case table](oracle/reach.tsv) was unchanged.
+* The 60 explicit mutations each failed a named test. Only the four
+  new production files were swept. Of 160 sampled faults, 151 failed
+  the standard probe, two failed the separate first-append refusal
+  test, and [seven preserved the result](mutation-survivors.tsv).
+  The earlier 360 samples retain their original compiler pins and
+  include one timeout. The extra refusal checks ran separately from
+  the full check in this run. The default script now invokes them
+  after the main driver.
+* The hosted suites passed 205 original contract-lower tests and
+  13 additional probes, with three ignored. exact-engine-origin
+  passed 177 including its doctest, with two ignored. The two suites
+  traced 8,650 and 2,145 stage events respectively.
+* All 75 binding skips failed their selected tests. Of the original
+  lower tests, 23 reached both new write calls and 46 reached body
+  emission and commit. The live-list probe checked the Plan bytes,
+  paired function lookup and keep-mounted binding. The harness ran
+  that same source through the original reference.
+* The separate build with LANE, LANE_ROOT, RUST_TREE and EXACT3_BASE
+  unset produced the same staged K inputs. The repository checks
+  passed, including 22 tests, issue formatting and 2,288 references
+  across 337 LLP documents. The five missing producers in repro/
+  each gave the expected LSR0102. The probe verified that both
+  account and paged writers take typed Plan data.
 
-1. **Compiler** — The full check passed with Laser 9d7587d8 and rustc 1.100.1 (20ddd0171 2026-11-25).
-2. **Portable checkout** — The Linux x86-64 run used git archive 6ea21c86a. All 69 archived group files kept their content, permissions and modification times. macOS arm64 and Python 3.9 were unavailable here.
-3. **Standalone build** — With RUST_TREE and EXACT3_BASE unset the archive built the native library from committed K. Lean certified 1,051 of 1,659 sites.
-4. **Runtime calls** — All 56 adapter entries returned from K. Each individual bypass produced a failing test.
-5. **Rows** — wc -l gives 3,580 lines, two partial rows, two replayed and three untouched. Work is test-only. All seven paths are unique across the port.
-6. **Refusals** — The check exercises checked arithmetic, malformed inputs, end-column ties, pointer depth, short buffers, maximum schemas, hash collisions, index growth and refusal order.
-7. **Faults** — All 50 explicit changes caused named test failures. kmutate rejected 277 of 280 samples, two were equivalent and one timed out in a mutated binary search.
+### Issues encountered during this update
 
-## Results
+* The first standalone shared join reported duplicate base_Decimal
+  and later a duplicate native cl_next_local. Staging the emitter
+  closure with only its two entry points public fixed both. A Lean
+  cutpoint failure in cl_col_class was resolved by splitting the
+  declaration and kept-row loops.
+* Rust reported `missing documentation for a method` for the builder
+  bridge. It now documents its intern operation. During development
+  a changed entry list tripped `binding list drift`. The updated
+  registration and fresh archive passed the bypass check.
+* The first focused session sweep lost the implicit ClFunctionRef
+  import. Its results were discarded. The next sweep left six
+  survivors. Empty and malformed planes and trailing IDs are now
+  covered. The final session sample has two equivalent survivors.
+* The first merge attempt encountered uncommitted dependency probe work.
+  Commit d5b71546ab preserved the changes before the merge.
 
+## Update 6 history
+
+The full unchanged run passed first. Commit 87720b5b18 records 389
+reference vectors, 421 tests on each backend, ten million generated
+comparisons, 50 explicit faults, 56 binding bypasses, 205 original
+lower tests, 12 extra tests and 177 dependent tests. The native
+and Wasm Lean counts were 1,052/1,659 and 2,410/3,132.
+
+No row was raised. Each changed file gained narrower evidence.
+
+* **served_lowering.rs** gained real upstream K row, field, write and
+  mutation checks. The integration overlay uses 12 unchanged files from
+  contract-types. The public Rust tests are unchanged. Of 32 tests,
+  24 reached lower K, seven reached only upstream K and one only
+  formatted. Rust still produced two of the seven earlier refusals.
+* **collection.rs** now emits 33 errors in K, including estimates,
+  flow, nesting, templates and insets. The bridge translates static
+  IDs and spans and supplies type display text. Scope inference,
+  template folding, class expansion, style calls, vocabulary and
+  some remaining error formatting still run in Rust.
+* **origin.rs** now builds the symbol table in a K Arena of ClColSymbol
+  rows. K resolves field order and both directions of result slot
+  ownership. The bridge dropped its symbol HashMap and its persistent
+  vector of cloned writes. It still keeps the declaration, subjects,
+  typed Plan storage, expression assembly, account callback and
+  ordinary, account and paged admission.
+* **origin_lowering.rs** gained a K write check on the recursive case.
+  The recursive refusal still comes from Rust expansion. The loop
+  test stops in the parser. **origin_set.rs** retains a printer-only
+  case. Neither test file qualifies for whole-file replay.
+
+## Evidence at c0dafaa69e
+
+* The Linux x86-64 archive built with LANE, LANE_ROOT, RUST_TREE and
+  EXACT3_BASE unset. All 88 group files retained their contents,
+  permissions and modification times. The joined and native sources
+  and the shared types were byte-identical to the full run. Python
+  3.9 and macOS arm64 were unavailable. See the historical
+  [audit response](AUDIT-RESPONSE.md) for F1–F7.
+* All 19 shared base files matched published snapshot 006.
+  The parent joined 290 files including all nine production modules.
+  Its release library built with 15,790 of 25,246 sites certified.
+  Each of the seven Rust paths occurs exactly once across the port.
+* The standalone library certified 1,294 of 2,005 sites. The 711
+  retained checks cover 359 nonlinear or wrapping expressions, 320
+  missing certificates, 19 untracked fields, five calls and eight
+  checker mismatches in base_shortest. Wasm certified 2,760 of
+  3,597 sites and retained 837 runtime checks.
 * The reference harness passed 51 tests with 169 parse and format
-  calls and 139 distinct sources. The archive ran with LANE_ROOT
-  and LANE unset. It produced 389 byte-identical Rust vectors.
-* All 389 vectors and 32 private tests passed on native optimized,
-  ASan/UBSan and Pilot builds. Wasm passed 421 of 421. Lean approved
-  2,409 of 3,132 Wasm suite sites.
-* Ten million seeded comparisons passed. Each entry received one
-  million inputs. They covered reach lengths, GraphQL names, fetches,
-  field pointers, duplicate declarations, draft insertion and lookup,
-  read spans, theme measurements, aliases and numeric narrowing.
-* The original lower suite passed 205 with three ignored. The eight
-  Work replays and four binding tests also passed. The dependent
-  exact-engine-origin suite passed 177 with two ignored. The two
-  suites recorded 8,649 and 2,145 stage events, respectively.
-* Per-case replay found 40 of 51 reaching a traced K stage. See
-  oracle/reach.tsv. A case may supply several inputs.
-* The parent 201-file aggregate built on integration 3b5476346.
-  Lean approved 10,837 of 18,201 sites. The parent now includes
-  the required numeric modules and removed the duplicate claims.
-* npm run check passed, including 22 budget tests, the issue check
-  and 1,840 reference checks across 299 LLP documents.
-* The port diagnostic benchmark passed all nine alternating pairs.
-  Medians for 50,000 calls were 2.356 ms in Rust and 4.297 ms through K.
-  Joint peak child RSS was 10,752 KiB. See oracle/bench-9d7587d8.txt.
-  The separate draft index run inserted 64,000 keys in 6.918 ms and
-  checked every ID in reverse order afterward.
+  calls and 139 distinct sources. It kept the 389 earlier vectors
+  and added 13 diagnostics and six name batches. All 408 vectors
+  and 35 private tests passed on native optimized, ASan/UBSan, Pilot
+  and Wasm. Of 51 tests, 40 reached lower K, eight reached upstream
+  K alone and three reached neither. See [reach.tsv](oracle/reach.tsv).
+* The two seeded generators passed 12,000,014 comparisons. Each of
+  twelve families received a million samples. They cover reach
+  syntax and errors, GraphQL names, fetches, field pointers,
+  declaration selection, drafts, reads, name batches, theme lookups,
+  aliases and narrowing. The extra 14 compare exact bits in both
+  numeric positions for ±0, ±infinity, NaN and ±subnormal.
+  Inserting 64,000 distinct draft keys took 6.335 ms. All IDs were
+  then checked in reverse order.
+* Every one of 53 explicit mutations produced a named failure.
+  [The sample](oracle/mutations.tsv) retains seven unchanged modules
+  on 9d7587d8 and adds two on 335a4d45, with hashes in
+  [mutation-pins.tsv](oracle/mutation-pins.tsv). Of 360 samples, 355
+  were refused, four were equivalent and one earlier binary search
+  mutation timed out. The two new modules rejected 78 of 80, with
+  [both equivalences documented](mutation-survivors.tsv).
+* The hosted run passed 205 original lower tests, eight additional
+  Work replays and four binding tests. Three were ignored. The
+  dependent exact-engine-origin passed 177 including its doctest,
+  with two ignored. The suites traced 8,649 and 2,145 lower
+  stage events. Each of 65 individual binding bypasses produced
+  a traced skip and a failing test.
+* The repository's npm run check passed the budgets, 22 tests,
+  issue format and 2,169 references in 328 LLP documents.
 
-## Ownership and blockers
+The [335a4d45 benchmark](oracle/bench-335a4d45.txt) ran nine
+alternating pairs of 50,000 no-port diagnostics. Median elapsed time
+was 4.663 ms in Rust and 9.399 ms through K. Joint peak child RSS was
+10,752 KiB. These measurements cover the diagnostic path alone. The shared
+machine was running other builds during the benchmark.
 
-K owns the Work fixture, scheduling, count decisions, adverse scans,
-repeated passes and admission controls. The bridge handles the timer
-and forwards dependency requests. Work replay covers the helpers
-in the test-only module. The dependency decoder and admission
-counter still run in Rust.
+## Remaining dependencies
 
-1. Collection flow requires the checked Lowerer style session. The
-   Rust bridge handles scope inference, class expansion, kernel theme
-   binding, math and scale calls, dynamic style resolution and diagnostic
-   formatting. K now controls alias choice, limits, narrowing and the
-   nested-list depth scan. About 456 of 912 lines depend on this session.
-2. Origin needs the entry job's shared expression and typed Plan
-   builder through runtime admission and encoding. K controls argument
-   requests, status result kind, order and frame choice, stable pointer
-   validation and the finalizer request. The Rust side still owns typed
-   storage, assembly, callback execution and envelope materialization.
-   About 347 of 781 lines depend on this boundary.
-3. Two cases in origin_lowering.rs need the action parser and type
-   checker before lowering. One case in origin_set.rs only formats.
-   Seven cases in served_lowering.rs stop in earlier validation and
-   one only formats. Their bodies occupy 33 of 478, 4 of 157 and
-   77 of 982 lines respectively.
+The five [minimal consumers](repro/README.md) each report LSR0102
+on the current compiler. The lane BLOCKERS.md gives exact ranges.
+The old draft and short-buffer compiler failures now build, with
+8/25 and 21/23 sites certified respectively.
 
-The ordinary Plan writer landed at the latest merge. The initial
-dependency probe stopped with `producer available, recheck plan`.
-The writer takes a typed K Plan. The lowering job still has a Rust
-Plan and lacks the shared expression builder. Separate probes now
-check account and paged construction.
+| Rust file | Missing capability | Blocked lines |
+|---|---|---:|
+| collection.rs | Checked style session with bound theme and scope | 456 of 912 |
+| origin.rs | Entry's typed Plan generation through publication | 347 of 781 |
+| origin_lowering.rs | Action expansion and loop parsing | 33 of 478 |
+| origin_set.rs | Contract formatter | 4 of 157 |
+| served_lowering.rs | Contract formatter plus final refresh and second-read errors | 22 of 982 |
 
-The seven missing producer probes in repro/ fail with LSR0102 as
-expected. See the lane BLOCKERS.md for ranges and compiler diagnostics.
-K now owns the draft and read indexes, ternary point aggregation
-and the order of shorthand inset sides. The draft index may request
-more storage, which the bridge supplies before retrying.
-
-The integration branch now includes compiler update 4. A fresh
-Rust-free build after the merge reproduced both archived K inputs
-and the shared types byte for byte. Only bench mode gained a Cargo
-release profile override for the macOS link. The ordinary check uses
-debug Cargo artifacts. The 608 residual native sites retain their
-runtime checks. Of these, 301 concern nonlinear or wrapping expressions,
-278 lack certificates, 18 involve untracked fields and three involve
-calls. All eight checker mismatches concern preconditions in the
-shared base_shortest function. The Wasm suite retains 723 checks.
+Source counts estimate the regions needing upstream data. Test counts
+include the bodies whose final answer still needs Rust. Only the two
+format tests and the parser case have no traced K stage. cl_expr_code
+is available for checked rows, but it does not own the generation.
+The ordinary Plan writer also expects an existing typed K Plan.
+The account and paged writers are now in plan/account. Both consume
+typed Plan tables, declaration and write sites owned by the entry job.
+The cursor's action parser alone does not provide cs_parse on a file.
 
 ## Earlier failures and recovery
+
+* After introducing the contract-types overlay, both a fresh reference
+  run and a repeated hosted build reported `error[E0463]: can't find
+  crate for contract_types` and the same error for contract_analyze.
+  Cargo had reused artifacts linked to a different external ABI.
+  The reference now has a separate target and every hosted build gets
+  its own directory. The clean reference regenerated all old vectors.
+* First sweeps reported `35 refused, 0 timed out, 5 SURVIVED` for
+  refusals and `36 refused, 0 timed out, 4 SURVIVED` for symbols.
+  Additional tests distinguish both axes, list versus other tags and
+  inconsistent result counts. The repeated sweeps rejected 40 and 38.
 
 * An initial mutation removing the short-table guard timed out. A
   bound on the collision loop and a duplicate-key case fixed this.
@@ -134,7 +238,7 @@ shared base_shortest function. The Wasm suite retains 723 checks.
   Borrowing the empty input from the immutable events fixed it.
 * The original joined draft loop reported
   `Lean certify gate failed on collections (337 residual site(s)): function 96 failed Lean cutpoint check`.
-  The extracted draft reproducer still reports
+  At the earlier pin the extracted draft reported
   `Lean certify gate failed on draft (25 residual site(s))`.
   The checked-in equality helper avoids the failure.
 * The first mutation sample had nine survivors. A changed sample

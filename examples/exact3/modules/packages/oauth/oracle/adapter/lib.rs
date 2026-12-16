@@ -7,7 +7,7 @@ use exact_grants::Origin;
 use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState, StepEnv};
 use exact_module_schema::*;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const PACKAGE_ID: &str = "@exact/oauth";
@@ -70,7 +70,7 @@ pub struct PendingAuthorization {
 pub struct OAuthReducer;
 mod k;
 mod store;
-use store::{bytes, Table};
+use store::{Table, bytes};
 fn call(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<Vec<u8>, i64> {
     let mut dst = vec![0; 256];
     loop {
@@ -78,7 +78,7 @@ fn call(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<Vec<u8>, i64> {
             -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
             n if n < 0 => return Err(n),
             n => {
-                dst.truncate(n as usize);
+                dst.truncate(usize::try_from(n).unwrap());
                 return Ok(dst);
             }
         }
@@ -124,7 +124,11 @@ pub fn validate_endpoint_origin(
             url.split("://").next().unwrap().to_ascii_lowercase()
         ))),
         n if n < 0 => Err(OAuthError::UngrantedOrigin(url.into())),
-        n => Ok(grants.iter().nth(n as usize).unwrap().clone()),
+        n => Ok(grants
+            .iter()
+            .nth(usize::try_from(n).unwrap())
+            .unwrap()
+            .clone()),
     }
 }
 pub fn validate_id_token_claims(
@@ -152,19 +156,29 @@ pub fn validate_id_token_claims(
         leeway,
     )
     .unwrap();
-    let claims: Json =
-        serde_json::from_slice(&data).map_err(|e| OAuthError::InvalidIdToken(e.to_string()))?;
+    let mut expiry = [0];
+    let mut detail = |dst: &mut [u8]| k::oa_claim_detail(&data, result, &mut expiry, dst).unwrap();
     Err(match result {
-        0 => return Ok(claims),
+        0 | 1 => {
+            let claims = serde_json::from_slice(&data)
+                .map_err(|e| OAuthError::InvalidIdToken(e.to_string()))?;
+            if result == 0 {
+                return Ok(claims);
+            }
+            OAuthError::InvalidIdToken("invalid JSON payload".into())
+        }
         2 => OAuthError::IssuerMismatch {
             expected: issuer.into(),
-            actual: claims["iss"].as_str().map(str::to_owned),
+            actual: call(detail).ok().map(text),
         },
         3 => OAuthError::InvalidIdToken("aud mismatch".into()),
         4 => OAuthError::InvalidIdToken("nonce mismatch".into()),
         5 => OAuthError::InvalidIdToken("missing numeric exp claim".into()),
         6 => OAuthError::TokenExpired {
-            exp: claims["exp"].as_i64().unwrap(),
+            exp: {
+                assert_eq!(detail(&mut []), 0);
+                i64::from_ne_bytes(expiry[0].to_ne_bytes())
+            },
             now,
         },
         _ => OAuthError::InvalidIdToken("invalid JSON payload".into()),
@@ -202,7 +216,7 @@ fn query(
     })
     .map(text)
     .map_err(|n| {
-        let key = params.keys().nth((-3 - n) as usize).unwrap();
+        let key = params.keys().nth(usize::try_from(-3 - n).unwrap()).unwrap();
         OAuthError::InvalidPkce(format!(
             "extra_params may not override reserved OAuth parameter `{key}`"
         ))
@@ -212,7 +226,8 @@ pub struct OAuthClient {
     config: ProviderConfig,
     pending: Table,
     words: [u64; 3],
-    tokens: Option<TokenSet>,
+    image: Vec<u8>,
+    view: std::sync::OnceLock<TokenSet>,
 }
 impl OAuthClient {
     pub fn new(config: ProviderConfig) -> Self {
@@ -220,7 +235,8 @@ impl OAuthClient {
             config,
             pending: Default::default(),
             words: [0; 3],
-            tokens: None,
+            image: vec![],
+            view: Default::default(),
         }
     }
     pub fn begin_authorize(
@@ -301,7 +317,7 @@ impl OAuthClient {
     }
     pub fn store_tokens(
         &mut self,
-        mut tokens: TokenSet,
+        tokens: TokenSet,
         nonce: Option<&str>,
         now: i64,
     ) -> Result<&TokenSet, OAuthError> {
@@ -315,9 +331,29 @@ impl OAuthClient {
                 60,
             )?;
         }
-        k::oa_client(&mut self.words, 1, false, false).unwrap();
-        tokens.rotation_epoch = self.words[1];
-        Ok(self.tokens.insert(tokens))
+        let flags =
+            u32::from(tokens.refresh_token.is_some()) | (u32::from(tokens.id_token.is_some()) << 1);
+        self.image = bytes(|d| {
+            check_epoch(
+                k::oa_tokens(
+                    &mut self.words,
+                    tokens.access_token.as_bytes(),
+                    tokens
+                        .refresh_token
+                        .as_deref()
+                        .unwrap_or_default()
+                        .as_bytes(),
+                    tokens.id_token.as_deref().unwrap_or_default().as_bytes(),
+                    flags,
+                    tokens.expires_at_secs as u64,
+                    cfg!(debug_assertions),
+                    d,
+                )
+                .unwrap(),
+            )
+        });
+        self.view.take();
+        Ok(self.tokens().unwrap())
     }
     pub fn prepare_refresh(
         &self,
@@ -325,11 +361,9 @@ impl OAuthClient {
     ) -> Result<(String, String), OAuthError> {
         let c = &self.config;
         validate_endpoint_origin(&c.token_endpoint, grants, c.allow_lan_dev_http)?;
-        let rt = self.tokens().and_then(|s| s.refresh_token.clone());
-        if k::oa_client(&mut self.words.clone(), 4, rt.is_some(), false).unwrap() == 4 {
-            return Err(OAuthError::NoRefreshToken);
-        }
-        Ok((c.token_endpoint.clone(), rt.unwrap()))
+        let rt = call(|d| k::oa_refresh_token(&self.image, d).unwrap())
+            .map_err(|_| OAuthError::NoRefreshToken)?;
+        Ok((c.token_endpoint.clone(), text(rt)))
     }
     pub fn complete_revocation(&mut self, success: bool) -> Result<(), OAuthError> {
         if k::oa_client(&mut self.words, 2, success, false).unwrap() == 1 {
@@ -337,7 +371,8 @@ impl OAuthClient {
                 "token revocation did not complete".into(),
             ));
         }
-        self.tokens = None;
+        self.image.clear();
+        self.view.take();
         Ok(())
     }
     pub fn build_logout_url(
@@ -375,7 +410,20 @@ impl OAuthClient {
         .map(Some)
     }
     pub fn tokens(&self) -> Option<&TokenSet> {
-        self.tokens.as_ref()
+        (self.words[0] != 0).then(|| {
+            self.view.get_or_init(|| {
+                let image = &self.image;
+                let mut fields =
+                    store::fields(&image[17..]).map(|v| std::str::from_utf8(v).unwrap().to_owned());
+                TokenSet {
+                    access_token: fields.next().unwrap(),
+                    refresh_token: (image[0] & 1 != 0).then(|| fields.next().unwrap()),
+                    id_token: (image[0] & 2 != 0).then(|| fields.next().unwrap()),
+                    expires_at_secs: i64::from_le_bytes(image[1..9].try_into().unwrap()),
+                    rotation_epoch: u64::from_le_bytes(image[9..17].try_into().unwrap()),
+                }
+            })
+        })
     }
 }
 pub fn schema() -> ModuleSchema {
@@ -383,9 +431,10 @@ pub fn schema() -> ModuleSchema {
 }
 impl L1Reducer for OAuthReducer {
     fn initial_state(&self) -> ReducerState {
-        let mut state: Json =
-            serde_json::from_slice(&bytes(|d| k::oa_reduce(&[], 0, 0, false, true, d).unwrap()))
-                .unwrap();
+        let mut state: Json = serde_json::from_slice(&bytes(|d| {
+            k::oa_reduce(&[], 0, 0, false, true, cfg!(debug_assertions), d).unwrap()
+        }))
+        .unwrap();
         ReducerState {
             session: state[0].take(),
             durable: state[1].take(),
@@ -407,15 +456,18 @@ impl L1Reducer for OAuthReducer {
             return (next, vec![]);
         };
         let data = bytes(|d| {
-            k::oa_reduce(
-                operation.as_bytes(),
-                state.session["epoch"].as_u64().unwrap_or_default(),
-                env.now_ms,
-                state.durable["hasRefresh"].as_bool().unwrap_or_default(),
-                false,
-                d,
+            check_epoch(
+                k::oa_reduce(
+                    operation.as_bytes(),
+                    state.session["epoch"].as_u64().unwrap_or_default(),
+                    env.now_ms,
+                    state.durable["hasRefresh"].as_bool().unwrap_or_default(),
+                    false,
+                    cfg!(debug_assertions),
+                    d,
+                )
+                .unwrap(),
             )
-            .unwrap()
         });
         if data.is_empty() {
             return (next, vec![]);
@@ -438,4 +490,11 @@ impl L1Reducer for OAuthReducer {
             }],
         )
     }
+}
+
+fn check_epoch(size: i64) -> i64 {
+    if size == -3 {
+        panic!("attempt to add with overflow")
+    }
+    size
 }

@@ -74,12 +74,40 @@ fn seam_string_end(s: Slice[u8],start: u32) -> u32:
 		i+=1
 	return s.len
 
+// A byte trie stores each decoded key once. Each node stores a child,
+// next sibling, byte and terminal flag. Each search visits at most 256
+// siblings per byte, independent of how many earlier keys were present.
+fn seam_key_insert(key: Slice[u8],edit nodes: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if nodes.len==0:
+		for i in 0..<4:
+			if not nodes.push(0): return false
+	var id: u32=0
+	for i in 0..<key.len:
+		let byte=as_u32(key[i])
+		let first=nodes[id]
+		var child=first
+		while child!=0 and nodes[child+2]!=byte:
+			child=nodes[child+1]
+		if child==0:
+			child=nodes.len
+			if not nodes.push(0): return false
+			if not nodes.push(first): return false
+			if not nodes.push(byte): return false
+			if not nodes.push(0): return false
+			nodes[id]=child
+		id=child
+	if nodes[id+3]!=0: return false
+	nodes[id+3]=1
+	return true
+
 // mode 0 is the raw seam lookup, mode 1 compares decoded keys with
 // last-write precedence after serde validation, 2 detects duplicate keys.
 fn seam_field(s,key: Slice[u8],mode: u32,edit a: Slice[u8],edit b: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not gr_utf8(s): return SEAM_NONE
 	var depth: i64=0
+	var nodes: Arena[u32]=arena_new(0)
 	var i: u32=0
 	var found=SEAM_NONE
 	while i<s.len:
@@ -103,21 +131,7 @@ fn seam_field(s,key: Slice[u8],mode: u32,edit a: Slice[u8],edit b: Slice[u8]) ->
 			var n: u32=0
 			if gr_unquote(s:,edit cursor: p,edit dst: a,edit size: n)!=0: return SEAM_NONE
 			if mode==2:
-				var j: u32=0
-				var level: i64=0
-				while j<start-1:
-					let ch=s[j]
-					j+=1
-					if ch==123 or ch==91: level+=1
-					if ch==125 or ch==93: level-=1
-					if ch!=34: continue
-					var prev=j-1
-					j=seam_string_end(s:,start: j)+1
-					let cut=gr_skip(s:,i: j)
-					if level!=1 or cut>=s.len or s[cut]!=58: continue
-					var m: u32=0
-					if gr_unquote(s:,edit cursor: prev,edit dst: b,edit size: m)!=0: return SEAM_NONE
-					if gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE
+				if not seam_key_insert(key: a.take(n),edit nodes:): return SEAM_NONE
 				continue
 			if not gr_eq(a: a.take(n),b: key): continue
 		found=gr_skip(s:,i: colon+1)

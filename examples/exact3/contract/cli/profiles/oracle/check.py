@@ -22,10 +22,10 @@ failures = []
 
 
 def pin(file, var, cwd):
-    if 'KPORT' in os.environ:
-        return (Path(os.environ['KPORT'])/file).read_text().strip()
     if var=='LASER_PIN' and os.getenv('K_PIN'):
         return os.environ['K_PIN']
+    if 'KPORT' in os.environ:
+        return (Path(os.environ['KPORT'])/file).read_text().strip()
     return os.environ.get(var) or subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=cwd, text=True).strip()
 
 
@@ -57,6 +57,10 @@ def run(rung, name, cmd, cwd=work, reject=False):
         entry['refused'] = (result.returncode!=0 and '0/1 passed (Native' in text
             and 'FAIL test_cli_profiles_wake_json: pilot=Ok(0)' in text
             and text.count('test_cli_profiles_wake_json 0 0')==2)
+    elif reject and reject.startswith('case_'):
+        witness=re.search(r'FAIL (test_cli_profiles_\w+): pilot=Ok\(0\) arm1=`\1 0 0` arm2=`\1 0 0`',text)
+        entry['refused']=bool(result.returncode!=0 and witness and "3-arm parity test" in text)
+        if witness: entry['witness']=witness[1]
     elif reject:
         entry['refused'] = result.returncode==7 and text.strip()=='mismatch '+reject
     if (not entry['refused'] if reject else result.returncode):
@@ -67,12 +71,12 @@ def run(rung, name, cmd, cwd=work, reject=False):
     return text
 
 
-def compile_rs(name, link=False):
+def compile_rs(name, link=False, source=None):
     artifacts = [json.loads(l) for l in (work/'rust.log').read_text().splitlines() if l.startswith('{')]
     libs = {a['target']['name']:f for a in artifacts if a.get('reason')=='compiler-artifact'
             for f in a['filenames'] if f.endswith('.rlib')
             and (a['target']['name']!='serde_json' or 'raw_value' in a['features'])}
-    cmd = ['rustc','--edition=2024','-O',work/(name+'.rs') if name in ('bench','harvest','sweep') else oracle/(name+'.rs'),'-o',name]
+    cmd = ['rustc','--edition=2024','-O',source if source else work/(name+'.rs') if name in ('bench','harvest','sweep') else oracle/(name+'.rs'),'-o',name]
     for folder in sorted({Path(f).parent for a in artifacts if a.get('reason')=='compiler-artifact'
                           for f in a['filenames'] if f.endswith(('.rlib','.so','.dylib'))}):
         cmd.extend(['-L','dependency='+str(folder)])
@@ -80,7 +84,7 @@ def compile_rs(name, link=False):
                 'contract_types','exact_plan_analysis','serde_json','exact_plan']:
         cmd.extend(['--extern',lib+'='+libs[lib]])
     if link:
-        cmd += ['-L','native=.', '-l','static=profiles']
+        cmd += ['-L','native=.', '-l','static='+(link if isinstance(link,str) else 'profiles')]
     (work/(name+'.args')).write_text('\n'.join(map(str,cmd[1:]))+'\n')
     run(2, 'compile_'+name,['rustc','@'+name+'.args'])
 
@@ -145,16 +149,21 @@ def main():
     if os.environ.get('K_PIN'):
         assert evidence['compiler_pin']==os.environ['K_PIN']
     if 'KPORT' in os.environ:
-        evidence['pin_commands']=['cat $KPORT/exact3-pin','cat $KPORT/compiler-pin']
+        evidence['pin_commands']=['cat $KPORT/exact3-pin','echo $K_PIN' if os.getenv('K_PIN') else 'cat $KPORT/compiler-pin']
     snap = (root/'vendor/base/SNAPSHOT').read_text().strip()
-    for path in (root/'vendor/base').glob('*.lsrk'):
-        assert path.read_bytes()==(root/'../../../base/snapshot'/snap/path.name).read_bytes(),path
+    versions=sorted(p for p in (root/'../../../base/snapshot').iterdir() if p.name.isdigit())
+    for path in sorted((root/'vendor/base').glob('*.lsrk')):
+        matches=[v.name for v in versions if (v/path.name).exists() and path.read_bytes()==(v/path.name).read_bytes()]
+        print(path.name,'matches',*matches)
+        assert matches and matches[-1]==snap==versions[-1].name,path
     evidence['base_snapshot']=snap
     evidence['rustc_version']=run(2,'rustc',['rustc','--version']).strip()
     assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     run(2,'rust',['cargo','build','--offline','--locked','-p','contract','--lib','--message-format=json'],rust)
     from join import join
     source = join()
+    names = re.findall(r'(?m)^(?:pub )?(?:record|const|fn) (\w+)',source)
+    assert len(names)==len(set(names)), [n for n in set(names) if names.count(n)>1]
     (work/'profiles.lsrk').write_text(source)
     run(1,'build',[laser,'build','profiles.lsrk','--release','--lean','--emit-abi','abi',
                    '--static-lib','libprofiles.a'])
@@ -168,7 +177,15 @@ def main():
     assert {line[0] for line in data.splitlines()}==set('0123456789')
     for kind in '0123456789':
         record('vectors' if kind=='1' else 'vectors'+kind,''.join(l for l in data.splitlines(True) if l.startswith(kind)))
-    replay = columns()+vectors(data,lit)+(oracle/'protocol.lsrk').read_text()+(oracle/'private.lsrk').read_text()+(oracle/'row_tests.lsrk').read_text()+(oracle/'plain.lsrk').read_text()
+    from replay import traces
+    driver=(rust/'contract/cli/src/watch.rs').read_text()
+    (work/'driver.rs').write_text(driver[driver.index('pub fn compile_watch('):driver.index('#[cfg(test)]')])
+    compile_rs('trace')
+    observed=run(2,'trace',['./trace'])
+    record('traces',observed)
+    replay = columns()+vectors(data,lit)+traces(observed,lit)+(oracle/'protocol.lsrk').read_text()+(oracle/'private.lsrk').read_text()+(oracle/'row_tests.lsrk').read_text()+(oracle/'plain.lsrk').read_text()
+    from guards import guards
+    replay+=''.join(guards(m,lit) for m in Path('order').read_text().split())
     (work/'tests.lsrk').write_text(source+'\n'+replay)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert steps['2'][-1]['passed']==replay.count('pub fn test_cli_')
@@ -185,7 +202,7 @@ def main():
     answer=run(2,'sweep',['./sweep'])
     m=re.fullmatch(r'seed (\d+) per_entry (\d+) invalid (\d+)\s*',answer)
     assert m and int(m[2])>=1000000
-    evidence['native_sweep']=dict(seed=int(m[1]),per_entry=int(m[2]),invalid=int(m[3]))
+    evidence['native_sweep']=dict(entries=['terminal_check','watch_check','compile_loaded_watch','check_manifest','handled','picker_check_manifest','watch_plain','watch_paths'],seed=int(m[1]),per_entry=int(m[2]),invalid=int(m[3]))
     from bypass import probe
     evidence['bypasses']=probe(work,rust,oracle,run)
     assert evidence['bypasses']==11

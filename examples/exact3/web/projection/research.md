@@ -1,0 +1,238 @@
+# Projection findings
+
+The first cut uses the unchanged base 006 text module. A single pass over
+validated bytes replaces Rust's five successive string replacements. K
+never feeds the replacement bytes back into the scanner. Empty links mean
+no append because every admitted href begins with a slash. Exact capacity
+and one byte short exercise each writer. The oracle compiles verbatim
+crate-private functions in isolation. This leaves crate linkage and
+projection through the public builder unproven.
+
+The first generated test split a write and its comparison across functions
+with different buffers. The result was 9 passed, 3 failed on all three
+arms (test_web_projection_40, _160 and _320). Grouping complete operations
+fixed that harness error. No expected output changed.
+
+## Mixed title baseline
+
+The native adapter offers six output bytes per input byte, which covers
+the longest single replacement. Nine pairs in baseline.json include
+allocation, UTF-8 validation, output checks and release. Median elapsed
+time per 2,000 calls was 205.85 ms for Rust and 264.25 ms for K with
+the adapter. The final String capacities were 3,328 and 6,144 bytes for
+1,920 bytes of text. These are retained capacities, not peak allocation
+or RSS. Under heavy machine contention one pair reversed direction.
+There is no performance parity claim. The same executable also compared
+one million generated inputs per writer. Node executed 316 Wasm calls.
+
+## Route and activation selection
+
+The facts group publishes parent and arm pairs and five-word region
+records. K consumes those loans and uses an arm-count bound instead of
+recursing on LoadItem. A tab may authorize one nested visit. A visit
+cannot authorize another visit. For the oracle the unedited private
+Rust selection functions receive decoded fixtures. The fixture replaces
+the bytecode decoder, plan storage, binding lookup and active walk.
+The 540 decisions therefore test only the selection logic. The first
+harvest overlapped a replay rewriting the same scratch file, resulting
+in an AssertionError on the number of tests. The isolated replay passed
+16 cases. Run checks serially within one target directory.
+
+## Page and document
+
+The new sibling import resolves web_nodes_void against the unchanged
+nodes sources staged under webnodes.lsrk. The lead join resolves the
+same symbol locally. K uses a private arena of row indexes to close
+nested elements in preorder. On return it discards the stack including
+on capacity refusal. Rust still has to furnish the admitted preorder
+rows, normalized CSS, validated attribute strings, snapshot and scripts.
+The hand-built page checks test assembly boundaries, not fixture-wide
+differential equivalence.
+
+One route mutation survived among four. Changing the guard on a nested
+LoadItem allowed another opcode with a zero first operand to walk up to
+a valid tab. Added LoadSlot(0), an incorrect call and another field in
+the Rust fixture. The resulting 810 Rust comparisons and the page and
+document checks passed in a 19-test replay. The raw script asset is
+checked against web/src/slider.js. The combined native and Wasm graphs
+both built, and the text writer checks still passed.
+
+## Readers and control admission
+
+The Rust harness includes the two cold-control blocks unchanged in a
+fixture exposing handler, property and binding facts. A seeded sequence
+covers 768 combinations. The Rust masks matched K with 25 total tests
+on each arm. Ordered site publication and admission hook execution still
+require census and control producers. After a merge brought in new
+webnodes imports, the first mutation command returned no JSON. Running
+the checker gave "sanitize.lsrk: No such file or directory (os error 2)".
+Stage the node owner's contract, sanitize and base modules as it does.
+A compile error is never counted as a named seeded test failure.
+
+The second kmutate run with the expanded 810-case route oracle refused
+all four sampled route faults including the earlier survivor. The eight
+sampled byte faults were also refused. These samples are not exhaustive.
+
+## Dependency assembly
+
+After the latest nodes import, use web_nodes_runtime's result prefix
+together with its exact byte growth. A failed call must leave the view
+and edits alone. The document wave also uses a temporary arena of fresh
+seen indices. If a later append fails, revert just those fresh entries.
+The active group's walk and analysis of the chosen codes are still
+external inputs to this stage.
+
+The lead join assembled sanitize, nodes and projection. Trying all
+present groups outside the hold list reached nine source conflicts.
+The first was styles/support/printer.lsrk motion_easing_validate versus
+edits/vendor/motion/linked.lsrk. See the lead notes for the integration
+holds. No change was made in another group's directory.
+
+## Update 6
+
+On compiler 335a4d45 the same optimized compare executable run with
+`bench` produced the nine pairs in baseline-335a4d45.json. The medians
+were 350.73 ms in Rust and 419.90 ms in K through the adapter. Eight
+pairs favored Rust. The retained capacities stayed at 3,328 and 6,144
+bytes. Other lanes shared the machine and the spread is large. Use
+the paired data for the same run, never a timing difference between
+compiler versions. The Rust string adapter reserves the six-byte
+worst case for every character. A length pass might reduce that cost
+at the price of another scan.
+
+The sampled page faults removed a preorder check and forced a
+content-write failure. The replay refused both. The document sample
+initially accepted changing the active-arm guard from >= to >.
+The additional boundary test passes an arm equal to the table length,
+and also exercises an out-of-range parent, empty ranges, a one-past
+range, a missing arm and a missing parent. An unchanged copy had taken
+555 seconds on this host. The sampling timeout is now 1,500 seconds
+so an overloaded machine is less likely to lose a trial.
+
+The retest rejected both document faults. The five committed sampling
+tables show 8 byte, 4 route, 2 control, 2 page and 2 document faults
+rejected with no timeouts. Those 18 samples use kmutate's individual
+runs. The default command separately tests 11 witness names under a
+single set of edits. Neither set covers every possible mutation.
+
+The 8 byte, 4 route and 2 control samples ran during the 91ed8193
+checks. The 2 page samples and the final 2 document samples ran with
+335a4d45. The time log and surrounding gates identify the pins. The
+older kmutate output itself does not include a compiler hash. One route
+fault changed the range syntax and was rejected before execution.
+The timed repository gate hit ETIMEDOUT on the shared host twice,
+including with Node 24.18.0. The four underlying checks passed when
+run separately. The timeout remains a failure of the combined command.
+
+## Linking
+
+Cargo releases its build lock before the standalone stock driver
+invokes rustc. Starting the copied-workspace tests in that gap removed
+two libraries from the search path while clang was linking. The first
+message was "no such file or directory" for libexact_diag and
+libexact_svg_parse, followed by E0460 ("found possibly newer version
+of crate exact_svg_parse") on immediate retry. Use separate targets
+when checking in parallel, or run mixed only after the full command has
+returned. The isolated retry uses an independent Cargo build directory
+and the static archive from the final 29-test run.
+
+The stock retry succeeded. The unmodified crate produced four pages
+from the root-head fixture. The escaped title of each matched K, including
+the default and not-found cases. This cross-check covers final page
+titles only. The code paths for choosing the title and emitting the rest
+of the document are still Rust.
+
+The full isolated replay on compiler 335a4d45 passed 29 tests on
+native-o3, native-asan-ubsan and Pilot. The writers compared one million
+generated inputs each, including refusal checks on malformed UTF-8.
+There were 316 Wasm calls, 92 writer rows, 810 decoded route rows,
+768 control rows and 11 named seeded failures. Each Lean build approved
+221 sites with 106 residual checks. There is no file-wide equality
+claim for project_plan, emit_checked, painted_viewport_reads or boot.
+
+## Unmodified publication tests
+
+The mixed run passed all 9 root, 2 root-full and 1 root-multi cases.
+For scope_publications, both the stock and mixed binaries passed 12,
+failed 2 and ignored 6. Comparing the individual test outcomes and
+assertion messages found no difference. Both failures use the SCALAR
+source. The Contract parser rejects the first `and` on line 21 before
+projection. The fixture and its assertions are unchanged.
+
+The stock-only transcript is in oracle/scope-stock.txt. With the default
+build artifacts still present, reproduce it from this directory using
+the stock search paths and the unmodified test file.
+
+```sh
+export TMPDIR="$CARGO_TARGET_DIR/webprojection" CARGO_MANIFEST_DIR="$RUST_TREE/web"
+set -- "$CARGO_TARGET_DIR"/debug/build/tempfile/*/out/libtempfile-*.rlib
+rustc --test --edition=2021 "$RUST_TREE/web/tests/scope_publications.rs" \
+  "@$TMPDIR/stock.args" --extern "exact_static_web=$CARGO_TARGET_DIR/debug/libexact_static_web.rlib" \
+  --extern "tempfile=$1" -o "$TMPDIR/scope_stock"
+RUST_TEST_THREADS=1 "$TMPDIR/scope_stock"
+```
+
+The real dependent exact-web-routes-check passed 86 tests, failed 5
+and ignored 21 in the mixed build. I ran the same five failures with
+the stock publisher and the unmodified routes/check.rs test driver.
+The stock binary used rustc --edition=2021 --test in a clean scratch
+copy, the stock library search paths and direct dependencies, and the
+Cargo test build's syn and proc_macro2 with span locations. Only those
+five names were selected with --exact on the stock run. The failure
+blocks agreed after removing thread IDs and the test source directory
+prefix. See oracle/routes-stock.txt for exact output.
+
+Two cases hit the same recorded region names and byte ceilings in
+awaited.rs. The split test reports a changed release delta. The keyboard
+seed cannot find its expected button fragment. The tabs test reports a
+routes source line ceiling violation. No records or test inputs changed.
+The tests through this adapter exercise two writers. Settlement, route
+movement, helper selection, admission and publication are still Rust.
+
+## Mixed writer tracing and browser bytes
+
+The native mixed experiment replaced escape and record_region_link,
+with no fallback in either writer. The harness logs a test thread's
+first successful call to each binding. Twenty-eight web test names and
+46 dependent test names reached escape. Nine web tests also reached
+record_region_link. No dependent case recorded the latter call.
+The web batches yielded 30 passes, 3 failures and 6 ignored cases.
+These numbers include tests that never reached a writer. The hatch
+test passed. The browser subset selected six tests with no server or
+browser driver. It passed five. counter_closure_ratchet measured 1,262
+raw bytes and 495 Brotli bytes against 494 allowed. The same cargo
+test command in a clean stock copy gave the identical six outcomes.
+See oracle/browser-stock.txt. All eight failures across both suites
+reproduced without K.
+
+The mixed trace predates integration 549c1a092f. The two writers use
+projection and base text only. After that merge I compared generated
+projection.c, text.c and projection.rs against the traced build.
+Removing only the compiler's path-bearing command comment on line 3
+left all three byte-identical. The mixed binaries were not rerun for
+the nodes and sanitize changes. The evidence combines the separately
+executed stages, including the mixed failure. The all mode provides
+one serial command for repeating them.
+
+## Dependency refresh at 549c1a092f
+
+The nodes owner now stages the kernel schema and the image writers.
+The projection harness calls that owner's stage_modules and sources
+in its directory. The change from text snapshot 006 to 007 leaves
+the bytes unchanged. The lead assembler generated 76,692 lines from
+563 sources across 38 groups after applying its hold list. This is an
+assembly count only. The four-group subset of sanitize, images, nodes
+and projection retains a redundant import of web_assets_url_for.
+The vendor selected by basename contains cl_images_hint and needs its
+own private helpers. laser check emitted 31 diagnostics including
+LSR0102 and LSR0203. A scratch filename with a hyphen was also rejected
+as an invalid native K module name. Calling the file resolved.lsrk and
+removing the redundant import gave zero diagnostics on 10 modules.
+See NOTES.md for the proposed change. No sibling source changed.
+
+The post-merge gate on 335a4d45 with snapshot 007 passed the same 29
+tests on all three arms and the 11 named mutation witnesses. Both
+Lean counts, the native and Wasm comparisons and the four linked title
+checks were unchanged. Repeating check.sh stage produced byte-identical
+replay, projection, webnodes, images, sanitize and text modules. The
+recorded mixed failures keep the combined result false.

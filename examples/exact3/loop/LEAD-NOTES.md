@@ -72,7 +72,7 @@ record default for rerunning the lead overlay once the dispatch group lands.
 ## Units
 
 The lead owns this group. See units/README.md for the nine queries,
-active budget sweep, path ranking, package dependencies, directory
+active budget sweep, path indexing, event construction, ranking, package dependencies, directory
 lookup, file reads and declared trigger paths. The workspace sum and
 price conflicts now use the same command grouping as the path sweep.
 The command parser checks assignments, Cargo and Bun arguments
@@ -80,9 +80,103 @@ and requests file validation. The budget warnings use shared decimal
 and Unicode data. K decides game step checks, blocking row selection
 and ordered refusals. The chain walker orders the covered path
 checks. Product checks use an artifacts check-key presence flag.
-Discovery, selection and the rest of the report remain in progress.
+The workspace loop imports lo_process_reason from process. K also
+checks timing inputs, prices copied declarations and orders path
+errors. K now decodes each unit declaration with the vendored TOML
+reader, validates definitions, applies settings and pooled limits,
+classifies undeclared paths and drives selection. Rust still reads
+the files, interns the catalog and computes artifact keys.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
+
+### Seam: unit catalog (adopted by units)
+
+Import `from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage,
+LoCatalogCopy` and the functions you call, plus `from "types.lsrk" import
+LoSpan`. Stage shared/unit_catalog.lsrk beside types.lsrk. EXPORTS.md
+lists the contract. The functions replace this Rust:
+
+| K | Rust it replaces |
+|---|---|
+| lo_catalog_load, lo_catalog_unit_add | `Units::units: Vec<Unit>`, `packages: BTreeMap<String, Package>` and `copy_rows` storage, the pushes in read_declarations and the default rows of load_with |
+| lo_catalog_find | `units.units.iter().position(\|u\| u.id == id)` and the by-name maps of census and table tests |
+| lo_catalog_package | `packages.get(name)` and `contains_key` |
+| lo_catalog_set_gate, lo_catalog_set_platform, lo_catalog_set_flags | direct writes such as `units.units[i].platform = Some(Platform::Linux)` and `u.quiet \|= u.gate()` |
+| lo_catalog_gate, lo_catalog_price, lo_catalog_hourly_host | Unit::gate, Unit::price, Unit::hourly_host |
+| lo_catalog_command_compare | Unit::command as a HashMap key and the command order of the price sweep |
+| lo_catalog_store | none: the host keeps the projection that K wrote |
+
+Rows waiting: loop/src/units.rs, loop/src/units/budget.rs and the four
+catalog test files. None is freed by the catalog alone: units.rs also
+waits on the owner map, timing controls, table load and artifact keys,
+and the test files on dispatch, gate and checks. budget.rs is the row
+carried first. Its other Rust work is group glue (path cases, copy costs
+and report order) rather than another seam, so a K report over the
+catalog completes it. Downstream groups that read Unit (trace, replay,
+defects, dispatch, receipts, checks, gate) should take rows from the
+catalog rather than declare their own unit record.
+
+Carried: units/report.lsrk imports the catalog and replaces the whole
+body of Units::budget_report_for (budget.rs, 320 lines, now complete).
+It also closes the BudgetDistribution seam: K assembles the
+distribution, the errors and the priced rows. The adapter in
+units/oracle/report_adapter.rs is the pattern for the next consumer:
+
+1. Convert the Rust rows to catalog words once (report_data.rs).
+2. Call the K entry with loans; on `1<<63 | loan<<48 | need`, grow
+   that loan and call again.
+3. Build the Rust result only from K's words.
+4. Give the entry one LOOP_UNIT_BYPASS key and show that the contract
+   and an unmodified Rust test fail with it.
+
+For a group that runs its own lane, copy shared/unit_catalog.lsrk
+beside types.lsrk in the staged folder (as units/oracle/check.py
+build() does). The joined build stages every shared module, so the
+import resolves there without a copy in the group directory.
+
+### Seam: named timing controls (published)
+
+Import `from "unit_controls.lsrk" import LoControlRow` and the functions
+you call, plus `from "types.lsrk" import LoSpan`. EXPORTS.md lists the
+contract. Units::select replaces these two Rust expressions:
+
+| K | Rust it replaces |
+|---|---|
+| lo_controls_widens(rows, hits, text, path) | `controls.and_then(\|m\| m.get(*p)).is_none_or(\|hit\| p.as_str() == "Cargo.lock" && hit.iter().all(\|r\| *r))`, when controls is Some |
+| lo_controls_selected(rows, hits, text, path, unit) | `controls.and_then(\|m\| m.get(c)).map_or_else(\|\| self.reads(unit, c, None).is_some(), \|hit\| hit[index])`: 0 means ask reads, 1 true, 2 false |
+
+Exact change for the units select (lead-owned, not yet made): today
+oracle/selection_data.rs projects the map into one span per changed path
+over a hits byte array. Instead, lend the controls projection
+(lo_controls_size words) to lo_units_select, load it with
+lo_controls_load, and answer each changed path with
+lo_controls_selected and each control file with lo_controls_widens.
+The keys and hits words of lo_selection_inputs then go away. No row is
+freed by this alone: units.rs still waits on the table load, owner map
+and artifact keys.
+
+## Receipts
+
+The named timing controls are published in shared/unit_controls.lsrk
+(see EXPORTS.md). When receipts ports `Inputs::changed_readers`
+(receipt.rs), build the map in K instead of a BTreeMap: walk the
+entries in path order (they are a BTreeMap, so already sorted), keep
+the `partial` paths, compute one flag per catalog unit as today, and
+call `lo_controls_add(edit rows, edit hits, text, path, flags)` once per
+path. A 0xffffffff result means an out-of-order path or a flag count
+that differs from the catalog's unit count. Lend the result to units
+with `lo_controls_store`. The rows are in catalog unit order, so take
+the unit count from the catalog (shared/unit_catalog.lsrk) rather than
+a separate list. This frees the map half of receipt.rs; its readings
+still need the catalog and the table readers.
+
+## Gate
+
+gate.rs passes `Some(&controls)` from receipts to `Units::select`.
+With the published controls, pass the controls words from receipts
+to the units select entry unchanged. `None` behaves exactly like an
+empty map in Units::select (every lookup misses), so pass a projection
+with zero rows for it.
 
 ## Compiler update 4
 
@@ -98,3 +192,13 @@ containing another imported record. Use fresh full check evidence.
 The Linux process step with e78b559e3 passed the 13 unmodified cases
 in each form, all 49 replay batches, 17 mutants and 22 bypasses. This
 step ran during the update. The Darwin assertion remains separate.
+
+## Compiler update 6
+
+The compiler and checker now use 335a4d45. A sibling can take
+Slice[LoJob] from the host. A FixedArray of an imported record still
+fails with LSR1003, so keep the word projections for shared rows.
+Lean certify no_alloc fails across imports of the vendored TOML
+modules. The combined graph therefore stages one base.lsrk made of
+vendor/base fields, number and text plus the six vendor/toml modules.
+Keep importing the original file names. The driver rewrites them.

@@ -2,6 +2,13 @@
 
 No frozen record changes requested. Use sources.txt for production order.
 
+For grouped metrics, pass the published bytes from cl_values_grouped
+to cl_values_metric_assert in debug builds. Zero accepts the metric.
+A positive length gives the schema assertion message to raise at the
+Rust boundary. CL_NONE means invalid bytes or insufficient capacity.
+The release path needs only the spelling. Check lengths and ordinals
+before projecting into u32 and discard incomplete output on refusal.
+
 The edits interface is callable. Pass a three-u32 result to
 cl_edits_role_hint(text:, colour:, edit result:). Zero means no edit,
 one stores start and exclusive end in UTF-8 bytes and an opaque fix.

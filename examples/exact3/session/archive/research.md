@@ -50,12 +50,13 @@ K visits the three-element spill tuple with an iterative stack over
 a finite acyclic schema. The largest sequence affects count, never
 schema depth. Fields are indexed before projection so named records can
 arrive in a different order. Unknown fields use base_ignore. Strings,
-numbers and UTF-8 use base 006. The Studio operation branch uses the
+numbers and UTF-8 use base 007. The Studio operation branch uses the
 unchanged studio/api/board.lsrk member table. The other field rows are
 local to the spill projection. The session API port consumes an existing
 JSON frame, and the engine port represents authority and effects. Neither
 provides a typed tape visitor for this tuple. SesCapability and SesAbandoned
-use the parent declarations. No other session implementation is linked.
+use the parent declarations. The shared modules supply page, generation,
+path and spill operations.
 
 The adapter converts between Rust payload types and a positional tape,
 including lengths, discriminants and option presence. It does not import
@@ -76,11 +77,13 @@ test inputs are transcribed in the harvest, so a change to the original
 fixtures needs review at the next pin. The native integration preserves
 and runs the original Rust test module directly.
 
-There are 88 harvested cases. The breakdown is 41 holder keys, 12
+There are 93 harvested cases. The breakdown is 41 holder keys, 12
 retirement hashes, 14 small store traces, 18 full and compact codec
-pairs and three longer store traces. The long traces insert 5,500,
+pairs, three longer store traces and five audit cases. The new cases
+cover disk and RAM minima, growth order, saturation of the loss clock,
+Studio status bounds and integer syntax. The long traces insert 5,500,
 1,000 and 8,000 entries. The first ends with 1,024 RAM entries,
-11,542,905 disk bytes and 1,885 expired records. A further 21 K tests
+11,542,905 disk bytes and 1,885 expired records. A further 33 K tests
 exercise private state and refusals, including short loans, slot reuse,
 duplicate and stale requests, retry exhaustion, cancellation, short
 writes, failed removal and failed reads. The file double consumes
@@ -105,16 +108,16 @@ private Cargo package. A marker after successful return confirms the
 entry ran. A second run of a relevant original test makes that entry
 return an error before calling K. The close control checks for leaked
 directories too, since Drop cannot propagate an error. Both the
-unfiltered control and the integrated run report the same 16 failed
-session cases. The lead also reports the web host, Notes, selection,
-record, diagnostic and launcher failures. See evidence.json for output.
-All six tests in this file and the 14 dependent tests pass. The
-dependent exercises a subset of the archive bindings.
+unfiltered suites run with the same offline browser package when
+available. Compare each complete target by name, result and counts.
+An injected change of failure name or inventory digest must fail
+comparison even if the total number of failures stays constant. See
+evidence.json for individual failures and the two exit statuses.
 
-The adapter now builds a typed Rust value lazily for get_ram. It caches
-that projection until K returns the slot for replacement. No insert
-retains a Rust Abandoned. RAM lookup_why and spills read K's block
-chains directly through ses_archive_project. For a selected disk line
+The adapter builds a typed Rust value lazily for get_ram and caches
+that projection until K returns the slot for replacement. Ordinary RAM
+lookup_why and spills read K's block chains through ses_archive_project.
+Overflow entries use the page layout described below. For a selected disk line
 K validates and decodes the wire format before Rust projects the tape
 back into owned strings and vectors. Rust lends backing buffers and
 growing codec scratch. On OS entropy failure it reports directory
@@ -125,11 +128,59 @@ row up front. The retained form now accepts a u64 logical row bound,
 including the maximum, and requests at most 1,024 initial rows.
 When the caller retries with enough storage, K rebuilds the hash chains
 in insertion order before publishing the new record. The K ABI still
-limits a contiguous loan to u32 elements. In repro/wide_loan.lsrk,
-even a u64 index compiles to a slice binding with a u32 length. Thus
-a 4 GiB string cannot enter the adapter's byte loan. Aggregated row and
-pool storage must also fit their individual word loans. This is a
-real parity gap for very large data, independent of the suite failures.
+limits a contiguous loan to u32 elements. Compiler update 5 requires
+the guard and explicit conversion in repro/wide_loan.lsrk. The Rust
+binding checks the loan length even if the index fits.
+
+Measure the projection before allocating it. The extra traversal
+counts bytes by string length and words by field. A string at 2^32
+bytes and an aggregate pool needing more than 67,108,863 blocks now
+take paged slots. With the standard 16 MiB budget an individual tape
+that exceeds a u32 length cannot fit a segment. On eviction K requests
+a compact record. The test harness can inflate just the measured sizes
+for one unmodified Rust test and observe both exceptional routes.
+The ordinary adapter run has no inflation.
+
+Row storage still needs one loan. Growth now uses all 429,495,033
+addressable rows before the next row requires a wider loan. That
+request can still exhaust memory or fail in the binding. A custom
+disk budget above 2 × (2^32 − 1) bytes could admit a full record
+larger than the ABI range. The adapter can compact it early or fail
+on reading a segment of that size. Ordinary capacities avoid these
+two limits. These cases and the lifetime of the Rust projection keep
+this row partial.
+
+## Paged entries and handles
+
+The native library imports the lead's modules directly. Each RAM slot
+gets a SesArchiveBorrow on the original lock. K replaces the entry,
+returns the displaced descriptor and spill sequence, and rejects stale
+generations. Rust holds raw buffers for SesArchivePages. K constructs
+the directory using ses_pages_extend in a call-local arena. Pages are
+immutable and uniform except for the last in each channel. Store the
+descriptor and reconstruct the selected row to use ses_pages_address
+without a linear search for each page. The one-based page IDs cover
+both channels. The descriptor can represent at most u32::MAX pages. The shared
+borrow counter refuses replacement at u64::MAX. Reaching either
+limit would exhaust the adapter's admission protocol.
+A page contains 65,536 words or 524,288 bytes. Admission streams values
+directly into these loans. Projecting one full Rust value can still
+require an equally large temporary tape.
+
+The native harness forces the foreign route only at the size selector,
+then compares nine real entries against the pinned store. Cases include
+dense Studio actions, an emoji split across pages, repeated references
+and displaced disk reads. A separate million probes check logical
+offsets in both channels above 2^32 against Rust arithmetic. They do
+not allocate multi-gigabyte values. The unmodified oversized case
+also forces both routes in a separate run. Only these forced calls
+cover the plan, page and compact bindings.
+
+A successful directory open publishes a SesSpillHandle. K stores raw
+Unix name bytes through SesSourcePath, including non-UTF-8 paths, and
+checks the descriptor token against session and epoch. The Rust host
+lends the actual file descriptor and executes OS calls. Token release
+occurs on DROP_DIR after END. A repeated release returns zero.
 
 ## Retained values
 
@@ -159,9 +210,9 @@ a two-byte disk budget, keeping a pool loan of 46,592 bytes. This is
 a storage test. The differential evidence comes from the original
 module and the runtime comparison.
 
-## Update 4 audit
+## Compiler audit
 
-The integration branch and compiler agree on 9d7587d8. The published
+The update 5 compiler checks explicit u32 slice indices. The published
 silent findings refer to session/api and session/host/engine. No archive
 row was listed. Checking the joined source found no unknown names.
 The gate also checks for duplicate top-level names before compilation.
@@ -177,8 +228,7 @@ No production store buffer is local to a Wasm frame.
 
 Named record construction requires declaration order. The holder key
 uses a different order, so the translation constructs a SesCapability
-before laying out its bytes. Portable public records contain numeric
-fields only. A record with a Slice[u8] field failed the checker. The
+before laying out its bytes. Update 6 accepts nested public records and booleans. A record with a Slice[u8] field failed the checker. The
 slot and span approach lets a host end every loan before the next
 operation. The Wasm linker exposes laser_ prefixed entry points. The
 runner checks both call status and result byte. A one MiB test stack
@@ -187,7 +237,7 @@ allows the largest file double and store to coexist in Wasm.
 ## Mutation review
 
 Each implementation file received a sample of 40 changes with kmutate
-during development. The original six scans are separate from the 20 directed
+during development. The original six scans are separate from the directed
 mutations in the full check. The table shows the last scan of each file
 before the targeted follow-up. For filters this was a repeat after
 adding the retirement hash vectors.
@@ -234,9 +284,9 @@ listed with the other explanations. No scan changed a vendored source.
 The holder workload runs 41 keys 5,000 times for 205,000 calls per
 sample. Both arms compute the six bit positions and sum all six results.
 Across nine pairs the checksum was 304152655000. The median time was
-12.847 ms in optimized Rust and 13.183 ms through the native K binding.
-The Linux process high-water mark was 2,312 KiB at the median in each
-arm. See bench.json for alternating raw samples. This includes binding
+19.019 ms in optimized Rust and 31.118 ms through the native K binding.
+The Linux process high-water mark was 2,796 KiB in Rust and 2,792 KiB in K
+at the median. See bench.json for alternating raw samples. This includes binding
 overhead and shared machine noise. It measures neither store residency
 nor filesystem performance.
 
@@ -248,3 +298,54 @@ reported undefined symbol laser_ses_archive_probes and related symbols.
 The driver now removes the injected sample source after cargo rustc
 produces the executable. That restores the stock package's target set
 before its unfiltered test run.
+
+## Independent review follow-up
+
+The audit reported no differing output. The new status and leading-zero
+vectors check both the complete JSON value and the unsigned reader.
+This matters because the preliminary JSON scan can refuse an input
+before the numeric branch ever reads it. Likewise the segment retirement
+test compares both full bitmaps, so it does not depend on a later
+probabilistic lookup happening to hit a stale word. The targeted
+checks, independent expectations and current mutation sample are
+listed in [the response](AUDIT-RESPONSE.md).
+
+The update 5 scan on 91ed8193 sampled 84 edits across the seven implementation
+files. Sixteen passed the initial Wasm replay. Five have equivalent
+results and the other eleven have directed checks. Every directed
+mutation runs through Laser test with two independent jobs in flight
+at most. A compiler failure cannot satisfy the replay assertion.
+
+The first attempt to combine the settlement tag checks with the
+existing writer loop failed the Wasm Lean cutpoint check even though
+all three native and interpreter arms passed. A separate settlement
+test keeps the same assertions and leaves the loop unchanged. The
+full command runs the standalone Wasm replay before dispatching
+the mutation cases and the Cargo suites. Each uses separate files
+and the mutation process inherits its own environment.
+
+## Shared records and update 7
+
+The scan of resident.lsrk used compiler 3214567e and seed 20261216.
+Of 40 sampled edits, 37 were refused with no timeouts. A spill
+sequence assigned unconditionally looked correct until a same-pair
+replacement followed a loss. A missing path guard looked correct
+when an empty path coincided with a zero directory token. The added
+checks isolate each condition and both edits are in the directed
+gate. Clamping a page at exact equality writes the same size, as
+recorded in mutation-survivors.tsv. The other seven implementation
+files and the harvested vectors are unchanged from the 91ed8193 audit.
+
+Each invocation of laser test names one assembled file. The driver
+checks version 2, the reported path, completion status and the number
+of tests, including when a deliberate change must cause a failure.
+The mixed baseline from the compiler switch during the first Rust
+build was discarded. Final checks use a byte-identical scratch copy
+of the pinned compiler and checker to keep one version throughout.
+
+The cross-module production graph builds normally. The Wasm replay
+needs a larger stack. On 3214567e a custom linker argument conflicts
+with a borrowed arena across modules. The test image incorporates the
+published bodies in one file with private page helpers. The browser
+memory view must be read again after arena growth. See NOTES.md and
+repro/paged_stack.lsrk for the small case and the joined trial.

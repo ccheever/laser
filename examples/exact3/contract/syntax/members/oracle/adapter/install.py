@@ -52,7 +52,7 @@ s=s[:s.index('/// The method a misspelling')]+s[s.index('/// Why a list operatio
 body("is_method","k::cs_is_method(name.as_bytes()).unwrap()")
 body("method_form",'''let first=match args.first(){Some(crate::Expr::Ident(s,_))=>Some(s.as_bytes()),_=>None};
 wire::text(128+2*name.len()+first.map_or(0,|s|s.len()),|dst|k::cs_method_form(name.as_bytes(),args.len().try_into().unwrap(),first.is_some(),first.unwrap_or_default(),dst)).unwrap()''')
-body("argument","wire::text(80+name.len(),|dst|k::cs_argument(name.as_bytes(),i.try_into().expect(\"argument index exceeds u32\"),dst)).unwrap()")
+body("argument","wire::text(80+name.len(),|dst|k::cs_argument(name.as_bytes(),u64::try_from(i).unwrap(),dst)).unwrap()")
 body("method_fix","wire::text(640+2*name.len(),|dst|k::cs_method_fix(name.as_bytes(),dst)).unwrap()")
 body("refusal","wire::text(640,|dst|k::cs_refusal(name.as_bytes(),dst))")
 save()
@@ -92,7 +92,7 @@ s=p.read_text()
 const("ATTRIBUTES",quoted(words("ATTRIBUTES")))
 body("attr","wire::lookup(name,self.attrs.iter().map(|a|(a.name.as_str(),&a.value)),k::cs_param_attr)")
 body("text",'''let (number,bits,s)=match self{Self::Str(s)=>(false,0,s.as_str()),Self::Number(n)=>(true,n.to_bits(),"")};
-wire::text(350+s.len(),|dst|k::cs_param_text(number,bits,s.as_bytes(),dst)).unwrap()''')
+wire::text(if number {350} else {s.len().max(1)},|dst|k::cs_param_text(number,bits,s.as_bytes(),dst)).unwrap()''')
 save()
 
 p=src/'test_steps.rs'

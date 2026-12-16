@@ -14,11 +14,11 @@ pub fn db_pre(input: u32) -> u32:
 
 @export_abi
 pub fn db_deadline(now: u64) -> u64:
-  return now+50
+  return now+%50
 
 @export_abi
 pub fn db_gap(previous, dropped: u64) -> u64:
-  return previous+dropped
+  return previous+%dropped
 
 @export_abi
 pub fn db_pending(count, callbacks: u64) -> u64:
@@ -30,16 +30,6 @@ pub fn db_pending(count, callbacks: u64) -> u64:
 @export_abi
 pub fn db_reset_mask() -> u32:
   return 127
-
-@export_abi
-pub fn db_hash(payload: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
-  facets fuel
-  if base_validate(payload)!=as_u64(payload.len): return -2
-  var n=db_append(edit dst: work, p: 0, value: b"exact-door-snapshot-v1\x00")
-  n=db_append(edit dst: work, p: n, value: payload)
-  if n==DB_FULL or dst.len<32: return -1
-  let wrote=base_sha256(s: work.take(n), edit dst:)
-  return as_i64(wrote)
 
 // phase 0 record, 1 repeat, 2 resume from the fork. The cursor points
 // at the next input. The driver supplies the reducer and opaque values.
@@ -158,3 +148,7 @@ pub fn db_normalize(tag: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
       p=db_copy(edit dst:, p:, s:, at: value)
     at=db_skip(s:, at: value, count: 1)
   return db_size(db_append(edit dst:, p:, value: b"}}"))
+
+@export_abi
+pub fn db_add_refused(previous, total: u64, checked: bool) -> bool:
+  return checked and total<previous

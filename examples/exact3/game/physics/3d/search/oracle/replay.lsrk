@@ -1,0 +1,139 @@
+fn p3_st_body(d: Slice[u8]) -> P3BodyFrame:
+	var f=p3_bt_input(d)
+	f.axes=p3_axis_code(p3_axes(f.mass.inverse))
+	f.prescribed_linear=p3_bt_v(d:, i: 4)
+	return p3_body_wrap(p3_body_sync(p3_body_unwrap(f)))
+
+fn p3_st_state(d: Slice[u8], at: u32, result: P3Trajectory) -> u32:
+	facets fuel
+	let b=p3_body_unwrap(result.body)
+	let r=P3BodyReply(status: result.status, frame: result.body, dynamic: p3_dynamic(b), moving: p3_moving_prescription(b), awake: p3_awake(b), offset: p3_centre_offset(b), component: p3_angular_component(b))
+	return p3_bt_state(d:, i: at, r:)
+
+fn p3_st_flight(d: Slice[u8]) -> u32:
+	facets fuel
+	let f=p3_st_body(d)
+	let c=p3_st_body(d.tail(240))
+	let t=p3_bt_f(d:, i: 1)
+	let clamped=p3_bt_u(d:, i: 2)!=0
+	var carrier=0xffffffff
+	if p3_bt_u(d:, i: 3)!=0: carrier=1
+	let round=p3_bt_u(d:, i: 62)!=0
+	let translating=p3_bt_u(d:, i: 63)!=0
+	let anchor=pc_anchor_new(owner_pose: c.pose, mobile: f.pose, at: 0.125, round:, translating:)
+	let b=p3_body_unwrap(f)
+	let turn=p3_turn_new(body: b.angular, h: 0.5)
+	let plan=P3Flight(at: 0.0625, turn:, advances: 0, clamped:, fixed_by: 0xffffffff, projected: false, projected_at: 0.0, planes: P3Span(start: 0, count: 0), normal: gm_v3_zero(), anchor: 0, carrier:)
+	let moved=p3_carry_frame(frame: f, parent: c, anchor:, t:, turn:)
+	if moved.status!=p3_bt_u(d:, i: 120): return 101
+	var at: u32=121
+	if moved.status==0:
+		let check=p3_st_state(d:, at:, result: moved)
+		if check!=0: return 110+check
+		at=at+71
+	let result=p3_at_time(frame: f, parent: c, flight: plan, anchor:, parent_at: 0.1875, reach: 2.25, t:)
+	if result.status!=p3_bt_u(d:, i: at): return 131
+	if result.status!=0: return 0
+	let check=p3_st_state(d:, at: at+1, result:)
+	if check!=0: return 140+check
+	if not p3_bt_vec(d:, i: at+72, v: result.linear): return 161
+	if not p3_bt_equal(d:, i: at+75, x: result.reach): return 162
+	return 0
+
+fn p3_st_tag(d: Slice[u8], state: Slice[u32]) -> u32:
+	return p3_clear_tag(state:, sweep: as_u64(p3_bt_u(d:, i: 1)), a: as_u64(p3_bt_u(d:, i: 2)), b: as_u64(p3_bt_u(d:, i: 3)), carried_a: p3_bt_u(d:, i: 4)!=0, carried_b: p3_bt_u(d:, i: 5)!=0)
+
+fn p3_st_cache(d: Slice[u8]) -> u32:
+	facets fuel
+	var store: FixedArray[u32, 192]=fixed_new()
+	if p3_clear_init(edit state: store.as_mut_slice().take_mut(191)): return 200
+	if not p3_clear_init(edit state: store.as_mut_slice()): return 201
+	let sweep=as_u64(p3_bt_u(d:, i: 1))
+	let tag=p3_st_tag(d:, state: store.as_slice())
+	if tag!=p3_bt_u(d:, i: 8): return 202
+	if p3_is_clear(state: store.as_slice(), sweep:, tag:)!=(p3_bt_u(d:, i: 9)!=0): return 203
+	let marked=p3_mark_clear(edit state: store.as_mut_slice(), sweep:, tag:)
+	if p3_is_clear(state: store.as_slice(), sweep:, tag:)!=(p3_bt_u(d:, i: 10)!=0): return 204
+	let index=as_u64(p3_bt_u(d:, i: 6))
+	let n=p3_bt_u(d:, i: 7)
+	for j in 0..<n:
+		let touched=p3_clear_touch(edit state: store.as_mut_slice(), index:)
+	let next=p3_st_tag(d:, state: store.as_slice())
+	if next!=p3_bt_u(d:, i: 11): return 205
+	if p3_is_clear(state: store.as_slice(), sweep:, tag: next)!=(p3_bt_u(d:, i: 12)!=0): return 206
+	if p3_is_clear(state: store.as_slice(), sweep:, tag:)!=(p3_bt_u(d:, i: 13)!=0): return 207
+	if not p3_clear_invalidate(edit state: store.as_mut_slice()): return 208
+	if p3_st_tag(d:, state: store.as_slice())!=p3_bt_u(d:, i: 14): return 209
+	if p3_is_clear(state: store.as_slice(), sweep:, tag:)!=(p3_bt_u(d:, i: 15)!=0): return 210
+	return 0
+
+fn p3_st_plane(d: Slice[u8]) -> u32:
+	facets fuel
+	let gap=p3_bt_f(d:, i: 1)
+	let closing=p3_bt_f(d:, i: 2)
+	let elapsed=p3_bt_f(d:, i: 3)
+	let left=p3_bt_f(d:, i: 4)
+	let count=p3_bt_u(d:, i: 10)
+	var state=p3_plane_begin(closing:, elapsed:)
+	for j in 0..<count:
+		if state.action==0: return 301
+		if not p3_bt_equal(d:, i: 11+j, x: state.h): return 302
+		state=p3_plane_answer(state:, gap:, elapsed:, left:, error: p3_bt_f(d:, i: 5+j))
+	if state.action!=0: return 303
+	if not p3_bt_equal(d:, i: 9, x: state.t): return 304
+	return 0
+
+fn p3_st_part(d: Slice[u8], i: u32) -> P3TurningPart:
+	let start=p3_bt_pose(d:, i:)
+	let frame=P3ConvexFrame(tag: 2, radius: 0.0, half: p3_bt_v(d:, i: 45), centre: gm_v3_zero(), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+	return P3TurningPart(frame:, part: 0, relative: gm_pose_identity(), offset: gm_v3_zero(), reach: p3_bt_f(d:, i: i+19), rate: p3_bt_v(d:, i: i+16), linear: p3_bt_v(d:, i: i+13), start:, rot: start.q, p: p3_bt_v(d:, i: i+10), target: p3_bt_u(d:, i: i+20)!=0, dynamic: p3_bt_u(d:, i: i+21)!=0)
+
+fn p3_st_turn(d: Slice[u8]) -> u32:
+	facets fuel
+	let a=p3_st_part(d:, i: 1)
+	let b=p3_st_part(d:, i: 23)
+	var store: FixedArray[u32, 1]=fixed_new()
+	let sa=store.as_slice().take(0)
+	var state=p3_turning_begin(a:, b:, sa:, sb: sa, n: p3_bt_v(d:, i: 48), start: p3_bt_f(d:, i: 51), left: p3_bt_f(d:, i: 52), eps: p3_bt_f(d:, i: 53), slop: p3_bt_f(d:, i: 54))
+	let count=p3_bt_u(d:, i: 56)
+	for j in 0..<count:
+		let i=57+21*j
+		if state.stage==0: return 401
+		if not p3_bt_equal(d:, i:, x: state.trial): return 402
+		let x=p3_bt_pose(d:, i: i+1)
+		let y=p3_bt_pose(d:, i: i+11)
+		state=p3_turning_end(a:, b:, sa:, sb: sa, x: P3TurningEnd(pose: x, rot: x.q), y: P3TurningEnd(pose: y, rot: y.q), state:)
+	if state.stage!=0: return 403
+	if p3_bt_u(d:, i: 0)==5 and state.probes!=p3_bt_u(d:, i: 57+21*count): return 405
+	if not p3_bt_equal(d:, i: 55, x: state.trial): return 404
+	return 0
+
+fn p3_st_axis_body(d: Slice[u8], i: u32) -> P3AxisBody:
+	let spin=p3_bt_v(d:, i: i+15)
+	let at=p3_bt_f(d:, i: i+19)
+	let m=P3PlaneMotion(origin: p3_bt_v(d:, i:), centre: p3_bt_v(d:, i: i+6), offset: p3_bt_v(d:, i: i+9), linear: p3_bt_v(d:, i: i+12), rate: gm_v3_length(spin), reach: p3_bt_f(d:, i: i+18), swept: p3_bt_u(d:, i: i+20)==1)
+	let straight=PcStraight(origin: m.origin, p: p3_bt_v(d:, i: i+3), offset: m.offset, clamped: p3_bt_u(d:, i: i+22)!=0, swept: m.swept, target: p3_bt_u(d:, i: i+21)!=0, velocity: m.linear, start: m.origin, carried: false, carry: pc_point_from(gm_v3_zero()), at:)
+	return P3AxisBody(motion: m, straight:, rotating_anchor: false, spin:, at:)
+
+fn p3_st_axis(d: Slice[u8]) -> u32:
+	facets fuel
+	let c=P3AxisInput(prescribed: p3_bt_u(d:, i: 1)!=0, roots: p3_bt_u(d:, i: 2)!=0, contact: p3_bt_u(d:, i: 3)!=0, budget: p3_bt_u(d:, i: 4), slop: p3_bt_f(d:, i: 6), allowance: p3_bt_f(d:, i: 7), inscribed: p3_bt_f(d:, i: 8), turning: p3_bt_f(d:, i: 9), clock: p3_bt_f(d:, i: 10), elapsed: p3_bt_f(d:, i: 11), remain: p3_bt_f(d:, i: 12), dt: p3_bt_f(d:, i: 13))
+	let a=p3_st_axis_body(d:, i: 23)
+	let b=p3_st_axis_body(d:, i: 46)
+	let n=p3_bt_v(d:, i: 20)
+	let keep=p3_reserve(a: a.motion, b: b.motion, n:, dt: c.dt, rest: c.inscribed, prescribed: c.prescribed)
+	if not p3_bt_equal(d:, i: 69, x: keep): return 501
+	let g=p3_axis_grant(c:, a:, b:, n:, sigma: p3_bt_f(d:, i: 14), plane: p3_bt_f(d:, i: 15), snap: p3_bt_f(d:, i: 16), eps: p3_bt_f(d:, i: 17), share: p3_bt_f(d:, i: 18), beta: p3_bt_f(d:, i: 19), region: p3_bt_u(d:, i: 5)!=0)
+	if g.present!=(p3_bt_u(d:, i: 70)!=0): return 502
+	if not p3_bt_equal(d:, i: 71, x: g.t): return 503
+	return 0
+
+@export_abi
+pub fn p3_probe_search(d: Slice[u8]) -> u32:
+	facets fuel
+	let tag=p3_bt_u(d:, i: 0)
+	if tag==0: return p3_st_flight(d)
+	if tag==1: return p3_st_cache(d)
+	if tag==2: return p3_st_plane(d)
+	if tag==3 or tag==5: return p3_st_turn(d)
+	return p3_st_axis(d)

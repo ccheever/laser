@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+contrast.lsrk	5	1	<	<=	refused	5	if offsets.len<4 or base_validate(raw)!=as_u64(raw.len): return false
+contrast.lsrk	16	1	==	!=	refused	9	if raw[i]==40: depth+=1
+contrast.lsrk	17	1	!=	==	refused	6	else if raw[i]==41 and depth!=0: depth-=1
+contrast.lsrk	24	1	false	true	refused	5	if as_u32(a)==as_u32(a>>32) or as_u32(b)==as_u32(b>>32): return false
+contrast.lsrk	50	1	false	true	refused	8	if c.tag!=1 or color_magnitude(c.alpha-1.0)>=0.0001: return false
+contrast.lsrk	68	1	a.tag!=1	true	refused	5	if a.tag!=1: return false
+contrast.lsrk	70	1	not	(removed)	refused	9	if not same: return cl_wc_white(a) and cl_wc_white(b)
+contrast.lsrk	87	1	t[p+20]==20	false	refused	7	else if t[p+20]==20:
+contrast.lsrk	87	1	t[p+20]==20	true	refused	10	else if t[p+20]==20:
+contrast.lsrk	91	1	true	false	refused	4	return true
+counts.lsrk	165	1	before!=0 and t[before+20]==60	false	refused	8	if before!=0 and t[before+20]==60:
+dispatch.lsrk	6	1	op==4	true	refused	22	if op==4: return cl_warnings_empty_state_in_list(t:,edit dst:)
+miswiring.lsrk	13	1	not	(removed)	refused	9	if not cl_wc_readable(t:,x:): return CL_WC_BAD
+names.lsrk	56	1	i>=svg_end	false	refused	4	if i>=svg_end: svg_end=t.read_u32_le(i)
+parts.lsrk	24	1	not	(removed)	refused	9	if not cl_wc_part(t:,name:b"RoundButton",props:b"label tint press disabled testId"): return 0
+roles.lsrk	89	1	i<t.len	false	refused	12	while i<t.len:
+sound_walk.lsrk	69	1	t[head+20]!=9	true	refused	3	if t[head+20]!=9:
+sounds.lsrk	21	1	==	!=	refused	8	return (opened or at==last) and path.eq_at(last,chunk)
+states.lsrk	10	1	t[a+20]==10 or t[a+20]==11	false	refused	4	if t[a+20]==10 or t[a+20]==11:
+svg.lsrk	18	1	==	!=	refused	5	if not found and t[i+20]==1:
+text_styles.lsrk	6	1	false	true	refused	4	if p>keys.len or keys.len-p<24: return false
+text_styles.lsrk	6	1	>	>=	SURVIVED	4	if p>keys.len or keys.len-p<24: return false
+text_styles.lsrk	16	1	x>y	false	refused	7	if x>y: return 1
+text_styles.lsrk	42	1	>	>=	refused	6	if rank==CL_WC_BAD or rank>size: return CL_WC_BAD
+text_styles.lsrk	43	1	as_u32(found)!=CL_WC_BAD	true	refused	4	if as_u32(found)!=CL_WC_BAD: return as_u32(found)
+text_styles.lsrk	44	1	size>=rows.len/2	false	refused	6	if size>=rows.len/2: return CL_WC_FULL
+text_styles.lsrk	44	1	>=	>	refused	4	if size>=rows.len/2: return CL_WC_FULL
+text_styles.lsrk	61	1	and	or	refused	4	if native>2 or parent>2 or (layout==0 and (native!=0 or font!=0 or parent!=0)): return CL_WC_BAD
+text_styles.lsrk	61	1	or	and	refused	4	if native>2 or parent>2 or (layout==0 and (native!=0 or font!=0 or parent!=0)): return CL_WC_BAD
+text_styles.lsrk	73	1	==	!=	refused	5	if field==1: return style.font
+tree.lsrk	156	1	t.read_u32_le(i)<child	false	refused	16	while t.read_u32_le(i)<child: i=t.read_u32_le(i)
+wire_names.lsrk	23	1	a[i]==255 or b[j]==255	false	refused	45	if a[i]==255 or b[j]==255: return true

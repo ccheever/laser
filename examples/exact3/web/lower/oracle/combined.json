@@ -1,13 +1,33 @@
 {
   "groups": [
     "embed",
+    "sanitize",
     "facts",
-    "lower"
+    "edits",
+    "lower",
+    "expressions"
   ],
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "identical_vendor_declarations": 0,
   "sources": [
+    "sanitize/vendor/base/ascii.lsrk",
+    "edits/vendor/base/fields.lsrk",
+    "edits/vendor/base/radix.lsrk",
+    "edits/vendor/base/number.lsrk",
+    "edits/vendor/syntax/shared.lsrk",
+    "edits/vendor/syntax/lex/grammar_table.lsrk",
+    "edits/vendor/syntax/lex/text.lsrk",
+    "edits/vendor/syntax/lex/lib.lsrk",
+    "edits/vendor/syntax/lex/lex_raw.lsrk",
+    "edits/vendor/syntax/lex/literals.lsrk",
+    "edits/vendor/syntax/lex/rows.lsrk",
+    "edits/vendor/syntax/lex/cook.lsrk",
+    "edits/vendor/syntax/lex/lexer.lsrk",
+    "sanitize/vendor/contract/shared.lsrk",
+    "sanitize/vendor/contract/url.lsrk",
     "embed/route_embed.lsrk",
     "embed/windows.lsrk",
+    "sanitize/sanitize.lsrk",
     "facts/vendor/base/006/text.lsrk",
     "facts/vendor/plan/types.lsrk",
     "facts/vendor/plan/entry.lsrk",
@@ -25,6 +45,29 @@
     "facts/vendor/base/006/pull.lsrk",
     "facts/vendor/base/006/json.lsrk",
     "facts/list_maximum.lsrk",
+    "facts/list_hint.lsrk",
+    "edits/vendor/base/table.lsrk",
+    "edits/vendor/num/records.lsrk",
+    "edits/vendor/num/utf8.lsrk",
+    "edits/vendor/num/decimal.lsrk",
+    "edits/vendor/num/writer.lsrk",
+    "edits/vendor/num/lib.lsrk",
+    "edits/vendor/num/digits.lsrk",
+    "edits/vendor/num/text.lsrk",
+    "edits/vendor/color/platform.lsrk",
+    "edits/vendor/color/types.lsrk",
+    "edits/vendor/color/named.lsrk",
+    "edits/vendor/color/common.lsrk",
+    "edits/vendor/color/syntax.lsrk",
+    "edits/vendor/color/parse.lsrk",
+    "edits/vendor/motion/linked.lsrk",
+    "edits/bytes.lsrk",
+    "edits/paint_ranges.lsrk",
+    "edits/shadow.lsrk",
+    "edits/paint_parts.lsrk",
+    "edits/paint_edit.lsrk",
+    "edits/proof.lsrk",
+    "edits/omission.lsrk",
     "lower/vendor/base/006/digest.lsrk",
     "lower/vendor/plan/code/bytecode.lsrk",
     "lower/expr_calls.lsrk",
@@ -40,31 +83,54 @@
     "lower/finite_visit.lsrk",
     "lower/web_decode.lsrk",
     "lower/alternative_values.lsrk",
-    "lower/witness_plan.lsrk"
+    "lower/witness_plan.lsrk",
+    "expressions/vendor/engine/stdlib/decimal.lsrk",
+    "expressions/vendor/engine/stdlib/parse.lsrk",
+    "expressions/vendor/engine/stdlib/records.lsrk",
+    "expressions/vendor/engine/stdlib/text.lsrk",
+    "expressions/vendor/plan/code/number.lsrk",
+    "expressions/number_rows.lsrk",
+    "expressions/dataset_format.lsrk",
+    "expressions/expr_script.lsrk",
+    "expressions/disposition.lsrk",
+    "expressions/expr_print.lsrk",
+    "expressions/dataset.lsrk",
+    "expressions/dataset_turn.lsrk",
+    "expressions/expr.lsrk",
+    "expressions/scope.lsrk",
+    "expressions/dataset_map.lsrk",
+    "expressions/page.lsrk",
+    "expressions/arguments.lsrk",
+    "expressions/group.lsrk",
+    "expressions/entry.lsrk",
+    "expressions/finish.lsrk",
+    "expressions/walk.lsrk",
+    "expressions/frames.lsrk",
+    "expressions/paint.lsrk"
   ],
   "sha256": {
-    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-    "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
-    "webjoined.lsrk": "2eb01aa29374c324eace1dfd38d660da0f435744b3cdf4cf9c4d787717ebd969"
+    "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "webjoined.lsrk": "7811b07f62ebc40d156c7a8a9f711586ed8a9d5789b546a704c8e1291a41f5e7"
   },
   "native64": {
-    "approved": 2158,
-    "residual": 1187
+    "approved": 5710,
+    "residual": 3048
   },
   "wasm32": {
-    "approved": 2158,
-    "residual": 1187
+    "approved": 5710,
+    "residual": 3048
   },
   "public_functions": {
     "embed": 10,
-    "facts": 23,
-    "lower": 54
+    "sanitize": 16,
+    "facts": 24,
+    "edits": 46,
+    "lower": 54,
+    "expressions": 41
   },
   "embed": {
     "calls": 189,
-    "bytes": 305434
+    "bytes": 644793
   },
   "lower_roster": 63
 }

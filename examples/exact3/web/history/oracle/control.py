@@ -36,7 +36,8 @@ def generated(work,run):
     run('rustc','--edition=2021','-O','oracle/generated.rs','-L',work,'-lstatic=history','-o',work/'generated',env=env)
     import json
     r=json.loads(run(work/'generated'))
-    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_site','split_stack','kept_wire','instance_edit','kept_session']
+    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_stack','kept_wire','instance_edit','kept_session']
+    r['part_cases']=dict(total=r['per_entry'],valid_per_writer=r['per_entry']-r['invalid_scripts'],writers=['persist_commit','persist_init','fragment_href'])
     assert r['per_entry']>=1000000
     print(r,flush=True)
     return r
@@ -44,7 +45,7 @@ def generated(work,run):
 def shapes(work,run):
     import json
     # Use cargo's actual filenames. No assumptions about deps/ or hashes.
-    artifacts=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--no-run','--message-format=json',cwd=work/'probe-tree')
+    artifacts=(work/'probe-artifacts.jsonl').read_text()
     libs={}
     search=set()
     for row in map(json.loads,artifacts.splitlines()):
@@ -68,3 +69,21 @@ def shapes(work,run):
     assert r['per_entry']>=1000000
     print(r,flush=True)
     return r
+
+def boundaries(work,root):
+    # Use rustc -O for the release-mode u32 addition. Leave all checked
+    # workspace builds and their overflow settings intact.
+    ins=(root/'web/src/route_instances.rs').read_text()
+    a=ins.index('        while let Some(a) = arm {')
+    walk=ins[a:ins.index('\n        }',a)+10]
+    split=(root/'web/src/route_split.rs').read_text()
+    def function(key):
+        i=split.index('fn '+key+'(')
+        return split[i:split.index('\n}',i)+2]
+    start=split.index('        let mut style = String::from(',split.index('fn style_for('))
+    style=split[start:split.index('        return style;',start)]
+    dst=work/'boundary-source.rs'
+    dst.write_text('fn ancestor(plan:&Plan,mut arm:Option<usize>)->isize {let i=0;let mut depths=[0isize];\n'+walk+
+        '\n depths[0]}\n'+function('is_ancestor_route')+'\n'+function('has_resizable')+
+        '\nfn declared(plan:&Plan,embed:bool,container:&str)->String{\n'+style+'style}\n')
+    return str(dst)

@@ -642,3 +642,311 @@ pub fn test_gc_archives_count_rows() -> bool:
 	let many=b"\x09\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00"
 	c=gc_archives_count_span(d: c, raw: many, column: true)
 	return c.spans==5 and c.rows==17
+
+// parse_delta_attempt (autosave.rs) accepts exactly sixteen digits 0-9 and
+// a-f after "<prefix>-d-". Each boundary character sits in the last digit.
+fn gc_ar_last_digit(c: u8) -> GcArchivesAttempt:
+	var name: FixedArray[u8, 20]=fixed_new()
+	let n=gd_copy(edit dst: name.as_mut_slice(), at: 0, src: b"c-d-000000000000000")
+	name[n]=c
+	return gc_archives_attempt(prefix: b"c", name: name.as_slice())
+
+pub fn test_gc_archives_name_digits() -> bool:
+	let zero=gc_ar_last_digit(c: 48)
+	let nine=gc_ar_last_digit(c: 57)
+	let a=gc_ar_last_digit(c: 97)
+	let f=gc_ar_last_digit(c: 102)
+	if zero.found!=1 or zero.value!=0 or nine.found!=1 or nine.value!=9: return false
+	if a.found!=1 or a.value!=10 or f.found!=1 or f.value!=15: return false
+	let outside=b"/:`gAF@ "
+	for i in 0..<outside.len:
+		if gc_ar_last_digit(c: outside[i]).found!=0: return false
+	let max=gc_archives_attempt(prefix: b"c", name: b"c-d-ffffffffffffffff")
+	let mixed=gc_archives_attempt(prefix: b"c", name: b"c-d-0123456789abcdef")
+	if max.found!=1 or max.value!=18446744073709551615: return false
+	if mixed.found!=1 or mixed.value!=81985529216486895: return false
+	let short=gc_archives_attempt(prefix: b"c", name: b"c-d-123")
+	let other=gc_archives_attempt(prefix: b"c", name: b"x-d-0000000000000001")
+	let sep=gc_archives_attempt(prefix: b"c", name: b"c-r-0000000000000001")
+	let long=gc_archives_attempt(prefix: b"c", name: b"c-d-00000000000000001")
+	return short.found==0 and other.found==0 and sep.found==0 and long.found==0
+
+// Generation saturates at u64::MAX (autosave.rs commit, saturating_add).
+pub fn test_gc_archives_generation_cap() -> bool:
+	var root: FixedArray[u8, 64]=fixed_new()
+	let g=gd_put(edit dst: root.as_mut_slice(), at: 16, kind: 4, bits: 18446744073709551615)
+	let a=gd_put(edit dst: root.as_mut_slice(), at: g, kind: 4, bits: 18446744073709551615)
+	let r=gd_len(edit dst: root.as_mut_slice(), at: 56, size: 64)
+	var t=gc_autosave_tracker_open(t: gc_autosave_tracker_new(), slot: 1, root: root.as_slice(), tick_at: 40)
+	t=gc_archives_observe(t:, key: 18446744073709551615)
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	let s=gc_archives_begin(t:, d:)
+	return s.generation==18446744073709551615 and s.attempt==18446744073709551615
+
+// The host retries on the literal code 7. A freeze with nothing attached is
+// ready at once, a plain open leaves no error and content opens at bundle 0.
+pub fn test_gc_archives_host_codes() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let a=gc_archives_freezing(explicit: false, count: 0)
+	let full=gc_archives_pin(s: a, bytes: b"abc", edit dst: dst.as_mut_slice())
+	if full.error!=7: return false
+	let ready=gc_archives_pinned(a)
+	if ready.request!=3 or ready.error!=0: return false
+	let s=gc_sim_freeze(bytes: GC_AR_TEST_SAVE, tick: 9, bundles: 0)
+	let plain=gc_archives_opening(s:, custom: false)
+	if plain.request!=4 or plain.error!=0: return false
+	let loaded=gc_archives_opened(s: plain, success: true)
+	if loaded.request!=0 or loaded.error!=0: return false
+	let span=gc_frozen_snapshot_open_with_content(gc_sim_freeze_with_content(bytes: GC_AR_TEST_SAVE, tick: 9, bundles: 3))
+	return span.first==0 and span.count==3
+
+// Equal generations prefer slot b. The generation is the word at 16: the
+// hash byte before it and the attempt after it order the slots the other way.
+pub fn test_gc_archives_read_order() -> bool:
+	var a: FixedArray[u8, 32]=fixed_new()
+	var b: FixedArray[u8, 32]=fixed_new()
+	a[15]=255
+	a[16]=5
+	a[24]=255
+	b[16]=5
+	b[24]=1
+	let s=gc_archives_loaded(state: gc_archives_start(), root: a.as_slice(), verified: true)
+	let t=gc_archives_loaded(state: s, root: b.as_slice(), verified: true)
+	return t.request==2 and t.slot==1 and t.seen==255
+
+// Extra blobs are taken by fewest live bytes, never by attempt.
+pub fn test_gc_archives_extra_order() -> bool:
+	var live: FixedArray[u64, 32]=fixed_new()
+	var chosen: FixedArray[u32, 16]=fixed_new()
+	for i in 0..<16:
+		live[i*2]=as_u64(100+i)
+		live[i*2+1]=as_u64(160-10*i)
+	return gc_archives_extra(live: live.as_slice(), chosen: chosen.as_slice(), current: 0)==15
+
+// Compaction matches each reference against every live attempt key, here
+// the second of two, whose byte count differs from the key.
+pub fn test_gc_archives_compact_second() -> bool:
+	var root: FixedArray[u8, 771]=fixed_new()
+	let n=gd_copy(edit dst: root.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT)
+	var refs: FixedArray[u32, 1]=fixed_new()
+	refs[0]=127
+	var live: FixedArray[u64, 4]=fixed_new()
+	live[0]=99
+	live[1]=5
+	live[2]=1
+	live[3]=7
+	var chosen: FixedArray[u32, 2]=fixed_new()
+	chosen[1]=1
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[1]=GC_AR_TEST_DELTA.len
+	var raw: FixedArray[u8, 300]=fixed_new()
+	var dst: FixedArray[u8, 300]=fixed_new()
+	let start=gc_archives_delta(edit dst: dst.as_mut_slice(), attempt: 2)
+	let r=gc_archives_compact(edit root: root.as_mut_slice(), refs: refs.as_slice(), live: live.as_slice(), chosen: chosen.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit raw: raw.as_mut_slice(), edit delta: dst.as_mut_slice(), start:, attempt: 2)
+	return r.status==0 and r.count==1 and r.end==289 and root[127]==2
+
+// A drop behind a Keep is its own job. A flush leaves the free list intact.
+pub fn test_gc_archives_queue_reuse() -> bool:
+	var store: FixedArray[u64, 41]=fixed_new()
+	let q=store.as_mut_slice()
+	if gc_background_saver_spawn(edit q:)!=0: return false
+	let k=gc_background_saver_submit_keep(edit q:, name: b"n", prior: b"n", tick: 3)
+	let d=gc_background_saver_submit_drop(edit q:)
+	if k!=13 or d!=17: return false
+	let a=gc_archives_next(edit q:)
+	if a.slot!=13 or a.request!=1 or not gc_archives_finish(edit q:, slot: 13, error: 0, detail: 0): return false
+	let b=gc_archives_next(edit q:)
+	if b.slot!=17 or b.request!=4 or not gc_archives_finish(edit q:, slot: 17, error: 0, detail: 0): return false
+	let c=gc_background_saver_submit_put_raw(edit q:)
+	let e=gc_background_saver_submit_put_raw(edit q:)
+	if c!=17 or e!=13: return false
+	let x=gc_archives_next(edit q:)
+	if x.slot!=17 or not gc_archives_finish(edit q:, slot: 17, error: 0, detail: 0): return false
+	let y=gc_archives_next(edit q:)
+	if y.slot!=13 or not gc_archives_finish(edit q:, slot: 13, error: 0, detail: 0): return false
+	let flushed=gc_background_saver_flush(edit q:)
+	if flushed.pending!=0 or flushed.error!=0: return false
+	let f=gc_background_saver_submit_put_raw(edit q:)
+	let g=gc_background_saver_submit_put_raw(edit q:)
+	return f==13 and g==17
+
+// Adoption compares every saved column, at four index words a column.
+pub fn test_gc_archives_adopt_columns() -> bool:
+	let root=GC_AR_TEST_ROOT
+	let s=gc_autosave_tracker_open(t: gc_autosave_tracker_new(), slot: 0, root:, tick_at: 83)
+	var index: FixedArray[u32, 24]=fixed_new()
+	index[0]=83
+	index[1]=2
+	index[16]=32
+	index[17]=41
+	index[20]=41
+	index[21]=50
+	let hash=root.read_u64_le(107)
+	let tail=root.tail(32)
+	if not gc_autosave_tracker_adopt_loaded_sim(t: s, root:, index: index.as_slice(), logic: 415, content: 1, hz: 60, rows: 64, tick: 0, seed: 73, hash:, columns: tail.take(18)): return false
+	return not gc_autosave_tracker_adopt_loaded_sim(t: s, root:, index: index.as_slice(), logic: 415, content: 1, hz: 60, rows: 64, tick: 0, seed: 73, hash:, columns: tail.take(17))
+
+// Too few tag words is retryable code 8 with no reads, so the host grows tags.
+pub fn test_gc_archives_tag_room() -> bool:
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	var tags: FixedArray[u32, 1]=fixed_new()
+	var raw: FixedArray[u8, 1024]=fixed_new()
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let r=gc_compact_save(src: GC_AR_TEST_SAVE, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return r.code==8 and r.reads==0 and r.at==0 and r.why==0
+
+// Merge refuses a span start with under four bytes left, a span shorter than
+// its run count and a run count one past the span.
+pub fn test_gc_archives_merge_edges() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let late=gc_archives_merge(tape: b"\x00\x00\x00\x00\x07\x00", begin: 4, count: 1, edit dst: dst.as_mut_slice(), marker: 0)
+	let short=gc_archives_merge(tape: b"\x03\x00\x00\x00\x00\x00\x00\x00", begin: 0, count: 1, edit dst: dst.as_mut_slice(), marker: 0)
+	let over=gc_archives_merge(tape: b"\x0b\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00", begin: 0, count: 1, edit dst: dst.as_mut_slice(), marker: 0)
+	return late.error==1 and short.error==1 and over.error==2
+
+// A run that overflows u32 in an expanded tape makes assembly invalid.
+pub fn test_gc_archives_run_overflow() -> bool:
+	var index: FixedArray[u32, 96]=fixed_new()
+	var refs: FixedArray[u32, 16]=fixed_new()
+	var live: FixedArray[u64, 16]=fixed_new()
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	if gc_archives_decode(src: GC_AR_TEST_ROOT, edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=GC_AR_TEST_DELTA.len
+	var tape: FixedArray[u8, 2048]=fixed_new()
+	let all=refs.as_slice()
+	let expanded=gc_archives_expand(src: GC_AR_TEST_ROOT, refs: all.take(index[5]), live: live.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit tape: tape.as_mut_slice())
+	if expanded.status!=0 or tape[4]==0 or tape[12]==0: return false
+	tape[8]=255
+	tape[9]=255
+	tape[10]=255
+	tape[11]=255
+	var tags: FixedArray[u32, 16]=fixed_new()
+	var raw: FixedArray[u8, 1024]=fixed_new()
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let t=tape.as_slice()
+	let result=gc_assemble_autosave(src: GC_AR_TEST_ROOT, index: index.as_slice(), tape: t.take(expanded.length), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return result.status==GC_BLOCK_INVALID and result.at==3
+
+// Capture visits columns, then generations and alive, then resources and the
+// small section, and lays out each eight-word entry and the metadata.
+pub fn test_gc_archives_capture_layout() -> bool:
+	let d=gc_autosave_tracker_capture_delta(t: gc_autosave_tracker_new(), revision: 1, page_rows: 64)
+	var entries: FixedArray[u64, 48]=fixed_new()
+	for i in 0..<48: entries[i]=9
+	let e=entries.as_mut_slice()
+	let s0=gc_archives_capture(d:, columns: 2, resources: 2, caps: 0, content: false)
+	if s0.request!=1 or s0.row!=2 or s0.entries!=48 or s0.parts!=6: return false
+	let s1=gc_archives_group(s: s0, id: 11, start: 1, end: 3, count: 0, edit entries: e)
+	if s1.request!=1 or s1.row!=3: return false
+	let s2=gc_archives_group(s: s1, id: 12, start: 3, end: 6, count: 0, edit entries: e)
+	if s2.request!=1 or s2.row!=0: return false
+	let s3=gc_archives_group(s: s2, id: 0, start: 0, end: 0, count: 0, edit entries: e)
+	if s3.request!=1 or s3.row!=1: return false
+	let s4=gc_archives_group(s: s3, id: 0, start: 0, end: 0, count: 0, edit entries: e)
+	if s4.request!=3 or s4.row!=4: return false
+	let s5=gc_archives_resource_reply(s: s4, id: 21, digest: 0, kind: 2, start: 6, payload: 9, end: 14, edit entries: e)
+	if s5.request!=3 or s5.row!=5: return false
+	let s6=gc_archives_resource_reply(s: s5, id: 22, digest: 77, kind: 0, start: 14, payload: 16, end: 16, edit entries: e)
+	if s6.request!=4 or s6.index!=0: return false
+	if e[16]!=11 or e[17]!=1 or e[18]!=2 or e[19]!=0 or e[20]!=0: return false
+	if e[24]!=12 or e[25]!=3 or e[26]!=3 or e[28]!=0: return false
+	if e[32]!=21 or e[33]!=6 or e[34]!=3 or e[37]!=2 or e[38]!=9 or e[39]!=5: return false
+	if e[40]!=22 or e[41]!=14 or e[42]!=2 or e[45]!=0 or e[46]!=77: return false
+	var parts: FixedArray[u32, 6]=fixed_new()
+	let p1=gc_archives_part(s: s6, end: 1, edit parts: parts.as_mut_slice())
+	let p2=gc_archives_part(s: p1, end: 2, edit parts: parts.as_mut_slice())
+	let p3=gc_archives_part(s: p2, end: 3, edit parts: parts.as_mut_slice())
+	let p4=gc_archives_part(s: p3, end: 4, edit parts: parts.as_mut_slice())
+	if p4.request!=0 or p4.index!=5: return false
+	var meta: FixedArray[u64, 10]=fixed_new()
+	if not gc_archives_metadata(s: p4, logic: 1, content: 2, hz: 3, tick: 4, seed: 5, alloc: 6, hash: 7, shape: 8, tail: 9, edit meta: meta.as_mut_slice()): return false
+	for i in 0..<8:
+		if meta[i]!=as_u64(i+1): return false
+	return meta[8]==2 and meta[9]==9
+
+// A page record needs four words of the page loan after the last record.
+pub fn test_gc_archives_page_room() -> bool:
+	let d=gc_autosave_tracker_capture_delta(t: gc_autosave_tracker_new(), revision: 1, page_rows: 64)
+	var entries: FixedArray[u64, 24]=fixed_new()
+	var pages: FixedArray[u32, 6]=fixed_new()
+	let c0=gc_archives_capture(d:, columns: 1, resources: 0, caps: 0, content: false)
+	let c1=gc_archives_group(s: c0, id: 5, start: 0, end: 1, count: 2, edit entries: entries.as_mut_slice())
+	if c1.request!=2: return false
+	let c2=gc_archives_page(s: c1, page: 0, start: 0, size: 3, present: true, edit entries: entries.as_mut_slice(), edit pages: pages.as_mut_slice())
+	if c2.request!=2 or c2.used!=4 or pages[3]!=1 or entries[20]!=1: return false
+	let c3=gc_archives_page(s: c2, page: 1, start: 3, size: 3, present: true, edit entries: entries.as_mut_slice(), edit pages: pages.as_mut_slice())
+	return c3.request==5
+
+// Spans sort by start alone, over all four bytes, a 255 byte included.
+pub fn test_gc_archives_order_keys() -> bool:
+	var dst: FixedArray[u8, 192]=fixed_new()
+	dst[3]=255
+	dst[4]=1
+	dst[32]=5
+	dst[36]=3
+	dst[65]=255
+	dst[68]=2
+	if not gc_archives_order(edit dst: dst.as_mut_slice(), start: 0, count: 3): return false
+	let d=dst.as_slice()
+	return d.read_u32_le(0)==5 and d.read_u32_le(4)==3 and d.read_u32_le(32)==65280 and d.read_u32_le(36)==2 and d.read_u32_le(64)==4278190080 and d.read_u32_le(68)==1
+
+// A span record needs 32 free bytes; a table of 31 records keeps all 31.
+pub fn test_gc_archives_splice_room() -> bool:
+	var room: FixedArray[u8, 63]=fixed_new()
+	let one=gc_archives_splice(edit dst: room.as_mut_slice(), start: 0, used: 0, first: 0, rows: 64, attempt: 1, offset: 1, end: 6, hash: 7)
+	if one!=32: return false
+	let two=gc_archives_splice(edit dst: room.as_mut_slice(), start: 0, used: one, first: 64, rows: 64, attempt: 1, offset: 6, end: 9, hash: 8)
+	if two!=GD_NONE: return false
+	var many: FixedArray[u8, 1088]=fixed_new()
+	var used: u32=0
+	for i in 0..<31:
+		used=gc_archives_splice(edit dst: many.as_mut_slice(), start: 0, used:, first: i*64, rows: 64, attempt: 1, offset: 1, end: 6, hash: 7)
+	if used!=992: return false
+	let next=gc_archives_splice(edit dst: many.as_mut_slice(), start: 0, used:, first: 1984, rows: 64, attempt: 2, offset: 1, end: 6, hash: 8)
+	return next==1024
+
+// Keys for the sort check: descending, a pseudo-random draw from 16 values
+// with repeats, rising then falling, or ascending (the largest key alone in
+// the last slot). Each pair carries size one.
+fn gc_ar_sort_fill(edit live: Slice[u64], n, pattern: u32) -> unit:
+	var x: u32=n*%2654435761+%pattern
+	for i in 0..<n:
+		x=x*%1664525+%1013904223
+		var key=as_u64(n-i)
+		if pattern==1: key=as_u64((x>>16)%16)
+		if pattern==2:
+			key=as_u64(i)
+			if i>n/2: key=as_u64(n-i)
+		if pattern==3: key=as_u64(i)
+		live[i*2]=key
+		live[i*2+1]=1
+
+fn gc_ar_sort_distinct(live: Slice[u64], n: u32) -> u32:
+	var seen: FixedArray[u8, 64]=fixed_new()
+	var d: u32=0
+	for i in 0..<n:
+		let k=as_u32(live[i*2])
+		if seen[k]==0: d+=1
+		seen[k]=1
+	return d
+
+fn gc_ar_sort_ok(live: Slice[u64], m, n: u32) -> bool:
+	var total: u64=0
+	for i in 0..<m:
+		if i!=0 and live[i*2]<=live[i*2-2]: return false
+		total+=live[i*2+1]
+	return total==as_u64(n)
+
+// Rust totals live attempts in a sorted map. The heap sort must leave the
+// distinct keys strictly ascending with every size counted once, for every
+// count from 1 to 40, odd and even.
+pub fn test_gc_archives_heap_order() -> bool:
+	var live: FixedArray[u64, 80]=fixed_new()
+	for n in 1..<41:
+		for pattern in 0..<4:
+			let filled=gc_ar_sort_fill(edit live: live.as_mut_slice(), n:, pattern:)
+			let d=gc_ar_sort_distinct(live: live.as_slice(), n:)
+			let m=gc_archives_totals(edit live: live.as_mut_slice(), words: n*2)
+			if m!=d or not gc_ar_sort_ok(live: live.as_slice(), m:, n:): return false
+	return true

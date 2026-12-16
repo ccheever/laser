@@ -7,7 +7,7 @@ impl Host {
                     self.ids.push(0);
                     self.pending.push(None);
                 }
-                4294967294 => return Err("local request id exhausted".into()),
+                4294967294 => panic!("attempt to add with overflow"),
                 4294967295 => unreachable!(),
                 _ => {
                     self.pending[slot as usize] = Some(shape);
@@ -32,4 +32,11 @@ impl Host {
         out.truncate(n as usize);
         self.response = Some(String::from_utf8(out).unwrap());
     }
+}
+
+fn ibx_request_key(package: &str, operation: &str) -> String {
+    let mut dst = vec![0; package.len() + operation.len() + 1];
+    let n = crate::k::ibx_local_key(package.as_bytes(), operation.as_bytes(), &mut dst).unwrap();
+    assert_eq!(n as usize, dst.len());
+    String::from_utf8(dst).unwrap()
 }

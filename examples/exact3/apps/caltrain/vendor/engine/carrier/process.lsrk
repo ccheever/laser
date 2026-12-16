@@ -1,0 +1,197 @@
+// Each stream has a single owner. The action is the next host request.
+// Lifecycle: 0 init, 1 pair, 2 spawn, 3 running, 4 close writer,
+// 5 kill, 6 stopped, 7 wait. An explicit end also goes through Drop.
+@export_abi
+fn ec_process(state, event: u32) -> u32:
+	if event==1:
+		if state==3: return 8
+		return 9
+	if event==2:
+		if state==3: return 4
+		return 5
+	if event==3: return 7
+	if event==4: return 10
+	if event==5: return 11
+	if state==0: return 1
+	if state==1: return 2
+	if state==2: return 3
+	if state==4: return 5
+	if state==5: return 6
+	return state
+
+@export_abi
+fn ec_hear(line: Slice[u8], open: bool) -> u32:
+	if not open: return 1
+	if line.len<14 or not line.eq_at(0,b"exact-carrier "): return 0
+	return 14
+
+@export_abi
+fn ec_serve(stage: u32, ok: bool) -> u32:
+	if not ok:
+		if stage==1: return 5
+		return 0
+	if stage==4: return 1
+	return stage+1
+
+@export_abi
+fn ec_failure(source, why: Slice[u8], completion: u32, edit dst: Slice[u8]) -> u32:
+	var p=style_write(edit dst:, p: 0, s: source)
+	p=style_write(edit dst:, p:, s: b": ")
+	if completion==0: return style_write(edit dst:, p:, s: b"the arguments are not one list value")
+	if completion==5: p=style_write(edit dst:, p:, s: b"the function panicked: ")
+	return style_write(edit dst:, p:, s: why)
+
+fn ec_array(bytes: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	var p=style_write(edit dst:, p: pos, s: b"[")
+	for i in 0..<bytes.len:
+		if i>0: p=style_write(edit dst:, p:, s: b",")
+		p=ec_digits(n: as_u64(bytes[i]), edit dst:, p:)
+	return style_write(edit dst:, p:, s: b"]")
+
+@export_abi
+fn ec_ask_line(key: u64, source, args: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p=style_write(edit dst:, p: 0, s: b"{\"key\":")
+	p=ec_digits(n: key, edit dst:, p:)
+	p=style_write(edit dst:, p:, s: b",\"source\":")
+	p=ec_quote(s: source, edit dst:, pos: p, plan: false)
+	p=style_write(edit dst:, p:, s: b",\"args\":")
+	p=ec_array(bytes: args, edit dst:, pos: p)
+	return style_write(edit dst:, p:, s: b"}\n")
+
+@export_abi
+fn ec_answer_line(key: u64, kind: u32, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p=style_write(edit dst:, p: 0, s: b"\nexact-carrier {\"key\":")
+	p=ec_digits(n: key, edit dst:, p:)
+	p=style_write(edit dst:, p:, s: b",\"reply\":{\"Called\":{")
+	if kind==0:
+		p=style_write(edit dst:, p:, s: b"\"Ok\":")
+		p=ec_array(bytes: data, edit dst:, pos: p)
+	else:
+		p=style_write(edit dst:, p:, s: b"\"Err\":{\"kind\":\"")
+		if kind==1: p=style_write(edit dst:, p:, s: b"UnknownSource")
+		else if kind==2: p=style_write(edit dst:, p:, s: b"BadArguments")
+		else: p=style_write(edit dst:, p:, s: b"Unavailable")
+		p=style_write(edit dst:, p:, s: b"\",\"message\":")
+		p=ec_quote(s: data, edit dst:, pos: p, plan: false)
+		p=style_write(edit dst:, p:, s: b"}")
+	return style_write(edit dst:, p:, s: b"}}}\n")
+
+fn ec_get(b: Slice[u8], t: Slice[u32], a: u32, key: Slice[u8]) -> u32:
+	if a==0 or a==STYLE_BAD: return 0
+	let r=style_get(b:, t:, a:, key:)
+	if r==STYLE_BAD: return 0
+	return r
+
+fn ec_unquote(b: Slice[u8], t: Slice[u32], a: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if a==0 or b[t[a]]!=34: return STYLE_BAD
+	var i=t[a]+1
+	var p: u32=0
+	while i<t[a+1]-1:
+		let step=base_unit(s: b, at: i)
+		if step==0: return STYLE_BAD
+		let next=base_emit(edit dst:, at: p, x: as_u32(step)-1)
+		if next==p: return STYLE_BAD
+		p=next
+		i=as_u32(step>>32)
+	return p
+
+fn ec_natural(b: Slice[u8], t: Slice[u32], a: u32, edit n: Slice[u64]) -> bool:
+	if a==0: return false
+	return base_integer(s: b.tail(t[a]).take(t[a+1]-t[a]), is_signed: false, edit dst: n)==0
+
+// Structs accept either a named map or the declaration-order tuple.
+fn ec_field(b: Slice[u8], t: Slice[u32], a, slot, width: u32, key: Slice[u8]) -> u32:
+	if a==0: return 0
+	if b[t[a]]!=91: return ec_get(b:, t:, a:, key:)
+	if style_nth(t:, a:, i: width)!=0: return 0
+	return style_nth(t:, a:, i: slot)
+
+// Validate the typed envelope in scratch, then expose key and lengths.
+// Status 1 call, 2 success, 3..5 failure, 6 foreign Reply.
+@export_abi
+fn ec_unpack(s: Slice[u8], reply: bool, edit b: Slice[u8], edit t: Slice[u32], edit text: Slice[u8], edit bytes: Slice[u8], edit meta: Slice[u64]) -> u32:
+	if meta.len<3 or style_parse(s:, edit buf: b, edit t: t)==0: return 0
+	var width: u32=3
+	if reply: width=2
+	let key=ec_field(b:, t:, a: 4, slot: 0, width: width, key: b"key")
+	if not ec_natural(b:, t:, a: key, edit n: meta): return 0
+	var data: u32=0
+	var result: u32=1
+	if reply:
+		let r=ec_field(b:, t:, a: 4, slot: 1, width: width, key: b"reply")
+		if r==0: return 0
+		let called=ec_get(b:, t:, a: r, key: b"Called")
+		if called==0: return 6
+		if called!=r+8 or t[r+2]!=t[called+2]: return 0
+		data=ec_get(b:, t:, a: called, key: b"Ok")
+		if data==0:
+			let err=ec_get(b:, t:, a: called, key: b"Err")
+			if err==0 or err!=called+8 or t[called+2]!=t[err+2]: return 0
+			let kind=ec_field(b:, t:, a: err, slot: 0, width: 2, key: b"kind")
+			let message=ec_field(b:, t:, a: err, slot: 1, width: 2, key: b"message")
+			let len=ec_unquote(b:, t:, a: message, edit dst: text)
+			if len==STYLE_BAD: return 0
+			meta[1]=as_u64(len)
+			if style_is(b:, t:, a: kind, key: b"\"UnknownSource\""): return 3
+			if style_is(b:, t:, a: kind, key: b"\"BadArguments\""): return 4
+			if style_is(b:, t:, a: kind, key: b"\"Unavailable\""): return 5
+			return 0
+		if data!=called+8 or t[called+2]!=t[data+2]: return 0
+		result=2
+	else:
+		let src=ec_field(b:, t:, a: 4, slot: 1, width: width, key: b"source")
+		let len=ec_unquote(b:, t:, a: src, edit dst: text)
+		if len==STYLE_BAD: return 0
+		meta[1]=as_u64(len)
+		data=ec_field(b:, t:, a: 4, slot: 2, width: width, key: b"args")
+	if data==0 or b[t[data]]!=91: return 0
+	var j=data+4
+	var count: u32=0
+	let end=t[data+2]
+	var value: FixedArray[u64, 1]=fixed_new()
+	for step in data..<end:
+		if j>=end: break
+		if not ec_natural(b:, t:, a: j, edit n: value.as_mut_slice()): return 0
+		if value[0]>255 or count>=bytes.len: return 0
+		bytes[count]=as_u8(value[0])
+		count+=1
+		j=t[j+2]
+	meta[2]=as_u64(count)
+	return result
+
+@export_abi
+fn ec_surface(name: Slice[u8], arity: u64, first: bool, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if not first: p=style_write(edit dst:, p:, s: b",")
+	p=style_write(edit dst:, p:, s: b"[")
+	p=ec_quote(s: name, edit dst:, pos: p, plan: false)
+	p=style_write(edit dst:, p:, s: b",")
+	p=ec_digits(n: arity, edit dst:, p:)
+	return style_write(edit dst:, p:, s: b"]")
+
+// One peer per stream. No completion after a terminal event may
+// publish another failure. 0 read, 1 deliver answer, 2 writer failure,
+// 3 output closed, 4 invalid answer, 5 already terminal.
+@export_abi
+fn ec_stream(previous, event: u32, success: bool) -> u32:
+	if previous>=2: return 5
+	if event==1:
+		if not success: return 2
+		return 0
+	if event==2:
+		if not success: return 4
+		return 1
+	if not success: return 3
+	return 0
+
+@export_abi
+fn ec_io_error(tag: u32, why: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if tag==9: return style_write(edit dst:, p:, s: b"the carrier's writer has stopped")
+	if tag==2: p=style_write(edit dst:, p:, s: b"the carrier does not read: ")
+	if tag==3: return style_write(edit dst:, p:, s: b"its output closed")
+	if tag==4: p=style_write(edit dst:, p:, s: b"it wrote an answer that does not decode: ")
+	if tag==10: p=style_write(edit dst:, p:, s: b"the carrier did not start: ")
+	if tag==11: p=style_write(edit dst:, p:, s: b"the carrier read a line that is not a call: ")
+	return style_write(edit dst:, p:, s: why)

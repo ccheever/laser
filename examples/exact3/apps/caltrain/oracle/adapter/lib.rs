@@ -19,18 +19,39 @@ impl StyledPlatform for MonospacePlatform {
             MinContent => (1, 0.),
             MaxContent => (2, 0.),
         };
-        let s: String = r.runs.iter().map(|x| x.text.as_ref()).collect();
+        // The wire has u32 lengths. Lend bounded UTF-8 regions even when
+        // a single run exceeds that limit. K carries columns across loans.
+        const CHUNK: usize = 65536;
         let mut m = [0; 3];
         let size = r.runs.first().map(|x| x.style.font_size.to_bits());
-        assert!(k::cal_measure(
-            s.as_bytes(),
-            tag,
-            w.to_bits(),
-            size.unwrap_or_default(),
-            size.is_some(),
-            &mut m
-        )
-        .unwrap());
+        let bits = size.unwrap_or_default();
+        if r.runs.is_empty() || (r.runs.len() == 1 && r.runs[0].text.len() <= CHUNK) {
+            let bytes = r.runs.first().map_or(&[][..], |run| run.text.as_bytes());
+            assert!(k::cal_measure(bytes, tag, w.to_bits(), bits, size.is_some(), &mut m).unwrap());
+        } else {
+            let mut counts = [0u64; 3];
+            for run in r.runs {
+                let mut rest: &str = &run.text;
+                loop {
+                    let n = rest.floor_char_boundary(CHUNK);
+                    let (chunk, tail) = rest.split_at(n);
+                    assert!(k::cal_chunk(
+                        chunk.as_bytes(),
+                        tag,
+                        w.to_bits(),
+                        bits,
+                        true,
+                        &mut counts,
+                        &mut m
+                    )
+                    .unwrap());
+                    if tail.is_empty() {
+                        break;
+                    }
+                    rest = tail;
+                }
+            }
+        }
         let [x, y, z] = m.map(f32::from_bits);
         let value = Metrics::new(x, y, z);
         #[cfg(differential)]
@@ -70,7 +91,8 @@ impl Task {
         self.0[1]
     }
     fn complete(&mut self, status: u32, n: usize) {
-        k::cal_step(status, n.try_into().unwrap(), &mut self.0).unwrap();
+        let next = k::cal_step(status, n.try_into().unwrap(), &mut self.0).unwrap();
+        assert_eq!(u64::from(next), self.request());
     }
 }
 fn compile_request() -> Result<Plan, contract::CompileError> {
@@ -145,7 +167,8 @@ fn drive<D: DataSource>(
                     match engine.deliver(&cap, answer) {
                         Verdict::Accepted => 0,
                         Verdict::Cancelled => 1,
-                        _ => 2,
+                        _ if cfg!(debug_assertions) => 2,
+                        _ => 3,
                     },
                     0,
                 )
@@ -169,7 +192,16 @@ fn drive<D: DataSource>(
                     generation: h.generation,
                     revision: h.revision,
                 });
-                (if v == Verdict::Accepted { 0 } else { 2 }, 0)
+                (
+                    if v == Verdict::Accepted {
+                        0
+                    } else if cfg!(debug_assertions) {
+                        2
+                    } else {
+                        3
+                    },
+                    0,
+                )
             }
             _ => panic!("unexpected engine verdict"),
         };
@@ -189,11 +221,16 @@ pub fn boot_at(plan: Plan, url: &str) -> Result<CoreEngine, String> {
     assert_eq!(task.request(), 4);
     let r = CoreEngine::new(plan, k::cal_input(3).unwrap().into(), host_inputs());
     task.complete(2 * u32::from(r.is_err()), 0);
-    let mut engine = r?;
+    if task.request() == 12 {
+        return Err(r.err().unwrap());
+    }
+    let mut engine = r.unwrap();
     assert_eq!(task.request(), 5);
     let r = engine.open(url);
     task.complete(2 * u32::from(r.is_err()), 0);
-    r.map_err(|e| format!("{e:?}"))?;
+    if task.request() == 12 {
+        return Err(format!("{:?}", r.unwrap_err()));
+    }
     drive(&mut task, &mut engine, &mut caltrain_data::Caltrain);
     Ok(engine)
 }

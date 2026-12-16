@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+walk.lsrk	15	1	i<presses	true	refused	4	if i<presses:
+walk.lsrk	18	1	<	<=	refused	7	else if i<presses+scrolls:
+walk.lsrk	27	1	action==0	false	refused	4	if action==0:
+walk.lsrk	39	1	>	>=	refused	7	if j.len<12 or j[11]>as_u64(rows.len/4): return 0
+walk.lsrk	52	1	<	<=	refused	4	if rows[mid*4+k]<needle[k]:
+walk.lsrk	73	1	op==0	true	refused	4	if op==0:
+walk.lsrk	77	1	n==4	false	refused	7	if n==4: return 4
+walk.lsrk	82	1	b	false	refused	2	if b: return 2
+walk.lsrk	85	1	op==2	false	refused	4	if op==2:
+walk.lsrk	86	1	a	false	refused	2	if a: return 2
+walk.lsrk	86	1	a	true	refused	4	if a: return 2
+walk.lsrk	87	1	b	false	refused	4	if b: return 3
+walk.lsrk	90	1	op==3	true	refused	4	if op==3:
+walk.lsrk	94	1	op==4	false	refused	4	if op==4:
+walk.lsrk	95	1	and	or	refused	3	if a and b and n==m and vfy_same(a: x,b: y): return 1
+walk.lsrk	99	1	b	false	refused	3	if b: return 7
+walk.lsrk	101	1	==	!=	refused	3	if op==6:
+walk.lsrk	104	1	op==7	true	refused	3	if op==7:
+walk.lsrk	107	1	a	true	refused	3	if a: return 1
+walk.lsrk	120	1	op==10	true	refused	3	if op==10:
+walk.lsrk	124	1	op==11	true	refused	4	if op==11:
+walk.lsrk	124	1	op==11	false	refused	3	if op==11:
+walk.lsrk	133	1	==	!=	refused	3	if op==14:
+walk.lsrk	134	1	and	or	refused	3	if a and b: return 14
+walk.lsrk	137	1	==	!=	refused	4	if op==15:
+walk.lsrk	138	1	a and not b	false	refused	4	if a and not b:
+walk.lsrk	139	1	n==m	true	refused	3	if n==m: return 17
+walk.lsrk	146	1	==	!=	refused	4	if op==17: return n+m
+walk.lsrk	156	1	op==21	false	refused	10	if op==21:
+walk.lsrk	181	1	op==2	false	refused	3	if op==2:
+walk.lsrk	193	1	op==6	true	refused	3	if op==6:
+walk.lsrk	198	1	op==7	true	refused	4	if op==7:
+walk.lsrk	204	1	op==9	true	refused	6	if op==9:
+walk.lsrk	204	1	op==9	false	refused	3	if op==9:
+walk.lsrk	204	1	==	!=	refused	4	if op==9:
+walk.lsrk	213	1	op==10	true	refused	3	if op==10:
+walk.lsrk	221	1	op==12	true	refused	3	if op==12:
+walk.lsrk	221	1	op==12	false	refused	2	if op==12:
+walk.lsrk	245	1	op==19	false	refused	10	if op==19:
+walk.lsrk	278	1	op==26	false	refused	4	if op==26:

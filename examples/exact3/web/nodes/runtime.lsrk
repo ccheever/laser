@@ -1,0 +1,142 @@
+// The draft is private until all selected anchors have been checked.
+// Each later edit sees earlier insertions, as in the activation renderer.
+fn web_nodes_find(buf: Arena[u8], pattern: Slice[u8], start: u32) -> u32:
+	if pattern.len>buf.len or pattern.len==0: return buf.len
+	let limit=buf.len-pattern.len+1
+	var at=start
+	while at<limit:
+		if buf.at(at)==pattern[0]:
+			var j: u32=1
+			while j<pattern.len and buf.at(at+j)==pattern[j]: j+=1
+			if j==pattern.len: return at
+		at+=1
+	return buf.len
+
+fn web_nodes_contains(buf: Arena[u8], pattern: Slice[u8]) -> bool:
+	return web_nodes_find(buf:, pattern:, start: 0)<buf.len
+
+// Every patch expands its anchor. Reserve before moving the tail.
+fn web_nodes_patch(edit buf: Arena[u8], anchor, replacement: Slice[u8], reason: u32, edit error: u32) -> bool:
+	let old=buf.len
+	let at=web_nodes_find(buf:, pattern: anchor, start: 0)
+	if at==old or web_nodes_find(buf:, pattern: anchor, start: at+anchor.len)!=old:
+		error=reason
+		return false
+	return web_nodes_insert(edit buf:, at:, width: anchor.len, replacement:)
+
+fn web_nodes_insert(edit buf: Arena[u8], at, width: u32, replacement: Slice[u8]) -> bool:
+	if replacement.len<width: return false
+	let delta=replacement.len-width
+	let old=buf.len
+	if delta>4294967295-old: return false
+	for j in 0..<delta:
+		if not buf.push(0): return false
+	var i=old
+	while i>at+width:
+		i-=1
+		let c=buf.at(i)
+		buf[i+delta]=c
+	for j in 0..<replacement.len: buf[at+j]=replacement[j]
+	return true
+
+fn web_nodes_helper(edit buf: Arena[u8], edit prefix: u32, helper: Slice[u8], edit error: u32) -> bool:
+	if helper.len==0: return true
+	let anchor=b"<script>(()=>{"
+	if prefix==0:
+		if web_nodes_find(buf:, pattern: anchor, start: 0)!=0 or web_nodes_find(buf:, pattern: anchor, start: anchor.len)==anchor.len:
+			error=2
+			return false
+	if not web_nodes_insert(edit buf:, at: anchor.len+prefix, width: 0, replacement: helper): return false
+	prefix+=helper.len
+	return true
+
+fn web_nodes_activation(edit buf: Arena[u8], flags: u32, image, media, href, motion: Slice[u8], edit prefix: u32, edit error: u32) -> bool:
+	if (flags&1)!=0:
+		if not web_nodes_patch(edit buf:, anchor: b"if(fresh&&row.tag==='input')node.setSelectionRange", replacement: b"if(fresh&&row.tag==='input'&&node.selectionStart!==null)node.setSelectionRange", reason: 1, edit error:): return false
+	let images=(flags&2)!=0 and web_nodes_contains(buf:, pattern: b"$image(")
+	let videos=(flags&4)!=0 and web_nodes_contains(buf:, pattern: b"$media(")
+	let links=(flags&8)!=0 and web_nodes_contains(buf:, pattern: b"$href(")
+	let mcss=web_nodes_contains(buf:, pattern: b"$mcss(") and not web_nodes_contains(buf:, pattern: b"function $mcss(")
+	if images and not web_nodes_helper(edit buf:, edit prefix:, helper: image, edit error:): return false
+	if videos and not web_nodes_helper(edit buf:, edit prefix:, helper: media, edit error:): return false
+	if links and not web_nodes_helper(edit buf:, edit prefix:, helper: href, edit error:): return false
+	if mcss and not web_nodes_helper(edit buf:, edit prefix:, helper: motion, edit error:): return false
+	let symbol=web_nodes_contains(buf:, pattern: b"'data-symbol':")
+	if symbol:
+		if not web_nodes_patch(edit buf:, anchor: b"else patch(node,row.children);", replacement: b"else if(row.attrs['data-symbol']){if(node.innerHTML!==row.attrs['data-symbol'])node.innerHTML=row.attrs['data-symbol'];}else patch(node,row.children);", reason: 3, edit error:): return false
+	if symbol or (flags&16)!=0:
+		if not web_nodes_patch(edit buf:, anchor: b"document.createElement(row.tag)", replacement: b"row.ns?document.createElementNS(row.ns,row.tag):document.createElement(row.tag)", reason: 4, edit error:): return false
+	if (flags&32)!=0:
+		let fresh=b"if(fresh||node.getAttribute(name)!==String(value))node.setAttribute(name,value);"
+		if web_nodes_contains(buf:, pattern: fresh):
+			if not web_nodes_patch(edit buf:, anchor: fresh, replacement: b"if(value===null)node.removeAttribute(name);else if(fresh||node.getAttribute(name)!==String(value))node.setAttribute(name,value);", reason: 5, edit error:): return false
+		else:
+			if not web_nodes_patch(edit buf:, anchor: b"if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);", replacement: b"if(value===null)node.removeAttribute(name);else if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);", reason: 5, edit error:): return false
+	if (flags&64)!=0:
+		let set=b"node.setAttribute(name,value);"
+		if web_nodes_contains(buf:, pattern: set):
+			if not web_nodes_patch(edit buf:, anchor: set, replacement: b"{node.setAttribute(name,value);if(name==='muted')node.muted=true;}", reason: 6, edit error:): return false
+		let remove=b"node.removeAttribute(name);"
+		if web_nodes_contains(buf:, pattern: remove):
+			if not web_nodes_patch(edit buf:, anchor: remove, replacement: b"{node.removeAttribute(name);if(name==='muted')node.muted=false;}", reason: 7, edit error:): return false
+	return true
+
+@export_abi
+pub fn web_nodes_runtime(html: Slice[u8], flags: u32, image, media, href, motion: Slice[u8], edit detail: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if detail.len==0: return -1
+	if flags>127: return -3
+	if not web_nodes_valid(html) or not web_nodes_valid(image) or not web_nodes_valid(media) or not web_nodes_valid(href) or not web_nodes_valid(motion): return -2
+	if html.len>dst.len: return -1
+	var draft: Arena[u8]=arena_new(dst.len)
+	for i in 0..<html.len:
+		if not draft.push(html[i]): return -1
+	var prefix: u32=0
+	var error: u32=0
+	if not web_nodes_activation(edit buf: draft, flags:, image:, media:, href:, motion:, edit prefix:, edit error:):
+		if error==0: return -1
+		detail[0]=error
+		return -3
+	if draft.len>dst.len: return -1
+	for i in 0..<draft.len: dst[i]=draft.at(i)
+	detail[0]=prefix
+	return as_i64(draft.len)
+
+// Node triples are raw kind, inside the active region and input subtype.
+// Subtype 0 absent, 1 native control input, 2 ordinary editor, 3 other.
+// Binding pairs use the same flags as web_nodes_live. The href scan is
+// intentionally across the complete plan, even during cold emission.
+@export_abi
+pub fn web_nodes_runtime_flags(nodes, view, all_rows: Slice[u32], cold, outside, development, transactional, routes, stateful, joined, modal: bool) -> u32:
+	if nodes.len%3!=0: return 4294967295
+	let seen=web_nodes_live(rows: view, joined:, modal:, repeated: false, scoped: false)
+	let global_flags=web_nodes_live(rows: all_rows, joined:, modal:, repeated: false, scoped: false)
+	if seen==4294967295 or global_flags==4294967295: return 4294967295
+	var flags: u32=0
+	if (seen&8)!=0: flags=flags|2
+	if (seen&16)!=0: flags=flags|4
+	if (global_flags&32)!=0: flags=flags|8
+	if (seen&4)!=0: flags=flags|32
+	for i in 0..<nodes.len/3:
+		let kind=nodes[3*i]
+		let included=nodes[3*i+1]
+		let subtype=nodes[3*i+2]
+		if kind>=WEB_NODES_NODE.len/15 or included>1 or subtype>3: return 4294967295
+		if WEB_NODES_NODE[kind*15]==1: flags=flags|16
+		if kind==12: flags=flags|64
+		if cold and not outside and included==0: continue
+		if (kind==8 and subtype==1) or (kind==5 and subtype==3):
+			if development or transactional or (routes and stateful): flags=flags|1
+	return flags
+
+@export_abi
+pub fn web_nodes_hook_error(code: u32, edit dst: Slice[u8]) -> i64:
+	if code==1: return web_nodes_put(edit dst:, pos: 0, data: b"event attachment needs exactly one \x22if(fresh&&row.tag==='input')node.setSelectionRange\x22 hook; restore the DOM attachment seam")
+	if code==2: return web_nodes_put(edit dst:, pos: 0, data: b"Restore one standalone activation wrapper for URL helpers")
+	var p: i64=0
+	if code==3: p=web_nodes_put(edit dst:, pos: p, data: b"symbol contents")
+	if code==4: p=web_nodes_put(edit dst:, pos: p, data: b"SVG live projection")
+	if code==5: p=web_nodes_put(edit dst:, pos: p, data: b"boolean projection")
+	if code==6: p=web_nodes_put(edit dst:, pos: p, data: b"media muted projection")
+	if code==7: p=web_nodes_put(edit dst:, pos: p, data: b"media unmuted projection")
+	if p==0: return -3
+	return web_nodes_put(edit dst:, pos: p, data: b" needs exactly one hook; restore its runtime anchor")

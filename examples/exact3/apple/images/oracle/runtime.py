@@ -108,3 +108,11 @@ def style_cases(records):
             for i,v in enumerate(words):
                 lines.append(f'if row[{i}]!={v}: return false')
     return '\n\t'.join(lines+['return true'])+'\n'
+
+def queue_cases():
+    trace=[line.split()[1:] for line in Path('oracle/runtime.tsv').read_text().splitlines() if line.startswith('queue ')]
+    assert trace
+    lines=['pub fn test_aim_queue_trace() -> bool:', 'var q: Arena[u32]=arena_new(0)','var head: u32=0','var count: u32=0']
+    for i,_,queued,held in trace:
+        lines.append(f'if (aim_enqueue(edit slots: q,edit head:,edit count:)=={i})!={queued} or count!={held}: return false')
+    return '\n\t'.join(lines+['return true'])+'\n'

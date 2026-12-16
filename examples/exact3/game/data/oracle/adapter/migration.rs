@@ -22,12 +22,20 @@ impl Migration {
         if k::gd_apply(&self.step, 0, true, false).unwrap() == 1 {
             return self.apply.as_ref().unwrap()(r, w);
         }
-        let mut buf = vec![0; r.rest().len()];
-        let done = k::gd_header(&self.step, r.rest(), &mut buf).unwrap();
-        crate::codec::status(done)?;
-        r.take(done.pos as usize)?;
-        w.raw(&buf[..done.written as usize]);
-        Ok(done.tag == 5)
+        // Each header step is independent of the previous bytes. Keep
+        // absolute progress in the reader and lend K bounded chunks.
+        let mut buf = vec![0; r.rest().len().min(1 << 20)];
+        loop {
+            let n = buf.len().min(r.rest().len());
+            let done = k::gd_header(&self.step, &r.rest()[..n], &mut buf).unwrap();
+            crate::codec::status(done)?;
+            r.take(done.pos as usize)?;
+            w.raw(&buf[..done.written as usize]);
+            if r.is_empty() {
+                return Ok(done.tag == 5);
+            }
+            assert_ne!(done.pos, 0);
+        }
     }
 }
 pub fn migrate<Old: Data + 'static, New: Data + 'static>(f: fn(Old) -> Option<New>) -> Migration {
@@ -85,12 +93,11 @@ fn flags(a: bool, b: bool, c: bool) -> u32 {
 
 impl LoadReport {
     pub fn field_bytes(shape: &crate::Record, bytes: &[u8]) -> Result<Vec<Vec<u8>>, DecodeError> {
-        let mut w = Writer::new();
-        Shape::Record(shape.clone()).encode(&mut w);
-        let mut nodes = vec![0; 8 * w.as_bytes().len()];
-        crate::codec::status(k::gd_shape_decode(w.as_bytes(), &mut nodes).unwrap())?;
+        let bytes = crate::codec::window(bytes)?;
+        let nodes = crate::shape::record_nodes(shape);
+        let mut stack = vec![0; 3 * (nodes.len() / 8)];
         let mut ends = vec![0; shape.fields.len()];
-        crate::codec::status(k::gd_field_bytes(&nodes, bytes, &mut ends).unwrap())?;
+        crate::codec::status(k::gd_field_bytes(&nodes, bytes, &mut ends, &mut stack).unwrap())?;
         let mut at = 0;
         Ok(ends
             .into_iter()
@@ -111,8 +118,13 @@ impl LoadReport {
                 b[1] = r.visited;
             }
         }
-        let index = k::gd_change(&mut rows, n as u32, id, flags(migrated, changed, removed))
-            .unwrap() as usize;
+        let index = k::gd_change(
+            &mut rows,
+            crate::codec::index(n),
+            id,
+            flags(migrated, changed, removed),
+        )
+        .unwrap() as usize;
         if index == n {
             self.records.push(RecordChange::default());
         }
@@ -165,7 +177,7 @@ impl LoadReport {
         let mut rows = self.marshal(now.fields.len());
         let r = k::gd_added(
             &mut rows,
-            self.fields.len() as u32,
+            crate::codec::index(self.fields.len()),
             id,
             &tags(&old.fields),
             &tags(&supplied.fields),
@@ -179,7 +191,7 @@ impl LoadReport {
     pub fn removed_fields(&mut self, id: u64, fields: &[crate::Field]) -> u64 {
         let mut rows = self.marshal(fields.len());
         let r = k::GDReport {
-            fields: self.fields.len() as u32,
+            fields: crate::codec::index(self.fields.len()),
             ..Default::default()
         };
         let mut nodes = vec![0; rows.len() / 5 * 6];
@@ -200,7 +212,7 @@ impl LoadReport {
         let mut rows = self.marshal(1);
         let r = k::gd_field_change(
             &mut rows,
-            self.fields.len() as u32,
+            crate::codec::index(self.fields.len()),
             id,
             tag,
             flags(changed, defaulted, removed),

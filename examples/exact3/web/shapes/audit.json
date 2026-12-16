@@ -1,11 +1,173 @@
 {
-  "command": "./oracle/audit.sh *.lsrk",
+  "timeouts": [
+    [
+      "cache.lsrk",
+      "18",
+      "-",
+      "+"
+    ],
+    [
+      "cache.lsrk",
+      "21",
+      "+",
+      "-"
+    ],
+    [
+      "sites.lsrk",
+      "19",
+      "1",
+      "0"
+    ],
+    [
+      "sites.lsrk",
+      "26",
+      "1",
+      "0"
+    ]
+  ],
+  "supplement": {
+    "ok": true,
+    "passed": 13,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 8476.705
+  },
+  "refused_by_supplement": [
+    [
+      "bake.lsrk",
+      "56",
+      "<",
+      "<="
+    ],
+    [
+      "cache.lsrk",
+      "18",
+      "-",
+      "+"
+    ],
+    [
+      "cache.lsrk",
+      "21",
+      "+",
+      "-"
+    ],
+    [
+      "kept.lsrk",
+      "6",
+      "false",
+      "true"
+    ],
+    [
+      "kept.lsrk",
+      "61",
+      "size<=4294966655",
+      "true"
+    ],
+    [
+      "kept.lsrk",
+      "77",
+      "m<1",
+      "false"
+    ],
+    [
+      "markup.lsrk",
+      "184",
+      "and",
+      "or"
+    ],
+    [
+      "markup.lsrk",
+      "90",
+      "or",
+      "and"
+    ],
+    [
+      "shapes.lsrk",
+      "51",
+      "<=",
+      "<"
+    ],
+    [
+      "shapes.lsrk",
+      "98",
+      "publish",
+      "false"
+    ],
+    [
+      "shapes.lsrk",
+      "99",
+      "n>89478485",
+      "false"
+    ],
+    [
+      "sites.lsrk",
+      "19",
+      "1",
+      "0"
+    ],
+    [
+      "sites.lsrk",
+      "23",
+      "false",
+      "true"
+    ],
+    [
+      "sites.lsrk",
+      "26",
+      "1",
+      "0"
+    ],
+    [
+      "writer.lsrk",
+      "42",
+      "e.len==0 or e[0]!=0 or e[e.len-1]!=t.len",
+      "false"
+    ]
+  ],
+  "command": "python3 -B oracle/audit.py",
+  "sample_compilers": {
+    "arms.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "bake.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "bindings.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "cache.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "column.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "environment.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "factories.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "kept.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "links.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "markup.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "metrics.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "rows.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "shapes.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sites.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "views.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "writer.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  },
   "seed": 41,
   "by_source": {
     "arms.lsrk": {
       "refused": 40
     },
+    "bake.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
     "bindings.lsrk": {
+      "refused": 40
+    },
+    "cache.lsrk": {
+      "SURVIVED": 3,
+      "refused": 35,
+      "timeout": 2
+    },
+    "column.lsrk": {
       "refused": 40
     },
     "environment.lsrk": {
@@ -13,11 +175,19 @@
       "SURVIVED": 1
     },
     "factories.lsrk": {
-      "refused": 39,
-      "SURVIVED": 1
+      "refused": 37,
+      "SURVIVED": 3
+    },
+    "kept.lsrk": {
+      "SURVIVED": 6,
+      "refused": 34
+    },
+    "links.lsrk": {
+      "refused": 40
     },
     "markup.lsrk": {
-      "refused": 40
+      "refused": 38,
+      "SURVIVED": 2
     },
     "metrics.lsrk": {
       "refused": 34,
@@ -27,19 +197,26 @@
       "refused": 40
     },
     "shapes.lsrk": {
-      "refused": 36,
-      "SURVIVED": 4
+      "refused": 35,
+      "SURVIVED": 5
+    },
+    "sites.lsrk": {
+      "refused": 25,
+      "SURVIVED": 3,
+      "timeout": 2
     },
     "views.lsrk": {
-      "refused": 18
+      "refused": 40
     },
     "writer.lsrk": {
-      "refused": 40
+      "refused": 39,
+      "SURVIVED": 1
     }
   },
-  "sampled": 378,
-  "refused": 366,
-  "equivalent": 12,
+  "sampled": 630,
+  "refused": 595,
+  "equivalent": 20,
+  "supplemental_refusals": 15,
   "unexpected": [],
   "errors": []
 }

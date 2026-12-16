@@ -60,28 +60,54 @@ def bypass(tree,work,stage):
         'update_owner_with_keyboard':('Verdict::AppRefused','container_units::'),
         'report_owner':('Verdict::AppRefused','container_units::'),
     }
-    negative=code
-    for name,(result,_) in probes.items():
-        marker='fn '+name+('(' if name!='resize_viewport' else '<')
-        start=negative.index('{',negative.index(marker))+1
-        skip='\n        if std::env::var("CE_VIEWPORT_SKIP").as_deref()==Ok("'+name+'"){return '+result+';}\n'
-        negative=negative[:start]+skip+negative[start:]
+    # Also change answers below the adapter. A bridge that substitutes
+    # the original Rust answer would mask this fault and fail the gate.
+    bindings=tree/package/'viewport-k/lib.rs'
+    original=bindings.read_text()
+    controls={
+        'ce_sample':('Ok(1)','root_lengths::'),
+        'ce_resize_with_sample':('Ok(16)','root_lengths::'),
+        'ce_resize_viewport':('Ok(16)','root_lengths::'),
+        'ce_resize_with_insets':('Ok(16)','fixed_window_padding_refreshes'),
+        'ce_viewport_sample':('Ok(true)','preferences::'),
+        'ce_update_controller_regions':('Ok(16)','container_units::'),
+        'ce_viewport_turn':('Ok(0)','root_lengths::'),
+        'ce_viewport_finish':('Ok(16)','root_lengths::'),
+    }
+    def inject(text,entries):
+        for name,(result,_) in entries.items():
+            marker='fn '+name+('(' if name!='resize_viewport' else '<')
+            start=text.index('{',text.index(marker))+1
+            skip='\n        if std::env::var("CE_VIEWPORT_SKIP").as_deref()==Ok("'+name+'"){return '+result+';}\n'
+            text=text[:start]+skip+text[start:]
+        return text
     cmd=['cargo','test','--offline','--locked','-p','exact-core-engine','--features','development',
          '--test','layout_env_1245','--no-run','--message-format=json']
     info=stage['bypass']=dict(command=' '.join(cmd),refused=[])
     try:
-        source.write_text(negative)
+        source.write_text(inject(code,probes))
+        bindings.write_text(inject(original,controls))
         p=subprocess.run(cmd,cwd=tree,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/'negative-build.log').write_text(p.stdout)
         assert not p.returncode,p.stdout[-1500:]
         artifacts=[json.loads(line) for line in p.stdout.splitlines() if line.startswith('{')]
         binary,=[Path(a['executable']) for a in artifacts if a.get('executable') and a['target']['name']=='layout_env_1245']
-        for name,(_,case) in probes.items():
+        # Prove the same binary passes with the fault disabled.
+        p=subprocess.run([binary],cwd=tree/package,env=dict(os.environ,CE_VIEWPORT_SKIP=''),
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (work/'negative-baseline.log').write_text(p.stdout)
+        info['baseline']=counts(p.stdout)
+        assert not p.returncode and info['baseline']['passed']==stage['layout']['passed'],p.stdout[-1500:]
+        for name,(_,case) in {**probes,**controls}.items():
             p=subprocess.run([binary,case],cwd=tree/package,env=dict(os.environ,CE_VIEWPORT_SKIP=name),
                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
             (work/('skip-'+name+'.log')).write_text(p.stdout)
             assert p.returncode and 'test result: FAILED.' in p.stdout and case in p.stdout,(name,p.stdout[-1000:])
-            info['refused'].append(dict(method=name,filter=case,exit=p.returncode))
+            info['refused'].append(dict(method=name,filter=case,exit=p.returncode,
+                                        layer='binding' if name in controls else 'adapter'))
             print('Rejected bypass',name,flush=True)
     finally:
         source.write_text(code)
+        bindings.write_text(original)
+    info['restored']=source.read_text()==code and bindings.read_text()==original
+    assert info['restored']

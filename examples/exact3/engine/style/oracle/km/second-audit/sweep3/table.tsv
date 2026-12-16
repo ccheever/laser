@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+table.lsrk	15	1	size>end-40 or catalogue.len<size+68	true	refused	3	if size>end-40 or catalogue.len<size+68: return 0
+table.lsrk	15	1	size>end-40 or catalogue.len<size+68	false	refused	4	if size>end-40 or catalogue.len<size+68: return 0
+table.lsrk	22	1	<	<=	refused	0	for i in 0..<32:
+table.lsrk	37	1	<	<=	refused	3	while a<end:
+table.lsrk	39	1	==	!=	refused	3	if c==45 or (c>=48 and c<=57):
+table.lsrk	39	1	<=	<	refused	3	if c==45 or (c>=48 and c<=57):
+table.lsrk	40	1	base_read_number(s: buf.take(t[a+1]), start: t[a], edit state: number.as_mut_slice())>=16	true	refused	3	if base_read_number(s: buf.take(t[a+1]), start: t[a], edit state: number.as_mut_slice())>=16: return 0
+table.lsrk	44	1	<	<=	refused	0	for i in lo..<hi:
+table.lsrk	45	1	buf[i]==255	false	refused	3	if buf[i]==255: return 0
+table.lsrk	45	1	==	!=	refused	3	if buf[i]==255: return 0
+table.lsrk	46	1	==	!=	refused	3	else if c==91 or c==123:
+table.lsrk	46	1	==	!=	refused	4	else if c==91 or c==123:
+table.lsrk	49	1	<	<=	refused	0	for step in 0..<128:
+table.lsrk	50	1	up==0	true	refused	3	if up==0: break
+table.lsrk	50	1	up==0	false	refused	3	if up==0: break
+table.lsrk	50	1	==	!=	refused	3	if up==0: break
+table.lsrk	53	1	depth>=128	false	refused	3	if depth>=128: return 0
+table.lsrk	53	1	>=	>	refused	3	if depth>=128: return 0
+table.lsrk	58	1	a==0 or a==STYLE_BAD or b[t[a]]!=123	false	refused	3	if a==0 or a==STYLE_BAD or b[t[a]]!=123: return 0
+table.lsrk	58	1	or	and	refused	3	if a==0 or a==STYLE_BAD or b[t[a]]!=123: return 0
+table.lsrk	63	1	>=	>	refused	3	if j>=end: break
+table.lsrk	63	1	j>=end	false	refused	3	if j>=end: break
+table.lsrk	64	1	style_eq(s: b, lo: t[j]+1, hi: t[j+1]-1, key:)	false	refused	3	if style_eq(s: b, lo: t[j]+1, hi: t[j+1]-1, key:): result=j+4
+table.lsrk	71	1	false	true	refused	3	let n=base_digits(bits: key, is_signed: false, edit dst: digits.as_mut_slice())
+table.lsrk	81	1	false	true	refused	3	if tuples==0 or b[t[tuples]]!=91: return false
+table.lsrk	81	1	or	and	refused	3	if tuples==0 or b[t[tuples]]!=91: return false
+table.lsrk	81	1	!=	==	refused	3	if tuples==0 or b[t[tuples]]!=91: return false
+table.lsrk	81	1	==	!=	refused	3	if tuples==0 or b[t[tuples]]!=91: return false
+table.lsrk	81	1	tuples==0 or b[t[tuples]]!=91	true	refused	4	if tuples==0 or b[t[tuples]]!=91: return false
+table.lsrk	83	1	or	and	refused	3	if sides==0 or b[t[sides]]!=91: return false
+table.lsrk	85	1	dark	true	refused	3	if dark: index=1
+table.lsrk	87	1	==	!=	refused	3	if side==0: return false
+table.lsrk	94	1	==	!=	refused	4	if a==0: return 4294967296
+table.lsrk	97	1	!=	==	refused	3	if base_integer(s:, is_signed: false, edit dst: dst.as_mut_slice())!=0: return 4294967296
+table.lsrk	103	1	==	!=	refused	3	if a==0: return STYLE_BAD
+table.lsrk	108	1	<	<=	refused	0	for i in a..<end:
+table.lsrk	109	1	j>=end	false	refused	3	if j>=end: break
+table.lsrk	109	1	j>=end	true	refused	3	if j>=end: break
+table.lsrk	122	1	a==0 or b[t[a]]!=34	true	refused	3	if a==0 or b[t[a]]!=34: return STYLE_BAD
+table.lsrk	122	1	a==0 or b[t[a]]!=34	false	refused	3	if a==0 or b[t[a]]!=34: return STYLE_BAD
+table.lsrk	122	1	or	and	refused	4	if a==0 or b[t[a]]!=34: return STYLE_BAD
+table.lsrk	125	1	i<t[a+1]-1	false	refused	3	while i<t[a+1]-1:
+table.lsrk	135	1	==	!=	refused	3	if a==0: return 0
+table.lsrk	136	1	b[t[a]]==91	false	refused	3	if b[t[a]]==91: return style_nth(t:, a:, i: column)
+table.lsrk	141	1	or	and	refused	3	if cells.len<7 or a==0: return false
+table.lsrk	141	1	<	<=	refused	3	if cells.len<7 or a==0: return false
+table.lsrk	141	1	==	!=	refused	3	if cells.len<7 or a==0: return false
+table.lsrk	142	1	!=	==	refused	3	if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false
+table.lsrk	142	1	b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0	false	refused	3	if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false
+table.lsrk	142	1	==	!=	refused	3	if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false
+table.lsrk	144	1	cells[0]==0 or b[t[cells[0]]]!=34	true	refused	3	if cells[0]==0 or b[t[cells[0]]]!=34: return false
+table.lsrk	151	1	<	<=	refused	0	for i in 1..<7:
+table.lsrk	153	1	n>4294967295	true	refused	3	if n>4294967295: return false
+table.lsrk	158	1	!=	==	refused	3	if a==0 or b[t[a]]!=91: return STYLE_BAD
+table.lsrk	158	1	or	and	refused	3	if a==0 or b[t[a]]!=91: return STYLE_BAD
+table.lsrk	171	1	==	!=	refused	3	if n==STYLE_BAD or n>cells.len/7: return STYLE_BAD
+table.lsrk	171	1	or	and	refused	3	if n==STYLE_BAD or n>cells.len/7: return STYLE_BAD
+table.lsrk	174	1	not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7))	false	refused	3	if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD
+table.lsrk	174	1	not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7))	true	refused	3	if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD
+table.lsrk	174	1	not	(removed)	refused	3	if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD

@@ -26,6 +26,7 @@ fn refusal_order() {
         let expected = std::panic::catch_unwind(|| policy::policies(keys, &files, &map, false, false));
         let actual = std::panic::catch_unwind(|| adapted::policies(keys, &files, &map, false, false));
         std::panic::set_hook(hook);
+        assert!(chunks::took("web_policies"));
         assert_eq!(actual.ok(), expected.ok(), "{keys:?} {files:?} {map:?}");
     }
 }
@@ -51,11 +52,13 @@ fn main() {
         let data = [input.as_slice(), origin.as_bytes()].concat();
         let digest = policy::inline_digest(&data);
         assert_eq!(adapted::inline_digest(&data), digest, "input {i} {data:?}");
+        assert!(chunks::took("web_inline_digest"), "skipped K inline_digest on case {i}");
         assert_eq!(
             adapted::digest(&data),
             policy::digest(&data),
             "input {i} {data:?}"
         );
+        assert!(chunks::took("web_digest"), "skipped K digest on case {i}");
         let mut bad = digest.clone();
         let at = (v % 44) as usize;
         bad.replace_range(at..at + 1, &scalar.to_string());
@@ -74,16 +77,19 @@ fn main() {
             policy::build_document_csp(h, caps),
             "{i} {p:?}"
         );
+        assert!(chunks::took("web_build_document_csp"), "skipped K build_document_csp on case {i}");
         assert_eq!(
             adapted::build_document_csp_with_connect(h, caps, &origins),
             policy::build_document_csp_with_connect(h, caps, &origins),
             "{i} {p:?}"
         );
+        assert!(chunks::took("web_build_document_csp_with_connect"), "skipped K build_document_csp_with_connect on case {i}");
         assert_eq!(
             adapted::build_document_csp_v2(&p),
             policy::build_document_csp_v2(&p),
             "{i} {p:?}"
         );
+        assert!(chunks::took("web_build_document_csp_v2"), "skipped K build_document_csp_v2 on case {i}");
         let raw = [
             "style", "script", "xmp", "p", "title", "textarea", "IFRAME", "noscript", "noembed",
             "A",
@@ -108,6 +114,7 @@ fn main() {
             policy::inline_scripts(&html),
             "{i} {html:?}"
         );
+        assert!(chunks::took("web_inline_scripts"), "skipped K inline_scripts on case {i}");
         let mut bytes = html.into_bytes();
         let mut map = ImportMap::new();
         let at = v as usize % bytes.len();
@@ -125,6 +132,7 @@ fn main() {
             policy::policies(&docs, &files, &map, v & 1 != 0, v & 2 != 0),
             "{i} {files:?} {map:?}"
         );
+        assert!(chunks::took("web_policies"), "skipped K policies on case {i}");
         count += 1;
     }
     println!("{count}");

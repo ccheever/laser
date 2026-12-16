@@ -185,6 +185,28 @@ def bench():
     print(result)
     (work/"bench.csv").write_text("workload,iterations,round,rust_ns,k_ns\n"+result)
 
+
+def differential():
+    global section
+    section=report["generated"]={"seed":20261215}
+    ex="compare_"+name
+    install(Path("oracle/compare.rs"),harness/f"examples/{ex}.rs")
+    run("cargo","rustc",*cargo,"-p","exact-session-api","--release","--example",ex,"--","-Lnative="+str(abi),"-lstatic=port")
+    result=run(target/"release/examples"/ex)
+    rows={}
+    depths={}
+    for line in result.splitlines():
+        kind,key,*values=line.split()
+        if kind=="type":
+            total,accepted,projected=map(int,values)
+            assert total>=1_000_000 and 0<accepted<total
+            rows[key]=dict(documents=total,accepted=accepted,projected=projected)
+        elif kind=="depth":
+            depths[key]=int(values[0])
+    assert set(map(int,rows))==set(range(10,18))|set(range(30,37))
+    assert "40000" in depths
+    section.update(types=rows,depth_ns=depths,documents=sum(row["documents"] for row in rows.values()))
+
 def main():
     global section
     tools()
@@ -193,6 +215,7 @@ def main():
         return
     try:
         test()
+        differential()
         section=report["rung3"]={}
         integrate()
     except Exception as exc:
@@ -216,16 +239,18 @@ def integrate():
     with source.open("a") as lib:
         lib.write("\n"+run(work/"bounds"))
     install(Path("oracle/adapter/client.rs"),harness/"examples/studio_client.rs")
+    (harness/"examples/compare_studio.rs").unlink(missing_ok=True)
     rust_tests(package)
     rust_tests("exact-session-api")
-    run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client")
-    section["dependent_roundtrips"]=3
+    client=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client")
+    section["dependent_roundtrips"]=client.splitlines().count("roundtrip passed")
+    section["document_checks"]=client.splitlines().count("document passed")
+    assert section["dependent_roundtrips"] and section["document_checks"]
     # Rerun the full oracle over the public adapter.
     run("cargo","build",*cargo,"-p","exact-session-api","--example","vectors_studio")
     replay=run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors_studio")
     assert sha(replay)==report["rung2"]["oracle_sha256"]
     section["identical_vectors"]=replay.count("pub fn test_")
-    section["document_checks"]=2
     # Deliberately return positional input instead of asking K for JSON.
     # Require a runtime assertion, not a build failure, to reject this.
     original_source=source.read_text()
@@ -235,7 +260,12 @@ def integrate():
     try:
         rejected=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client",reject=True)
         assert "panicked at" in rejected and "K document projection" in rejected
-        section["bypass_rejected"]=True
+        # Serialize without K's events: replay a null instead of asking K.
+        body=original_source.index("{",original_source.index("fn events("))+1
+        source.write_text(original_source[:body]+"\n    return Ok(vec![7]);\n"+original_source[body:])
+        rejected=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client",reject=True)
+        assert "panicked at" in rejected and "K document projection" in rejected
+        section["bypass_rejected"]=["document","events"]
     finally:
         source.write_text(original_source)
 

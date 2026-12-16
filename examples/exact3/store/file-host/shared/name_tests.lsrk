@@ -1,0 +1,168 @@
+from "name_journal.lsrk" import NameRow, NameJournal, name_row, name_journal, name_removed, name_barrier, name_held
+from "name_ops.lsrk" import NameJob, name_event
+
+// Compact recording host. Decimal digits in attempts denote stat,
+// unlink, arm and sync in that order. Failed calls stop immediately.
+fn probe_remove(edit s: NameJournal, edit data: Slice[u8], x: Slice[u8], path: Slice[u8]) -> u32:
+	facets fuel
+	let seed=x[1]
+	let refusal=x[2]
+	var job=NameJob(op: 0,kind: as_u32(x[3]),length: as_u64(x.read_u32_le(12)),held: 0,required: 0,after: 0)
+	var answer: u64=0
+	var attempts: u32=0
+	for step in 0..<10:
+		let op=retirement_step(edit s:,edit job:,edit data:,path:,answer:)
+		if op==0: return attempts*10
+		if op==42: return attempts*10+1
+		if op==5:
+			attempts=attempts*10+1
+			if x[0]==15: return attempts*10+1
+			answer=219
+			continue
+		if op==9:
+			attempts=attempts*10+2
+			if refusal==2: return attempts*10+2
+			continue
+		if op==22:
+			attempts=attempts*100+34
+			if refusal==4: return attempts*10+2
+			continue
+		if op==40:
+			answer=fh_retired_log(allocated: as_u64(x.read_u32_le(4)),physical: as_u64(x.read_u32_le(8)))
+			continue
+		if op==41:
+			answer=as_u64(fh_retire(count: as_u64(s.count),held: job.held,size: job.length,fifth: seed==1,synced: seed==2))
+			continue
+		return 99
+	return 99
+
+fn probe_directory(edit s: NameJournal, x: Slice[u8]) -> u32:
+	facets fuel
+	let op=x[0]
+	if op==9:
+		let a=retirement_event(edit s:,event: 4,dir: b"root/./dir",target: b"other",own: false,seeded: false)
+		return as_u32(a)
+	if op==10:
+		let b=retirement_event(edit s:,event: 4,dir: b"root/./dir",target: b"root//dir/",own: false,seeded: false)
+		return as_u32(b)
+	var event: u32=0
+	if op==11: event=1
+	if op==12: event=2
+	if op==14: event=3
+	let next=retirement_event(edit s:,event:,dir: b"",target: b"",own: false,seeded: x[1]==3)
+	if next==0: return 0
+	if next!=22: return 99
+	if x[2]==4: return 342
+	let c=retirement_event(edit s:,event: 4,dir: b"dir",target: b"dir",own: true,seeded: false)
+	return 340+as_u32(c)
+
+fn probe_journal(trace: Slice[u8]) -> bool:
+	facets fuel
+	var s=name_journal()
+	var data: FixedArray[u8, 128]=fixed_new()
+	var pos: u32=0
+	for turn in 0..<35:
+		let x=trace.tail(pos)
+		let path=x.tail(32).take(as_u32(x[31]))
+		var result: u32=0
+		if x[0]<9 or x[0]==15:
+			result=probe_remove(edit s:,edit data: data.as_mut_slice(),x:,path:)
+		else:
+			result=probe_directory(edit s:,x:)
+		if result!=x.read_u32_le(23)*10+as_u32(x[16]): return false
+		if s.unlinked!=as_u64(x[17]) or s.carried!=as_u64(x[18]) or s.synced!=as_u64(x[19]): return false
+		if s.syncs!=as_u64(x[20]) or s.idles!=as_u64(x[21]) or s.count!=as_u32(x[22]): return false
+		let held=retirement_event(edit s:,event: 5,dir: b"",target: b"",own: false,seeded: x[1]==4)
+		if held!=as_u64(x.read_u32_le(27)): return false
+		pos+=32+path.len
+		var used: u32=0
+		for i in 0..<s.count:
+			let row=name_row(s:,index: i)
+			let answer=retirement_at(s:,index: i,data: data.as_slice())
+			if answer.start!=row.start+9 or answer.end!=row.end or answer.length!=row.length: return false
+			let leaf=trace.tail(pos+5).take(as_u32(trace[pos+4]))
+			if row.length!=as_u64(trace.read_u32_le(pos)): return false
+			if row.start!=used or row.end!=used+9+leaf.len: return false
+			if not data.as_slice().eq_at(used,b"root/dir/") or not data.as_slice().eq_at(used+9,leaf): return false
+			used=row.end
+			pos+=5+leaf.len
+		if used!=s.used: return false
+	return pos==trace.len
+
+@export_abi
+pub fn test_fh_journal_retry() -> bool:
+	facets fuel
+	var s=name_journal()
+	var short: FixedArray[u8, 2]=fixed_new()
+	var full: FixedArray[u8, 3]=fixed_new()
+	var job=NameJob(op: 41,kind: 2,length: 5,held: 0,required: 0,after: 0)
+	if name_removed(edit s:,edit data: short.as_mut_slice(),path: b"abc",length: 5): return false
+	if s.count!=0 or s.used!=0 or short[0]!=0: return false
+	if retirement_step(edit s:,edit job:,edit data: short.as_mut_slice(),path: b"abc",answer: 0)!=1: return false
+	if job.required!=3 or s.count!=0: return false
+	if retirement_step(edit s:,edit job:,edit data: full.as_mut_slice(),path: b"abc",answer: 0)!=9: return false
+	if s.count!=0 or job.required!=3: return false
+	if retirement_step(edit s:,edit job:,edit data: full.as_mut_slice(),path: b"abc",answer: 0)!=0: return false
+	if s.count!=1 or s.used!=3 or name_held(s:)!=5 or s.fifth.end!=0: return false
+	if name_removed(edit s:,edit data: full.as_mut_slice(),path: b"d",length: 0): return false
+	if not full.as_slice().eq_at(0,b"abc"): return false
+	if not name_barrier(edit s:,same: true,own: false): return false
+	return s.count==0 and s.used==0 and s.carried==1
+
+fn probe_leaf(path: Slice[u8], leaf: Slice[u8]) -> bool:
+	facets fuel
+	var s=name_journal()
+	var data: FixedArray[u8, 64]=fixed_new()
+	if not name_removed(edit s:,edit data: data.as_mut_slice(),path:,length: 22): return false
+	let row=retirement_at(s:,index: 0,data: data.as_slice())
+	return row.end-row.start==leaf.len and row.length==22 and data.as_slice().eq_at(row.start,leaf)
+
+@export_abi
+pub fn test_fh_journal_leaf() -> bool:
+	facets fuel
+	if not probe_leaf(path: b"",leaf: b"") or not probe_leaf(path: b"/",leaf: b""): return false
+	if not probe_leaf(path: b".",leaf: b"") or not probe_leaf(path: b"..",leaf: b""): return false
+	if not probe_leaf(path: b"/a/./..//",leaf: b"") or not probe_leaf(path: b"a/.",leaf: b"a"): return false
+	if not probe_leaf(path: b"a.",leaf: b"a.") or not probe_leaf(path: b".x",leaf: b".x"): return false
+	if not probe_leaf(path: b"...",leaf: b"...") or not probe_leaf(path: b"x",leaf: b"x"): return false
+	return probe_leaf(path: b"//a///\xff/./",leaf: b"\xff") and probe_leaf(path: b"a/b/c",leaf: b"c")
+
+// Drive invalid loans through the exported ABI separately. A nonzero
+// contract status is the expected result. No trap is a passing test.
+@export_abi
+pub fn refuse_fh_row(i: u32) -> u32:
+	let s=name_journal()
+	let r=name_row(s:,index: i)
+	return r.end
+
+@export_abi
+pub fn refuse_fh_sixth(i: u32) -> bool:
+	facets fuel
+	var s=name_journal()
+	s.count=5+i
+	var data: FixedArray[u8, 2]=fixed_new()
+	return name_removed(edit s:,edit data: data.as_mut_slice(),path: b"a",length: 1)
+
+@export_abi
+pub fn refuse_fh_event(i: u32) -> u64:
+	var s=name_journal()
+	return name_event(edit s:,event: 6+i,same: false,own: false,seeded: false)
+
+@export_abi
+pub fn refuse_fh_frame(i: u32) -> u32:
+	facets fuel
+	var s=name_journal()
+	s.used=3+i
+	var data: FixedArray[u8, 2]=fixed_new()
+	var job=NameJob(op: 0,kind: 0,length: 0,held: 0,required: 0,after: 0)
+	return retirement_step(edit s:,edit job:,edit data: data.as_mut_slice(),path: b"a",answer: 0)
+
+@export_abi
+pub fn test_fh_journal_invalid_op() -> bool:
+	facets fuel
+	var s=name_journal()
+	s.count=5
+	s.used=2
+	var data: FixedArray[u8, 2]=fixed_new()
+	var job=NameJob(op: 30,kind: 2,length: 0,held: 0,required: 0,after: 0)
+	return retirement_step(edit s:,edit job:,edit data: data.as_mut_slice(),path: b"a",answer: 0)==43 and s.count==5 and s.used==2

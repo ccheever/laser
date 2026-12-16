@@ -6,7 +6,23 @@ use exact_game_store::PagedVec;
 mod k {
     include!(env!("PAGES_ABI"));
 }
+use k as pages_abi;
 use k::*;
+#[path = "adapter/cells.rs"]
+mod page_cells;
+impl<const N: usize> blocks::Payload for [u32; N]
+where
+    [u32; N]: Data,
+{
+    type Key = ();
+    type Value = Self;
+    fn split(self) -> ((), Self) {
+        ((), self)
+    }
+    fn pair(_: (), v: Self) -> Self {
+        v
+    }
+}
 #[allow(dead_code)]
 #[path = "adapter/blocks.rs"]
 mod blocks;
@@ -14,13 +30,16 @@ mod blocks;
 mod page_loans;
 use blocks::Blocks;
 
-fn same<T: Data + Copy + Eq + std::fmt::Debug + 'static>(a: &Blocks<T>, b: &PagedVec<T>) {
+fn same<T: blocks::Payload + Copy + Eq + std::fmt::Debug + 'static>(
+    a: &Blocks<T>,
+    b: &PagedVec<T>,
+) {
     assert_eq!(a.len(), b.len());
     for cached in [true, true, false] {
         assert_eq!(a.digest(cached), b.digest(cached));
     }
     for i in 0..=a.len() {
-        assert_eq!(a.get(i), b.get(i));
+        assert_eq!(a.get(i).as_ref(), b.get(i));
     }
 }
 fn trace<const N: usize>(width: u32) -> u32 {

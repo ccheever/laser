@@ -1,60 +1,78 @@
 # Images handoff
 
-The five assigned paths total 2,934 Rust lines. K owns image header
-decoding, layout policy, media generation, dynamic source traversal,
-path and digest logic, file request transitions and cache decisions.
-Only the images group under examples/exact3/web was changed in Laser.
-The branch is lane/web-g-images.
+The five assigned paths total 2,934 Rust lines. K owns image decoding,
+layout policy, media generation, source traversal, asset hashing and
+cache ordering. The parent supplies plan facts, payload buffers and
+path handles. Rust executes the filesystem requests that K issues.
+Both original test files stay in Rust.
 
 | Rung | Files | Rust lines | Status |
 |---|---:|---:|---|
-| 4 | 0 | 0 | No independent review |
-| 3 | 0 | 0 | Both integration suites failed |
-| 2 | 3 | 2,174 | img_dims and media complete (874), assets partial (1,300) |
-| 1 | 1 | 564 | root-assets replayed with native publication assertions |
-| 0 | 1 | 196 | image_hint_tests untouched, three of four cases reached K |
+| 4 | 0 | 0 | Reserved for the coordinator |
+| 3 | 0 | 0 | Full suites have outstanding failures |
+| 2 | 3 | 2,174 | assets, img_dims and media complete |
+| 1 | 2 | 760 | image_hint_tests and root-assets replayed |
+| 0 | 0 | 0 | No untouched paths |
 
 ## Verification
 
-Three stock Rust harvest tests and 29 K tests passed. Optimized native,
-ASan/UBSan and Pilot agreed on 1,375 vectors. Native matched another
-million inputs including 23 Rust Unicode panics represented by sentinels.
-Wasm matched 1,085 headers. All 36 targeted mutations were refused.
-Of 320 sampled faults, 311 were refused and nine equivalent changes
-are explained in mutation-survivors.tsv. Native and Wasm each had 1,215
-Lean approvals and 675 residual checks across the graph. The native K
-plan helper had 232 approvals and 93 residual checks.
+The [audit response](AUDIT-RESPONSE.md) covers F1 through F5.
+[Evidence](evidence.json) records compiler 335a4d45 and Rust 1.100.1.
+The initial ./check.sh exposed a duplicate archive link and gaps in
+the mutation tests. I corrected them, reran ./check.sh full and docs,
+and repeated ./check.sh vectors from a clean archive of 7f48781c77
+with fresh build and compiler caches. The two vector runs agreed on
+every field apart from elapsed time. The final ./check.sh evidence
+rechecked the surviving mutations and wrote both failing suites.
+The overall result remains exit 1.
 
-All 11 focused tests and all five root cases passed. Nine unit cases
-and all five root cases called K. The unmodified web suite passed 1,034
-tests, failed 50 and ignored 250 across the library, 86 integration
-targets and rustdoc. All failures matched the lead's stock Rust control
-by name and panic location. The exact-session-verify dependent passed
-114 tests, failed six and ignored 16. Its passing web witness called K
-six times. Rustdoc first hit E0463 and succeeded separately with zero
-doctests. All six failures reproduced by name and panic location in a
-separate unmodified Rust workspace. The evidence command records both
-suites and exits nonzero. The repository check passed all 22 caps tests,
-issue format and 1,889 references across 299 LLP documents.
+- Three stock harvest tests passed. Optimized native, ASan/UBSan and
+  Pilot passed 102 image tests and 14 helper tests on 2,626 vector
+  rows. Wasm matched all 1,089 headers. Both release builds and the
+  replay passed with RUST_TREE unset and the system linker on Linux.
+- Rust and K agreed on six million generated inputs including 23
+  header panics. The collection cases also checked 3,431,020 positive
+  cache lookups and one million misses.
+- Seven wide headers matched around 4 GiB. K matched the pinned sha2
+  digest on 4 GiB plus 57 bytes. The ABI still requires bounded slices.
+- Two malformed SVGs with a greater-than sign at an attribute name
+  make Rust loop. K terminates. These cases are separate progress tests.
+- All 47 named faults failed after a passing control. Across 11
+  implementation files, 427 of 440 sampled mutations were refused,
+  including four rechecked against additional tests. [Individual
+  reasons](mutation-survivors.tsv) cover the 13 equivalent samples.
+- Native and Wasm each had 1,293 Lean approvals and 709 residual checks
+  for images and 733 approvals and 240 residual checks for the helper
+  library. Residual runtime checks remain enabled.
+- All 11 focused tests and five root cases passed. Ten unit cases
+  including all four hint tests and all five root cases called K.
+  With four additional probes the bypass guard caught all 40 skipped
+  bindings. In 18 cases only the missing trace exposed the bypass.
+  Bypassing the hint validator failed the invalid-input test itself.
+- Five alternating optimized pairs measured 91.7 ms median Rust and
+  374.4 ms K per 2,178,000 headers. Median peak child RSS was 10,752 KiB
+  for each. The benchmark covers header decoding only.
 
-Five alternating optimized pairs measured 112.6 ms median Rust and
-425.6 ms K for 2,170,000 headers per arm. Median peak child RSS was
-10,752 KiB on both sides. K was slower in every pair.
+## Integration blockers
 
-## Blockers and next steps
+| Linked package | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| [exact-static-web](oracle/failures/exact-static-web.txt) | 1,034 | 50 | 250 |
+| [exact-session-verify](oracle/failures/exact-session-verify.txt) | 114 | 6 | 16 |
 
-The parent must provide K plan and resource facts and persistent
-publication maps to replace the remaining assets adapter work. The
-invalid hint stops in the sibling contract compiler. Windows identity
-has synthetic coverage only. The web failures include missing pinned
-esbuild, disabled network sockets, stale bytes, limits, fixture anchors,
-route records and retired syntax. The dependent failures cover Notes,
-a static inventory and retired syntax. These require action outside
-the five owned paths before a new integration attempt.
+All failures matched the stock controls by name and panic location.
+Web results cover the library, 86 integration targets and rustdoc.
+Failures include the missing pinned esbuild, refused sockets, changed
+byte ceilings, digests and fixture anchors, missing route records and
+retired syntax. The dependent failures involve Notes fixtures, counts,
+an unlisted static and retired syntax. Its passing web witness called K
+six times. Neither suite needed a storage or rustdoc retry. The linked
+workspaces are disposable. No original tests or sibling files changed.
 
-The initial exact-session-web attempt passed six library tests and failed
-62 with socket restrictions among the causes. Its subsequent CLI build
-was interrupted. A separate Cargo build script fixed an earlier adapter
-link collision. The two Lean cutpoint refusals were resolved by extracting
-helpers in K. See the lane's BLOCKERS.md and the group's NOTES.md,
-research.md, evidence.json and oracle/failures for details and output.
+The seven-group build exported all 38 image functions on both targets
+and passed 189 embed calls. The 42-group assembly has 34 conflicts in
+sibling declarations. The reduced list reimports styles through css
+and has nine conflicts. The controls excluding images gave the same
+diagnostics. See [join details](NOTES.md) and the lane's BLOCKERS.md.
+Darwin linkage was unavailable for verification. Windows identity has
+synthetic coverage only.

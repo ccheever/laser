@@ -27,7 +27,87 @@ def sources(group):
     return paths
 
 
+def is_vendor(path):
+    # Copies of other crates' declarations: whole vendored modules, or the
+    # mechanically selected closures some groups keep in linked/, joined/
+    # or support/.
+    parts = Path(path).parts
+    return 'vendor' in parts or (len(parts) > 2 and parts[1] in ('linked', 'joined', 'support'))
+
+
+def normal(block):
+    """Compare declarations independently of comments, indentation style and trailing space."""
+    lines = [re.sub(r'^\t+', lambda m: '  '*len(m[0]), line).rstrip() for line in block.splitlines()]
+    return '\n'.join(line for line in lines if line and not line.lstrip().startswith('//'))
+
+
+def declarations(content, path, imports):
+    """Split a K source into top-level blocks. Comments and decorators at
+    column zero belong to the declaration that follows them."""
+    out = []
+    pending = []
+    current = None
+    for line in content.splitlines():
+        match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
+        if match:
+            file, names = match.groups()
+            for name in names.partition('//')[0].split(','):
+                imports[file][name.strip()] = path
+            continue
+        decl = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner|enum|type) (\w+)', line)
+        if decl:
+            if current is not None:
+                out.append(current)
+            current = (decl[1], pending+[line])
+            pending = []
+        elif line[:1] in ('\t', ' ') or (line == '' and current is not None and not pending):
+            if current is not None:
+                current[1].append(line)
+            else:
+                pending.append(line)
+        else:
+            if current is not None:
+                out.append(current)
+                current = None
+            pending.append(line)
+    if current is not None:
+        out.append(current)
+    if pending:
+        out.append((None, pending))
+    return [(sym, '\n'.join(lines)) for sym, lines in out]
+
+
+def peers(groups, log):
+    """Add the groups that own sibling files the given groups import
+    (facts calls sanitize's script escape), so a partial join resolves
+    them as the full join does."""
+    groups = list(groups)
+    owners = {}
+    for folder in sorted(Path('.').iterdir()):
+        if folder.is_dir() and folder.name not in ('oracle', 'vendor') and (
+                (folder/'order').is_file() or any(folder.glob('*.lsrk'))):
+            for path in sources(folder.name):
+                if path.parent == folder:
+                    owners.setdefault(path.name, folder.name)
+    while True:
+        have = {path.name for g in groups for path in sources(g)}
+        have |= {path.name for g in ['.', *groups] for path in (Path(g)/'vendor').rglob('*.lsrk')}
+        added = []
+        for g in groups:
+            for path in sources(g):
+                for dep in re.findall(r'(?m)^from "([^"]+)" import ', path.read_text()):
+                    owner = owners.get(dep)
+                    if dep not in have and owner and owner not in groups+added:
+                        added.append(owner)
+        if not added:
+            break
+        log.setdefault('peer_groups', []).extend(added)
+        groups += added
+    return groups
+
+
 def assemble(groups, dest, log):
+    groups = peers(groups, log)
     local = inputs(groups,[path for group in groups for path in sources(group)])
     # When a dependency must be joined for a private definition or an
     # effects proof, also join its importers. Otherwise the module loader
@@ -37,6 +117,12 @@ def assemble(groups, dest, log):
         for path in sorted(folder.rglob('*.lsrk')):
             if path not in local and not (path.parts[0]=='records' and 'base' not in path.parts):
                 vendors[path.name].append(path)
+    # Shared files outside shared/order (file_map.lsrk) lend borrowed arenas,
+    # which a Wasm root cannot export: they join as side modules, as
+    # vendored modules do.
+    for path in sorted(Path('shared').glob('*.lsrk')):
+        if path not in local and 'tests' not in path.stem:
+            vendors[path.name].append(path)
     digests = set()
     joined = []
     for path in local:
@@ -68,23 +154,30 @@ def assemble(groups, dest, log):
     # Detect even duplicate private constants before the compiler can silently
     # select the wrong one. Generated tests live outside the production unit.
     helpers = record_helpers() if 'records' in groups else []
+    texts = {}
+    conflicts = []
+    dropped = log.setdefault('identical_vendor_declarations', 0)
     for path, content in helpers+[(p,p.read_text()) for p in local]:
         body = []
-        for line in content.splitlines():
-            match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
-            if match:
-                file, names = match.groups()
-                for name in names.partition('//')[0].split(','):
-                    imports[file][name.strip()] = path
-                continue
-            decl = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner|enum|type) (\w+)', line)
-            if decl:
-                sym = decl[1]
+        for sym, block in declarations(content, path, imports):
+            if sym is not None:
+                same = normal(block)
                 if sym in origin:
-                    raise ValueError(f'{path}: duplicate {sym} also defined in {origin[sym]}')
+                    # Groups vendor whole modules or a selected copy of the
+                    # same unchanged declarations. Keep one identical copy.
+                    if texts[sym] == same and (is_vendor(path) or is_vendor(origin[sym])):
+                        dropped += 1
+                        continue
+                    conflicts.append(f'{path}: {sym} differs from {origin[sym]}')
+                    continue
                 origin[sym] = path
-            body.append(line)
+                texts[sym] = same
+            body.append(block)
         chunks.append('\n'.join(body))
+    log['identical_vendor_declarations'] = dropped
+    if conflicts:
+        log['conflicts'] = conflicts
+        raise ValueError(f'{len(conflicts)} conflicting declarations, first: {conflicts[0]}')
     shutil.copyfile('types.lsrk', dest/'types.lsrk')
     def vendor(name):
         if not re.fullmatch(r'[\w.-]+\.lsrk', name):
@@ -111,7 +204,11 @@ def assemble(groups, dest, log):
     header = []
     staged = {path.name for path in local}
     for file, names in imports.items():
-        if file != 'types.lsrk' and (file in staged or (file not in vendors and names.keys() <= origin.keys())):
+        # A name the unit already declares needs no side module, even when
+        # an unrelated vendor file has the same basename (nodes stages
+        # images' paths.lsrk as images.lsrk; images vendors contract's
+        # images.lsrk).
+        if file != 'types.lsrk' and (file in staged or names.keys() <= origin.keys()):
             for name, consumer in names.items():
                 if name not in origin:
                     raise ValueError(f'{consumer}: missing {name} from {file}')

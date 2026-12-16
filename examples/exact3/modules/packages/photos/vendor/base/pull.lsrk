@@ -1,5 +1,5 @@
 from "text.lsrk" import base_scalar
-from "radix.lsrk" import base_hex4
+from "radix.lsrk" import base_hex4_strict
 // Default serde_json, without float_roundtrip or arbitrary_precision.
 // Correctly rounded binary64 powers 10^0 .. 10^308, little-endian.
 // Regenerated and verified by the independent Rust oracle.
@@ -160,7 +160,7 @@ fn base_jstring(s: Slice[u8], start, tag: u32, edit state: Slice[u32]) -> u32:
 			size+=1
 			continue
 		if s.len-i<4: break
-		let x=base_hex4(s:, at: i)
+		let x=base_hex4_strict(s:, at: i)
 		i+=4
 		if x==65536: return base_jfail(edit state:, code: 25, offset: i)
 		if x>=56320 and x<=57343: return base_jfail(edit state:, code: 31, offset: i)
@@ -172,7 +172,7 @@ fn base_jstring(s: Slice[u8], start, tag: u32, edit state: Slice[u32]) -> u32:
 			if s[i]!=117: return base_jfail(edit state:, code: 34, offset: i+1)
 			i+=1
 			if s.len-i<4: break
-			let y=base_hex4(s:, at: i)
+			let y=base_hex4_strict(s:, at: i)
 			i+=4
 			if y==65536: return base_jfail(edit state:, code: 25, offset: i)
 			if y<56320 or y>57343: return base_jfail(edit state:, code: 31, offset: i)

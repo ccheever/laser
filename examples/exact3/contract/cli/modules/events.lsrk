@@ -10,9 +10,12 @@ fn cli_outer_event_names(edit d: Slice[u64], component: u32) -> u32:
 			cli_m_push(edit d:, id: names_id, value: cli_m_get(d:, id: cli_m_get(d:, id: attrs, i: j), i: 0))
 	return names_id
 
-fn cli_m_resolve(d: Slice[u64], b: Slice[u8], scopes, events, attr: u32) -> u32:
+fn cli_m_resolve(edit d: Slice[u64], b: Slice[u8], scopes, events, attr: u32) -> u32:
 	facets fuel
 	let scope=cli_m_get(d:, id: scopes, i: cli_m_get(d:, id: cli_m_get(d:, id: attr, i: 2), i: 3))
+	if scope==CLI_M_NONE:
+		d[3]=3
+		return CLI_M_NONE
 	let table=cli_m_get(d:, id: scope, i: 0)
 	for i in 0..<cli_m_len(d:, id: table):
 		let pair=cli_m_get(d:, id: table, i:)
@@ -90,7 +93,9 @@ fn cli_m_bind_events(edit d: Slice[u64], edit b: Slice[u8], file, scopes: u32) -
 			var kept: u32=0
 			for k in 0..<cli_m_len(d:, id: attrs):
 				let attr=cli_m_get(d:, id: attrs, i: k)
-				let event=cli_m_resolve(d:, b:, scopes:, events:, attr:)
+				if d[3]!=0: return
+				let event=cli_m_resolve(edit d:, b:, scopes:, events:, attr:)
+				if d[3]!=0: return
 				if event==CLI_M_NONE:
 					cli_m_set(edit d:, id: attrs, i: kept, value: attr)
 					kept+=1

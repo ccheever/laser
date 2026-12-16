@@ -105,10 +105,10 @@ in the repeated five-fault sample. That first scan used up to five faults per fi
 See baseline.json for raw samples.
 
 Eight alternating pairs of 800,000 Host checks accepted 500,000 inputs
-in every arm. Median times per call were 158.57 ns for Rust and 94.01 ns
-for K including its binding. Peak RSS in KiB was 1,872 for Rust and
-1,888 for K. K was faster in seven of eight pairs. Process startup contributes
-to RSS. These samples on a loaded machine do not measure server throughput,
+in every arm. Median times per call were 322.27 ns for Rust and 191.53 ns
+for K including its binding. Peak RSS in KiB across runs was
+1,872 for Rust and 1,872–1,888 for K. K was faster in 7 of 8 pairs.
+Process startup contributes to RSS. These samples on a loaded machine do not measure server throughput,
 stack usage of workers or listener setup.
 
 ## First integrated run before STEER
@@ -154,8 +154,7 @@ schema snapshot includes a trailing blank line in fields.lsrk. This is
 the one warning from git diff --check against the coordinator branch.
 
 The initial native Lean run on base 006 approved 395 sites and kept 320
-run-time checks. The generated library source and compiler binary
-digests match evidence.json. The post-merge npm run check exceeded
+run-time checks. Current measurements appear in evidence.json. The post-merge npm run check exceeded
 its 60-second budget. Running its components separately passed the
 seven budget categories, 22 cap tests, issue format and all 1,673
 references in 271 LLP documents. No whole-server timing or independent
@@ -254,8 +253,9 @@ reachability alone gives no credit for a completed binding call.
 
 The local Rust tests must record completed binding calls. The exceptions
 are the upstream broken controls. The union of calls also has to cover
-each expected binding. The unsupported-backend message and the door's
-delivery error labels have private K checks only. The response builder
+each expected binding. The door's delivery error labels have private K
+checks only. The unsupported-backend message has private replay and a
+supplemental control outside the original suites. The response builder
 calls ls_header internally and the generator also compares that binding
 directly with Rust. The per-case table distinguishes calls from private
 replay.
@@ -278,13 +278,65 @@ mutable table because taking zero elements of a mutable K slice yielded
 a shared view. These tests do not allocate multi-gigabyte buffers.
 The Rust adapter still cannot expose a single K slice larger than u32.
 
+## JNI audit follow-up
+
+The original JNI test checks multiple exports in one test function.
+Taking the union of binding names let a Rust-only port lookup borrow
+evidence from a bind or a close. Even checking for any K call within
+the lookup would have missed the substitution. The session accessor
+still reaches ls_lookup while Rust makes all JNI decisions.
+
+The harness now instruments each exported function in the disposable
+overlay. A thread-local stack records completed calls after the generated
+status check. A guard closes the frame on return, including early refusal.
+The checker requires each expected entry, the operation number passed
+to ls_ffi, and the decision sequence for that invocation. The Rust-only
+port regression runs the original case against the substitution and
+requires a rejection specifically for missing nativeListenerPort calls.
+This complements the five existing binding faults, which deliberately
+return wrong answers. The trace establishes execution and order. It
+cannot alone prove that every result contributes to the public answer.
+
+The sampler stamps include the compiler executable digest as well as
+the environment pin. Both are printed during a full check. All ordinary
+runner commands receive closed stdin. The native and Wasm stages keep
+the environment's tool selection.
+
+## Second audit
+
+The original ordered traces still passed when an adapter made the
+expected calls but reconstructed the answer in Rust. To isolate that
+case, the integration now alters a completed binding's return or one
+output word. A fresh test process sees one fault. The corresponding
+unchanged test must first pass and log the binding. A failure counts only
+after that fault fires and the named test fails. The original suites
+and the additional control binary have separate counts.
+
+The first inventory check reported `AssertionError: {'ls_lookup'}`.
+The JNI port entry goes through the session accessor, which calls
+ls_lookup indirectly. The inventory now requires this dependency alongside
+the FFI and wake exports and their direct adapter calls. The poison,
+nonblocking, wake-byte and fallback checks are supplemental. Running
+the fallback body under a different name on Unix gives no live coverage
+of an unsupported host. See [the response](AUDIT-RESPONSE.md) for the
+individual decision faults and the Host regression.
+
+Update 6 permits a function argument inside K. An exported function
+taking one still fails with LSR0105. A concrete K target cannot stand
+in for the caller's captured FnOnce. Editable shared records and borrowed
+arenas can hold K state within a call. Session and door lifetimes cross
+calls and include live Rust objects. K already mutates the lent table,
+packet and workspace storage. Typed serde, schema, JSON and door
+boundaries still keep three files partial.
+
 ## Current evidence
 
-The clean archive run used the pins and host recorded in evidence.json.
+The split scan and clean archive collection used the compiler recorded
+in evidence.json. The archive had the same 127 file hashes after the run.
 The earlier archive had a stale entry in mutation-survivors.tsv. The
 new query guard changed the seed's selection. The check rejected the
 unused exception after all 132 sampled faults failed. The current table
-has no exceptions. All three archives kept the checkout unchanged.
+has no exceptions. The earlier runs also kept their checkouts unchanged.
 
 Two descriptor children timed out when started together in the next
 archive. Both completed separately with the same integrated executable.
@@ -292,15 +344,20 @@ The final run serialized the test cases while keeping the original
 four-second deadlines, descriptor limits, worker threads and assertions.
 
 The native build approved 446 Lean sites with 390 residual checks.
-All 285 Rust vectors and 23 private checks passed on each of native
+All 291 Rust vectors and 23 private checks passed on each of native
 O3, ASan/UBSan, Pilot and Wasm. The generator completed
 1,000,000 iterations, comparing host and address handling,
 pipe refusals, callback and redirect messages, response header validity,
 WebSocket bytes, query ordering, UTF-8 recovery and the general and OAuth
-HTTP decisions. A separate 20,000-pair reverse-order query matched Rust.
+HTTP decisions. Every seventh iteration also compares a malformed
+authority with the exact port an implementation accepting a colon as
+ten would compute. That adds 142,858 comparisons. A separate 20,000-pair
+reverse-order query matched Rust.
 
 The 13 file scans refused 132/132 sampled mutations including 40/40
-each for FFI and wake. A separate port inversion broke 48/308 cases.
+each for FFI and wake. A separate port inversion broke 51/314 cases.
+Allowing a colon as a digit broke three cases. The control binary
+refused 26 individual result changes across 15 bindings.
 Bypassing one K call per source module caused five named tests to fail
 as required.
 

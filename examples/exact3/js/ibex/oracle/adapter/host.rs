@@ -8,11 +8,16 @@ fn record_console() {
         return;
     }
     self.console_left = Some(next as usize);
-    self.console_lines.push(format!("[{level}] {msg}"));
+    let mut line = vec![0; level.len() + msg.len() + 3];
+    let n = crate::k::ibx_line(level.as_bytes(), msg.as_bytes(), &mut line).unwrap();
+    assert_eq!(n as usize, line.len());
+    self.console_lines.push(String::from_utf8(line).unwrap());
 }
 fn fill() {
     loop {
-        let offset = self.os.as_ref().map_or(0, |o| o.offset as u32);
+        let offset = self.os.as_ref().map_or(0, |o| {
+            u32::try_from(o.offset).expect("bounded entropy offset")
+        });
         match crate::k::ibx_draw(
             out.len() as u64,
             self.agent.is_some(),

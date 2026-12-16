@@ -46,10 +46,14 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
         "a || b && c",
         "x ?? y || z",
         "[50%]",
-        "-!x /- y"
+        "-!x /- y",
+        "`$`",
+        "`${x}$`",
+        "a ?? b or c",
+        "a ? b\n  : c"
     );
     let op = pick!(
-        "+", "%", "??", "===", "!=", "*", "&&", "||", "and", "is", "/"
+        "+", "%", "??", "===", "!=", "*", "&&", "||", "and", "or", "is", "/"
     );
     let ty = pick!(
         "T",
@@ -63,7 +67,7 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
     );
     let rest = format!(" {id}");
     let end = pick!("", "\n", ";", "\n\n", &rest, ":", " {", " = 0");
-    let expression = || match r % 24 {
+    let expression = || match r % 30 {
         0 => format!("({id} {op} {lit})"),
         1 => format!("f({id}, {lit})"),
         2 => format!("[{lit}, /- {id}]"),
@@ -87,6 +91,12 @@ fn sample(mode: &str, i: u32, r: u32) -> String {
         20 => format!("-{id}.{id} /- {lit}"),
         21 => format!("`${{{id} ?? {i}%}}`"),
         22 => format!("{id} {op} {lit} {op} {i}"),
+        23 => format!("{id} ?? {i} or {lit}"),
+        24 => format!("{id} ? {i}\n  : {lit}"),
+        25 => format!("`{id}$`"),
+        26 => format!("`${{{id}}}$`"),
+        27 => format!("`{id}${{{i}}}$x`"),
+        28 => format!("{i}%;"),
         _ => lit.into(),
     };
     match mode {

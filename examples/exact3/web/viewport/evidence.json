@@ -1,13 +1,14 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "failures": [
     "stock routes",
     "stock viewport",
     "capture",
+    "surviving mutation or timeout",
     "exact-web-routes-check",
     "exact-static-web",
-    "stock routes, stock viewport, capture, exact-web-routes-check, exact-static-web"
+    "stock routes, stock viewport, capture, surviving mutation or timeout, exact-web-routes-check, exact-static-web"
   ],
   "rung1": {
     "commands": [
@@ -16,15 +17,17 @@
       "$LASER build $TMPDIR/viewport.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libviewport.a",
       "$LASER build $TMPDIR/viewport.lsrk --release --lean --target=wasm32 -o $TMPDIR/viewport.wasm"
     ],
-    "sha256": "dd35aae83d4df65af6498bdeb857f1b4f9003644273ecc50db2348c806b40694",
+    "number": "original",
+    "declarations": 98,
+    "sha256": "2268e49f0408556c54face1ae0c6b3d908499c3347611d08476bd4eecf7b2e1a",
     "base": "006",
     "native64": {
-      "approved": 697,
-      "residual": 210
+      "approved": 799,
+      "residual": 289
     },
     "wasm32": {
-      "approved": 697,
-      "residual": 210
+      "approved": 799,
+      "residual": 289
     }
   },
   "rung2": {
@@ -67,32 +70,37 @@
       "analysis": {
         "sha256": "f140b0b2340c4aa239f995dfa169fbbea4d2b8b1bb86e8cfff6d06325a14a7fb",
         "command": "$LASER build $TMPDIR/analysis.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libanalysis.a",
-        "provenance": "// provenance: 849/1513 CheckIr sites approved by Lean, lsri_hash=45865055051a0a215d12e0b922042e6dc753a93ba60b7db2f4b1cd80a29cfbf1"
+        "provenance": "// provenance: 849/1513 CheckIr sites approved by Lean, lsri_hash=b45eb23dc9e4cf593aca5e9924d664f132c5f179d00e51ff275aa06d0f4d662d"
       },
       "eval": {
-        "sha256": "90b258fd6d47b5d33e88c715634d5bd61def6c03dee271a13df4b6694a15f62e",
+        "sha256": "67fd8ca532330f00851c0715d6fca5fe2a397e6bb36ff8c6be2d29fc7a32b651",
         "command": "$LASER build $TMPDIR/eval.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libeval.a",
-        "provenance": "// provenance: 2442/3999 CheckIr sites approved by Lean, lsri_hash=2a5b3cc22a407f7803251c417289221b17f568dbc59701c0f6c9c53e5a2bde4f"
+        "provenance": "// provenance: 2487/4043 CheckIr sites approved by Lean, lsri_hash=25c06c8299616ca0d127afe300d15c0b907a761f977cd9f0f5390b62d5caf7c0"
       },
       "window": {
         "sha256": "9b2da0fbb5367f192e30d4ea21c2c08117523e7327d434f2b22f3f6829e4fb33",
         "command": "$LASER build $TMPDIR/window.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwindow.a",
         "provenance": "// provenance: 2/2 CheckIr sites approved by Lean, lsri_hash=52cae139156dbfc9031604a761dc488e9d7ff2304f1ad58901f89a411ebcdb51"
+      },
+      "producers": {
+        "sha256": "deda85ded05a04f0f07389cad49d194d787a7d602dbbf9ede05c1430bab4d917",
+        "command": "$LASER build $TMPDIR/producers.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libproducers.a",
+        "provenance": "// provenance: 977/1462 Lean-certified, lsri_hash=ea0d8efb1d8e1343c147987b55fbfa951caf7097a1ce1586d13e55cfd3b8cae3"
       }
     },
-    "vectors": 1029,
-    "refusals": 101,
-    "names": 166,
-    "passed": 1037,
+    "vectors": 1065,
+    "refusals": 107,
+    "names": 198,
+    "passed": 1086,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "wasm": {
-      "calls": 1029,
-      "names": 166,
-      "bytes": 271685,
+      "calls": 1065,
+      "names": 198,
+      "bytes": 276965,
       "private": 0
     },
     "generated": {
@@ -114,6 +122,22 @@
     },
     "stock": {
       "publisher": "cargo build --offline --locked -p exact-static-web --example vp_control --message-format=json",
+      "whole_color_guards": 1,
+      "audit_vectors": {
+        "guards": 6,
+        "comparisons": 29,
+        "generated": {
+          "cases": 1000000,
+          "refused": 142853,
+          "scalar_cases": 1000000,
+          "invalid_scalars": 664676,
+          "seed": 1879,
+          "commands": [
+            "rustc --edition=2021 -O $TMPDIR/comparisons.rs -L $TMPDIR -lstatic=viewport -o $TMPDIR/comparisons --extern exact_plan=$VP_STOCK_TARGET/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern exact_plan_analysis=$VP_STOCK_TARGET/debug/build/exact-plan-analysis/9b4f9a7d98c60492/out/libexact_plan_analysis-9b4f9a7d98c60492.rlib --extern serde_json=$VP_STOCK_TARGET/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib -L dependency=$VP_STOCK_TARGET/debug/build/aho-corasick/65a2ea7d52065c8a/out -L dependency=$VP_STOCK_TARGET/debug/build/alloc-no-stdlib/7afa6ba40aaf96a4/out -L dependency=$VP_STOCK_TARGET/debug/build/alloc-stdlib/f04757417c6aeeb3/out -L dependency=$VP_STOCK_TARGET/debug/build/allocator-api2/0db2e448030a267d/out -L dependency=$VP_STOCK_TARGET/debug/build/arcstr/cb56bce7fa180a05/out -L dependency=$VP_STOCK_TARGET/debug/build/autocfg/3a2ede11a439f1e0/out -L dependency=$VP_STOCK_TARGET/debug/build/base64/e27abf525146eec2/out -L dependency=$VP_STOCK_TARGET/debug/build/bitflags/19825c571646ea84/out -L dependency=$VP_STOCK_TARGET/debug/build/block-buffer/585dfa08dc8d80a2/out -L dependency=$VP_STOCK_TARGET/debug/build/brotli/586ab5642ae3b826/out -L dependency=$VP_STOCK_TARGET/debug/build/brotli-decompressor/b3a9daca2ec6289c/out -L dependency=$VP_STOCK_TARGET/debug/build/brotlic/0bf0402d23217f60/out -L dependency=$VP_STOCK_TARGET/debug/build/brotlic-sys/2904434fa9a76f7b/out -L dependency=$VP_STOCK_TARGET/debug/build/brotlic-sys/ba7809d639b63a8e/out -L dependency=$VP_STOCK_TARGET/debug/build/bumpalo/508274e99184f471/out -L dependency=$VP_STOCK_TARGET/debug/build/bytecount/dc26701c74eced8a/out -L dependency=$VP_STOCK_TARGET/debug/build/castaway/3b3325bf3dc9eb27/out -L dependency=$VP_STOCK_TARGET/debug/build/cc/14dd62e1eb921322/out -L dependency=$VP_STOCK_TARGET/debug/build/cfg-if/c37350e984d613f1/out -L dependency=$VP_STOCK_TARGET/debug/build/compact_str/053bae3633d45ef2/out -L dependency=$VP_STOCK_TARGET/debug/build/contract/f9b3fd4340b58eea/out -L dependency=$VP_STOCK_TARGET/debug/build/contract-analyze/e1c7aaf81b0c3ba6/out -L dependency=$VP_STOCK_TARGET/debug/build/contract-lower/bd83af96503b4e49/out -L dependency=$VP_STOCK_TARGET/debug/build/contract-lower/ea00f3fd7da03380/out -L dependency=$VP_STOCK_TARGET/debug/build/contract-syntax/ef2df3fc81262aee/out -L dependency=$VP_STOCK_TARGET/debug/build/contract-types/eb66bee8fe118ca8/out -L dependency=$VP_STOCK_TARGET/debug/build/cow-utils/543fbb4d4a0152c9/out -L dependency=$VP_STOCK_TARGET/debug/build/cpufeatures/5cec12179ea8d740/out -L dependency=$VP_STOCK_TARGET/debug/build/cpufeatures/a902ba7aace3ab05/out -L dependency=$VP_STOCK_TARGET/debug/build/crypto-common/8e2aaed750d3abea/out -L dependency=$VP_STOCK_TARGET/debug/build/cssparser/af039e5dec88ed6e/out -L dependency=$VP_STOCK_TARGET/debug/build/digest/6e96c37313b8fe6e/out -L dependency=$VP_STOCK_TARGET/debug/build/displaydoc/0ca1c8669d24fa6b/out -L dependency=$VP_STOCK_TARGET/debug/build/dtoa/9403468c5d7ca155/out -L dependency=$VP_STOCK_TARGET/debug/build/dtoa-short/ebc9e93133530455/out -L dependency=$VP_STOCK_TARGET/debug/build/either/00b20ad053e4c189/out -L dependency=$VP_STOCK_TARGET/debug/build/errno/27879e1da927f05d/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-canvas/8d56a5f23291e909/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-color/67ff605d6d62812c/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core/3e2dc8ec048de863/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core/555722f6acbbe345/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-data/e9d612bd6d5db5ef/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-engine/006ab26641431191/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-engine/0d004345d86cd39b/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-eval/31b27a94aea8175f/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-fetch/e24a05b18ec1bb5f/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-http/221e82f7af99289e/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-layout/bf00469f1f80c22b/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-link/09a402eddb9d8ef5/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-plan/0bf58f5e18f3a346/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-plan/1baf73c1d41bca7b/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-regions/d12730a8222cb15a/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-core-route/90ab79715bef6818/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-data-seam/d179a0931c75c99f/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-delivery/002d3624a78e0eaa/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-diag/65ed256f162e5622/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-diag/f0aacaaaa13b75ab/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-engine-api/6c6987400717f924/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-engine-slice/631f621bf8ec2244/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-filesystem/971fcf903c415caf/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-forma/3b6a141fe559f7e6/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-grants/218392eb443175d3/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-image-api/b6a87b08a50ad46a/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-js-admit/c6b5d6ec8b37c606/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-js-api/7a0b061e5b7a08a3/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-js-ibex-compile/848ed05028c9cc1a/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-js-prelude/100d80fb908e1b42/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-js-ts-build/f09cdc1855b1f894/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-js-value/5eb7d3ba0f9746b3/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-kernel-style/42f526d6526d9e8a/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-kernel-style/fe9bbe35cac7fa83/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-layout/2cc406e86591059a/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-layout-block/edfd3a12c11ec9e3/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-layout-flex/c36730871aa7bdfe/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-layout-grid/68e85bfe9f46d16c/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-layout-unit/87cbabe885dedac7/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-location/994d9944002bfc1b/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-markdown/688db6c1094d6bda/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-model/662110a3b3ad1328/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-module-door/ab1bff45a034a074/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-module-doubles/6a1d981a30cb52c5/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-module-schema/545fd8df3af806d5/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-motion/5fd9e921d751a960/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-num/9b66be6bf7ed4ec3/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-op/01620b3ded9a3b2b/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-pkg-clipboard/5f0a7cae8f176069/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-plan/221cae457d9bef15/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-plan/68b29ce740a1d51e/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-plan-analysis/9b4f9a7d98c60492/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-plan-kernel-helpers/6feed42c79bc269f/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-plan-observe/8d6e78c850e204f8/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-route/29e8a6ddf4280705/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-scene/6617edb99efa6249/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-scene/acb2dbd4344d3900/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-schema/47c993486fd3c96c/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-schema/f2126f71429fddf0/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-session-host/fa816c39542c2d19/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-static-web/774a578cf932fa2a/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-static-web/d2330fbe09220786/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-stdlib/8d6aa2dde899556b/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-style/21968111905a4cee/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-style-api/d9517523d86ba2c4/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-svg-file/15ebac8adf1b2c0c/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-svg-parse/c0c748bd8d92f6dd/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-svg-parse/f710c62a3f752ac4/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-text/145b35f8262fbe05/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-text-balance/a63824f3af2f19a0/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-text-tables/f1391cf3ec8ffc2e/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-trust/d9567b011de33a33/out -L dependency=$VP_STOCK_TARGET/debug/build/fastrand/1aa1b2e95947df3c/out -L dependency=$VP_STOCK_TARGET/debug/build/fastrand/295cf9fd5f08f8e9/out -L dependency=$VP_STOCK_TARGET/debug/build/find-msvc-tools/1df8a5063df24be6/out -L dependency=$VP_STOCK_TARGET/debug/build/foldhash/226b8839d4cfd9eb/out -L dependency=$VP_STOCK_TARGET/debug/build/form_urlencoded/5ce2fb397c464a4b/out -L dependency=$VP_STOCK_TARGET/debug/build/generic-array/419a3ec81963c29a/out -L dependency=$VP_STOCK_TARGET/debug/build/generic-array/d0d22575839be67b/out -L dependency=$VP_STOCK_TARGET/debug/build/getrandom/6c2b7f556d73870c/out -L dependency=$VP_STOCK_TARGET/debug/build/getrandom/6ed7331b5ad73d91/out -L dependency=$VP_STOCK_TARGET/debug/build/getrandom/a0255c2d8b6bf345/out -L dependency=$VP_STOCK_TARGET/debug/build/glob/c0f1f0f7e5b36b3f/out -L dependency=$VP_STOCK_TARGET/debug/build/hashbrown/b989f6bce2e4880b/out -L dependency=$VP_STOCK_TARGET/debug/build/ibex-bc/1c0f70a890aad531/out -L dependency=$VP_STOCK_TARGET/debug/build/ibex-bc/ea8f58196749cd2e/out -L dependency=$VP_STOCK_TARGET/debug/build/ibex-compile/65bd89af1cd2e3bc/out -L dependency=$VP_STOCK_TARGET/debug/build/ibex-value/4f988cc6594a800e/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_casemap/e31c61209757f35a/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_casemap_data/1329ea1705bd18cb/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_casemap_data/15637ec9e34125f7/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_collections/531fa812f1184c02/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_locale/54ddfdc8e9b63e4c/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_locale_core/977c08a2e972b4cb/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_locale_data/150721e17bcf0ee7/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_locale_data/4b2ed712f3818b5e/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_locale_fallback/06d34b6723a900de/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_locale_fallback_data/2d88f0b56af158c6/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_normalizer/c347272964e6f8b8/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_normalizer_data/205de5676c14da2b/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_normalizer_data/aeaaaf223d0571fd/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_properties/536fe6da588294fe/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_properties_data/1080dc0858ea1dda/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_properties_data/5532c1c79c67b0bc/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_provider/b7d6485d03be37d7/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_segmenter/f43bf7b37a2edb28/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_segmenter_data/2d2a569b9852d01c/out -L dependency=$VP_STOCK_TARGET/debug/build/icu_segmenter_data/d79eb610ef042e01/out -L dependency=$VP_STOCK_TARGET/debug/build/idna/95d258fb4d850002/out -L dependency=$VP_STOCK_TARGET/debug/build/idna_adapter/b39eab17d66c7307/out -L dependency=$VP_STOCK_TARGET/debug/build/itertools/cded4113f96c4860/out -L dependency=$VP_STOCK_TARGET/debug/build/itoa/0a0fffd7550b2abe/out -L dependency=$VP_STOCK_TARGET/debug/build/leb128fmt/d38d35e283724a6b/out -L dependency=$VP_STOCK_TARGET/debug/build/libc/32bca1b5b8e14ea8/out -L dependency=$VP_STOCK_TARGET/debug/build/libc/9b8f2e20951c635b/out -L dependency=$VP_STOCK_TARGET/debug/build/libc/c6b52f6c872eee40/out -L dependency=$VP_STOCK_TARGET/debug/build/libc/f70b57cdde8e5fda/out -L dependency=$VP_STOCK_TARGET/debug/build/libm/8192cf271e3c3493/out -L dependency=$VP_STOCK_TARGET/debug/build/libm/b3e3fc5bb78a1c04/out -L dependency=$VP_STOCK_TARGET/debug/build/litemap/b61f9e94cf1eefab/out -L dependency=$VP_STOCK_TARGET/debug/build/memchr/1025884ed6d0fea6/out -L dependency=$VP_STOCK_TARGET/debug/build/memchr/4935fe9e4e7a7c06/out -L dependency=$VP_STOCK_TARGET/debug/build/nonmax/735113a39052438c/out -L dependency=$VP_STOCK_TARGET/debug/build/num-bigint/55045f3d6bca8186/out -L dependency=$VP_STOCK_TARGET/debug/build/num-integer/d4d5b8d97717cdfe/out -L dependency=$VP_STOCK_TARGET/debug/build/num-traits/8d2ac459879f6972/out -L dependency=$VP_STOCK_TARGET/debug/build/num-traits/f43cf243e0661d78/out -L dependency=$VP_STOCK_TARGET/debug/build/once_cell/f1dec7f0e7ae5a07/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_allocator/0f99e4d1649d439f/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_ast/62a5d2874509d67f/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_ast_macros/57f839074589ec9a/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_ast_visit/a0ec11ea399d2300/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_data_structures/8a16f931615720f9/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_diagnostics/f51cb032c11bf8f6/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_ecmascript/fff7e6491c2542eb/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_estree/2e3b497237b2393d/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_index/bdea70253b902542/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_parser/034b9dff0c12c671/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_regular_expression/b223b2af9a7cae30/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_semantic/c5be228fa7e80916/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_span/d40f9fbc54cef5aa/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_str/fc4d0effdf5d2797/out -L dependency=$VP_STOCK_TARGET/debug/build/oxc_syntax/f8c2074e57bb2d64/out -L dependency=$VP_STOCK_TARGET/debug/build/percent-encoding/1ee24d940a3c4424/out -L dependency=$VP_STOCK_TARGET/debug/build/phf/5268c4a8541ce5d8/out -L dependency=$VP_STOCK_TARGET/debug/build/phf/bcc7dc049acd8c6a/out -L dependency=$VP_STOCK_TARGET/debug/build/phf_generator/de26d9687473269b/out -L dependency=$VP_STOCK_TARGET/debug/build/phf_macros/b1343a42ac13f1ae/out -L dependency=$VP_STOCK_TARGET/debug/build/phf_shared/3101b4b5a1e92168/out -L dependency=$VP_STOCK_TARGET/debug/build/potential_utf/f1770a25003084ec/out -L dependency=$VP_STOCK_TARGET/debug/build/proc-macro2/5926a3f9599fd392/out -L dependency=$VP_STOCK_TARGET/debug/build/proc-macro2/b3c6e369b47fa6f0/out -L dependency=$VP_STOCK_TARGET/debug/build/quote/05e4b974a4a88e8e/out -L dependency=$VP_STOCK_TARGET/debug/build/quote/86cedd158778b906/out -L dependency=$VP_STOCK_TARGET/debug/build/regex/dbcb3d176ed8c95e/out -L dependency=$VP_STOCK_TARGET/debug/build/regex-automata/ac0a21196caae997/out -L dependency=$VP_STOCK_TARGET/debug/build/regex-syntax/4f7604286c6b924b/out -L dependency=$VP_STOCK_TARGET/debug/build/ring/66ab25d46413d8e9/out -L dependency=$VP_STOCK_TARGET/debug/build/ring/dcd19906161fbab1/out -L dependency=$VP_STOCK_TARGET/debug/build/rustc-hash/4199f597e413b434/out -L dependency=$VP_STOCK_TARGET/debug/build/rustix/0b90d199a2cb4b68/out -L dependency=$VP_STOCK_TARGET/debug/build/rustix/19c143edfc20fbc9/out -L dependency=$VP_STOCK_TARGET/debug/build/rustversion/15c3dccbbdf9ddf7/out -L dependency=$VP_STOCK_TARGET/debug/build/rustversion/967aca7c98bb4092/out -L dependency=$VP_STOCK_TARGET/debug/build/same-file/d54c9990ddda6544/out -L dependency=$VP_STOCK_TARGET/debug/build/self_cell/fb421146ee754f44/out -L dependency=$VP_STOCK_TARGET/debug/build/semver/9c4913277c7c49cb/out -L dependency=$VP_STOCK_TARGET/debug/build/seq-macro/c36ad76970015725/out -L dependency=$VP_STOCK_TARGET/debug/build/serde/8b8f54917dd94ce3/out -L dependency=$VP_STOCK_TARGET/debug/build/serde/ada224bb0f1c2ccb/out -L dependency=$VP_STOCK_TARGET/debug/build/serde/d5d3648e5baa4a08/out -L dependency=$VP_STOCK_TARGET/debug/build/serde/e9ac23178b088e63/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_core/aaef73808e5735b7/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_core/bf4fc11a0bd1cfe2/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_derive/ee0da873b7b09928/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_json/44d21a1b722b70e5/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_json/777b75828d3c302e/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_json/9d5a7a3f08e94659/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_json/bd52858865a0094e/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_spanned/c3fb21af31735408/out -L dependency=$VP_STOCK_TARGET/debug/build/sha2/6bf984cf2725a36e/out -L dependency=$VP_STOCK_TARGET/debug/build/sha2/9d882593ce0fbf49/out -L dependency=$VP_STOCK_TARGET/debug/build/shlex/f187acbdd72c0f01/out -L dependency=$VP_STOCK_TARGET/debug/build/siphasher/767cfbd1a65dc7bb/out -L dependency=$VP_STOCK_TARGET/debug/build/smallvec/2ef1d682d1635f6f/out -L dependency=$VP_STOCK_TARGET/debug/build/smawk/69bed811af6c25db/out -L dependency=$VP_STOCK_TARGET/debug/build/smol_str/c03a214ae2db9646/out -L dependency=$VP_STOCK_TARGET/debug/build/stable_deref_trait/0cc4740d54f6711b/out -L dependency=$VP_STOCK_TARGET/debug/build/static_assertions/a0d00a1ca59892e0/out -L dependency=$VP_STOCK_TARGET/debug/build/syn/60d3e0446d475390/out -L dependency=$VP_STOCK_TARGET/debug/build/syn/b37802f15b37a8cd/out -L dependency=$VP_STOCK_TARGET/debug/build/synstructure/f88e065ddc8716e6/out -L dependency=$VP_STOCK_TARGET/debug/build/tempfile/5a509f79d5c9ae7c/out -L dependency=$VP_STOCK_TARGET/debug/build/textwrap/09bac4e6af82db99/out -L dependency=$VP_STOCK_TARGET/debug/build/thiserror/32f2c748944ab565/out -L dependency=$VP_STOCK_TARGET/debug/build/thiserror/53e184fc8097333f/out -L dependency=$VP_STOCK_TARGET/debug/build/thiserror-impl/3e103f54736d53ef/out -L dependency=$VP_STOCK_TARGET/debug/build/tinystr/228d4f701b483d96/out -L dependency=$VP_STOCK_TARGET/debug/build/toml/6b927015e2578909/out -L dependency=$VP_STOCK_TARGET/debug/build/toml_datetime/c11851230f0ffe1f/out -L dependency=$VP_STOCK_TARGET/debug/build/toml_parser/dd28164bf3a64a82/out -L dependency=$VP_STOCK_TARGET/debug/build/toml_writer/140e29bfb49bb5ba/out -L dependency=$VP_STOCK_TARGET/debug/build/triomphe/0b076be9f5c701a9/out -L dependency=$VP_STOCK_TARGET/debug/build/typenum/db96385ad435e764/out -L dependency=$VP_STOCK_TARGET/debug/build/unicode-id-start/5a0c88d880ab9850/out -L dependency=$VP_STOCK_TARGET/debug/build/unicode-ident/620b7e86fa30cb0b/out -L dependency=$VP_STOCK_TARGET/debug/build/unicode-segmentation/8d5f5a64bdc064f8/out -L dependency=$VP_STOCK_TARGET/debug/build/unicode-width/597524da04feec79/out -L dependency=$VP_STOCK_TARGET/debug/build/untrusted/4e5df62422a176ba/out -L dependency=$VP_STOCK_TARGET/debug/build/url/aab47b1b2f3c959f/out -L dependency=$VP_STOCK_TARGET/debug/build/utf8_iter/afc78a43a1081d77/out -L dependency=$VP_STOCK_TARGET/debug/build/utf_types/382a27ca598a80bb/out -L dependency=$VP_STOCK_TARGET/debug/build/version_check/f5fb12853a76b407/out -L dependency=$VP_STOCK_TARGET/debug/build/wasm-encoder/35ad5d434a3c3457/out -L dependency=$VP_STOCK_TARGET/debug/build/wasmparser/6a52d4b2580f086e/out -L dependency=$VP_STOCK_TARGET/debug/build/wasmparser/724896ee24ac15a6/out -L dependency=$VP_STOCK_TARGET/debug/build/wast/60ac3a6d1dddaf9a/out -L dependency=$VP_STOCK_TARGET/debug/build/wat/94c6876e42a8fb90/out -L dependency=$VP_STOCK_TARGET/debug/build/winnow/009b10f1c3039a28/out -L dependency=$VP_STOCK_TARGET/debug/build/writeable/c0186c987d2c306a/out -L dependency=$VP_STOCK_TARGET/debug/build/yoke/19373a8861fd1486/out -L dependency=$VP_STOCK_TARGET/debug/build/yoke-derive/f06d654dfa65735e/out -L dependency=$VP_STOCK_TARGET/debug/build/zerofrom/b453042d3fb06f5c/out -L dependency=$VP_STOCK_TARGET/debug/build/zerofrom-derive/6cffb5756be32982/out -L dependency=$VP_STOCK_TARGET/debug/build/zerotrie/125b06bc7236190f/out -L dependency=$VP_STOCK_TARGET/debug/build/zerovec/15430d372801b568/out -L dependency=$VP_STOCK_TARGET/debug/build/zerovec-derive/b40256ef76265cf9/out -L dependency=$VP_STOCK_TARGET/debug/build/zmij/7d0b4f3d166a4a8e/out -L dependency=$VP_STOCK_TARGET/debug/build/zmij/96de15ccd7448996/out -L dependency=$VP_STOCK_TARGET/debug/build/zmij_ecma/18a4dbb14b5309cb/out -L dependency=$VP_STOCK_TARGET/debug/build/zmij_ecma/1cad775834e14973/out -L dependency=$VP_STOCK_TARGET/debug/examples",
+            "$TMPDIR/comparisons"
+          ]
+        }
+      },
       "routes": {
         "passed": 86,
         "failed": 5,
@@ -168,281 +192,8 @@
       },
       "identical": true
     },
-    "mutations": [
-      {
-        "file": "api.lsrk",
-        "line": "5",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if status.len==0: return -1"
-      },
-      {
-        "file": "api.lsrk",
-        "line": "10",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
-      },
-      {
-        "file": "api.lsrk",
-        "line": "11",
-        "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
-      },
-      {
-        "file": "common.lsrk",
-        "line": "26",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if value==0: break"
-      },
-      {
-        "file": "common.lsrk",
-        "line": "35",
-        "class": "1",
-        "was": "anchor.len==0 or anchor.len>s.len",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if anchor.len==0 or anchor.len>s.len: return -1"
-      },
-      {
-        "file": "common.lsrk",
-        "line": "37",
-        "class": "1",
-        "was": "start>=end",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if start>=end: return -1"
-      },
-      {
-        "file": "list.lsrk",
-        "line": "33",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if value.len<3 or not value.eq_at(0,b\"...\"):"
-      },
-      {
-        "file": "list.lsrk",
-        "line": "185",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)"
-      },
-      {
-        "file": "list.lsrk",
-        "line": "188",
-        "class": "1",
-        "was": "(flags&4)!=0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if (flags&4)!=0: return web_viewport_preserve(source:,retire: extra,anchor: b\"let cursor=viewportCursor(parent,parent.firstChild);\",flags:,edit dst:)"
-      },
-      {
-        "file": "plan.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "4",
-        "source": "if count==rows.len: return -1"
-      },
-      {
-        "file": "plan.lsrk",
-        "line": "95",
-        "class": "1",
-        "was": "moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len: return -3"
-      },
-      {
-        "file": "plan.lsrk",
-        "line": "149",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "4",
-        "source": "if end<start or end>text.len: return -3"
-      },
-      {
-        "file": "pointer.lsrk",
-        "line": "5",
-        "class": "1",
-        "was": "i==0",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if i==0: p=web_viewport_put(edit dst:,p:,s: b\"fine\")"
-      },
-      {
-        "file": "pointer.lsrk",
-        "line": "134",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "seconds": "3",
-        "source": "else if op>2 and op!=21 and op!=22 and op!=27 and op!=29 and op!=30 and op!=40: return false"
-      },
-      {
-        "file": "pointer.lsrk",
-        "line": "196",
-        "class": "1",
-        "was": "not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:): continue"
-      },
-      {
-        "file": "rows.lsrk",
-        "line": "38",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if (flags&255)!=0 or fields.len!=4 or fields[0]!=10 or fields[1]!=3:"
-      },
-      {
-        "file": "rows.lsrk",
-        "line": "109",
-        "class": "1",
-        "was": "not web_viewport_has(mask: local,field:)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "4",
-        "source": "if not web_viewport_has(mask: local,field:): continue"
-      },
-      {
-        "file": "rows.lsrk",
-        "line": "147",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "var typed=false"
-      },
-      {
-        "file": "topology.lsrk",
-        "line": "79",
-        "class": "1",
-        "was": "op==12",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op==12: p=web_viewport_put(edit dst:,p:,s: b\"platformPixelRatio.refresh();\")"
-      },
-      {
-        "file": "topology.lsrk",
-        "line": "141",
-        "class": "1",
-        "was": "op>5",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op>5:"
-      },
-      {
-        "file": "topology.lsrk",
-        "line": "274",
-        "class": "1",
-        "was": "pointer!=0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if pointer!=0: p=web_viewport_put(edit dst:,p:,s: b\"pointer.removeEventListener('change',check);\")"
-      },
-      {
-        "file": "viewport_fields.lsrk",
-        "line": "6",
-        "class": "1",
-        "was": "name.len==16 and name.eq_at(0,b\"devicePixelRatio\")",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if name.len==16 and name.eq_at(0,b\"devicePixelRatio\"): return 0"
-      },
-      {
-        "file": "viewport_fields.lsrk",
-        "line": "7",
-        "class": "1",
-        "was": "name.len==18 and name.eq_at(0,b\"prefersColorScheme\")",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if name.len==18 and name.eq_at(0,b\"prefersColorScheme\"): return 1"
-      },
-      {
-        "file": "viewport_fields.lsrk",
-        "line": "8",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if name.len==20 and name.eq_at(0,b\"prefersReducedMotion\"): return 2"
-      },
-      {
-        "file": "wire.lsrk",
-        "line": "47",
-        "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3"
-      },
-      {
-        "file": "wire.lsrk",
-        "line": "124",
-        "class": "1",
-        "was": "dev",
-        "became": "true",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if dev: p=web_viewport_put(edit dst:,p:,s: b\"hostRetireStyles?.();\")"
-      },
-      {
-        "file": "wire.lsrk",
-        "line": "130",
-        "class": "1",
-        "was": "topology",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if topology: p=web_viewport_put(edit dst:,p:,s: b\"true\")"
-      }
-    ],
-    "tag_changes_refused": 51,
     "fixture": {
-      "sha256": "dd35aae83d4df65af6498bdeb857f1b4f9003644273ecc50db2348c806b40694",
+      "sha256": "2268e49f0408556c54face1ae0c6b3d908499c3347611d08476bd4eecf7b2e1a",
       "trace": "94c1cf7ecdf4d2757a2591c37ca5884fce516c43caa18f35424ab65d1f1f20c3",
       "ops": [
         0,
@@ -500,10 +251,865 @@
       "passed": 12,
       "wasm": {
         "calls": 6,
-        "names": 166,
-        "bytes": 279054,
+        "names": 198,
+        "bytes": 284334,
         "private": 6
       }
+    },
+    "mutations": [
+      {
+        "file": "api.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if status.len==0: return -1"
+      },
+      {
+        "file": "api.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
+      },
+      {
+        "file": "api.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if value==0: break"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "anchor.len==0 or anchor.len>s.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if anchor.len==0 or anchor.len>s.len: return -1"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "start>=end",
+        "became": "true",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if start>=end: return -1"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "111",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "11",
+        "source": "if i>as_u32(next): at+=grow"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "135",
+        "class": "1",
+        "was": "dev",
+        "became": "false",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if dev: p=web_viewport_hook(edit dst:,p:,anchor: b\"/*viewport.copy*/\",replacement: b\"$work.domScans+=parent._slots.size;\")"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "235",
+        "class": "1",
+        "was": "arm>owners.len or jumps>=owners.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "23",
+        "source": "if arm>owners.len or jumps>=owners.len: return -3"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if count==rows.len: return -1"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "95",
+        "class": "1",
+        "was": "moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len: return -3"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "149",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if end<start or end>text.len: return -3"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "8",
+        "source": "var first=true"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "127",
+        "class": "1",
+        "was": "i==code.len or code[i]!=12 or id>=fields.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if i==code.len or code[i]!=12 or id>=fields.len: return false"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "300",
+        "class": "1",
+        "was": "not web_viewport_scalar(fine) or not web_viewport_scalar(coarse) or not web_viewport_scalar(none)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if not web_viewport_scalar(fine) or not web_viewport_scalar(coarse) or not web_viewport_scalar(none): return -3"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "4",
+        "class": "1",
+        "was": "i==3",
+        "became": "false",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if i==3: return 2"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "web_viewport_has(mask: all,field: tag)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if web_viewport_has(mask: all,field: tag): rank+=1"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "305",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if saved[last]!=rows[at]: continue"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "op==11",
+        "became": "false",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if op==11: p=web_viewport_put(edit dst:,p:,s: b\"platformPixelRatio.close();\")"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "i==1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if i==1:"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "270",
+        "class": "1",
+        "was": "not first",
+        "became": "false",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if not first: p=web_viewport_put(edit dst:,p:,s: b\"||\")"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "name.len==16 and name.eq_at(0,b\"devicePixelRatio\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if name.len==16 and name.eq_at(0,b\"devicePixelRatio\"): return 0"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "name.len==18 and name.eq_at(0,b\"prefersColorScheme\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if name.len==18 and name.eq_at(0,b\"prefersColorScheme\"): return 1"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if name.len==20 and name.eq_at(0,b\"prefersReducedMotion\"): return 2"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "124",
+        "class": "1",
+        "was": "dev",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if dev: p=web_viewport_put(edit dst:,p:,s: b\"hostRetireStyles?.();\")"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "130",
+        "class": "1",
+        "was": "topology",
+        "became": "true",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if topology: p=web_viewport_put(edit dst:,p:,s: b\"true\")"
+      }
+    ],
+    "tag_changes_refused": 65,
+    "audit": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "sha256": "2268e49f0408556c54face1ae0c6b3d908499c3347611d08476bd4eecf7b2e1a",
+      "tests_sha256": "75c856c89c778273f5a3e7f47099ea9dfe4659852a6f0b2d699ecfe6013e3bf8",
+      "private": 41,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "trials": {
+        "common.lsrk": 40,
+        "api.lsrk": 40,
+        "list.lsrk": 40,
+        "pointer.lsrk": 40,
+        "rows.lsrk": 40,
+        "topology.lsrk": 40,
+        "viewport_fields.lsrk": 40,
+        "wire.lsrk": 40,
+        "plan.lsrk": 40
+      },
+      "retested": [
+        [
+          "common.lsrk",
+          "22",
+          ">",
+          ">=",
+          8,
+          "equivalent"
+        ],
+        [
+          "common.lsrk",
+          "30",
+          "<",
+          "<=",
+          5,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "30",
+          "p<0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "35",
+          "anchor.len==0 or anchor.len>s.len",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "35",
+          "or",
+          "and",
+          18,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "37",
+          ">=",
+          ">",
+          9,
+          "equivalent"
+        ],
+        [
+          "common.lsrk",
+          "46",
+          "<",
+          "<=",
+          5,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "49",
+          ">=",
+          ">",
+          90,
+          "equivalent"
+        ],
+        [
+          "common.lsrk",
+          "56",
+          ">",
+          ">=",
+          19,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "58",
+          ">",
+          ">=",
+          19,
+          "equivalent"
+        ],
+        [
+          "common.lsrk",
+          "70",
+          "<=",
+          "<",
+          18,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "70",
+          "<=",
+          "<",
+          40,
+          "refused"
+        ],
+        [
+          "api.lsrk",
+          "9",
+          "op<=7",
+          "true",
+          4,
+          "equivalent"
+        ],
+        [
+          "api.lsrk",
+          "14",
+          "<=",
+          "<",
+          10,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "13",
+          "not platforms",
+          "false",
+          4,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "55",
+          "(flags&2)!=0 and dev",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "list.lsrk",
+          "58",
+          "(flags&2)!=0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "list.lsrk",
+          "73",
+          "true",
+          "true",
+          4,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "80",
+          "!=",
+          "==",
+          18,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "116",
+          "<=",
+          "<",
+          10,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "147",
+          ">=",
+          ">",
+          5,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "164",
+          ">=",
+          ">",
+          77,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "177",
+          "(flags&2)==0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "list.lsrk",
+          "189",
+          ">=",
+          ">",
+          77,
+          "refused"
+        ],
+        [
+          "list.lsrk",
+          "92",
+          ">=",
+          ">",
+          9,
+          "refused"
+        ],
+        [
+          "list.lsrk",
+          "150",
+          "<",
+          "<=",
+          6,
+          "equivalent"
+        ],
+        [
+          "pointer.lsrk",
+          "111",
+          "and",
+          "or",
+          18,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "168",
+          "false",
+          "true",
+          24,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "193",
+          ">",
+          ">=",
+          37,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "162",
+          ">=",
+          ">",
+          6,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "162",
+          ">=",
+          ">",
+          42,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "178",
+          "false",
+          "true",
+          39,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "212",
+          "or",
+          "and",
+          28,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "212",
+          "or",
+          "and",
+          50,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "212",
+          "or",
+          "and",
+          68,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "294",
+          "or",
+          "and",
+          18,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "294",
+          "or",
+          "and",
+          33,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "311",
+          "not empty",
+          "true",
+          4,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "318",
+          ">=",
+          ">",
+          6,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "318",
+          ">=",
+          ">",
+          43,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "48",
+          "kind==2",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "81",
+          "or",
+          "and",
+          14,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "81",
+          "(tag==9 or tag==2) and ty!=1",
+          "false",
+          6,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "96",
+          "admit",
+          "true",
+          6,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "109",
+          "not web_viewport_has(mask: local,field:)",
+          "false",
+          5,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "132",
+          ">",
+          ">=",
+          20,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "172",
+          "<",
+          "<=",
+          5,
+          "equivalent"
+        ],
+        [
+          "rows.lsrk",
+          "189",
+          "==",
+          "!=",
+          15,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "189",
+          "field==0 and optional",
+          "false",
+          10,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "23",
+          "field==1",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "127",
+          "<",
+          "<=",
+          8,
+          "equivalent"
+        ],
+        [
+          "rows.lsrk",
+          "189",
+          "and",
+          "or",
+          19,
+          "refused"
+        ],
+        [
+          "topology.lsrk",
+          "126",
+          "<",
+          "<=",
+          5,
+          "equivalent"
+        ],
+        [
+          "wire.lsrk",
+          "66",
+          "<",
+          "<=",
+          5,
+          "equivalent"
+        ],
+        [
+          "wire.lsrk",
+          "68",
+          "n<0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "wire.lsrk",
+          "75",
+          "(flags&128)!=0",
+          "false",
+          5,
+          "refused"
+        ],
+        [
+          "wire.lsrk",
+          "89",
+          "wall.len!=0",
+          "false",
+          5,
+          "refused"
+        ],
+        [
+          "wire.lsrk",
+          "123",
+          "events.len!=0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "plan.lsrk",
+          "71",
+          ">",
+          ">=",
+          8,
+          "refused"
+        ],
+        [
+          "plan.lsrk",
+          "136",
+          "<",
+          "<=",
+          8,
+          "refused"
+        ]
+      ],
+      "wasm": {
+        "calls": 1071,
+        "names": 198,
+        "bytes": 308504,
+        "private": 41
+      },
+      "review": [
+        [
+          "topology.lsrk",
+          253,
+          "b\"null\"",
+          "b\"undefined\"",
+          "refused"
+        ],
+        [
+          "topology.lsrk",
+          213,
+          "i<2",
+          "i<=2",
+          "refused"
+        ],
+        [
+          "topology.lsrk",
+          163,
+          "row[3]==0",
+          "row[3]==1",
+          "refused"
+        ],
+        [
+          "topology.lsrk",
+          141,
+          "op>5",
+          "op>6",
+          "refused"
+        ],
+        [
+          "viewport_fields.lsrk",
+          6,
+          "name.len==",
+          "name.len>=",
+          "refused"
+        ],
+        [
+          "viewport_fields.lsrk",
+          7,
+          "name.len==",
+          "name.len>=",
+          "refused"
+        ],
+        [
+          "viewport_fields.lsrk",
+          8,
+          "name.len==",
+          "name.len>=",
+          "refused"
+        ],
+        [
+          "viewport_fields.lsrk",
+          9,
+          "name.len==",
+          "name.len>=",
+          "refused"
+        ],
+        [
+          "viewport_fields.lsrk",
+          10,
+          "name.len==",
+          "name.len>=",
+          "refused"
+        ],
+        [
+          "viewport_fields.lsrk",
+          11,
+          "name.len==",
+          "name.len>=",
+          "refused"
+        ]
+      ]
     }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -552,8 +1158,8 @@
         "changing_modes_refuse_incompatible_binding_shapes_by_name",
         "mode_delivery_is_selected_by_computed_pins_across_region_arms",
         "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
-        "repairs::total_pin_publications",
         "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "repairs::total_pin_publications",
         "window::window_mode_script_bytes",
         "release_publications_keep_every_byte",
         "release_recorder_changes_only_selected_rows",
@@ -578,12 +1184,12 @@
       "exit": 101
     },
     "observed": {
-      "0": 138,
-      "19": 7256,
-      "17": 7256,
-      "3": 10973,
-      "4": 10964,
-      "5": 11668,
+      "0": 136,
+      "19": 7249,
+      "17": 7249,
+      "3": 10964,
+      "4": 10955,
+      "5": 11658,
       "16": 1866,
       "15": 1799,
       "14": 1276,
@@ -652,6 +1258,22 @@
         }
       ],
       "passed": 1
-    }
+    },
+    "required_operations": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+    ]
   }
 }

@@ -40,7 +40,7 @@ fn cli_m_literal_value(edit d: Slice[u64], b: Slice[u8], expr: u32) -> u32:
 		else: return CLI_M_NONE
 		if mode==0: root=v
 		else if mode==1: cli_m_push(edit d:, id: parent, value: v)
-		else: cli_m_insert(edit d:, b:, obj: parent, key:, value: v)
+		else: cli_m_insert(edit d:, obj: parent, key:, value: v)
 	return root
 
 const CLI_M_DECLARED: Slice[u8]=b"contract-module-declared"
@@ -71,7 +71,7 @@ fn cli_m_define(edit d: Slice[u64], edit b: Slice[u8], m, declared, defined, key
 		var table=cli_m_keyed(d:, b:, obj: defined, key: option)
 		if table==CLI_M_NONE:
 			table=cli_m_json(edit d:, event: 3)
-			cli_m_insert(edit d:, b:, obj: defined, key: option, value: table)
+			cli_m_insert(edit d:, obj: defined, key: option, value: table)
 		let stop_j=cli_m_len(d:, id: v)
 		for j in 0..<stop_j:
 			let item=cli_m_get(d:, id: v, i: j)
@@ -79,7 +79,7 @@ fn cli_m_define(edit d: Slice[u64], edit b: Slice[u8], m, declared, defined, key
 			if cli_m_tag(d:, id:)!=0: continue
 			let before=cli_m_keyed(d:, b:, obj: table, key: id)
 			if before==CLI_M_NONE:
-				cli_m_insert(edit d:, b:, obj: table, key: id, value: item)
+				cli_m_insert(edit d:, obj: table, key: id, value: item)
 				continue
 			let stack=cli_m_list(edit d:)
 			if not cli_m_json_equal(edit d:, b:, stack:, left: before, right: item):
@@ -90,7 +90,7 @@ fn cli_m_define(edit d: Slice[u64], edit b: Slice[u8], m, declared, defined, key
 	var values=cli_m_keyed(d:, b:, obj: declared, key: option)
 	if values==CLI_M_NONE:
 		values=cli_m_json(edit d:, event: 1)
-		cli_m_insert(edit d:, b:, obj: declared, key: option, value: values)
+		cli_m_insert(edit d:, obj: declared, key: option, value: values)
 	if cli_m_tag(d:, id: v)!=7: cli_m_unique(edit d:, edit b:, items: values, v:)
 
 // The outer object restores BTreeMap order. The inner lists preserve
@@ -103,7 +103,8 @@ fn cli_m_declare(edit d: Slice[u64], edit b: Slice[u8], modules, bodies, subs: u
 		let m=cli_m_get(d:, id: modules, i:)
 		let meta=cli_m_get(d:, id: subs, i:)
 		let entry=cli_m_two(edit d:, kind: 0, tag: 3, a: m, c: meta)
-		cli_m_insert(edit d:, b:, obj: groups, key: cli_m_get(d:, id: m, i: 0), value: entry)
+		cli_m_insert(edit d:, obj: groups, key: cli_m_get(d:, id: m, i: 0), value: entry)
+	cli_m_order(edit d:, b:, obj: groups)
 	let stop_i=cli_m_len(d:, id: groups)
 	for i in 0..<stop_i:
 		let pair=cli_m_get(d:, id: groups, i:)
@@ -138,7 +139,17 @@ fn cli_m_declare(edit d: Slice[u64], edit b: Slice[u8], modules, bodies, subs: u
 		for j in 0..<stop_j:
 			let item=cli_m_get(d:, id: modules, i: j)
 			if cli_m_equal(d:, b:, x: cli_m_get(d:, id: item, i: 0), y: name):
-				let sub_id=cli_m_get(d:, id: subs, i: j)
+				if d[3]!=0: return
+				var sub_id=cli_m_get(d:, id: subs, i: j)
+				// Rust defaults a parse error to Null. Writing a key
+				// promotes only Null to an object, at the point of use.
+				if sub_id==CLI_M_NONE or cli_m_tag(d:, id: sub_id)==7:
+					sub_id=cli_m_json(edit d:, event: 3)
+					if d[3]!=0: return
+					cli_m_set(edit d:, id: subs, i: j, value: sub_id)
+				else if cli_m_tag(d:, id: sub_id)!=3:
+					d[3]=3
+					return
 				cli_m_prop(edit d:, edit b:, obj: sub_id, key: b"declared", value: declared)
 				let encoded=cli_m_encode(edit d:, edit b:, root: sub_id)
 				cli_m_set(edit d:, id: item, i: 19, value: encoded)

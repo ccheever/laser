@@ -6,3 +6,5 @@ commands.lsrk	68	bin<=1	false	An absolute answer always has at least the leading
 commands.lsrk	71	>	>=	The prior bin<=1 guard and leading slash ensure end stops at 1 or higher.
 reader_services.lsrk	10	<	<=	Every successful base_toml emits a root of 13 words. Late conversion failures point at a conversion event and return a negative position. Zero is unreachable.
 lease.lsrk	140	err!=0	true	The only extra call passes 0 to lo_process_error. It writes 0 only if the first error is already 0.
+commands.lsrk	74	>	>=	The search starts at a positive end in an absolute path. Byte zero is a slash so the loop stops at or before start reaches 1. It never tests start equal to zero.
+process/lease.lsrk	142	<	<=	The preceding guard rejects input.len <= 24. At b.len == 224 the other operand requires input.len > 24 and is always true. Both versions request growth.

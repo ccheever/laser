@@ -6,7 +6,7 @@
 binding cannot run in Rust constant evaluation. The predicate is K at
 runtime. A const caller needs a const-capable binding for this pure K
 function. Checking [the minimal file](repro/const.lsrk) from repro with
-`$LASER check const.lsrk` on 9d7587d8 gives
+`$LASER check const.lsrk` on 3214567e gives
 
 ```
 const.lsrk: K line 2: expected fn or pub fn
@@ -27,10 +27,10 @@ writer alone would change this API. A K request table can describe
 a closed set of operations but cannot implement the caller's open trait
 and its associated types. I want a generated trait binding for these
 public data declarations. The concrete blocker is shown in
-[serde.lsrk](repro/serde.lsrk). On 9d7587d8, `$LASER check serde.lsrk` gave
+[serde.lsrk](repro/serde.lsrk). On 3214567e, `$LASER check serde.lsrk` gave
 
 ```
-check serde.lsrk: FAILED (0.27 ms, 3 diags, 0/0 checks deleted)
+check serde.lsrk: FAILED (1.05 ms, 3 diags, 0/0 checks deleted)
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0107] Error line 3:2 (83..118): unknown method `serialize_u64` for this receiver
@@ -47,15 +47,56 @@ check serde.lsrk: FAILED (0.27 ms, 3 diags, 0/0 checks deleted)
 These counts locate source attributes, including serde rename rules.
 They measure neither generated code size nor completion percentages.
 The lib.rs total with the const limitation is 14/1,375 (1.02%).
-No other handwritten runtime bodies are held back by these two limits.
+The common blocker is an open Rust trait interface. Each file in the
+table needs it even if the remaining projection requirements below
+are resolved. The probes were rerun with compiler 3214567e.
 
-The remaining probes document host and target boundaries. The native
-runtime uses indexed loans for references and request/completion calls
-for callbacks. The full replay runs in Wasm with internal arenas. See
-[borrowed](repro/borrowed.lsrk), [generic](repro/generic.lsrk),
-[serde](repro/serde.lsrk) and [Wasm](repro/probe.lsrk).
+### Other host requirements by file
+
+The line counts below identify individual API boundaries in unmodified
+Rust. They exclude the work already implemented inside their methods.
+They should not be read as a count of the adapter or added to the
+serialization counts as a measure of progress.
+
+| File | Rust lines affected | Required capability |
+|---|---|---|
+| lib.rs | 4 reference signatures at 536, 990, 1141, 1153 | [Return a borrow from an owner](repro/borrowed.lsrk) for bindings, durable results, pending calls and trace. The public grant collections at 292–294 also remain directly writable Rust fields. |
+| lease.rs | 2 public fields at 22–23 | A suspended token exposes an owned Rust set and epoch map. Those outputs are materialized at the boundary. The two serde attributes above are the remaining compiler blocker. |
+| streams.rs | 3 payload fields at 32, 102, 206 and 2 callback sites at 146 and 273 | [Opaque Rust payloads](repro/generic.lsrk) and [runtime callbacks](repro/callback.lsrk) with Rust Clone, Drop, PartialEq and capturing FnMut. Terminal error at 179 also returns a borrow. |
+| views.rs | 3 signatures at 194, 220, 224 | [Return a borrow](repro/borrowed.lsrk) for discarded commands, a JSON value and the frozen map. Equality still compares projected JSON values in Rust. |
+| handles.rs | 2 signatures at 90, 158 | [Return a borrow](repro/borrowed.lsrk) for a typed record and release-order slice. |
+
+Rust keeps only the requested borrow projections until invalidation. The
+session and handle decisions do not read these copies. Public mutable
+fields and owned return values have to preserve their Rust layouts.
 
 ## Friction
+
+### Named operations and caller closures
+
+The two terminal comparison policies are conventional named functions
+in streams.lsrk. The original positional call failed with LSR0108 because
+the first two scalar types coincide. Supplying left, right and status
+labels worked. I would like to pass a caller-defined operation and its
+environment through a native export as well. The smallest example is
+
+```
+@export_abi
+pub fn deliver(seq: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(seq)
+```
+
+Running `$LASER check callback.lsrk` in repro gave
+
+```
+check callback.lsrk: FAILED (0.24 ms, 1 diags, 0/0 checks deleted)
+  [LSR0105] Error line 2:1 (12..70): function parameters require a private function. Export a wrapper with a concrete target
+```
+
+The two drain_batch methods accept open FnMut implementations. K
+selects the batch and applies the returned status. Rust invokes the
+closure with the requested payload loans. A closed list of concrete
+targets cannot cover the API.
 
 ### Foreign payloads and references
 
@@ -69,7 +110,7 @@ owner DoorStream:
 	fn push(item: T) -> bool:
 		facets no_gc
 		return items.push(item)
-check generic.lsrk: FAILED (0.49 ms, 7 diags, 0/0 checks deleted)
+check generic.lsrk: FAILED (0.32 ms, 7 diags, 0/0 checks deleted)
   [LSR0101] Error line 3:2 (49..74): unknown type `T`
   [LSR0102] Error line 3:2 (49..74): Arena requires a record, scalar or handle element type
   [LSR0101] Error line 3:2 (49..74): unknown type `T`
@@ -88,7 +129,7 @@ copied messages. Keep these limitations visible in coverage.
 ### Wasm arenas resolved in compiler update 4
 
 The earlier build of [probe.lsrk](repro/probe.lsrk) reported
-`error: unknown type name 'LaserArena'`. On 9d7587d8 the same
+`error: unknown type name 'LaserArena'`. On 3214567e the same
 `laser build probe.lsrk --target=wasm32 --lean -o probe.wasm` succeeds.
 That owner alone exports no runnable test. The additional stateful
 Wasm unit exercises the actual dispatch and arena algorithms in Node.
@@ -102,7 +143,7 @@ large loans as the Rust host. From repro, run
 "$LASER" build probe.lsrk --release --lean --owner DoorStore --emit-abi "$OUT" --static-lib "$OUT/libprobe.a"
 ```
 
-With 9d7587d8, probe.rs line 129 checks
+With 3214567e, probe.rs line 129 checks
 `if arg_data.len() > i32::MAX as usize { return Err(Error::Bounds); }`.
 The slow path in probe.c line 1114 refuses an append at INT32_MAX
 elements. Even an unbudgeted arena has this limit. This cuts across
@@ -172,7 +213,7 @@ owner DoorSnapshots:
 		return b"value"
 
 laser build borrowed.lsrk --release --owner DoorSnapshots --lean --emit-abi probeabi
-native K build: K line 3: expected an initialized owner field
+native K build: K line 3: a borrowed slice cannot escape an owner method
 ```
 
 I use synchronous edit-slice outputs and Rust materializations for
@@ -198,9 +239,10 @@ pub fn door_serialize(id: u64, edit serializer: Serializer) -> u64:
 	return serializer.serialize_u64(id)
 
 laser check serde.lsrk
-check serde.lsrk: FAILED (0.27 ms, 2 diags, 0/0 checks deleted)
+check serde.lsrk: FAILED (1.05 ms, 3 diags, 0/0 checks deleted)
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
+  [LSR0107] Error line 3:2 (83..118): unknown method `serialize_u64` for this receiver
 ```
 
 The adapter extracts the original data declarations and derives. The
@@ -231,9 +273,10 @@ The schema dependency now supplies the required K implementation.
 Generation, validation, diagnostics, support evaluation, effective
 resources and response predicates run in the separate K library.
 The shared engine record contains nested ranges, so its loan uses an
-offset into the binary pool. The shared type is unchanged. Current
-record imports require scalar fields and cross-file functions cannot
-take the mutable arena. The owner therefore uses an ordered source join.
+offset into the binary pool. The shared type is unchanged. Update 6 supports nested
+numeric records and mutable cross-file function arguments. Owner imports
+are limited to declarations. DoorTrace is now a real import. The
+function bodies still need an ordered join in the owner unit.
 
 After a grants refresh the previous manifest failed with
 
@@ -306,7 +349,7 @@ corresponding generated Rust binding at both switches.
 
 ### Residual checks in the shared decimal formatter
 
-On 9d7587d8, run `"$LASER" verify vendor/base/number.lsrk --lean --json`.
+On 3214567e, run `"$LASER" verify vendor/base/number.lsrk --lean --json`.
 The unit passes certification. Eight sites in base_shortest at lines
 436–438, 441, 442, 444, 445 and 450 retain run-time checks. The first
 diagnostic is
@@ -317,5 +360,5 @@ producer emitted a certificate for site #215 (call_requires), but Checker.lean r
 ```
 
 The same eight sites appear in both larger verification units. I kept
-the published 006 source unchanged. I want the producer and checker
+the published 007 source unchanged. I want the producer and checker
 to agree on these calls. The guard remains in generated code.

@@ -1,0 +1,118 @@
+// Writers edit an unpublished prefix. Search the current draft after each
+// change, because a replacement can add or delete a subsequent hook.
+fn web_mutation_patch(edit dst: Slice[u8], size: i64, hook, value: Slice[u8], fault: i64) -> i64:
+	if size<0: return size
+	let n=as_u32(size)
+	let found=base_find(s: dst.take(n), needle: hook, start: 0)
+	if found<0: return fault
+	let start=as_u32(found)
+	let end=start+hook.len
+	if base_find(s: dst.take(n), needle: hook, start: end)>=0: return fault
+	return web_mutation_splice(edit dst:, n:, start:, end:, value:)
+
+fn web_mutation_splice(edit dst: Slice[u8], n, start, end: u32, value: Slice[u8]) -> i64:
+	let keep=n-(end-start)
+	if value.len>dst.len-keep: return -1
+	let suffix=n-end
+	let next=start+value.len
+	if next>end:
+		for i in 0..<suffix:
+			let j=suffix-i-1
+			dst[next+j]=dst[end+j]
+	else if next<end:
+		for i in 0..<suffix:
+			dst[next+i]=dst[end+i]
+	for i in 0..<value.len:
+		dst[start+i]=value[i]
+	return as_i64(keep+value.len)
+
+fn web_mutation_replace(edit dst: Slice[u8], size: i64, hook, value: Slice[u8]) -> i64:
+	if size<0: return size
+	var n=size
+	var at: u32=0
+	while at<as_u32(n):
+		let found=base_find(s: dst.take(as_u32(n)), needle: hook, start: at)
+		if found<0: break
+		let start=as_u32(found)
+		n=web_mutation_splice(edit dst:, n: as_u32(n), start:, end: start+hook.len, value:)
+		if n<0: return n
+		at=start+value.len
+	return n
+
+fn web_mutation_choose(edit dst: Slice[u8], size: i64, opening, closing: Slice[u8], selected: bool) -> i64:
+	if size<0: return size
+	let n=as_u32(size)
+	let middle=b"/*}else{*/"
+	var at: u32=0
+	var pos: u32=0
+	while at<n:
+		let start=base_find(s: dst.take(n), needle: opening, start: at)
+		if start<0: break
+		let yes=as_u32(start)+opening.len
+		let split=base_find(s: dst.take(n), needle: middle, start: yes)
+		if split<0: return -3
+		let no=as_u32(split)+middle.len
+		let end=base_find(s: dst.take(n), needle: closing, start: no)
+		if end<0: return -3
+		for i in at..<as_u32(start):
+			dst[pos]=dst[i]
+			pos+=1
+		var begin=no
+		var stop=as_u32(end)
+		if selected:
+			begin=yes
+			stop=as_u32(split)
+		for i in begin..<stop:
+			dst[pos]=dst[i]
+			pos+=1
+		at=as_u32(end)+closing.len
+	for i in at..<n:
+		dst[pos]=dst[i]
+		pos+=1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_mutation_request_template(source: Slice[u8], writes, scheduled: u8, edit dst: Slice[u8]) -> i64:
+	if writes>1 or scheduled>1: return -3
+	if not web_mutation_valid(source): return -2
+	let n=web_mutation_put(edit dst:, pos: 0, text: source)
+	let m=web_mutation_choose(edit dst:, size: n, opening: b"/*scheduled{*/", closing: b"/*}scheduled*/", selected: writes==1 and scheduled==1)
+	return web_mutation_choose(edit dst:, size: m, opening: b"/*writes{*/", closing: b"/*}writes*/", selected: writes==1)
+
+fn web_mutation_thirty(s, marker: Slice[u8]) -> bool:
+	var at: u32=0
+	for i in 0..<30:
+		let start=base_find(s:, needle: marker, start: at)
+		if start<0: return false
+		at=as_u32(start)+marker.len
+	return base_find(s:, needle: marker, start: at)<0
+
+// Check before handing the draft to drawing and routing. They own transport.
+@export_abi
+pub fn web_mutation_delivery(s: Slice[u8]) -> i64:
+	if not web_mutation_valid(s): return -2
+	if not web_mutation_thirty(s:, marker: b"/*delivery{*/"): return -10
+	if not web_mutation_thirty(s:, marker: b"/*}else{*/"): return -10
+	if not web_mutation_thirty(s:, marker: b"/*}delivery*/"): return -10
+	return 0
+
+@export_abi
+pub fn web_mutation_transaction(wired: Slice[u8], local: u8, edit dst: Slice[u8]) -> i64:
+	if local>1: return -3
+	if not web_mutation_valid(wired): return -2
+	var n=web_mutation_put(edit dst:, pos: 0, text: wired)
+	if local==1: n=web_mutation_patch(edit dst:, size: n, hook: b"/*resource.gates.end*/", value: b"", fault: -11)
+	return web_mutation_choose(edit dst:, size: n, opening: b"/*delivery{*/", closing: b"/*}delivery*/", selected: local==0)
+
+// Fixed browser source belongs to this emitter. The separate template
+// entry accepts edited copies for the crate's refusal tests.
+@export_abi
+pub fn web_mutation_runtime(writes, scheduled: u8, edit dst: Slice[u8]) -> i64:
+	return web_mutation_request_template(source: WEB_MUTATION_RUNTIME, writes:, scheduled:, edit dst:)
+
+// Map the source owner's anchor error into the mutation error table.
+@export_abi
+pub fn web_mutation_mount(source: Slice[u8], mutations: u32, resources: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=web_sources_request_mount(template: source, mutations:, resources:, edit dst:)
+	if n== -30: return -37
+	return n

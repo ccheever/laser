@@ -1,0 +1,173 @@
+"test \"login\"\n  tap \"title\"\n  type \"who\" \"guest\"\n  type \"password\" key \"Enter\"\n  clock settle\n  clock +500\n  clock +250 real\n  screenshot \"after.png\"\n  expect tree has \"login-error\"\n  expect tree missing \"signed-in\"\n  expect text \"login-error\" == \"Wrong password\"\n  expect state password == \"\"\n  expect state attempt == 1\n  expect state ok == false\n  expect state picked == none\n  expect state tags == []\n"	ok
+"test \"history\"\n  tap \"root\" history -1\n  tap \"root\" history 2\n"	ok
+"test \"history\"\n  tap \"root\" history 0\n"	syntax-expected-step	"`history` takes a nonzero 32-bit integer"
+"test \"history\"\n  tap \"root\" history 1.5\n"	syntax-expected-step	"`history` takes a nonzero 32-bit integer"
+"test \"history\"\n  tap \"root\" history -0.5\n"	syntax-expected-step	"`history` takes a nonzero 32-bit integer"
+"test \"history\"\n  tap \"root\" history 2147483648\n"	syntax-expected-step	"`history` takes a nonzero 32-bit integer"
+"test \"history\"\n  tap \"root\" history -2147483649\n"	syntax-expected-step	"`history` takes a nonzero 32-bit integer"
+"test \"history\"\n  tap \"root\" history 1e20\n"	syntax-expected-step	"`history` takes a nonzero 32-bit integer"
+"test \"history\"\n  tap \"root\" history \n"	syntax-expected-step	"expected the history delta, a nonzero integer, found end of line"
+"test \"history\"\n  tap \"root\" history back\n"	syntax-expected-step	"expected the history delta, a nonzero integer, found `back`"
+"test \"history\"\n  tap \"root\" history -2147483648\n"	ok
+"test \"history\"\n  tap \"root\" history 2147483647\n"	ok
+"test \"t\"\n  jump \"a\"\n"	syntax-expected-step	"expected `tap`, `type`, `pick`, `clock`, `fold`, `rotate`, `await`, `resize`, `reload`, `close`, `back`, `screenshot`, `prefer`, `request`, `expect`, or a launch line (`size`, `epoch`, `time-zone`, `locale`, `seed`, `fresh`, `before data`), found `jump`"
+"test \"t\"\n  expect state n == 1 + 1\n"	syntax-expected-step	"`expect state` compares literals, not expressions"
+"test \"t\"\n  expect value \"people\" == \"2\"\n"	syntax-expected-step	"`expect` reads `tree`, `text`, `layout`, `state`, `disabled`, `enabled`, `focused`, `refusal`, `sound`, `midi`, `wakelock`, `mediasession`, `perf`, `request`, `no requests`, or `no failures`, not `value`; `expect text` reads a control's value too (a checkbox with a `checked` binding reads `true` or `false`)"
+"test \"t\"\n  expect tree lacks \"banner\"\n"	syntax-expected-step	"`expect tree` takes `has \"testId\"` or `missing \"testId\"`, not `lacks`; for a node that is not there, write `expect tree missing \"<testId>\"`"
+"test \"t\"\n  expect tree contains \"banner\"\n"	syntax-expected-step	"`expect tree` takes `has \"testId\"` or `missing \"testId\"`, not `contains`; it matches a testId only: for a node's text, write `expect text \"<testId>\" == \"the whole text\"`"
+"test \"t\"\n  expect text \"row\" contains \"UPS\"\n"	syntax-expected-step	"`expect text` compares the whole text with `==`, not `contains`: the node's text, else its descendants' joined (a row's buttons' labels included). Give the part you mean its own node and testId, and write `expect text \"<that testId>\" == \"its whole text\"`"
+"test \"t\"\n  expect text \"row\" != \"UPS\"\n"	syntax-expected-step	"`expect text` compares the whole text with `==`, not `!=`: the node's text, else its descendants' joined (a row's buttons' labels included). Give the part you mean its own node and testId, and write `expect text \"<that testId>\" == \"its whole text\"`"
+"test \"t\"\n  expect tree missing \"banner\"\n  expect text \"row\" == \"UPS\"\n"	ok
+"// Caltrain's tests (LLP 1017 P7): `test` blocks whose steps are the agent\n// API's operations and `expect` lines over their replies — run on any\n// host with `bun scripts/agent.mjs <host> --test apps/caltrain/app.test.contract`,\n// and by the smoke. There is no second evaluator: a test is this script.\n\ntest \"the home screen names the station\":\n  expect tree has \"caltrain-main\"\n  expect text \"station-name\" == \"Mountain View\"\n  expect state current.url == \"/\"\n\ntest \"changing the station goes through the stations screen\":\n  tap \"change-station\"\n  clock settle\n  expect tree has \"stations-screen\"\n  expect state current.url == \"/stations\"\n  type \"station-search\" \"Palo\"\n  expect tree has \"station-paloalto\"\n  expect tree missing \"station-mv\"\n  tap \"station-paloalto\"\n  clock settle\n  expect state current.url == \"/\"\n  expect text \"station-name\" == \"Palo Alto\"\n  expect state query == \"\"\n\ntest \"the clock is the driver's\":\n  clock +60000\n  expect state current.url == \"/\"\n\nafter \"chooseScheme\" \"chooseScheme writes only none\":\n  writes none\n\nafter clock \"the clock writes only nowMs\":\n  only writes nowMs\n\nalways \"material is one of 3 values\":\n  expect state material in \"crt\" \"glass\" \"ink\"\n\nalways \"each screen has a route\":\n  expect state screen in \"home\" \"stations\" \"webDeck\" \"notfound\"\n"	ok
+"test \"board\"\n  tap \"grip-a1\" drag to \"list-b\" over 300\n  tap \"grip-a2\" drag to \"list-c\" at 10 -4 mouse hold 50\n"	ok
+"test \"t\"\n  tap \"a\" drag to 3\n"	syntax-expected-string	"expected the testId the drag ends on in quotes, found number 3"
+"test \"keyboard\"\n  tap \"transcript\" drag 0 300 hold 1000 into keyboard during \"state\"\n"	ok
+"test \"t\"\n  tap \"a\" drag 0 300 into screen\n"	syntax-expected	"expected `keyboard`, found `screen`"
+"test \"t\"\n  tap \"a\" drag 0 300 into\n"	syntax-expected	"expected `keyboard`, found end of line"
+"test \"t\"\n  tap \"a\" drag 0 300 into keyboard into keyboard\n"	syntax-expected-step	"`into` is given twice in one drag"
+"test \"board\"\n  size 1280x800\n  tap \"card\" drag 300 -60 hold 100\n  tap \"card\" drag -4.5 0\n  tap \"row\" drag 0 -100 from 12 8 mouse over 300\n"	ok
+"test \"t\"\n  tap \"a\"\n  size 800x600\n"	syntax-expected-step	"`size` leads a test's steps: its session opens with it, before any other step"
+"test \"t\"\n  tap \"a\" drag 1 2 over 10 over 20\n"	syntax-expected-step	"`over` is given twice in one drag"
+"test \"t\"\n  tap \"a\" drag 1 2 mouse mouse\n"	syntax-expected-step	"`mouse` is given twice in one drag"
+"test \"t\"\n  size 800 600\n"	syntax-expected-step	"`size` takes a viewport as 1200x800, found number 600"
+"test \"play\"\n  tap \"chart\" pinch 2\n  tap \"map\" pinch 1.5 at 4 -2\n  type \"board\" key \"KeyW\" down\n  type \"board\" key \"KeyW\" up\n  type \"board\" key \"Space\" for 40\n  tap \"card\" drag 10 0 hold 100 during \"clock +500\"\n  expect state items.0 == -3\n  expect state song.patterns.0.rows.0 == 3\n"	ok
+"test \"t\"\n  tap \"chart\" pinch\n"	syntax-expected-step	"expected the pinch's scale, a number greater than 0, found end of line"
+"test \"t\"\n  tap \"a\" drag 1 0 during \"clock +1\" hold 10\n"	syntax-expected-step	"`during` is the last option of a drag"
+"test \"t\"\n  tap \"a\" drag 1 0 during \"tap b\"\n"	syntax-expected-step	"`during` \"tap b\" is not a read or the clock (tree, layout, state, logs, screenshot, clock)"
+"test \"t\"\n  type \"a\" key \"Space\" down for 10\n"	syntax-expected-step	"`key` takes `down`, `up`, or `for <ms>`, not both"
+"test \"t\"\n  expect state n == -1 + 2\n"	syntax-expected-step	"`expect state` compares literals, not expressions"
+"test \"scroll\"\n  tap \"transcript\" wheel 0 -2500\n  tap \"strip\" wheel -4.5 30\n"	ok
+"test \"t\"\n  tap \"a\" wheel 0\n"	syntax-expected-step	"expected the wheel's dy, in points, found end of line"
+"test \"t\"\n  tap \"a\" wheel 0 10 fling\n"	syntax-expected-newline	"expected end of line, found `fling`"
+"epoch \"2026-09-21T12:00:00Z\"\ntime-zone \"America/New_York\"\nsize 1200x800\n\ntest \"a\"\n  locale \"fr-FR\"\n  seed 7\n  tap \"x\"\n\ntest \"b\"\n  epoch 1790000000000\n  size 420x900\n  expect tree has \"y\"\n"	ok
+"test \"t\"\n  tap \"a\"\n  seed 7\n"	syntax-expected-step	"`seed` leads a test's steps: its session opens with it, before any other step"
+"test \"t\"\n  locale \"fr\"\n  locale \"de\"\n"	syntax-duplicate-declaration	"launch line `locale` is declared twice; first declared at 2:3"
+"seed 1\nseed 2\n"	syntax-duplicate-declaration	"launch line `seed` is declared twice; first declared at 1:1"
+"test \"t\"\n  epoch \"Sept 21\"\n"	syntax-expected-step	"`epoch` takes an ISO date in quotes, as \"2026-09-21T12:00:00Z\", whole Unix milliseconds, or `now` (the machine's clock at launch), found a string"
+"test \"t\"\n  epoch today\n"	syntax-expected-step	"`epoch` takes an ISO date in quotes, as \"2026-09-21T12:00:00Z\", whole Unix milliseconds, or `now` (the machine's clock at launch), found `today`"
+"test \"t\"\n  epoch \"now\"\n"	syntax-expected-step	"`epoch` takes an ISO date in quotes, as \"2026-09-21T12:00:00Z\", whole Unix milliseconds, or `now` (the machine's clock at launch), found a string"
+"test \"t\"\n  seed 1.5\n"	syntax-expected-step	"`seed` takes a whole number from 0 through 2^32 - 1 (4294967295), as every host's launch seed is"
+"test \"t\"\n  seed 4294967296\n"	syntax-expected-step	"`seed` takes a whole number from 0 through 2^32 - 1 (4294967295), as every host's launch seed is"
+"test \"t\"\n  time-zone UTC\n"	syntax-expected-step	"`time-zone` takes an IANA zone, as \"America/New_York\", in quotes, found `UTC`"
+"test \"t\"\n  seed 4294967296\n"	syntax-expected-step	"`seed` takes a whole number from 0 through 2^32 - 1 (4294967295), as every host's launch seed is"
+"test \"t\"\n  seed 4294967295\n"	ok
+"epoch now\n\ntest \"a\"\n  tap \"x\"\n\ntest \"b\"\n  epoch now\n  tap \"y\"\n"	ok
+"before data\n\ntest \"a\"\n  expect text \"x\" == \"Opening…\"\n  clock data\n\ntest \"b\"\n  before data\n  size 420x900\n  tap \"y\"\n"	ok
+"test \"t\"\n  tap \"a\"\n  before data\n"	syntax-expected-step	"`before data` leads a test's steps: its session opens with it, before any other step"
+"test \"t\"\n  before \"a\"\n"	syntax-expected-step	"`before` takes `data`: `before data`, the test's first step before the app's data lands"
+"before data\nbefore data\n"	syntax-duplicate-declaration	"launch line `before data` is declared twice; first declared at 1:1"
+"fresh\n\ntest \"a\"\n  tap \"x\"\n\ntest \"b\"\n  fresh \"fixtures/seed.json\"\n  tap \"y\"\n"	ok
+"test \"t\"\n  tap \"a\"\n  fresh\n"	syntax-expected-step	"`fresh` leads a test's steps: its session opens with it, before any other step"
+"test \"t\"\n  fresh 7\n"	syntax-expected-newline	"expected end of line, found number 7"
+"fresh\nfresh \"s.json\"\n"	syntax-duplicate-declaration	"launch line `fresh` is declared twice; first declared at 1:1"
+"test \"t\"\n  size 1200x800\n  tap \"a\"\n  resize 800x600\n"	ok
+"test \"t\"\n  resize 800\n"	syntax-expected-step	"`resize` takes a viewport as 1200x800, found end of line"
+"test \"t\"\n  resize 0x600\n"	syntax-expected-step	"`resize` takes whole points, as 1200x800"
+"test \"t\"\n  type \"note\" \"x\"\n  close\n"	ok
+"test \"t\"\n  tap \"row\"\n  back\n  clock settle\n"	ok
+"test \"t\"\n  back \"list\"\n"	syntax-expected-step	"`back` takes nothing: it is the platform's Back from what is on top (a dialog, a sheet, a pushed route); `tap` the app's own control to press it"
+"test \"import\"\n  tap \"choose\"\n  pick \"folder-input\" \"fixtures/notes\"\n  pick \"files\" \"a.txt\" \"b.txt\"\n  pick \"open-directory\" cancel\n"	ok
+"test \"t\"\n  pick \"folder-input\"\n"	syntax-expected-string	"expected a path to choose, or `cancel` in quotes, found end of line"
+"test \"grid\"\n  type \"grid\" paste \"a\\tb\"\n  type \"grid\" copy\n  type \"grid\" cut\n  tap \"b3\" modifiers \"Shift\"\n"	ok
+"test \"feed\"\n  tap \"post-1\" dblclick\n  tap \"post-1\" contextmenu\n  tap \"post-1\" hover\n  tap \"timeline\" into \"s2981\"\n  type \"reply\" \"agree\" append\n  reload\n  expect state s.queued == 1\n  expect state feed.page.next == \"b\"\n"	ok
+"test \"t\"\n  tap \"list\" into\n"	syntax-expected-string	"expected the row's key in quotes, found end of line"
+"test \"t\"\n  expect state a. == 1\n"	syntax-expected-name	"expected a field or a list index after `.`, found `==`"
+"test \"t\"\n  expect state cards.0.id == \"a\"\n"	ok
+"test \"t\"\n  expect state offset == -1\n"	ok
+"fail fetch \"https://api.test/\"\nfail fetch \"https://cdn.test/\" times 2\n\ntest \"a\"\n  fail fetch \"https://cdn.test/\"\n  tap \"retry\"\n  fail fetch \"https://api.test/x\" times 1\n  pass fetch \"https://api.test/\"\n"	ok
+"test \"t\"\n  fail fetch \"https://a.test/\"\n  fail fetch \"https://a.test/\"\n"	syntax-duplicate-declaration	"launch line `fail fetch` is declared twice; first declared at 2:3"
+"test \"t\"\n  fail fetch \"https://a.test/\" times 0\n"	syntax-expected-step	"`fail fetch … times` takes a positive whole number"
+"test \"t\"\n  fail fetch \"https://a.test/\" times 1.5\n"	syntax-expected-step	"`fail fetch … times` takes a positive whole number"
+"test \"t\"\n  fail \"https://a.test/\"\n"	syntax-expected-step	"`fail` takes `fetch` or `call`"
+"test \"t\"\n  pass fetch \"\"\n"	syntax-expected-step	"`pass fetch` takes the URL prefix a fetch starts with in quotes, found a string"
+"answer fetch \"/items\" method GET with 200 header \"X-Hint\" \"one\" header \"x-hint\" \"two\" {\"id\":9007199254740993}\nanswer fetch \"/items\" with 204\ntest \"read\":\n  tap \"retry\"\n  answer fetch \"/items\" with 422 header \"Content-Type\" \"text/custom\" \"try again\"\n"	ok
+"answer fetch \"/items\" method GTE with 200\ntest \"read\":\n  tap \"retry\"\n"	syntax-expected-step	"a request takes a method (GET, POST, PUT, PATCH or DELETE), found `GTE`"
+"answer fetch \"/items\" with 103\ntest \"read\":\n  tap \"retry\"\n"	syntax-expected-step	"answer fetch needs a final status from 200 to 599 excluding redirects"
+"answer fetch \"/items\" with 302\ntest \"read\":\n  tap \"retry\"\n"	syntax-expected-step	"answer fetch needs a final status from 200 to 599 excluding redirects"
+"answer fetch \"/items\" with 600\ntest \"read\":\n  tap \"retry\"\n"	syntax-expected-step	"answer fetch needs a final status from 200 to 599 excluding redirects"
+"answer fetch \"/items\" with 200.5\ntest \"read\":\n  tap \"retry\"\n"	syntax-expected-step	"answer fetch needs a final status from 200 to 599 excluding redirects"
+"answer fetch \"/items\" with 204 \"body\"\ntest \"read\":\n  tap \"retry\"\n"	syntax-expected-step	"answer fetch takes a body of at most 64 KiB and an empty body for status 204, 205 or 304"
+"answer fetch \"/items\" with 200 header \"bad name\" \"v\"\ntest \"read\":\n  tap \"retry\"\n"	syntax-expected-step	"answer fetch needs a valid HTTP header name and value"
+"answer fetch \"/items\" with 200 [null,]\ntest \"read\":\n  tap \"retry\"\n"	syntax-expected-step	"a request's body is JSON (an object, a list, a string, a number, true, false or null), not `]`"
+"fail fetch \"https://api.test/\"\n\ntest \"a\"\n  tap \"go\"\n  fail fetch \"https://api.test/\" times 1\n"	ok
+"test \"t\"\n  expect disabled \"send\"\n  tap \"arm\"\n  expect enabled \"send\"\n"	ok
+"test \"t\"\n  expect disabled send\n"	syntax-expected-string	"expected a testId in quotes, found `send`"
+"test \"t\"\n  expect enabled\n"	syntax-expected-string	"expected a testId in quotes, found end of line"
+"test \"t\"\n  expect disabled \"a\" \"b\"\n"	syntax-expected-newline	"expected end of line, found a string"
+"test \"t\"\n  type \"picker\" key \"Escape\"\n  expect focused \"picker\"\n"	ok
+"test \"t\"\n  expect focus \"picker\"\n"	syntax-expected-step	"`expect` reads `tree`, `text`, `layout`, `state`, `disabled`, `enabled`, `focused`, `refusal`, `sound`, `midi`, `wakelock`, `mediasession`, `perf`, `request`, `no requests`, or `no failures`, not `focus`; for the node that holds the focus, write `expect focused \"<testId>\"`"
+"test \"t\"\n  expect focused picker\n"	syntax-expected-string	"expected a testId in quotes, found `picker`"
+"test \"t\"\n  expect focused\n"	syntax-expected-string	"expected a testId in quotes, found end of line"
+"test \"t\"\n  request POST \"/polls/1/votes\" {\"option\": 2, \"note\": \"a \\\"b\\\"\", \"tags\": [true, null, -1.5], \"by\": {}} as pal\n  request DELETE \"/items/3\" as \"token-grace\"\n  request GET \"http://127.0.0.1:8787/health\"\n  request PATCH \"/items/1\" {\n    \"locked\": false\n  }\n  clock +5000\n"	ok
+"test \"t\"\n  request POST \"/items\" {\"title\": \"Bread\"} as pal expect 409\n  request DELETE \"/items/3\" expect 404\n  request GET \"/items\"\n"	ok
+"test \"t\"\n  request POST \"/items\" expect\n"	syntax-expected-step	"`expect` takes the status the server must answer, as `expect 409`, found end of line"
+"test \"t\"\n  request POST \"/items\" expect 99\n"	syntax-expected-step	"`expect` takes the status the server must answer, as `expect 409`, found number 99"
+"test \"t\"\n  request POST \"/items\" expect 409.5\n"	syntax-expected-step	"`expect` takes the status the server must answer, as `expect 409`, found number 409.5"
+"test \"t\"\n  request POST \"/items\" expect \"409\"\n"	syntax-expected-step	"`expect` takes the status the server must answer, as `expect 409`, found a string"
+"test \"t\"\n  request post \"/items\"\n"	syntax-expected-step	"a request takes a method (GET, POST, PUT, PATCH or DELETE), found `post`"
+"test \"t\"\n  request POST \"items\"\n"	syntax-expected-step	"`request` takes a path under the app's server, starting with `/` (\"/items\"), or a whole URL, not \"items\""
+"test \"t\"\n  request POST \"/items\" {\"a\": 1,}\n"	syntax-expected-string	"expected a key in quotes, found `}`"
+"test \"t\"\n  request POST \"/items\" {a: 1}\n"	syntax-expected-string	"expected a key in quotes, found `a`"
+"test \"t\"\n  request POST \"/items\" {\"a\": x}\n"	syntax-expected-step	"a request's body is JSON (an object, a list, a string, a number, true, false or null), not `x`"
+"test \"t\"\n  request POST \"/items\" as\n"	syntax-expected-step	"`as` takes the persona whose token the request carries, as `as grace` (`as \"token-grace\"`), found end of line"
+"test \"t\"\n  request POST \"/items\" - as pal\n"	syntax-expected-step	"a request's body is JSON (an object, a list, a string, a number, true, false or null), not `-`"
+"test \"r\"\n  request PATCH \"/x\" \"str\" as pal expect 409\n"	ok
+"test \"r\"\n  request PATCH \"/x\" 5 as pal expect 409\n"	ok
+"test \"r\"\n  request PATCH \"/x\" -5 as pal expect 409\n"	ok
+"test \"r\"\n  request PATCH \"/x\" 1.5 as pal expect 409\n"	ok
+"test \"r\"\n  request PATCH \"/x\" true as pal expect 409\n"	ok
+"test \"r\"\n  request PATCH \"/x\" false as pal expect 409\n"	ok
+"test \"r\"\n  request PATCH \"/x\" null as pal expect 409\n"	ok
+"test \"refused send\"\n  expect refusal \"saved\"\n"	ok
+"prefer prefers-color-scheme dark\nprefer prefers-reduced-motion reduce\n\ntest \"inherits\"\n  expect tree has \"root\"\n  prefer prefers-color-scheme light\n  reload\n\ntest \"overrides\"\n  prefer prefers-color-scheme light\n  expect tree has \"root\"\n"	ok
+"prefer prefers-color-scheme dark\nprefer prefers-color-scheme light\n"	syntax-duplicate-declaration	"launch line `prefer` is declared twice; first declared at 1:1"
+"test \"t\"\n  prefer prefers-color-scheme dark\n  prefer prefers-color-scheme light\n"	syntax-duplicate-declaration	"launch line `prefer` is declared twice; first declared at 2:3"
+"test \"t\"\n  prefer hover none\n"	ok
+"test \"t\"\n  prefer online false\n"	ok
+"prefer root-font-size \"24\"\ntest \"sized\"\n  expect tree has \"root\"\n  prefer root-font-size \"28px\"\n  reload\n"	ok
+"test \"t\"\n  prefer unknown banana\n"	ok
+"test \"t\"\n  prefer prefers-color-scheme banana\n"	ok
+"prefer permission.notifications granted\n\ntest \"t\"\n  prefer permission.health.steps denied\n"	ok
+"prefer midi.state granted\n"	syntax-expected-declaration	"only media preferences may lead a test file; MIDI preferences belong inside a test"
+"test \"midi\"\n  prefer midi.state granted midi.outputs \"synth\"\n"	ok
+"test \"push\"\n  clock held\n  clock held changes uses\n  clock held changes 30s\n  clock held 500ms\n  tap \"go\"\n"	ok
+"test \"push\"\n  clock held changes 30\n"	syntax-expected-step	"expected `s` or `ms` after `clock held`'s bound 30, found end of line"
+"test \"socket\"\n  clock until state gateway.state == \"ready\" within 2000\n  clock until state rows.0.n == -3 within 500\n  clock until state ok == true within 1\n  clock until state picked == null within 10\n  clock until state say == \"a \\\"b\\\"\" within 10\n  tap \"go\"\n"	ok
+"test \"t\"\n  clock until gateway.state == 1 within 10\n"	syntax-expected-step	"`clock until` takes `state <name> == <literal> within <ms>`"
+"test \"t\"\n  clock until state g == 1\n"	syntax-expected-step	"expected `within <ms>` after `clock until state g == 1`, found end of line: the wall-clock bound"
+"test \"t\"\n  clock until state g == 1 within 2.5\n"	syntax-expected-step	"`within` takes whole milliseconds, up to an hour, not 2.5"
+"test \"t\"\n  clock until state g == 1 within 0\n"	syntax-expected-step	"`within` takes whole milliseconds, up to an hour, not 0"
+"test \"t\"\n  clock until state g == [] within 10\n"	syntax-expected-step	"`clock until state g ==` takes a string, a number, true, false or null, not `[`"
+"test \"t\"\n  clock until state g == none within 10\n"	syntax-expected-step	"`clock until state g ==` takes a string, a number, true, false or null, not `none`"
+"test \"t\"\n  clock until state g within 10\n"	syntax-expected	"expected `==`, found `within`"
+"test \"t\"\n  clock until state g == -10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 within 10\n"	syntax-bad-number	"`100000000000000000000000…` is too large for a number, whose largest is about 1.8e308"
+"test \"t\"\n  clock until state g == 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 within 10\n"	syntax-bad-number	"`100000000000000000000000…` is too large for a number, whose largest is about 1.8e308"
+"test \"restore\" on web, macos\n  back\ntest \"all\"\n  back\n"	ok
+"test \"t\" on phone\n  back\n"	syntax-expected	"expected a host (web, macos, ios, tvos, linux, windows, android), found `phone`"
+"test \"t\" on web, web\n  back\n"	syntax-expected	"`web` is named twice"
+"test \"lists\"\n  tap \"channel-general\"\n  perf\n    request POST \"/control/inject\" {\"what\": \"typing\"}\n    clock data\n  expect perf query channelList <= 1\n  expect perf built \"member-row\" == 0\n  expect perf evaluated \"Rail\" == 3\n  expect no failures\n"	ok
+"test \"t\"\n  perf\n    clock +100 real\n"	syntax-expected-step	"`clock +100 real` lets the wall clock run, so the counts would depend on the machine's speed; step the agent's clock (`clock +N`, `clock data`, `clock settle`)"
+"test \"t\"\n  perf\n    clock held\n"	syntax-expected-step	"`clock held` lets the wall clock run, so the counts would depend on the machine's speed; step the agent's clock (`clock +N`, `clock data`, `clock settle`)"
+"test \"t\"\n  perf\n    clock held board 5s\n"	syntax-expected-step	"`clock held board 5s` lets the wall clock run, so the counts would depend on the machine's speed; step the agent's clock (`clock +N`, `clock data`, `clock settle`)"
+"test \"t\"\n  perf\n    clock until state ready == true within 500\n"	syntax-expected-step	"`clock until state ready == true within 500` lets the wall clock run, so the counts would depend on the machine's speed; step the agent's clock (`clock +N`, `clock data`, `clock settle`)"
+"test \"t\"\n  expect perf query a == 1\n"	syntax-expected-step	"`expect perf` reads the counts of a `perf` block before it, and this test has none yet"
+"test \"t\"\n  perf\n    clock data\n  expect perf query a == 1.5\n"	syntax-expected-step	"`expect perf` compares with a whole count, found number 1.5"
+"test \"t\"\n  perf\n    clock data\n  expect perf time a == 1\n"	syntax-expected-step	"`expect perf` counts `query <resource>`, `built \"<testId or component>\"` or `evaluated \"<testId or component>\"`, found `time`"
+"test \"bounds\"\n  expect state offset >= -2\n  expect state offset <= 2\n  expect state rows.0 in 0 -2 2\n  expect state choice in \"ready\" false none []\n"	ok
+"test \"bad\"\n  expect state offset >= \"1\"\n"	syntax-expected-step	"expected a numeric bound, found a string"
+"test \"bad\"\n  expect state offset <= true\n"	syntax-expected-step	"expected a numeric bound, found `true`"
+"test \"bad\"\n  expect state offset in\n"	syntax-expected-step	"`expect state` takes a number, a string, a bool, `none`, or `[]`"
+"test \"bad\"\n  expect state offset in 1 + 2\n"	syntax-expected-step	"`expect state` takes a number, a string, a bool, `none`, or `[]`"
+"test \"bad\"\n  expect state offset == computed\n"	syntax-expected-step	"`expect state` takes a number, a string, a bool, `none`, or `[]`"
+"test \"bad\"\n  expect state offset == [1, 2]\n"	syntax-expected	"expected `]`, found number 1"
+"test \"fault\"\n  fail fetch \"https://fixture.example/item\" as timeout times 1\n"	ok
+"test \"fault\"\n  fail fetch \"https://fixture.example/item\" as refused times 1\n"	ok
+"test \"fault\"\n  fail fetch \"https://fixture.example/item\" as status times 1\n"	ok
+"test \"fault\"\n  fail fetch \"https://fixture.example/item\" as decode times 1\n"	ok
+"test \"fault\"\n  fail call \"load\" as unknown-source times 1\n"	ok
+"test \"fault\"\n  fail call \"load\" as bad-arguments times 1\n"	ok
+"test \"fault\"\n  fail call \"load\" as unavailable times 1\n"	ok
+"test \"fault\"\n  fail fetch \"target\" as wrong times 1\n"	syntax-expected-step	"unknown failure kind `wrong`; choose timeout, refused, status, decode"
+"test \"fault\"\n  fail call \"target\" as wrong times 1\n"	syntax-expected-step	"unknown failure kind `wrong`; choose unknown-source, bad-arguments, unavailable"
+"test \"fault\"\n  fail fetch \"url\" as status 503 times 1\n"	syntax-expected	"expected `times`, found number 503"
+"test \"fault\"\n  fail call \"load\" as unavailable times 0\n"	syntax-expected-step	"`fail call … times` takes a positive whole number"

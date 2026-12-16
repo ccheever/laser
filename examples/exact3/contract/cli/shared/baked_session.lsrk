@@ -1,0 +1,75 @@
+from "shared.lsrk" import CliBakedSession
+from "bake_eval.lsrk" import CliBakeDerive, CliBakeResource, cli_bake_derive_reset
+
+// One turn visits every resource in plan order. A failure keeps earlier
+// fact writes but neither clears derives nor authorizes projection.
+pub record CliBakeRefresh:
+	plan: u32
+	eval: u32
+	next: u32
+	count: u32
+	status: u32
+
+pub fn cli_baked_add(edit sessions: Arena[CliBakedSession], session: CliBakedSession) -> bool:
+	facets no_gc
+	requires session.plan!=4294967295
+	requires session.eval!=4294967295
+	return sessions.push(session)
+
+pub fn cli_baked_find(sessions: Arena[CliBakedSession], plan, eval: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<sessions.len:
+		let row=sessions.at(i)
+		if row.plan==plan and row.eval==eval: return i
+	return 4294967295
+
+fn cli_valid_time(bits: u64) -> bool:
+	let exponent: u64=9218868437227405312
+	return (bits&exponent)!=exponent
+
+// Setting 0 = a newly built viewport, 1 = epoch and offset,
+// 2 = root font size as raw f64. Return false before any invalid write.
+pub fn cli_baked_set(edit sessions: Arena[CliBakedSession], index, setting, viewport: u32, first, second: u64) -> bool:
+	requires index<sessions.len
+	var row=sessions.at(index)
+	if setting==0:
+		if viewport==4294967295: return false
+		row.viewport=viewport
+	else if setting==1:
+		if not cli_valid_time(first) or not cli_valid_time(second): return false
+		row.epoch_at_zero=first
+		row.utc_offset=second
+	else if setting==2:
+		let bits=f32_to_bits(f64_to_f32(f64_from_bits(first)))
+		if bits==0 or bits>=2139095040: return false
+		row.root_font_size=bits
+	else:
+		return false
+	sessions[index]=row
+	return true
+
+pub fn cli_refresh_begin(session: CliBakedSession, count: u32) -> CliBakeRefresh:
+	return CliBakeRefresh(plan: session.plan,eval: session.eval,next: 0,count: count,status: 4)
+
+pub fn cli_refresh_fact(edit turn: CliBakeRefresh, session: CliBakedSession, index, value: u32, success: bool, edit resources: Arena[CliBakeResource], edit published: Arena[u32]) -> bool:
+	requires turn.count==resources.len
+	requires turn.count==published.len
+	if turn.status!=4 or index!=turn.next or index>=turn.count: return false
+	if session.plan!=turn.plan or session.eval!=turn.eval: return false
+	if not success:
+		turn.status=1
+		return false
+	if value!=4294967295:
+		var row=resources.at(index)
+		row.value=value
+		resources[index]=row
+		published[index]=value
+	turn.next+=1
+	return true
+
+pub fn cli_refresh_finish(edit turn: CliBakeRefresh, edit derives: Arena[CliBakeDerive]) -> bool:
+	facets no_gc, fuel
+	if turn.status!=4 or turn.next!=turn.count: return false
+	let cleared=cli_bake_derive_reset(edit derives:)
+	turn.status=0
+	return true

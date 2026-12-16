@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/edit.rs,1288,src,complete,3,edit.lsrk loans.lsrk packet.lsrk roles.lsrk document.lsrk tokens.lsrk rename.lsrk,All operations and undo. K requests sibling checks and compares typed rename projections before publication.
-forma/src/edit/batch.rs,623,src,complete,3,batch.lsrk edit.lsrk document.lsrk,Stable row IDs and batch eligibility. Inline Rust tests retained.
-forma/src/edit/declarations.rs,134,src,complete,3,declarations.lsrk roles.lsrk,Indexed declaration lookup with exact and role chains and ordered ambiguity messages.
-forma/src/edit/params.rs,155,src,complete,3,params.lsrk document.lsrk,Condition matching and parameter edits including respelling and block removal.
-forma/tests/it/edit.rs,1259,test,replayed,3,edit.lsrk document.lsrk tokens.lsrk declarations.lsrk rename.lsrk,20 unmodified tests plus captured API calls.
-forma/tests/it/edit_params.rs,333,test,replayed,3,edit.lsrk params.lsrk,8 unmodified tests plus captured API calls.
-forma/tests/it/limits_sweep.rs,518,test,replayed,3,edit.lsrk batch.lsrk packet.lsrk,19 unmodified tests including native scale and provider cases.
+forma/src/edit.rs,1288,src,complete,3,edit.lsrk loans.lsrk packet.lsrk roles.lsrk document.lsrk tokens.lsrk rename.lsrk,"All operations, validation, apply/undo/stepped jobs, role keys and inverses in K. The host only runs the sibling checker (request 6) and lends the two folding projections a rename compares (request 5); K decides. Sizes past 2^32 are K refusals. Rung 3: unmodified suites with the bodies bypassed plus the generated-input probe."
+forma/src/edit/batch.rs,623,src,complete,3,batch.lsrk edit.lsrk document.lsrk,"added, mixed and stepped batch eligibility, retry and role overlap in K (modes 4 to 6). Inline Rust tests retained and run against the adapter; seeded batch vectors replayed."
+forma/src/edit/declarations.rs,134,src,complete,3,declarations.lsrk roles.lsrk,"EditNames index, resolve, role and exact chains and ordered ambiguity messages, including the 960-byte cut, in K."
+forma/src/edit/params.rs,155,src,complete,3,params.lsrk document.lsrk,"Condition matching and parameter edits including respelling, empty conditions and block removal in K."
+forma/tests/it/edit.rs,1259,test,replayed,3,edit.lsrk document.lsrk tokens.lsrk declarations.lsrk rename.lsrk,Stays Rust as oracle. 20 tests run unmodified against the adapter; their API calls are captured as replayed vectors.
+forma/tests/it/edit_params.rs,333,test,replayed,3,edit.lsrk params.lsrk,Stays Rust as oracle. 8 tests run unmodified against the adapter; their API calls are captured as replayed vectors.
+forma/tests/it/limits_sweep.rs,518,test,replayed,3,edit.lsrk batch.lsrk packet.lsrk,"Stays Rust as oracle. 19 tests run unmodified against the adapter, including native-scale and provider cases."

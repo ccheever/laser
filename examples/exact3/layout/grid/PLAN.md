@@ -29,20 +29,20 @@ cannot retire twice.
 
 ## Frozen values and linking
 
-`shared.lsrk` is the only grid exchange schema, SHA-256
+`shared.lsrk` remains frozen at SHA-256
 `2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c`.
-It has no functions. With compiler 9d7587d8 stage it as a sibling and
-import the records in both the caller and the implementation. Use
-direct imports for read-only arguments and results in contract-free K
-functions. The same graph works on native and Wasm. See names/edge.lsrk
-and oracle/imports.lsrk for a GdLine example. The combined check passes
-all 30 records across files in both directions and checks all 198 fields
-on optimized native, sanitized native, Pilot and Wasm.
+The combined check passes all 30 records across files in both directions
+and checks all 198 fields on optimized native, sanitized native, Pilot
+and Wasm. Additional stable grid types have one defining module each
+under [shared](EXPORTS.md). Preserve the layout and name of each.
 
-Keep each declaration unique. Imports of records with nested or bool
-fields still fail. Edited records, imported signatures with contracts
-and generated owner libraries still need a join. For these targets,
-remove imports that the join resolves and concatenate once in this order.
+Compiler 335a4d45 supports public records with nested values and bool
+fields. Import each type by name from its defining module. Direct calls
+can now edit a loan and check a precondition. The baseline tests import
+the arena operations and the coverage tests import the reply writer.
+The native owner compiler still needs executable functions in the entry
+file. The lead joins those operations in scratch. Build the production
+archive in the following order, stripping imports resolved by the join.
 
 1. `vendor/layout/api/shared.lsrk` unchanged (La types), layout/unit and API
    implementation files needed by the group, each once. This snapshot
@@ -51,12 +51,14 @@ remove imports that the join resolves and concatenate once in this order.
    vendor/layout/api/lengths/{core_power,percentage,calculation,resolve,style_forms}.lsrk
    then vendor/layout/api/views/scroll.lsrk.
    Do not duplicate them in group sources.
-2. In the names unit select the UTF-8 prefix of `vendor/base/006/text.lsrk`
-   and `base_integer` from `vendor/base/006/number.lsrk`, then grid
+2. In the names unit select the UTF-8 prefix of `vendor/base/007/text.lsrk`
+   and `base_integer` from `vendor/base/007/number.lsrk`, then grid
    `shared.lsrk`. Keep `fields.lsrk` with the full number module. The
    [snapshot check](oracle/base_snapshot.py) verifies all three files
    before the join. No case table or decimal record enters the names unit.
-3. Production groups in table order, then the adapter entry points or tests.
+3. Production groups in table order, then the coverage and lookup
+   functions, the vendored tree cursor and text scanner, the selector
+   and baseline operations. Add the adapter entry points or tests last.
    List production files in each group’s SOURCES in dependency order.
    Keep standalone owner declarations out of ordinary test joins. Their methods
    should call the same K functions the replay exercises.
@@ -66,6 +68,14 @@ functions private in the scratch join. Remove both `@export_abi` and
 the `pub` on function declarations. Keep the defining module's public
 entries. The overlay checks global K symbols with nm before linking.
 The native owner libraries retain independent session interfaces.
+
+The [lead assembly](oracle/seams.py) preserves placement's endpoint
+lists until the last sizing loan has ended and the retirement queue
+drains them. The frame stores one K selector between traversals. The
+tree supplies one edge or text loan per request. A frame owns up to
+four independent baseline sessions. Dropping the frame or returning
+it to the pool releases their arenas. See [SEAMS.tsv](SEAMS.tsv) for
+the consumers and [NEEDS.md](NEEDS.md) for layout API loans.
 
 Use Gd types, gd_ functions, GD_ constants and test_gd_ tests. Group-private
 cursors, storage and constructors stay local. Use Rust declaration order from

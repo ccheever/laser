@@ -162,7 +162,7 @@ nine. With an installed JDK, the stock shell binaries passed 186, 26
 and 30. The dependent binaries passed 19, 44, 3, 4 and 10. Zero-test
 binaries are excluded from those totals.
 
-The corpus has 22 harvested groups and 32 private groups. The latter
+The corpus has 23 harvested groups and 36 private groups. The latter
 include malformed loans, callback sequencing, counter saturation and
 the full-capacity boundaries. The generated native comparison uses
 one million inputs each for keyboard, world keys, joystick axes, motion
@@ -172,9 +172,9 @@ typed as Box<str> do not enter a separate text parser. Rust and K agree
 on repeated takes and oversized tail returns with debug assertions
 enabled and disabled, including the queue state after catching a panic.
 
-The gate injects 126 directed changes. A separate ledger covers 757
-kmutate changes in 19 local files. It samples 40 per file except clock,
-which has 37 candidates. The 11 survivors are equivalent and justified
+The gate injects 153 directed changes. A separate ledger covers 837
+kmutate changes in 21 local files. It samples 40 per file except clock,
+which has 37 candidates. The 15 survivors are equivalent and justified
 individually in mutation-survivors.tsv. The two sets overlap. The
 default gate and audit mode rerun the samples on copies with the
 committed corpus and require the recorded edits and verdicts to match.
@@ -338,3 +338,81 @@ supplemental thermal run passed 30 cases with the NDK test doubles.
 The [nine clock samples](oracle/bench-audit.csv) agreed on the checksum.
 Median time per million translations was 0.395 ms in Rust and 0.826 ms
 through K. Both carriers were 16 bytes.
+
+## Second review on compiler 91ed8193
+
+The signed launch offset spans −(2⁶⁴−1) through 2⁶⁴−1. Offsets −1 and
+2⁶⁴−1 share a low word. Their sign bits distinguish both equality and
+the value displayed by Debug. The [response](AUDIT-RESPONSE.md) gives
+the failing inputs, the new public comparisons and the result propagation
+check for union. The original sanitizer startup hang did not recur.
+
+A clean archive of 1dccb8465 passed with 440 Lean approvals,
+469 residual sites and 461 emitted checks. All 54 groups passed on
+each of four targets. Stock and mixed suites matched on 242 shell and
+80 dependent tests. The separate thermal fixture passed 30 cases.
+The [nine paired samples](oracle/bench-debug.csv) agreed on all checksums.
+Median time per million wall translations was 0.396 ms in Rust and
+0.834 ms through K. The measurement excludes formatting.
+
+## Third review on compiler 335a4d45
+
+The original check accepted a clock that called K and then recomputed
+the offset or wall timestamp in Rust. It also accepted swapped messages
+for multiplication and addition overflow. I reproduced all three before
+changing the gate. A separate invocation now changes six completed binding
+results. It checks the affected clock fields, returned values, registration
+codes, union fields and panic payloads. All three seeded adapters failed
+integration afterward. Two further substitutions of Rust values for the
+timestamp word and registration result also failed. These controls
+establish propagation for the tested outputs. The other traces record
+execution. See the [round 3 response](AUDIT-RESPONSE.md).
+
+The first clean rerun covered those fixes alone. The next change used
+private function parameters for selecting active and retired window
+pins. The mutation runner had to retain a named function passed as an
+argument even when the caller never invoked that function directly.
+K now stores pending moves as two banks of six-word rows. The lower
+bank has the newest sample and the upper bank keeps an excursion.
+A 64-bit occupancy mask distinguishes every slot, including slot 63.
+Reading slot 64 must refuse before shifting. A mutation allowing it
+survived with an empty bank. Setting bit zero before that read exposed
+the invalid access on the next run. The four new equivalent mutations
+compare equal lengths when selecting one of two identical byte or
+haptic limits.
+
+K also records held samples, removal times, applied lifecycle rows and
+thermal readings. Contact and move storage use 1,560 and 3,080 bytes
+respectively, excluding links and host pins. The queue stores raw float
+bits. The host still supplies shared record identity across snapshots.
+For text, the 65,536-byte admission bound does not constrain a malformed
+return. The stock comparison includes a returned string with a four-byte
+scalar crossing the first loan boundary. UTF-8 is checked on the whole
+drained payload. The mixed path allocates a separate byte buffer on
+admission, so it can transiently hold both copies of a string.
+
+The JNI and worker changes carry both portable probes and host limits.
+The Rust harvester extracts the original guards for registration, post
+and event handles and haptic limits. It also reads the four exact Java
+refusal messages. The live JVM exercises field reads and weak Activity
+status delivery. The additional thermal fixture uses real threads and
+mock NDK operations. Android method registration, NDK pointer lifetime,
+Linux file descriptors and the SIGPIPE mask still need native runs.
+The module facade contains only cfg attributes, declarations and
+reexports. The gate compares it before the extra Darwin fixture expands
+the thermal cfg in scratch.
+
+A clean archive of 0732ba2a9 passed the K-only, default and benchmark
+commands on Darwin arm64. The [gate record](evidence.json) reports
+470 Lean approvals, 518 residual sites and 510 emitted checks. Each of
+the four targets passed 59 replay groups. Five million generated
+comparisons matched. All 153 directed faults were refused, and the
+837 sampled edits yielded 822 refusals and 15 equivalences. The shell
+and dependent suites matched Rust on 242 and 80 tests respectively,
+reaching 126 required bindings. The thermal run passed 30 additional
+tests. All 96 archived file hashes were unchanged.
+
+The [nine clock runs](oracle/bench-u6.csv) have identical checksums.
+Median time per million translations was 0.392 ms in Rust and 0.818 ms
+through K. The Rust and K carriers each occupy 16 bytes. Neither loop
+allocates. This measures the cost of wall translation alone.

@@ -6,6 +6,14 @@ import subprocess
 
 # These have a dedicated differential against an independent stock job.
 private={
+    "la_txn_review_view":"0","la_txn_deliver":"0",
+    "la_txn_unmark":"0","la_txn_move_links":"4",
+    "la_txn_post_patch":"0",
+    "la_txn_dirty_mark":"false",
+    "la_txn_save_chain":"false",
+    "la_txn_chain_batch":"0x100000000",
+    "la_txn_chain_debit":"0",
+    "la_txn_find_root":"keys.len() as u32",
     "la_txn_skip_new":"!out_ret",
     "la_txn_changed":"!out_ret",
     "la_txn_calc_px":"out_ret ^ (1u64<<62)",
@@ -46,8 +54,10 @@ def inject_sites(source,rollback):
     return source,guards
 
 # Other entries use the stock-checked Cargo tests, examples or the
-# private fixture. Prefer an impossible opcode for a command consumer.
+# private fixture. Keep refusal and malformed-command probes separate
+# from the in-domain changes below. Both sets must be detected.
 other={
+    "la_accepted_change":"4","la_accepted_read":"4","la_counter_change":"4","la_table_read":"0",
     "la_lengths_parse":"255","la_lengths_probe":"255","la_tree_project_admission":"255",
     "la_txn_ask_immediate":"!out_ret","la_txn_candidate":"!out_ret",
     "la_txn_capture":"0","la_txn_chunk":"0","la_txn_chunk_length":"out_ret ^ 1",
@@ -69,11 +79,69 @@ for entry in ("leaf_effect","touch_effect","walk_charge","wide","wide_credit"):
     private[name]=other.pop(name)
 changes={**private,**other}
 
+# Use another command the dispatcher understands. In particular DROP
+# in place of PRINT completes successfully with the wrong stdout, and
+# the no-leaf program bypasses the seeded example's extra output.
+alternatives={
+    "la_txn_review_view":("out_ret&8!=0","out_ret ^ 8"),
+    "la_txn_deliver":("kind==1","2"),
+    "la_txn_unmark":("overlay","1"),
+    "la_txn_post_patch":("present","1"),
+    "la_txn_run_request":("out_ret==4","5"),
+    "la_txn_product_program":("product==1","0x060103"),
+    "la_txn_publication":("true","0x0807"),
+    "la_txn_undo_program":("true","9"),
+    "la_txn_evict_program":("patched","0x07060504"),
+    "la_txn_escalate":("true","0"),
+    "la_txn_order_parent":("true","2"),
+    "la_txn_review_poll":("true","9"),
+    "la_txn_end_poll":("true","3"),
+    "la_txn_frame_handoff":("true","5"),
+    "la_txn_next_frame":("true","1"),
+    "la_txn_removal":("out_ret==2","3"),
+    "la_txn_work_event":("out_ret==0","6"),
+    "la_txn_suspend":("true","2"),
+    "la_txn_patch_request":("out_ret==3","2"),
+    "la_lengths_parse":("true","1"),
+    "la_lengths_probe":("true","1"),
+    "la_tree_project_admission":("true","1"),
+    "la_txn_find_calc":("true","0"),
+    "la_txn_review_begin":("true","4"),
+    "la_txn_review_answer":("true","3"),
+    "la_txn_close_request":("out_ret==4 && { static SENT: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false); !SENT.swap(true,std::sync::atomic::Ordering::Relaxed) }","5"),
+    "la_txn_review_drop":("kind==1","3"),
+    "la_txn_finish_frame":("true","1"),
+    "la_txn_receipt_reserve":("true","0"),
+    "la_txn_replace":("true","out_ret ^ 3"),
+}
+# The success bit alone does not carry the result of a slice write.
+writes={
+    "la_txn_dirty_mark":"bounds[1] ^= 1",
+    "la_txn_save_chain":"if !saved.is_empty() { saved[0] ^= 1; }",
+    "la_txn_fixed_frame":"fields[3] ^= 64",
+    "la_txn_seed_lookup":"extra[0] ^= 1",
+    "la_txn_restore_epoch":"value[0] ^= 1",
+    "la_txn_changed_range":"range[0] ^= 1",
+    "la_txn_work_counts":"totals[0] = totals[0].wrapping_add(1)",
+}
+valid={"valid_"+name:name for name in alternatives.keys() | writes.keys()}
+
 def hooks(name,guards):
     trials={name:("commit" if name=="la_txn_end_enter" else "true",changes[name])}
     if name=="la_txn_replace": trials.update(guards)
     if name=="la_txn_end_enter": trials["rollback_enter"]=("!commit","u32::MAX")
-    return "".join(f"""
+    if name in alternatives:
+        condition,expr=alternatives[name]
+        trials["valid_"+name]=(f"({condition}) && out_ret!=({expr})",expr)
+    write=""
+    if name in writes:
+        write=f"""
+    if std::env::var("TXN_CHANGE").as_deref()==Ok("valid_{name}") && out_ret {{
+        {writes[name]};
+        eprintln!("changed valid_{name}");
+    }}
+"""
+    return write+"".join(f"""
     if std::env::var("TXN_CHANGE").as_deref()==Ok("{label}") && {condition} {{
         eprintln!("changed {label}");
         out_ret={expr};
@@ -101,8 +169,9 @@ def probe(trace):
     assert baseline.returncode==0 and rows(baseline)==observed
     results={}
     baselines={extra.read_bytes():baseline}
-    for name in [*private,*sites,"rollback_enter",*other]:
-        samples=[extra] if name not in other else samples_for(trace/name)
+    for name in [*private,*sites,"rollback_enter",*other,*sorted(valid)]:
+        entry=valid.get(name,name)
+        samples=[extra] if entry not in other else samples_for(trace/entry)
         for sample in samples:
             key=sample.read_bytes()
             if key not in baselines: baselines[key]=invoke(sample,"")
@@ -116,11 +185,14 @@ def probe(trace):
                 outcome="changed private observations"
             elif "/examples/" in sample.read_text().splitlines()[0] and trial.stdout!=intact.stdout:
                 outcome="changed example output"
+            if entry in ("la_txn_run_request","la_txn_product_program","la_txn_seed_lookup","la_txn_fixed_frame") and name in valid:
+                # A range assertion or panic cannot witness an example.
+                if outcome!="changed example output": continue
             if outcome:
                 results[name]=outcome
                 break
         if name not in results: print("no successful-result witness",name,flush=True)
-    missing=changes.keys() | sites.keys() | {"rollback_enter"}
+    missing=changes.keys() | sites.keys() | valid.keys() | {"rollback_enter"}
     missing-=results.keys()
     assert not missing,("discarded successful K answer",sorted(missing))
     print("refused",len(results),"successful result substitutions",flush=True)

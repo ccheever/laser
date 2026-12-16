@@ -26,7 +26,7 @@ fn med_gap(edit dst: Slice[u8], at: u32, first, last, delivery: u64) -> u32:
 	var n=med_put(edit dst:, at:, v: b"{\"EmitStream\":{\"stream_name\":\"pcmTap\",\"item\":{\"Gap\":{\"delivery_seq\":")
 	n=med_num(edit dst:, at: n, x: delivery)
 	n=med_put(edit dst:, at: n, v: b",\"dropped_count\":")
-	n=med_num(edit dst:, at: n, x: last-first+1)
+	n=med_num(edit dst:, at: n, x: last-%first+%1)
 	n=med_put(edit dst:, at: n, v: b",\"first_lost_seq\":")
 	n=med_num(edit dst:, at: n, x: first)
 	n=med_put(edit dst:, at: n, v: b",\"last_lost_seq\":")
@@ -84,20 +84,25 @@ fn med_item(s: Slice[u8], pos: u32, delivery: u64, edit dst: Slice[u8], at: u32,
 
 // Build tick effects first. The checkpoint comes before them on the wire.
 // Reserve a 20-digit hole and close it once the valid item count is known.
-fn med_tick(s: Slice[u8], ring, gap: u32, start: u64, edit dst: Slice[u8], at, hole: u32) -> u32:
+fn med_tick(s: Slice[u8], ring, gap: u32, start: u64, checked: bool, edit dst: Slice[u8], at, hole: u32) -> u32:
 	facets no_gc, fuel
 	var n=at
 	var next=start
 	if gap<s.len and s[gap]==123:
 		let first=med_get(s:, start: gap, key: b"first", fallback: 1)
 		let last=med_get(s:, start: gap, key: b"last", fallback: first)
+		if checked and last<first: return 4294967291
+		if checked and first==0 and last==18446744073709551615: return 4294967292
+		if checked and next==18446744073709551615: return 4294967292
 		n=med_gap(edit dst:, at: n, first:, last:, delivery: next)
-		next+=1
+		next=next+%1
 	if ring<s.len and s[ring]==91:
 		var pos=ring+1
 		while pos<s.len and s[pos]!=93:
 			let after=med_item(s:, pos:, delivery: next, edit dst:, at: n, comma: next!=start)
-			if after!=n: next+=1
+			if after!=n:
+				if checked and next==18446744073709551615: return 4294967292
+				next=next+%1
 			n=after
 			pos=med_end(s:, at: pos)
 			if pos>=s.len or s[pos]!=44: break
@@ -141,8 +146,17 @@ fn med_append(s, payload: Slice[u8], ring, gap: u32, cap, producer: u64, edit po
 	n=med_num(edit dst:, at: n, x: producer)
 	n=med_put(edit dst:, at: n, v: b"}]")
 	if count<cap: return n
+	if gap<s.len and s[gap]!=123 and s[gap]!=110: return 4294967290
 	n=med_before(s:, edit pos:, key: b"pendingGap", edit dst:, at: n)
-	let first=med_get(s:, start: gap, key: b"first", fallback: lost)
+	if gap<s.len and s[gap]==123:
+		// A resumed gap may contain additional checkpoint fields. Only last changes.
+		var cursor=gap+1
+		let base=med_put(edit dst:, at: n, v: b"{")
+		n=med_fields(s:, edit pos: cursor, key: b"last", edit dst:, at: base, begin: base)
+		n=med_num(edit dst:, at: n, x: lost)
+		n=med_fields(s:, edit pos: cursor, key: b"", edit dst:, at: n, begin: base)
+		return med_put(edit dst:, at: n, v: b"}")
+	let first=lost
 	n=med_put(edit dst:, at: n, v: b"{\"first\":")
 	n=med_num(edit dst:, at: n, x: first)
 	n=med_put(edit dst:, at: n, v: b",\"last\":")

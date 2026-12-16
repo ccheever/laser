@@ -5,6 +5,8 @@ here=Path(__file__).resolve().parent
 
 def bindings(work,run):
     code=(work/'abi/expressions.rs').read_text()
+    visits=(work/'abi/visits.rs').read_text()
+    code+='\nmod jobs {\n'+visits+'\n}\npub use jobs::{'+','.join(re.findall(r'pub fn (cl_expr_\w+)\(',visits))+'};\n'
     for name in re.findall(r'pub fn (cl_\w+|ct_collections_shape)\(',code):
         start=code.index('    let st = unsafe { laser_'+name+'(')
         end=code.index('    Ok(out_ret)',start)
@@ -15,8 +17,14 @@ def bindings(work,run):
         }}
     }});
 '''
+        # Zero means success for these two checks. Exercise the error
+        # result in the crate process while retaining the default-value
+        # bypass in the independent direct-control process.
+        refusal={'cl_expr_budget':'1','ct_collections_shape':'2u64<<32'}.get(name)
+        alternate=(f'if std::env::var_os("CL_EXPRESSIONS_LIVE").is_some() {{ return Ok({refusal}); }}' if refusal else '')
         skip=f'''    static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *BYPASS.get_or_init(|| std::env::var("CL_EXPRESSIONS_SKIP").as_deref()==Ok("{name}")) {{
+        {alternate}
         return Ok(Default::default());
     }}
 '''
@@ -63,7 +71,7 @@ def integrate(work,run):
     results['width']=suite('contract-lower','--test','operand_limits','--','--ignored','--test-threads=1')
     assert {'ct_collections_shape','cl_next_local','cl_expr_field_operand'}<=set(results['width']['reached'])
     assert results['width']['passed']==results['contract-lower']['ignored']
-    probed={p['name'] for p in results['probes']['bypasses_rejected']}
+    probed={p['name'] for p in results['probes']['crate']['bypasses_rejected']}
     for package in ['contract-lower','exact-core-eval','width']:
         assert set(results[package]['reached'])<=probed,(package,set(results[package]['reached'])-probed)
     return results
@@ -102,50 +110,21 @@ def widen(lower):
         return (here/(name+'.rs')).read_text()
     replace(lower.parent.parent/'types/src/collections.rs','        if width > exact_plan::collection::ROW_FIELDS {','        if decl.served.is_some()',part('width'))
     replace(lower/'error.rs','    let at = *locals;', '\nuse std::collections::HashSet;',part('local'))
+    replace(lower/'expr.rs','    // Expanded component props can leave','// Calls keep their argument',part('templates'))
     replace(lower/'expr.rs','pub(crate) fn field_operand(',None,part('limits'))
     replace(lower/'expr.rs','    let mut overrides: Vec<Option<&Expr>>','        match (named, base)',part('overrides'))
-    replace(lower/'stmts.rs','                *pc |= u64::from(action.0)', '\n            }',
-            '                *pc = cl_ffi::cl_expressions_write_pc(action.0,*pc as u32).unwrap();')
-    replace(lower/'stmts.rs','    crate::operand(count, span, |most| {',None,'''
-    u16::try_from(cl_ffi::cl_expressions_arguments(count as u64).unwrap()).map_err(|_| LowerError {
-        id: crate::OPERAND_LIMIT,
-        message: format!("this passes {count} arguments, past the 65535 one instruction carries: pass a record or a list instead"),
-        span,
-    })
-}
-''')
-    replace(lower/'tagged_enums.rs','    if let (Ty::Id(a, IdCarrier::Number)', '/// Emit `formatId', '''
-    let carrier=|ty:&Ty| match ty {
-        Ty::Id(_,IdCarrier::Number)=>1,
-        Ty::Id(_,IdCarrier::String)=>2,
-        _=>0,
-    };
-    let same=matches!((have,want),(Ty::Id(x,_),Ty::Id(y,_)) if x==y);
-    if cl_ffi::cl_expr_coerce_id(carrier(have),carrier(want),same).unwrap() {
-        asm.call(Stdlib::ToString);
-    }
+    (lower/'stmts.rs').write_text(part('stmts')+part('pictures'))
+    shutil.copy(here/'tagged_enums.rs',lower/'tagged_enums.rs')
+    path=lower/'asserts.rs'
+    replace(path,'    let asserts = checked.file.asserts();','/// One compiled pure route',"""
+    let asserts=checked.file.asserts();
+    let flags=asserts.iter().map(|a|u32::from(a.rhs.is_some())).collect();
+    evaluate(checked,flags,|i,side|if side==1 {&asserts[i].lhs} else {asserts[i].rhs.as_ref().unwrap()},
+        |i,lhs,rhs|AssertItem{span:asserts[i].span,lhs,rhs},|i|asserts[i].span)
 }
 
-''')
-    path=lower/'asserts.rs'
-    replace(path,'    let Some(routes_decl)', '    let file = checked.file;',part('routes'))
-    code=path.read_text()
-    for declarations in ['''
-    let flags:Vec<_>=asserts.iter().map(|a|u32::from(a.rhs.is_some())).collect();
-    let expression=|i:usize,side:u64| if side==1 { &asserts[i].lhs } else { asserts[i].rhs.as_ref().unwrap() };
-    let make_item=|i:usize,lhs:Code,rhs:Option<Code>|AssertItem{span:asserts[i].span,lhs,rhs};
-''','''
-    let flags=vec![0;pure_rows.len()];
-    let expression=|i:usize,_:u64| &pure_rows[i].1.value;
-    let make_item=|i:usize,code:Code,_:Option<Code>| {
-        let (row,field)=pure_rows[i];
-        RoutePagesItem{route_name:row.name.clone(),pattern:row.pattern.clone(),span:field.span,code}
-    };
-''']:
-        pos=code.index('    let scope = Scope::default();\n    let mut items')
-        end=code.index('    let plan = l.b.finish()',pos)
-        code=code[:pos]+declarations+part('eval')+code[end:]
-    path.write_text(code)
+""")
+    replace(path,'    let Some(routes_decl)',None,part('routes')+part('eval'))
     shutil.copy(here/'static_data.rs',lower/'static_data.rs')
     path=lower/'expr.rs'
     data=path.read_text()
@@ -194,4 +173,39 @@ impl Asm {
             .replace('static_data_derives: BTreeMap::new()', 'static_data_derives: Vec::new()'))
     replace(lower/'expr.rs','    if name == "failed" || name == "failure" {',
             '    if contract_types::records::is_record_call(name, &l.types.shapes) {',part('status'))
-    replace(lower/'stmts.rs','fn share_pictures(', 'pub(crate) fn canvas_targets(',part('pictures'))
+    path=lower/'expr.rs'
+    replace(path,'    if let (contract_syntax::COMPOSITE_KEY','    if let Some(ty) = l.origin_status',part('dispatch'))
+    data=path.read_text()
+    data=data.replace('if contract_types::records::is_record_call(name, &l.types.shapes) {','if route==5 {')
+    data=data.replace('if let Some((f, shared)) = l.fns.get(name).copied() {','if route==6 {\n        let (f,shared)=function.unwrap();')
+    start=data.index('    if let (Some(f @ (Stdlib::Map')
+    end=data.index('        let t = compile(l, asm, obj, scope, locals)?;',start)
+    data=data[:start]+'''    if route==7 {return callback_call(l,asm,29+family,0,&args[0],&args[1],scope,locals)}
+    if route==8 {return sort_by(l,asm,&args[0],&args[1],&args[2..],scope,locals)}
+    if route==10 {return err("lower-unknown-function",format!("`{name}` is not in the stdlib roster"),span)}
+    let f=roster.unwrap();
+    if route==9 {
+        let obj=&args[0];
+'''+data[end:]
+    data=data.replace('if !scope.in_action() {','if cl_ffi::cl_expr_visit(scope.in_action(),motion,l.fn_budget.depth).unwrap()&1!=0 {')
+    data=data.replace('if motion && l.fn_budget.depth > 0 {','if cl_ffi::cl_expr_visit(scope.in_action(),motion,l.fn_budget.depth).unwrap()&2!=0 {')
+    data=data.replace('asm.number(*n);','instruction(asm,0,n.to_bits() as u32,(n.to_bits()>>32) as u32,0);')
+    data=data.replace('asm.bool(*b);','instruction(asm,3,u32::from(*b),0,0);')
+    data=data.replace('asm.str(id);','instruction(asm,1,id.0,0,0);')
+    data=data.replace('asm.simple(Opcode::None);','instruction(asm,4,0,0,0);')
+    data=data.replace('asm.simple(Opcode::Some);','instruction(asm,6,0,0,1);')
+    data=data.replace('asm.list(members(items.len(), *span)?);','instruction(asm,5,0,0,members(items.len(),*span)?);')
+    data=data.replace('asm.record(id);','instruction(asm,17,id.0,0,0);')
+    data=data.replace('asm.field(field_operand(index, field, *span)?);','instruction(asm,8,field_operand(index,field,*span)?.into(),0,1);')
+    for original,kind,arg in [('load_slot(l.slots[i as usize])',0,'l.slots[i as usize].0'),('load_derive(l.derives[i as usize])',1,'l.derives[i as usize].0'),
+        ('load_resource(l.resources[i as usize])',2,'l.resources[i as usize].0'),('load_slot(l.mutation_slots[i as usize])',3,'l.mutation_slots[i as usize].0'),
+        ('load_derive(id)',5,'id.0'),('load_item(d as u16)',7,'d'),('load_index(d as u16)',8,'d'),
+        ('load_bound(d as u16)',9,'d'),('load_local(i as u16)',10,'i')]:
+        data=data.replace('asm.'+original+';',f'instruction(asm,7,{arg},{kind},0);')
+    path.write_text(data)
+    replace(path,'    Ok(match (f, given.first()', '#[inline(never)]\nfn compile_binary',part('result'))
+    replace(path,'    match op {\n        BinOp::And | BinOp::Or', '#[inline(never)]\nfn compile_ternary',part('binary'))
+    replace(path,'    compile(l, asm, c, scope, locals)?;\n    let key', '#[inline(never)]\nfn compile_opt_match',part('ternary'))
+    replace(path,'    let descending = match rest {','fn concat_type(',part('callback_scope'))
+    from adapter.services import connect
+    connect(lower,part)

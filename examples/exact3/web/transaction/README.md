@@ -24,3 +24,100 @@ The table is the intended contract. Coverage and evidence distinguish delivered 
 | emit_source_tables, emit_hoisted_mutations, emit_sibling_mutation_registration | transaction_emit_source_tables, transaction_emit_hoisted_mutations, transaction_emit_sibling_mutation_registration | Transaction writes candidate JS |
 | tx_patch wire_cold_patch | transaction_wire_cold_patch | Transaction owns ordered edits and first refusal |
 | tx_wake DeferredBoot, maybe_defer_boot | WebTransactionDeferredBoot, transaction_maybe_defer_boot | Transaction owns candidate HTML, integrity and boot path until accepted |
+
+## Delivered interface
+
+The first table is the design inventory. The following entries specify
+which parts actually run in K. The [ledger](coverage.csv) counts whole
+Rust files. The names here omit the web_ prefix too.
+
+| File | What runs in K | What remains outside K |
+|---|---|---|
+| activation_cache | activation_cache_eligible, transaction_cache and transaction_merge_flags own sorted keys, lookup and publication, hit and miss accounting, activation and shape bytes, and flag union. | Rust lends storage across calls, obtains provider output, retains the remaining opaque objects and captures and replays collection deltas. |
+| region_tx | transaction_region_gate, transaction_region_plan, transaction_region_actions, transaction_guarded_split and transaction_active own eligibility and closure. transaction_constant_candidates, transaction_literal and transaction_folded select and render settled values. transaction_shapes, transaction_session_probe, transaction_session and transaction_bound select the session. region_tx_emit builds the patched HTML. transaction_region_errors writes the extraction and duplicate marker diagnostics. | Rust invokes projection, route and engine settlement services, passes Oxc results, closes the templates and publishes split documents. |
+| tx_lazy | transaction_timers_off visits timers, active bodies, gates and slot initializers. transaction_lazy_eligible checks plan facts. transaction_documents merges keys. transaction_single and transaction_lazy_batch own the payloads, wrapping and ordered pending files. | Rust supplies projected provider facts, asks exact_plan for frozen plan bytes for kept resources, lends file contents and transfers accepted files. |
+| tx_opt | transaction_mutation_closure resolves sends and continuations. transaction_prune follows nonfolded derives and renders smaller records. transaction_url_map orders and quotes URLs. transaction_nav_rows selects roots and escapes their names for inline scripts. transaction_navigation_errors formats the failures. transaction_body_ops, transaction_route_name and transaction_expr_pure_static check code. tx_opt, transaction_mutation_row, transaction_emit_cold_boot and the navigation writers emit bytes. | Rust still selects static keeps, assembles source tables, initial navigation, hoists and sibling registrations and returns the static apply_write string. Plan::route_static_pages decodes page arguments. The static_pages provider expands dynamic patterns. Control hooks finish adoption. |
+| tx_patch | transaction_wire_cold_patch, transaction_patch_anchor and transaction_patch_error own ordered edits and error bytes. | The caller lends distinct scratch, retries capacity refusal and takes the returned string. |
+| tx_wake | transaction_maybe_defer_boot and transaction_boot_url select the boot, rewrite both artifacts, compute both paths and integrity, and return lengths. | The caller marshals the DeferredBoot fields, inserts the file and takes the returned HTML and integrity entry. |
+
+WEB_TRANSACTION_BOOT, WEB_TRANSACTION_VALUE and WEB_TRANSACTION_NAV
+hold the corresponding marker bytes. The full nav handler remains in Rust.
+The frozen WebTxDoc and WebActivationCache declarations are imported from
+the lead. The full key and return values travel as scalar and slice
+arguments. There is no separate shared DeferredBoot declaration.
+
+## Ownership and failure
+
+A cache belongs to one build. Its sorted index has five words per row.
+The first four delimit the key, activation and shape in an append-only
+byte pool. The fifth identifies a provider value. A four-word header
+counts entries, hits, publications and committed bytes. K compares the
+whole key, including the 32-byte digest, optional values, sized collections
+and full-width arm indices. A probe never inserts. Duplicate publication
+preserves the old value. A short loan leaves the committed prefix intact.
+The original fixed-key functions remain available for existing consumers.
+
+WebTransactionBody and WebTransactionInstruction have one declaration in
+walk.lsrk. K owns their stacks, visited sets and instruction lists. A
+mutation continuation gets a fresh traversal with a persistent mutation
+mask. A folded derive ends a separate field walk. One unprojected read
+prevents that record from being pruned. The caller lends flattened plan
+columns, string bytes and code. The shared build uses [order](order).
+
+The batch takes one UTF-8 byte store and exclusive end offsets. K skips
+invalid documents. It allocates candidate IDs, hashes, modes, offsets
+and sizes in local arenas. The caller lends three info words, a leader
+and four result words per input plus disjoint temporary and result bytes.
+Each accepted row names the input index, HTML offset, HTML length and
+optional JS length. A positive JS length means that a 54-byte path and
+the JS follow that HTML. Duplicate paths emit once. A negative status
+discards the entire draft. On capacity refusal (-1) the adapter grows
+the buffers and starts again. A zero-row result has no file transfers.
+The publisher commits in row order after success only.
+
+## Reproduction
+
+Source the lane environment and set RUST_TREE to the pinned checkout
+if LANE_ROOT is unavailable. From this directory run these commands
+sequentially. They use CARGO_TARGET_DIR for scratch and never edit the
+reference. Run the default check last to retain its complete evidence.
+
+```sh
+bash check.sh build
+bash check.sh differential
+bash check.sh bench
+bash check.sh integrated
+bash check.sh
+```
+
+The first command needs no Rust source. The differential command
+compares the committed vectors with the pinned private bodies, runs
+laser test, checks the native ABI on generated inputs and replays
+the predicates on native and wasm32. The two timing commands write
+[section samples](baseline.txt) and [publication samples](publication.txt).
+The default verifies saved mutation input hashes and runs kmutate only
+for new or changed implementations or tests. The recorded pin and sites
+for each file are in [mutation history](oracle/mutation-history.json) or
+[evidence](evidence.json). Removing a history entry requests a fresh sweep.
+The seed and per-file maximum are fixed at one and four.
+
+Before running Cargo the check verifies the six reviewed overlays against
+[their hashes](oracle/adapter/overlay.json). It rejects a simulated default
+answer at each call site and restoration of each shipping module. Test-only
+binding wrappers record each successful ABI call. The check requires the
+[observed entry list](oracle/adapter/receipts.json) and repeats the matching
+test with each call suppressed. The plan decoder and route-name predicate have separate generated
+comparisons. Direct cases check the two diagnostic writers at exact and
+one-byte-short capacities. The latter four entries have no runtime
+receipt requirement in the assigned Rust tests.
+Timing uses the generated binding without instrumentation. Unit and adoption
+tests keep their assertions. A Node fixture's explicit temporary directory
+is redirected to scratch. The default preserves Cargo failures and returns
+nonzero for them.
+
+There are 2,424 lines of group production K, excluding vendor. The
+harness and check script have 2,350 lines and the adapter has 976,
+excluding generated bindings and vector data. Neither count earns
+port credit. The test files remain Rust. The direct replay does not
+simulate a full compiler, browser or publication. See [research](research.md)
+for the boundary between direct vectors and tests over the mixed build.

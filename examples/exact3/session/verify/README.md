@@ -1,26 +1,26 @@
 # Hostless session verification
 
 Experimental port of exact-session-verify. Shipping Rust stays in place.
-The table defines the intended boundary. [Coverage](coverage.csv) distinguishes
+The table defines the runtime boundary. [Coverage](coverage.csv) distinguishes
 implemented functions from plans. The nested [API](api/) has its own owner
 and coverage. Paths here exclude that package.
 
 ## Public interface
 
-| Rust item (including reexports) | K counterpart | Intended state owner |
+| Rust item (including reexports) | K counterpart | State owner |
 |---|---|---|
 | api | sv_run in the API package | API owns receipt validation and wire data |
-| Options, Default, DEPTH, BUDGET | vfy_options | Walk owns bounds, merge mode, lowering policy, protocols and fault tag |
-| Built, Seed, Refusal | vfy_build, vfy_seed, vfy_refusal | Walk selects a constructor, fault and typed error. Caller owns the engine handle |
+| Options, Default, DEPTH, BUDGET | vfy_verify, VFY_DEPTH, VFY_BUDGET | Walk owns bounds, merge mode, lowering policy, protocols and fault tag |
+| Built, Seed, Refusal | vfy_verify, vfy_seed, vfy_verify_text | Walk selects a constructor, fault and typed error. Caller owns the engine handle |
 | verify | vfy_verify | One run owns roots, frontier, projections, probes and claims until publication |
-| served, SEED, receipt | vfy_serve, vfy_seed_name, vfy_verdict | Service owns process choice, option decoding and findings. Host supplies environment and child I/O |
-| Answers, answer, stateful, state_key, reset, closure implementation | vfy_answer, vfy_provider | Provider owns external state. World owns cache and fork reset order |
+| served, SEED, receipt | vfy_serve, VFY_SEED_NAME, vfy_wire, vfy_serve_text | Service owns process choice, option decoding and findings. Host supplies environment and child I/O |
+| Answers, answer, stateful, state_key, reset, closure implementation | vfy_provider, vfy_same_call, vfy_settle | Provider owns external state. World owns cache and fork reset order |
 | Process, start, Answers implementation | vfy_process | World owns request key, timeout and reply selection. Host owns channels and child |
 | canonical::CanonicalState, from_core | vfy_canonical | K appends a tagged key to the core bytes and computes SHA-256. Core supplies opaque facts and work count |
 | canonical::ExactStateIndex, Default, lookup_or_insert, merges, collisions | vfy_index | Index owns bucket order, retained bytes, indices and counters |
 | canonical::StaticClass, CLOSED_STATICS | vfy_static_class | Immutable K inventory maps path and name to class |
 | canonical::scan_rust_statics_in_source, verify_closed_statics_inventory | vfy_scan, vfy_inventory | K owns source cursor, test exclusion, discovery and diagnostics. Host supplies directory and file operations |
-| scene_checks::Offset, HOSTLESS_SCENE_SCOPE | vfy_scene_request, vfy_scope | Snapshot owns offsets. K chooses samples and scope |
+| scene_checks::Offset, HOSTLESS_SCENE_SCOPE | vfy_pointer, VFY_SCOPE | Snapshot owns offsets. K chooses samples and scope |
 | scene_checks::OccludedControl, ReachabilityReport, passed, check_pointer_reachability | vfy_pointer | K owns eligibility, ancestry, ordered samples and misses |
 | scene_checks::FocusReport, passed, check_modal_focus_and_back | vfy_focus | K selects top modal and orders focus violations |
 | scene_checks::RouteCoverReport, passed, check_covered_routes | vfy_cover | K selects opaque top and collects interactive entries below it |
@@ -35,17 +35,44 @@ its last observation. The world owns pending, cancelled and retired releases.
 Failure and ordering probes keep their own schedules and witnesses. A replay
 owns a fresh session, directory and checkpoint. The journal survives a child
 exit. The host executes individual effects. No borrowed slice survives a call.
-Unimplemented rows still have their original Rust owners.
+Rust owns the external data types and their storage. In particular the
+host keeps engine, carrier, session and snapshot handles and the public
+report objects. Each selected operation is synchronous. A K index into
+a host collection is meaningful only within that run. The integration
+overlay replaces the 21 verifier modules. It keeps the API and engine
+dependencies at their pinned Rust versions.
 
 ## Reproduction
 
 Source the port environment and set `RUST_TREE` to the pinned reference
 checkout. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to writable scratch
-directories. Run `./check.sh` for differential evidence and `./check.sh bench`
-for paired projection, index, scanner and scene workloads. The K replay alone uses
-`python3 oracle/check.py replay` with a writable TMPDIR. The native oracle
-uses Cargo artifact messages to link the unmodified library. All vendored
-base code comes from snapshot 006.
+directories. Run `VFY_BENCH=1 VFY_HOURLY=1 ./check.sh` to collect differential,
+timing, integration and ignored test evidence together. The command
+returns a failure if any suite fails. Without these options it runs
+the regular differential and integration suites. Use `./check.sh bench` for the paired samples alone. The K replay alone uses
+`./check.sh replay`. It needs the K tools and writable scratch space.
+The Rust tree and pin variables can be unset for this mode. The native oracle
+uses Cargo artifact messages to link the unmodified library. Point
+VFY_ORACLE_TARGET_DIR at separate scratch storage to isolate the stock
+artifacts. The integration copy refreshes the timestamp of the carrier
+builder because Cargo can otherwise reuse a stale embedded workspace
+path and resolve the same package from two trees. All vendored
+base code matches snapshot 007.
+
+The 25 JSONL files contain 619 records. The replay generator expands
+each inventory row into the original lookup, a lookup with an unknown
+name and one with an unknown path. The two projection implementations
+share the same Rust answers, as do the two scanners. The check records
+875 grouped cases separately from test functions and generated inputs.
+
+Each full or differential run needs kmutate, Node and a Wasm linker.
+The runner stages each implementation with its joined K dependencies
+and assertions derived from the committed records. It builds and runs
+the unchanged copy first. It then builds each seeded copy with Lean
+and runs the Wasm test exports. Compiler rejections and failed replays
+are separate outcomes. Runner errors, timeouts and unexplained
+survivors fail the check. The TSVs in the K workspace show each
+sample. The check never reads a committed mutation log as evidence.
 
 ## Canonical state
 
@@ -64,12 +91,19 @@ host enumerates directories and opens files on K requests. The exported
 Rust constant table comes from the committed K constants. The original
 runtime inventory is left intact, including its stale entry.
 
-The ABI uses u32 lengths for individual payloads and the packed path list.
-Aggregate state bytes are separate loans. Greater-than-u32 objects are
-outside the tested range. The host retains physical allocations and
+The ABI counts slice elements in u32. Projection uses a separate
+header, transfer and SHA-256 state for inputs that exceed one loan.
+The full length feeds the final padding block. The exact index advances
+a u64 byte offset and accounts once for each match or collision. The
+streaming scanner carries the declaration, comment, quote, brace and
+UTF-8 state across loans, returning absolute u64 ranges. Large
+inventories merge sorted runs by lending just two paths at a time.
+The ordinary packed index still uses u32 row links. Other single-loan
+APIs retain the ABI bound. See [audit response](AUDIT-RESPONSE.md)
+for the limits of the size tests. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 3189 Rust lines and 677 Python and JavaScript lines. The
-adapter contains 5090 Rust lines before generated bindings and constants.
+oracle contains 4477 Rust lines, 1299 Python and JavaScript lines and
+3487 K test lines. The adapter contains 8683 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -79,12 +113,12 @@ the covered modules, builds exact-cli, and runs both test suites with
 outside the reference tree. The unmodified reference fails the inventory
 assertion and several fixture expectations. Keep those failures visible.
 
-Mutation logs live in `oracle/*.tsv`. From the crate root use
-`kmutate statics.lsrk --root . --run 'python3 oracle/check.py replay statics'`.
-Substitute index, inventory or canonical for statics, using `--max 100`
-for canonical. Each replay builds the source in the mutation copy using
-committed vectors. The full check also tests a forced digest mutation and
-compiles a second set of bindings that can skip each K entry in isolation.
+To replay a selected mutation group after creating a scratch directory,
+run `python3 oracle/mutations.py "$work" statics` from the crate root. The whole check separately seeds the forced digest and reversed
+scroll faults. Negative control bindings can bypass each K entry or
+flip a returned digest or byte. A second projection adapter discards K
+output after the genuine call and returns the Rust answer. The check
+requires this adapter to fail the output challenge.
 
 ## Scene checks
 
@@ -173,6 +207,12 @@ image lists of length 1 and 64. The mutation group is key.
 
 ## World and carrier
 
+The last-release table spills into retained rows when a packed name
+or ticket table outgrows its page. K compares windows of each key,
+then replaces the ticket or requests an append. The pending-work
+adapter can lend method, URL, target and body in consecutive windows.
+The differential forces these paths with page widths 1 through 9.
+
 The carrier job assigns each ask a key, waits 30 seconds per receive,
 ignores a stale reply and selects the unavailable diagnostic. The host
 uses the existing Carrier transport. The world job requests provider
@@ -205,7 +245,7 @@ journal publication, the optional last input and the caller read. It
 selects the session constructor and close policy. The host owns the
 directory guard and session handles. K renders the exclusive directory
 name from the PID and clock and retries collisions up to the Rust limit.
-Step conversion uses base 006 JSON quoting. The private oracle compiles a
+Step conversion uses base 007 JSON quoting. The private oracle compiles a
 copy of the verifier sources with a probe appended to its crate root.
 The reference journal and both probes share the original Reached type.
 The integrated build uses the adapter's type. Run replay replay for the
@@ -241,7 +281,7 @@ and runs the generated source. The API checks that the resulting replay
 can be attached to the counterexample. The failure_replay group includes
 five injected failures from the verifier's shared-view fixture. The
 private oracle exposes the reference's candidate slice for comparison.
-The nine-module integration record is in oracle/replay-integration.json.
+The current full integration record is in [evidence.json](evidence.json).
 Use VFY_BENCH=1 with the full check to collect timings from the same build.
 
 ## Authored schedules
@@ -277,3 +317,124 @@ keys and emits quoted JSON scalars or the fallback refusal. The adapter
 lends the plan's type tree, holds sessions and sends the selected reply.
 K chooses the first violation or gap, whether to run a restore and the
 precedence of all reasons in the final claim.
+
+## Properties and facts
+
+The remainder operation uses the vendored base libm fmod. The private
+oracle compares both pinned Rust libm and native Rust remainder, with
+NaNs compared by class and all other results compared bit for bit.
+
+The property evaluator consumes tagged values, byte spans, names, old
+and current writes, and expression observations. K parses written values,
+orders comparisons and computes arithmetic, including remainder. Nonfinite
+numeric results compare by class. A private probe supplies a step-counter
+app, five sidecars and a million generated writes. The certificate and
+syntax trees come from the external Contract crates.
+
+The facts job holds a count of controls, the unread count and three
+one-based positions identifying the first unread state and first
+offending control. K chooses between a replay, an unknown obligation
+and a held claim. The termination job sums loop and instruction counts
+and takes maxima for rows and steps. The checker supplies proof entries
+and their warnings. File canonicalization and path display run on the host.
+
+## Resident verification and URL assertions
+
+The resident bridge exposes the dependency Receipt's private fields
+through its Serialize visitor. No serde derives, serde_json serializer
+or JSON text parser implement the result in this crate. K consumes
+open, close, text and unsigned integer events and specifies insertion
+into a public Value. The frame loan has 24 words for this fixed schema.
+K supplies field names for diagnostics and chooses the findings. The
+API dependency supplies Display, evidence constructors and field getters.
+The snapshot in vendor/verify-api preserves the dependency's K source.
+Its JSON command protocol is separate from this typed host boundary.
+
+The projection keeps byte offsets for path parameters and assertion
+fields. K renders the key, chooses the first assertion and validates
+list indices. A host fork obtains the actual router values. The replay
+runs the generated test through the session test driver. The URL group
+checks one million inputs against Rust split, strip_prefix and usize
+parsing, then compares locations with missing tabs and parents, changed
+routes, values and queries.
+
+## Walk and entry point
+
+The walk differential also covers apps/apple-gestures with exact
+state merging and budget/depth pairs 64/3 and 256/4. It checks that
+multiple scrolls are offered and compares ordered paths, observations,
+actions, writes and walk counters.
+
+The walk job has twelve u64 words. The vector of admitted states doubles
+as the FIFO. K tracks the head and offer ordinal, visits all roots before
+taking a step, and chooses press, scroll, Back and timer inputs in order.
+The sorted key table uses four words per key including exact timer bits.
+A grow request leaves the job unchanged. Exact-state merging uses the
+separate canonical index. K controls replay sampling and degradation.
+The adapter retains the typed path and engine observations for later
+loans. It catches unwinds and reads the elapsed clock. The private probe
+compares the panic message when the reference itself indexes a state
+that was cut before admission.
+
+K counts route segments, replaces parameters and constructs the unmatched
+URL. It chooses the provider and engine, orders the checks and formats
+lowering, protocol and pointer findings. Rust supplies the opaque compiler
+results and the actual app path. The integrated comparison links the
+unmodified optimized library and the full adapter into one process. It
+compares both receipts after removing elapsed_ms from evidence. Separate
+processes measure peak RSS on the same two apps.
+
+## Additional test inputs
+
+Use the work directory printed by the regular integration run. Both
+commands compile the same shadow workspace with Cargo offline and locked.
+Use one target directory at a time, outside that workspace. The release
+run uses the release exact binary for the session and reading cases.
+
+```sh
+python3 oracle/hourly.py "$work" debug
+python3 oracle/hourly.py "$work" release
+```
+
+The debug run has a separate target for the interrupted property and
+Notes probes. The release run follows the stock suite with a separate
+URL request probe. Neither is included in the stock test counts.
+
+The regular integration command retains the suite's ignored annotations.
+The separate runs use --ignored and report their own results. With
+VFY_HOURLY=debug or release the check adds just that profile. Each
+standalone run also writes hourly-debug.json or hourly-release.json
+under the work directory. The compiler, Rust pin and native library
+digest must match the recorded build. The coverage
+ledger counts a test file only when its cases actually exercise K. A red
+suite remains red even when the pinned Rust reference fails identically.
+
+## Separate sizing experiment
+
+Use `python3 oracle/loans.py "$work"` after an integration run with
+the same Rust tree and Cargo profile. Set VFY_ORACLE_TARGET_DIR to a
+separate writable directory for the stock build when running both
+commands. The script instruments the message writers for walk, facts,
+URLs and the entry point in scratch. It measures initial and returned
+lengths while checking both receipts against stock Rust. A second build
+uses a per-module power-of-two initial buffer covering the observed 90th
+percentile. On shortage it discards the partial attempt and retries with
+the required size. That build repeats the integrated timing and peak RSS
+comparison without profiling prints. Neither variant changes the checked
+adapter. The output is a standalone JSON document.
+
+## Latest result
+
+[Evidence](evidence.json) covers both compilation targets and all four
+test engines. The regular verifier passed 114 and failed six. Its CLI
+dependent passed 166 and failed one. All eleven ignored debug cases
+passed. The [release run](oracle/hourly-release.json) passed four
+readings and failed the original node-number assertion. The separate
+URL response probe passed. [Stock controls](oracle/stock.json) record
+the same underlying failures. The [audit response](AUDIT-RESPONSE.md)
+distinguishes the original suites from the seven supplemental probes.
+
+Rung 2 covers 21 source files and 15 test files. Three test files
+remain at rung 0. The integration gate remains red. See [research](research.md)
+for the current paired timings, memory observations and reasons to
+retain shipping Rust.

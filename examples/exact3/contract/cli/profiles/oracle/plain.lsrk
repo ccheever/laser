@@ -1,3 +1,15 @@
 pub fn test_cli_profiles_invalid_name() -> bool:
 	facets no_gc, fuel
 	return cli_watch_plain(b"\xff")==0xffffffff
+
+pub fn test_cli_profiles_origin() -> bool:
+	facets no_gc, fuel
+	let collection=b"\x0d\x00\x00\x00\x00\x00\x00\x00\x26\x00\x00\x00\x00"
+	if cli_watch_origin(s: collection, id: b"lower-collection-port")!=1: return false
+	if cli_watch_origin(s: collection.take(12), id: b"watch-component")!=3: return false
+	if cli_watch_origin(s: b"", id: b"snapshot-border")!=2: return false
+	if cli_watch_origin(s: b"", id: b"snapshot-")!=2: return false
+	if cli_watch_origin(s: b"", id: b"snapshot")!=0: return false
+	if cli_watch_origin(s: b"", id: b"watch-component")!=3: return false
+	if cli_watch_origin(s: b"", id: b"watch-components")!=0: return false
+	return cli_watch_origin(s: b"", id: b"watch-tag")==0

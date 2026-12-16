@@ -5,10 +5,11 @@ import os
 import subprocess
 
 registry = set("""gc_registration_new gc_registration_append gc_registration_settings
-gc_schema_new gc_schema_owner gc_schema_has_cue gc_schema_name gc_schema_kinds
-gc_schema_check_layouts gc_schema_message""".split())
+gc_schema_new gc_schema_resource_slot gc_schema_owner gc_schema_has_cue gc_schema_name gc_schema_kinds
+gc_schema_check_layouts gc_schema_message gc_registration_supplied_ids""".split())
 engine = set("""gc_engine_write gc_engine_denial gc_engine_marks_changed
 gc_engine_activity_step gc_engine_marks_changed_pages gc_engine_derived_capability_invalidate""".split())
+closed = {"gc_schema_resource_value"}
 rows = {"gc_registration_saved_slot", "gc_registration_plan_rows"}
 
 
@@ -18,9 +19,12 @@ faults = {
     "gc_registration_new": ("default", "out_ret.hz = 53;"),
     "gc_registration_settings": ("settings", "out_ret.hz = 41;"),
     "gc_registration_append": ("lists", "out_ret.list = u32::MAX;"),
+    "gc_registration_supplied_ids": ("supplied", "out_ret = u32::MAX;"),
     "gc_registration_saved_slot": ("saved", "out_ret = u32::MAX;"),
     "gc_registration_plan_rows": ("rows", "out_ret.code = 2; out_ret.at = 37; out_ret.why = 10;"),
     "gc_schema_message": ("message", "out_ret = 0;"),
+    "gc_schema_resource_slot": ("schema", "out_ret.kind ^= 1;"),
+    "gc_schema_resource_value": ("resource", "out_ret = !out_ret;"),
     "gc_schema_new": ("schema", "out_ret.code = 1;"),
     "gc_schema_check_layouts": ("layout", "out_ret.code = 4; out_ret.first = 0; out_ret.second = 0;"),
     "gc_schema_owner": ("owner", "out_ret = u32::MAX;"),
@@ -34,12 +38,12 @@ faults = {
     "gc_engine_write": ("door", "out_ret = !out_ret;"),
     "gc_engine_denial": ("door", "out_ret = 1;"),
 }
-assert set(faults) == registry | engine | rows
+assert set(faults) == registry | engine | rows | closed
 
 
 def instrument():
     abi = Path("abi/schema.rs").read_text()
-    hooks = registry | engine | rows
+    hooks = registry | engine | rows | closed
     # A single direct stderr write per process per binding. This avoids
     # thread-local test capture and the allocation-counted hot paths.
     for name in sorted(hooks):
@@ -65,6 +69,21 @@ def instrument():
             }
         }
     }'''.replace("NAME", name).replace("FAULT", faults[name][1])
+        if name == "gc_registration_plan_rows":
+            # Make the planner undercharge both oversized columns. The
+            # original layout still reaches Rust's store in this control.
+            skip += """
+    let audit = std::env::var_os("SCHEMA_AUDIT_BUDGET");
+    let payload = if count > 1 && audit.as_deref() == Some(std::ffi::OsStr::new("lax")) {
+        0
+    } else { payload };
+"""
+            trace += """
+    if audit.is_some() {
+        eprintln!("[schema-plan {} {}] {} {} {} {}", count, remaining,
+                  out_ret.code, out_ret.at, out_ret.why, out_ret.written);
+    }
+"""
         abi = abi[:enter]+skip+abi[enter:after]+trace+abi[after:]
     path = Path.cwd()/"observed.rs"
     path.write_text(abi)
@@ -125,7 +144,11 @@ def result_controls(game):
     with example.open("xb") as out:
         out.write((here.parent / "effects.rs").read_bytes())
     try:
-        lib.write_bytes(original + (here / "observe.rs").read_bytes())
+        lib.write_bytes(original + (here / "observe.rs").read_bytes() + b"""
+fn schema_bytes<R: Resource + AsRef<[u8]>>(kind: u64, value: &R, dst: &mut [u8]) -> bool {
+    crate::gc::gc_schema_resource_value(kind, R::ID, true, value.as_ref(), u32::MAX, dst).unwrap()
+}
+""")
         return compare_effects(game)
     finally:
         lib.write_bytes(original)
@@ -166,6 +189,7 @@ def compare_effects(game):
 
     normal = run()
     assert normal == stock, (normal, stock)
+    skipped = skip_entries(Path("effects-normal.log").read_text(), closed, command, game)
     changed = {name: result(name, run(name)) for name in sorted(faults)}
     # Reproduce the audit's call-and-discard fault: normal outputs and
     # successful return markers alone pass, but the altered result vanishes.
@@ -176,7 +200,7 @@ def compare_effects(game):
     try:
         result(row, ignored)
     except RuntimeError as err:
-        return {"changed": changed, "discard_refused": str(err)}
+        return {"changed": changed, "closed_skipped": skipped, "discard_refused": str(err)}
     raise RuntimeError("The discarded row answer passed the result check")
 
 
@@ -200,3 +224,26 @@ def compare_readers(command, game):
     assert accepted and refused and accepted + refused >= 1_000_000
     print("Custom saved runs",accepted,refused,flush=True)
     return dict(accepted=accepted,refused=refused)
+
+
+def budget_results(log, stock):
+    # The limits oracle emits count and byte length for the dedicated
+    # table-budget cases. Observe K independently before store decoding.
+    plans = {}
+    for count, size, code, at, why, written in re.findall(
+            r"\[schema-plan (\d+) (\d+)\] (\d+) (\d+) (\d+) (\d+)", log):
+        plans.setdefault((count, size), []).append(list(map(int, (code, at, why, written))))
+    results = {}
+    for count, size, answer in re.findall(r"^(\d+) (\d+) (.+)$", stock, re.M):
+        key = count + " " + size
+        if answer == f"Ok({size})":
+            expected = [0, 0, 0, 12]
+        else:
+            error = re.fullmatch(r'Err\(Invalid \{ at: (\d+), what: "table allocation exceeds remaining input budget" \}\)', answer)
+            assert error, answer
+            expected = [2, int(error[1]), 10, 0]
+        observed = plans[(count, size)]
+        assert len(observed) == 1, (key, observed)
+        results[key] = (expected, observed[0])
+    assert {expected[0] for expected, _ in results.values()} == {0, 2}
+    return results

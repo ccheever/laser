@@ -12,7 +12,7 @@ pub fn test_wm_capacity() -> u32:
 	a[1]=7
 	a[4]=f64_to_bits(52.0)
 	let short=wm_call(edit s: s.as_mut_slice().take_mut(128),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
-	if short!=0 or b[0]!=2144 or b[1]!=256 or s[0]!=0: return 2
+	if short!=0 or b[0]!=864 or b[1]!=256 or s[0]!=0: return 2
 	let retry=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if retry!=1 or s[0]!=1 or s[1]!=1: return 3
 	s[1]=WM_INVALID
@@ -37,6 +37,28 @@ pub fn test_wm_capacity() -> u32:
 	s[WM_FIRST]=1
 	let missing=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if missing!=1 or b[0]!=0: return 8
+	// Retry sizes include both optional pages and only the missing row.
+	a[0]=1
+	let new_row=wm_call(edit s: s.as_mut_slice().take_mut(864),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if new_row!=0 or b[0]!=3072 or b[1]!=256 or s[0]!=1: return 9
+	a[1]=7
+	let existing=wm_call(edit s: s.as_mut_slice().take_mut(864),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if existing!=0 or b[0]!=2336 or b[1]!=256: return 10
+	// An empty timer batch must not shrink the minimum output loan.
+	a[0]=34
+	let empty=wm_call(edit s: s.as_mut_slice().take_mut(864),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if empty!=0 or b[0]!=864+as_u64(MOTION_ARENA_BASE) or b[1]!=256: return 11
+	// A prefix through the last node includes all the information
+	// needed for both retry sizes, even when the arena is absent.
+	s[58]=1
+	s[59]=1
+	s[77]=as_u64(MOTION_ARENA_BASE)+96
+	a[0]=33
+	a[3]=1
+	let prefix=wm_call(edit s: s.as_mut_slice().take_mut(864),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if prefix!=0 or b[0]!=1152+s[77] or b[1]!=721: return 12
+	if wm_relation_overflow(858993458) or wm_relation_overflow(858993459): return 13
+	if not wm_relation_overflow(858993460): return 14
 	return 0
 
 // A newer manual hold can invalidate either half of a transform pair.
@@ -131,4 +153,138 @@ pub fn test_wm_registration() -> u32:
 	a[0]=31
 	let press=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"long-press(duration=0.35)",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if press!=2 or b[0]!=1 or s[59]!=256: return 6
+	return 0
+
+// A batch that would consume slot 257 must not even start registering.
+// Inspect the arena before the outer API has a chance to roll back.
+@export_abi
+pub fn test_wm_preflight() -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u64,4096]=fixed_new()
+	var b: FixedArray[u64,257]=fixed_new()
+	var edges: FixedArray[f64,10]=fixed_new()
+	s[0]=1
+	s[WM_HEADER]=1
+	let arena=wm_arena(s.as_slice())
+	let _=motion_gesture_arena_new(edit a: s.as_mut_slice().tail_mut(arena))
+	s[77]=s[arena]
+	s[59]=253
+	let count=wm_clauses(edit s: s.as_mut_slice(),node: WM_HEADER,text: b"tap;photo-transform(min-scale=0.6, max-scale=3.0)",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if count!=0 or s[58]!=0 or s[56]!=0 or s[59]!=253 or b[1]!=0: return 1
+	s[56]=4294967294
+	let last=wm_allocate(edit s: s.as_mut_slice(),node: WM_HEADER,kind: 1)
+	if last==0 or s[last]!=4294967295: return 2
+	let over=wm_allocate(edit s: s.as_mut_slice(),node: WM_HEADER,kind: 1)
+	if over!=0 or s[56]!=4294967295 or s[58]!=1 or s[59]!=254: return 3
+	// The arena can exhaust its gesture ID cursor before the program
+	// cursor because a transform owns three gestures.
+	s[56]=9
+	let at=wm_arena(s.as_slice())
+	s[at+1]=4294967295
+	let no_id=wm_clauses(edit s: s.as_mut_slice(),node: WM_HEADER,text: b"tap",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if no_id!=0 or s[76]!=303: return 4
+	let exhausted=wm_failure(edit b: b.as_mut_slice(),code: as_u32(s[76]))
+	if exhausted!=1 or b[0]!=4: return 5
+	let cycle=wm_failure(edit b: b.as_mut_slice(),code: 301)
+	if cycle!=1 or b[0]!=7: return 6
+	let depth=wm_failure(edit b: b.as_mut_slice(),code: 302)
+	if depth!=1 or b[0]!=8: return 7
+	return 0
+
+// Inspect program state the public API only exposes after later gestures.
+@export_abi
+pub fn test_wm_audit_state() -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u64,4096]=fixed_new()
+	var b: FixedArray[u64,256]=fixed_new()
+	var e: FixedArray[u64,12]=fixed_new()
+	let node=WM_HEADER
+	let q=node+WM_FIRST
+	let g=node+WM_ROW
+	let r=q+2*WM_SLOT
+	s[0]=1
+	s[1]=5
+	s[node]=19
+	s[g]=1
+	s[g+1]=3
+	e[1]=19
+	e[4]=4
+	let missing=wm_photo(edit s: s.as_mut_slice(),node:,g:,q:,e: e.as_slice(),now: 0.0,edit b: b.as_mut_slice())
+	if missing!=3 or b[2]!=0: return 1
+	s[q]=1
+	let scale=wm_photo(edit s: s.as_mut_slice(),node:,g:,q:,e: e.as_slice(),now: 0.0,edit b: b.as_mut_slice())
+	if scale!=3 or b[2]!=1: return 2
+	s[q+WM_SLOT]=1
+	s[q+WM_SLOT+5]=f64_to_bits(1.0)
+	s[r]=1
+	s[r+5]=f64_to_bits(11.0)
+	let start=wm_dispatch_event(edit s: s.as_mut_slice(),g:,e: e.as_slice(),edit b: b.as_mut_slice())
+	if start!=37 or s[g+77]!=7: return 3
+	e[2]=1
+	e[3]=f64_to_bits(0.1)
+	e[7]=f64_to_bits(0.25)
+	let moved=wm_dispatch_event(edit s: s.as_mut_slice(),g:,e: e.as_slice(),edit b: b.as_mut_slice())
+	if moved!=37 or s[r+36]!=1 or s[r+5]!=f64_to_bits(11.0+0.25*57.29577951308232): return 4
+	s[r+9]=8
+	s[r+5]=f64_to_bits( -9.0)
+	e[3]=f64_to_bits(0.2)
+	e[7]=f64_to_bits(0.5)
+	let stale=wm_dispatch_event(edit s: s.as_mut_slice(),g:,e: e.as_slice(),edit b: b.as_mut_slice())
+	if stale!=37 or s[r+36]!=1 or s[r+5]!=f64_to_bits( -9.0): return 5
+	// Equal numeric bounds with opposite zero signs must not be interchanged.
+	s[g+1]=1
+	s[g+37]=1
+	s[g+42]=0x8000000000000000
+	s[g+43]=f64_to_bits(1.0)
+	s[g+149]=f64_to_bits(1.0)
+	s[q+5]=0
+	let n=wm_drag(edit s: s.as_mut_slice(),node:,g:,q:,now: 0.3,raw: 0.0,edit b: b.as_mut_slice())
+	if n!=25 or s[g+54]!=0x8000000000000000: return 6
+	// Stillness suppresses even an active fallback spring.
+	s[q+1]=f64_to_bits(25.0)
+	s[3]=1
+	let run=wm_start(edit s: s.as_mut_slice(),q:,fallback: true)
+	if run or s[q+11]!=0 or s[q+5]!=s[q+1]: return 7
+	var a: FixedArray[u64,17]=fixed_new()
+	a[0]=11
+	a[2]=0xfff0000000000000
+	let bad=wm_hold(edit s: s.as_mut_slice(),node:,a: a.as_slice(),edit b: b.as_mut_slice())
+	if bad!=1 or b[0]!=3: return 8
+	// A truncated UTF-8 lead must be refused before the trim cursor runs.
+	if wm_parse_row(edit s: s.as_mut_slice(),node:,text: b"\xc2"): return 9
+	// A repeated first sample and a change of view each clear history.
+	a[0]=20
+	a[1]=7
+	a[2]=0
+	a[3]=1
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	a[2]=f64_to_bits(10.0)
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	if s[6]!=1: return 10
+	a[3]=0
+	a[1]=8
+	a[2]=f64_to_bits(20.0)
+	a[4]=0x7fefffffffffffff
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	if s[6]!=1: return 11
+	// Two finite coordinates overflow the fit. Neither component escapes.
+	a[2]=f64_to_bits(30.0)
+	a[4]=0xffefffffffffffff
+	a[5]=f64_to_bits(1.0)
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	if s[6]!=2: return 12
+	a[0]=21
+	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
+	if b[1]!=0 or b[2]!=0: return 13
+	// Starting a fallback must leave work for the next seek. A sample
+	// at the origin keeps it running. A completed sample retires it.
+	s[3]=0
+	s[q+5]=0
+	let started=wm_start(edit s: s.as_mut_slice(),q:,fallback: true)
+	if not started or s[q+11]!=1 or s[81]!=1: return 14
+	let time=f64_from_bits(s[2])
+	let early=wm_tick(edit s: s.as_mut_slice(),q:,now: time)
+	if early or s[q+11]!=1: return 15
+	let done=wm_tick(edit s: s.as_mut_slice(),q:,now: 1000.0)
+	if not done or s[q+11]!=0 or s[q+5]!=s[q+1]: return 16
 	return 0

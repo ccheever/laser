@@ -1,6 +1,6 @@
 use super::*;
 
-fn rejected<T>(
+pub(crate) fn rejected<T>(
     op: u32,
     a: &[u32],
     status: u32,
@@ -577,6 +577,28 @@ pub fn invalid_geometry() {
     rejected(1, &input, 122, &[360, 122], "frame points nearer", || {
         Frame::new::<Focus>(extreme).step(&w, &at)
     });
+    // A view so thin that both NDC half-extents underflow fits no height.
+    // The fit leaves NaN, which Lens::orthographic refuses in a leaf rig.
+    let mut thin = at;
+    thin.size = Size {
+        width: 1e-8,
+        height: 3e38,
+    };
+    thin.safe = Rect {
+        x: 0.,
+        y: 0.,
+        width: 1e-8,
+        height: 1e-8,
+    };
+    let ortho = Lens::orthographic(7.);
+    new(3, ortho);
+    let mut input = args(thin);
+    row(1, &input, 13, 0, &[]);
+    input.resize(50, 0);
+    input.extend(v(p));
+    rejected(1, &input, 150, &[150, 150, b(f32::NAN)], "height=NaN", || {
+        Frame::new::<Focus>(ortho).step(&w, &thin)
+    });
     for x in [true, false] {
         let mut tick = at;
         if x {
@@ -743,6 +765,19 @@ pub fn retained_follow() {
     let mut a = args(at);
     row(1, &a, 10, 0, &[]);
     answer(1, &[&a[..], &v(p)].concat(), follow.step(&w, &at));
+    // Follow projects with Rust's default reframe_shot, which keeps the
+    // caller's flags. Neither seeded drop applies to a projection.
+    for (tag, fault) in [(24, CameraFault::DropCut), (25, CameraFault::DropMoving)] {
+        let mut f = Follow::new(hero, l).seeded(fault);
+        new(1, l);
+        set(8, &[tag]);
+        let a = args(at);
+        row(1, &a, 10, 0, &[]);
+        answer(1, &[&a[..], &v(p)].concat(), f.step(&w, &at));
+        let previous = Shot::new(Camera::new(Pose::IDENTITY, l), true, true);
+        let query = [&a[..], &shot(previous), &[1, 1]].concat();
+        answer(3, &query, f.reframe_shot(&w, &at, previous));
+    }
     let offset = Vec3::new(4., 2., 1.);
     let mut follow = follow.offset(offset);
     set(10, &v(offset));
@@ -884,309 +919,4 @@ pub fn thresholds() {
         });
     }
     std::panic::set_hook(old)
-}
-
-// A caller can supply a Camera without ever calling Camera::new on this lens.
-#[derive(Clone, Copy)]
-struct FixedRig(Shot);
-impl Rig for FixedRig {
-    fn step(&mut self, _: &Read, _: &RigTick) -> Shot {
-        self.0
-    }
-    fn reframe(&self, _: &Read, _: &RigTick) -> Option<Camera> {
-        Some(self.0.camera)
-    }
-    fn cut(&mut self) {}
-    fn clone_rig(&self) -> Box<dyn Rig> {
-        Box::new(*self)
-    }
-}
-fn at_x(x: f32) -> Shot {
-    let pose = Pose {
-        translation: Vec3::new(x, 0., 0.),
-        ..Pose::IDENTITY
-    };
-    Shot::new(Camera::new(pose, Lens::orthographic(10.)), false, false)
-}
-#[derive(Clone)]
-struct CountRig(f32, u32);
-impl Rig for CountRig {
-    fn step(&mut self, _: &Read, _: &RigTick) -> Shot {
-        self.1 += 1;
-        at_x(self.0 + self.1 as f32)
-    }
-    fn cut(&mut self) {}
-    fn clone_rig(&self) -> Box<dyn Rig> {
-        Box::new(self.clone())
-    }
-}
-
-pub fn audit() {
-    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
-    let hero = hero_of(&sim.world());
-    let old = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let b = f32::to_bits;
-    // F1. The lens shift and a clamp extent are both invalid.
-    println!();
-    let lens = Lens::orthographic(1e38);
-    let bounds = Bounds::new(Vec2::new(-1e38, -1e38), Vec2::new(1e38, 1e38));
-    let mut huge = view(0);
-    huge.size = Size {
-        width: 1e38,
-        height: 1e-38,
-    };
-    huge.safe = Rect {
-        x: f32::MAX,
-        y: 0.,
-        width: f32::MAX,
-        height: 1.,
-    };
-    let position = sim.world().get::<WorldPose>(hero).unwrap().0.translation;
-    let a = args(huge);
-    new(1, lens);
-    set(16, &[b(-1e38), b(-1e38), b(1e38), b(1e38)]);
-    row(1, &a, 10, 0, &[]);
-    rejected(
-        1,
-        &[&a[..], &v(position)].concat(),
-        153,
-        &[153, 153, b(f32::INFINITY)],
-        "shift.x=inf",
-        || {
-            Follow::new(hero, lens)
-                .bounds(bounds)
-                .step(&sim.world(), &huge)
-        },
-    );
-
-    let at = view(0);
-    let a = args(at);
-    let mut bad = at_x(0.);
-    bad.camera.lens = Lens::orthographic(-5.);
-    let child = [&a[..], &shot(bad)].concat();
-    let invalid = [150, 150, b(-5.)];
-    // F2. Framed::step copies a shot, while Framed::project validates it.
-    println!();
-    let mut blend = Blend::of(FixedRig(bad));
-    set(5, &[7]);
-    row(1, &a, 32, 0, &[]);
-    answer(1, &child, blend.step(&sim.world(), &at));
-    row(2, &a, 27, 0, &[]);
-    rejected(2, &child, 150, &invalid, "height=-5", || {
-        blend.reframe(&sim.world(), &at)
-    });
-    println!();
-    set(5, &[5]);
-    row(1, &a, 16, 3, &[0]);
-    answer(1, &child, Blend::of(FixedRig(bad)).step(&sim.world(), &at));
-    println!();
-    set(5, &[4, 1]);
-    row(1, &a, 16, 3, &[0]);
-    row(1, &child, 14, 0, &[]);
-    answer(
-        1,
-        &[&a[..], &[0]].concat(),
-        Shake::new::<Trauma>(FixedRig(bad), hero, |_| 0., 1).step(&sim.world(), &at),
-    );
-    println!();
-    set(5, &[6, 1]);
-    row(1, &a, 15, 0, &[]);
-    row(1, &[&a[..], &[0]].concat(), 16, 3, &[0]);
-    answer(
-        1,
-        &child,
-        Director::new(vec![Box::new(FixedRig(bad))], |_| 0).step(&sim.world(), &at),
-    );
-    // Active shake and interpolation construct new cameras and must still refuse.
-    println!();
-    set(5, &[4, 1]);
-    row(1, &a, 16, 3, &[0]);
-    row(1, &child, 14, 0, &[]);
-    rejected(
-        1,
-        &[&a[..], &[b(1.)]].concat(),
-        150,
-        &invalid,
-        "height=-5",
-        || Shake::new::<Trauma>(FixedRig(bad), hero, |_| 1., 1).step(&sim.world(), &at),
-    );
-    set(5, &[5, 2, 0, 1]);
-    row(1, &a, 16, 3, &[0]);
-    row(1, &child, 16, 3, &[1]);
-    rejected(1, &child, 150, &invalid, "height=-5", || {
-        Blend::between(FixedRig(bad), FixedRig(bad), 2, Curve::Linear).step(&sim.world(), &at)
-    });
-    // Neither endpoint may hide its invalid lens in a valid average.
-    for source_bad in [true, false] {
-        let good = at_x(1.);
-        let (from, to) = if source_bad { (bad, good) } else { (good, bad) };
-        set(5, &[5, 2, 0, 1]);
-        row(1, &a, 16, 3, &[0]);
-        row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
-        rejected(
-            1,
-            &[&a[..], &shot(from)].concat(),
-            150,
-            &invalid,
-            "height=-5",
-            || {
-                Blend::between(FixedRig(from), FixedRig(to), 2, Curve::Linear)
-                    .step(&sim.world(), &at)
-            },
-        );
-    }
-    std::panic::set_hook(old);
-
-    // F3. The inactive source is replaced with the last published camera.
-    println!();
-    let mut d = Director::new(
-        vec![Box::new(CountRig(0., 0)), Box::new(CountRig(100., 0))],
-        mode_of,
-    )
-    .blend(10, Curve::Linear)
-    .seeded(CameraFault::DirectorSkipsInactive);
-    set(5, &[6, 2]);
-    set(30, &[10, 0]);
-    set(8, &[20]);
-    for (n, choice) in [0u8, 1, 1, 1].into_iter().enumerate() {
-        sim.edit(|w| w.require_mut::<Mode>(hero).0 = choice);
-        let at = view(n as u64);
-        let a = args(at);
-        row(1, &a, 15, 0, &[]);
-        let pick = [&a[..], &[u32::from(choice)]].concat();
-        if n < 2 {
-            row(1, &pick, 16, 3, &[0]);
-            row(
-                1,
-                &[&a[..], &shot(at_x(n as f32 + 1.))].concat(),
-                16,
-                3,
-                &[1],
-            );
-        } else {
-            row(1, &pick, 16, 3, &[1]);
-        }
-        let result = d.step(&sim.world(), &at);
-        answer(1, &[&a[..], &shot(at_x(n as f32 + 101.))].concat(), result);
-    }
-    // F4. Both increments that reach MAX and increments at MAX must finish.
-    println!();
-    for elapsed in [u32::MAX - 2, u32::MAX - 1, u32::MAX] {
-        let from = at_x(1.);
-        let to = at_x(11.);
-        let mut r = Blend::between(FixedRig(from), FixedRig(to), u32::MAX, Curve::Step);
-        set(5, &[5, u32::MAX, 4, 1]);
-        r.elapse_to(elapsed);
-        set(29, &[elapsed]);
-        row(1, &a, 16, 3, &[0]);
-        row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
-        let result = r.step(&sim.world(), &at);
-        row(
-            1,
-            &[&a[..], &shot(from)].concat(),
-            if r.is_blending() { 0 } else { 19 },
-            183,
-            &shot(result),
-        );
-    }
-    // Completing a blend forwards its destination even when the lens cannot
-    // be used to construct a new camera. A held shot is also a copy.
-    println!();
-    let mut done = Blend::between(FixedRig(at_x(0.)), FixedRig(bad), 1, Curve::Linear);
-    set(5, &[5, 1, 0, 1]);
-    row(1, &a, 16, 3, &[0]);
-    row(1, &child, 16, 3, &[1]);
-    row(
-        1,
-        &[&a[..], &shot(at_x(0.))].concat(),
-        19,
-        183,
-        &shot(done.step(&sim.world(), &at)),
-    );
-    let mut empty = at;
-    empty.safe.width = 0.;
-    answer(1, &args(empty), done.step(&sim.world(), &empty));
-
-    // No targets. This projection keeps the caller's camera and cut flag.
-    println!();
-    let mut sim2 =
-        Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
-    let other = hero_of(&sim2.world());
-    sim2.edit(|w| {
-        w.despawn(other);
-    });
-    let prior = Shot::new(bad.camera, true, true);
-    let frame = Frame::new::<Focus>(Lens::orthographic(7.));
-    new(3, Lens::orthographic(7.));
-    let input = [&a[..], &shot(prior), &[1, 1]].concat();
-    row(3, &input, 13, 0, &[]);
-    answer(3, &input, frame.reframe_shot(&sim2.world(), &at, prior));
-
-    // The director uses the same saturating counter on a running transition.
-    println!();
-    let mut director = Director::new(
-        vec![Box::new(FixedRig(at_x(1.))), Box::new(FixedRig(at_x(11.)))],
-        mode_of,
-    )
-    .blend(u32::MAX, Curve::Step);
-    set(5, &[6, 2]);
-    set(30, &[u32::MAX, 4]);
-    for (n, choice) in [0u8, 1, 1].into_iter().enumerate() {
-        sim.edit(|w| w.require_mut::<Mode>(hero).0 = choice);
-        if n == 2 {
-            director.elapse_to(u32::MAX);
-            set(29, &[u32::MAX]);
-        }
-        let tick = view(n as u64);
-        let a = args(tick);
-        row(1, &a, 15, 0, &[]);
-        row(1, &[&a[..], &[u32::from(choice)]].concat(), 16, 3, &[0]);
-        row(1, &[&a[..], &shot(at_x(1.))].concat(), 16, 3, &[1]);
-        answer(
-            1,
-            &[&a[..], &shot(at_x(11.))].concat(),
-            director.step(&sim.world(), &tick),
-        );
-        assert_eq!(director.is_blending(), n == 1);
-    }
-}
-
-// A resize during a blend must respect the prior motion after an empty
-// step. The hook still applies when the wrapper publishes a mixed shot.
-pub fn blend_projection() {
-    println!();
-    let sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
-    let w = sim.world();
-    let at = view(0);
-    let mut empty = at;
-    empty.safe.height = 0.;
-    let a = args(at);
-    let from = at_x(1.);
-    let to = at_x(11.);
-    for drop_motion in [false, true] {
-        let mut r = Blend::between(FixedRig(from), FixedRig(to), 10, Curve::Linear);
-        set(5, &[5, 10, 0, 1]);
-        if drop_motion {
-            r = r.seeded(CameraFault::DropMoving);
-            set(8, &[25]);
-        }
-        row(1, &a, 16, 3, &[0]);
-        row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
-        answer(1, &[&a[..], &shot(from)].concat(), r.step(&w, &at));
-        for held in [false, true] {
-            if held {
-                answer(1, &args(empty), r.step(&w, &empty));
-            }
-            for moving in [false, true] {
-                let previous = Shot::new(to.camera, false, moving);
-                let mut query = [&a[..], &shot(previous), &[0, u32::from(moving)]].concat();
-                row(3, &query, 17, 3, &[0]);
-                query[16..33].copy_from_slice(&shot(to));
-                row(3, &query, 17, 3, &[1]);
-                query[16..33].copy_from_slice(&shot(from));
-                answer(3, &query, r.reframe_shot(&w, &at, previous));
-            }
-        }
-    }
 }

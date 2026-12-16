@@ -1,13 +1,44 @@
 # exact-toolchain in Laser K
 
-Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
-payload and storage work. [Transport](transport/coverage.csv),
-[signing](signing/coverage.csv) and [archive](archive/coverage.csv) keep separate ledgers.
+Experimental port at Exact3 fa6a2bcc. [Payload](payload/coverage.csv),
+[storage](storage/coverage.csv), [transport](transport/coverage.csv),
+[signing](signing/coverage.csv), [archive](archive/coverage.csv),
+[origin](origin/coverage.csv), [client](client/coverage.csv),
+[catalog](catalog/coverage.csv), [rotation](rotation/coverage.csv) and
+[publish](publish/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
-their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
-A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
-types, request words, release rules and group build order. Shipping Rust
-remains the reference. The nested [api](api/README.md) port is independent.
+each group's ledger and rejects missing, misplaced or duplicate rows.
+The nested [api](api/README.md) and [web-bake](web-bake/README.md)
+ports have separate inventories.
+
+## Current boundary
+
+All ten groups have landed. At rung 2 the 88-line
+[origin stage](publish/coverage.csv) is complete, 27 production
+files are partial and 14 test files have been replayed. Four test and
+support files need a Windows host. No file is at rung 3. The Unix suite
+passes through the joined overlay. Its per-test logs still leave some
+K bindings uncalled, and the dependent CLI suite fails a diagnostic
+fixture with either implementation. See the [joined report](combined.json)
+and [stock comparison](oracle/cli-diagnostics.json).
+
+[SEAMS.tsv](SEAMS.tsv) ranks the Rust types and callbacks by the total
+size of their waiting files. These counts overlap. An adopted interface
+has a production caller. A published interface has passed its own tests
+and still awaits adoption. Neither state makes an entire file complete.
+[EXPORTS.md](EXPORTS.md) gives the stable K functions and loan rules.
+[LEAD-NOTES.md](LEAD-NOTES.md) lists imports and call sites by group.
+[NEEDS.md](NEEDS.md) identifies types that other crates own.
+
+The table below fixes the design and includes planned functions.
+The individual coverage rows give the implemented subset. K owns
+validation, progress and cleanup in the jobs that have landed. Rust
+provides physical buffers and native handles. It still owns parts of
+the outer update, enrollment, publication and recovery transactions,
+page and manifest decoding, source traversal, tar reading, gzip
+compression, signing and network execution. The Rust reference stays
+unchanged. See [PLAN.md](PLAN.md) for request words, release rules
+and the build order.
 
 ## Public surface
 
@@ -43,7 +74,7 @@ The host holds actual OS resources until K transfers or releases them.
 | update, update_in_cache, update_in_cache_with_airgap, update_core_in_cache, update_core_in_cache_with_airgap | xtc_ | Client job owns locked transaction, staged files, receipt, exchange and rollback |
 | trust_bridge::{TRUST_STATE_REL, load_state, enroll_trust, bootstrap_trust, save_state, verify_and_persist_update, verify_head_against_targets} | XTC_TRUST_STATE_REL, xtc_trust_bridge_ | Client job owns trust prefix, enrollment and durable state, including on later refusal |
 | catalog::{CATALOG_DOMAIN, CATALOG_PAGE_DOMAIN, CATALOG_FILE, CATALOG_DIR, PAGE_LIMIT, ROWS_PER_PAGE, MAX_PAGES} | XTC_ constants | Catalog policy |
-| catalog::{CatalogPage, VerifiedCatalog, text, PreparedCatalog, install} | XtcCatalogPage, XtcVerifiedCatalog, xtc_catalog_text, XtcPreparedCatalog, xtc_catalog_install | Catalog job owns verified rows, optional links and ordered immutable writes |
+| catalog::{CatalogPage, VerifiedCatalog, text, PreparedCatalog, install} | XtcCatalogPage, XtcVerifiedCatalog, xtc_catalog_title and xtc_catalog_line, XtcPreparedCatalog, xtc_catalog_install | Catalog job owns verified rows, optional links and ordered immutable writes |
 | catalog::{derive_rows, build_signed_catalog, verify_catalog, verify_history_page, list_releases, list_releases_at, targets_digest} | xtc_catalog_ | Catalog job owns history, withdrawal state, pagination, verification and read-only anchor |
 | trust_publish::{TRUST_SUBDIR, TARGETS_FILE, TIMESTAMP_FILE, CHECKPOINT_LIMIT, OriginCheckpoint} | XTC_ constants and XtcCheckpoint | Signing job owns authenticated digests and high-water marks |
 | trust_publish::{ensure_directory_confined, open_existing_directory_confined, init_root, verify_prior_root_self_signed, verify_prior_root_for_rotation, rotate_root} | xtc_trust_publish_ | Signing job requests directory handles and validates predecessor and new root |
@@ -77,28 +108,69 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | `./check.sh host` | Compare the native adapter with stock Rust, including live Unix errors |
 | `./check.sh differential` | Rerun through rung 2 and write evidence for that run only |
 | `./check.sh web` | Rebuild and run the supplementary packed web dependent with toolchain |
-| `./oracle/sweep.sh` | Sample six faults per implementation file with kmutate and one worker |
+| `./oracle/sweep.sh` | Sample six faults per payload implementation file with kmutate and one worker |
+| `python3 -B oracle/review_sweeps.py` | Check the saved samples, K source hashes and explanations for surviving changes |
+| `python3 -B oracle/review.py` | Verify saved reports, print uncalled bindings by group and return the integration status |
 | `./check.sh bench` | Print seven alternating process pairs and controls |
 
+Run `python3 -B oracle/preflight.py` to check that every mutation
+selects exactly one site and that pinned comparison cases still exist.
+The combined check also runs this before replaying the groups.
+It checks the ranking against the pinned inventory and runs the
+[standalone interfaces](shared/published.tsv) on native and Wasm.
+Adopted interfaces run with the group that consumes them.
+It requires a fresh report for each successful check, compares the
+toolchain pins and records the hash of every group ledger. The
+[payload check](payload/README.md) also compares the exact diagnostic
+for every Unicode scalar with Target::parse.
+It checks the compiler and Lean checker digests between groups and
+after linking. A deployment during the run invalidates that result.
+From storage through publish the fault runner uses up to two workers,
+bounded by CARGO_BUILD_JOBS. Each edits its own copy of the input
+graph and compiles a fresh Wasm module. The reports keep seed order.
 Use `./check.sh harvest` only to regenerate reviewed vector files. The
 ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
 workspaces, generated K, host driver and Cargo logs are under xtc/
-there. The CLI uses the caller's temporary directory for session work. The root coverage
-ledger excludes the nested API and vendored sources.
+there. The CLI uses the caller's temporary directory for session work.
+Each Rust file has one row in its assigned group's ledger. The root
+CSV holds only the header.
 
-Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh` or `./archive/check.sh`
+Run `./payload/check.sh`, `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
+`./archive/check.sh`, `./origin/check.sh`, `./client/check.sh`, `./catalog/check.sh`,
+`./rotation/check.sh` or `./publish/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
-The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
-transport, signing and archive adapters. The call audit reports K entries missing from the unmodified
+The default `./check.sh` refreshes each case report from the linked
+toolchain test executable. It also replays payload and runs Cargo through the payload, storage,
+transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
 and [signing](signing/README.md) for checkpoint loans, root checks and
-role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, manifest checks and bootstrap arguments. Every completed call records a fingerprint of the
-linked archive and overlay sources. A stale executable from another
+role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, tar writing, bounded multi-member gzip decoding, extraction, manifest encoding and validation and bootstrap arguments. Every completed call records a fingerprint of the
+linked archive and overlay sources. Each passing Cargo case runs again in isolation, including the fetch,
+payload, local and HTTP unit tests. The collector compares the test
+files with the pin, including the complete test module where a file
+also contains an adapted implementation. The separate case count
+must equal the number of original tests that passed.
+[Recorded call counts](archive/oracle/case-replay.json) cover all
+39 archive and target cases, including 15 K calls from the Python
+retention suite.
+The [origin audit](origin/oracle/case-replay.json) covers both unit
+tests and all eight recovery cases. See [origin](origin/README.md)
+for staging, rename and recovery, directory cleanup, signer and timestamp bounds, sequence and time ownership. A stale executable from another
 workspace fails the audit even when the set of symbols matches.
+The [client audit](client/oracle/case-replay.json) covers the six HTTP
+and confined-read cases and two trust-path cases. See [client](client/README.md)
+for pending exchanges, cache rollback, clocks and saved trust metadata.
+The [catalog audit](catalog/oracle/case-replay.json) includes all eleven
+catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
+anchor, withdrawal intervals, pin checks and release listing. The [rotation check](rotation/README.md)
+replays each of the seven rotation and crash cases through the same graph.
+The [publisher audit](publish/oracle/case-replay.json) includes the ledger
+test, the three publishing cases and both qualification cases. See
+[publish](publish/README.md) for the command tags, signer floor, ledger receipts and backup acknowledgement.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -114,8 +186,13 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,958 | 407 |
-| storage/oracle | 2,949 | 1,274 |
-| transport/oracle | 3,530 | 1,317 |
-| signing/oracle | 1,003 | 155 |
-| archive/oracle | 2,010 | 451 |
+| oracle | 2,790 | 547 |
+| storage/oracle | 2,998 | 1,305 |
+| transport/oracle | 3,644 | 1,336 |
+| signing/oracle | 980 | 155 |
+| archive/oracle | 2,903 | 798 |
+| origin/oracle | 1,675 | 542 |
+| client/oracle | 1,474 | 388 |
+| catalog/oracle | 1,141 | 321 |
+| rotation/oracle | 297 | 0 |
+| publish/oracle | 3,098 | 953 |

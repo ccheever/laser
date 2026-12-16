@@ -1,11 +1,18 @@
 """Omit one K entry at a time in a scratch build of the differential driver."""
 import os, shutil
+from pathlib import Path
 
 def elide(overlay,work,args,run,expected):
     folder=work/'skip_trace'
     shutil.copytree(overlay,folder,dirs_exist_ok=True)
+    trace=folder/'trace.rs'
+    code=trace.read_text()
+    binding='extern crate sw_abi as k;'
+    assert code.count(binding)==1
+    trace.write_text(code.replace(binding,Path('oracle/adapter/receipt_probe.rs').read_text()))
     changes=[
-        ('build.rs','receipt','k::sw_receipt(v.as_str().unwrap_or_default().as_bytes(), &mut buf).unwrap()','return Ok("0".repeat(64))'),
+        ('trace.rs','session_revision','self.session.applied','0u64'),
+        ('restore_cases.rs','restored_value','undo::restore(text,name)','None'),
         ('build.rs','changed','k::sw_changed(before.as_bytes(), after.as_bytes(), &mut span).unwrap()','0u32'),
         ('build.rs','launched','project(&mut r, 0, &key, None, false)','()'),
         ('build.rs','edited','project(r, 1, &key, input, reopened)','()'),
@@ -24,12 +31,15 @@ def elide(overlay,work,args,run,expected):
             f'(if std::env::var("SW_SKIP").as_deref()==Ok("{entry}") {{ {empty} }} else {{ {call} }})'))
     run(*args,'--extern','sw_abi='+str(work/'libsw_abi.rlib'),folder/'trace.rs','-o',work/'skip_probe')
     diffs={}
-    for _,entry,_,_ in changes:
+    def observe(entry, binary):
+        original=os.environ.get('SW_SKIP')
+
         os.environ['SW_SKIP']=entry
         try:
-            probe=run(work/'skip_probe',fail=False)
+            probe=run(work/binary,fail=False)
         finally:
-            del os.environ['SW_SKIP']
+            if original is None: del os.environ['SW_SKIP']
+            else: os.environ['SW_SKIP']=original
         rows=probe.stdout.splitlines()
         want=expected.splitlines()
         if probe.returncode:
@@ -38,6 +48,33 @@ def elide(overlay,work,args,run,expected):
         else:
             assert len(rows)==len(want),entry
         mismatches=[i for i,(a,b) in enumerate(zip(rows,want),1) if a!=b]
-        assert mismatches,entry
-        diffs[entry]=dict(differing_rows=mismatches,exit=probe.returncode)
+        assert mismatches, f"{entry}: adapter ignored the changed K result"
+        if entry=='receipt':
+            receipts=[i for i,row in enumerate(want,1) if row.startswith('["adapter_key",')]
+            assert receipts and set(receipts).issubset(mismatches), 'K receipt success or refusal ignored'
+        return dict(differing_rows=mismatches,exit=probe.returncode)
+
+    for entry in ['receipt']+[row[1] for row in changes]:
+        diffs[entry]=observe(entry,'skip_probe')
+
+    # Repeat the reviewer's fault. This adapter calls K, discards the loan,
+    # and computes its answer with the unmodified Rust build module.
+    trace.write_text(trace.read_text()+'\n#[path="../build.rs"] mod stock_build;\n')
+    build=folder/'build.rs'
+    src=build.read_text()
+    start=src.index('{',src.index('pub(super) fn key('))+1
+    end=src.index('\n}',start)
+    build.write_text(src[:start]+"""
+    let mut bytes = [0; 96];
+    let _ = k::sw_receipt(v.as_str().unwrap_or_default().as_bytes(), &mut bytes).unwrap();
+    super::stock_build::key(v)
+"""+src[end:])
+    run(*args,'--extern','sw_abi='+str(work/'libsw_abi.rlib'),trace,'-o',work/'discard_probe')
+    try:
+        observe('receipt','discard_probe')
+    except AssertionError as e:
+        if str(e)!='receipt: adapter ignored the changed K result': raise
+        diffs['receipt']['discarded_answer_detected']=True
+    else:
+        raise AssertionError('the receipt probe accepted the Rust fallback')
     return diffs

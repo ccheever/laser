@@ -60,7 +60,167 @@ fn work(ws: Vec<OriginWork>) -> u32 {
             }
     })
 }
-fn trace(mode: u32, events: &[u32]) {
+fn send(s: &mut OriginState, a: OriginAnswer) {
+    s.fits(&a).unwrap();
+    s.apply_answer_pure(a, true);
+}
+
+fn deep_row(d: usize, leaf: u32, list: bool) -> Value {
+    let mut v = Value::Number(leaf as f64);
+    for _ in 0..d {
+        v = if list {
+            Value::list(vec![Value::Number(1.), v])
+        } else {
+            Value::some(v)
+        };
+    }
+    Value::record(vec![Value::str("k"), v])
+}
+
+fn audit_edges() {
+    fixture(0, |_, _, mut s| {
+        assert_eq!(s.window_slot(), SlotsId(0));
+        s.owe(vec![]);
+        s.owe(vec![
+            (SlotsId(8), Value::Number(10.)),
+            (SlotsId(8), Value::Number(11.)),
+        ]);
+        let owed = s.begin_publish();
+        assert!(matches!(
+            owed.as_slice(),
+            [(SlotsId(8), Value::Number(11.))]
+        ));
+        assert!(s.projection_reads_ref::<String>().is_none());
+        s.set_projection_reads(Some(Box::new(4u32)));
+        assert_eq!(s.projection_reads_ref::<u32>(), Some(&4));
+        assert_eq!(s.take_projection_reads::<u32>().as_deref(), Some(&4));
+        assert!(s.take_projection_reads::<u32>().is_none());
+        s.set_projection_reads(Some(Box::new(5u32)));
+        assert!(s.take_projection_reads::<u64>().is_none());
+        assert!(s.projection_reads_ref::<u32>().is_none());
+        s.set_reply_status(Some(Box::new(6u32)));
+        assert_eq!(s.reply_status_ref::<u32>(), Some(&6));
+        assert!(s.reply_status_ref::<u64>().is_none());
+        s.set_reply_status::<u32>(None);
+        assert!(s.reply_status_ref::<u32>().is_none());
+    });
+    for d in [1, 254, 255, 256, 257, 400] {
+        for page in [false, true] {
+            for leaf in [42, 43] {
+                for list in [true, false] {
+                    fixture(u32::from(page), |_, _, mut s| {
+                        send(&mut s, OriginAnswer::Opened(Ok(head(0))));
+                        send(
+                            &mut s,
+                            OriginAnswer::Window {
+                                read: 1,
+                                rows: Ok((head(0), vec![deep_row(d, 42, list)])),
+                            },
+                        );
+                        let w = s.begin_publish();
+                        s.conclude_publish(w, true, true);
+                        let rows = vec![deep_row(d, leaf, list)];
+                        if page {
+                            send(&mut s, OriginAnswer::Sourced);
+                            send(
+                                &mut s,
+                                OriginAnswer::Paged {
+                                    head: head(1),
+                                    more: false,
+                                    rows,
+                                },
+                            );
+                        } else {
+                            s.force_demand_read();
+                            send(
+                                &mut s,
+                                OriginAnswer::Window {
+                                    read: 2,
+                                    rows: Ok((head(0), rows)),
+                                },
+                            );
+                        }
+                        assert_eq!(
+                            s.counts().changed,
+                            usize::from(leaf != 42),
+                            "{d} {leaf} {page} {list}"
+                        );
+                        assert_eq!(s.counts().diffed, if page { 2 } else { 3 });
+                    });
+                }
+            }
+        }
+    }
+    for (height, limit) in [(6095.999, 255), (6096., 255), (6096.001, 256), (6144., 256)] {
+        fixture(0, |_, _, mut s| {
+            s.set_viewport(height);
+            assert_eq!(s.limit(), limit);
+            send(&mut s, OriginAnswer::Opened(Ok(head(0))));
+            assert!(
+                matches!(s.take_work().last(),Some(OriginWork::Read{read:1,limit:l}) if *l==limit)
+            );
+        });
+    }
+    for base in [u32::MAX as u64, u64::MAX - 1, u64::MAX] {
+        fixture(0, |plan, action, mut s| {
+            let op = Op {
+                epoch: 1,
+                counter: 1,
+            };
+            let start = Head {
+                seq: base,
+                last_op: Some(Op {
+                    epoch: 2,
+                    counter: 7,
+                }),
+            };
+            send(&mut s, OriginAnswer::Opened(Ok(start)));
+            send(
+                &mut s,
+                OriginAnswer::Window {
+                    read: 1,
+                    rows: Ok((start, vec![row("k", "A")])),
+                },
+            );
+            let w = s.begin_publish();
+            s.conclude_publish(w, true, true);
+            s.capture_with::<false, _>(
+                plan,
+                action,
+                10,
+                &vec![Value::Bool(false); 6],
+                |_, hook| {
+                    hook(0, &[], true, &mut |_, _, _| {
+                        Ok(Value::record(vec![Value::str("a")]))
+                    })?;
+                    Ok(())
+                },
+                |_, fix| fix,
+            )
+            .unwrap();
+            s.concluded(false);
+            s.turn_ended_pure(plan, true, true, &mut vec![]);
+            let a = OriginAnswer::Committed {
+                op,
+                head: Head {
+                    seq: base.wrapping_add(1),
+                    last_op: Some(op),
+                },
+            };
+            if base == u64::MAX {
+                assert_eq!(
+                    s.fits(&a),
+                    Err("the committed head does not follow the settled head")
+                );
+                assert_eq!(s.head().unwrap().seq, base);
+            } else {
+                send(&mut s, a);
+                assert_eq!(s.head().unwrap().seq, base + 1);
+            }
+        });
+    }
+}
+fn fixture(mode: u32, run: impl FnOnce(&Plan, ActionsId, OriginState)) {
     let mut b = PlanBuilder::new(0, 0);
     let text = b.primitive(TypeKind::String);
     let shape = b.record("Note", &[("id", text), ("title", text)]);
@@ -107,171 +267,178 @@ fn trace(mode: u32, events: &[u32]) {
         s.set_window_links(Some(&WindowLinks::EXTENDED));
     }
     s.set_limit(2);
-    println!("start {mode}");
-    let mut offered = vec![];
-    for &event in events {
-        let mut status = 0;
-        let mut payload = 0;
-        let mut journal = vec![];
-        let op = Op {
-            epoch: 1,
-            counter: 1,
-        };
-        let answer = match event {
-            1 => Some(OriginAnswer::Opened(Ok(head(0)))),
-            2 => Some(OriginAnswer::Window {
-                read: 1,
-                rows: Ok((head(0), vec![row("b", "B")])),
-            }),
-            3 => Some(OriginAnswer::Window {
-                read: 1,
-                rows: Ok((head(0), vec![row("b", "B"), row("b", "B")])),
-            }),
-            4 => Some(OriginAnswer::Sourced),
-            5 | 6 | 7 | 8 => Some(OriginAnswer::Paged {
-                head: head(match event {
-                    5 => 1,
-                    6 => 2,
-                    7 => 2,
-                    _ => 5,
+    run(plan, action, s);
+}
+fn trace(mode: u32, events: &[u32]) {
+    fixture(mode, |plan, action, mut s| {
+        println!("start {mode}");
+        let mut offered = vec![];
+        for &event in events {
+            let mut status = 0;
+            let mut payload = 0;
+            let mut journal = vec![];
+            let op = Op {
+                epoch: 1,
+                counter: 1,
+            };
+            let answer = match event {
+                1 => Some(OriginAnswer::Opened(Ok(head(0)))),
+                2 => Some(OriginAnswer::Window {
+                    read: 1,
+                    rows: Ok((head(0), vec![row("b", "B")])),
                 }),
-                more: event != 8,
-                rows: match event {
-                    5 => vec![row("a", "A"), row("b", "X")],
-                    6 => vec![row("z", "Z")],
-                    _ => vec![row("b", "B")],
-                },
-            }),
-            9 => Some(OriginAnswer::Window {
-                read: 2,
-                rows: Err(why()),
-            }),
-            10 => Some(OriginAnswer::Window {
-                read: 3,
-                rows: Ok((head(5), vec![row("a", "A")])),
-            }),
-            11 => Some(OriginAnswer::Refused { op, why: why() }),
-            12 => Some(OriginAnswer::Reconcile { op }),
-            13 => Some(OriginAnswer::Committed {
-                op,
-                head: Head {
-                    seq: 1,
-                    last_op: Some(op),
-                },
-            }),
-            14 => Some(OriginAnswer::Window {
-                read: 2,
-                rows: Ok((head(0), vec![])),
-            }),
-            15 => Some(OriginAnswer::Served(Err(why()))),
-            16 => Some(OriginAnswer::Served(Ok(head(1)))),
-            _ => None,
-        };
-        if let Some(answer) = answer {
-            match s.fits(&answer) {
-                Ok(()) => {
-                    let (due, line, what) = s.apply_answer_pure(answer, true);
-                    status = due as u32;
-                    payload = word(what.len()) + line.map_or(0, |x| word(x.len()))
-                }
-                Err(e) => status = 100 + word(e.len()),
-            }
-        } else {
-            match event {
-                20 => {
-                    offered = s.begin_publish();
-                    payload = writes(&offered);
-                }
-                21 | 22 => {
-                    payload = writes(&s.conclude_publish(
-                        std::mem::take(&mut offered),
-                        event == 21,
-                        true,
-                    ));
-                }
-                23 => status = s.take_owed_read() as u32,
-                24 => s.force_demand_read(),
-                25 => status = s.clear_refused_publication() as u32,
-                26 => status = s.set_viewport(385.) as u32,
-                30 => {
-                    let slots = vec![Value::Bool(false); 6];
-                    let result = s.capture_with::<false, _>(
-                        plan,
-                        action,
-                        10,
-                        &slots,
-                        |_, hook| {
-                            hook(0, &[], true, &mut |_, _, _| {
-                                Ok(Value::record(vec![Value::str("a")]))
-                            })?;
-                            Ok(())
-                        },
-                        |_, fix| fix,
-                    );
-                    match result {
-                        Ok(ws) => payload = writes(&ws),
-                        Err(e) => status = 100 + word(e.len()),
+                3 => Some(OriginAnswer::Window {
+                    read: 1,
+                    rows: Ok((head(0), vec![row("b", "B"), row("b", "B")])),
+                }),
+                4 => Some(OriginAnswer::Sourced),
+                5 | 6 | 7 | 8 => Some(OriginAnswer::Paged {
+                    head: head(match event {
+                        5 => 1,
+                        6 => 2,
+                        7 => 2,
+                        _ => 5,
+                    }),
+                    more: event != 8,
+                    rows: match event {
+                        5 => vec![row("a", "A"), row("b", "X")],
+                        6 => vec![row("z", "Z")],
+                        _ => vec![row("b", "B")],
+                    },
+                }),
+                9 => Some(OriginAnswer::Window {
+                    read: 2,
+                    rows: Err(why()),
+                }),
+                10 => Some(OriginAnswer::Window {
+                    read: 3,
+                    rows: Ok((head(5), vec![row("a", "A")])),
+                }),
+                11 => Some(OriginAnswer::Refused { op, why: why() }),
+                12 => Some(OriginAnswer::Reconcile { op }),
+                13 => Some(OriginAnswer::Committed {
+                    op,
+                    head: Head {
+                        seq: 1,
+                        last_op: Some(op),
+                    },
+                }),
+                14 => Some(OriginAnswer::Window {
+                    read: 2,
+                    rows: Ok((head(0), vec![])),
+                }),
+                15 => Some(OriginAnswer::Served(Err(why()))),
+                16 => Some(OriginAnswer::Served(Ok(head(1)))),
+                _ => None,
+            };
+            if let Some(answer) = answer {
+                match s.fits(&answer) {
+                    Ok(()) => {
+                        let (due, line, what) = s.apply_answer_pure(answer, true);
+                        status = due as u32;
+                        payload = word(what.len()) + line.map_or(0, |x| word(x.len()))
                     }
+                    Err(e) => status = 100 + word(e.len()),
                 }
-                31 | 32 => s.concluded(event == 32),
-                33 | 34 => status = s.turn_ended_pure(plan, event == 33, true, &mut journal) as u32,
-                35 => {
-                    status = s
-                        .finish_replay()
-                        .err()
-                        .map_or(0, |x| word(x.capability().len()))
+            } else {
+                match event {
+                    20 => {
+                        offered = s.begin_publish();
+                        payload = writes(&offered);
+                    }
+                    21 | 22 => {
+                        payload = writes(&s.conclude_publish(
+                            std::mem::take(&mut offered),
+                            event == 21,
+                            true,
+                        ));
+                    }
+                    23 => status = s.take_owed_read() as u32,
+                    24 => s.force_demand_read(),
+                    25 => status = s.clear_refused_publication() as u32,
+                    26 => status = s.set_viewport(385.) as u32,
+                    30 => {
+                        let slots = vec![Value::Bool(false); 6];
+                        let result = s.capture_with::<false, _>(
+                            plan,
+                            action,
+                            10,
+                            &slots,
+                            |_, hook| {
+                                hook(0, &[], true, &mut |_, _, _| {
+                                    Ok(Value::record(vec![Value::str("a")]))
+                                })?;
+                                Ok(())
+                            },
+                            |_, fix| fix,
+                        );
+                        match result {
+                            Ok(ws) => payload = writes(&ws),
+                            Err(e) => status = 100 + word(e.len()),
+                        }
+                    }
+                    31 | 32 => s.concluded(event == 32),
+                    33 | 34 => {
+                        status = s.turn_ended_pure(plan, event == 33, true, &mut journal) as u32
+                    }
+                    35 => {
+                        status = s
+                            .finish_replay()
+                            .err()
+                            .map_or(0, |x| word(x.capability().len()))
+                    }
+                    _ => panic!(),
                 }
-                _ => panic!(),
             }
+            let c = s.counts();
+            let state = [
+                event,
+                status,
+                payload,
+                work(s.take_work()),
+                s.head().map_or(999, |h| word(h.seq)),
+                word(s.waiting()),
+                word(s.rollbacks_owed()),
+                word(s.unconfirmed()),
+                word(s.unshown_refusals()),
+                s.has_owed() as u32,
+                s.ask_is_out() as u32,
+                word(s.limit()),
+                s.live_read().map_or(0, |r| word(r.0)),
+                word(s.draws().len()),
+            ];
+            let count = [
+                c.edits,
+                c.head_uses,
+                c.reads,
+                c.read_rows,
+                c.entering,
+                c.changed,
+                c.leaving,
+                c.captures,
+                c.add_result_values,
+                c.stamp_floor_reads,
+                c.stamped_points,
+                c.probes,
+                c.shifts,
+                c.diffed,
+                c.copied,
+                c.validated,
+                c.updates,
+                c.publications,
+            ];
+            println!(
+                "{}",
+                state
+                    .iter()
+                    .copied()
+                    .chain(count.map(|n| word(n)))
+                    .map(|n| n.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            );
         }
-        let c = s.counts();
-        let state = [
-            event,
-            status,
-            payload,
-            work(s.take_work()),
-            s.head().map_or(999, |h| word(h.seq)),
-            word(s.waiting()),
-            word(s.rollbacks_owed()),
-            word(s.unconfirmed()),
-            word(s.unshown_refusals()),
-            s.has_owed() as u32,
-            s.ask_is_out() as u32,
-            word(s.limit()),
-            s.live_read().map_or(0, |r| word(r.0)),
-            word(s.draws().len()),
-        ];
-        let count = [
-            c.edits,
-            c.head_uses,
-            c.reads,
-            c.read_rows,
-            c.entering,
-            c.changed,
-            c.leaving,
-            c.captures,
-            c.add_result_values,
-            c.stamp_floor_reads,
-            c.stamped_points,
-            c.probes,
-            c.shifts,
-            c.diffed,
-            c.copied,
-            c.validated,
-            c.updates,
-            c.publications,
-        ];
-        println!(
-            "{}",
-            state
-                .iter()
-                .copied()
-                .chain(count.map(|n| word(n)))
-                .map(|n| n.to_string())
-                .collect::<Vec<_>>()
-                .join(" ")
-        );
-    }
+    });
 }
 fn check_panic(want: &str, f: impl FnOnce()) {
     let prev = std::panic::take_hook();
@@ -286,7 +453,7 @@ fn check_panic(want: &str, f: impl FnOnce()) {
         .unwrap();
     assert!(msg.contains(want), "{msg}");
 }
-fn stamped_capture() {
+fn stamped_capture(floor: f64) {
     let mut b = PlanBuilder::new(0, 0);
     let text = b.primitive(TypeKind::String);
     let num = b.primitive(TypeKind::Number);
@@ -378,7 +545,7 @@ fn stamped_capture() {
         OriginAnswer::Opened(Ok(head(0))),
         OriginAnswer::Window {
             read: 1,
-            rows: Ok((head(0), vec![note("a", 1.)])),
+            rows: Ok((head(0), vec![note("a", floor)])),
         },
     ] {
         s.fits(&a).unwrap();
@@ -409,7 +576,7 @@ fn stamped_capture() {
         let Value::Number(stamp) = first[1] else {
             panic!()
         };
-        assert_eq!(stamp.to_bits(), 1f64.to_bits() + 1 + i as u64);
+        assert_eq!(stamp.to_bits(), floor.abs().to_bits() + 1 + i as u64);
         if i == 0 {
             s.concluded(false);
         }
@@ -418,7 +585,10 @@ fn stamped_capture() {
     assert_eq!(s.counts().stamped_points, 3);
 }
 pub fn all() {
-    stamped_capture();
+    audit_edges();
+    for floor in [1., 0., -0.] {
+        stamped_capture(floor);
+    }
     trace(
         0,
         &[
@@ -444,6 +614,52 @@ pub fn all() {
     }
     trace(0, &[30, 31, 33, 30, 31, 34, 20, 21]);
 }
+fn growth(n: usize) {
+    fixture(0, |_, _, mut s| {
+        s.set_limit(256);
+        send(&mut s, OriginAnswer::Opened(Ok(head(0))));
+        for round in 1..=n {
+            if round != 1 {
+                s.force_demand_read();
+            }
+            let read = u64::try_from(round).unwrap();
+            assert!(
+                matches!(s.take_work().last(),Some(OriginWork::Read{read:r,limit:256}) if *r==read)
+            );
+            let title = format!("{round:01000}");
+            let rows = (0..256).map(|i| row(&format!("{i:03}"), &title)).collect();
+            send(
+                &mut s,
+                OriginAnswer::Window {
+                    read,
+                    rows: Ok((head(0), rows)),
+                },
+            );
+            let w = s.begin_publish();
+            let Value::List(items) = &w.iter().find(|x| x.0 == SlotsId(0)).unwrap().1 else {
+                panic!()
+            };
+            assert_eq!(items.len(), 256);
+            let Value::Record(r) = &items[255] else {
+                panic!()
+            };
+            assert_eq!(r[1].as_str(), Some(title.as_str()));
+            s.conclude_publish(w, true, true);
+            let counts = s.counts();
+            assert_eq!(counts.changed, 256 * (round - 1));
+            if [10, 100, 400].contains(&round) {
+                println!(
+                    "{round} {} {} {} {}",
+                    counts.reads, counts.changed, counts.diffed, counts.copied
+                );
+            }
+        }
+    })
+}
 fn main() {
+    if let Some(n) = std::env::args().nth(1) {
+        growth(n.parse().unwrap());
+        return;
+    }
     all()
 }

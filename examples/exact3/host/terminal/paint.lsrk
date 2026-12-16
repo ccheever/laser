@@ -25,13 +25,19 @@ pub fn term_paint_snap_rect(x,y,w,h: f32,edit dst: Slice[i32]) -> bool:
 	if y1>y0: dst[3]=y1-y0
 	return true
 
-// Per stop: row, column, display width, projection (0 original, 1 mask,
-// 2 hard break or final stop, 3 control replacement).
-@export_abi
-pub fn term_paint_field(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],limit: u32,multi,secure: bool,edit cells: Slice[u32]) -> bool:
+// Byte spans borrow the original text only until this invocation returns.
+// 0 original, 1 mask, 2 hard break or final stop, 3 control replacement.
+pub record TermField:
+	start: u32
+	end: u32
+	row: u32
+	col: u32
+	width: u32
+	tag: u32
+
+fn term_build_fields(text: Slice[u8],ends: Slice[u32],supplied: bool,widths: Slice[u8],limit: u32,multi,secure: bool,edit rows: Arena[TermField]) -> bool:
 	facets fuel
-	if ends.len!=widths.len or cells.len/4<=ends.len: return false
-	if base_validate(text)!=as_u64(text.len): return false
+	requires not supplied or widths.len==ends.len
 	var row: u32=0
 	var col: u32=0
 	var start: u32=0
@@ -39,7 +45,9 @@ pub fn term_paint_field(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],limit
 		let end=ends[i]
 		if end<=start or end>text.len: return false
 		if end<text.len and (text[end]&192)==128: return false
-		var w=as_u32(widths[i])
+		var w: u32=0
+		if supplied: w=as_u32(widths[i])
+		else: w=term_measure_cluster_cols(text.tail(start).take(end-start))
 		if w==0: w=1
 		if w>2: w=2
 		var tag: u32=0
@@ -56,6 +64,7 @@ pub fn term_paint_field(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],limit
 				var j=start
 				while j<end:
 					let s=base_scalar(s: text,at: j)
+					if as_u32(s>>32)<=j: return false
 					j=as_u32(s>>32)
 					if base_control(as_u32(s)):
 						tag=3
@@ -64,26 +73,101 @@ pub fn term_paint_field(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],limit
 		if multi and w>0 and col>0 and col+w>limit:
 			row+=1
 			col=0
-		let p=i*4
-		cells[p]=row
-		cells[p+1]=col
-		cells[p+2]=w
-		cells[p+3]=tag
+		if not rows.push(TermField(start:,end:,row:,col:,width: w,tag:)): return false
 		if w==0:
 			row+=1
 			col=0
 		else: col+=w
 		start=end
 	if start!=text.len: return false
-	let p=ends.len*4
-	cells[p]=row
-	cells[p+1]=col
-	cells[p+2]=0
-	cells[p+3]=2
+	return rows.push(TermField(start:,end: start,row:,col:,width: 0,tag: 2))
+
+// The supplied-width entry also exercises malformed spans independently
+// of the grapheme decoder.
+@export_abi
+pub fn term_paint_field(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],limit: u32,multi,secure: bool,edit cells: Slice[u32]) -> bool:
+	facets fuel
+	if ends.len!=widths.len or cells.len/4<=ends.len: return false
+	if base_validate(text)!=as_u64(text.len): return false
+	var rows: Arena[TermField]=arena_new(0)
+	if not term_build_fields(text:,ends:,supplied: true,widths:,limit:,multi:,secure:,edit rows:): return false
+	for i in 0..<rows.len:
+		let t=rows[i]
+		let p=i*4
+		cells[p]=t.row
+		cells[p+1]=t.col
+		cells[p+2]=t.width
+		cells[p+3]=t.tag
 	return true
 
-// Sorted signed screen stops. Return a one-based index to distinguish
-// a click before the first stop from a stop whose payload is zero.
+// An empty rectangle asks for vertical navigation stops. Otherwise use
+// a content rectangle and clip rectangle. Output the visible stops,
+// their source indices, cursor and six-word Grid.put requests.
+@export_abi
+pub fn term_paint_layout(text: Slice[u8],limit: u32,multi,secure,placeholder,focused: bool,caret: u32,rect: Slice[i32],edit ends: Slice[u32],edit stops: Slice[i32],edit draw: Slice[i32]) -> u32:
+	facets fuel
+	let count=term_measure_boundaries(text:,paragraph: false,edit ends:)
+	if count>ends.len or count>=stops.len/2: return 0xffffffff
+	var rows: Arena[TermField]=arena_new(0)
+	if not term_build_fields(text:,ends: ends.take(count),supplied: false,widths: b"",limit:,multi:,secure: secure and not placeholder,edit rows:): return 0xffffffff
+	if rect.len==0:
+		for i in 0..<rows.len:
+			stops[i*2]=as_i32(rows[i].row)
+			stops[i*2+1]=as_i32(rows[i].col)
+		return rows.len
+	if rect.len!=8 or draw.len<4 or limit==0: return 0xffffffff
+	var pos: u32=0
+	if focused and not placeholder:
+		pos=caret
+		if pos>count: pos=count
+	let cur=rows[pos]
+	var height: u32=1
+	if rect[3]>1: height=as_u32(rect[3])
+	var top: u32=0
+	if cur.row>=height: top=cur.row-height+1
+	var first: u32=0
+	while first<pos:
+		let t=rows[first]
+		if multi:
+			if t.row>=top: break
+		else:
+			if cur.col-t.col<limit: break
+		first+=1
+	let left=rows[first].col
+	var cx=cur.col-left
+	if cx>=limit: cx=limit-1
+	let x=rect[0]+as_i32(cx)
+	let y=rect[1]+as_i32(cur.row-top)
+	draw[0]=0
+	if focused and term_grid_cell_rect_contains(x: rect[4],y: rect[5],w: rect[6],h: rect[7],c: x,r: y): draw[0]=1
+	draw[1]=x
+	draw[2]=y
+	var hits: u32=0
+	var used: u32=4
+	for i in first..<rows.len:
+		let t=rows[i]
+		let px=rect[0]+as_i32(t.col-left)
+		let py=rect[1]+as_i32(t.row-top)
+		if (not multi and px>=rect[0]+rect[2]) or py>=rect[5]+rect[7]: break
+		if not placeholder and py>=rect[5] and px<rect[4]+rect[6]:
+			stops[hits*2]=py
+			stops[hits*2+1]=px
+			if stops.len/3<=hits: return 0xffffffff
+			stops[stops.len-1-hits]=as_i32(i)
+			hits+=1
+		if t.width>0 and px+as_i32(t.width)<=rect[0]+rect[2]:
+			if draw.len-used<6: return 0xffffffff
+			draw[used]=px
+			draw[used+1]=py
+			draw[used+2]=as_i32(t.start)
+			draw[used+3]=as_i32(t.end)
+			draw[used+4]=as_i32(t.width)
+			draw[used+5]=as_i32(t.tag)
+			used+=6
+	draw[3]=as_i32(used)
+	return hits
+
+// One-based result. A click before the first sorted stop returns zero.
 @export_abi
 pub fn term_paint_caret(stops: Slice[i32],row,col: i32) -> u32:
 	facets fuel

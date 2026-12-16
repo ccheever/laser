@@ -5,6 +5,7 @@ use exact_delivery as stock;
 use stock::{Error, Result};
 include!(env!("PRIVATE_ORACLE"));
 
+mod audit;
 struct BootId(u64);
 
 struct Seed(u64);
@@ -25,8 +26,8 @@ fn main() {
     assert_eq!(admission::count32(u32::MAX as usize).unwrap(), u32::MAX);
     assert_eq!(admission::count32(u32::MAX as usize + 1).unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
     let mut random = Seed(0xbf15_0ebe_dcda_7131);
-    let mut counts = [0usize; 9];
-    let mut accepted = [0usize; 7];
+    let mut counts = [0usize; 14];
+    let mut accepted = [0usize; 12];
     for i in 0..1_000_000 {
         let mut digest = [0; 32];
         for byte in &mut digest {
@@ -168,7 +169,7 @@ fn main() {
             u64::from_le_bytes(bytes[..8].try_into().unwrap()),
             "{i} {bytes:?}"
         );
-        counts[8] += 1;
+        counts[13] += 1;
     }
     for i in 0..1_000_000 {
         let mut mask = || {
@@ -218,6 +219,11 @@ fn main() {
         msg.to_string(),
         "invalid seek to a negative or overflowing position"
     );
+    let scalars=audit::readers(&mut counts,&mut accepted);
+    audit::small_indexes(&mut counts,&mut accepted);
+    let indexes=audit::indexes();
+    println!("{scalars}");
+    println!("{indexes:?}");
     println!("{counts:?}");
     println!("{accepted:?}");
 }

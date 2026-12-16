@@ -6,6 +6,10 @@ pub fn test_initial() -> bool:
 	var dst: FixedArray[u8, 90]=fixed_new()
 	if dev_initial(edit dst: dst.as_mut_slice())!=90: return false
 	return base_compare(a: dst.as_slice(), b: b"{\"session\":{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},\"durable\":{}}")==0
+pub fn test_unrecognized() -> bool:
+	var dst: FixedArray[u8, 70]=fixed_new()
+	if dev_step(tag: 1, name: b"other", id: 10, now: 10, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=70: return false
+	return base_compare(a: dst.as_slice(), b: b"[{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},[]]")==0
 pub fn test_cancel() -> bool:
 	var dst: FixedArray[u8, 70]=fixed_new()
 	if dev_step(tag: 0, name: b"", id: 10, now: 10, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=70: return false
@@ -84,88 +88,116 @@ pub fn test_network4_2() -> bool:
 	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"ethernet\",\"isInternetReachable\":true,\"saveData\":true}")==0
 pub fn test_info() -> bool:
 	var dst: FixedArray[u8,43]=fixed_new()
-	if dev_device_info_json(os: b"\"ios\"", arch: b"\"arm64\"", cpus: 4, edit dst: dst.as_mut_slice())!=43: return false
+	if dev_device_info_json(os: b"ios", arch: b"arm64", cpus: 4, edit dst: dst.as_mut_slice())!=43: return false
 	return base_compare(a: dst.as_slice(), b: b"{\"arch\":\"arm64\",\"logicalCpus\":4,\"os\":\"ios\"}")==0
 pub fn test_bat0() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 85.0, charging: true, low: false, edit flags: f.as_mut_slice())
-	return x==0.85 and f[0]==1 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4635681760191971328), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4605831338911806259 and f[0]==1 and f[1]==0
 pub fn test_bat1() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 0.0, charging: false, low: true, edit flags: f.as_mut_slice())
-	return x==0.0 and f[0]==0 and f[1]==1
+	let x=dev_battery(level: f64_from_bits(0), charging: false, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==0 and f[0]==0 and f[1]==1
 pub fn test_bat2() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 100.0, charging: true, low: false, edit flags: f.as_mut_slice())
-	return x==1.0 and f[0]==1 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4636737291354636288), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4607182418800017408 and f[0]==1 and f[1]==0
 pub fn test_bat3() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 97.0, charging: false, low: false, edit flags: f.as_mut_slice())
-	return x==0.97 and f[0]==0 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4636526185122103296), charging: false, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4606912202822375178 and f[0]==0 and f[1]==0
 pub fn test_bat4() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 36.0, charging: true, low: true, edit flags: f.as_mut_slice())
-	return x==0.36 and f[0]==1 and f[1]==1
+	let x=dev_battery(level: f64_from_bits(4630263366890291200), charging: true, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4600156803381319434 and f[0]==1 and f[1]==1
 pub fn test_bat5() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 75.0, charging: false, low: false, edit flags: f.as_mut_slice())
-	return x==0.75 and f[0]==0 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4634978072750194688), charging: false, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4604930618986332160 and f[0]==0 and f[1]==0
 pub fn test_bat6() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 46.0, charging: true, low: false, edit flags: f.as_mut_slice())
-	return x==0.46 and f[0]==1 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4631670741773844480), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4601958243232267633 and f[0]==1 and f[1]==0
 pub fn test_bat7() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: -43.0, charging: false, low: true, edit flags: f.as_mut_slice())
-	return x==0.0 and f[0]==0 and f[1]==1
+	let x=dev_battery(level: f64_from_bits(13854620566163554304), charging: false, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==0 and f[0]==0 and f[1]==1
 pub fn test_bat8() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: -32.0, charging: true, low: false, edit flags: f.as_mut_slice())
-	return x==0.0 and f[0]==1 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(13853072453791645696), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==0 and f[0]==1 and f[1]==0
 pub fn test_bat9() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 71.0, charging: false, low: false, edit flags: f.as_mut_slice())
-	return x==0.71 and f[0]==0 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4634696597773484032), charging: false, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4604570331016142520 and f[0]==0 and f[1]==0
 pub fn test_bat10() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 10.0, charging: true, low: true, edit flags: f.as_mut_slice())
-	return x==0.1 and f[0]==1 and f[1]==1
+	let x=dev_battery(level: f64_from_bits(4621819117588971520), charging: true, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4591870180066957722 and f[0]==1 and f[1]==1
 pub fn test_bat11() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: -47.0, charging: false, low: false, edit flags: f.as_mut_slice())
-	return x==0.0 and f[0]==0 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(13855183516116975616), charging: false, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==0 and f[0]==0 and f[1]==0
 pub fn test_bat12() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 132.0, charging: true, low: false, edit flags: f.as_mut_slice())
-	return x==1.0 and f[0]==1 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4638848353679966208), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4607182418800017408 and f[0]==1 and f[1]==0
 pub fn test_bat13() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 83.0, charging: false, low: true, edit flags: f.as_mut_slice())
-	return x==0.83 and f[0]==0 and f[1]==1
+	let x=dev_battery(level: f64_from_bits(4635541022703616000), charging: false, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4605651194926711439 and f[0]==0 and f[1]==1
 pub fn test_bat14() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 70.0, charging: true, low: false, edit flags: f.as_mut_slice())
-	return x==0.7 and f[0]==1 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4634626229029306368), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4604480259023595110 and f[0]==1 and f[1]==0
 pub fn test_bat15() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 61.0, charging: false, low: false, edit flags: f.as_mut_slice())
-	return x==0.61 and f[0]==0 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4633781804099174400), charging: false, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4603669611090668421 and f[0]==0 and f[1]==0
 pub fn test_bat16() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 120.0, charging: true, low: true, edit flags: f.as_mut_slice())
-	return x==1.0 and f[0]==1 and f[1]==1
+	let x=dev_battery(level: f64_from_bits(4638144666238189568), charging: true, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4607182418800017408 and f[0]==1 and f[1]==1
 pub fn test_bat17() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 119.0, charging: false, low: false, edit flags: f.as_mut_slice())
-	return x==1.0 and f[0]==0 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4638074297494011904), charging: false, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4607182418800017408 and f[0]==0 and f[1]==0
 pub fn test_bat18() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 130.0, charging: true, low: false, edit flags: f.as_mut_slice())
-	return x==1.0 and f[0]==1 and f[1]==0
+	let x=dev_battery(level: f64_from_bits(4638777984935788544), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4607182418800017408 and f[0]==1 and f[1]==0
 pub fn test_bat19() -> bool:
 	var f: FixedArray[u8,2]=fixed_new()
-	let x=dev_battery(level: 57.0, charging: false, low: true, edit flags: f.as_mut_slice())
-	return x==0.57 and f[0]==0 and f[1]==1
+	let x=dev_battery(level: f64_from_bits(4633218854145753088), charging: false, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4603309323120478781 and f[0]==0 and f[1]==1
+pub fn test_bat20() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: f64_from_bits(9223372036854775808), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==9223372036854775808 and f[0]==1 and f[1]==0
+pub fn test_bat21() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: f64_from_bits(9221120237041090560), charging: false, low: false, edit flags: f.as_mut_slice())
+	return x!=x and f[0]==0 and f[1]==0
+pub fn test_bat22() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: f64_from_bits(9218868437227405312), charging: true, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4607182418800017408 and f[0]==1 and f[1]==1
+pub fn test_bat23() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: f64_from_bits(18442240474082181120), charging: false, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==0 and f[0]==0 and f[1]==0
+pub fn test_bat24() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: f64_from_bits(4636737291354636287), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4607182418800017407 and f[0]==1 and f[1]==0
+pub fn test_bat25() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: f64_from_bits(4636737291354636289), charging: false, low: true, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==4607182418800017408 and f[0]==0 and f[1]==1
+pub fn test_bat26() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: f64_from_bits(1), charging: true, low: false, edit flags: f.as_mut_slice())
+	return f64_to_bits(x)==0 and f[0]==1 and f[1]==0
 pub fn test_clock0() -> bool:
 	var s: FixedArray[u64,11]=fixed_new()
 	if dev_monitor(edit s: s.as_mut_slice(), op: 0, now: 100, value: 1, flags: 0)!=1: return false
@@ -302,3 +334,161 @@ pub fn test_events() -> bool:
 	var published: FixedArray[u64,2]=fixed_new()
 	if dev_event(edit published: published.as_mut_slice(), op: 1, incoming: 9)!=1: return false
 	return dev_event(edit published: published.as_mut_slice(), op: 2, incoming: 0)==1
+
+pub fn test_depth() -> bool:
+	var nested: FixedArray[u8,513]=fixed_new()
+	for i in 0..<256:
+		nested[i]=91
+		nested[512-i]=93
+	nested[256]=48
+	if not dev_valid(nested.as_slice()): return false
+	nested[512]=125
+	if dev_valid(nested.as_slice()): return false
+	nested[512]=255
+	return not dev_valid(nested.as_slice())
+
+pub fn test_compact() -> bool:
+	let s=b"{\"z\":[\"\\\"\",{},[3]],\"value\":42}"
+	let i=dev_field(s:, start: 0, key: b"value")
+	if i>=s.len or s[i]!=52: return false
+	if dev_field(s:, start: s.len, key: b"z")!=s.len: return false
+	if dev_field(s:, start: 1, key: b"z")!=s.len: return false
+	if dev_field(s:, start: 0, key: b"missing")!=s.len: return false
+	if dev_field(s: b"{\"z\"", start: 0, key: b"z")!=4: return false
+	if dev_field(s: b"{\"z\"x", start: 0, key: b"z")!=5: return false
+	if dev_end(s: b"1,2", at: 0)!=1 or dev_end(s: b"1]", at: 0)!=1: return false
+	if dev_end(s: b"\"\\\"\"!", at: 0)!=4: return false
+	if dev_end(s: b"[1,2]", at: 0)!=5: return false
+	if dev_end(s: b"[]!", at: 0)!=2 or dev_end(s: b"\"\"!", at: 0)!=2: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if dev_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: s.len)!=4: return false
+	if not dst.as_slice().eq_at(0,b"null"): return false
+	if dev_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: i)!=2: return false
+	if dst[0]!=52 or dst[1]!=50: return false
+	if dev_put(edit dst: dst.as_mut_slice(), at: 4, v: b"x")!=4294967295: return false
+	if dev_num(edit dst: dst.as_mut_slice(), at: 0, x: 9999)!=4: return false
+	if dev_num(edit dst: dst.as_mut_slice(), at: 0, x: 10000)!=4294967295: return false
+	if dev_reply(edit dst: dst.as_mut_slice(), at: 0, id: 13, err: true)!=4294967295: return false
+	var msg: FixedArray[u8,64]=fixed_new()
+	let n=dev_reply(edit dst: msg.as_mut_slice(), at: 0, id: 13, err: true)
+	return n<64 and msg.as_slice().eq_at(0,b"{\"Reply\":{\"request_id\":13,\"result\":{\"Err\":")
+
+pub fn test_suspended() -> bool:
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 2, completion: 0)!=1: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 2, completion: 1)!=5: return false
+	if q[0]!=1 or a[0]!=0: return false
+	f[0]=0
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 3, completion: 0)!=3: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 3, completion: 1)!=5: return false
+	if q[0]!=0 or a[0]!=1: return false
+	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice(), ready: false)!=0: return false
+	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice().tail_mut(1), ready: true)!=2: return false
+	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice(), ready: true)!=1: return false
+	if a[0]!=0 or q[0]!=1 or q[1]!=7: return false
+	f[0]=0
+	for i in 0..<3:
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 4, completion: 0)!=8+i: return false
+	return a[0]==0 and q[0]==0
+
+pub fn test_limits() -> bool:
+	if dev_logical_cpus(17)!=17: return false
+	var flags: FixedArray[u8,2]=fixed_new()
+	let neg=dev_battery(level: f64_from_bits(9223372036854775808), charging: false, low: false, edit flags: flags.as_mut_slice())
+	if f64_to_bits(neg)!=9223372036854775808: return false
+	var s: FixedArray[u64,11]=fixed_new()
+	if dev_monitor(edit s: s.as_mut_slice(), op: 0, now: 0, value: 1, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 0, value: 7, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 4, now: 0, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 10, now: 16, value: 0, flags: 0)!=0: return false
+	return s[7]==1
+
+pub fn test_single_slot() -> bool:
+	var q: FixedArray[u64,4]=fixed_new()
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 8, lease: 9)!=0: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)!=2: return false
+	if q[2]!=8 or q[3]!=9: return false
+	var one: FixedArray[u64,3]=fixed_new()
+	if dev_queue(edit q: one.as_mut_slice(), op: 1, id: 0, action: 8)!=0: return false
+	if one[0]!=1 or one[2]!=8: return false
+	if dev_queue(edit q: one.as_mut_slice(), op: 1, id: 0, action: 7)!=8: return false
+	if one[2]!=7: return false
+	if dev_queue(edit q: one.as_mut_slice(), op: 5, id: 0, action: 9)!=7: return false
+	if one[0]!=1: return false
+	if dev_queue(edit q: one.as_mut_slice(), op: 1, id: 1, action: 3)!=18446744073709551615: return false
+	if dev_queue(edit q: one.as_mut_slice(), op: 4, id: 0, action: 0)!=0: return false
+	return one[0]==0
+
+pub fn test_empty_field() -> bool:
+	return dev_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_wait_capacity() -> bool:
+	if dev_scenario(2)!=26 or dev_scenario(3)!=18: return false
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	f[0]=3
+	f[1]=17
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice().tail_mut(2), id: 17, action: 2, completion: 1)!=11: return false
+	if f[0]!=3 or a[2]!=0: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 17, action: 2, completion: 1)!=5: return false
+	return a[0]==1 and a[1]==17
+
+pub fn test_command_table() -> bool:
+	var data: FixedArray[u64,2]=fixed_new()
+	for i in 0..<5:
+		if dev_script(step: i, edit data: data.as_mut_slice())!=i+1: return false
+		if i==0 and data[0]!=1: return false
+		if i==1 and (data[0]!=10 or data[1]!=18): return false
+		if i==2 and data[0]!=26: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if dev_command(op: 1, detail: b"", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"getInfo"): return false
+	if dev_command(op: 2, detail: b"", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"getNetwork"): return false
+	if dev_command(op: 3, detail: b"", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"PENDING"): return false
+	if dev_command(op: 4, detail: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
+	let want=b"canonical scenario left a call pending: pending"
+	if dev_command(op: 4, detail: b"pending", edit dst: dst.as_mut_slice())!=want.len: return false
+	return base_compare(a: dst.as_slice().take(want.len), b: want)==0
+
+pub fn test_delivery_path() -> bool:
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if dev_device_info_json(os: b"\xff", arch: b"", cpus: 1, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dev_device_info_json(os: b"", arch: b"\xff", cpus: 1, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dev_clock(now: 7, incoming: 7)!=7: return false
+	for op in 1..<3:
+		f[0]=0
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: as_u64(op), completion: 0)!=1: return false
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 8, action: as_u64(op), completion: 0)!=op+1: return false
+		if q[0]!=0 or f[1]!=8: return false
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 8, action: as_u64(op), completion: 0)!=4: return false
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 8, action: as_u64(op), completion: 0)!=6: return false
+	f[0]=10
+	return dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 4, completion: 0)==6
+
+pub fn test_fragment_ends() -> bool:
+	let token=b"{X\"z\":12}"
+	if dev_field(s: token, start: 0, key: b"\"z")!=token.len: return false
+	let separator=b"{\"x\":1]\"y\":2}"
+	if dev_field(s: separator, start: 0, key: b"y")!=separator.len: return false
+	let end=b"{\"x\":1"
+	if dev_field(s: end, start: 0, key: b"y")!=end.len: return false
+	return dev_field(s: b"{", start: 0, key: b"")==1
+
+pub fn test_input_order() -> bool:
+	var dst: FixedArray[u8,7]=fixed_new()
+	dst[0]=42
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"\xff", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=42: return false
+	if dev_step(tag: 0, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return dev_step(tag: 2, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7

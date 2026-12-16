@@ -76,6 +76,38 @@ SEEDS=[
     ("la_leaf_install","result.scroll=la_leaf_scroll(f)","result.scroll=false"),
     ("la_leaf_block_start","f.padding.right","f.padding.left"),
     ("la_leaf_intrinsic_space","input.ignore_inline_bounds","false"),
+    # Independent audits and both observed implementation failures.
+    ("la_leaf_has_keyword", "a<=3", "a<=4"),
+    ("la_leaf_has_keyword", "b<=3", "b<=4"),
+    ("la_leaf_has_keyword", "c<=3", "c<=4"),
+    ("la_leaf_install", "lu_add(a: baseline.raw, b: la_leaf_block_start(f))", "baseline.raw+%la_leaf_block_start(f)"),
+    ("la_leaf_size_for", " or plan.round_trip", ""),
+    ("la_leaf_extent", "lu_add(a: lu_add(a: lu_add(a:, b:), b: c), b: d)", "a+%b+%c+%d"),
+    ("la_leaf_used", "lu_add(a: raw, b: bounds.edge)", "raw+%bounds.edge"),
+    ("la_leaf_plan", " and not f.intrinsic", ""),
+    ("la_leaf_bounds", "if not default_min:", "if true:"),
+    ("la_leaf_wire_length", "0x7fffffff", "0xffffffff"),
+    ("la_leaf_wire_length", "((flags>>32)&0x7fffffff)==0", "true"),
+    ("la_leaf_plan", "and la_leaf_default_min(f.y.lower)", "or la_leaf_default_min(f.y.lower)"),
+    ("la_leaf_table_edit", "if result.len<3:", "if result.len<3 or keep>0xffffffff:"),
+    # Surviving kmutate cases.
+    ("la_leaf_memo_record", "m.size.first!=m.inline_sizes.max_content", "false"),
+    ("la_leaf_answer_inline", "tag==LA_LEAF_SIZING_BLOCK_TEXT", "tag!=LA_LEAF_SIZING_BLOCK_TEXT"),
+    ("la_leaf_intrinsic_space", "definite: false", "definite: true"),
+    ("la_leaf_grow_undo", "depth==0xffffffff", "false"),
+    ("la_leaf_apply_block_offer", "ok: true, diagnostic: 0, value: la_leaf_some", "ok: false, diagnostic: 0, value: la_leaf_some"),
+    ("la_leaf_plan", "not y.known.present or", "y.known.present or"),
+    ("la_leaf_has_keyword", "b<=3", "b<3"),
+    ("la_leaf_has_keyword", "c<=3", "c<3"),
+    ("la_leaf_prepare", "not natural and f.border_box", "not natural or f.border_box"),
+    ("la_leaf_prepare", "if seed.replaced:", "if true:"),
+    # Independent review of the integrated leaf at 549c1a092f.
+    ("la_leaf_bounds", "la_leaf_max(a: zero_lower.raw, b: 0)", "zero_lower.raw"),
+    ("la_leaf_transfer", "la_leaf_max(a: transferred, b: 0)", "transferred"),
+    ("la_leaf_scrollable", " or v==LA_OVERFLOW_HIDDEN", ""),
+    ("la_leaf_keywords", "la_leaf_or(value: available, fallback: 0)", "la_leaf_or(value: available, fallback: 1)"),
+    ("la_leaf_table_edit", "links[0]>0xfffffffc", "links[0]>0xfffffffd"),
+    ("la_leaf_keywords", " and a.size.auto_value", ""),
 ]
 
 def mutate(src,folder,rows,script):

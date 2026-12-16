@@ -86,6 +86,20 @@ def proof(target):
     return dict(approved=a,residual=r['lean_total_sites']-a)
 
 
+if not bench:
+    # Compile the exact public file in isolation from the joined schema.
+    shutil.copyfile('shared/module_schema.lsrk',d/'module_schema.lsrk')
+    consumer='from "module_schema.lsrk" import MsSchemaLease, schema_lease, schema_lease_field, schema_lease_replace\n'
+    boundary=Path('oracle/boundaries.lsrk').read_text()
+    consumer+=boundary[boundary.index('pub fn test_ms_limit_module_schema('):].split('\n@export_abi')[0]
+    (d/'consumer.lsrk').write_text(consumer)
+    imported=json.loads(run(laser,'test','consumer.lsrk','--json'))
+    assert imported['ok'] and imported['passed']==1
+    assert set(imported['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    run(laser,'build','consumer.lsrk','--target=wasm32','--release','--lean','-o','consumer.wasm')
+    assert run('node',root/'oracle/wasm.js','consumer.wasm').strip()=='Wasm tests 1'
+    stage['sibling_import']=dict(arms=imported['arms'],passed=1,wasm_passed=1)
+
 if k_only:
     build()
     run(laser,'build',lib,'--target=wasm32','--release','--lean','-o','library.wasm')
@@ -150,7 +164,7 @@ if not bench:
     for inc in ['vectors_toml.inc','regressions.inc','inputs.inc']:
         shutil.copyfile(root/'oracle'/inc,examples/inc)
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
-    (examples/'surface_private.inc').write_text('include!("scheme.inc");\nfn schema_wire(m:&ModuleSchema)->String{ serde_json::to_string(m).unwrap() }')
+    (examples/'surface_private.inc').write_text('include!("scheme.inc");\nfn schema_wire(m:&ModuleSchema)->String{ serde_json::to_string(m).unwrap() }\nfn pinned_declaration(text:&str)->Result<String,String>{export::export_declaration_json(&ModuleSchema::from_toml(text)?)}')
     surface,control=observed(d,cargo,'run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     (scratch/'vectors.jsonl').write_text(raw)
@@ -177,9 +191,15 @@ if not bench:
     exports=set(re.findall(r'(?m)^pub fn ms_(\w+)\(',body))
     assert exports==set(jobs(vectors)), exports.symmetric_difference(jobs(vectors))
     # Enforce at least one tested entry for each private implementation.
-    definition=r'(?m)^(?:pub )?fn (ms_\w+)\('
+    definition=r'(?m)^(?:pub )?fn ((?:ms_|schema_)\w+)\('
     own=set(re.findall(definition,body))
-    reachable=set().union(*(set(re.findall(definition,select(body,job))) for job in exports))
+    parts={job:select(body,job) for job in sorted(exports)}
+    reachable=set().union(*(set(re.findall(definition,part)) for part in parts.values()))
+    mutations=Path('oracle/mutations').read_text().splitlines()
+    assert len(set(mutations))==len(mutations)
+    for line in mutations:
+        job,old,new=line.split('\t')
+        assert old in parts[job] and old!=new,line
     assert not own-reachable, sorted(own-reachable)
     stage['reachable_functions']=len(reachable)
     tests=[replay(i,v) for i,v in enumerate(vectors)]
@@ -193,37 +213,39 @@ if not bench:
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     stage.update(arms=verdict['arms'],passed=len(tests),boundary_passed=count,sha256=hashlib.sha256(recorded).hexdigest(),refused={})
     print('Three arms',len(tests),'boundary tests',count,flush=True)
-    stage['commands'].append('./oracle/faults.sh')
-    sample_log=(scratch/'schema-mutations.log').open('w')
-    samples=subprocess.Popen(['./oracle/faults.sh'],stdout=sample_log,stderr=subprocess.STDOUT)
-    for line in Path('oracle/mutations').read_text().splitlines():
+    from sweep import plan
+    changed,cached,no_candidates,old_pin=plan(paths,vectors,replay,limits)
+    samples=None
+    if changed:
+        sample_cmd=['./oracle/faults.sh',*changed]
+        stage['commands'].append(shlex.join(sample_cmd))
+        with (scratch/'schema-mutations.log').open('w') as sample_log:
+            samples=subprocess.Popen(sample_cmd,stdout=sample_log,stderr=subprocess.STDOUT)
+    for line in mutations:
         job,old,new=line.split('\t')
-        part=select(body,job)
-        assert old in part,old
+        part=parts[job]
         m=d/'mutant.lsrk'
         m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
         stage['refused'][line]=run(laser,'test',m,'--json',mutation=True)
     print('Mutations refused',len(stage['refused']),flush=True)
-    sample_log.close()
-    if samples.wait()!=0:
+    if samples and samples.wait()!=0:
         raise RuntimeError((scratch/'schema-mutations.log').read_text()[-1200:])
     sampled={}
     out=scratch/'schema-mutations'
-    outcomes={line.split()[0]:line.split()[1:] for line in (out/'outcomes').read_text().splitlines()}
-    for path in sorted(root.glob('*.lsrk')):
-        with (out/(path.name+'.tsv')).open() as f:
+    if changed:
+        outcomes={line.split()[0]:line.split()[1:] for line in (out/'outcomes').read_text().splitlines()}
+    for file in changed:
+        with (out/(file+'.tsv')).open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
-        if not rows:
-            assert path.name=='unicode.lsrk'
-            continue
         row,=rows
-        assert row['result']=='refused'
-        record=outcomes[path.name]
-        assert record[1]=='failed' and int(record[2])>0,(path.name,record)
-        sampled[path.name]=dict(line=int(row['line']),old=row['was'],new=row['became'],failed=int(record[2]))
-    stage['kmutate']=dict(seed=1,limit_per_file=1,files=len(list(root.glob('*.lsrk'))),
-                           no_candidates=['unicode.lsrk'],refused=sampled)
-    print('kmutate refused',len(sampled),flush=True)
+        assert row['file']==file and row['result']=='refused',row
+        record=outcomes[file]
+        assert record[1]=='failed' and int(record[2])>0,(file,record)
+        sampled[file]=dict(line=int(row['line']),old=row['was'],new=row['became'],failed=int(record[2]))
+    stage['kmutate']=dict(seed=1,limit_per_file=1,files=len(changed)+len(cached)+len(no_candidates),
+                          no_candidates=no_candidates,refused={**cached,**sampled},rerun=changed,
+                          reused=dict(compiler_pin=old_pin,files=sorted([*cached,*no_candidates])))
+    print('kmutate refused',len(sampled),'fresh and',len(cached),'retained',flush=True)
     stage=report['rung1']=dict(commands=[])
     for target in ['native64','wasm32']:
         stage[target]=proof(target)
@@ -276,7 +298,7 @@ if not bench:
           '--extern','schema_k='+str(d/'libschema_k.rlib'),'-Lnative='+str(d))
     total=1_000_000
     grammar=json.loads(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/grammar',str(total)))
-    required={'materialize','module_schema_from_toml','protocol_schema_from_toml','parse_read','assemble_android_manifest',
+    required={'schema_lease','schema_lease_field','schema_lease_replace','materialize','module_schema_from_toml','protocol_schema_from_toml','parse_read','assemble_android_manifest',
               'swift_pins','protocol_routes','apple_access','android_permissions','slug','valid_scheme','package_short_name'}
     assert set(grammar['entries'])==required
     for job,counts in grammar['entries'].items():
@@ -289,7 +311,7 @@ if not bench:
     assert stage['unicode_scalars']==0x110000-0x800
     try:
         install(src,orig,root/'oracle/adapter')
-        (examples/'surface_private.inc').write_text('use exact_module_schema::{schema_wire, local::valid_scheme};')
+        (examples/'surface_private.inc').write_text('use exact_module_schema::{schema_wire, pinned_declaration, local::valid_scheme};')
         for name in ("tests.rs","local/tests.rs"):
             assert (src/name).read_bytes()==(orig/name).read_bytes()
         for name in ("lib.rs","predicates.rs","local.rs","local/parse.rs","local/release.rs","closure.rs","k.rs","k/rows.rs"):

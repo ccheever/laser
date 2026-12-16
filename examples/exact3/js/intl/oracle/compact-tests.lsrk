@@ -1,0 +1,9 @@
+// Direct ABI callers can supply a style that would overflow style * 2.
+// The public NumberStyle enum never generates this bit pattern.
+@export_abi
+pub fn test_intl_compact_style_range() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 24]=fixed_new()
+	var tmp: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	return intl_compact(patterns: b"\x00", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, percent: b"", bits: 0, style: 2147483648, grouping: true, minimum: 256, maximum: 256, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())== -2

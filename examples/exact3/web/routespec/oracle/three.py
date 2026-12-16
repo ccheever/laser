@@ -18,6 +18,15 @@ def replay(path):
                f'\tlet d={literal(d)}']
         if op==3:
             lines.append(f'\treturn web_routespec_features(d:, plan: 0)=={answer[0]}')
+        elif op==15:
+            lines.append(f'\tlet bits=web_routespec_features(d:, plan: 1)')
+            lines.append(f'\treturn bits>=0 and (bits&1)=={answer[0]}')
+        elif op==16:
+            lines.append(f'\tlet code=web_url_inputs_read(d:, snapshot: 0)')
+            lines.append(f'\treturn code>=0 and (code!=0)=={str(bool(answer[0])).lower()}')
+        elif op==17:
+            lines.append('\tvar site: FixedArray[u8,4]=fixed_new()')
+            lines.append(f'\treturn web_routespec_hrefs(d:, edit dst: site.as_mut_slice())=={[0,4,-4][answer[0]]}')
         elif op==11:
             lines.append(f'\treturn web_url_inputs_read(d:, snapshot: {answer[0]})=={answer[1]}')
         else:
@@ -30,12 +39,13 @@ def replay(path):
                 1:'web_routespec_names(d:, mode: 0',2:'web_routespec_names(d:, mode: 1',
                 4:'web_routespec_guard_expr(d:, edit buf: tmp.as_mut_slice()',
                 5:'web_route_codec_read(d:',6:'web_routespec_guards(d:, edit buf: tmp.as_mut_slice()',
-                12:'web_routespec_hrefs(d:'}.get(op,f'web_routespec_locations(d:, mode: {op-7}, limit: 4294967295')
+                12:'web_routespec_hrefs(d:',13:'web_routespec_names(d:, mode: 2',14:'web_routespec_names(d:, mode: 3'}.get(op,f'web_routespec_locations(d:, mode: {op-7}, limit: 4294967295')
             lines.append(f'\tlet n={call}, edit dst: dst.as_mut_slice())')
             lines.append(f'\treturn n=={len(answer)} and dst.as_slice().eq_at(0,{literal(answer)})')
         result.extend(lines)
-    return '\n'.join(result)+'\n'
+    return ('\n'.join(result)+'\n').expandtabs(2)
 
-if __name__=='__main__':
-    w=Path(sys.argv[1])
-    (w/'vectors.lsrk').write_text((w/'webjoined.lsrk').read_text()+replay(Path('oracle/codec.bin')))
+
+def unique(raw):
+    ordered=sorted(set(cases(raw)))
+    return b''.join(struct.pack('<BI',op,len(d))+d+struct.pack('<I',len(a))+a for op,d,a in ordered)

@@ -2,8 +2,8 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "scope": "walk",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "reproduce": "./check.sh",
   "rungs": {
@@ -17,17 +17,17 @@
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_visit_spans"
       ],
       "walk": {
-        "approved": 174,
-        "residual": 259,
-        "total": 433,
-        "sha256": "c3654bf581a4dda19f3f10f91bd67e8e29e725e11e017979847e47c084c4ee98",
-        "wasm_bytes": 18375
+        "approved": 186,
+        "residual": 307,
+        "total": 493,
+        "sha256": "99b42d38ee242371c7d7289416fb64dd728142cc2f405f8556e6866865eb6b89",
+        "wasm_bytes": 19790
       },
       "joined": {
-        "approved": 1539,
-        "residual": 1067,
-        "total": 2606,
-        "sha256": "98588024ae5e4dba0185a519618679fddc60098d478daa5b1b07713705cc1332",
+        "approved": 1553,
+        "residual": 1112,
+        "total": 2665,
+        "sha256": "34d61f0b3cac2bf13a23d59d72a107fd073aa31ffaf205a1e413b4d4525bde45",
         "wasm_bytes": 15812
       },
       "join": "python3 -B ../oracle/join.py <scratch> lex tree members walk"
@@ -52,21 +52,21 @@
         },
         "vectors.txt": {
           "lines": 13,
-          "sha256": "96ba7ea9ce5a345e4621c0dcc21a27a9d4a737f4ee1c9ca91a4096ce0c76bd15"
+          "sha256": "79438ae7dde29732156dc74e668d0028479b7b86a11c0b814b5a8c91cdff69f7"
         },
         "locations.txt": {
           "lines": 6,
           "sha256": "98bfa8b78df64c34f62e1fe1592452a2bbd0b47e77664f18242cfc7eb19963a7"
         }
       },
-      "three_arm": 31,
-      "output": "3-arm parity test cases.lsrk: 31/31 passed (Native -O3 == ASan/UBSan == Pilot) in 26976.80 ms",
+      "three_arm": 39,
+      "output": "3-arm parity test cases.lsrk: 39/39 passed (Native -O3 == ASan/UBSan == Pilot) in 11532.39 ms",
       "wasm": {
         "queries": 309,
         "locations": 158
       },
       "mutations": {
-        "count": 31,
+        "count": 39,
         "names": [
           "empty",
           "order",
@@ -88,16 +88,24 @@
           "component",
           "capability",
           "map",
+          "map_stable",
+          "map_copy",
+          "map_scratch",
+          "margin_map",
+          "write_map",
           "occurrence",
           "empty_source",
           "source_cmp",
           "source",
           "replies",
+          "reply_surplus",
           "list_exact",
           "list_full",
           "request_limit",
           "maps_limit",
           "opaque_map",
+          "opaque_last",
+          "opaque_scratch",
           "dispatch"
         ]
       },
@@ -133,6 +141,10 @@
       ],
       "syntax": 167,
       "validate": 1,
+      "adapter_in_crate_tests": {
+        "stock": 2,
+        "ported": 2
+      },
       "dependent_tests": [
         "empty_write_allowlist_refuses_store_slot_in_actions_and_derives"
       ],
@@ -157,7 +169,14 @@
       "matched_panics": [
         "front",
         "back"
-      ]
+      ],
+      "harvested_visit": {
+        "digest": "49af920a5d74f029",
+        "files": 13086,
+        "map_entries": 60476,
+        "margin_values": 29,
+        "files_with_writes": 11
+      }
     }
   },
   "reference_lines": {

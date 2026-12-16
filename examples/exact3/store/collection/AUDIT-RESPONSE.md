@@ -120,7 +120,8 @@ ticket run after a fresh ticket sample with an empty index rejected
 the change. The sample uses that completed ticket run. Both minimal
 cases now force the invalid first read out of bounds before the larger
 trace can stall. The normal versions pass. Both mutations are also in
-the default gate.
+the default gate. A repeat from the archive rejected all 40 changes
+across buffers and tickets with no timeouts.
 
 ## Scope and reproduction
 
@@ -133,3 +134,12 @@ All five vendored base files match snapshot 006. The table still has
 rung 3. The row notes identify the separate adapter checks. There is
 no new independent review claim. The two previously reported ignored
 release failures also reproduce on the Rust reference.
+
+The final clean check used the installed compiler and Lean checker
+at `91ed8193` (update 5), which superseded the pin in the review.
+The enabled suites passed all 668 instances. The main replay passed
+189 native tests across three arms and 188 Wasm exports. The default
+gate rejected 650 seeded changes. All 45,420 files in the archive
+retained their original hashes. The two ignored failures reproduced
+on both sides again. See [the full evidence](evidence.json) and
+[the release comparison](oracle/release-check.json).

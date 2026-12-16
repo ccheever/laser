@@ -11,89 +11,107 @@ and using `for i in 0..<end:` passed with no semantic change. I would
 prefer the original counted loop and a diagnostic naming the modified
 bound. No compiler modification requested.
 
-## Missing kernel operations
-
-The [kernel interface](../../../kernel/style/README.md) names the
-operations below. Its shared schema supplies records, including
-KsStyleOp, KsStyleTree, KsThemeScope and KsMonospace. None of the
-three functions has a definition in the merged kernel K files.
-Run `python3 repro/check.py` from the bake directory. It checks the
-interface and declarations first, then checks each minimal K caller
-in isolation. Arguments represent row IDs for the probe. The public
-signatures are still to be determined. These are dependency gaps.
-The compiler correctly reports an unresolved call.
-
-| Rust file | Immediately affected block | Lines outside the adapter's replacement spans |
-|---|---|---:|
-| bake/mod.rs | project, 901–918, 18/1,421 (1.3%) | 1,111/1,421 (78.2%) |
-| bake/tree.rs | emit_node, 279–380, 102/419 (24.3%) | 270/419 (64.4%) |
-| bake/layout.rs | text measurement before sizing, 52–58, 7/631 (1.1%) | 540/631 (85.6%) |
-
-The last column counts original physical lines still in the copy,
-including imports, comments and tests. It measures the remaining
-Rust surface, not effort or the share due to one missing operation.
-The replaced ranges in [install.py](oracle/adapter/install.py) are
-59–149 in layout and 36–100, 217–278 and 398–419 in tree. In mod they
-are 232–250, 334–396, 401–455, 562–584, twelve settlement flag writes,
-839–859, 998–1010 and 1100–1203. Replacement spans include glue.
-
-* **mod.rs** needs atomic style tree application with kernel errors.
-  Rust calls `tree.apply(&builder.ops).map_err(BakeRunError::Kernel)?`
-  at line 910 before publishing roots, sites and journal. Without
-  this operation boot and refresh cannot publish a K session. K now
-  supplies scheduling, scope lookups and resource reads. Evaluation,
-  data completions, live value stores and refresh still run in Rust.
-  [Minimal caller](repro/mod.lsrk).
-* **tree.rs** needs a scoped theme binding with restoration across
-  recursive child emission. Rust calls `style::theme::bind` at line
-  309. A tuple value alone cannot install the table for the setters.
-  K now supplies arm and frame choices, the list cap and indexes.
-  Rust evaluates expressions, materializes frames and emits typed
-  style and property operations through the kernel helpers.
-  [Minimal caller](repro/tree.lsrk).
-* **layout.rs** needs a text measurement provider for a paragraph and
-  runs at each axis offer. Rust calls `mono.measure` at lines 55,
-  56 and 58. K computes leaf metrics and lowers dimensions once the
-  measurements and kernel bases are available. Rust still supplies
-  those inputs, lowers the other styles, runs LayoutJob and walks
-  fragments. [Minimal caller](repro/layout.lsrk).
-
-Compiler diagnostics on 9d7587d8 follow in file order.
+To pass text scratch to ks_pt_measure I tried
+`var data: Arena[f32]=arena_new(0)` and
+`cli_do(edit a: data.as_mut_slice())` with `edit a: Slice[f32]`.
+The [small caller](repro/arena/caller.lsrk) failed.
 
 ```text
-check layout.lsrk: FAILED (0.30 ms, 1 diags, 0/0 checks deleted)
-  [LSR0102] Error line 3:2 (117..168): unknown K function `ks_monospace_measure`
+check caller.lsrk: FAILED (0.40 ms, 1 diags, 0/0 checks deleted)
+  [LSR0107] Error line 8:2 (176..221): unknown Arena method `as_mut_slice`
+```
+
+I used typed scratch loans at the ABI.
+An editable slice of an initialized local arena would let the K caller
+allocate that scratch itself.
+
+## Remaining dependencies on 335a4d45
+
+Each row names the first missing capability on a path required for
+completion. The kernel and CLI interface documents reserve these
+names. There is no matching K function in the merged provider trees.
+The [probe](repro/check.py) checks for definitions before invoking
+`laser check` on each minimal caller. The arguments stand for row IDs,
+pending an actual provider signature. These are missing dependencies,
+so compiler support for shared records alone does not resolve them.
+
+| File | Capability and direct use | Rust lines retained in the adapted checkout |
+|---|---|---:|
+| bake/mod.rs | [Apply a batch of style operations](repro/mod.lsrk) in project, lines 901–918 | 1,047 of 1,421 |
+| bake/layout.rs | [Resolve an inherited property](repro/layout.lsrk) for direction and font size, lines 210 and 374 | 487 of 631 |
+| bake/tree.rs | [Bind and restore a theme](repro/tree.lsrk) across recursive emission, lines 279–380 | 245 of 419 |
+| tests/it/refreshes.rs | [Compile a source into a plan](repro/compile.lsrk) before runner boot or diagnostics, lines 157, 263–270 and 341 | 368 of 368 |
+| tests/it/midi.rs | [Compile MIDI commands and events](repro/compile.lsrk) in the driver, including lines 17, 26, 44 and 54–57 | 219 of 219 |
+| tests/it/baked_release.rs | [Compile a source into a plan](repro/compile.lsrk) before bake and adoption, lines 116, 172 and 201 | 208 of 208 |
+
+The source counts subtract deleted original lines reported by
+`git diff --no-index --numstat` between each pinned source and the
+adapted scratch copy. They include imports, comments and tests. The
+middle column identifies the directly blocked spans. Other retained
+lines include independent work such as value evaluation and layout
+job submission. All test files must remain unchanged. The counts
+there measure the files awaiting end-to-end K replay.
+
+### Remaining Rust ownership
+
+* **mod.rs** still runs the bytecode interpreter and lends the actual
+  Value objects, including nested payloads, to cached derive handles.
+  K manages cache slots and resource metadata. Rust calls DataSource
+  and Store, applies StyleTree operations and refreshes the session.
+  A tree failure prevents publishing the new roots, sites and journal.
+* **layout.rs** still obtains direction and font size by walking style
+  ancestry, lowers the remaining style fields and drives LayoutJob.
+  K now measures text using ks_pt_measure, resolves key generations
+  and computes absolute frames. The caller requires the final Rust
+  HashMap of frames. A font size read from only the current node
+  would miss an inherited value.
+* **tree.rs** now keeps the K child, list and slot index intact. Rust
+  supplies expression values, scope payloads and style operations.
+  Theme binding in emit_node changes the environment seen by setters.
+  Storing a tuple alone cannot install that environment.
+* **midi.rs** also needs [path compilation with warnings](repro/compile_path.lsrk)
+  for lines 94–202 and the [test step parser](repro/parse_steps.lsrk)
+  for lines 61–93. The projection group's cli_tests_json requires a
+  typed list from that parser. Rust owns the test fixtures' filesystem
+  calls and compiles source strings. K validates the sent shapes.
+* **refreshes.rs** and **baked_release.rs** also require the runner in
+  tests/support/core_runner.rs, assigned to runtime_cases, for overlay,
+  reply, adoption and release histories. Their original assertions
+  fail at the Rust pin before K is installed.
+
+### Minimal caller output
+
+```text
+check layout.lsrk: FAILED (0.27 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (122..175): unknown K function `ks_style_node_ref_computed_row`
     hint: Declare the function or import it from its defining module.
-check mod.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+check mod.lsrk: FAILED (0.34 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 3:2 (119..156): unknown K function `ks_style_tree_apply`
     hint: Declare the function or import it from its defining module.
-check tree.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+check tree.lsrk: FAILED (0.30 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 3:2 (114..149): unknown K function `ks_style_theme_bind`
+    hint: Declare the function or import it from its defining module.
+check compile.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 4:2 (187..213): unknown K function `cli_compile`
+    hint: Declare the function or import it from its defining module.
+check compile_path.lsrk: FAILED (0.31 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (117..164): unknown K function `cli_compile_path_all_warned`
+    hint: Declare the function or import it from its defining module.
+check parse_steps.lsrk: FAILED (0.16 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (126..150): unknown K function `cli_tests`
     hint: Declare the function or import it from its defining module.
 ```
 
-## Incomplete replay
-
-* **tests/it/midi.rs** also exercises command and event compilation,
-  grant warnings, driver test-step parsing and JSON. These are separate
-  driver, grants and projection responsibilities. The two sent-message
-  bake inputs exercise the K validator. All five tests pass with the
-  adapter, but the other entry points still run in Rust.
-* **tests/it/baked_release.rs** and **tests/it/refreshes.rs** use
-  tests/support/core_runner.rs, assigned to runtime_cases, including
-  adoption, ownership, overlays and network replies. The shared input
-  plans exercise K analyses. The live runner histories do not replay
-  fully in K. The stock pin already fails one release and five refresh
-  assertions. Changing test support, expectations or other groups
-  would cross this lane's assignment.
-
 ## Integrated gate
 
-The stock contract suite fails at the pinned revision. The check keeps
-the nonzero return, test identities and scoped panic output. The
-latest full comparison has 115 stock and 116 adapted failures. In
-scope, all six failures match. The additional failure in the adapted
-run is the 10 ms CPU budget in forma_rows_check.rs:478 at 12.514296 ms.
-The previous stock run failed this test as well. In isolation it
-failed 8/10 times on stock and 10/10 with the adapter. See evidence.json
-for both full executions and research.md for the isolated runs.
+The stock contract suite passed 2,275 tests and failed 116. The adapter
+passed 2,276 and failed 115. Each run ignored four tests. The only
+difference was the 10 ms Forma budget at tests/it/forma_rows_check.rs
+line 478, which took 10.511451 ms in stock and passed in the adapter.
+
+Both runs reproduce the same six scoped failures. The release test at
+line 134 retains the replaced record. In refreshes.rs the overlay shows
+0 instead of 1 at line 194, the request repeats at 215, forced replacement
+fails at 242 and 310, and line 291 reports ReplyRefused. The normalized
+panic messages agree. [Evidence](evidence.json) retains the failing
+status, test names and scoped panic output. Rung 3 remains blocked.

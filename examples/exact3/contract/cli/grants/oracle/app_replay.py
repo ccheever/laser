@@ -56,7 +56,7 @@ fn cli_result_pairs(data: Slice[u8], spans: Slice[u32], buf: Slice[u8]) -> bool:
 	return p==data.len
 '''
 tests={}
-for name in ['metadata','kept','uses','warnings','files']:
+for name in ['metadata','kept','uses','warnings','files','schedule','publish_warnings']:
     src=Path(name+'_test.in').read_text()
     i=src.index('\n')
     tests[name]=[src[:i]+'\n'+(pairs if name in ['kept','metadata'] else unpack)+src[i:]]
@@ -92,11 +92,15 @@ for row in Path('apps.tsv').read_text().splitlines():
         data,*tables=parts
         body=', '.join(f'{name}: {packed(table)}' for name,table in zip(['rs','ss','types','fs','ms','ls','want'],tables))
         test('uses',f'cli_uses_case(data: {lit(bytes.fromhex(data))}, {body})')
+    elif kind=='schedule':
+        present,base,data,names,state,uses,want=parts
+        test('schedule',f'cli_schedule_case(present: {truth(present)}, base: {lit(bytes.fromhex(base))}, data: {lit(bytes.fromhex(data))}, names: {packed(names)}, state: {packed(state)}, uses: {packed(uses)}, want: {packed(want)})')
     elif kind=='warning':
         code,call,lines,text,key,ts,msg=parts
         data,parts=handles('',lines.split(',') if lines else [])
         data,table=handles(data,[key] if key else [])
         test('warnings',f'cli_warn_case(kind: {code}, call: {lit(call)}, data: {lit(data)}, parts: {parts}, table: {table}, text: {lit(bytes.fromhex(text))}, ts: {truth(ts)}, message: {lit(bytes.fromhex(msg))})')
+        test('publish_warnings',f'cli_publish_case(kind: {code}, data: {lit(data+call)}, call_at: {len(data)}, parts: {parts}, table: {table}, text: {lit(bytes.fromhex(text))}, ts: {truth(ts)}, message: {lit(bytes.fromhex(msg))})')
     else:
         raise AssertionError(kind)
 

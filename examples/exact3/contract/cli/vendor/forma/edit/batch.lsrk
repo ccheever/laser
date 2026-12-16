@@ -54,6 +54,14 @@ fn forma_edit_present(t, p, roles: Slice[u8], op: FormaOp, table: Arena[FormaPai
 	if op.tag==0: return forma_edit_target(t:, p:, roles:, key: name, tag: 3, table:)
 	return forma_edit_target(t:, p:, roles:, key: name, tag: 4, table:)
 
+fn forma_edit_bare_when(p: Slice[u8], op: FormaOp) -> bool:
+	facets no_gc, fuel
+	let whens=p.read_u32_le(op.whens)
+	for i in 0..<whens:
+		let w=forma_edit_item(p:, list: op.whens, i:)
+		if p.read_u32_le(p.read_u32_le(w))==0: return true
+	return false
+
 // Decide the maximal run before modifying the document. Remember
 // consecutive prefixes so an ineligible mixed run falls back in order.
 record FormaEditRun:
@@ -81,6 +89,9 @@ fn forma_edit_run(t, p, roles: Slice[u8], start, mode: u32, doc: FormaEditState,
 		if add and (mode==3 or mode==4): break
 		if not add and mode==5: break
 		if forma_edit_validate(p:, op:, edit words:, edit tmp:, edit err:)!=0: break
+		// Rust's mixed parses the text its new tokens make before the
+		// values: a new `when` line with no condition does not parse.
+		if add and mode==6 and forma_edit_bare_when(p:, op:): break
 		let key=p.tail(op.name+4).take(p.read_u32_le(op.name))
 		if add:
 			let j=forma_edit_slot(t:, p:, key:, tag: 4, table:)
@@ -109,8 +120,11 @@ fn forma_edit_run(t, p, roles: Slice[u8], start, mode: u32, doc: FormaEditState,
 	if mode==5:
 		if run.adds>=2: return run.adds
 		return 0
+	// Mode 6 is Rust's batch::mixed: every operation joins the run or
+	// there is no answer. Mode 0 may take a prefix and step the rest.
 	if run.collision==0 and run.adds>=2 and run.sets>=2 and (run.themed==0 or run.moves==0):
-		if not forma_edit_role_overlap(p:, roles:, added: new_roles, read: read_roles): return run.count
+		if mode==0 or run.count==total-start:
+			if not forma_edit_role_overlap(p:, roles:, added: new_roles, read: read_roles): return run.count
 	if mode==6: return 0
 	if run.prefix>=2: return run.prefix
 	return 1

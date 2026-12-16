@@ -79,3 +79,44 @@ fn live_completions() {
         }
     }
 }
+
+fn context_turns() {
+    use exact_core_plan::live_time::TimeContext;
+    let trace = "time_context";
+    let old = TimeContext::default();
+    let mut cases = vec![old.clone()];
+    for value in [-0., 1., -1., 1e99, f64::INFINITY, f64::NAN] {
+        cases.push(TimeContext { epoch_at_zero:value, ..old.clone() });
+        cases.push(TimeContext { utc_offset:value, ..old.clone() });
+    }
+    for (locale,zone) in [("", ""), ("de-DE", "UTC"), ("en-US", "GMT"),
+                          ("en-US", "UTCx"), ("en-USx","UTC"), ("雪", "Z/0"), ("雪/Z", "0")] {
+        cases.push(TimeContext { locale:locale.into(), time_zone:zone.into(), ..old.clone() });
+    }
+    for (i,current) in cases.iter().enumerate() {
+        for next in [&old, current, &cases[(i+1)%cases.len()]] {
+            let text = [&current.locale[..], &next.locale, &current.time_zone, &next.time_zone].concat();
+            let ends = [current.locale.len() as u64, next.locale.len() as u64, current.time_zone.len() as u64];
+            for (live,tick) in [(false,false),(false,true),(true,false),(true,true)] {
+                let staged = live && (tick || current != next);
+                record(trace, 85, &text, &ends, &[live as u64, tick as u64,
+                    current.epoch_at_zero.to_bits(),next.epoch_at_zero.to_bits(),
+                    current.utc_offset.to_bits(),next.utc_offset.to_bits()],0,&[staged as u64]);
+            }
+        }
+    }
+    let source = r#"component App:
+  state at = 60000
+  view:
+    time datetime=at format="countdown"
+"#;
+    let plan = contract::compile(source).unwrap();
+    let mut session = launch("clock_context", &plan, 0., true).unwrap();
+    for (epoch, changed) in [(0.,false),(-0.,false),(1000.,true),(1000.,false),(2000.,true)] {
+        if let Some(rev) = session.take_revision() { session.acknowledge(rev.epoch).unwrap(); }
+        let ctx = TimeContext {epoch_at_zero:epoch, ..old.clone()};
+        assert_eq!(session.set_time_context(ctx).unwrap(), changed, "epoch {epoch}");
+        assert_eq!(session.due(), Some((1000., exact_core_plan::Due::LiveTime)),
+                   "countdown deadline after epoch {epoch}");
+    }
+}

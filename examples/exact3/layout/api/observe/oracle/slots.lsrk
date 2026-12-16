@@ -1,0 +1,126 @@
+
+// Rust cold consumers project one ordered view, including the largest key.
+fn la_obs_cold_case(v: Slice[u64]) -> bool:
+	facets fuel
+	var t: FixedArray[u64, 16]=fixed_new()
+	var image: FixedArray[u64, 16]=fixed_new()
+	var overlay: FixedArray[u64, 32]=fixed_new()
+	var keys: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u64, 5]=fixed_new()
+	var p: u32=2
+	for i in 0..<as_u32(v[1]):
+		let op=as_u32(v[p])
+		let key=v[p+1]
+		let code=la_obs_saved_change(edit index: t.as_mut_slice(), edit image: image.as_mut_slice(), op:, node: key, a: v[p+2], b: v[p+3], edit reply: r.as_mut_slice())
+		if code>2: return false
+		if code==2 and r[4]!=0:
+			for j in 0..<32: overlay[j]=0
+		if op==4 and code==1:
+			if r[4]!=1: return false
+			if la_obs_put(edit t: overlay.as_mut_slice(), key: v[p+2], value: 1)==0: return false
+		p=p+4
+		let found=la_obs_saved_read(index: t.as_slice(), image: image.as_slice(), node: key, edit reply: r.as_mut_slice())
+		if found!=(v[p]==1): return false
+		p=p+1
+		if not found: continue
+		for j in 0..<4:
+			if r[j]!=v[p+j]: return false
+		let n=as_u32(v[p+4])
+		if (n==0)!=(r[4]==0): return false
+		if not la_saved_view(index: overlay.as_slice(), edit dst: keys.as_mut_slice().take_mut(n)): return false
+		p=p+5
+		for j in 0..<n:
+			if keys[j]!=v[p+j]: return false
+		p=p+n
+	return true
+
+pub fn test_la_obs_stable_pages() -> bool:
+	facets fuel
+	var t: FixedArray[u64, 136]=fixed_new()
+	var img: FixedArray[u64, 121]=fixed_new()
+	var r: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<17:
+		let key=as_u64(i)<<32
+		if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op: 1, node: key, a: 4294967295, b: key, edit reply: r.as_mut_slice())!=1: return false
+		if la_obs_find(t: t.as_slice(), key:)!=as_u64(i+1): return false
+		if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op: 4, node: key, a: 0, b: 0, edit reply: r.as_mut_slice())!=1 or r[4]!=as_u64(i+1): return false
+	if img[0]!=17 or img[1]!=0: return false
+	for i in 0..<2:
+		let key=as_u64(7+i)<<32
+		if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op: 3, node: key, a: 0, b: 0, edit reply: r.as_mut_slice())!=2: return false
+		if r[0]!=4294967295 or r[1]!=key or r[4]!=as_u64(i+8): return false
+		if la_obs_saved_read(index: t.as_slice(), image: img.as_slice(), node: key, edit reply: r.as_mut_slice()): return false
+	for i in 0..<2:
+		let key=LA_OBS_MAX-as_u64(i)
+		if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op: 1, node: key, a: 0, b: 1, edit reply: r.as_mut_slice())!=1: return false
+		if la_obs_find(t: t.as_slice(), key:)!=as_u64(9-i): return false
+		if not la_obs_saved_read(index: t.as_slice(), image: img.as_slice(), node: key, edit reply: r.as_mut_slice()): return false
+		if r[0]!=0 or r[1]!=1 or r[2]!=LA_OBS_MAX or r[3]!=0 or r[4]!=0: return false
+	if img[0]!=17 or img[1]!=0: return false
+	for i in 0..<17:
+		if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op: 5, node: 0, a: 0, b: 0, edit reply: r.as_mut_slice())!=2: return false
+		if i<7 and r[4]!=as_u64(i+1): return false
+		if i>=7 and i<15 and r[4]!=as_u64(i+3): return false
+		if i>=15 and r[4]!=0: return false
+		if t[3]!=as_u64(16-i): return false
+	return la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op: 5, node: 0, a: 0, b: 0, edit reply: r.as_mut_slice())==0
+
+// Exercise both sides of the growth boundary. Stale keys, free links,
+// and invalid loans must not publish a directory entry or lose a hold.
+pub fn test_la_obs_slot_refusals() -> bool:
+	facets fuel
+	var t: FixedArray[u64, 16]=fixed_new()
+	var img: FixedArray[u64, 16]=fixed_new()
+	var r: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<9:
+		var op: u32=1
+		var n: u32=9
+		var len: u32=8
+		var size: u32=5
+		var a: u64=0
+		var want: u32=4
+		if i==0: op=0
+		if i==1: op=6
+		if i==2: size=4
+		if i==3: a=4294967296
+		if i==4 or i==5 or i==6: want=3
+		if i==4: n=1
+		if i==5: n=8
+		if i==6: len=7
+		if i==7: img[1]=1
+		if i==8:
+			img[1]=0
+			want=1
+		let code=la_obs_saved_change(edit index: t.as_mut_slice().take_mut(len), edit image: img.as_mut_slice().take_mut(n), op:, node: 17, a:, b: 23, edit reply: r.as_mut_slice().take_mut(size))
+		if code!=want: return false
+		if i<8 and (t[3]!=0 or img[0]!=0): return false
+	if img[2]!=17 or img[3]!=1 or img[5]!=23: return false
+	if la_obs_saved_change(edit index: t.as_mut_slice().take_mut(8), edit image: img.as_mut_slice(), op: 1, node: 18, a: 1, b: 0, edit reply: r.as_mut_slice())!=3: return false
+	if img[0]!=1 or img[1]!=0 or t[3]!=1: return false
+	if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice().take_mut(9), op: 1, node: 18, a: 1, b: 0, edit reply: r.as_mut_slice())!=3: return false
+	if la_obs_saved_read(index: t.as_slice(), image: img.as_slice().take(1), node: 17, edit reply: r.as_mut_slice()): return false
+	if la_obs_saved_read(index: t.as_slice(), image: img.as_slice().take(8), node: 17, edit reply: r.as_mut_slice()): return false
+	if la_obs_saved_read(index: t.as_slice(), image: img.as_slice(), node: 17, edit reply: r.as_mut_slice().take_mut(4)): return false
+	if not la_obs_saved_read(index: t.as_slice(), image: img.as_slice().take(9), node: 17, edit reply: r.as_mut_slice()): return false
+	for i in 0..<4:
+		img[0]=1
+		img[1]=0
+		img[2]=17
+		img[3]=1
+		if i==0: img[0]=0
+		if i==1: img[0]=3
+		if i==2: img[2]=18
+		if i==3: img[3]=2
+		if la_obs_saved_read(index: t.as_slice(), image: img.as_slice(), node: 17, edit reply: r.as_mut_slice()): return false
+		for op in 1..<5:
+			if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op:, node: 17, a: 1, b: 0, edit reply: r.as_mut_slice())!=4: return false
+			if t[3]!=1 or img[5]!=23: return false
+	img[3]=1
+	if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op: 3, node: 17, a: 0, b: 0, edit reply: r.as_mut_slice())!=2: return false
+	for i in 0..<3:
+		img[2]=as_u64(i)
+		if i==0: img[3]=1
+		else: img[3]=0
+		if la_obs_saved_change(edit index: t.as_mut_slice(), edit image: img.as_mut_slice(), op: 1, node: 19, a: 0, b: 0, edit reply: r.as_mut_slice())!=4: return false
+		if t[3]!=0: return false
+	return true

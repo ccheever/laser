@@ -1,11 +1,11 @@
 use crate::{
-    base64url_encode, validate_endpoint_origin, OAuthClient, OAuthError, ProviderConfig, TokenSet,
-    PACKAGE_ID,
+    OAuthClient, OAuthError, PACKAGE_ID, ProviderConfig, TokenSet, base64url_encode,
+    validate_endpoint_origin,
 };
 pub use exact_grants::Origin;
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry};
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -23,12 +23,32 @@ impl OAuthCsprng for OsCsprng {
         #[cfg(unix)]
         {
             use std::io::Read;
-            let mut file = std::fs::File::open("/dev/urandom").map_err(|e| {
-                OAuthError::Unavailable(format!("OS CSPRNG /dev/urandom unavailable: {e}"))
-            })?;
-            file.read_exact(dest)
-                .map_err(|e| OAuthError::Unavailable(format!("OS CSPRNG read failed: {e}")))?;
-            Ok(())
+            let mut file: Option<std::fs::File> = None;
+            let mut stage = 0;
+            let mut failure = None;
+            loop {
+                stage = k::oa_host(&mut [], 3, stage, failure.is_some()).unwrap();
+                match stage {
+                    7 => match std::fs::File::open("/dev/urandom") {
+                        Ok(handle) => file = Some(handle),
+                        Err(e) => {
+                            failure = Some(OAuthError::Unavailable(format!(
+                                "OS CSPRNG /dev/urandom unavailable: {e}"
+                            )))
+                        }
+                    },
+                    8 => {
+                        if let Err(e) = file.as_mut().unwrap().read_exact(dest) {
+                            failure = Some(OAuthError::Unavailable(format!(
+                                "OS CSPRNG read failed: {e}"
+                            )));
+                        }
+                    }
+                    9 => return Err(failure.unwrap()),
+                    10 => return Ok(()),
+                    _ => unreachable!(),
+                }
+            }
         }
         #[cfg(not(unix))]
         {
@@ -42,7 +62,7 @@ impl OAuthCsprng for OsCsprng {
 
 /// Generates a 43-char RFC 7636 base64url token backed by 32 bytes (256 bits) from `rng`.
 pub fn generate_csprng_token(rng: &mut dyn OAuthCsprng) -> Result<String, OAuthError> {
-    let mut bytes = vec![0u8; k::oa_entropy_size().unwrap() as usize];
+    let mut bytes = vec![0u8; usize::try_from(k::oa_entropy_size().unwrap()).unwrap()];
     rng.fill_bytes(&mut bytes)?;
     Ok(base64url_encode(&bytes))
 }
@@ -144,16 +164,6 @@ impl OAuthEdge for UnboundOAuthEdge {
     }
 }
 
-/// Derives a valid 43-char RFC 7636 PKCE verifier from caller-supplied CSPRNG bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct RefreshFlightHandle {
-    session_id: u64,
-    generation: u64,
-    request_id: u64,
-    flight_id: u64,
-    auth_epoch: u64,
-}
-
 /// Handle returned by [`OAuthNativeHost::begin_refresh`] representing an admitted in-flight
 /// token refresh bound to the originating door's `(session_id, generation)`, its `request_id`
 /// and the `auth_epoch` it was admitted under. Neither `Clone` nor `Debug`-leaky: the refresh
@@ -161,20 +171,20 @@ struct RefreshFlightHandle {
 pub struct PendingRefreshFlight {
     token_endpoint: String,
     refresh_token: String,
-    flight: RefreshFlightHandle,
+    flight: [u64; 5],
 }
 
 impl PendingRefreshFlight {
     pub fn request_id(&self) -> u64 {
-        self.flight.request_id
+        self.flight[2]
     }
 
     pub fn session_id(&self) -> u64 {
-        self.flight.session_id
+        self.flight[0]
     }
 
     pub fn generation(&self) -> u64 {
-        self.flight.generation
+        self.flight[1]
     }
 
     pub fn token_endpoint(&self) -> &str {
@@ -190,10 +200,10 @@ impl PendingRefreshFlight {
 impl fmt::Debug for PendingRefreshFlight {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("PendingRefreshFlight")
-            .field("session_id", &self.flight.session_id)
-            .field("generation", &self.flight.generation)
-            .field("request_id", &self.flight.request_id)
-            .field("auth_epoch", &self.flight.auth_epoch)
+            .field("session_id", &self.flight[0])
+            .field("generation", &self.flight[1])
+            .field("request_id", &self.flight[2])
+            .field("auth_epoch", &self.flight[4])
             .field("token_endpoint", &self.token_endpoint)
             .field("refresh_token", &"<redacted>")
             .finish()
@@ -274,7 +284,10 @@ pub fn constant_time_state_eq(a: &str, b: &str) -> bool {
     k::oa_constant_time_state_eq(a.as_bytes(), b.as_bytes()).unwrap()
 }
 fn bundle(t: &TokenSet) -> Json {
-    json!({"accessToken":t.access_token,"expiresAtSecs":t.expires_at_secs})
+    let reply = bytes(|dst| {
+        k::oa_bundle(t.access_token.as_bytes(), t.expires_at_secs, dst).unwrap()
+    });
+    serde_json::from_slice(&reply).unwrap()
 }
 impl<E: OAuthEdge> fmt::Debug for OAuthNativeHost<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -478,15 +491,17 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
             .client
             .prepare_refresh(&self.granted_origins)
             .map_err(|e| map_oauth_error(e, door, coords, id))?;
-        k::oa_begin_refresh(&mut self.words, door.session_id, door.generation, id).unwrap();
-        let w = &self.words;
-        let flight = RefreshFlightHandle {
-            session_id: w[5],
-            generation: w[6],
-            request_id: w[7],
-            flight_id: w[8],
-            auth_epoch: w[9],
-        };
+        let mut flight = [0; 5];
+        assert!(
+            k::oa_issue_refresh(
+                &mut self.words,
+                door.session_id,
+                door.generation,
+                id,
+                &mut flight
+            )
+            .unwrap()
+        );
         Ok(Err(PendingRefreshFlight {
             token_endpoint,
             refresh_token,
@@ -501,20 +516,13 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
         outcome: Result<TokenSet, OAuthError>,
     ) -> Result<Json, FinishRefreshError> {
         let f = pending.flight;
-        let data = [
-            f.session_id,
-            f.generation,
-            f.request_id,
-            f.flight_id,
-            f.auth_epoch,
-        ];
         let mut authority = 0;
         loop {
             match k::oa_finish_refresh(
                 &mut self.words,
                 door.session_id,
                 door.generation,
-                &data,
+                &f,
                 authority,
             )
             .unwrap()
@@ -529,11 +537,11 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
                                 "refresh completion does not belong to this session",
                             ),
                         },
-                    )))
+                    )));
                 }
                 2 => return Err(stale_refresh_error().into()),
                 3 => {
-                    door.retire_stale_call(coords, f.request_id);
+                    door.retire_stale_call(coords, f[2]);
                     return Err(refresh_flight_error(
                         "StaleRefreshFlight",
                         "refresh completion belongs to an earlier generation of this session",
@@ -545,22 +553,16 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
                         "StaleRefreshFlight",
                         "refresh request is no longer pending on this door",
                     )
-                    .into())
+                    .into());
                 }
                 5 => {
-                    return Err(map_oauth_error(
-                        OAuthError::AuthEpochStale,
-                        door,
-                        coords,
-                        f.request_id,
-                    )
-                    .into())
+                    return Err(
+                        map_oauth_error(OAuthError::AuthEpochStale, door, coords, f[2]).into(),
+                    );
                 }
                 6 => {
-                    authority = match door.issue_callback_authority(f.request_id) {
-                        Some(a) if a.session_id == f.session_id && a.generation == f.generation => {
-                            1
-                        }
+                    authority = match door.issue_callback_authority(f[2]) {
+                        Some(a) if a.session_id == f[0] && a.generation == f[1] => 1,
                         _ => 2,
                     }
                 }
@@ -568,7 +570,7 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
                 _ => unreachable!(),
             }
         }
-        let mut map = |e| map_oauth_error(e, door, coords, f.request_id);
+        let mut map = |e| map_oauth_error(e, door, coords, f[2]);
         let fresh = outcome.map_err(&mut map)?;
         let stored = self
             .client
@@ -576,7 +578,7 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
             .map_err(&mut map)?;
         k::oa_publish(&mut self.words, 2, stored.rotation_epoch).unwrap();
         let value = bundle(stored);
-        door.deliver_reply(coords, f.request_id, &Ok(value.clone()))?;
+        door.deliver_reply(coords, f[2], &Ok(value.clone()))?;
         Ok(value)
     }
     pub fn refresh_coalesced(
@@ -682,10 +684,21 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
         Ok(answer)
     }
     pub fn destroy(&mut self, door: &mut ModuleDoor, coords: &mut HostCoordinatorRegistry) {
-        k::oa_publish(&mut self.words, 4, 0).unwrap();
-        let _ = self.client.complete_revocation(true);
-        self.edge.destroy();
-        door.destroy(coords);
+        let mut step = 0;
+        loop {
+            step = k::oa_host(&mut self.words, 2, step, false).unwrap();
+            match step {
+                4 => {
+                    let _ = self.client.complete_revocation(true);
+                }
+                5 => self.edge.destroy(),
+                6 => {
+                    door.destroy(coords);
+                }
+                10 => break,
+                _ => unreachable!(),
+            }
+        }
     }
 
     /// Runs the canonical `@exact/oauth` scenario for L0/L1/Real door-alphabet trace parity (E12).
@@ -695,10 +708,25 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
         coords: &mut HostCoordinatorRegistry,
     ) -> Result<(Json, Json), DoorError> {
         let issuer = self.config.issuer.clone();
-        let signed = self.sign_in(door, coords, 1, &issuer)?;
-        let refreshed = self.refresh_coalesced(door, coords, 1, None)?;
-        self.destroy(door, coords);
-        Ok((signed, refreshed))
+        let (mut signed, mut refreshed, mut failure) = (None, None, None);
+        let mut step = 0;
+        loop {
+            step = k::oa_host(&mut self.words, 1, step, failure.is_some()).unwrap();
+            match step {
+                1 => match self.sign_in(door, coords, 1, &issuer) {
+                    Ok(v) => signed = Some(v),
+                    Err(e) => failure = Some(e),
+                },
+                2 => match self.refresh_coalesced(door, coords, 1, None) {
+                    Ok(v) => refreshed = Some(v),
+                    Err(e) => failure = Some(e),
+                },
+                3 => self.destroy(door, coords),
+                9 => return Err(failure.unwrap()),
+                10 => return Ok((signed.unwrap(), refreshed.unwrap())),
+                _ => unreachable!(),
+            }
+        }
     }
 }
 
@@ -709,11 +737,17 @@ fn refresh_flight_error(code: &str, message: &str) -> DoorError {
     }
 }
 
-fn stale_refresh_error() -> DoorError {
+pub(super) fn redacted(tag: u32) -> DoorError {
+    let image = bytes(|d| k::oa_redact(tag, d).unwrap());
+    let mut fields =
+        crate::store::fields(&image).map(|s| std::str::from_utf8(s).unwrap().to_owned());
     DoorError::Custom {
-        code: "AuthEpochStale".into(),
-        message: "OAuth operation failed with AuthEpochStale".into(),
+        code: fields.next().unwrap(),
+        message: fields.next().unwrap(),
     }
+}
+fn stale_refresh_error() -> DoorError {
+    redacted(5)
 }
 
 fn map_oauth_error(
@@ -722,26 +756,26 @@ fn map_oauth_error(
     coords: &mut HostCoordinatorRegistry,
     request_id: u64,
 ) -> DoorError {
-    let code = match &err {
-        OAuthError::StateMismatch => "StateMismatch",
-        OAuthError::IssuerMismatch { .. } => "IssuerMismatch",
-        OAuthError::TokenExpired { .. } => "TokenExpired",
-        OAuthError::NoRefreshToken => "NoRefreshToken",
-        OAuthError::AuthEpochStale => "AuthEpochStale",
-        OAuthError::SessionChanged => "session_changed",
-        OAuthError::SignedOut => "signed_out",
-        OAuthError::Unavailable(_) => "Unavailable",
-        OAuthError::UngrantedOrigin(_) => "UngrantedOrigin",
-        OAuthError::InvalidPkce(_) => "InvalidPkce",
-        OAuthError::MissingCode => "MissingCode",
-        OAuthError::InvalidIdToken(_) => "InvalidIdToken",
-        OAuthError::RevocationRequiredBeforeLogout => "RevocationRequiredBeforeLogout",
-        OAuthError::RevocationFailed(_) => "RevocationFailed",
+    let tag = match &err {
+        OAuthError::StateMismatch => 1,
+        OAuthError::IssuerMismatch { .. } => 2,
+        OAuthError::TokenExpired { .. } => 3,
+        OAuthError::NoRefreshToken => 4,
+        OAuthError::AuthEpochStale => 5,
+        OAuthError::SessionChanged => 6,
+        OAuthError::SignedOut => 7,
+        OAuthError::Unavailable(_) => 8,
+        OAuthError::UngrantedOrigin(_) => 9,
+        OAuthError::InvalidPkce(_) => 10,
+        OAuthError::MissingCode => 11,
+        OAuthError::InvalidIdToken(_) => 12,
+        OAuthError::RevocationRequiredBeforeLogout => 13,
+        OAuthError::RevocationFailed(_) => 14,
     };
-    let _ = door.deliver_reply(coords, request_id, &Err(code.into()));
-    // Never include secret tokens in error messages.
-    DoorError::Custom {
-        code: code.into(),
-        message: format!("OAuth operation failed with {code}"),
-    }
+    let error = redacted(tag);
+    let DoorError::Custom { code, .. } = &error else {
+        unreachable!()
+    };
+    let _ = door.deliver_reply(coords, request_id, &Err(code.clone()));
+    error
 }

@@ -2,6 +2,10 @@ pub mod wire;
 pub use schema_k::*;
 
 pub fn call(f: impl Fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8]) -> Result<String, String> {
+    transfer(f,src).map(|dst| String::from_utf8(dst).unwrap())
+}
+
+pub fn transfer(f: impl Fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8]) -> Result<Vec<u8>, String> {
     u32::try_from(src.len()).expect("schema input exceeds ABI");
     let mut dst = vec![0; src.len().max(128)];
     loop {
@@ -18,8 +22,7 @@ pub fn call(f: impl Fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8])
                 let written = usize::try_from(if n < 0 { -3 - n } else { n }).unwrap();
                 assert!(written <= dst.len(), "invalid K result length");
                 dst.truncate(written);
-                let text = String::from_utf8(dst).unwrap();
-                return if n < 0 { Err(text) } else { Ok(text) };
+                return if n < 0 { Err(String::from_utf8(dst).unwrap()) } else { Ok(dst) };
             }
         }
     }
@@ -41,29 +44,26 @@ pub fn fields(mut text:&str) -> Vec<String> {
     rows
 }
 
-// Only for a complete result published by K. K already bounded the
-// Contract grammar. Its JSON framing adds levels around a valid type.
-pub fn published<T: serde::de::DeserializeOwned>(text: &str) -> Result<T,serde_json::Error> {
-    let mut de=serde_json::Deserializer::from_str(text);
-    de.disable_recursion_limit();
-    let value=T::deserialize(&mut de)?;
-    de.end()?;
-    Ok(value)
+// One complete K row. Lending these bytes never re-encodes its fields.
+pub struct Lease(pub Vec<u8>);
+impl Loan for Lease {
+    fn lend(&self, b: &mut Vec<u8>) { b.extend_from_slice(&self.0); }
+}
+impl Lease {
+    pub fn unpack<T: rows::Take>(self) -> T {
+        assert!(std::env::var_os("SCHEMA_REQUIRE_LEASE").is_none(), "resolver reconstructed a Rust payload");
+        let mut src = self.0.as_slice();
+        let value = T::take(&mut src);
+        assert!(src.is_empty());
+        value
+    }
+}
+pub fn lease(tag: u8, text: &str) -> Lease {
+    let mut frame = vec![tag];
+    frame.extend_from_slice(text.as_bytes());
+    Lease(transfer(|s,dst| ms_materialize(s, &mut vec![0;dst.len()], dst), &frame).unwrap())
 }
 
-// Float slots alone may contain these wire tokens. A bare null always
-// means an absent bound. No substitution is made in user strings.
-pub fn float_bound<'de,D:serde::Deserializer<'de>>(d:D)->Result<Option<f64>,D::Error>{
-    #[derive(serde::Deserialize)]
-    #[serde(untagged)]
-    enum Bound { Finite(f64), Special(String) }
-    use serde::Deserialize;
-    Ok(match Option::<Bound>::deserialize(d)? {
-        None=>None,
-        Some(Bound::Finite(x))=>Some(x),
-        Some(Bound::Special(s))=>Some(match s.as_str(){
-            "inf"=>f64::INFINITY,"-inf"=>f64::NEG_INFINITY,"NaN"=>f64::NAN,
-            _=>return Err(serde::de::Error::custom("invalid K float slot"))
-        })
-    })
+pub fn materialize<T: rows::Take>(tag: u8, text: &str) -> T {
+    lease(tag,text).unpack()
 }

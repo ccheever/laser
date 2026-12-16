@@ -150,3 +150,62 @@ pub fn ab_runtime(records: Slice[u64], clips: bool, edit order: Slice[u32], edit
 		let n=ab_record_name(digest:records[order[i]], edit dst:dst.tail_mut(p+1))
 		p+=n+1
 	return need
+
+// Memo read continuation. Ask for memo (1), then each complete row's
+// record (2). A successful read transfers its bytes into slot 3. A
+// failed record read skips just that row. A missing memo is empty.
+@export_abi
+pub fn ab_restore(src: Slice[u8], failed: bool, edit state: Slice[u32], edit row: Slice[u64], edit name: Slice[u8]) -> u32:
+	if state.len<4 or row.len<3 or name.len<24: return 255
+	let op=state[0]
+	if op==0:
+		state[0]=1
+		state[1]=0
+		state[2]=ab_text(edit dst:name, pos:0, s:b"memo")
+		state[3]=0
+		return 1
+	if op==4: return 4
+	if op>4: return 255
+	if op==2 and not failed:
+		state[0]=3
+		state[3]+=1
+		return 3
+	if (op!=1 or not failed) and ab_memo_row(src:, index:state[1], edit row:, edit name:):
+		state[0]=2
+		state[1]+=1
+		state[2]=24
+		return 2
+	state[0]=4
+	return 4
+
+// Directory work has a read-only prefix. Even a completed bake
+// cannot request publication unless this invocation is a bake_dir.
+// States 5/6 transfer the result or refusals once, then become inert.
+@export_abi
+pub fn ab_directory(edit s: Slice[u32], publish,failed: bool) -> u32:
+	if s.len<2 or s[0]>=5: return 255
+	if s[0]==0:
+		s[1]=0
+		if publish: s[1]=1
+		s[0]=1
+	else if failed: s[0]=6
+	else if s[0]==3 and s[1]==0: s[0]=5
+	else: s[0]+=1
+	return s[0]
+
+@export_abi
+pub fn ab_disk_issue(path,why: Slice[u8], code: u32, edit dst: Slice[u8]) -> u64:
+	if code==9:
+		if dst.len>=why.len: return as_u64(ab_text(edit dst:, pos:0, s:why))
+		return as_u64(why.len)
+	if code==2: return ab_io_reason(path:, why:b"another bake is writing into this directory; bake again once it has finished", edit dst:)
+	if code==3: return ab_io_reason(path:, why:b"seeded directory entry error", edit dst:)
+	if code==4: return ab_io_reason(path:, why:b"directory exceeds portable address range", edit dst:)
+	return ab_io_reason(path:, why:, edit dst:)
+
+fn ab_io_reason(path,why: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let n=as_u64(path.len)+2+as_u64(why.len)
+	if as_u64(dst.len)<n: return n
+	let p=ab_text(edit dst:, pos:0, s:path)
+	let q=ab_text(edit dst:, pos:p, s:b": ")
+	return as_u64(ab_text(edit dst:, pos:q, s:why))

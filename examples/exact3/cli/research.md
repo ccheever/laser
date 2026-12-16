@@ -104,7 +104,7 @@ the difference in ratios to that change.
 ## Comparison and disposition
 
 [observed] Each sample renders 4,207,700 bytes across 100 passes over
-52 verbs. The revised run is [bench.json](oracle/bench.json). Changes
+52 verbs. The revised run is [pin4.json](oracle/pin4.json). Changes
 use within-round ratios. Interval endpoints are percentiles of 10,000
 median resamples, seed 20261215. RSS is the maximum child process high
 water mark over 15 runs. It includes startup, the 92,102-byte grammar
@@ -303,3 +303,379 @@ operations reduced measured peak RSS by 5,128,192 bytes but took
 5.0% longer on the paired median. The reference control also moved
 substantially. Retain shipping Rust. Isolate the work within each
 handler and repeat the process comparison after the integration changes.
+
+## Cargo reuse between comparison runs
+
+[observed] The first repeat of the release run at 91ed8193 failed
+before producing a sample. The copied CLI build.rs was the original
+stock source from December 14. Its timestamp preceded the December
+15 build script executable left by the previous adapter run. Cargo
+ran that executable for the stock tree and it requested the adapter's
+table compiler.
+
+    thread 'main' panicked at cli/build.rs:6:80
+    called Result::unwrap() on an Err value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+The private workspace now refreshes the mtimes of the build script
+and library and binary roots after checking their bytes against the
+originals and ruling out links to them. Only the adapter receives
+XCLI_BUILD. A previously compiled adapter cannot use this variable
+to link an archive during the stock run. No test or source bytes in
+the stock copy change. The original Rust checkout remains read-only.
+
+## Library comparisons on 91ed8193
+
+[observed] All four benchmarks finished. Each workload has 15
+paired trials. The table gives independent medians in milliseconds,
+paired percentage changes with a bootstrap 95% interval and the
+largest process RSS in bytes. The control repeats the Rust run.
+The samples include scheduling delays on a shared machine.
+Read the [manual](oracle/bench.json), [parser](parse/oracle/bench.json),
+[catalog](catalog/oracle/bench.json) and [fix](fix/oracle/bench.json)
+data for every timing. The manual includes projection and a separate
+prepared-table variant. The row comparison includes projection into
+the K loan. Its envelope comparison covers five typed functions over
+decided edits and excludes disk I/O.
+
+| Work | Rust / K ms | K change in % | Control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| Help, prepared | 10.809 / 2.835 | -74.4 [-77.9, -59.1] | -4.4 [-39.5, +6.8] | 9,404,416 / 8,994,816 / 9,388,032 |
+| Help, project | 10.809 / 6.036 | -54.7 [-65.2, -39.5] | -4.4 [-39.5, +6.8] | 9,404,416 / 9,109,504 / 9,388,032 |
+| Parser, prepared | 1.204 / 1.076 | -8.6 [-15.2, +4.4] | -1.8 [-12.7, +14.0] | 9,666,560 / 9,732,096 / 9,650,176 |
+| Parser, project | 1.204 / 1.382 | -11.4 [-14.3, +50.9] | -1.8 [-12.7, +14.0] | 9,666,560 / 9,928,704 / 9,650,176 |
+| Catalog, version | 0.605 / 0.991 | +62.3 [+35.6, +68.7] | +1.1 [-20.2, +5.2] | 30,277,632 / 30,179,328 / 30,277,632 |
+| Catalog, help | 2.036 / 6.237 | +167.0 [+63.1, +465.1] | -2.5 [-3.9, +46.7] | 30,179,328 / 30,343,168 / 30,113,792 |
+| Catalog, input | 1.465 / 3.669 | +152.5 [+94.1, +214.3] | +11.6 [-16.1, +27.5] | 30,162,944 / 30,179,328 / 30,294,016 |
+| Catalog, output | 13.252 / 83.381 | +444.6 [+181.6, +626.5] | +90.8 [-29.3, +201.3] | 30,097,408 / 30,441,472 / 30,261,248 |
+| Catalog, ops | 19.943 / 28.645 | +41.0 [+5.0, +89.6] | -5.2 [-28.2, +4.0] | 30,392,320 / 30,736,384 / 30,474,240 |
+| Catalog, explain | 1.619 / 3.998 | +152.0 [+139.8, +173.7] | +0.2 [-19.5, +25.2] | 30,375,936 / 30,310,400 / 30,179,328 |
+| Fix, rows | 1.833 / 6.637 | +118.2 [+57.6, +512.2] | +39.0 [-34.5, +249.1] | 3,096,576 / 3,686,400 / 3,080,192 |
+| Fix, envelope | 85.366 / 106.945 | -9.7 [-33.4, +95.1] | -15.2 [-22.0, +23.2] | 4,063,232 / 4,210,688 / 4,079,616 |
+
+[observed] The optimized two-pass Rust help control took 1.047 ms
+and used 9,011,200 bytes at peak. The K variants were 153.16%
+[128.36, 175.65] and 253.77% [144.31, 785.31] slower than that
+implementation on the paired samples.
+
+[inferred] Retain shipping Rust. The source formatter alone
+overstates the benefit of the K writer. Both parser variants and the
+fix envelope have wide intervals that include a slowdown. The median
+paired change for the latter shifts sign across runs. Every catalog
+handler still shows a regression. Profile the integrated path before
+choosing a rewrite.
+
+## Release processes on 91ed8193
+
+[observed] The [new run](oracle/process.json) used workspace ThinLTO
+for Rust and linked the K manual, parser, catalog including precomputed
+diagnostic frames and build driver, and fix model. It predates the new
+file controllers. Rust occupied 58,092,624 bytes on disk and the adapter
+58,438,928. Each request used --json. All 376 invocations agreed in
+status, stderr and stdout after replacing the receipt clock. As before,
+15 alternating triples per request include an independent Rust control
+and the change intervals use 10,000 paired bootstrap resamples.
+
+| Request | Rust ms | K ms | Paired change, % [95% interval] | Control, % [95% interval] | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|---:|
+| help | 12.63 | 9.84 | -0.8 [-15.1, +24.2] | -16.3 [-40.7, +18.2] | 8,912,896 / 9,158,656 / 8,912,896 |
+| help build | 9.05 | 9.50 | -0.9 [-12.4, +10.6] | -2.8 [-53.7, +10.0] | 8,749,056 / 9,142,272 / 8,781,824 |
+| --version | 10.76 | 9.10 | -8.3 [-21.6, +2.3] | +6.5 [-6.7, +31.1] | 8,667,136 / 8,978,432 / 8,667,136 |
+| hepl | 10.06 | 11.85 | -0.0 [-37.5, +79.1] | -10.9 [-50.2, +3.9] | 8,781,824 / 8,962,048 / 8,732,672 |
+| ops help | 14.90 | 17.63 | +17.3 [-1.6, +83.9] | +3.3 [-23.8, +27.7] | 9,306,112 / 9,469,952 / 9,256,960 |
+| ops | 24.26 | 25.84 | +13.9 [-17.2, +21.9] | -12.2 [-29.3, +19.7] | 22,446,080 / 17,203,200 / 22,429,696 |
+| explain | 12.78 | 15.99 | +24.3 [-9.7, +54.5] | -11.8 [-25.1, +11.2] | 9,142,272 / 9,306,112 / 9,158,656 |
+| explain cli.unknown-verb | 8.86 | 12.88 | +45.6 [+31.8, +69.7] | +1.9 [-6.4, +4.7] | 8,962,048 / 9,322,496 / 8,994,816 |
+
+[inferred] The single-id explanation is slower even at the low end
+of the interval. Seven other intervals include regressions, including
+the operation listing despite lower peak RSS. Keep Rust. The explanation
+still reconstructs the diagnostic graph in each fresh process. Profile
+that work alongside process startup and projection before changing the
+format of the frozen frames.
+
+## Edit scheduling and host effects
+
+[observed] The [fix comparisons](fix/research.md) now cover the
+replacement primitive, the file controller and ordered file decisions.
+Thirty replacement traces, 48 file traces and 50 order and path cases
+passed on all three arms. The operation traversal uses the three
+unchanged modules in fix/vendor/op. The local base_emit forwards the
+private name to the same snapshot's exported base_encode_scalar.
+The adapter still reads and validates records and serializes the typed
+forest. The combined file benchmarks establish no parity.
+
+## Input comparison and integration
+
+[observed] The combined comparison on 91ed8193 matched all 200 named
+outcomes and returned failure on the same three tests. See
+[evidence.json](evidence.json) for the Cargo comparison through the
+file controllers. The newer schedule and input reader have separate
+[handler evidence](fix/input-comparison.json). The latter agreed on
+84 examples and on a million generated selections. The diagnostic
+record decoder still crosses the Rust boundary. Keep shipping Rust.
+
+## Reading the diagnostic forest
+
+[observed] The [typed decoder](fix/research.md) matched one million
+generated inputs, then the full handler on 84 cases. The original
+selected bytes can feed the operation visitor after the diagnostic
+reader approves them. The remaining boundary is serde's alternate
+forms, duplicate keys and exact failures. Keep this section partial.
+
+[inferred] Indexed parent and sibling links permit iteration with
+bounded control stack. A schema-directed transfer still needs an
+explicit length for every list and repeated code checks in the typed
+consumer. The main cost to revisit is reparsing the same bytes for
+ordering. A view over the validated diagnostic pool could serve the
+operation visitor if both dependency owners support that representation.
+No compiler change is necessary for correctness. Malformed input regressed
+and the other intervals include a slowdown. Keep shipping Rust.
+
+[observed] The next integrated comparison replaced the handler's
+reader and scheduler, preserving the legacy field decoder. All ten
+fix tests and the single cross-file scenario passed. The 167 CLI
+and 33 verifier outcomes agreed, including the three stock failures
+listed in REPORT.md. The comparison retained the original Rust tests
+and the same compiler pin. The typed decoder has separate evidence.
+
+## Formatter checks and writes
+
+[observed] The [formatter study](admission/research.md) covers a
+million spans and 96 real invocations. K supplies the bounded diagnostic
+span through a local stand-in for Contract's span_byte_range. Replace
+the helper when its dependency lands. Actual formatting still requires
+Contract's format_source_at. The final Rust operation also receives a
+materialized JSON value, so this file stays partial.
+
+[inferred] Sharing the prepared source and error paths with the check
+controller would avoid encoding spans twice. The separate writer has
+a shorter sequence than fix and no final revision guard. Keep that
+difference and the original sync semantics. The paired intervals leave
+both workloads unresolved. Keep Rust.
+
+## Concurrent command checks
+
+[observed] A full comparison can span more than one integration
+interval. Cargo releases its lock between the stock CLI, downstream,
+adapter CLI and downstream commands. A second invocation could replace
+the workspace or binary between these commands. The comparison now
+holds one advisory lock across all four, starting before workspace
+creation and ending after the named outcomes are read. The compiler
+work and private group workspaces remain independent.
+
+## Editor input and overlays
+
+[observed] The bounded reader, flag precedence, diagnostic name and
+buffer installation tests are in [admission](admission/research.md).
+The local reader reuses base_validate and the original edit command's
+path functions. The JSON decoder uses base_pull and base_unquote.
+Contract's session still supplies canonical path lookup and storage.
+Its errors on invalid serialized input are supplied by Rust serde.
+The editor and formatter replays together passed all 275 cases on
+three builds and 9,775 Wasm calls. The typed buffer comparison and
+mutation names are in [editor evidence](admission/editor-comparison.json).
+
+[inferred] The two calls around each duplicate check let K decide
+whether a host write can proceed. A future K session can take the
+same tentative overlay and publish only on final success. Measuring
+an isolated read cannot establish command parity. That comparison
+also needs compilation, diagnostics and the session lifetime.
+
+## Admission diagnostics
+
+[observed] The lead vendored the core-plan list advice verbatim.
+The CLI selects the host or binding repair, formats the count,
+recognizes matching iOS style sites and orders the displayed ranges.
+See the [host study](admission/research.md) for the bounds and space
+failures and the passing comparisons. Rust still resolves plan nodes
+and source metadata. No timing or adoption claim follows from a
+passing replay. The diagnostic loan keeps file storage live through
+the sort and the host moves ranges only on a complete result.
+
+## Cost of checking editor input
+
+[observed] The [paired handler baseline](admission/research.md)
+found median slowdowns of 982.38% in the bounded UTF-8 reader and
+398.08% rejecting a buffer set with trailing bytes. Peak process RSS
+rose by 393,216 and 835,584 bytes respectively. The other four paired
+intervals include slowdowns. Keep Rust for every workload. Revisit
+validation and the second parse in an integrated profiling pass.
+
+## Module creation and inspection
+
+[observed] The [module study](admission/research.md) covers the
+manifest transform, five generated files, publication guard, structured
+release, output and failure handling. Native and Wasm approved 4,841
+sites with 2,795 residual. Rust retains provider inspection and typed
+release projection. Large changes between the two Rust controls make
+the handler comparisons inconclusive. No adoption is proposed.
+
+[observed] The compiler changed to 335a4d45 during the comparison.
+An equality assertion stopped the report from combining runs across
+pins. The native library, Rust pair, generated probe and cost samples
+were rebuilt under the new pin. All 13 shared records passed edits
+through an import while their original values remained in a borrowed
+arena. A direct slice view of that record arena still fails with
+LSR0107. Indexed reads work. The existing scalar status interface
+lets the caller retain a request across independent host invocations.
+
+## Check result costs
+
+[observed] The [report comparison](admission/research.md) matched
+the original Rust result assembly, ranges, repairs and messages on
+a million generated inputs. The paired 128-call projection samples
+regressed by 53.21% for one diagnostic and 101.79% for 64 diagnostics.
+Peak RSS rose by 65,536 and 212,992 bytes. Keep the experimental
+version separate. Profile result conversion with the compiler and
+host policy before changing allocation or making an adoption claim.
+
+## Relative paths and schema vocabulary
+
+[observed] K now resolves label prefixes, requests canonicalization
+only on mismatch, and looks up the style and property ids in the
+unchanged [kernel schema](../kernel/schema/README.md). The original
+Rust plan still supplies node and binding sources. See the
+[path study](admission/research.md) for prefix edge cases, generated
+coverage and the 51.03% path and 640.82% lookup regressions. The
+separate command profiling pass should measure schema traversal.
+
+## Replay commands
+
+[observed] K reads both claim groups and rolls back an entire group
+on an unreplayable command. The [replay study](release/research.md)
+matched Rust and found a 23.48% slowdown on individual commands and
+323.29% on result conversion. Peak RSS for the latter rose 245,760
+bytes. Keep the Rust implementation and profile the conversion when
+the session path is integrated.
+
+## Updating a toolchain
+
+[observed] K now selects the read-only catalog operation and its
+anchor, separates checks from updates and formats the failure and
+warning paths. The [update study](release/research.md) records the
+costs with an empty origin and deterministic provider responses.
+The observed median times increased 87.38% and 87.65%. The provider
+ports have no joined client or catalog yet. Rust supplies those
+operations and projects successful results. Retain shipping Rust.
+
+## Build explanation
+
+[observed] The [revision and display comparison](release/research.md)
+retains the first empty-subject trap and the corrected, passing
+comparisons. Explicit length guards are required on eq_at. K uses
+the original toolchain storage hash, session build display and web
+refusal. Retain Rust. The smallest timing increase was 110.94% for
+revision selection. Even a comparison charging Rust for owned route
+outputs regressed by 493.96%. The typed receipt is a candidate for
+the planned integrated profile.
+
+## Release admission and symbolication
+
+[observed] The [release study](release/research.md) covers toolchain
+selection, receipt compatibility and fault resolution. All three
+share the same typed read boundary. The CLI owns ordering, error
+priority and presentation. The adapters still obtain platform facts
+and decode input rows. Reusing Delivery and the schema provider keeps
+their comparisons in K. The profile and symbol resolution batches
+regressed. Keep Rust and measure repeated parsing and archive lookup
+separately in the integrated profile.
+
+## Migration
+
+[observed] The [migration comparison](release/research.md) uses
+the K inventory and OS policy with Contract's workspace, manifest
+diagnostics and migration services. K controls the walk, truncation
+and result. The typed Rust service boundary remains open. Recheck
+the Contract port before replacing it. The inventory and general
+checklist batch regressed and the walk timing is unresolved.
+
+## Shared admission context and source storage
+
+[observed] The [admission study](admission/research.md) uses the
+unmodified provider bytecode helpers and the CLI's public context and
+range rows. On 335a4d45, seven sibling tests pass under optimized native,
+sanitizers, Pilot and a release Wasm client. The consumer matched 264
+Rust cases with admission capture. Its eight skipped or replaced answers
+produced detectable changes. Both shared modules rejected 40 seeded
+mutations each. See [context evidence](admission/context-comparison.json).
+
+[ergonomics] A single context can now be returned across an import,
+edited with a stated precondition and passed directly to a lookup.
+The route and call selection remain explicit. Named predicates cover
+the three opcode families. The source index and range set have separate
+K arena lifetimes. No user of the context redeclares the provider's
+instruction or borrows the container after the call. The language
+accepted the required record and edit forms. Matching a private sum
+keeps the choice of opcode predicate exhaustive.
+
+[performance] The projection cost is part of the comparison. On the
+binding fixture the adapter used 11.605 µs and Rust 1.120 µs per
+query. On the drawing fixture it used 1.361 µs and Rust 0.401 µs.
+Three file-heavy comparisons are unresolved. Treat the timing and RSS
+intervals in the admission study as the baseline for integrated profiling.
+No shipping change follows.
+
+[proposal for experiment] In a separate performance pass borrow the
+plan once per report and expose a single indexed source loan to all keys
+in it. Attribute time separately to projection, lookup, canonicalization
+and rendering. Test duplicate paths and invalid spans before rerunning
+the five paired comparisons and the CLI process runs. This is an API
+experiment within the supported K subset. It needs no language change.
+
+## Contract session consumer
+
+The [admission study](admission/research.md) records typed store
+and request ownership, the compiler limitations, control results
+and paired time and memory. The Contract declaration is vendored
+unchanged. The CLI does not publish its own version. Both stream
+comparisons regressed. The compiler mirror and graph work are open.
+
+## Shared receipt storage
+
+See the [release study](release/research.md) for the document error
+ordering fix, four ownership controls, 29 replay packets, paired timings
+and peak RSS. Rust still supplies serde and the typed foreign decoders.
+The new CLI record holds a tag and length. K copies the successful
+payload into the caller loan and pairs only two compatible records.
+This removes the CLI enum from the adapter. It does not free another
+source file or establish performance parity.
+
+## Host pack selection
+
+See the [release study](release/research.md) for the isolated
+comparison of the two Rust functions, the K state record and
+failure paths. The installed part and manifest still come from
+the provider. All 128 answers and traces depended on K. Timing
+uncertainty leaves parity unresolved. The source remains partial.
+
+## Build options
+
+The [release study](release/research.md) records build decision and
+request ownership, the LSR0107 workaround and the original test
+replays. Both controller workloads regressed. Native packaging
+remains outside the measured work.
+
+## Progress writer
+
+The [release study](release/research.md) records the callback
+comparison, the failed exact-size test, the manually stopped zero
+increment and the time and memory regression. The named predicate
+keeps optional field selection within K. The host retains the stream.
+Only the CLI cursor is published.
+
+## Signing callback and compiler Update 7
+
+See [the release study](release/research.md) for the four controls,
+the real packet length probe and the timing interval. The cargo tests
+use the generated library. Only the focused differential uses a process
+recorder. Update 7 lifted the imported numeric scratch row restriction
+seen during the session experiments. The existing loans remain valid.
+
+The 15:40 Pacific merge brought in 3214567e. At 15:50 no new group
+or request for shared changes was present. The shared, layout and
+replay drivers each pass one file per invocation. Each now requires a
+complete version 2 entry for that path, no entry errors, matching test
+counts and a successful verdict on positive runs. The replay driver
+allows one hour per native suite. Every replay entry in the completed
+Update 7 combined logs was complete. No Lean approval count fell when
+the same session tree was rebuilt.

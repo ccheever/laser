@@ -16,11 +16,17 @@ pub fn observe() -> String {
     sim.edit(|world| {
         let a = world.spawn(());
         let b = world.spawn(());
+        assert!(world.alive(a));
         assert!(world.despawn(a));
+        assert!(!world.alive(a));
         let next = world.spawn(());
         assert_eq!(a.index, next.index);
         assert_ne!(a.generation, next.generation);
+        assert!(!world.alive(a));
+        assert!(world.alive(next));
         for e in [a, b, next, Entity { index: 10, generation: 12 },
+                  Entity { index: 2, generation: 0 },
+                  Entity { index: b.index, generation: 1 << 31 },
                   Entity { index: u32::MAX, generation: u32::MAX }] {
             for write in [false, true] {
                 let err = catch_unwind(AssertUnwindSafe(|| {

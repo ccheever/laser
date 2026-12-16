@@ -1,0 +1,331 @@
+// Names are interned in UTF-8 order. Statement rows are
+// [start,end,kind,decl_lo,decl_hi,use_lo,use_hi]. Uses are [at,id,flags]
+// in source order. Bindings with no movable declaration still get a slot.
+from "text.lsrk" import base_compare
+
+const WEB_SPLIT_LIBRARY: Slice[u8]=b"regionLibrary"
+const WEB_SPLIT_LIB_HEAD: Slice[u8]=b"function regionLibrary($c){"
+const WEB_SPLIT_ROUTE_HEAD: Slice[u8]=b"export default function(regionScript,regionLibrary){"
+
+fn web_split_eq(store: Slice[u8], names: Slice[u32], id: u32, text: Slice[u8]) -> bool:
+	return names[2*id+1]==text.len and store.eq_at(names[2*id],text)
+
+fn web_split_facts(store: Slice[u8], names, mods, stmts, decl, refs, symbols: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if names.len%2!=0 or mods.len%4!=0 or stmts.len%7!=0 or refs.len%3!=0: return -3
+	if base_validate(store)!=as_u64(store.len): return -2
+	let count=names.len/2
+	for i in 0..<count:
+		let p=2*i
+		if not web_split_span(store:, start: names[p], count: names[p+1]): return -3
+		if i>0:
+			if base_compare(a: store.tail(names[p-2]).take(names[p-1]), b: store.tail(names[p]).take(names[p+1]))>=0: return -3
+	for i in 0..<symbols.len:
+		if symbols[i]>=count: return -3
+	for i in 0..<decl.len:
+		if decl[i]>=count: return -3
+	var seen: u32=0
+	var d: u32=0
+	var u: u32=0
+	for m in 0..<mods.len/4:
+		let h=m*4
+		var prev=mods[h]
+		if prev>mods[h+1] or mods[h+1]>store.len or mods[h+2]!=seen: return -3
+		if mods[h+3]<seen or mods[h+3]>stmts.len/7: return -3
+		for j in seen..<mods[h+3]:
+			let p=j*7
+			if stmts[p]<prev or stmts[p]>=stmts[p+1] or stmts[p+1]>mods[h+1] or stmts[p+2]>2: return -3
+			if stmts[p+3]!=d or stmts[p+4]<d or stmts[p+4]>decl.len: return -3
+			if stmts[p+5]!=u or stmts[p+6]<u or stmts[p+6]>refs.len/3: return -3
+			prev=stmts[p]
+			for k in u..<stmts[p+6]:
+				let q=3*k
+				let id=refs[q+1]
+				if id>=count or refs[q]<prev or refs[q]>=stmts[p+1] or refs[q+2]>16: return -3
+				prev=refs[q]
+				if (refs[q+2]&8)!=0 and names[2*id+1]>stmts[p+1]-prev: return -3
+			prev=stmts[p+1]
+			d=stmts[p+4]
+			u=stmts[p+6]
+		seen=mods[h+3]
+	if seen!=stmts.len/7 or d!=decl.len or u!=refs.len/3: return -3
+	return 0
+
+fn web_split_name(store: Slice[u8], names: Slice[u32], id: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	return web_split_put(edit dst:, edit pos:, text: store.tail(names[2*id]).take(names[2*id+1]))
+
+fn web_split_accessor(name: Slice[u8], written: bool, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if not web_split_put(edit dst:, edit pos:, text: b"get "): return false
+	if not web_split_put(edit dst:, edit pos:, text: name): return false
+	if not web_split_put(edit dst:, edit pos:, text: b"(){return "): return false
+	if not web_split_put(edit dst:, edit pos:, text: name): return false
+	if not web_split_put(edit dst:, edit pos:, text: b"}"): return false
+	if not written: return true
+	if not web_split_put(edit dst:, edit pos:, text: b",set "): return false
+	if not web_split_put(edit dst:, edit pos:, text: name): return false
+	if not web_split_put(edit dst:, edit pos:, text: b"($v){"): return false
+	if not web_split_put(edit dst:, edit pos:, text: name): return false
+	return web_split_put(edit dst:, edit pos:, text: b"=$v}")
+
+fn web_split_through(handle, name: Slice[u8], flags: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if (flags&2)!=0:
+		if not web_split_put(edit dst:, edit pos:, text: name): return false
+		if not web_split_put(edit dst:, edit pos:, text: b":"): return false
+	else if (flags&8)!=0:
+		if not web_split_put(edit dst:, edit pos:, text: b"(0,"): return false
+	if not web_split_put(edit dst:, edit pos:, text: handle): return false
+	return web_split_put(edit dst:, edit pos:, text: b".")
+
+// For each id, mark holds candidate statement+1, current declaration+1,
+// shared/live, returned/write, context/write, local/write, and scope facts.
+fn web_split_index(stmts, decl, refs: Slice[u32], first, end: u32, edit mark: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<mark.len/4:
+		let m=i*4
+		mark[m+1]=0
+		mark[m+2]=mark[m+2]&63
+		mark[m+3]=mark[m+3]&4
+	for i in first..<end:
+		let p=i*7
+		for j in stmts[p+3]..<stmts[p+4]:
+			mark[decl[j]*4+1]=i+1
+		for k in stmts[p+5]..<stmts[p+6]:
+			let m=refs[3*k+1]*4+3
+			let flags=refs[3*k+2]
+			if (flags&1)!=0: mark[m]=mark[m]|1
+			if (flags&4)!=0: mark[m]=mark[m]|2
+	return true
+
+fn web_split_candidate(store: Slice[u8], stmts, decl, refs, mark: Slice[u32], p, q: u32) -> bool:
+	facets no_gc, fuel
+	let size=stmts[p+1]-stmts[p]
+	if stmts[q+1]-stmts[q]!=size or not store.eq_at(stmts[q],store.tail(stmts[p]).take(size)): return false
+	if stmts[p+4]-stmts[p+3]!=stmts[q+4]-stmts[q+3]: return false
+	var deny: u32=1
+	if stmts[q+2]==2: deny=2
+	let n=stmts[p+4]-stmts[p+3]
+	for j in 0..<n:
+		let id=decl[stmts[p+3]+j]
+		if decl[stmts[q+3]+j]!=id or (mark[id*4+3]&deny)!=0: return false
+	// Identical text gives the same set of possible sites. Compare the
+	// resolved binding set, ignoring how many times each name occurs.
+	return web_split_reads(stmts:, refs:, mark:, a: p, b: q) and web_split_reads(stmts:, refs:, mark:, a: q, b: p)
+
+fn web_split_reads(stmts, refs, mark: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	for i in stmts[a+5]..<stmts[a+6]:
+		let id=refs[i*3+1]
+		let flags=refs[i*3+2]
+		if (flags&4)!=0: return false
+		if flags==16:
+			if (mark[4*id+3]&4)!=0: return false
+			continue
+		var matched=false
+		for j in stmts[b+5]..<stmts[b+6]:
+			if refs[3*j+1]==id and refs[3*j+2]!=16:
+				matched=true
+				break
+		if not matched: return false
+	return true
+
+fn web_split_moved(stmts, decl, mark: Slice[u32], p: u32) -> bool:
+	facets no_gc, fuel
+	if stmts[p+3]==stmts[p+4]: return false
+	for j in stmts[p+3]..<stmts[p+4]:
+		if (mark[4*decl[j]+2]&1)==0: return false
+	return true
+
+fn web_split_uses(stmts, decl, refs: Slice[u32], first, end: u32, edit mark: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var used: u32=0
+	for i in first..<end:
+		let p=i*7
+		if web_split_moved(stmts:, decl:, mark:, p:): continue
+		for j in stmts[p+5]..<stmts[p+6]:
+			let m=4*refs[3*j+1]+2
+			if refs[3*j+2]==16 or (mark[m]&1)==0: continue
+			let w=refs[3*j+2]&1
+			mark[m]=mark[m]|68|(w*136)
+			if (mark[m]&2)==0: used=used|1
+			else: used=used|2
+	return used
+
+// Stable return names precede accessors. Context fields instead interleave
+// hoisted values and accessors in a single lexical order.
+fn web_split_fields(store: Slice[u8], names, stmts, mark: Slice[u32], mode: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	var comma=false
+	for pass in 0..<2:
+		if mode!=0 and pass==1: break
+		for i in 0..<names.len/2:
+			let m=i*4
+			let flags=mark[m+2]
+			var plain=true
+			var write=false
+			if mode==0:
+				if (flags&4)==0 or (flags&2)!=pass*2: continue
+				plain=pass==0
+				write=(flags&8)!=0
+			else if mode==1:
+				if (flags&66)!=64: continue
+			else:
+				if (flags&16)==0: continue
+				let at=mark[m+1]
+				plain=at!=0 and stmts[(at-1)*7+2]==1 and (mark[m+3]&1)==0
+				write=(flags&32)!=0
+			if comma:
+				if not web_split_put(edit dst:, edit pos:, text: b","): return false
+			comma=true
+			if plain:
+				if not web_split_name(store:, names:, id: i, edit dst:, edit pos:): return false
+			else:
+				if not web_split_accessor(name: store.tail(names[2*i]).take(names[2*i+1]), written: write, edit dst:, edit pos:): return false
+	return true
+
+fn web_split_terminate(edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if pos>0 and (dst[pos-1]==59 or dst[pos-1]==125): return true
+	return web_split_put(edit dst:, edit pos:, text: b";")
+
+// Copy one statement, preserving all gaps and spelling. A direct call
+// loses its implicit receiver, while a shorthand keeps its property key.
+fn web_split_splice(store: Slice[u8], names, stmts, refs: Slice[u32], p: u32, handle: Slice[u8], local: bool, edit mark: Slice[u32], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	var before=stmts[p]
+	for j in stmts[p+5]..<stmts[p+6]:
+		let q=3*j
+		let flags=refs[q+2]
+		if flags==16: continue
+		let id=refs[q+1]
+		let m=4*id+2
+		if local:
+			if (mark[m]&3)!=3: continue
+		else:
+			if (mark[m]&1)!=0: continue
+			mark[m]=mark[m]|16|((flags&1)*32)
+		let at=refs[q]
+		if at<before: return false
+		if not web_split_put(edit dst:, edit pos:, text: store.tail(before).take(at-before)): return false
+		if not web_split_through(handle:, name: store.tail(names[2*id]).take(names[2*id+1]), flags:, edit dst:, edit pos:): return false
+		before=at
+		if (flags&10)==8:
+			let size=names[2*id+1]
+			if not web_split_put(edit dst:, edit pos:, text: store.tail(at).take(size)): return false
+			if not web_split_put(edit dst:, edit pos:, text: b")"): return false
+			before+=size
+	return web_split_put(edit dst:, edit pos:, text: store.tail(before).take(stmts[p+1]-before))
+
+fn web_split_handle(store: Slice[u8], names, stmts, mark: Slice[u32], used: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if used==0: return true
+	if used==1:
+		if not web_split_put(edit dst:, edit pos:, text: b"const{"): return false
+		if not web_split_fields(store:, names:, stmts:, mark:, mode: 1, edit dst:, edit pos:): return false
+		if not web_split_put(edit dst:, edit pos:, text: b"}="): return false
+	else:
+		if not web_split_put(edit dst:, edit pos:, text: b"const $l="): return false
+	if not web_split_put(edit dst:, edit pos:, text: b"regionLibrary({"): return false
+	if not web_split_fields(store:, names:, stmts:, mark:, mode: 2, edit dst:, edit pos:): return false
+	if not web_split_put(edit dst:, edit pos:, text: b"})"): return false
+	if used==3:
+		if not web_split_put(edit dst:, edit pos:, text: b",{"): return false
+		if not web_split_fields(store:, names:, stmts:, mark:, mode: 1, edit dst:, edit pos:): return false
+		if not web_split_put(edit dst:, edit pos:, text: b"}=$l"): return false
+	return web_split_put(edit dst:, edit pos:, text: b";")
+
+@export_abi
+pub fn web_regions_data_library(store: Slice[u8], names, mods, stmts, decl, refs, symbols, reserved: Slice[u32], edit state: Slice[u32], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let valid=web_split_facts(store:, names:, mods:, stmts:, decl:, refs:, symbols:)
+	if valid!=0: return valid
+	let count=names.len/2
+	if mods.len<8: return 0
+	if ends.len<mods.len/4*2+1 or count>1073741823: return -1
+	for i in 0..<symbols.len:
+		let id=symbols[i]
+		if web_split_eq(store:, names:, id:, text: b"$c") or web_split_eq(store:, names:, id:, text: WEB_SPLIT_LIBRARY): return 0
+		if web_split_eq(store:, names:, id:, text: b"$v") or web_split_eq(store:, names:, id:, text: b"$l"): return 0
+	if state.len<count*4: return -1
+	for i in 0..<count*4:
+		state[i]=0
+	return web_split_share(store:, names:, mods:, stmts:, decl:, refs:, reserved:, edit mark: state.take_mut(count*4), edit dst:, edit ends:)
+
+fn web_split_share(store: Slice[u8], names, mods, stmts, decl, refs, reserved: Slice[u32], edit mark: Slice[u32], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	for i in 0..<reserved.len:
+		if reserved[i]>=names.len/2: return -3
+		mark[reserved[i]*4+3]=4
+	let ok=web_split_intersect(store:, names:, mods:, stmts:, decl:, refs:, edit mark:)
+	var pos: u32=0
+	var started=false
+	let first_end=mods[3]
+	for i in 0..<first_end:
+		let p=i*7
+		if not web_split_moved(stmts:, decl:, mark:, p:): continue
+		if not started:
+			if not web_split_put(edit dst:, edit pos:, text: WEB_SPLIT_LIB_HEAD): return -1
+			started=true
+		if not web_split_splice(store:, names:, stmts:, refs:, p:, handle: b"$c", local: false, edit mark:, edit dst:, edit pos:): return -1
+		if not web_split_terminate(edit dst:, edit pos:): return -1
+	if not started: return 0
+	for i in 0..<mods.len/4:
+		let used=web_split_uses(stmts:, decl:, refs:, first: mods[4*i+2], end: mods[4*i+3], edit mark:)
+	if not web_split_put(edit dst:, edit pos:, text: b"return{"): return -1
+	if not web_split_fields(store:, names:, stmts:, mark:, mode: 0, edit dst:, edit pos:): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"}}"): return -1
+	ends[0]=pos
+	for i in 0..<mods.len/4:
+		let h=4*i
+		let ok=web_split_index(stmts:, decl:, refs:, first: mods[h+2], end: mods[h+3], edit mark:)
+		let used=web_split_uses(stmts:, decl:, refs:, first: mods[h+2], end: mods[h+3], edit mark:)
+		if not web_split_put(edit dst:, edit pos:, text: WEB_SPLIT_ROUTE_HEAD): return -1
+		if not web_split_handle(store:, names:, stmts:, mark:, used:, edit dst:, edit pos:): return -1
+		var prev=mods[h]
+		var kept: u32=0
+		if used!=0: kept=1
+		for j in mods[h+2]..<mods[h+3]:
+			let p=j*7
+			if not web_split_put(edit dst:, edit pos:, text: store.tail(prev).take(stmts[p]-prev)): return -1
+			prev=stmts[p+1]
+			if web_split_moved(stmts:, decl:, mark:, p:): continue
+			kept+=1
+			if not web_split_splice(store:, names:, stmts:, refs:, p:, handle: b"$l", local: true, edit mark:, edit dst:, edit pos:): return -1
+		if not web_split_put(edit dst:, edit pos:, text: store.tail(prev).take(mods[h+1]-prev)): return -1
+		if not web_split_put(edit dst:, edit pos:, text: b"}"): return -1
+		ends[1+i*2]=pos
+		ends[2+i*2]=kept
+	return as_i64(pos)
+
+fn web_split_intersect(store: Slice[u8], names, mods, stmts, decl, refs: Slice[u32], edit mark: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let first_end=mods[3]
+	for i in 0..<first_end:
+		let p=i*7
+		for j in stmts[p+3]..<stmts[p+4]:
+			let m=4*decl[j]
+			mark[m]=i+1
+			mark[m+2]=1
+			if stmts[p+2]==2: mark[m+2]=3
+	for i in 0..<mods.len/4:
+		let ok=web_split_index(stmts:, decl:, refs:, first: mods[i*4+2], end: mods[i*4+3], edit mark:)
+		let kept=web_split_prune(store:, stmts:, decl:, refs:, first_end:, edit mark:)
+	return true
+
+fn web_split_prune(store: Slice[u8], stmts, decl, refs: Slice[u32], first_end: u32, edit mark: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for j in 0..<first_end:
+		let p=j*7
+		let start=stmts[p+3]
+		let end=stmts[p+4]
+		if start==end: continue
+		let m=4*decl[start]
+		if (mark[m+2]&1)==0: continue
+		let at=mark[m+1]
+		if at!=0:
+			let q=(at-1)*7
+			if web_split_candidate(store:, stmts:, decl:, refs:, mark:, p:, q:): continue
+		for k in start..<end: mark[4*decl[k]+2]=0
+	return true

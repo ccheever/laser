@@ -1,6 +1,6 @@
 // The K owner publishes a new used length or requests storage and retries.
 // Rust lends word buffers and turns returned ranges into borrows.
-use crate::{shape::point, Aabb, Grid};
+use crate::{query::refuse, shape::point, Aabb, Grid};
 use exact_game_core::{math::Vec3, Entity, World};
 use game_k::shape as k;
 use std::marker::PhantomData;
@@ -37,6 +37,7 @@ impl<G: Grid> OverlapGrid<G> {
         let s=k::game_space_graph_span(&self.rows,id).unwrap();
         &self.edges[s.at as usize..][..s.count as usize]
     }
+    #[allow(unexpected_cfgs)]
     pub fn query(&self,_:&World,b:Aabb,mut visit:impl FnMut(Entity)) {
         let mut scratch = [0u64; 32];
         let mut more;
@@ -46,7 +47,18 @@ impl<G: Grid> OverlapGrid<G> {
             result=k::game_space_graph_query(&self.rows,&self.cells,&mut more,&bounds(b)).unwrap();
             &more
         } else { &scratch };
-        assert_eq!(result.status,0,"invalid spatial query box");
+        // K selects the first refusal. Use the host's panic transport and
+        // the same delivery switch and Vec3 Debug implementation as View.
+        match result.status {
+            0 => {}
+            8 => refuse!("an in_box query's min is not finite; ask with every coordinate finite";
+                "an in_box query's min is {:?}; ask with every coordinate finite", b.min),
+            9 => refuse!("an in_box query's max is not finite; ask with every coordinate finite";
+                "an in_box query's max is {:?}; ask with every coordinate finite", b.max),
+            2 => refuse!("an in_box query's min is past its max on an axis; give the least corner first";
+                "an in_box query's min {:?} is past its max {:?} on an axis; give the least corner first", b.min, b.max),
+            status => panic!("unexpected query status {status}"),
+        }
         for &pair in &hits[..result.required as usize] {
             visit(Entity{index:(pair>>32) as u32,generation:pair as u32});
         }

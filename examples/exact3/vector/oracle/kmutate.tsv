@@ -1,15 +1,20 @@
-file	families	seeded	refused	timed_out	survived
-arc.lsrk	arc	12	12	0	0
-geometry.lsrk	geometry	12	12	0	0
-lib.lsrk	bake refusal	12	12	0	0
-lower.lsrk	lower numeric	12	12	0	0
-plan.lsrk	plan constant	12	9	0	3
-record.lsrk	wire	12	12	0	0
-seed.lsrk	seed	12	12	0	0
-shapes.lsrk	shape transform	12	10	0	2
-svg_math.lsrk	transform	8	6	0	2
-swift.lsrk	swift	12	12	0	0
-template.lsrk	template	12	12	0	0
-types.lsrk	wire	0	0	0	0
-utf8.lsrk	swift	1	1	0	0
-wire.lsrk	wire overflow encode	12	12	0	0
+file	families	seeded	refused	timed_out	survived	compiler_pin
+arc.lsrk	arc	12	12	0	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+fields.lsrk	plan	0	0	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+geometry.lsrk	geometry	12	12	0	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+lib.lsrk	bake refusal	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+limits.lsrk	plan ceiling	12	12	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+lower.lsrk	lower numeric	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+pack.lsrk	wire	12	12	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+plan.lsrk	plan constant region	12	11	0	1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64+91ed8193ec878057442a32463ff2c33e4a7b57be
+publication.lsrk	bake refusal	12	12	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+record.lsrk	wire	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+seed.lsrk	seed	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+shapes.lsrk	shape transform	12	10	0	2	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_math.lsrk	transform	7	5	0	2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+swift.lsrk	swift	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+table.lsrk	plan	12	10	0	2	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+template.lsrk	template	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+types.lsrk	wire	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+utf8.lsrk	swift	1	1	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+wire.lsrk	wire overflow encode segment_count	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be

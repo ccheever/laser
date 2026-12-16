@@ -3,7 +3,7 @@ import os,re,shutil,subprocess,runpy
 from pathlib import Path
 from integrate import overlay,baseline,outcomes
 
-GROUPS=("algebra","events","routes","collections","data","checks","calls")
+GROUPS=("algebra","events","routes","collections","data","checks","calls","patterns","components","facts","holes","driver")
 
 def extern(library):
     return [item for owner in ("ct",*GROUPS)
@@ -27,6 +27,14 @@ def make(ctx,faults=False):
             return m[0]+f'\nif std::env::var("CT_SUPPRESS").as_deref()==Ok("{name}") {{return Ok(Default::default());}}\n'
         input=re.sub(r"(?m)^pub fn (ct_\w+)\(.*\) -> Result<\w+, LaserError> \{",early,input)
         assert set(names)==referenced,(set(names)-referenced,referenced-set(names))
+        # Let K run, then return a valid but wrong one-row type. This
+        # catches callers that invoke the decoder and ignore its output.
+        for key in ("surface_types","frame_binding"):
+            i=input.index("    Ok(out_ret)",input.index(f"pub fn ct_{key}("))
+            label="replace_surface_row" if key=="surface_types" else "replace_frame_row"
+            input=input[:i]+(f'    if out_ret==4 && std::env::var("CT_SUPPRESS").as_deref()==Ok("{label}") '
+                             '{ rows[0]=if rows[0]==6 {5} else {6}; }\n')+input[i:]
+            names.append(label)
     for m in modules:
         input+=f'\npub mod {m} {{ pub use crate::ffi; }}\n'
     lib=work/("libfaults.rlib" if faults else "libct_ffi.rlib")
@@ -42,6 +50,10 @@ def stage(ctx):
         group=ctx.root/name
         installer=runpy.run_path(str(group/"oracle/install.py"))
         installer["install"](tree/"contract/types/src",group,ctx.src)
+    component=tree/"contract/types/src/component.rs"
+    edit="Arc::make_mut(&mut self.frames[0]).names[index].2 = t"
+    assert component.read_text().count(edit)==1
+    component.write_text(component.read_text().replace(edit,"Arc::make_mut(&mut self.frames[0]).retype(index,t)"))
     return tree,lib
 
 def compare(ctx,tree,info):
@@ -52,7 +64,8 @@ def compare(ctx,tree,info):
         target=work/name
         shutil.copytree(src,target)
         shutil.copy(ctx.root/"oracle/exercise.rs",target)
-        with (target/"lib.rs").open("a") as f:f.write("\nmod exercise;\nfn main(){exercise::run()}\n")
+        shutil.copy(ctx.root/"oracle/refinement_inputs.rs",target)
+        with (target/"lib.rs").open("a") as f:f.write("\nmod exercise;\nfn main(){if let Some(path)=std::env::args_os().nth(1){exercise::refinement_examples(path.as_ref())}else{exercise::run()}}\n")
         # Observe the lazy index as well as the result. A linear scan gives
         # the same answers if preparation is suppressed.
         ready="self.index.get().is_some()" if name=="stock" else "self.words.lock().unwrap()[4]!=0"
@@ -66,6 +79,14 @@ def compare(ctx,tree,info):
     if stock!=candidate:
         import difflib
         raise AssertionError(list(difflib.unified_diff(stock.splitlines(),candidate.splitlines()))[:10])
+    examples=ctx.rust/"contract/cli/tests/vnext/llp1223_002.rs"
+    reference=ctx.run("./stock.bin",examples)
+    observed=ctx.run("./candidate.bin",examples)
+    assert observed==reference,(reference,observed)
+    info["refinement_programs"]={"sha256":ctx.sha(examples),
+        "ok":sum(x.startswith("ok ") for x in observed.splitlines()),
+        "refused":sum(x.startswith("refused ") for x in observed.splitlines())}
+    print("Refinement API",info["refinement_programs"])
     info["calls"]=[]
     missed=[]
     for name in sorted(names):
@@ -79,25 +100,27 @@ def compare(ctx,tree,info):
         if p.returncode==0 and p.stdout==stock:missed.append(name)
         info["calls"].append({"name":name,"exit":p.returncode})
     assert not missed,missed
-    print("Detected",len(names),"suppressed lead bindings")
+    print("Detected",len(names)-2,"suppressed lead bindings and two substituted type rows")
 
 def generated(ctx,tree,lib):
     info=ctx.step("generated")
     work=ctx.work
     src=work/"generated"
     shutil.copytree(tree/"contract/types/src",src)
-    for module in ["url","literals"]:
+    for module in ["url","literals","frame","sink"]:
         shutil.copy(ctx.src/(module+".rs"),src/("stock_"+module+".rs"))
+    (src/"generated").mkdir()
+    shutil.copy(ctx.src/"surface_arguments.rs",src/"generated/stock_surface.rs")
     shutil.copy(ctx.root/"oracle/generated.rs",src)
     with (src/"lib.rs").open("a") as f:
-        f.write("\nmod stock_url; mod stock_literals; mod generated; fn main(){generated::run()}\n")
+        f.write("\nmod stock_url; mod stock_literals; mod stock_frame; mod stock_sink; mod generated; fn main(){generated::run()}\n")
     flags=[a for x in ctx.REFERENCE[1:] for a in ("--extern",ctx.external(x.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),
             *flags,*extern(lib),"-o",work/"generate",cwd=ctx.rust)
     count,invalid=map(int,ctx.run("./generate").split())
     assert count>=1_000_000 and invalid>0
     info.update(per_entry=count,invalid_utf8=invalid,generator=ctx.sha(ctx.root/"oracle/generated.rs"))
-    print("Generated URLs and literals",count,invalid)
+    print("Generated URLs, literals, surface arguments, frame bindings and diagnostic stores",count,invalid)
 
 def check(ctx):
     info=ctx.step("combined")
@@ -118,6 +141,10 @@ def check(ctx):
         info[pkg]={k:sum(v==k for _,v in rows) for k in ("ok","ignored")}
         print("Joined",pkg,info[pkg])
     assert sorted(actual)==expected
+    from test_replay import observed
+    ctx.report["driver_tests"]=observed(
+        ctx.rust/"contract/types",tree/"contract/types",
+        (ctx.work/"original.log").read_text(),(ctx.work/"joined-contract-types.log").read_text())
 
 if __name__=="__main__":
     import run as ctx

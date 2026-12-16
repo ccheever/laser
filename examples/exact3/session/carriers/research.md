@@ -16,7 +16,7 @@ representation, and give no estimate of total heap savings.
 The private channel trace uses the Rust implementation from CarrierStarts
 through retire. It substitutes an inert process with controllable spawn
 failure and exit status. The trace fixes callback order independently
-of scheduling. Fourteen streams include duplicate keys, the two highest
+of scheduling. Sixteen streams include duplicate keys, the two highest
 ticket bits, old generations, cancelled queued answers, process loss,
 and eight seeded sequences. The K replay compares sent and queued counts,
 serial, generation, terminal state, action and ordered capabilities after
@@ -46,3 +46,127 @@ deadline in each arm. Both use the upstream process reader and writer,
 unchanged carried_tests.rs and a projected engine type for the ticket
 and capability. Six channel cases and one engine input case passed in
 each arm. This limited harness does not count as an integrated run.
+
+The 40-edit wake, index and startup samples initially refused 38, 35
+and 37 edits respectively. See oracle/km for all edits, including the
+survivors. Four return-value or bit-mask edits preserve behavior as
+explained in mutation-survivors.tsv. The remaining six exposed missing
+tests for cancellation after dequeue, module processing, exact and short
+message loans, and the unwrapped failure text. The directed seeds include
+each surviving behavior change. The startup test now writes into a fresh
+exact loan after measuring with no space. These sweeps predate the
+additional launch sequencing and ownership query.
+
+Launch now advances through a four-word request projection. Only the
+matching serial, epoch and session advance it. A failed effect consumes
+its serial and prevents readiness. The host transfers the compiled
+engine and channel on the final request, or drops local handles when a
+launch fails. Module startup, inline worker construction and the factory
+callback are synchronous. A per-invocation local handle table supplies
+their identities. The process reader retains the channel generation
+across callbacks.
+
+The module-only entry must link no writer symbols. The host supplies
+optional function pointers at the three distinct constructor sites.
+Combining those sites and naming the writer in a common function would
+make it reachable even when K chose an empty link mask. This matters to
+the symbol assertion in engine/js-carrier/tests/module_only.rs.
+
+The second wake run (compiler 91ed8193, oracle/timing.txt) gave median
+times of 29,173,209 ns for Rust and 136,488,958 ns for K per 500,000
+pairs. Host load varied during the run. The Rust record occupied 88
+bytes and the K flag word four. The K mailbox additionally needs a
+128-byte header, 32 bytes per index or queue cell, unused capacity
+and host payload storage. No whole-channel memory advantage was measured.
+
+On the same pin the first isolated control passed all eight cases and
+the linked run passed seven. In another four runs with output enabled,
+both controls and both linked runs missed the repeated-answer deadline.
+See oracle/pipe-repeat.txt. The deadline is part of the correctness
+check. These observations neither establish parity nor isolate the
+cost of K in a concurrent process.
+
+The published record layouts import directly from types.lsrk on both
+targets. The private bit index uses no other package. The startup
+descriptor projects opaque application callbacks to local IDs. Engine
+API capabilities, compiled plans, compiler objects, engine replies
+and process transports stay with their respective Exact3 owners.
+The isolated Rust projections are harness fixtures only.
+
+The two captured_calls_tests.rs tests drive State and replay journals
+without a CarrierChannel. Several calls_tests.rs cases also inject
+answers directly, including the seeded Caltrain journal cases.
+Those inputs need the resident group's implementation to count as K
+replays. Three CLI cases construct support::Scratch directories at
+absolute /tmp paths. TMPDIR cannot redirect those directories. The
+on-lane Darwin runner applies the same file and network restrictions
+to both builds and preserves the resulting failures.
+
+A clean invocation of ./check.sh pipe on 91ed8193 also ended with seven
+passes and the repeated-answer deadline in each build (17.47 s and
+11.65 s for all eight tests respectively). See oracle/pipe-command.txt.
+
+After adding the launch sequencing, repeat the sweeps from this
+directory with SES_STARTUP set to the absolute path of ../types.lsrk.
+For each implementation file use `kmutate FILE.lsrk --root . --run
+'python3 oracle/mutate.py' --out OUTPUT.tsv`. Set TMPDIR to private
+scratch. The check builds the modified implementation with Lean for
+wasm32 and executes the full vector suite with Node. Records ending
+in -91ed8193.tsv contain the second sample. Startup refused 40 of 40,
+wake and channel each refused 38 of 40, and none timed out. The four
+survivors in mutation-survivors.tsv remain equivalent. Forced native
+binding returns and the 14 directed source edits are separate checks.
+
+Compiler update 6 prompted a second look at the Rust payloads. The
+resident channel passes public metadata, while an engine capability
+itself is private. The metadata is a SesCapability and can be stored
+losslessly in K. Hostless calls project their epoch and journal ticket
+to the same storage. Neither ticket need equal the transport key.
+The projection follows the four session kind ordinals. The engine
+retains authority. No new engine capability can be minted from the row.
+
+The loan now holds the source and metadata for each live ticket.
+Two header cells and ceil(source bytes / 24) continuation cells share
+the channel free list. K allocates the whole chain before publishing
+it and rolls it back on shortage. A short read never consumes a row.
+The consumer extracts it under the mailbox lock before reusing the
+removed leaf. This removes the Rust capability vector and its source
+clone. Incoming Heard objects, including engine-owned reply data, are
+still host values. They stay in the host pool only for the lifetime of
+their K notice. The platform callbacks capture state and can be invoked
+later by other threads. The new same-module function parameters cannot
+represent those captures. No duplicate shared declaration is needed.
+
+On 335a4d45 the isolated stock and linked executables both passed all
+eight tests, including the real repeated-answer deadline. The totals
+were 24.50 s and 19.84 s respectively. See oracle/pipe-335a4d45.txt.
+Earlier timed-out runs remain relevant. Neither the tests nor the
+deadline changed. The wake pair medians on this pin were 28,682,542 ns
+for Rust and 75,842,625 ns for K. The raw samples in
+oracle/timing-335a4d45.txt show how sensitive this is to machine load.
+
+On 335a4d45 the channel sweep initially refused 34 of 40 changes.
+Five survivors weakened or narrowed slot checks. The expanded saved
+row case covers invalid and truncated slots, a leaf in the final
+four words and a short projection. Rerunning the same 40 edits refused
+39. The ignored return in ses_c_free remains equivalent. The wake
+sample still has only the two equivalent OR changes. The older ignored
+return in ses_c_replace is now on line 71.
+
+The 335a4d45 startup sweep refused all 40 edits. In the final three
+samples 117 of 120 edits were refused with no timeouts. All 16 directed
+source edits and all 23 skipped binding calls were refused. The full
+portable rerun with the new slot boundaries again passed 25 cases per
+arm. Lean approved 148 of 289 sites on each target. The other 141 sites
+retain their checks.
+
+The first Darwin sandbox profile denied writes to the lane itself.
+The resulting stock report in oracle/guard-failure.json is invalid
+for comparison. The replacement grants the lane and /dev/null, and
+the runner verified a private directory and Unix-domain socket there.
+A later stock JS attempt stopped in an account fixture. Its cleanup
+connects to its own listener before joining the worker. Denying an IP
+connect but permitting its bind left that worker waiting for a wake.
+The final lane guard denies both operations, so the fixture reports
+the restriction during setup. The suites keep the upstream assertions.
+The separate host-engine run exercises another actual session dependent.

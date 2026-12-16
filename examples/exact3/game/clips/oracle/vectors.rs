@@ -1,8 +1,10 @@
+mod rotations;
+mod motion_edges;
 include!("receipts.rs");
 use exact_game_core::math as exact_game_math;
 use exact_game_clips::*;
 fn main() {
-    receipts(); mixed_clocks(); examples(); segments::record(); requests(); anchors(); spring_limits();
+    rotations::record(); motion_edges::record(); receipts(); mixed_clocks(); examples(); segments::record(); requests(); anchors(); spring_limits();
     let mut bytes = Vec::new();
     let mut n = 0;
     let mut x = 0xbad5eed_u32;
@@ -145,6 +147,12 @@ fn springs(){
     for bad in [Spring{mass:0.,..s},Spring{damping:-1.,..s},Spring{stiffness:0.,..s},Spring{phase:f32::INFINITY,..s},
         Spring{value:f32::MAX,target:-f32::MAX,..s},Spring{value:f32::MAX,stiffness:4.,..s}]{
         record(bad,10,0.,1);
+    }
+    // A phase of one must not be folded into a large, rounded tick count.
+    for bits in [0x3f7fffff,0x3f800000,0x3f800001] {
+        for phase in [f32::from_bits(bits),-f32::from_bits(bits)] {
+            record(s,(1u64<<54)+10,phase,1);
+        }
     }
     emit("spring",&rows,rows.len()/64);
 }

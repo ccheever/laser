@@ -124,6 +124,13 @@ stock FilePoisonLedger reader on a scratch file. Arithmetic NaNs compare
 by class. Other numbers compare by bits including signed zero. Wire
 payloads, including numeric words that codecs only transport, compare
 byte for byte.
+
+The [writer comparisons](oracle/writers.rs) exercise a million inputs
+each for JSON output, PRJ1 encoding, hit strings and chart lowering.
+They compare all six marks, including the sign bits of domain extrema.
+The [audit response](AUDIT-RESPONSE.md) describes the inputs and the
+named regression tests.
+
 The recorder taps a copy of the fixture constructors in an example linked
 to the stock library. See [research.md](research.md) for its limits.
 
@@ -137,14 +144,14 @@ sample. [Raw samples](bench.json) include call overhead.
 
 ## Physical size
 
-The local implementation has 1934 K lines. The unchanged vendors contain
-8644 K lines. Generated bindings and the original Rust library are excluded.
+The local implementation has 1936 K lines. The unchanged vendors contain
+8650 K lines. Generated bindings and the original Rust library are excluded.
 The counts below describe scaffolding only.
 
 | Area | Rust | Python | K | Other |
 |---|---:|---:|---:|---|
 | Host adapter including call audit | 1060 | 276 | 0 | Python includes inline Rust snippets |
-| Host recorder, replay, checks and benchmark | 606 | 365 | 1426 | 10 JavaScript and 13 shell lines |
+| Host recorder, replay, checks and benchmark | 1054 | 378 | 1576 | 18 JavaScript and 13 shell lines |
 | Vendored wire adapter | 1422 | 56 | 0 | Copied unchanged before scratch installation |
 
 The K harness count includes 509 vector lines. Mutation data, lockfiles,

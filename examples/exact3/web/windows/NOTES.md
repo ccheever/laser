@@ -1,27 +1,30 @@
 ## For the lead
 
-WebWindow.pitch and .port can index u64 bit tables (zero port means
-absent). For viewport and bindings consumers, please add
-`item_only_key: u32`, `patch_items: u32`, `fragment_children: u32`,
-`margin: u32` to WebWindow. Map first_row to start and last_row to end.
-For runtime selection add u32 fields proven, estimated, unpinned,
-measured_reach, measured_end, start, end, scroll, patch_items, literal_items,
-fragment_children, edge_margin, margin, no_edge_margin, page_items_indexed,
-no_recycle to WebWindowSelection. A page option encodes absent, false,
-true as 0, 1, 2. Until then the windows group carries these in bitsets
-and separate margin payloads.
+The 17:45 CET decision is implemented. WebWindowItems and
+WebWindowRuntime import unchanged with WebWindow and WebWindowSelection.
+Use web_window_items(window, mask, margin, item_only) for the additional
+row flags and web_window_runtime_fields(window, mask, margin) for the
+selection extension. Both preserve the supplied handles. Key both rows
+to the same window within the caller's generation. Zero margin means
+absent. Page options are absent, false and true at 0, 1 and 2. First
+and last row refer to start and end. The adapter uses one borrowed
+margin at a time and keeps pitch and port as raw f64 bits.
 
-The group imports both shared records directly. The motion types copy
-is a joined dependency, distinct from the unchanged sibling types.lsrk.
-The join of embed + facts + windows checked with four modules at
-74a884c05. With expressions present the join needs the private closure
-in expressions/oracle/join.py. The unresolved names are
-plan_bytecode_js_binary_operator, plan_bytecode_js_number_literal,
-plan_bytecode_stdlib_returns_option and stdlib_parse_number.
-The full join and the same join without windows both report
-`records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk`.
-Reproduce using oracle.join.assemble in GROUPS.tsv order with a fresh
-scratch destination. The earlier duplicate json.lsrk import is resolved.
+The vendor refresh requested after 47c72920b is implemented. Please
+lift the windows hold. The group now uses the same color/types.lsrk,
+color/platform.lsrk, color/common.lsrk, color/parse.lsrk and num/utf8.lsrk
+as edits. The new color code also takes the upstream num/js.lsrk.
+All color and num K files in this group match their upstream modules.
+
+At b6a8643bd7 the 39-group join including windows verified on native64
+and wasm32 with Lean. Use oracle.join.assemble with GROUPS.tsv order,
+omitting styles, modules and css. The latter imports styles/escape.lsrk,
+so dropping styles alone brings it back through the peer resolver.
+The full 42-group build still reports conflicts with styles' motion
+declarations. No independent windows conflict remains. The web types
+file still imports separately from the joined motion types.
+The six-group join (embed, facts, sanitize, lower, expressions and
+windows) had already checked on the previous vendor set.
 
 Windows uses web_plan_children_index and web_plan_children from facts
 and plan_code_decode in the same compilation unit. It needs a borrowed

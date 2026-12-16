@@ -253,3 +253,81 @@ pub fn test_au_exact_suffix() -> bool:
 	if au_reply(input: b"x",flag: true,edit dst: dst.as_mut_slice().take_mut(47))!=0: return false
 	if au_reply(input: b"123",flag: true,edit dst: dst.as_mut_slice())==0: return false
 	return au_reply(input: b"1234",flag: true,edit dst: dst.as_mut_slice())==0
+
+fn au_debug_check(tag, kind: u32, a, b, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=au_message(tag:,kind:,first: a,second: b,edit dst: dst.as_mut_slice())
+	return n==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_au_debug() -> bool:
+	facets no_gc, fuel
+	if not au_debug_check(tag: 0,kind: 0,a: b"",b: b"",want: b""): return false
+	if not au_debug_check(tag: 1,kind: 0,a: b"",b: b"",want: b"Destroyed"): return false
+	if not au_debug_check(tag: 2,kind: 0,a: b"",b: b"",want: b"Busy"): return false
+	if not au_debug_check(tag: 3,kind: 0,a: b"hi",b: b"",want: b"GrantDenied(\"hi\")"): return false
+	if not au_debug_check(tag: 4,kind: 0,a: b"\x00\x09\x0a\x0d",b: b"",want: b"InvalidUrl(\"\x5c0\x5ct\x5cn\x5cr\")"): return false
+	if not au_debug_check(tag: 5,kind: 0,a: b"",b: b"",want: b"UserActivationRequired"): return false
+	if not au_debug_check(tag: 6,kind: 0,a: b"\x01",b: b"\x7f",want: b"StateMismatch { expected: \"\x5cu{1}\", actual: \"\x5cu{7f}\" }"): return false
+	if not au_debug_check(tag: 7,kind: 0,a: b"x",b: b"y",want: b"CallbackMismatch { expected: \"x\", actual: \"y\" }"): return false
+	if not au_debug_check(tag: 8,kind: 0,a: b"",b: b"",want: b"Cancelled"): return false
+	if not au_debug_check(tag: 9,kind: 0,a: b"\x22\x5c",b: b"",want: b"Unavailable(\"\x5c\x22\x5c\x5c\")"): return false
+	return au_debug_check(tag: 11,kind: 0,a: b"",b: b"",want: b"")
+
+pub fn test_au_loop_errors() -> bool:
+	facets no_gc, fuel
+	if not au_debug_check(tag: 10,kind: 0,a: b"",b: b"",want: b""): return false
+	if not au_debug_check(tag: 10,kind: 1,a: b"ip",b: b"",want: b"Loopback(NonLoopbackRefused(\"ip\"))"): return false
+	if not au_debug_check(tag: 10,kind: 2,a: b"p",b: b"",want: b"Loopback(InvalidPipeName(\"p\"))"): return false
+	if not au_debug_check(tag: 10,kind: 3,a: b"s",b: b"",want: b"Loopback(InvalidSocketPath(\"s\"))"): return false
+	if not au_debug_check(tag: 10,kind: 4,a: b"",b: b"",want: b"Loopback(Destroyed)"): return false
+	if not au_debug_check(tag: 10,kind: 5,a: b"a",b: b"",want: b"Loopback(InvalidArgument(\"a\"))"): return false
+	return au_debug_check(tag: 10,kind: 6,a: b"io",b: b"",want: b"Loopback(Io(\"io\"))")
+
+pub fn test_au_error_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,102]=fixed_new()
+	if au_message(tag: 4,kind: 0,first: b"",second: b"",edit dst: dst.as_mut_slice().take_mut(95))!=0: return false
+	if au_message(tag: 4,kind: 0,first: b"",second: b"",edit dst: dst.as_mut_slice().take_mut(96))==0: return false
+	if au_message(tag: 4,kind: 0,first: b"a",second: b"",edit dst: dst.as_mut_slice().take_mut(101))!=0: return false
+	if au_message(tag: 4,kind: 0,first: b"a",second: b"",edit dst: dst.as_mut_slice())==0: return false
+	if au_message(tag: 4,kind: 0,first: b"\xff",second: b"",edit dst: dst.as_mut_slice())!=0: return false
+	return au_message(tag: 4,kind: 0,first: b"",second: b"\xff",edit dst: dst.as_mut_slice())==0
+
+pub fn test_au_publication() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var ends: FixedArray[u32,6]=fixed_new()
+	if au_publish(callback: b"x",state: b"s",code: b"c",error: b"e",has_code: true,has_error: true,edit bytes: bytes.as_mut_slice(),edit ends: ends.as_mut_slice().take_mut(5)): return false
+	if au_publish(callback: b"x",state: b"s",code: b"c",error: b"e",has_code: true,has_error: true,edit bytes: bytes.as_mut_slice().take_mut(3),edit ends: ends.as_mut_slice()): return false
+	if not au_publish(callback: b"x",state: b"s",code: b"c",error: b"e",has_code: true,has_error: true,edit bytes: bytes.as_mut_slice(),edit ends: ends.as_mut_slice()): return false
+	if not bytes.as_slice().eq_at(0,b"xsce"): return false
+	if ends[0]!=1 or ends[1]!=2 or ends[2]!=3 or ends[3]!=4 or ends[4]!=1 or ends[5]!=1: return false
+	if not au_publish(callback: b"",state: b"",code: b"",error: b"",has_code: false,has_error: false,edit bytes: bytes.as_mut_slice(),edit ends: ends.as_mut_slice()): return false
+	return ends[4]==0 and ends[5]==0
+
+pub fn test_au_grant_ends() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if au_request(url: b"https://x",callback: b"b",state: b"s",grants: b"ab",ends: ends.as_slice(),activated: true,gesture: false)!=0: return false
+	ends[1]=3
+	if au_request(url: b"https://x",callback: b"b",state: b"s",grants: b"ab",ends: ends.as_slice(),activated: true,gesture: false)!=16: return false
+	ends[1]=0
+	return au_request(url: b"https://x",callback: b"b",state: b"s",grants: b"ab",ends: ends.as_slice(),activated: true,gesture: false)==16
+
+pub fn test_au_cancel_listener() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,6]=fixed_new()
+	if au_core(edit s: s.as_mut_slice(),op: 1,id: 8,loopback: true,ephemeral: false,outcome: 0)!=35: return false
+	if au_core(edit s: s.as_mut_slice(),op: 5,id: 9,loopback: true,ephemeral: false,outcome: 0)!=8: return false
+	if au_core(edit s: s.as_mut_slice(),op: 5,id: 8,loopback: true,ephemeral: false,outcome: 0)!=32: return false
+	if s[1]!=0: return false
+	return au_core(edit s: s.as_mut_slice(),op: 6,id: 8,loopback: true,ephemeral: false,outcome: 0)==8
+
+fn au_priority(active: bool, state, url: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=2
+	return au_request(url:,callback: b"missing",state:,grants: b"cb",ends: ends.as_slice(),activated: active,gesture: false)

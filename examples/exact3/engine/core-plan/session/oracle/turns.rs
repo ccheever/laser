@@ -624,15 +624,18 @@ fn write_sites() {
     read(&s);
     for id in [0, 1, 0] {
         s.action(ActionsId(id), &[]).unwrap();
-        record(trace, 41, "", &[], &[], 0, &[]);
+        record(trace, 113, "", &[], &[id.into()], 0, &[]);
         let mut r = exact_plan::bytes::Reader::new(p.code(p.actions[id as usize].body));
         while !r.is_empty() {
             let at = r.position();
             let (op, args) = exact_core_eval::instruction(&mut r).unwrap();
             if op == exact_plan::Opcode::StoreSlot {
-                record(trace, 39, "", &[], &[args[0], id.into(), at as u64], 0, &[]);
+                let packed=(u64::from(id)<<32)|at as u64;
+                record(trace, 114, "", &[], &[args[0], at as u64], 0, &[1,packed]);
             }
         }
+        record(trace, 115, "", &[], &[], 0, &[]);
+        record(trace, 114, "", &[], &[0, 0], 0, &[0]);
         read(&s);
         assert!(s.action(ActionsId(u32::MAX), &[]).is_err());
         read(&s);
@@ -940,15 +943,7 @@ fn resource_refresh_views() {
                     &[decision],
                 );
             } else {
-                record(
-                    trace,
-                    51,
-                    "",
-                    &[],
-                    &[1, 0, 3, (value == stand_in) as u64],
-                    0,
-                    &[decision],
-                );
+                compare_resource(trace, &value, &stand_in, decision);
             }
         }
     }
@@ -1072,4 +1067,117 @@ fn resource_page_views() {
             }
         }
     }
+}
+
+fn compare_resource(trace: &str, a: &Value, b: &Value, decision: u64) {
+    let mut bytes = a.to_bytes();
+    let split = bytes.len() as u64;
+    bytes.extend(b.to_bytes());
+    record_bytes(trace, 92, &bytes, &[], &[split], 0, &[decision]);
+}
+
+fn structural_cases() {
+    let nested = |n| Value::list(vec![Value::some(Value::record(vec![
+        Value::str("字\0after"), Value::Number(n), Value::NONE,
+    ]))]);
+    let cases = [
+        nested(0.), nested(-0.), nested(f64::NAN), nested(f64::INFINITY),
+        Value::NONE, Value::some(Value::Unit), Value::Unit, Value::Bool(true),
+        Value::list(vec![]), Value::record(vec![]), Value::record(vec![Value::NONE]),
+        Value::list(vec![Value::NONE]), Value::str("字"), Value::str("宇"),
+    ];
+    for a in &cases {
+        for b in &cases {
+            compare_resource("aggregate_pairs", a, b, (a != b) as u64);
+        }
+    }
+}
+
+fn pending_prefix_turn() {
+    let p = contract::compile("component App\n  state a = 1\n  state b = true\n  state c = 2\n  state d = \"text\"\n  view\n    text \"direct\"\n").unwrap();
+    let trace = "pending_prefix";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let fields = |v:&Value| match v {
+        Value::Number(x) => (1, x.to_bits()),
+        Value::Bool(v) => (2, u64::from(*v)),
+        Value::Unit => (3, 0),
+        Value::Option(None) => (4, 0),
+        _ => (5, 0),
+    };
+    let mut order = Vec::new();
+    let read = |s:&Session, order:&[u32]| {
+        let mut words = vec![order.len() as u64];
+        for &id in order {
+            let (kind, bits) = fields(s.slot(SlotsId(id)).unwrap());
+            words.extend([(kind<<32) | u64::from(id), bits]);
+        }
+        record(trace, 117, "", &[], &[], 0, &words);
+    };
+    for (id, value) in [
+        (2,Value::Number(-0.)), (0,Value::Option(None)), (1,Value::Unit),
+        (3,Value::str("extended string loan 🪴")), (1,Value::Bool(false)), (0,Value::Number(42.)),
+    ] {
+        let (kind,bits) = fields(&value);
+        s.set_slots_direct(&[(SlotsId(id),value)]);
+        if !order.contains(&id) { order.push(id); }
+        let index = order.iter().position(|&i| i==id).unwrap();
+        if kind==5 {
+            let wire=s.slot(SlotsId(id)).unwrap().to_bytes();
+            record_bytes(trace,118,&wire,&[],&[id.into()],0,&[index as u64]);
+            direct_bytes(trace,id,&wire);
+        } else {
+            record(trace,116,"",&[],&[id.into(),bits,kind],0,&[index as u64]);
+        }
+        let (tag,raw)=fields(s.slot(SlotsId(id)).unwrap());
+        record(trace,31,"",&[],&[id.into()],0,&[1,raw,index as u64,tag]);
+        read(&s,&order);
+        if id==3 {
+            assert!(s.write_slots(Vec::new(),Vec::new()).is_err());
+            read(&s,&order);
+        }
+    }
+    s.write_slots(vec![(SlotsId(0),Value::Number(10.))],Vec::new()).unwrap();
+    assert_eq!(s.slot(SlotsId(0)).unwrap().as_number(),Some(10.));
+    assert_eq!(s.slot(SlotsId(1)).unwrap().as_bool(),Some(false));
+    assert_eq!(s.slot(SlotsId(3)).unwrap().as_str(),Some("extended string loan 🪴"));
+    record(trace,32,"",&[],&[],0,&[]);
+    read(&s,&[]);
+}
+
+fn direct_bytes(trace:&str,id:u32,wire:&[u8]) {
+    let mut result=vec![wire.len() as u64];
+    if wire.len()<=72 {
+        for chunk in wire.chunks(8) {
+            let mut word=[0;8];
+            word[..chunk.len()].copy_from_slice(chunk);
+            result.push(u64::from_le_bytes(word));
+        }
+    }
+    record(trace,119,"",&[],&[id.into()],0,&result);
+}
+
+fn pending_values_turn() {
+    let p=contract::compile("component App\n  state a = \"a\"\n  view\n    text a\n").unwrap();
+    let trace="pending_values";
+    let mut s=launch(trace,&p,0.,true).unwrap();
+    let long="zone 😀".repeat(12);
+    for value in [
+        Value::str(""),Value::str("é\0字"),Value::str("12345678901234"),Value::str("123456789012345"),
+        Value::some(Value::list(vec![Value::NONE,Value::str("hello")])),
+        Value::record(vec![Value::Number(-0.),Value::Bool(true),Value::some(Value::Unit)]),
+        Value::list(vec![Value::str("repeated long string"), Value::str("repeated long string")]),
+        Value::str(&long),
+    ] {
+        let input=value.to_bytes();
+        s.set_slots_direct(&[(SlotsId(0),value)]);
+        record_bytes(trace,118,&input,&[],&[0],0,&[0]);
+        let observed=s.slot(SlotsId(0)).unwrap().to_bytes();
+        assert_eq!(input,observed);
+        record(trace,31,"",&[],&[0],0,&[1,0,0,5]);
+        direct_bytes(trace,0,&observed);
+    }
+    s.write_slots(Vec::new(),Vec::new()).unwrap();
+    assert_eq!(s.slot(SlotsId(0)).unwrap().as_str(),Some(long.as_str()));
+    record(trace,32,"",&[],&[],0,&[]);
+    direct_bytes(trace,0,&[]);
 }

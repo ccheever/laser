@@ -16,3 +16,7 @@ pub fn test_gn_shelf_failures() -> bool:
 		if result!=as_u32(trace[step]): return false
 	if gn_shelf(previous: 8,ok: false,debug: false,seed: true,edit state: state.as_mut_slice())!=14: return false
 	return gn_shelf(previous: 5,ok: true,debug: true,seed: false,edit state: state.as_mut_slice())==12
+
+pub fn test_gn_path_mismatch() -> bool:
+	var span: FixedArray[u32, 2]=fixed_new()
+	return not gn_source_file(paths: b"0000000000000001 k",refusal: b"0000000000000000",edit span: span.as_mut_slice())

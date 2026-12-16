@@ -9,3 +9,35 @@ pub fn test_ibx_unavailable_tail() -> bool:
 	state[2]=1
 	let code=ibx_receive(edit state: state.as_mut_slice(), headroom: 1, answer: 1, chunk: b"x", edit tail: buf.as_mut_slice())
 	return code==8 and state[1]==0 and buf[0]==0
+
+// The adapter normally lends an exact tail and a valid read result.
+// Check that a bad completion cannot advance the byte or debit cursors.
+@export_abi
+pub fn test_ibx_bad_completion() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var bad: FixedArray[u64, 3]=fixed_new()
+	var output: FixedArray[u8, 1]=fixed_new()
+	var input: FixedArray[u8, 8193]=fixed_new()
+	if ibx_receive(edit state: bad.as_mut_slice(), headroom: 1, answer: 0, chunk: b"", edit tail: output.as_mut_slice())!=9: return false
+	state[0]=4
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 1, answer: 0, chunk: b"", edit tail: output.as_mut_slice())!=9: return false
+	state[0]=1
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 8192, answer: 0, chunk: input.as_slice(), edit tail: output.as_mut_slice())!=9: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 8192, answer: 0, chunk: input.as_slice().take(8192), edit tail: output.as_mut_slice())!=2: return false
+	if state[2]!=8192: return false
+	state[0]=1
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 1, answer: 1, chunk: b"x", edit tail: output.as_mut_slice())!=2: return false
+	if state[2]!=0: return false
+	state[0]=3
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 1, answer: 0, chunk: b"x", edit tail: output.as_mut_slice())!=9: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 1, answer: 0, chunk: b"", edit tail: output.as_mut_slice())!=9: return false
+	return output[0]==0 and state[1]==0
+
+@export_abi
+pub fn test_ibx_location() -> bool:
+	facets no_gc, fuel
+	if not ibx_location(b"LoCaTiOn") or not ibx_location(b"location"): return false
+	if ibx_location(b"locatio") or ibx_location(b"location:"): return false
+	if ibx_location(b"lOcatiom") or ibx_location(b"\xccocation"): return false
+	return not ibx_location(b"mocation")

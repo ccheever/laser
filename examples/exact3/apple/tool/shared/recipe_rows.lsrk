@@ -1,0 +1,50 @@
+from "types.lsrk" import AtSpan
+
+// One row per recipe, in publication order. start and count address
+// the argument arena, and each argument addresses the owned byte arena.
+// All three arenas have the same lifetime. No pointer crosses a return.
+pub record AtRecipeRange:
+	start: u32
+	count: u32
+
+// Cuts are relative to args and include both endpoints. Equal cuts
+// preserve empty arguments. Malformed input changes no arena. On a
+// storage refusal discard the private batch before exposing any rows.
+pub fn at_recipe_append(edit recipes: Arena[AtRecipeRange], edit words: Arena[AtSpan], edit data: Arena[u8], args: Slice[u8], cuts: Slice[u32]) -> bool:
+	facets fuel
+	requires cuts.len>0
+	if cuts[0]!=0 or cuts[cuts.len-1]!=args.len: return false
+	for i in 1..<cuts.len:
+		if cuts[i]<cuts[i-1]: return false
+	let base=data.len
+	let row=AtRecipeRange(start: words.len, count: cuts.len-1)
+	var ready=true
+	for i in 0..<args.len:
+		ready=ready and data.push(args[i])
+	for i in 1..<cuts.len:
+		let lo=cuts[i-1]
+		ready=ready and words.push(AtSpan(start: base+lo, length: cuts[i]-lo))
+	return ready and recipes.push(row)
+
+pub fn at_recipe_word(recipe: AtRecipeRange, words: Arena[AtSpan], index: u32) -> AtSpan:
+	facets no_gc
+	requires index<recipe.count
+	requires recipe.start+recipe.count<=words.len
+	return words.at(recipe.start+index)
+
+fn at_recipe_equal(data: Arena[u8], word: AtSpan, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if word.length!=name.len: return false
+	for i in 0..<name.len:
+		if data.at(word.start+i)!=name[i]: return false
+	return true
+
+// Rust flag() visits overlapping windows of two, even after "--".
+// Return the local value index. The last word cannot be a flag here.
+pub fn at_recipe_find(recipe: AtRecipeRange, words: Arena[AtSpan], data: Arena[u8], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires recipe.start+recipe.count<=words.len
+	for i in 1..<recipe.count:
+		let word=words.at(recipe.start+i-1)
+		if at_recipe_equal(data:, word:, name:): return i
+	return 4294967295

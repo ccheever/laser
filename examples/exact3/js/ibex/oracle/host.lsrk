@@ -26,3 +26,49 @@ pub fn test_ibx_host_tags() -> bool:
 	if ibx_prelude(index: 7,probe: false)!=0: return false
 	if ibx_algorithm(b"Sha-256")!=256 or ibx_algorithm(b"sha-384")!=384 or ibx_algorithm(b"SHA-512")!=512: return false
 	return ibx_algorithm(b"SHA-257")==0 and ibx_algorithm(b"SHA256")==0 and ibx_algorithm(b"XYZ-256")==0
+
+@export_abi
+pub fn test_ibx_entropy_limits() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8, 1]=fixed_new()
+	var big: FixedArray[u8, 3]=fixed_new()
+	if ibx_entropy(bytes: b"ab", offset: 0, edit dst: small.as_mut_slice())!=1 or small[0]!=97: return false
+	if ibx_entropy(bytes: b"ab", offset: 0, edit dst: big.as_mut_slice())!=2 or big[1]!=98 or big[2]!=0: return false
+	if ibx_entropy(bytes: b"ab", offset: 2, edit dst: small.as_mut_slice())!=0: return false
+	if ibx_entropy(bytes: b"ab", offset: 3, edit dst: small.as_mut_slice())!=0: return false
+	if ibx_refilled(offset: 4095, success: true)!=4095: return false
+	if not ibx_view(offset: 5,length: 0,buffer: 5,external: 5,live: true): return false
+	if ibx_view(offset: 1,length: 0,buffer: 0,external: 1,live: true): return false
+	if ibx_view(offset: 1,length: 0,buffer: 1,external: 0,live: true): return false
+	if ibx_algorithm(b"SHZ-256")!=0 or ibx_algorithm(b"SYA-256")!=0 or ibx_algorithm(b"XHA-256")!=0: return false
+	return ibx_algorithm(b"SHA-256x")==0 and ibx_digest(kind: 0, data: b"x", edit dst: small.as_mut_slice())==0
+
+@export_abi
+pub fn test_ibx_random_buffer() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 33]=fixed_new()
+	var large: FixedArray[u8, 65537]=fixed_new()
+	var exact: FixedArray[u8, 65536]=fixed_new()
+	if not ibx_seed(seed: 7, turn: true, edit state: state.as_mut_slice()): return false
+	if ibx_fill(edit state: state.as_mut_slice(), edit dst: large.as_mut_slice()): return false
+	return ibx_fill(edit state: state.as_mut_slice(), edit dst: exact.as_mut_slice())
+
+@export_abi
+pub fn test_ibx_console_line() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	var tiny: FixedArray[u8,2]=fixed_new()
+	if ibx_line(level: b"",msg: b"",edit dst: tiny.as_mut_slice())!=0: return false
+	if ibx_line(level: b"123456",msg: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ibx_line(level: b"log",msg: b"abc",edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	if ibx_line(level: b"12345",msg: b"",edit dst: dst.as_mut_slice())!=8: return false
+	if ibx_line(level: b"log",msg: b"\xc3\xa9",edit dst: dst.as_mut_slice())!=8: return false
+	return dst.as_slice().eq_at(0,b"[log] \xc3\xa9")
+
+@export_abi
+pub fn test_ibx_unknown_digest() -> bool:
+	facets no_gc, fuel
+	var output: FixedArray[u8,64]=fixed_new()
+	output[0]=9
+	if ibx_digest(kind: 511,data: b"x",edit dst: output.as_mut_slice())!=0 or output[0]!=9: return false
+	return ibx_digest(kind: 512,data: b"x",edit dst: output.as_mut_slice())==64 and output[0]==0xa4

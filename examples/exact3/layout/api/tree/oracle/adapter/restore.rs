@@ -10,13 +10,11 @@
                 2=>self.leaves.as_mut().unwrap().restore(k,held.as_ref().unwrap().has_leaf),
                 3=>{
                     let saved=held.take().unwrap();
+                    self.exchange_fields(k,saved.held);
                     let n=self.node_mut(k);
                     let (before,after)=n.replace_refusal(saved.refusal);
                     n.unsupported_boxes=n.unsupported_boxes-before+after;
-                    n.style=saved.style;
                     n.anonymous=core::cell::OnceCell::new();
-                    n.text_style=saved.text_style;
-                    n.text=saved.text;
                     n.paragraph_limit=saved.paragraph_limit;
                     n.epoch=saved.epoch;
                     n.style_epoch=saved.style_epoch;

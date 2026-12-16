@@ -94,6 +94,9 @@ fn audit_image_entries() {
                     &mut queued,
                 )
             };
+            if tag == 3 {
+                println!("OBS field-error {:?}", s.base.image_error());
+            }
             let pending = exact_images_clock_shown_field_edit_queued(raw, t.node, t.generation);
             let stale = exact_images_clock_shown_field_edit_queued(raw, t.node, t.generation + 1);
             let secure = matches!(s.pending.front(), Some(Pending::Shown(_, _, _, true)));
@@ -261,5 +264,51 @@ fn audit_image_entries() {
             println!("OBS modal {visible_change} {repeated} {delivered:?}");
             selected::exact_images_free(raw);
         }
+    }
+
+    // An invalid tail in a later window must not publish the legal prefix.
+    for n in [0, 65_535, 65_536, 65_537] {
+        for reject in [false, true] {
+            let commands = (0..n)
+                .map(|i| DialogCommand {
+                    target: i,
+                    action: if reject && i + 1 == n {
+                        DialogAction::Show
+                    } else if i % 2 == 0 {
+                        DialogAction::ShowModal
+                    } else {
+                        DialogAction::Close
+                    },
+                })
+                .collect();
+            let mut delivered = Vec::<(u32, bool)>::new();
+            let result = audit_deliver(commands, (&mut delivered as *mut Vec<_>).cast(), received);
+            let ordered = delivered
+                .iter()
+                .enumerate()
+                .all(|(i, v)| *v == (i as u32, i % 2 == 0));
+            println!(
+                "OBS dialogs {n} {reject} {result:?} {} {ordered}",
+                delivered.len()
+            );
+        }
+        let (mut s, _, t, _) = field(SOURCE);
+        let sizes: Vec<_> = (0..n)
+            .map(|i| ImageSize {
+                session: if i + 1 == n { 8 } else { 7 },
+                revision: t.revision,
+                generation: t.generation,
+                node: t.node,
+                source: "a".into(),
+                width: 1.,
+                height: 1.,
+            })
+            .collect();
+        let engine = &mut s.base.engine().unwrap().engine;
+        let answer = s.images.sizes::<0>(engine, &sizes);
+        println!(
+            "OBS sizes {n} {answer:?} {:?}",
+            s.images.applied_size(t.node)
+        );
     }
 }

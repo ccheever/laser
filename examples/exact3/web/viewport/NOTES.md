@@ -5,7 +5,7 @@
 No shared type change requested. WebViewport can retain the field mask and
 indices into the publication owner's row and sheet tables. The group's
 order file is authoritative. Import WebSpan from types.lsrk, keep one copy
-of the base 006 modules, and resolve web_escape_inline_script from sanitize.
+of the base 007 modules, and resolve web_escape_inline_script from sanitize.
 The analysis and evaluation orders in vendor are separate libraries for
 the Cargo experiment. Do not append them to the web module.
 
@@ -16,7 +16,10 @@ for the plan. Use the former as bit 1 of each
 byte passed to web_viewport_enabled, with bit 0 set for Each. Set bit
 2 of operation 3 for containment. List selection must precede this call.
 A windowed Each never enters the retained viewport journal.
-The Rust extractor walks nodes and enclosing arms nearest first. It
+web_viewport_ancestry walks nodes and enclosing arms nearest first.
+Borrow (parent + 1, arm + 1) pairs for nodes and regions, zero for None,
+and zero-based region owners for arms. The result indexes the node table.
+A traversal past the number of nodes or arms refuses a cycle. Rust
 supplies admitted pitch and Virtualized prop flags. Connect these to the
 same frozen plan used for window selection in the shared build.
 
@@ -107,6 +110,11 @@ into the borrowed plan. web_viewport_refresh checks action instruction
 pairs and web_viewport_row_request selects local, wall or projected work.
 The native bypass links the timers group's wall-time K and adapter.
 
+On resumption, K builds a linear probing table in a local arena. Growth
+failure falls back to the reverse scan with the same last-name semantics.
+web_viewport_gate requests the next expression and says whether to keep
+its text. The host must return a failure even for a later expression.
+
 ## Pointer resource replies
 
 An evaluator resource request now supplies its declaration arity, field
@@ -114,3 +122,21 @@ index and sample ordinal to web_viewport_resource. The returned bytes are
 a complete evaluator record. Reuse the reply storage only after ce_drive
 has consumed it. web_viewport_passive accepts node flags and a byte per
 binding. A Prop Id or a nonliteral unlowered binding precludes mounting.
+
+The bypass lends web_viewport_choices three encoded scalar replies per
+derive in declaration order, or three empty slices for an unavailable
+derive. Zero the initial end offset and presence bytes. Lend 3n+1 offsets,
+n presence bytes and a growable payload. K validates the three replies
+before appending. web_viewport_choice returns a half-open range in that
+payload for a derive and sample. Finish using that range before growing
+the payload. Discard the store at the end of lowering.
+
+## For bindings
+
+Use `web_viewport_enabled(platforms:,regions:)` as the viewport list bit in
+scope_runtime. Pass the platform predicate for the current plan and the
+ordered flag bytes described above. For example, an Each with no window
+has byte 1, a windowed Each has byte 3. With platforms true, only the
+first enables the list. WebPlan itself contains six handles. The owner
+should compute the bit once on that generation and supply it to bindings.
+No second plan scan is needed in scope_runtime.

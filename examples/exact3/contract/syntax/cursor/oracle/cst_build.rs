@@ -66,7 +66,11 @@ pub(crate) fn raw_to_cst_token(src: &str, rt: RawToken) -> CstToken {
     }
 }
 
-pub(crate) fn build_rows(src: &str, raw: &[RawToken], events: Vec<CstEvent>) -> Vec<u32> {
+pub(crate) fn build_rows(
+    src: &str,
+    raw: &[RawToken],
+    events: Vec<CstEvent>,
+) -> (Vec<u32>, Vec<u32>) {
     let capacity = raw.len() + events.len();
     let rows = raw
         .iter()
@@ -90,11 +94,11 @@ pub(crate) fn build_rows(src: &str, raw: &[RawToken], events: Vec<CstEvent>) -> 
     .unwrap();
     assert_eq!(result.status, 0);
     nodes.truncate(9 * result.value as usize);
-    nodes
+    (rows, nodes)
 }
 
 pub(crate) fn build_cst(src: &str, raw: &[RawToken], events: Vec<CstEvent>) -> CstNode {
-    let nodes = build_rows(src, raw, events);
+    let (_, nodes) = build_rows(src, raw, events);
     let count = nodes.len() / 9;
     let mut buffer = vec![0; 4 + 11 * count];
     let mut built = vec![None; count];

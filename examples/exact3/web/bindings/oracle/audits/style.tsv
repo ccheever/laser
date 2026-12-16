@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+style.lsrk	6	1	==	!=	refused	12	if id==211 or id==157 or id==213 or id==214 or id==254 or id==205: return 0
+style.lsrk	6	1	id==211 or id==157 or id==213 or id==214 or id==254 or id==205	true	refused	10	if id==211 or id==157 or id==213 or id==214 or id==254 or id==205: return 0
+style.lsrk	6	1	id==211 or id==157 or id==213 or id==214 or id==254 or id==205	false	refused	11	if id==211 or id==157 or id==213 or id==214 or id==254 or id==205: return 0
+style.lsrk	6	1	or	and	refused	8	if id==211 or id==157 or id==213 or id==214 or id==254 or id==205: return 0
+style.lsrk	6	1	==	!=	refused	10	if id==211 or id==157 or id==213 or id==214 or id==254 or id==205: return 0
+style.lsrk	7	1	==	!=	refused	12	if (flags&1)==0 and ((flags&4)!=0 or ((flags&2)!=0 and id==31)): return 0
+style.lsrk	7	1	!=	==	refused	11	if (flags&1)==0 and ((flags&4)!=0 or ((flags&2)!=0 and id==31)): return 0
+style.lsrk	7	1	==	!=	refused	8	if (flags&1)==0 and ((flags&4)!=0 or ((flags&2)!=0 and id==31)): return 0
+style.lsrk	8	1	==	!=	refused	9	if (flags&8)!=0 and (id==112 or id==113 or id<=1): return 1
+style.lsrk	8	1	(flags&8)!=0 and (id==112 or id==113 or id<=1)	true	refused	15	if (flags&8)!=0 and (id==112 or id==113 or id<=1): return 1
+style.lsrk	9	1	!=	==	refused	12	let motion=(flags&16)!=0
+style.lsrk	10	1	or	and	refused	11	let translation=id==60 or id==179 or id==158
+style.lsrk	10	1	==	!=	refused	9	let translation=id==60 or id==179 or id==158
+style.lsrk	10	1	==	!=	refused	11	let translation=id==60 or id==179 or id==158
+style.lsrk	11	1	translation and not motion and id!=60	true	refused	11	if translation and not motion and id!=60: return 0
+style.lsrk	11	1	!=	==	refused	12	if translation and not motion and id!=60: return 0
+style.lsrk	11	1	not	(removed)	refused	11	if translation and not motion and id!=60: return 0
+style.lsrk	13	1	motion	false	refused	11	if motion: return 3
+style.lsrk	13	1	motion	true	refused	7	if motion: return 3
+style.lsrk	17	1	==	!=	refused	10	if id==47: bits+=8
+style.lsrk	17	1	id==47	true	refused	14	if id==47: bits+=8
+style.lsrk	17	1	id==47	false	refused	12	if id==47: bits+=8
+style.lsrk	18	1	and	or	refused	13	if motion and (id==62 or id==61 or id==48 or id==1): bits+=16
+style.lsrk	18	1	==	!=	refused	6	if motion and (id==62 or id==61 or id==48 or id==1): bits+=16
+style.lsrk	18	1	or	and	refused	11	if motion and (id==62 or id==61 or id==48 or id==1): bits+=16
+style.lsrk	19	1	not	(removed)	refused	10	if id==60 and not motion: bits+=32
+style.lsrk	19	1	and	or	refused	8	if id==60 and not motion: bits+=32
+style.lsrk	19	1	id==60 and not motion	false	refused	11	if id==60 and not motion: bits+=32
+style.lsrk	20	1	id==76	false	refused	10	if id==76: bits+=64
+style.lsrk	20	1	==	!=	refused	11	if id==76: bits+=64
+style.lsrk	27	1	==	!=	refused	11	if start==s.len or s[start]!=34: return false
+style.lsrk	27	1	start==s.len or s[start]!=34	false	refused	8	if start==s.len or s[start]!=34: return false
+style.lsrk	27	1	!=	==	refused	9	if start==s.len or s[start]!=34: return false
+style.lsrk	29	1	<	<=	SURVIVED	13	while at<s.len:
+style.lsrk	33	1	==	!=	refused	11	if as_u32(next)==0: return base_space(s:, start: at)==s.len
+style.lsrk	40	1	!=	==	refused	11	if base_validate(s)!=as_u64(s.len): return 0
+style.lsrk	48	1	b==9 or b==10 or b==12 or b==13 or b==32	true	refused	11	if b==9 or b==10 or b==12 or b==13 or b==32:
+style.lsrk	53	1	words>2	false	refused	9	if words>2: return flags
+style.lsrk	53	1	>	>=	refused	14	if words>2: return flags
+style.lsrk	53	1	words>2	true	refused	14	if words>2: return flags

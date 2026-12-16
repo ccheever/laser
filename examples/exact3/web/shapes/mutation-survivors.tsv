@@ -2,12 +2,20 @@ file	line	was	became	equivalence
 environment.lsrk	94	<	<=	The prologue has already emitted a nonempty prefix or failed. Zero is unreachable at this branch.
 factories.lsrk	53	>	>=	Equal arity and bound count add an empty half-open range and emit no bytes.
 shapes.lsrk	21	hits>1	false	The input bounds the count by u32 length. A second or later hit always fails the same uniqueness test regardless of scanning the suffix.
-shapes.lsrk	33	>	>=	On equality the growth loop is empty and the shift writes every byte back to the same index.
-shapes.lsrk	61	>	>=	The preceding unequal guard rules out equality.
-shapes.lsrk	94	<	<=	At equality the extra iteration reads no rows and has length one so emits nothing. The seven-word row bound leaves room for the increment.
 metrics.lsrk	9	<	<=	Display writes at least one digit or special-value byte on success. It never returns zero.
 metrics.lsrk	9	p<0	false	The separator writer preserves the negative cursor, and the next guard returns that same failure.
 metrics.lsrk	11	<	<=	The comma always adds one byte on success, so the cursor is positive or negative.
 metrics.lsrk	11	0	1	A successful comma makes the cursor at least one. An integer below one must therefore be negative here.
 metrics.lsrk	15	<	<=	The indent formatter returns a positive byte count or a negative status. It never returns zero.
 metrics.lsrk	15	0	1	The positive indent requires a nonempty display. Below one and below zero select the same failures.
+factories.lsrk	263	<	<=	The N and A bytes have been attempted. The cursor is at least two or a sticky negative error, never zero.
+kept.lsrk	51	>=	>	The second search starts strictly after a nonempty marker. base_find returns an absolute position there or -1, never zero.
+kept.lsrk	59	>	>=	When the lengths are equal, assigning the right length gives the same maximum as leaving the left length.
+kept.lsrk	66	<	<=	The rewrite never returns exactly one. An error has a negative status or a nonempty diagnostic after E. Success has O plus at least the last nonempty replacement.
+factories.lsrk	252	<	<=	After N and C the cursor is positive on success and negative on short output. It cannot be zero.
+cache.lsrk	6	<	<=	When the lengths are equal the additional assignment stores the value already in limit.
+cache.lsrk	8	<	<=	Only unequal bytes reach the comparison, where < and <= agree.
+cache.lsrk	18	2	3	For any nonempty interval the one-third and half offsets both select a member. The lower-bound invariant on sorted keys is identical and either update strictly shrinks the interval.
+shapes.lsrk	33	>	>=	If the replacement length is unchanged the growth loop is empty and every suffix byte is copied to its own position. The replacement writes remain identical.
+sites.lsrk	13	2	3	Any pivot inside the half-open interval finds the same unique ID or its insertion point in the sorted table. Floor division by three satisfies the same bound and both branches make progress.
+sites.lsrk	18	<	<=	The equal-ID replacement returns before this comparison, so the additional equality case cannot occur.

@@ -14,6 +14,8 @@ from trace import join, suite
 from scalar import replay
 from mutations import EDITS
 from pins import pins
+import parity_report
+from schema import imported_owner
 
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
@@ -29,6 +31,9 @@ errors = []
 
 def run(rung, *args, cwd=WORK, refusal=False, counts=None):
     cmd = [str(x) for x in args]
+    parity = cmd[:2] == [LASER, "test"]
+    if parity:
+        cmd = parity_report.command(LASER, cmd[2])
     proc = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     description = shlex.join(cmd).replace(os.environ['CARGO_TARGET_DIR'], str(TARGET))
     for name, path in [('BUILD', WORK), ('PORT', ROOT), ('RUST_TREE', RUST),
@@ -46,15 +51,19 @@ def run(rung, *args, cwd=WORK, refusal=False, counts=None):
     m = re.search(r'(\d+)/(\d+) passed', output)
     if m:
         entry.update(passed=int(m[1]), tests=int(m[2]))
+    if parity:
+        passed, total = parity_report.counts(output, proc.returncode, cwd, cmd[2])
+        entry.update(passed=passed, tests=total, test_report_version=2)
+        output = f"{cmd[2]} {passed}/{total} passed"
     if rung:
         evidence['rungs'][str(rung)].append(entry)
     if refusal:
-        entry['mutation_refused'] = bool(proc.returncode and m and int(m[1]) < int(m[2]))
+        entry['mutation_refused'] = bool(parity and proc.returncode == 1 and passed < total)
         if not entry['mutation_refused']:
             errors.append(description)
-            print(output[-1500:])
+            print(proc.stdout[-1500:])
     elif proc.returncode:
-        print(output[-3500:])
+        print(proc.stdout[-3500:])
         raise RuntimeError(description)
     if 'passed' in entry or 'lean_approved' in entry:
         print(next((s for s in output.splitlines() if 'LEAN CHECKED' in s),
@@ -112,7 +121,7 @@ def index(data):
     tests,n=suite(data)
     private=Path('oracle/private.lsrk').read_text()
     tests+=private
-    (WORK/'idx.lsrk').write_text(base+Path('index/owner.lsrk').read_text())
+    (WORK/'idx.lsrk').write_text(imported_owner(base)+Path('index/owner.lsrk').read_text())
     (WORK/'trace.lsrk').write_text(base+tests)
     verified=run(1,LASER,'verify','trace.lsrk','--lean')
     if 'LEAN CHECKED' not in verified:
@@ -144,6 +153,14 @@ def index(data):
     evidence["rungs"]["2"][-1]["previews"]=int(previews)
     methods,=re.findall(r"^(\d+) measurement and geometry operations matched$",output,re.M)
     evidence["rungs"]["2"][-1]["methods"]=int(methods)
+    run(2,'env',f'OUT_DIR={WORK}/abi','rustc','--cfg','test','--edition=2024',
+        '-Adead_code','-Copt-level=2',ROOT/'oracle/sequences.rs','-Lnative=abi','-lstatic=cpindex','-o','sequences')
+    output=run(2,'./sequences')
+    samples,=re.findall(r'^(\d+) index calls (\d+) refusals (\d+) rollback requests$',output,re.M)
+    calls,refusals,rollbacks=map(int,samples)
+    if calls < 1_000_000 or min(refusals,rollbacks)==0:
+        raise ValueError("missing index sequence results")
+    evidence["rungs"]["2"][-1].update(calls=calls,refusals=refusals,rollbacks=rollbacks,seed="4914d6d3cc1ef891")
     return base, tests
 
 
@@ -163,8 +180,14 @@ def main():
         return
     from integrate import integrated
     sys.path.insert(0, str(ROOT))
-    from session.oracle.source import implementation
-    (WORK / 'session.lsrk').write_text(implementation() + Path('session/owner.lsrk').read_text())
+    from session.oracle.source import implementation, timer_owner, live_owner
+    (WORK / 'timer.lsrk').write_text(timer_owner())
+    run(1,LASER,'build','timer.lsrk','--release','--lean','--owner','CpTimerStore',
+        '--symbol-prefix','cpt_','--emit-abi','timer_abi','--static-lib','timer_abi/libtimer.a')
+    (WORK / 'live.lsrk').write_text(live_owner())
+    run(1,LASER,'build','live.lsrk','--release','--lean','--owner','CpLiveStore',
+        '--symbol-prefix','cpl_','--emit-abi','live_abi','--static-lib','live_abi/liblive.a')
+    (WORK / 'session.lsrk').write_text(imported_owner(implementation()) + Path('session/owner.lsrk').read_text())
     run(1,LASER,'build','session.lsrk','--release','--lean','--owner','CpSession',
         '--symbol-prefix','cps_','--emit-abi','session_abi','--static-lib','session_abi/libsession.a')
     import regions

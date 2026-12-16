@@ -887,3 +887,157 @@ before the full campaign. The K sources from base are still snapshot
 transitive implementations for all 75 schema exports. The frozen
 Plan lookup is unchanged in the portion used by the port. The three
 host files remain partial because filesystem operations run in Rust.
+
+The first clean archive of the new decoder passed all three replay
+arms. All 52 kmutate samples failed tests. The named mutation runner
+then stopped at entry 178 with “AssertionError: if s[start]>=128:”.
+That expression had changed in the Contract fix. I retained the old
+non-ASCII fault by changing the new comparison to equality with DEL,
+preserving the separate control-character branch. Three comparisons
+failed on that fault. The runner now checks every named substitution
+for a matching source and a different replacement before starting
+the expensive stages.
+
+## Final clean comparison on compiler update 5
+
+The installed pin moved to 91ed8193 before both clean archive runs.
+The successful one used 8040d137c, Rust 1.100.1 and Exact3 fa6a2bcc
+on Darwin arm64. The integration merge at 0413b23bf brought in the
+matching compiler crates and changed no schema files. A diff of
+crates/ against the compiler pin was empty. The ten vendored base
+files and two snapshot markers matched 006, including all seven old
+entries in STALE-BASE.tsv.
+
+The check and benchmark preserved all 122 archived crate paths and
+hashes. Fresh Rust vectors were byte-identical to the committed 1,993.
+Both native builds, Pilot and Wasm each passed those and 14 boundary
+tests. A separate build with no Rust environment produced identical
+joined K and the same Lean result for both targets. Lean approved
+6,135 of 9,149 sites per target. The other 3,014 retain runtime checks.
+
+All 223 named and 52 sampled faults failed real tests. All 12 million
+generated comparisons and 1,112,064 Unicode scalar checks passed.
+The private publication transport accounted for 878,423 typed
+comparisons and 121,577 unsupported-tag refusals. Native replay called
+all 75 bindings. Its instrumented C copy entered all 441 schema
+functions. The independent adapter processes matched 56 surface
+outputs and passed 34 schema and six receipts tests. Each of the
+47, 44 and four observed markers respectively was required. Both
+Rust fallback controls were refused, including the original export
+file restored over a passing suite.
+
+On the seven alternating pairs of 500,000 Pascal slugs, median Rust
+elapsed time was 42,624,542 ns and peak RSS was 2,179,072 bytes. K
+through the binding took 25,203,625 ns and 2,162,688 bytes. This
+measures the naming operation alone.
+
+## ModuleSchema lease for contract/cli, compiler update 6
+
+The resolver needs a declaration string and the paths it consulted.
+Previously its adapter unpacked each K publication into Rust structures,
+then rebuilt the same rows to call K. The v1 shared record now retains
+offsets into a caller-owned byte slice. It occupies seven u32 fields.
+The complete schema and each parsed node or resolved workspace remain
+one typed row. Lookup checks the outer framing and the 15 field tags.
+Replacement preflights its output and copies a new schema plus the
+original trailing payloads into a disjoint slice. It does not allocate
+a second host object graph. Calls that return a Rust value still need
+the final typed copy. The adapter still allocates the request buffers
+and copies complete rows. This is not an end-to-end zero-copy path.
+
+The public record can cross a source file boundary on 335a4d45. A
+separate consumer imports it and the three operations without the
+schema join. An extra tag 7 tuple at the declaration boundary tells K
+that view defaults in a materialized workspace are JSON literal texts.
+The ordinary typed input can contain a string that looks like a JSON
+literal, so deciding from the spelling would be ambiguous. Shapes
+41 and 42 both have a tuple header. The caller retains the shape.
+See EXPORTS.md for the lifetime, offsets and caller obligations.
+
+The first build failed with LSR0107 on ms_string_map. The release
+writer still needed its original typed map signature. It now shares
+the writer through a typed entry. The first successful-case reference
+fixture failed with “view tags must be hyphenated slugs”, corrected
+to test-panel. New vector 857 failed add_sources because the package
+ID offset ignored the workspace header. The provider selection now
+uses the schema offset. All ten added Rust comparisons matched on
+the subsequent binding replay. The surface test disables typed unpack
+for pinned and local calls, including a dependency, view defaults and
+errors. No change or coverage promotion is claimed for the CLI crate.
+
+The first validate.lsrk sample survived because changing > to >=
+for local/ only adds the empty suffix, which ms_slug_valid rejects.
+See mutation-survivors.tsv. Removing the entire guard was incorrect.
+The first archive of e112bc762c passed 2,017 tests and failed vectors
+287 and 288 with “slice.eq_at(0, len=7) out of bounds (slice len=5)”.
+The validator now checks the selected prefix width before comparing
+either literal and taking the suffix. The current TOML reader is snapshot 007,
+with 16 words per event. The direct capacity test checks 31 and 32 words.
+The sweep ledger retains the earlier compiler pin and the exact source
+and replay fingerprints used to select files for another run.
+
+### Check with the consumer's dependency set
+
+In scratch I copied contract/cli/paths/oracle/local_schema.py from the
+549c1a092f checkout, its vendor/base (006) and vendor/contract directories
+and this schema under vendor/modules/schema. Running the CLI script with
+stage installed the adapter and checked the unchanged tests. Running it
+without arguments produced cli_local.lsrk. I appended the committed
+replay functions for interface, parse_read, add_sources, module_schema_validate,
+declaration, materialize, export_declaration_json, inputs and
+module_schema_from_toml. The first attempt reproduced failures 287 and
+288. With the corrected width guard, laser test passed all 838 on Pilot,
+native O3 and ASan/UBSan. This exercises the consumer's join, not a full
+CLI build. The adapter files include workspace.rs and the source list
+now includes shared/module_schema.lsrk. Both must travel with the vendor
+update. The frozen Plan and Contract types match their originals. In
+the current Contract cursor the only reachable difference is the export
+annotation and visibility of cs_reserved_message.
+
+### Verification on compiler 3214567e
+
+The second archive rejected all 225 named faults, then the evidence
+reader failed with “delimiter must be a unicode character, not a
+string of length 2”. I fixed the tab escape and checked it against
+the saved seven sample results. I stopped the next archive when the
+installed compiler changed during the run. The integration merge
+e2995e2ff8 brought the matching compiler into this checkout without
+changing the schema tree. The compiler and Lean executable hashes
+were stable throughout the final run.
+
+The update 7 runner now reports each test file. Each ordinary invocation
+here takes one test file and checks both process success and the exact
+number of passing tests. Faults need a positive failed-test count.
+A supplemental two-file run with --native-timeout-ms 3600000 returned
+version 2, two complete entries, 1 sibling test and 838 CLI join tests
+on all three arms. No tests were invalidated. The separate K-only run
+without Rust inputs and the full run both verified 6,294 approved
+and 3,111 residual sites per target, eight more approvals than
+335a4d45 on identical source.
+
+All 127 archived paths retained their hashes through check and bench.
+The 2,003 committed comparisons matched fresh Rust bytes. Pilot,
+optimized native, sanitizer native and Wasm passed those and 16
+boundaries. The sibling test also passed on Wasm. All 225 named
+faults failed tests. Changing the workspace shape in add_sources
+failed six comparisons. Treating JSON literals as ordinary typed
+defaults failed two. Seven fresh kmutate samples failed tests, with
+46 retained refusals under 91ed8193. The generated Unicode constant
+table has no candidate.
+
+The seeded native driver checked 15 million calls including a million
+each for opening, looking up and replacing leases. It compares framing,
+field offsets, malformed cases, payload preservation and atomic refusal
+on short output. Each run also checks 1,112,064 Unicode scalars.
+The linked replay exercised 75 ms_ entries and the native trace reached
+447 functions. The adapter matched 61 surface outputs. The unchanged
+schema and receipts suites passed 34 and 6 tests. Both Rust fallback
+controls and all 97 marker deletions were detected. See evidence.json.
+
+Seven warm pairs of 500,000 Pascal slug conversions gave medians of
+52,076,834 ns Rust and 29,083,333 ns K, each with median peak process
+RSS of 2,179,072 bytes. These are descriptive measurements on a shared
+arm64 Mac. They do not time schema leasing or predict CLI performance.
+Raw pairs are in oracle/baseline.json. Filesystem operations remain
+in Rust for the same three partial rows. No independent review or
+other-platform result is claimed.

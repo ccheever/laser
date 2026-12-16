@@ -19,8 +19,12 @@ work = Path(env['TMPDIR'])
 with open('GROUPS.tsv') as stream:
     rows = list(csv.DictReader(stream, delimiter='\t'))
 landed = [r['group'] for r in rows if Path(r['group']).is_dir()]
+# Groups the lead holds out of the joined unit until the change requested
+# in LEAD-NOTES.md lands. Each hold still counts as a failure.
+with open('oracle/held.tsv') as stream:
+    held = {r['group']: r['reason'] for r in csv.DictReader(stream, delimiter='\t')}
 report = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], rust_pin=env['EXACT3_PIN'],
-              landed=landed, checks={}, joined={}, failures=[])
+              landed=landed, held=held, checks={}, joined={}, failures=[])
 
 
 def inventory():
@@ -115,7 +119,12 @@ def main():
             if task == 'check' or name in chosen:
                 attempt(name, lambda: check_group(name))
     if task != 'groups':
-        attempt('joined', lambda: build(landed, work, report['joined']))
+        joined = [g for g in landed if g not in held]
+        report['joined']['groups'] = joined
+        attempt('joined', lambda: build(joined, work, report['joined']))
+        for group in held:
+            if group in landed:
+                report['failures'].append(f'held out of the joined build: {group}: {held[group]}')
     print('failures', report['failures'], flush=True)
     if task == 'groups':
         out = work/('checks-'+'-'.join(chosen)+'.json')

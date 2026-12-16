@@ -45,9 +45,9 @@ def overlay(src):
         assert old in src,old
         src=src.replace(old,new)
     cut("        let all = verdicts.len()", "            fail(\"verdict\"", """
-        let n=k::slice_count(step.events.len() as u32,step.open.is_some(),step.reply.is_some(),
+        let n=k::slice_count(u32::try_from(step.events.len()).expect("K length exceeds u32"),step.open.is_some(),step.reply.is_some(),
             step.resize.is_some(),step.acknowledge,step.refuse).unwrap();
-        if !k::slice_verdict(n,verdicts.len() as u32,verdicts.iter().all(|v|v==want)).unwrap(){""")
+        if !k::slice_verdict(n,u32::try_from(verdicts.len()).expect("K length exceeds u32"),verdicts.iter().all(|v|v==want)).unwrap(){""")
     cut("            match take(engine, &mut snapshot, !step.withhold).map", "            presented = None;", """
             match take(engine, &mut snapshot, !step.withhold){
                 Ok(seen)=>match k::slice_revision(tri(seen),tri(presented),tri(Some(want)),tri(step.whole)).unwrap(){
@@ -109,6 +109,26 @@ def overlay(src):
     cut("fn take<E: Engine>", "mod labels {", Path("oracle/adapter/take.rs").read_text())
     return src
 
+
+def fault(src, entry, answer):
+    """Enable an early return only in the copied adapter under test."""
+    start = src.index("{", src.index("fn "+entry+("<" if entry.startswith("run_") else "("))) + 1
+    hook = 'if std::env::var("LANE_SKIP_K").as_deref()==Ok("'+entry+'"){return '+answer+';}'
+    return src[:start]+hook+src[start:]
+
+
+def negative(cargo, report, name, *args, expected=None):
+    env = dict(os.environ, LANE_SKIP_K=name)
+    p = cargo(*args, env=env, check=False)
+    failure = p.stdout+p.stderr
+    if p.returncode:
+        assert "panicked at" in failure and "could not compile" not in failure, failure[-1000:]
+        reason = "assertion or unwrap failed"
+    else:
+        assert expected is not None and p.stdout != expected, "skipped K survived: "+name
+        reason = "differs from stock trace"
+    report.setdefault("skipped_k", {})[name] = reason
+
 def integrate(cargo,workspace,tree,crate,dest,report):
     orig=tree/crate
     target=workspace/crate
@@ -117,10 +137,14 @@ def integrate(cargo,workspace,tree,crate,dest,report):
     os.environ["SLICE_LABELS"]=str(Path("oracle/adapter/labels.rs").resolve())
     os.environ["SLICE_INPUT"]=str(Path("oracle/adapter/input.rs").resolve())
     try:
-        (target/"src/lib.rs").write_text(overlay((orig/"src/lib.rs").read_text()))
+        code=overlay((orig/"src/lib.rs").read_text())
+        code=fault(fault(code,"wrong","None"),"failures","Vec::new()")
+        for entry in ["run_delivered","run_presented"]:
+            code=fault(code,entry,'Err("skipped".into())')
+        (target/"src/lib.rs").write_text(code)
         (target/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native='+str(dest)+'");println!("cargo:rustc-link-lib=static=slice");println!("cargo:rerun-if-changed='+str(dest/'libslice.a')+'");}')
         for pkg in ["exact-engine-slice","exact-engine-worker"]:
-            p=cargo("test","-p",pkg,"--no-fail-fast",check=False)
+            p=cargo("test","-p",pkg,"--no-fail-fast","--","--test-threads=1",check=False)
             (dest/(pkg+".log")).write_text(p.stdout+p.stderr)
             if p.returncode: raise RuntimeError((p.stdout+p.stderr)[-2500:])
             report[pkg]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",p.stdout)))
@@ -132,6 +156,10 @@ def integrate(cargo,workspace,tree,crate,dest,report):
             (dest/"overlay-vectors.txt").write_text(replay.stdout)
             raise RuntimeError("adapter trace diverged from the unmodified oracle")
         report["overlay_vectors"]=expected.count("pub fn test_")
+        for name in ["run_delivered","run_presented"]:
+            negative(cargo,report,name,"test","-p","exact-engine-worker","--lib","--","slice::")
+        for name in ["wrong","failures"]:
+            negative(cargo,report,name,"run","-q","-p","exact-engine-slice","--example","lane_slice",expected=expected)
     finally:
         shutil.copyfile(orig/"src/lib.rs",target/"src/lib.rs")
         (target/"build.rs").unlink(missing_ok=True)

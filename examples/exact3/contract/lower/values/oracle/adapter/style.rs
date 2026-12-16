@@ -55,8 +55,14 @@ pub(crate) fn grid_tokens(cx: &crate::cx::LowerCx, a: &Attr) -> Option<Attr> {
                     };
                     let first = values.first().map_or("", String::as_str);
                     replies.push(kind);
-                    replies.extend((values.len() as u32).to_le_bytes());
-                    replies.extend((first.len() as u32).to_le_bytes());
+                    replies.extend(
+                        (u32::try_from(values.len()).expect("projection exceeds the K u32 limit"))
+                            .to_le_bytes(),
+                    );
+                    replies.extend(
+                        (u32::try_from(first.len()).expect("projection exceeds the K u32 limit"))
+                            .to_le_bytes(),
+                    );
                     replies.extend(first.as_bytes());
                     size += first.len();
                 }

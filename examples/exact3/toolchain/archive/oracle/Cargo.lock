@@ -1110,7 +1110,9 @@ dependencies = [
  "exact-grants",
  "exact-toolchain",
  "flate2",
+ "serde",
  "serde_json",
+ "tar",
 ]
 
 [[package]]

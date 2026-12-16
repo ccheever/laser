@@ -1,7 +1,7 @@
 //! Call, method, constructor, and builtin lowering for Laser v2 ANF `TypedIR`
 //! (`LLP 0023.000 §1.1`). Split from `elaborate_expr.rs` to stay cleanly under 1,000 LOC.
 
-use laser_syntax::{BinOp, Expr, ParamMode, Span};
+use laser_syntax::{BinOp, CallArg, Expr, ParamMode, Span};
 
 use crate::elaborate::FnElab;
 use crate::ir::*;
@@ -27,6 +27,36 @@ impl<'a, 'b> FnElab<'a, 'b> {
         } else {
             index
         }
+    }
+
+    // @ref LLP 0043.025.011#temporary-edit — a writable row descriptor
+    // exists only in a direct call slot. Do not make it a general expression.
+    fn call_operand(
+        &mut self,
+        arg: &CallArg,
+        param: Option<&(String, ParamMode, Ty, bool)>,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        if self.elab.k_imports
+            && let Some((label, ParamMode::InOut, Ty::RowEdit(_), false)) = param
+            && let Expr::Call { callee, args, span } = &arg.value
+            && let Expr::Field { base, field, .. } = callee.as_ref()
+            && field == "as_mut_slice" && args.is_empty()
+            && let Expr::Ident(name, _) = base.as_ref()
+            && let Some(array) = self.lookup(name)
+            && let Ty::FixedRows { row, .. } = self.locals[array.0 as usize].ty
+        {
+            if arg.mode != Some(ParamMode::InOut) || arg.label.as_ref() != Some(label) {
+                self.elab.err("LSR0107", arg.span, format!("use `edit {label}:` for a writable row slice"), None);
+            }
+            let ty = Ty::RowEdit(row);
+            let dst = self.fresh_tmp(ty, *span);
+            out.push(IrStmt::FixedAsSlice {
+                dst, array, field: None, writable: true, span: *span,
+            });
+            return PureExpr::Local(dst, ty, *span);
+        }
+        self.lower_expr_to_pure(&arg.value, param.map(|p| p.2), out)
     }
 
     pub(crate) fn lower_call_expr(
@@ -747,16 +777,21 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 self.elab.used_imports.insert(name.clone());
                 return self.lower_constructor(Ty::Record(rid), None, args, span, out);
             }
-            if let Some(&cid) = self.elab.fn_by_name.get(name) {
-                self.check_named_arg_rule(name, cid, args, span);
+            let resolved = match self.local_call(name, args, span) {
+                Ok(call) => call,
+                Err(()) => return PureExpr::Hole { expected: Ty::Hole, span },
+            };
+            if let Some((cid, skip)) = resolved {
                 let sig_params = self.elab.fn_sigs[cid.0 as usize].params.clone();
                 let sig_ret = self.elab.fn_sigs[cid.0 as usize].ret_ty;
                 let mut cargs = Vec::new();
-                for (i, a) in args.iter().enumerate() {
-                    let exp = sig_params.get(i).map(|p| p.2);
-                    let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
+                let runtime = args.iter().enumerate()
+                    .filter_map(|(j, arg)| (Some(j) != skip).then_some(arg));
+                for (i, a) in runtime.enumerate() {
+                    let param = sig_params.get(i);
+                    let mode = a.mode.or_else(|| param.map(|p| p.1)).unwrap_or(ParamMode::In);
                     let boundary = out.len();
-                    let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    let pe = self.call_operand(a, param, out);
                     self.sequence_before(
                         cargs
                             .iter_mut()
@@ -764,7 +799,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         boundary,
                         out,
                     );
-                    let pe = self.check_arg(pe, name, sig_params.get(i));
+                    let pe = self.check_arg(pe, name, param);
                     cargs.push((mode, pe));
                 }
                 let dst = if sig_ret == Ty::Scalar(ScalarTy::Unit) {
@@ -1133,10 +1168,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 }
                 let mut cargs = Vec::new();
                 for (i, a) in args.iter().enumerate() {
-                    let exp = imp.params.get(i).map(|p| p.2);
-                    let mode = a.mode.or_else(|| imp.params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
+                    let param = imp.params.get(i);
+                    let mode = a.mode.or_else(|| param.map(|p| p.1)).unwrap_or(ParamMode::In);
                     let boundary = out.len();
-                    let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    let pe = self.call_operand(a, param, out);
                     self.sequence_before(
                         cargs
                             .iter_mut()
@@ -1144,7 +1179,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         boundary,
                         out,
                     );
-                    let pe = self.check_arg(pe, name, imp.params.get(i));
+                    let pe = self.check_arg(pe, name, param);
                     cargs.push((mode, pe));
                 }
                 let dst = if imp.ret_ty == Ty::Scalar(ScalarTy::Unit) {

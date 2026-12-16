@@ -1,12 +1,10 @@
+use crate::resources_abi::*;
 use crate::{active, expr::Scope, plan::Plan};
 use exact_plan::{ArmsId, BindingKind, Code, NodesId, NodesRow};
-use resources_abi::*;
 
 fn checked(code: i64) -> Result<u32, String> {
     match code {
-        -4 => Err("A heading role needs constant heading metadata".into()),
-        -5 => Err("Heading levels need constant numbers".into()),
-        -6 => Err("Heading level must be 1 to 6".into()),
+        -6..=-4 => Err(crate::resource::resource_failure((-code) as u32)),
         n => n
             .try_into()
             .map_err(|_| format!("resource heading ABI {n}")),
@@ -60,6 +58,7 @@ pub(crate) fn heading_tag(
     }
     let mut tag = [0; 2];
     let n = checked(web_resource_heading_emit(state, &mut tag).unwrap())?;
+    crate::resource::observe_call();
     Ok((n != 0).then(|| String::from_utf8(tag[..n as usize].to_vec()).unwrap()))
 }
 
@@ -130,7 +129,7 @@ pub(crate) fn outlet_key(plan: &Plan) -> Option<Code> {
         let mut tags = vec![];
         let mut codes = vec![None];
         for node in plan.nodes.iter() {
-            tags.extend(props(plan, node).into_iter().map(|id| id + 1));
+            tags.extend(props(plan, &node).into_iter().map(|id| id + 1));
             codes.extend(node.bindings.iter().map(|id| Some(plan.binding(id).expr)));
             tags.push(0);
             codes.push(None);
@@ -143,9 +142,12 @@ pub(crate) fn outlet_key(plan: &Plan) -> Option<Code> {
 pub(crate) fn pane_inputs(plan: &Plan, site: usize) -> Option<Code> {
     let count = plan.resources.len().try_into().unwrap();
     let pane = crate::routes::split::pane(plan, site) as u8;
+    if !web_resource_pane_query(count, pane).unwrap() {
+        return None;
+    }
     let code = outlet_key(plan);
     let mut operands = vec![];
-    for i in active::walk(plan, code.into_iter().collect()) {
+    for i in active::walk(plan, code.into_iter().collect()).iter() {
         for operand in i.op.operands() {
             operands.push((*operand == exact_plan::Operand::Idx("resources")) as u8);
         }

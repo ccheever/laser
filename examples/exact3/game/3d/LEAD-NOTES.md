@@ -3,10 +3,11 @@
 ## Shared interface
 
 The 91 shared records and 502 fields remain frozen. All 91 import
-unchanged. The read-only material and finish graph runs with native
-optimized, sanitizers, Pilot and Wasm. See oracle/modules.py for staging
-the files as siblings. Record calls with writable slices and float
-record fields still require a join. See BLOCKERS.md for diagnostics.
+unchanged on 335a4d45. The caller can pass an edited record and
+a mutable slice together. The native, sanitizer, Pilot and Wasm
+checks cover all 91 mutable loans and both material and override
+encoders. See oracle/modules.py for the staged sibling layout.
+Private provider types and functions stay with their callers.
 
 The root check reads GROUPS.tsv in dependency order. Put production K
 source paths relative to your directory in sources.order, one per line.
@@ -76,3 +77,118 @@ keeps renderer-owned bound identifiers opaque.
 Commit 97239f8d8 reserved models after checking the shared ref at 49a000de2.
 Four open groups depend on it. The [models interface](models/README.md)
 uses the existing look, arrival and asset records. No layouts changed.
+
+## Animation
+
+Commit ba7512d6b reserved animation after the coordinator fetch. The
+[animation interface](animation/README.md) uses the existing clock,
+instance and progress records. The sockets and producer groups can use
+the current table. No additional shared types were requested as of the
+09:39 merge at 0b618a2e6. The shared layout is unchanged.
+
+## Sockets
+
+Commit 5225bc28d reserved sockets after fetching the shared ref at
+513a16a27 and checking for a group directory. The [socket interface](sockets/README.md)
+uses G3AtJoint, G3Host, G3Socket and G3SocketView unchanged. The 09:58
+merge brought no new requests for shared records.
+
+## Maps
+
+Commit f286ef856 reserved maps after the 10:30 fetch at 513a16a27.
+There was no group directory or separate 3D branch for maps. The
+[maps interface](maps/README.md) uses the existing attached, pool,
+report and batch rows. No layout or path changed.
+
+## Sky, atlas and producer
+
+The lead reserved sky in d4c817709, atlas in fcc08894d and producer
+in 5009ecd5c after checking the coordinator branch for each group.
+The 13:22 merge had no shared-type requests. All three use
+the frozen declarations. No group path moved. The 13:24 joined run checked
+renderer callbacks, the part table and view retirement together.
+All paths outside the two reference failures have passing evidence.
+
+## Models
+
+Import G3ModelWork and g3_model_work_{new,note,publish} from
+[model_work.lsrk](shared/model_work.lsrk). For game/3d/src/models.rs
+the generated K row replaces the pair of Rust cells. Start a delta,
+note event 1 on each visit and publish it at the end of sync. New
+catalogues, including animated copies, start from the K constructor.
+
+## Maps
+
+Use [model_work.lsrk](shared/model_work.lsrk) in game/3d/src/model_draw.rs.
+Replace both draw loops' given counters with g3_model_work_new,
+g3_model_work_note for each draw and stand-in batch count, then
+g3_model_work_publish for the pass. The renderer keeps its handles.
+
+## Producer
+
+For game/3d/src/producer.rs, import g3_model_work_new and
+g3_model_work_note from [model_work.lsrk](shared/model_work.lsrk).
+An issued batch contributes one event 0. Return the delta's batch
+count to the model draw caller. A skipped batch contributes nothing.
+
+## Animation
+
+For game/3d/src/model_animated.rs, use the same
+[model_work.lsrk](shared/model_work.lsrk) visit and publication calls
+as the rigid sync. Both adapters now share the same template, and
+the animated path retains its own catalogue row.
+
+## Animation
+
+Use [animation_work.lsrk](shared/animation_work.lsrk) with the original
+G3AnimationWork import from types.lsrk. For game/3d/src/animate.rs,
+G3MotionBook and g3_motion_clear replace the two Rust readouts and
+reset. Call g3_motion_note after composition. For game/3d/src/animate_upload.rs
+use event 1 with the K-computed matrix count and bytes. The public
+AnimationWork value is a field conversion at read time.
+
+## Sockets
+
+Use [animation_work.lsrk](shared/animation_work.lsrk) on the borrowed
+palette book. For game/3d/src/socket_motion.rs replace visit, resolution
+and composition increments with g3_motion_note and publish current
+sizes with g3_motion_retained. For game/3d/src/socket_draw.rs note
+candidates with event 2 and completed writes with event 5. No counted
+event requires Rust arithmetic.
+
+## Animation
+
+Use G3PlayingSlots and g3_playing_new from
+[playing_slots.lsrk](shared/playing_slots.lsrk) in game/3d/src/animate.rs.
+Publish the result of g3_animation_active through g3_playing_publish.
+The owner lends the active and deadline buffers. Its live lengths come
+from the K header. The same module supplies g3_animation_lower for
+slot, deadline and catalogue lookup.
+
+## Sockets
+
+Import g3_playing_find from [playing_slots.lsrk](shared/playing_slots.lsrk).
+In game/3d/src/socket_motion.rs and game/3d/src/socket_draw.rs, replace
+the Rust binary searches on the palette's playing slots with this call
+on the borrowed K index and rows. A spare row after the active prefix
+is never visible.
+
+## Provider refresh at 3dfd1fda9d
+
+The 15:24 merge followed unchanged checks at 14:37, 14:52 and 15:08.
+All groups are still assigned. There were no requests in group notes.
+The compiler is 335a4d45 and base remains at 007. The refresh includes
+new core and render-core modules and a changed game-math interpolation
+body. The joined library uses gm_exact_lerp, so the new revision needs
+its own evidence. All three record layouts and the original 91 types
+remain unchanged.
+
+## Compiler 3214567e
+
+All six Laser test calls in the gate name one file each. The gate
+now requires a complete version 2 entry for that file, no entry
+errors and matching test totals. See oracle/test_result.py. The
+validator rejected eight inconsistent reports built from a passing
+geometry result. Local arrays of nested records are available on this
+compiler. The three published record layouts and the caller-provided
+variable-length buffers need no change.

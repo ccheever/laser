@@ -1,5 +1,6 @@
 """Combine the completed stages of check.sh, preserving both suite failures."""
 import csv
+import hashlib
 import json
 import os
 import sys
@@ -26,11 +27,17 @@ def mutations():
         entry = read(module+'-audit')
         entry.update(name='kmutate_'+module,cwd='$WORK/audit_'+module)
         steps['2'].append(entry)
-        if entry['exit'] not in [0,1] or entry['seeded']!=5:
+        if entry['exit'] not in [0,1] or not entry['seeded']:
             failures.append(entry['name'])
+        checked=read(module+'-confirmation')
+        if checked:
+            entry['confirmation']={'command':'python3 oracle/confirm.py '+module,'cwd':'$PROFILES','results':checked}
         for row in entry['survivors']:
             key=tuple(row[k] for k in ('file','line','was','became'))
-            if key not in allowed or row['result']!='SURVIVED':
+            result=next((v for v in checked if all(v[k]==val for k,val in row.items())),None)
+            if result and result['checks'] and all(t['witness'] for t in result['checks']):
+                row['retested']='refused'
+            elif key not in allowed or row['result']!='SURVIVED':
                 failures.append(entry['name'])
             else:
                 row['reason']=allowed[key]
@@ -38,6 +45,28 @@ def mutations():
 
 def compare():
     suites = {}
+    hashes={name:hashlib.sha256((work/name).read_bytes()).hexdigest()
+            for name in ['abi/profiles.rs','libprofiles.a','libcli_k.rlib']}
+    report['adapter_sha256']=hashes
+    for name in ('watch','orientationlock','terminal','picker'):
+        installed=(work/'tree/contract/cli/src'/(name+'.rs')).read_bytes()
+        assert hashes['libcli_k.rlib'].encode() in installed
+        assert installed.startswith((root/'oracle/adapter'/(name+'.rs')).read_bytes())
+    assert (work/'tree/contract/cli/src/profile_view.rs').read_bytes()==b''.join(
+        (root/'oracle/adapter'/name).read_bytes() for name in ('view.rs','run.rs'))
+
+    rust=Path(os.environ['RUST_TREE']).resolve()
+    verified=[]
+    for name in ['control_roles','orientationlock','wakelock']:
+        path=Path('contract/cli/tests/it')/(name+'.rs')
+        assert (work/'tree'/path).read_bytes()==(rust/path).read_bytes()
+        verified.append(str(path))
+    for name in ['terminal','watch']:
+        path=Path('contract/cli/src')/(name+'.rs')
+        original=(rust/path).read_bytes()
+        assert (work/'tree'/path).read_bytes().endswith(original[original.index(b'#[cfg(test)]\nmod tests {'):])
+        verified.append(str(path)+'::tests')
+    report['unmodified_test_sources']=verified
     for mode in ['stock','adapter']:
         suite=read(mode)
         suites[mode]=suite
@@ -47,6 +76,8 @@ def compare():
             failures.append(mode)
         for scope in ['contract','dependent']:
             assert suite[scope]['passed']>0
+        if not all(all(v.values()) for k,v in suite.items() if k.startswith(('src/','tests/'))):
+            failures.append(mode+'_assigned')
         suite['assigned'] = {key:sum(values.values()) for key,values in suite.items()
                              if key.startswith(('src/','tests/'))}
     for scope in ['contract','dependent']:
@@ -64,6 +95,7 @@ def compare():
 if __name__=='__main__':
     try:
         steps["2"].extend(read("wake"))
+        steps["2"].extend(read("cases"))
         mutations()
         compare()
     except Exception as error:

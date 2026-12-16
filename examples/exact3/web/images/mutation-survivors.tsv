@@ -1,6 +1,6 @@
 file	line	class	was	became	reason
-img_dims.lsrk	59	1	<	<=	At end base_scalar returns 0xffffffff, which is not whitespace. Both loops return the end offset.
-img_dims.lsrk	155	1	<	<=	At exactly five bytes the opening tag has no closing >. Both paths return absent.
+img_dims.lsrk	70	1	<	<=	At end base_scalar returns 0xffffffff, which is not whitespace. Both loops return the end offset.
+img_dims.lsrk	166	1	<	<=	At exactly five bytes the opening tag has no closing >. Both paths return absent.
 media.lsrk	23	1	<	<=	The pinned script has no trimmed line consisting of exactly two slashes. Other two-byte lines pass either filter.
 paths.lsrk	5	1	>	>=	At length twelve the extra assignment writes the same twelve.
 paths.lsrk	13	1	<	<=	For the final dot the very next guard unconditionally resets dot to name.len.
@@ -12,3 +12,5 @@ index.lsrk	13	1	<	<=	The heap compares distinct slots. Equal names keep distinct
 index.lsrk	29	1	true	false	The sift result is discarded by both callers. The mutation leaves all writes to the heap unchanged.
 index.lsrk	42	1	true	false	Both callers consume only the permuted arena. Neither branches on the sort helper's return value.
 index.lsrk	55	1	>	>=	At start equal to text length a positive length exceeds the remaining zero bytes and length zero is independently refused. Both versions return -3.
+flow.lsrk	126	1	>	>=	A seven-byte local name can only be assets/ and the trailing slash guard refuses it in both versions.
+cache.lsrk	60	1	<	<=	A successful hashed path includes a dot and twelve bytes of the fixed 64-byte digest. Failures are negative, so the length can never be zero.

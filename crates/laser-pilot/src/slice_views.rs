@@ -19,6 +19,9 @@ enum Buffer {
 pub struct SliceView {
     buffer: Arc<Buffer>,
     range: Range<usize>,
+    // @ref LLP 0043.025.003#across-a-call — tags in a shared backing
+    // always refer to its first module, even after another forwarding hop.
+    pub(super) row_origin: Option<(usize, laser_ir::RecordId)>,
 }
 
 impl SliceView {
@@ -65,7 +68,7 @@ impl Val {
         Some(match self {
             Self::Bytes(b) => SliceRef::Bytes(b),
             Self::Slice(v) => SliceRef::Values(v),
-            Self::View(SliceView { buffer, range }) => match &**buffer {
+            Self::View(SliceView { buffer, range, .. }) => match &**buffer {
                 Buffer::Bytes(b) => SliceRef::Bytes(&b[range.clone()]),
                 Buffer::Values(v) => SliceRef::Values(&v[range.clone()]),
             },
@@ -95,7 +98,29 @@ impl Val {
         *self = Self::View(SliceView {
             buffer: Arc::new(buffer),
             range: 0..len,
+            row_origin: None,
         });
+    }
+
+    // @ref LLP 0043.025.003#across-a-call — share_inputs has already
+    // moved the local buffer into an Arc. Keep its original tags on every hop.
+    pub(super) fn forward_rows(
+        &mut self,
+        source: laser_ir::RecordId,
+        home: impl FnOnce() -> Option<usize>,
+    ) -> Result<(), PilotTrap> {
+        let Self::View(view) = self else {
+            return Err(PilotTrap::Unsupported("expected borrowed rows".into()));
+        };
+        if !matches!(&*view.buffer, Buffer::Values(_)) {
+            return Err(PilotTrap::Unsupported("expected row values".into()));
+        }
+        if view.row_origin.is_none() {
+            let index =
+                home().ok_or_else(|| PilotTrap::Unsupported("missing row origin".into()))?;
+            view.row_origin = Some((index, source));
+        }
+        Ok(())
     }
 
     pub(super) fn window(&mut self, at: i128, tail: bool) -> Result<Val, PilotTrap> {
@@ -119,6 +144,7 @@ impl Val {
         Ok(Self::View(SliceView {
             buffer: v.buffer.clone(),
             range,
+            row_origin: v.row_origin,
         }))
     }
 
@@ -126,7 +152,8 @@ impl Val {
         if !matches!(self, Self::View(_)) {
             return;
         }
-        let Self::View(SliceView { buffer, range }) = std::mem::replace(self, Self::Unit) else {
+        let Self::View(SliceView { buffer, range, .. }) = std::mem::replace(self, Self::Unit)
+        else {
             unreachable!()
         };
         *self = match Arc::try_unwrap(buffer) {
@@ -205,6 +232,25 @@ pub(super) fn writeback(
         let Ok([dst, src]) = env.get_disjoint_mut([p, c]) else {
             return Err(PilotTrap::Unsupported("invalid slice parent".into()));
         };
+        // @ref LLP 0043.025.011#after-review — this descriptor dies
+        // with the call. Publish its complete owned buffer once, without
+        // detaching a stale snapshot and cloning every record into it.
+        if let Ty::FixedRows { row, len: capacity } = f.locals[p].ty {
+            if !f.locals[c].is_temp
+                || f.locals[c].ty != Ty::RowEdit(row)
+                || changed.is_some()
+                || field.is_some()
+                || offset != 0
+                || aliases.contains_key(&parent)
+                || len != capacity as usize
+                || dst.slice().is_none_or(|v| v.len() != len)
+                || !matches!(src, Val::Slice(rows) if rows.len() == len)
+            {
+                return Err(PilotTrap::Unsupported("inconsistent fixed row edit".into()));
+            }
+            *dst = std::mem::replace(src, Val::Unit);
+            return Ok(());
+        }
         let dst = project(dst, field)?;
         if field.is_some() && (offset != 0 || dst.slice().is_none_or(|v| v.len() != len)) {
             return Err(PilotTrap::Unsupported("invalid direct field extent".into()));
@@ -257,6 +303,31 @@ pub(super) fn writeback(
 mod tests {
     use super::*;
     use crate::{ExecOutcome, PilotState};
+
+    #[test]
+    fn forwarding_rows_keeps_the_original_allocation_and_tags() {
+        use laser_ir::{LocalId, RecordId};
+        let row = RecordId(4);
+        let arg = PureExpr::Local(LocalId(0), Ty::SlabView(row), Default::default());
+        for n in [1, 4096] {
+            let data = vec![Val::Record(row, vec![Val::Int(3)]); n];
+            let address = data.as_ptr();
+            let mut env = [Val::Slice(data)];
+            share_inputs(&[(ParamMode::In, arg.clone())], &mut env);
+            let mut call = env[0].clone();
+            call.forward_rows(row, || Some(7)).unwrap();
+            let mut next = call.clone();
+            next.forward_rows(RecordId(0), || panic!("lost home"))
+                .unwrap();
+            let Some(SliceRef::Values(items)) = next.slice() else {
+                panic!()
+            };
+            assert_eq!(items.as_ptr(), address);
+            let Val::View(view) = next else { panic!() };
+            assert_eq!(view.row_origin, Some((7, row)));
+            assert_eq!(Arc::strong_count(&view.buffer), 3);
+        }
+    }
 
     #[test]
     fn windows_share_their_backing_and_detach_on_write() {

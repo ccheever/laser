@@ -1247,3 +1247,529 @@ and produced the same census hash as the index and catalogue runs.
 The stage exited 1 with “Integration did not pass. See rung 3.”
 The compiler changed during clocks. The combined run cannot serve
 as a single-pin result beyond the completed bytecode stage.
+
+## Time staging and Update 5
+
+The mounted comparison through op 85 passed 4,107 operations, routes
+5/5, state 2/2, regions 34/34 and eight selected tests including the
+midnight rounding case. The cost phases passed four with one ignored.
+The retained readings were 153,788 and 81,681,964 bytes. The clocks
+adapter supplies live-time staging from the group source in this
+build. Rust still owns the core publication and settings callbacks.
+
+I refreshed 440 dependency files and adjusted the callback widths.
+With compiler 91ed8193 the new eleven-group join passed 10/10 and
+certified 5,856/11,548 sites. The index trace certified 662/1,323 and
+passed 36 tests on each target. See BLOCKERS.md for the failed
+owner check during the switch.
+
+## Settings mounted at op 86
+
+K now selects persistent root loads in mount and saves after install.
+The store remains a host callback. The 4,623-operation comparison
+matched including all requests from the original settings fixture.
+Both targets passed 246 replays and seven targeted faults failed as
+expected. The shared build approved 5,858/11,551 sites and passed all
+ten stages. See session/research.md for the failed checker assertion.
+
+The previous clocks stage saw the same census mismatch in the stock
+test and overlay. The dependent examples failed to link after the
+device filled. My manual retry missed CLOCK_ABI and the build script
+failed. Retrying in the original scratch overlay with its ABI path
+passed all 25 dependent tests with six ignored.
+
+## Repository gate in a frozen run
+
+At 17:34 UTC the coordinator ref was still 0b618a2e6. All 440 K
+files and the two regions adapter files matched upstream. The sites
+check invokes npm five parents above its directory. The old replica
+had only three levels inside its scratch root. I restored the full
+examples/exact3 path there and linked the real package and check.mjs
+entry point. Node resolves that entry point back to the checkout for
+the repository checks. The group sources, coverage and base snapshots
+are still isolated copies. A run from the replica passed in 13.56 s
+with 22 budget tests, issue checks and 2,028 references in 299 LLP
+documents across 45,957 files. The new combined run uses compiler
+91ed8193 through the settings slice and all eleven landed groups.
+
+## Initial and replacement viewport samples
+
+The K boot path now supplies the router width and combines solver
+units, host points, layout environment and preferences. The adapter
+passes samples through the core-data ABI for replacement and rollback.
+Phase ordering and layout publication remain in Rust. Both targets
+passed all 258 cases. The native overlay matched all 5,103 operations.
+See session/research.md for generated checks and both setup errors.
+The eleven-group build passed 10/10 and certified 5,910/11,603 sites.
+
+## Display, paint and sites at 513a16a27
+
+Display reports 122 tests and 1,356 packets on both targets, with
+535 observed calls and 40 entry bypasses. Its 499/503 sample has
+four explained survivors. The mode switch regression and both
+guard probes support restoring the two downgraded rows. Paint
+reports 76 tests on both targets, 670 Rust vectors, 30 private
+observations, 91 named mutations detected and two equivalent changes
+among 60 sampled. It exercised 57 exports and ten additional callers.
+Sites updated four descriptions and the standalone fault tests.
+These are group results. The eleven-group combined run that started
+before this merge uses the frozen sources through settings.
+
+## Graph layout and initializer dispatch
+
+Ops 89 and 90 matched 608 graph and initialization inputs. The
+mounted adapter checked 170 graph layouts and 374 initialization
+visits. All 5,711 operations matched. The replay passed 268 cases
+on both targets. The graph still uses Rust storage and callback
+execution. The 513a16a27 provider refresh overlapped this replay.
+The next run will use a fresh graph for all stages.
+
+The joined graph rebuilt at 513a16a27 with the new wire checks and
+regions adapter through op 88. It passed the ten steps, including the
+two owner archives and whole-archive link. Lean approved 5,910 of
+11,602 sites. The previous projection at op 88 had one extra site.
+
+## Guarded graph initialization
+
+The boot partition passed a million differential comparisons and
+the refreshed session matched all 6,073 operations. See session/research.md.
+In the concurrent full run frozen at op 86, the million-row list
+case exposed the cost of the new parameter and write projections.
+Encoding the whole value twice on a supplied end edit breaks the
+allocation bound. The index work counts stayed within their limits.
+
+The shared geometry provider now replaces the local point conversion.
+A million pairs matched the pinned layout constraints, including
+612,035 rejections. See session/research.md for the input mix.
+
+## Bounded parameter and candidate checks
+
+The original allocation regression is reproduced and fixed on the
+targeted run. The two supplied million-row edits now take 47,140
+and 67,392 bytes. Only numeric list projections have this bound.
+The direct resource comparison uses the evaluator's ce_equal for
+nested values. The session also joins the list group's local
+binding predicate for windowed parents. Details and the failed
+generated assertion are in session/research.md.
+
+## Hook inputs
+
+The snapshot for a marked action now uses the same K pending
+slot enumeration as the scalar fast path. The harness includes a
+refused turn, retry, commit and read after commit. See session/research.md.
+
+## Framed calls and AppKit dependency rebuild
+
+Refreshing the unchanged mounted regions source in the disposable
+tree fixed the E0463 failure under the reused AppKit wrapper. The
+op 93 portable and AppKit outputs together matched 6,275 operations.
+The next session adds the original K plan readers and framed call
+resolution. The session research log records the six outcomes and
+remaining Context and argument responsibilities.
+
+The op 93 full plan retest removed the extra allocation failure.
+All 458 named outcomes match stock, including the census failure.
+The repeat retained the exact end-edit counts and allocation costs.
+At op 95 the joined eleven-group link passed all ten steps. The
+plan frame readers introduce no duplicate declarations.
+
+The op 93 cost suite matched all 31 outcomes, including six ignored
+cases. First-revision storage was 153,880 bytes at one row and
+81,681,964 at ten thousand. The stock run in the same comparison
+measured 149,600 and 81,677,684 bytes. The reused debug target had
+debug symbols enabled and the isolated stock profile omitted them.
+Both had debug assertions enabled.
+
+The settlement journal now distinguishes the graph's bit-sensitive
+change flag from the public written root list. Signed zero, NaN and
+cross-page comparisons are exercised through the checks described
+in session/research.md. The million generated cases matched.
+
+## Route declarations
+
+The URL projection borrows the upstream core-route declaration
+reader, its 171-line Rust wire adapter and twenty K modules from
+location. The current location reader factors table indexing, byte
+input and suspended callbacks into three additional modules beyond
+the snapshot that core-route used. All 461 vendor K files and three
+adapter inputs were checked byte for byte at 513a16a27. The joined
+source removes provider export attributes and normalizes leading
+indentation. The first attempt failed on mixed indentation as
+recorded in BLOCKERS.md.
+
+The settlement adapter now sends both window command decisions
+and URL canonicalization to K. The route wire table is a borrowed
+projection of the mounted plan. The harness compares the actual
+URL bytes, including redirects, before filtering the command on
+guarded reset. The stock and mounted scenarios are described in
+session/research.md.
+
+## The final generation
+
+A test-only frame starts at u64::MAX and at the preceding value.
+The original Rust calls then produce the answers for both runs.
+The first K replay passed 36/38. Both new traces returned 697
+because K reported generation exhaustion before a repeated c.
+Completing the hash table restores the required ordering of
+duplicate validation, anchor retargeting and generation refusal.
+An exhausted four-row replacement charges 16 entries, including
+the retarget from position 1 to 2. Indexed replacement charges
+six. The armed splice charges 26. The accepted reorder needs no
+new generation. All four targeted mutations were detected.
+
+## Mixed index operations
+
+The generated test uses independent Rust and K indices. The seed
+4914d6d3cc1ef891 selects 10,000 batches of 100 mixed operations.
+It checks the response and charge, then the membership, total and
+complete fingerprint after every call. The keys include equal
+FNV hashes, nul, newline, different UTF-8 widths and empty strings.
+The first run compared fingerprints periodically and on refusals.
+Checking each one localized a mismatch to batch 49, step 73.
+Resize kept a row whose old height was smaller than the gap.
+The requested negative zero survived as the clamp operand. K now
+uses the same normalized gap for kept rows and the stored estimate.
+
+The next difference was in batch 768, step 83. A same-capacity
+splice overflowed and the old order survived. Rust refilled the
+previous heights at the centre of the tree. K had restored the old
+head, preserving the total but changing future sum grouping. K now
+reuses the provisional nodes, resets the buckets and reconstructs
+the surviving leaves at their new offsets. The rejected keys are
+discarded. An armed operation retains the original tree until
+rollback or disarm. Both fixes have small native and wasm32 cases.
+
+At 7ed7c602af bytecode lowered code.rs to partial at rung 1
+while auditing optional arm equality, Call decoding and guard
+and callback depth. The aggregate follows the group's ledger.
+Links and bytecode refreshed their base projections. Three
+older copies remain with native and clocks. The vendor refresh
+added plan/account/classify and units and replaced the two
+launch readers debug and derive. The standalone session source
+compared identical to the op 102 replay.
+
+Settlement now orders ready bindings and delays dependent readers
+inside the K session. The graph API still takes a BTreeSet to emit
+wakeups. A stack loan moves them across the boundary after each
+callback. K chooses what runs next, including earlier id wakeups
+and readers held for the second pass. See session/research.md.
+
+The region gate must run twice. Window preparation may remove
+writes from the outer region. K chooses the callbacks both before
+and after this step and merges the clock with the candidate keys.
+The plain reader probe borrows at most 32 ids at a time. The
+retained row reader and all rendering remain provider callbacks.
+
+The op 112 value interpreter shares lowering and most instruction
+handling with the numeric path. It requests operands on demand and
+returns canonical writes with their source PCs. Input and output
+conversion use the same tag walker in opposite directions. Rust
+still supplies snapshot storage and the fallback for unsupported
+instructions, local contexts and requests exceeding the bounds.
+
+## Compiler 335a4d45
+
+The native owner now imports the frozen shared records through
+oracle/schema.py. One index declaration and three session declarations
+are used in their standalone builds. Listing all 90 everywhere
+failed the unused import check. The separate schema exchange uses
+all of them. A second three-file test checks a nested record, a
+mutable argument and a borrowed arena containing the measurement
+token. The native three-arm test and Node agree. An owner entry
+still needs its executable helpers in the same file.
+
+The running action id has moved out of the Rust state into
+CpSessionMeta. The native store inputs now omit it. The original
+write-site case still checks the retained action and PC through two
+writes to one slot, preflight refusal and clearing. The harness
+also sends inactive writes and checks that the sites survive.
+
+Sparse rows now retain primitive direct writes and their kinds.
+First submission fixes the validation position even if a write site
+already existed. The Rust borrowed view no longer stores slot ids.
+K provides the ordered prefix used by both data mutations and
+the final write fold. Arbitrary nested values still arrive on loan.
+
+The bounded interpreter can now construct nested records using
+the vendored evaluator. It requests a type width before consuming
+children on the stack. The width is an integer reply and consumes
+no value bytes. An input read following construction therefore
+resumes at the previous byte offset.
+
+CpSession now retains plan value slots and cells for direct writes.
+The reader, writer and release operations come from unchanged
+vendor/plan definitions. Aggregate values outside the wire and
+depth bounds still require opaque loans. K owns the loan indices.
+
+The original retained-order list test exposes a distinction between
+equal bytes and shared row identity. Op 112 now reports exactly
+which request supplied each unmodified input, allowing the host
+view to preserve the original shared children.
+
+The session owner now holds ordinary command names and argument
+lists until the host acknowledges delivery. The host can inspect
+name and arity without materializing the full list. Exceptional
+payloads need a host loan. The bounded action evaluator checks
+the name against the plan string table and consumes its arguments
+in stack order. The integrated adapter reads all effects before
+publishing either stores or commands. The queue and instruction
+comparisons use different seeds. See session/research.md.
+
+The first command interpreter overlay matches all 458 plan outcomes
+including the known census failure. It retains 156,056 bytes at one
+row, 1,056 above the cost test limit. The generated owner reserves
+1,024 inline bytes plus its descriptor per arena. The two plan
+value arenas raised the count to six. Reuse an existing u64 arena
+for the drained frames, taking care to preserve all attached rows,
+a suspended traversal and any queued binding work.
+
+The five-arena version combines delivery with traversal storage and
+checks the independent agenda and anchor boundaries. A batch that
+commits modal changes stages the next order privately before growing
+the shared word arena. Reload reads the K modal view. The Rust host
+keeps only on-demand views and arguments outside the wire bounds.
+
+On 1d196be1f4 the unmodified cost suite passed 25 and ignored
+six. The counting allocator reported 154,968 and 81,683,052 bytes,
+a reduction of 1,088 bytes at both sizes. All four seeded delivery
+changes were refused. There are only 32 spare bytes in the one-row
+case. Do not add a per-session arena without measuring that case.
+
+Pending writes now keep only exceptional values in Rust on submission.
+Op 31 projects a value into the borrowed view on first use. Both the
+primitive and pooled comparisons check the four lookup words after
+each step. The mounted trace distinguishes first use from publication.
+
+## Calls in bounded actions
+
+The session reuses the vendored core-eval call roster, UTF-16
+length, substring search and rounding functions. It projects
+each stack value directly from the K heap. The input byte range
+ends at the string's own length even if another operand follows.
+A helper returns an index before the number writer borrows the
+heap exclusively. Keeping both string slices alive through the
+write produced LSR1003. A list's count needs no element walk.
+Unsupported calls leave every effect provisional.
+
+The lowering comparison used seed da7a55c01506 and checked one
+million calls against exact_core_eval::run, including 100,000
+list operations. The two indexOf batches found 138,075 matches
+and 61,925 misses. One batch requires an astral prefix. Comparing
+result bytes preserved 95,383 negative zeros. The mounted check
+also requires the provider's action id, executed reads, ordered
+stores and last-write PCs for all 28 additional actions.
+
+## Root settings across the session boundary
+
+The five callers cover 4,818 physical lines. A mounted session has
+one store, so its K owner can keep a single cursor. A load borrows
+one declaration because an initializer can read the previous result.
+Saves borrow the accepted write order. A scalar callback selected in
+K tests the packed persistence and ownership flags. A stored tag
+dispatches either a load or a save. Reply matching checks the store,
+slot and outstanding bit before any change. An invalid reply leaves
+the request pending. No borrow survives the host call.
+
+The first installed version lost registration when the mount rewrite
+replaced a longer source span. The unchanged Rust test observed 12
+instead of 13. Installing registration after graph sizing fixed that
+failure. The adapter now has four test-only fault switches. Skipping
+registration, skipping load and ignoring the accepted reply each
+restore 12. Skipping save leaves the observed write list empty.
+The control passes and all four fail the original assertions.
+
+The shared module tests use real sibling imports. The native owner
+build still requires executable helpers in its entry file, so the
+join removes the import and includes the same declarations once.
+The schema remains unchanged. The native, wasm32 and Node checks
+also exercise invalid public preconditions. On wasm32 an invalid call
+returns status 4 and preserves the output sentinel. The sole surviving
+shared mutation is the redundant internal bound in
+`mutation-survivors.tsv`.
+
+## Pairing an admission with a boot
+
+The original boot row has three provider requests. It transfers a
+plan, inspects it through the selected links, then checks support on
+the returned admission. The last two calls can refuse. A linked
+launch must reject a bad clock or absent column before transferring
+the plan. Direct construction of an admission has no clock gate.
+The K cursor retains the pairing and issues each request once. The
+adapter exposes one heterogeneous table of provider loans per
+admission. Getting a loan first asks K for the handle. The five
+backing words have no interpretation in the Rust shim. The separate
+provider implementations remain charged to links.rs, lib.rs,
+admission_support.rs and the external exact-core and exact-plan
+interfaces. The initial setting is absent, and the settings hook
+updates the K pairing before the next mount.
+
+The fixture compiles the unchanged Rust module with a capture
+function in place of mount. The first 512 launches reuse the same
+plan for every option mask at eight widths, including i32::MIN and
+i32::MAX. The other 42 exercise the three linked entry points,
+seven clock bit patterns and both states of the style column.
+A second invocation exercises the public package itself. It checks
+that the count map is the one returned by admission, measures actual
+IntoPlan conversions and compares failures to the original. The
+mounted check reads the option mask and delivered geometry for all
+seven successful calls. No call to a host provider is used to
+compute a K answer. The provider returns only its own typed result.
+
+The initial private error buffer test used 60 bytes. The original
+launch clock message has 61 UTF-8 bytes. The revised test supplies
+60 and 61, checks the short loan remains untouched and compares
+the complete error with the original on both targets.
+
+## Graph reads during evaluation
+
+Image asks three separate questions. A component slot requires a
+context owner. An ordinary slot must be in the graph even if a new
+value is available. Given a real cell, a staged value wins over an
+earlier direct write. The original scalar projection gave staged and
+committed values the same identity. The added 256 cases distinguish
+all four successes, both traps and every read-set key. They exercise
+the original Image::slot with the real Bindings::read over scalar
+identities, including a candidate on a missing cell. The fixture
+preloads odd keys, a high word and usize::MAX. No source chosen by K
+is used to construct the reference.
+
+The K set owns a sorted prefix. A binary search locates candidate
+loans and handles insertion without duplicate subscriptions. The
+provider lends sorted changes once per Image. Pending direct writes
+stay in the existing session owner. A public Scope::reads loan can
+be cleared or replaced, so the bridge drains the prefix before a
+loan, imports the keys at its next K edit and converts once on graph
+handoff. No K loan spans a callback. The Rust holder still supplies
+capacity, typed values and external ordered-set conversion. That
+prevents an ownership claim for the whole graph.
+
+The first skip fault bypassed every committed subscription. That
+removed the entire binding and the original test panicked indexing
+an empty binding list at state_work_tests.rs:636. Skipping only key
+1 preserves the binding and exposes [0] in place of [0, 1].
+Discarding a staged lookup or replacing its source leaves [0, 1]
+after a switch that should subscribe to [0, 2]. The original reverse
+subscription assertions run unchanged in the control.
+
+The first direct module sweep required terminating five looping
+mutants by PID. With a 12-second timeout the same five failed to
+terminate. Four mutations prevent the search from reducing its
+interval. The fifth turns the decrement in the shift loop into a
+no-op. Timeouts are reported separately from refused mutations.
+
+## Evaluator requests
+
+A product can supply an arbitrary function pointer. Session K retains
+its loan number for a call. A marked action must bypass both bounded
+interpreters. For an ordinary action only an unsupported result goes
+to the next interpreter. If the linked provider traps, the same trap
+returns to the caller. A successful marked action also transfers the
+extra writes and journal. The K sum CpRunTarget and cp_run_answer
+govern this ordering. The adapter supplies the slot snapshot, scope,
+plan, arguments and callback itself. It never casts addresses to K
+integers.
+
+The reference includes the unchanged eval function and observes the
+callback through a scope with a counter. A missing link traps at pc
+zero without touching the scope. A refused provider traps at pc 41.
+The hook fixture records the call and distinguishes refusal from an
+applied extra write by reading the actual session. Live logging pairs
+each of the eight entry modes and every accepted reply, including
+fallback to the linked provider. The first adapter build failed
+E0277 because the state derives Default. Deriving it for the provider
+correctly constructs the absent callback.
+
+The first sweep of the run cursor exposed two untested upper bounds.
+The wasm32 contract probe now calls sites 4 and 5, replies 2 and 3
+and an invalid marked expression. Each rejected precondition returns
+4 without modifying the result word. The three boundary mutations
+are detected. The surviving initialization is dead before first use.
+
+The mount and intent sweeps exposed missing tests for an invalid
+access kind, exact-sized output and order buffers, the largest node
+byte and the first larger value, irrelevant invalid spans and a
+zero-length span at the end of the code pool. The added assertions
+refuse all eight changes. The remaining equivalent mutations have
+individual entries in mutation-survivors.tsv. The inner-loop change
+from incrementing by one to zero timed out.
+
+## Committed and pending timer storage
+
+A slot now has a fixed index and a variable key. Each image starts
+with eight words per slot. The last word carries the key byte count
+and a relative offset, so a forward copy of a sealed image publishes
+it without allocating or translating any pointers. An edit appends
+the preceding unchanged slots and their keys to the candidate first.
+Sealing fills in the suffix before the enclosing turn can commit.
+An abandoned batch truncates the arena to the last committed end.
+This copies every slot on a gated turn, including turns with no key
+changes. A dirty-index representation could reduce that cost. It
+would need to retain both old and pending text without invalidating
+the callbacks that read the committed slots.
+
+The original frame timer test rewrites its plan and calls init on
+the same session. A one-time open was insufficient. Reset now
+secures any extra space before replacing the old image. Reduced
+views of armed and next_ms stay on the Rust side for borrowed
+readers and the unmodified tests. Lowered gate and key code still
+uses the evaluator's Step type. The session join scopes arena
+helpers locally to keep the table inside one wasm32 invocation.
+See BLOCKERS.md for the failed direct export.
+
+## Optional timer storage
+
+A sixth arena in the main native owner made the original first
+revision test fail at 155,844 bytes for one row. The revised
+CpSession issues a request for a separate, lazily allocated
+CpTimerStore. The caller retains only the optional owner handle.
+The request and forward path also run inside the portable trace.
+The original phases test then measured 154,892 bytes for one row
+and 81,683,068 for 10,000. The five-arena main owner and the timer
+owner share the same session lifetime. Timer workloads pay for an
+extra host call on each read and edit. The measured one-row case
+uses no timer storage.
+
+## Computed style selection
+
+The stock mount condition calls the literal scanner before a provider
+is required. The reference harness compiles that condition, the
+scanner and the original StyleUnit::prepare. Its two binders report
+which callback ran and can decline an alternative. The public K
+entry point passes the bytecode group's literal scan as a named
+function. CpStyleCall retains the selected provider across publication.
+A separate mounted plan binds minimum width, text color and paint,
+then toggles them twice. Live declaration bodies, parser and the turn
+still come from Rust. This is a callback transfer, with four partial
+rows and no new whole-file credit.
+
+## Mounted regions
+
+The native reference compiles the original windows, program and
+install_region methods with erased payloads and an observable
+patch callback. The eight combinations of forest, kept rows and
+index reads produce 580 operations, including launches. A whole
+replacement exchanges the reader set, instances and optional row
+loan. A patch mutates the selected provider in place. The candidate
+can lose or regain the row loan independently of the program.
+K retains the handle set inside CpSession. The host resolves the
+program, live tree and row provider, including a loan removed by
+the original list tests. Typed instance storage still belongs to
+the core provider. There is no second declaration of its types.
+
+## Live clock storage
+
+The original BTreeMap is ordered by slot and generation. The
+clocks provider already offers its compact word and byte layout.
+CpLiveStore holds those arrays and a separate key in three arenas
+and caches the earliest deadline selected by the provider. A lookup
+uses the provider's ordering. Host clones share the sealed version.
+Transient copies are needed for the provider's slice ABI during a
+stage. A successful stage creates a separate sealed version. The
+outer transaction still controls acceptance.
+
+The reference varies every subset of five ids, including two
+generations at one slot, four deadline patterns and six lookups.
+This yields 768 observations from the original due and has_text
+methods. A mounted countdown checks five changes or repetitions
+of the context through the public API. The core Turn and Names
+loans and public host context remain Rust. No coverage promotion.

@@ -1,9 +1,14 @@
-// Reachstart needs geometry from the reach owner. Fixing the events
-// and flags does not fix the script fragment returned for that owner.
+// The same event needs a different window fragment when a node retires.
 pub fn test_web_events_reach_provider() -> bool:
 	facets fuel
-	var dst: FixedArray[u8, 4096]=fixed_new()
-	let a=web_events_runtime(kinds: b"\x12", flags: 0, edge: b"observe(1);", edit dst: dst.as_mut_slice())
-	if a<=0 or base_find(s: dst.as_slice().take(as_u32(a)), needle: b"observe(1);", start: 0)<0: return false
-	let b=web_events_runtime(kinds: b"\x12", flags: 0, edge: b"observe(2);", edit dst: dst.as_mut_slice())
-	return b==a and base_find(s: dst.as_slice().take(as_u32(b)), needle: b"observe(2);", start: 0)>=0
+	var edge: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	let m=web_margin_default()
+	let a=web_reach_runtime(options: 32, tag: m.tag, before: m.before, after: m.after, edit dst: edge.as_mut_slice())
+	if a<=0: return false
+	let x=web_events_runtime(kinds: b"\x12", flags: 0, edge: edge.as_slice().take(as_u32(a)), edit dst: dst.as_mut_slice())
+	if x<=0 or base_find(s: dst.as_slice().take(as_u32(x)), needle: b"||n._retired", start: 0)>=0: return false
+	let b=web_reach_runtime(options: 36, tag: m.tag, before: m.before, after: m.after, edit dst: edge.as_mut_slice())
+	if b<=a: return false
+	let y=web_events_runtime(kinds: b"\x12", flags: 0, edge: edge.as_slice().take(as_u32(b)), edit dst: dst.as_mut_slice())
+	return y>x and base_find(s: dst.as_slice().take(as_u32(y)), needle: b"||n._retired", start: 0)>=0

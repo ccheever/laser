@@ -174,7 +174,7 @@ lengths, JSON offsets and additional imported worker operations. A
 site count is not an assertion of semantic equivalence. The command
 records use the actual compiler environment and Rust toolchain.
 
-## Current compiler workload
+## Earlier compiler workload
 
 The same workload was repeated after the compiler update. Each row
 contains calls, Rust ns, K ns and the common hash. The RSS is the
@@ -194,7 +194,7 @@ combined process including both arms. The scheduler dominates the spread.
              1180008  peak memory footprint
 ```
 
-## Results and interpretation
+## Earlier results and interpretation
 
 The main native suite passed 325 cases and the joined JSON and dependency
 suite passed 45. Each count includes native -O3, forced sanitizer checks
@@ -249,3 +249,207 @@ Node 22 run reported four failures in 60.70 seconds. The same four
 components run separately on Node 24 passed all seven budget categories,
 22 cap tests, issue format and the reference scan (299 LLP documents,
 1,842 references in 36,174 files, zero errors or unchecked references).
+
+## Steering pass
+
+The initial audit checked both libraries and both generated suites. No
+duplicate, unbound call, dynamic comparison, signed word slice or large
+stack frame was present. Numeric f32 uses came from dependency types.
+Measurement widths travel as bits. The output-mask parameter initially
+named when produced LSR0013. A new token lifetime test collided with a
+test for deadline identity and the compiler reported LSR0102. The
+renamed test remains separate. Both generated programs now check for
+collisions and signed slices before compiling. The shared branch changed
+the worker mailbox and two adapter files. The byte comparison caught
+that change and all three were copied from the new revision.
+
+The session policy and its location storage and URL routine now live in
+vendor/apple/session. The build stages them with the same indentation as
+the other K inputs and checks the vendored originals byte for byte.
+UTF-8 refusal precedes normalization. Empty opens use the root path. The
+word loan grows on shortage. The million-case URL generator varies scheme,
+slashes, dot segments, escapes, non-ASCII text, malformed UTF-8, query,
+fragment and control bytes. It compares against the linked session crate.
+The kept-open test now has to call ai_location on its own thread.
+
+The optional command run uses the pin's two private Rust modules unchanged
+in the reference executable. A deterministic engine and loaned metadata
+supply completions, including both optional platform producers. The other
+executable substitutes the same bodies as the mixed suite. The 512 traces
+matched. Omitting call, drop, publish_host_commands, publish_haptics,
+exact_worker_take_clipboard or exact_worker_take_haptics changed the
+answer. The procedure compares callback bytes and order, checks that
+callbacks can reacquire the lock and drains twice. All 40 default
+kmutate faults on each controller were refused.
+
+Update 5 arrived during this pass. The first verification of the shared
+number module rejected eight cutpoints, starting with base_scale10.
+At that point the installed checker was byte-identical to update 4's.
+After the matching checker arrived, the original shared number module
+verified. No gate or runtime check was disabled. The worker font
+context release now uses the same K token disposition as a clock arm.
+The projection checks cover an empty identifier and both count fields
+one row beyond the actual storage.
+
+The explicit ignored legacy wake test failed on the unmodified pin at
+suspension_wake_tests.rs:120. It advanced six milliseconds and returned
+Accepted on the next run. The assertion expects 17 and Idle. The source
+queues an interval during suspension and the later read consumes it.
+The separate no-default-features type errors remain. The stock build
+with clipboard and haptics enabled passed 34 and ignored two.
+
+The Node 24.18.0 aggregate gate timed out again, with four failures in
+61.64 seconds. Its component commands passed separately. The budget
+check inspected seven categories, caps passed 22 of 22 and the issue
+format check passed. The reference scan checked 310 LLP documents,
+2,089 references and 47,011 files with no errors or unchecked references.
+
+## Instrumented worker and revised measurements
+
+The updated worker dependency removed its Rust operation observer. The
+first combined run executed the tests but the check rejected an empty
+opcode set. A second run that had already imported the old reader was
+stopped. Both observer files now come directly from engine/worker.
+The mixed check recompiles the emitted fixture C with the worker's
+counters at each ew definition. Other generated translation units link
+alongside that object. The ordinary mixed build still links the compiler
+archive without observation inside the generated C. Each run checks the
+same unit names. The independent combined run recorded 23 operation
+codes including internal effects and capacity checks.
+
+A fresh deadline run on the update 5 compiler used nine pairs, each
+with 500,000 calls. The columns are calls, Rust nanoseconds, K
+nanoseconds and digest. Combined peak RSS was 1,949,696 bytes.
+Variation on the shared machine prevents a reliable throughput claim.
+
+```
+500000 4509333 17805875 17700575094605021184
+500000 77424709 110157667 17700575094605021184
+500000 4514000 14932084 17700575094605021184
+500000 9036458 15080750 17700575094605021184
+500000 49694541 45739333 17700575094605021184
+500000 17710500 11102125 17700575094605021184
+500000 24668958 40709208 17700575094605021184
+500000 89923708 5589334 17700575094605021184
+500000 3348875 49778542 17700575094605021184
+```
+
+## Historical update 5 results
+
+The full ./check.sh ran on macOS-27.2.1-arm64-arm-64bit with compiler 91ed8193
+and rustc 1.100.1 (20ddd0171 2026-11-25). The main and companion suites passed 335 and
+48 cases on optimized native, ASan/UBSan and Pilot. Wasm32 ran all
+383. Lean approved 177/292 sites in the main library and 921/1597 in the
+companion, leaving 115 and 676 runtime checks. The site totals include
+shared code and changed with the added URL parser and controllers.
+
+The linked deadline comparison matched 50 vectors. There were
+291 other observations from private bodies with deterministic
+completions. The linked fixture run matched 1,000,017 documents
+(134,686 valid), 1,000,000 URLs, 1,000,000 field offsets, 1,000,000
+image ranges and 24 debug encodings. The mutation run rejected
+119 of 120 sampled faults. The remaining change at debug.lsrk line
+74 is equivalent because a successful cursor already follows a
+nonempty prefix. mutation-survivors.tsv records the argument.
+
+Stock and mixed binaries passed 34 input and 14 dependent tests,
+with two ignored in each. Of the passing cases, 32 input test threads
+and 13 exact-apple-vectors threads entered K. Two input cases call
+Loaded directly. The mixed worker run passed 34 unit tests with one
+ignored and recorded 23 operation codes. The optional clipboard
+and haptics build passed 34 unit tests with one ignored. Its Cargo
+baseline includes the ignored cost executable. All 512 original and
+mixed callback traces agreed, and every one of the six early returns
+changed a trace. The separate forced arm refusal failed the leeway
+assertion as required. Both archive configurations also matched all six
+independent deadline identity results with a recorded K call.
+
+The first update 5 integration attempt required ai_same_arm on the
+concurrent worker thread. A run with a coalesced tap and timer failed
+that assertion. In worker_tests.rs the second arm exists only if the
+intermediate revision contains the tap without the tick. A separate
+Rust executable now compares six arm pairs on each archive against
+the stock library, with its own K call log. The first version cleared
+the parent log and raised KeyError for INPUTS_CALL_LOG. The corrected
+driver restores the previous log after each comparison. Both the
+standalone integration run and the full run passed. The extra process
+does not contribute to the count of test threads.
+
+## Audit from the clean archive
+
+The full `./check.sh` passed on macOS-27.2.1-arm64-arm-64bit with compiler
+`335a4d45` and rustc 1.100.1 (20ddd0171 2026-11-25). The archive came from
+`02d440131`. Its 100 crate files kept the same contents and
+modification times through the no-Rust build and the full run. The
+driver writes only to scratch. The committed evidence was copied
+separately after verification. Linux x86-64 execution remains unverified.
+
+Optimized native, ASan/UBSan, Pilot and Wasm each passed 348 main and
+54 companion cases. Lean approved 179/294 sites in the main library
+and 921/1597 in the companion. The remaining 115 and 676 checks stay
+active at runtime. The harness compared 291 isolated private
+observations. Linked Rust matched 50 deadline vectors, 1,000,017 JSON documents
+(134,686 accepted), one million each of URL, field and image inputs,
+and 24 debug encodings. The private fixture parser still groups syntax
+errors by class.
+
+Stock and mixed builds both passed 34 input and 14 dependent tests,
+with two ignored in each package. Successful K calls were logged on
+32 and 13 test threads respectively. The other two input tests use
+Loaded directly. The ordinary mixed run and the separate deadline
+driver reached 54 local exports. The other 21 have no integration
+claim. Two configurations matched the six independent deadline identity
+checks. The deliberate arm refusal broke the leeway assertion as expected.
+
+The paired K worker passed 34 unit tests with one ignored and logged
+23 operation codes. The clipboard and haptics configuration passed 34
+unit tests with one ignored. All 512 callback traces and eight poisoned
+lock traces matched. Six of the eight reproduced the Rust panic before
+publication. Two empty batches skipped the lock. The six entry bypasses
+and the independent lock bypass all changed results.
+
+The initial default sweep rejected 443 of 450 faults. The accepted
+changes included a successful AppKit scroll, resetting recovery, geometry
+failure and a missing module count. The new cases exercise all four.
+The final sweep ran the default sample on each of 13 local implementation
+files. It rejected 458 of 461 changes with no timeouts. The three
+equivalent changes and their reasoning are in mutation-survivors.tsv.
+The digit count and completed header cursor are positive on success.
+The JSON reader has validated the string and reserved its maximum
+decoded length before the checked decode.
+
+The fresh sweep used the default kmutate limit and seed 1 in the
+archive. For each local implementation file F the command was
+`kmutate F --root . --run './check.sh mutant F' --seed 1 --out OUTPUT`.
+The driver now retains the pin and raw reports in oracle/mutations.json.
+It always checks the exact survivor sites and reruns a sweep on changed
+inputs. To test reuse, changing the deadline vectors invalidated just
+entries. Changing worker_lock invalidated both worker_lock and
+worker_haptics. A change to the Wasm runner invalidated all 13 files.
+
+The worker keeps the sorted node prefix across calls. Rust lends the
+backing vector and stores opaque payloads. K updates the prefix in
+place, including clearing a whole revision and applying removals before
+insertions. The generated Rust bindings check slice lengths before
+crossing the ABI. The caller now checks counts used to construct
+projections, notices, cursors and observations. Boundary tests cover
+an overflowing u64 queue sum and the effect of closure before growth.
+No local K expression performs arithmetic on an f32 literal.
+
+The latest deadline measurement used the same four columns as above.
+The RSS number is the maximum reported by getrusage for children of
+the benchmark driver, including build steps. These timings include
+shared-host scheduling delays.
+
+```
+500000 85808666 4843334 17700575094605021184
+500000 62007958 16679250 17700575094605021184
+500000 12031916 52556000 17700575094605021184
+500000 99017875 4864584 17700575094605021184
+500000 23175834 118381958 17700575094605021184
+500000 58638084 63835084 17700575094605021184
+500000 57821250 151322875 17700575094605021184
+500000 75396000 4834833 17700575094605021184
+500000 48816416 49514083 17700575094605021184
+Child peak RSS bytes 122912768
+```

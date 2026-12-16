@@ -1,6 +1,9 @@
 # Response to the third independent audit
 
-This round uses compiler 9d7587d8 and integration base 49a000de2.
+This round uses compiler 91ed8193 and integration base 513a16a27.
+The clean export of 714478f44 passed 460 K tests per build and 85
+targeted mutation checks. Its evidence records the actual toolchain,
+58,759 replay inputs and the separate generated comparisons.
 All six source rows remain partial. Linux x86-64 is the measured host.
 
 ## L1 — portable check
@@ -63,7 +66,7 @@ serde and host operations in Rust. The four affected rows stay at rung 2.
 
 ## F5 — collection snapshot
 
-vendor/collection/lib.lsrk matches store/collection-api at 49a000de2.
+vendor/collection/lib.lsrk matches store/collection-api at 513a16a27.
 The UTF-8 path now uses base_validate. tests/third.lsrk checks the
 updated path, and the generator compares one million collection names.
 oracle/snapshot.py checks the seven base copies against snapshot 006.

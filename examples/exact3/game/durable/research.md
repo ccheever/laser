@@ -26,22 +26,38 @@ or establish performance for large stores.
 
 ## Checks
 
-[observed] [Evidence](evidence.json) records 18 K tests with
+[observed] [Evidence](evidence.json) records 22 K tests with
 1,259 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 1,259 debug and
-1,112 release commands. Tests rejected 22 source mutations.
+1,112 release commands. Tests rejected 26 source mutations.
 The Rust adapter runs passed 46 tests with 0 ignored.
 These counts include dependent tests.
 
-On compiler 378c10b8 Lean approved 232/343 sites on
-each target, leaving 111 checked. The joined module includes the
+On compiler 335a4d45 Lean approved 272/397 sites on
+each target, leaving 125 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
-Update 1 supports public integer record declarations. The functions
-here exchange records by value and some records have boolean fields.
-The update removes no join or duplicated type. See the LSR0203 probe
-in lane BLOCKERS.md. Shared declarations live in types.lsrk. The base
-directory at the merge had no numbered snapshot for vendoring.
+The v1 session declarations use fixed-width public records in
+[shared/session.lsrk](shared/session.lsrk). The private provider still
+uses boolean fields and editable loans. The manifest joins its definitions
+with the consumer to make those calls available.
+
+## Store v1 for game/core
+
+[observed] The additional three-arm test in [oracle/archives.lsrk](oracle/archives.lsrk)
+runs the archive publication and selection cursors with game/core's name
+encoder and root and delta fixtures. A targeted rename failure on the
+second operation leaves the delta present and the root absent. Retrying
+the root succeeds. A separate test of the commit-but-error seed recovers
+the published bytes even though the writer received Fault.
+
+The portable trace retains one session across commands. The synchronous
+Rust adapter borrows an already serialized provider and uses a local
+session for each call. The K protocol tests cover overlapping requests,
+wrong provider and stale tickets, short reads and retries. The device
+callback contract is tested with supplied completions. This experiment
+does not exercise a physical device or replace the consumer's host loop.
+The full exact-game-core Rust suite remains outside this check.
 
 ## One bench run before round 2
 

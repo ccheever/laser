@@ -4,7 +4,14 @@ from replay import metadata_cases
 name=sys.argv[1]
 paths=['vendor/base/text','bytes','config','validate']
 cases=[]
-if name=='features':paths.extend(['vendor/base/ascii','vendor/engine/core-plan/native/words','build','vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist','prebuilt'])
+if name in ('features','node_features'):paths.extend(['vendor/base/ascii','vendor/engine/core-plan/native/words','build','vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist','prebuilt'])
+if name in ('features','node_features'):paths.append('manifest')
+if name in ('features','node_features'):
+    from node_cases import node_cases
+    paths.extend(['vendor/plan/types','vendor/plan/entry','vendor/plan/reader','vendor/plan/code/layout',
+                  'vendor/plan/code/decode','vendor/plan/code/unsettled','vendor/apple/tool/selection/literals',
+                  'features' if name=='node_features' else 'node_features'])
+    cases.extend(node_cases())
 if name in ["manifest","options"]: paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
 if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist','manifest'])
 if name in ['plist','validate']:
@@ -25,6 +32,7 @@ if name in ['prebuilt','build','admit','resources','documents']:
     if name in ['build','prebuilt']:
         paths.extend(['vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist'])
         if name=='build':paths.append('prebuilt')
+    if name in ['prebuilt','build']: paths.append('manifest')
     if name=='documents':paths.extend(['resources','vendor/base/fields','vendor/base/number'])
     from more import extra_cases
     cases.extend(c for c in extra_cases() if 'test_mac_'+name+'_' in c)
@@ -37,4 +45,11 @@ with tempfile.TemporaryDirectory() as root:
     path.write_text(data+'\n'+'\n'.join(cases))
     env=os.environ.copy()
     if 'MAC_TEST_SDK' in env:env['SDKROOT']=env['MAC_TEST_SDK']
+    if name=='manifest':
+        # Exercise the closing delimiter before the broader vectors.
+        # A missing stop condition otherwise loops on a zero-filled tape.
+        edge,=[c for c in cases if 'test_mac_manifest_object_stop(' in c]
+        guard=Path(root)/'guard.lsrk'
+        guard.write_text(data+'\n'+edge)
+        subprocess.run([env['LASER'],'test',guard,'--json'],env=env,check=True)
     sys.exit(subprocess.run([env['LASER'],'test',path,'--json'],env=env).returncode)

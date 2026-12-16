@@ -193,4 +193,24 @@ pub fn pages() {
         let url = format!("https://h/?redirect_uri={encoded}");
         test(cb.as_bytes(), url.as_bytes(), 64, false);
     }
+    // Multiple failures in one call. Preserve the original C entry's
+    // precedence even when the output is null and has no capacity.
+    test(b"bad", b"\xff", 0, true);
+    test(b"\xff", b"bad", 0, true);
+    test(b"bad", b"not a url", 0, true);
+    test(cb, b"not a url", 0, true);
+    test(cb, b"https://h?redirect_uri=wrong", 0, true);
+    test(cb, base.as_bytes(), 0, true);
+    test(cb, base.as_bytes(), 18, true);
+    for query in ["redirect_uri","redirect_uri=","redirect_uri=x&redirect_uri","redirect_uri=x&%72edirect_uri=y"] {
+        test(cb, format!("https://h/?{query}").as_bytes(), 0, false);
+    }
+
+    for end in [" ", "\u{1f}", "!", " +", "\t "] {
+        test(cb, format!("{base}{end}").as_bytes(), 64, false);
+    }
+    for value in ["x:/?x=1&y=2", "x:/?xy=1&yx=2", "x:/?x=1&x=2", "x:/?xy=1&%78y=2"] {
+        let encoded = byte_serialize(value.as_bytes()).collect::<String>();
+        test(value.as_bytes(), format!("https://h/?redirect_uri={encoded}").as_bytes(), 64, false);
+    }
 }

@@ -78,7 +78,12 @@ pub fn test_aa_workspace() -> bool:
 	if aa_workspace(callback: 1,url: 0)!=88: return false
 	if aa_workspace(callback: 0,url: 2)!=112: return false
 	if aa_workspace(callback: 178956967,url: 0)!=4294967272: return false
-	return aa_workspace(callback: 0,url: 178956968)==4294967295
+	if aa_workspace(callback: 0,url: 178956968)!=4294967295: return false
+	if aa_workspace(callback: 4294967295,url: 1)!=4294967295: return false
+	if aa_workspace(callback: 0,url: 4294967295)!=4294967295: return false
+	if aa_workspace(callback: 4294967296,url: 0)!=0: return false
+	if aa_workspace(callback: 0,url: 4294967296)!=0: return false
+	return aa_workspace(callback: 18446744073709551615,url: 1)==0
 
 pub fn test_aa_private_space() -> bool:
 	var clean: FixedArray[u8,1]=fixed_new()
@@ -110,3 +115,56 @@ pub fn test_aa_text_failures() -> bool:
 	if not aa_text_case(kind: 21,a: b"",b: b"",c: b"",expected: b"lease.mark"): return false
 	if not aa_text_case(kind: 22,a: b"",b: b"",c: b"",expected: b"auth.session"): return false
 	return aa_text_case(kind: 23,a: b"",b: b"",c: b"",expected: b"1")
+
+pub fn test_aa_key_room() -> bool:
+	if aa_text_room(a: 0,b: 0,c: 0)!=128: return false
+	if aa_text_room(a: 4294967165,b: 1,c: 1)!=4294967295: return false
+	if aa_text_room(a: 18446744073709551487,b: 0,c: 0)!=18446744073709551615: return false
+	if aa_text_room(a: 18446744073709551488,b: 0,c: 0)!=0: return false
+	if aa_text_room(a: 1,b: 18446744073709551486,c: 0)!=18446744073709551615: return false
+	if aa_text_room(a: 1,b: 18446744073709551487,c: 0)!=0: return false
+	if aa_text_room(a: 1,b: 1,c: 18446744073709551485)!=18446744073709551615: return false
+	if aa_text_room(a: 1,b: 1,c: 18446744073709551486)!=0: return false
+	if aa_text_room(a: 18446744073709551615,b: 1,c: 0)!=0: return false
+	if aa_text_room(a: 1,b: 18446744073709551615,c: 0)!=0: return false
+	return aa_text_room(a: 1,b: 0,c: 18446744073709551615)==0
+
+pub fn test_aa_key_precedence() -> bool:
+	if aa_namespace(app: b".",service: b"!",home: false,first: true)!=24: return false
+	if aa_namespace(app: b".",service: b"!",home: true,first: true)!=26: return false
+	if aa_namespace(app: b".",service: b"a",home: true,first: true)!=30: return false
+	if aa_record_step(mode: 6,phase: 0,ok: false,status: -25308,name: b"!")!=26: return false
+	if aa_record_step(mode: 6,phase: 1,ok: false,status: -25308,name: b"a")!=27: return false
+	if aa_record_step(mode: 6,phase: 2,ok: false,status: -25308,name: b"a")!=21: return false
+	return aa_read(ok: true,status: -25300,data: b"\xff")==28
+
+pub fn test_aa_answer_precedence() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	if aa_answer(ending: 1,callback: b"\xff",edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if aa_answer(ending: 2,callback: b"x",edit dst: dst.as_mut_slice().take_mut(0))!=-2: return false
+	if aa_answer(ending: 0,callback: b"\xff",edit dst: dst.as_mut_slice().take_mut(0))!=-2: return false
+	return dst[0]==0
+
+pub fn test_aa_answer_exact() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	if aa_answer(ending: 0,callback: b"abc",edit dst: dst.as_mut_slice())!=3: return false
+	return gr_eq(a: dst.as_slice(),b: b"abc")
+
+pub fn test_aa_key_wide() -> bool:
+	if aa_text_room(a: 4294967165,b: 1,c: 2)!=4294967296: return false
+	return aa_text_room(a: 4294967296,b: 0,c: 0)==4294967424
+
+pub fn test_aa_key_window() -> bool:
+	if aa_window(data: b"",last: true)!=0: return false
+	if aa_window(data: b"x",last: false)!=1: return false
+	if aa_window(data: b"ab",last: false)!=1: return false
+	if aa_window(data: b"ab",last: true)!=2: return false
+	if aa_window(data: b"a\xc2\x80",last: false)!=1: return false
+	if aa_window(data: b"a\xc2\xbf",last: false)!=1: return false
+	if aa_window(data: b"a\xc2\x7f",last: false)!=2: return false
+	if aa_window(data: b"a\xc2\xc0",last: false)!=2: return false
+	if aa_window(data: b"\x80\x80\x80",last: false)!=2: return false
+	if aa_window(data: b"a\xf0\x9f\x92\xa1",last: false)!=1: return false
+	if aa_namespace(app: b".x",service: b"z",home: true,first: false)!=20: return false
+	if aa_namespace(app: b"/x",service: b"z",home: true,first: false)!=30: return false
+	return aa_namespace(app: b"\x00",service: b"z",home: true,first: false)==30

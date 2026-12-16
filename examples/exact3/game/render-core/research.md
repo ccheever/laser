@@ -637,3 +637,112 @@ packets from the latter build matched the Rust packets and the prior
 [recorded hashes](oracle/adapter/readbacks.json). This checks the
 device outputs for the selected cases. It does not transfer ownership
 of the host queues, borrowed handles or callback lifetimes.
+
+## Update 6 registration
+
+[observed] The old header design described name and declaration
+offsets. Changing it would break a consumer that imports the
+original types file. A separate 16-byte row now carries identity,
+slot and five selectors, and a four-byte state controls the writer.
+The row is retained inside the existing slot. The Rust adapter
+lends the record to K and has no independent mutable flags. Each
+accepted producer publishes its request after key validation.
+One request affects the writer for all subsequent frames. Shader
+splicing and selection depend only on the individual registration.
+
+[observed] Cross-file edits avoided the scalar expansion needed for
+the previous bridge. Making every public helper an export when
+flattening a graph failed on an arena loan. The actual sibling
+test checks the loan in its intended scope. See BLOCKERS.md. A
+selector mutation initially survived because valid calls cannot
+exercise a precondition failure. shared/edges.js calls the Wasm
+entry from the host and checks status and every borrowed byte on
+either side of the boundary. It caught all five changes that
+weakened the bounds. The shared sample now refuses all 54 changes.
+
+[observed] The first Rust integration produced E0425 and E0609 on a
+slot variable in renderer/world.rs, E0308 on the frame colour format
+and E0433 on the binding alias in renderer.rs. Qualifying the call,
+preserving the slot expression and naming the output buffer separately
+fixed these. Reusing a scratch rlib name after a binding edit caused
+E0463 for exact_game_core. Rebuilding its data dependency fixed the
+trial. The full driver uses a separate target and binding identity.
+The original four displayed tick tests passed. Five independent wrong
+results reached the expected shader or byte diagnostic. No change to
+a test program was needed.
+
+### Cost of the shared writer at 335a4d45
+
+[observed] The [writer experiment](oracle/integrated/seam6/uniform.csv)
+feeds the same 336 bytes, tick and phase to the pinned Registrar
+callback, K and an optimized Rust slice implementation. The two Rust
+implementations use the actual pinned tail expression. Each arm
+writes 131,072 times to an opaque sink per round. The checksum and
+final bytes matched across three warmups and 21 measured triples,
+rotating first position. Percentages below use the median of the
+paired changes, with percentile intervals from 10,000 bootstrap
+draws. Times include the generated binding where K is called.
+
+| Cost change | Median | 95% interval |
+|---|---:|---:|
+| Writer vs shipping Rust | +76.95% | +57.78 to +94.89% |
+| Writer vs checked Rust slice | +69.51% | +50.33 to +87.42% |
+| [Ordinary frame](oracle/integrated/seam6/frame.csv) vs shipping | +59.54% | +21.09 to +192.07% |
+| [Time requested](oracle/integrated/seam6/timed.csv) vs shipping | +74.17% | −37.12 to +150.59% |
+
+The complete frame exercises the same hostless rendering path
+as the earlier study. Only the second configuration registers for
+displayed time. Both use the same original producer and renderer
+API on the shipping and integrated builds. The duplicate shipping
+process varied by +7.12% [−5.11, +50.67] and −17.54% [−70.61,
++30.51]. The host was busy. The interval on the second configuration
+does not resolve parity. There is no independent optimized Rust
+rewrite of the entire renderer. The section's slice control isolates
+only the encoding work. The earlier stand-alone sample is retained
+in oracle/integrated/uniform.csv.
+
+K stores a 16-byte registration header with identity, index and five
+flags. In the original those values occupy a u64, u32, four bools
+and an optional 8-byte static reference. The K session writer occupies
+four bytes in place of an eight-byte hook. Aggregate slot padding
+can absorb the difference. Each timed writer uses the same 352-byte
+stack buffer. Median process peak RSS for the ordinary frame was
+3,637,248 bytes for the join and 3,522,560 for shipping. With time
+requested the measurements were 3,637,248 and 3,555,328 bytes.
+
+[observed] A separate [call census](oracle/integrated/seam6/profile.csv)
+found 189,211 calls to 64 of 290 rc_ entries including 7,077 calls
+to the writer in 1,011 ordinary frames. Fault queries accounted for
+55,646 calls. The run counts calls without assigning durations.
+The plain writer now also copies the prefix. A useful optimization
+experiment would lend the destination command bytes to a single
+K encoder, conditional on the device owner's publication contract.
+Keep the per-call length checks and the exact refusal and output
+tests. Keep shipping Rust. This lane permits no reviewers. Astra
+6.3, Fable and Neon remain open.
+
+## Producer subscriptions at 335a4d45
+
+[observed] The previous deadline vector and two optional pointers
+are gone. A registration owns a 16-byte numeric link. The list roots
+occupy 16 bytes where the Rust Vec header occupied 24 plus 16 per
+subscriber. The two original per-slot hooks occupied 16 bytes.
+A known predicate selected by name handles inclusive tick comparison.
+A stored subscription selects the action. A dynamic producer can
+observe calls, so a batch that evaluates every deadline first would
+violate short circuiting. The adapter returns to the host only to
+obtain the requested producer's answer.
+
+The [dispatch benchmark](oracle/integrated/hook_section.csv) rotates
+the original vector algorithm with a dynamic callback, the joined
+K walk and a Rust implementation of the same links. Each sample
+performs 65,536 queries with sixteen producers and eight subscribers.
+The matched digest covers both misses and inclusive hits. K took
+211.66% longer than the vector (+210.19 to +212.80%) and 79.51%
+longer than the Rust links (+78.98 to +81.23%). This projects the
+dispatch work into a small dynamic producer. The complete call also
+involves seat, presentation and frame state. Investigate whether
+the next callback can run in K without observing additional producers.
+The 40 sampled source changes all failed. A first edge test used a
+raw data address for a Wasm slice. Passing a pointer to the two-word
+descriptor fixed the harness.

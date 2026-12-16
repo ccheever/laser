@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -21,6 +21,14 @@
       "status": 0
     },
     {
+      "command": "rustc -O --edition=2021 oracle/probe.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o probe --test",
+      "status": 0
+    },
+    {
+      "command": "./probe --exact answers",
+      "status": 0
+    },
+    {
       "command": "rustc -O --edition=2021 oracle/harvest.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o harvest",
       "status": 0
     },
@@ -33,7 +41,7 @@
       "status": 0
     },
     {
-      "command": "$LASER test replay.lsrk --json",
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
       "status": 0
     },
     {
@@ -45,11 +53,27 @@
       "status": 0
     },
     {
-      "command": "$LASER test replay.lsrk --json",
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
       "status": 1
     },
     {
-      "command": "$LASER test replay.lsrk --json",
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
       "status": 1
     },
     {
@@ -58,25 +82,26 @@
     }
   ],
   "rung1": {
-    "approved": 3273,
-    "residual": 1915,
-    "ir_hash": "8176a658217c89633d21d2536155c2eed9b53daf1614ad265d85c1f9a393c0cb"
+    "approved": 3371,
+    "residual": 2051,
+    "ir_hash": "a39b9304c1fc907967483a99e33be612dfdb3df762e17cc336f4defb8cdd1021"
   },
   "source_scan": {
-    "declarations": 672,
+    "declarations": 686,
     "duplicates": [],
     "i64_slices": 0,
-    "arenas": 4,
+    "arenas": 5,
     "largest_fixed_elements": 350
   },
   "wasm": {
-    "passed": 671,
-    "approved": 5320,
-    "residual": 1922,
-    "bytes": 1498198,
-    "sha256": "1b4dedafdfde49e370bacd4a93df3321d19bc8b4f03bddb8871a807efed52b0c"
+    "passed": 1230,
+    "approved": 8709,
+    "residual": 2059,
+    "bytes": 1820443,
+    "sha256": "184c366aac2652a3fde16a3c4ae4803ed60cc4dde6729844d44dfd818f01cc53"
   },
   "rung2": {
+    "pack_cases": 23,
     "publication_cases": 18,
     "web_cases": 55,
     "worker_plans": 7,
@@ -85,6 +110,10 @@
     "parsers": {
       "seed": "0x12520041",
       "per_entry": 1000000,
+      "launch_lists": 97656,
+      "duplicate_lists": 97330,
+      "form_controls": 850924,
+      "pack_refusals": 706149,
       "manifest_refusals": 487097,
       "invalid_utf8": 499968
     },
@@ -98,9 +127,9 @@
     },
     "replay": {
       "ok": true,
-      "passed": 671,
+      "passed": 1230,
       "failed": 0,
-      "pilot_fuel": 5000000,
+      "pilot_fuel": 30000000,
       "fuel_exhausted": 0,
       "arms": [
         "native-o3",
@@ -108,11 +137,15 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 18862.936
+      "elapsed_ms": 58205.231
     },
     "refused": {
       "c==95": 9,
-      "b\"ExactApp\"": 6
+      "b\"ExactApp\"": 6,
+      "while i<end/2:": 2,
+      "var root=end/2": 1,
+      "leaf.len>4": 1,
+      "(status_items and dialogs)": 1
     },
     "sweep_commands": [
       "./check.sh sweeps"
@@ -158,12 +191,14 @@
         "refused": 40
       },
       "manifest": {
-        "refused": 6,
-        "timeout": 1,
+        "refused": 7,
         "SURVIVED": 1
       },
       "native_views": {
         "refused": 18
+      },
+      "node_features": {
+        "refused": 8
       },
       "options": {
         "refused": 7,
@@ -177,7 +212,8 @@
         "refused": 40
       },
       "prebuilt": {
-        "refused": 8
+        "refused": 41,
+        "SURVIVED": 1
       },
       "providers": {
         "refused": 8
@@ -214,11 +250,19 @@
   "rung3": {
     "exact-macos": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-macos",
-      "status": 0,
+      "status": 101,
       "suites": 14,
-      "passed": 128,
-      "failed": 0,
+      "passed": 127,
+      "failed": 1,
       "ignored": 77,
+      "failures": [
+        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+      ],
+      "diagnostics": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+        "error: 1 target failed:"
+      ],
       "trace": {
         "cases": 200,
         "observed": 89,
@@ -238,8 +282,9 @@
             "caught_by": "libtest"
           },
           "cp_bytecode": {
-            "case": "mac_mounts_select_their_own_transition_gate",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
           },
           "mac_accepted": {
             "case": "package::tests::only_an_accepted_submission_with_an_id_can_be_stapled",
@@ -250,8 +295,9 @@
             "caught_by": "libtest"
           },
           "mac_bundle_id": {
-            "case": "mac_mounts_select_their_own_transition_gate",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
           },
           "mac_cache_part": {
             "case": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold",
@@ -262,8 +308,9 @@
             "caught_by": "libtest"
           },
           "mac_clipboard": {
-            "case": "bundled_reader_admission_and_selected_hooks_agree",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "bundled_reader_admission_and_selected_hooks_agree"
           },
           "mac_component": {
             "case": "resources::tests::refuses_links_secrets_special_files_and_recursive_output",
@@ -282,44 +329,47 @@
             "caught_by": "libtest"
           },
           "mac_disk_job": {
-            "case": "package::tests::stalled_image_process_is_reaped",
-            "caught_by": "completion requirement"
-          },
-          "mac_editor_excluded": {
-            "case": "fieldbook_app_declares_the_workspace_and_receives_storage_calls",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "package::tests::stalled_image_process_is_reaped"
           },
           "mac_executable": {
-            "case": "accessory_launch_is_explicit_and_excludes_document_windows",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "accessory_launch_is_explicit_and_excludes_document_windows"
           },
           "mac_field": {
             "case": "only_workspace_apps_declare_the_document_class",
             "caught_by": "libtest"
           },
           "mac_font_weights": {
-            "case": "mac_mounts_select_their_own_transition_gate",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
           },
           "mac_has_prop": {
-            "case": "mac_mounts_select_their_own_transition_gate",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
           },
           "mac_identity": {
-            "case": "seeded_popup_is_linked_only_for_a_plan_with_choices",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "seeded_popup_is_linked_only_for_a_plan_with_choices"
           },
           "mac_image_job": {
             "case": "package::seeded_bundle_damage_preserves_the_previous_release",
             "caught_by": "libtest"
           },
           "mac_image_pixels": {
-            "case": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold"
           },
           "mac_input_piece": {
-            "case": "mac_mounts_select_their_own_transition_gate",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
           },
           "mac_launch_dir": {
             "case": "seeded_launch_requires_declared_local_sources_and_preserves_order",
@@ -329,9 +379,9 @@
             "case": "seeded_launch_requires_declared_local_sources_and_preserves_order",
             "caught_by": "libtest"
           },
-          "mac_launch_insert": {
-            "case": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold",
-            "caught_by": "completion requirement"
+          "mac_launch_order": {
+            "case": "seeded_launch_requires_declared_local_sources_and_preserves_order",
+            "caught_by": "libtest"
           },
           "mac_launch_session": {
             "case": "macos_plays_opacity_keyframes_only_when_selected",
@@ -349,9 +399,10 @@
             "case": "only_workspace_apps_declare_the_document_class",
             "caught_by": "libtest"
           },
-          "mac_menu_placement": {
-            "case": "menus::dock_callback_follows_the_placement_token",
-            "caught_by": "libtest"
+          "mac_node_features": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
           },
           "mac_opacity": {
             "case": "macos_plays_opacity_keyframes_only_when_selected",
@@ -361,7 +412,19 @@
             "case": "only_workspace_apps_declare_the_document_class",
             "caught_by": "libtest"
           },
+          "mac_pack_decode": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_pack_matches": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
           "mac_pack_record": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_pack_step": {
             "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
             "caught_by": "libtest"
           },
@@ -382,8 +445,9 @@
             "caught_by": "libtest"
           },
           "mac_providers": {
-            "case": "sharing_requires_an_appkit_picker_only_when_used",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "sharing_requires_an_appkit_picker_only_when_used"
           },
           "mac_publish": {
             "case": "build::publish::tests::exchange_replaces_nonempty_previous_app",
@@ -394,16 +458,14 @@
             "caught_by": "libtest"
           },
           "mac_reserve": {
-            "case": "resources::tests::only_declared_resources_ship_with_their_layout_and_execute_bits",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "resources::tests::only_declared_resources_ship_with_their_layout_and_execute_bits"
           },
           "mac_reserved": {
-            "case": "resources::tests::only_declared_resources_ship_with_their_layout_and_execute_bits",
-            "caught_by": "completion requirement"
-          },
-          "mac_segment_role": {
-            "case": "worker_mail_links_have_one_owner_and_no_direct_session_borrows",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "resources::tests::only_declared_resources_ship_with_their_layout_and_execute_bits"
           },
           "mac_sha256": {
             "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
@@ -422,16 +484,18 @@
             "caught_by": "libtest"
           },
           "mac_target": {
-            "case": "seeded_mac_uses_one_carrier_only_for_app_sources",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "caret_paint_links_only_for_mac_fields_with_a_scope"
           },
           "mac_web_bindings": {
             "case": "bundled_reader_admission_and_selected_hooks_agree",
             "caught_by": "libtest"
           },
           "mac_web_find": {
-            "case": "mac_mounts_select_their_own_transition_gate",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
           },
           "mac_web_source": {
             "case": "seeded_unsupported_frames_are_refused_before_build",
@@ -442,16 +506,14 @@
             "caught_by": "libtest"
           },
           "mac_window": {
-            "case": "seeded_popup_is_linked_only_for_a_plan_with_choices",
-            "caught_by": "completion requirement"
-          },
-          "mac_window_link": {
-            "case": "mac_mounts_select_their_own_transition_gate",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "seeded_popup_is_linked_only_for_a_plan_with_choices"
           },
           "mac_worker": {
-            "case": "mac_mounts_select_their_own_transition_gate",
-            "caught_by": "completion requirement"
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
           },
           "mac_workspace": {
             "case": "seeded_workspace_requires_one_unique_binding_per_divider",
@@ -478,7 +540,28 @@
             "caught_by": "libtest"
           }
         },
-        "missing": []
+        "missing": [],
+        "supplemental_assertions": [
+          "cp_bytecode",
+          "mac_bundle_id",
+          "mac_clipboard",
+          "mac_disk_job",
+          "mac_executable",
+          "mac_font_weights",
+          "mac_has_prop",
+          "mac_identity",
+          "mac_image_pixels",
+          "mac_input_piece",
+          "mac_launch_order",
+          "mac_node_features",
+          "mac_providers",
+          "mac_reserve",
+          "mac_reserved",
+          "mac_target",
+          "mac_web_find",
+          "mac_window",
+          "mac_worker"
+        ]
       }
     },
     "exact-cli": {
@@ -506,7 +589,7 @@
       "status": 0,
       "failed": false,
       "diagnostics": [
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 5.52s"
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.85s"
       ]
     },
     "exact-cli": {
@@ -517,7 +600,7 @@
         "push.evolution-refused: the CLI produces",
         "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
         "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.64s"
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.93s"
       ]
     }
   },

@@ -7,3 +7,52 @@ pub fn web_active_reader_prepare(old, size: u32, edit data: Slice[u8]) -> i64:
 	if size>old:
 		for i in old..<size: data[i]=0
 	return as_i64(size)
+
+fn web_active_reader_word(edit dst: Slice[u8], pos, value: u32) -> u32:
+	for i in 0..<4: dst[pos+i]=as_u8(value>>(8*i))
+	return pos+4
+
+@export_abi
+pub fn web_active_reader_size(result: i64) -> u32:
+	if result<0: return 0
+	return as_u32(result)
+
+// Reuse the Markdown owner's piece table before it serializes the public
+// representation. The reader exposes only style bits and literal text.
+@export_abi
+pub fn web_active_reader_parse(text: Slice[u8], edit w: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if text.len>16384: return -3
+	let init=md_init(op: 7, s: text, arg: b"", edit w:)
+	if init!=0: return -as_i64(init)
+	let _=md_blocks(edit w:)
+	let _=md_figures(edit w:)
+	let _=md_style(a: MD_TEXT, b: MD_TEXT, reveal: false, scope: false, edit w:)
+	if w[MD_ERR]!=0: return -1
+	if md_find(a: MD_TEXT, b: w[MD_END], c: 91, w:)<w[MD_END]:
+		for i in MD_TEXT..<w[MD_END]:
+			if w[w[MD_COL_LINKROW]+i]!=0: return -3
+	if md_flatten(edit w:)!=0: return -1
+	let count=w[MD_NP]
+	if count>512: return -3
+	var size: u32=0
+	for i in 0..<count:
+		let p=w[MD_PIECE]+i*MD_PS
+		let href=w[p+7]
+		if web_active_reader_forbidden(role: w[p+4], atom: w[p+10], linked: href!=0 and w[href]!=0): return -3
+		let n=w[p+1]-w[p]
+		if dst.len-size<11 or n>dst.len-size-11: return -1
+		let flags=w[p+3]
+		dst[size]=as_u8((flags>>1)&7)
+		let weight=(flags&1)*700
+		dst[size+1]=as_u8(weight)
+		dst[size+2]=as_u8(weight>>8)
+		let _=web_active_reader_word(edit dst:, pos: size+3, value: w[p+2])
+		let _=web_active_reader_word(edit dst:, pos: size+7, value: n)
+		size+=11
+		for j in 0..<n: dst[size+j]=as_u8(w[w[p]+j])
+		size+=n
+	return as_i64(size)
+
+fn web_active_reader_forbidden(role, atom: u32, linked: bool) -> bool:
+	return role==2 or atom!=0 or linked

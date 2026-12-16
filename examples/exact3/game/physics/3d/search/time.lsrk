@@ -1,0 +1,71 @@
+// Sample a free, held or attached body at absolute substep time. The
+// carrier is a separate read-only frame at its own flight clock.
+record P3Trajectory:
+	status: u32
+	body: P3BodyFrame
+	linear: GMV3
+	reach: f32
+
+fn p3_carrier_rate(c: P3Body, at: GMV3) -> GMV3:
+	let arm=gm_v3_sub(a: at, b: c.pose.t)
+	return gm_v3_add(a: c.prescribed_linear, b: gm_cross(a: c.angular.spin, b: arm))
+
+fn p3_carry(body, carrier: P3Body, anchor: PcAnchor, t: f32, turn: P3Turn) -> P3BodyResult:
+	facets fuel
+	var b=body
+	if anchor.round and t>anchor.at:
+		let flight=p3_drift_along(body:, h: t-anchor.at, turn:)
+		if flight.status!=0: return flight
+		b=flight.body
+	else if not anchor.round:
+		let q=pc_anchor_orientation(anchor:, q: carrier.pose.q)
+		if not p3_finite_q(q): return P3BodyResult(status: 2, body: b)
+		b.pose.q=pc_canonical_quat(q)
+		b.angular.rot=b.pose.q
+		b.inertia=p3_world_inv_inertia(q: b.angular.rot, local: b.mass.inverse)
+		b.angular.spin=carrier.angular.spin
+	let origin=pc_anchor_position(anchor:, pose: carrier.pose)
+	if not gm_finite3(origin): return P3BodyResult(status: 1, body: b)
+	b.pose.t=p3_canonical_vec(origin)
+	b.p=gm_v3_add(a: b.pose.t, b: p3_centre_offset(b))
+	b.v=p3_carrier_rate(c: carrier, at: b.p)
+	return P3BodyResult(status: 0, body: b)
+
+@export_abi
+fn p3_carry_frame(frame, parent: P3BodyFrame, anchor: PcAnchor, t: f32, turn: P3Turn) -> P3Trajectory:
+	facets fuel
+	let result=p3_carry(body: p3_body_unwrap(frame), carrier: p3_body_unwrap(parent), anchor:, t:, turn:)
+	return P3Trajectory(status: result.status, body: p3_body_wrap(result.body), linear: result.body.v, reach: 0.0)
+
+fn p3_trajectory_error(result: P3BodyResult) -> P3Trajectory:
+	return P3Trajectory(status: result.status, body: p3_body_wrap(result.body), linear: gm_v3_zero(), reach: 0.0)
+
+@export_abi
+fn p3_at_time(frame, parent: P3BodyFrame, flight: P3Flight, anchor: PcAnchor, parent_at, reach, t: f32) -> P3Trajectory:
+	facets fuel
+	var b=p3_body_unwrap(frame)
+	if flight.carrier!=0xffffffff:
+		var c=p3_body_unwrap(parent)
+		if t>parent_at:
+			let moved=p3_drift(body: c, h: t-parent_at)
+			if moved.status!=0: return p3_trajectory_error(moved)
+			c=moved.body
+		let result=p3_carry(body: b, carrier: c, anchor:, t:, turn: flight.turn)
+		if result.status!=0: return p3_trajectory_error(result)
+		b=result.body
+		let arm=f64_to_f32(pc_point_length(anchor.offset))+gm_v3_length(p3_centre_offset(b))
+		b.mass.inv_mass=0.0
+		b.inertia=p3_zero_inertia()
+		return P3Trajectory(status: 0, body: p3_body_wrap(b), linear: c.prescribed_linear, reach: reach+arm)
+	if flight.clamped:
+		b.v=gm_v3_zero()
+		b.angular.spin=gm_v3_zero()
+		b.mass.inv_mass=0.0
+		b.inertia=p3_zero_inertia()
+	else if t>flight.at:
+		let moved=p3_drift_along(body: b, h: t-flight.at, turn: flight.turn)
+		if moved.status!=0: return p3_trajectory_error(moved)
+		b=moved.body
+	if b.has_target:
+		return P3Trajectory(status: 0, body: p3_body_wrap(b), linear: b.prescribed_linear, reach: reach+gm_v3_length(b.mass.centre))
+	return P3Trajectory(status: 0, body: p3_body_wrap(b), linear: b.v, reach:)

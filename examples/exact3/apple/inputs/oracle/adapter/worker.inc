@@ -62,24 +62,24 @@ let before = pending.len();
 pending.push_back(payload);
 let result = post();
 let keep = crate::k::ai_signal(before as u64, result.is_ok()).unwrap();
-pending.truncate(keep as usize);
+pending.truncate(usize::try_from(keep).unwrap());
 result
 // @record_scroll_nodes_from
 let mut changes = Vec::new();
 for rem in &rev.removals {
     if rem.table == exact_scene::Table::Node as u32 {
-        changes.extend([rem.key as u32, 0]);
+        // Rust takes the low word of a scene key, independent of the row count.
+        changes.extend([u32::try_from(rem.key & 0xffff_ffff).unwrap(), 0]);
     }
 }
 for row in &rev.nodes {
     changes.extend([row.node, row.flags & exact_scene::flag::SCROLLS]);
 }
-let mut ids = live.iter().copied().collect::<Vec<_>>();
-let old = u32::try_from(ids.len()).unwrap();
-ids.resize(ids.len() + changes.len()/2, 0);
-let count = crate::k::ai_nodes(&mut ids, old, rev.header.whole != 0, &changes).unwrap();
-ids.truncate(usize::try_from(count).unwrap());
-*live = ids.into_iter().collect();
+let old = u32::try_from(live.len()).unwrap();
+let extra=u32::try_from(changes.len()).unwrap()/2;
+live.resize(usize::try_from(old.checked_add(extra).unwrap()).unwrap(), 0);
+let count = crate::k::ai_nodes(live, old, rev.header.whole != 0, &changes).unwrap();
+live.truncate(usize::try_from(count).unwrap());
 // @exact_worker_scrolled
 let s = &mut *raw.cast::<WorkerSession>();
 let Some(ref worker) = s.worker else { return false };
@@ -101,13 +101,19 @@ let v = post.err().unwrap_or(Verdict::Accepted);
 let prev = s.last_scroll_offset.get(&t.node).copied();
 match crate::k::ai_after_scroll(v as u32, appkit, completed, prev.is_some(),
                                 prev.unwrap_or_default(), offset, s.viewport_height).unwrap() {
-    -1 => { s.error = format!("worker scroll {v:?}"); false }
+    -1 => { s.error = crate::session_k::diagnostic(7,v); false }
     0 => false,
     1 => true,
     code @ (2 | 3) => {
-        s.last_scroll_offset.insert(t.node, offset);
+        s.last_scroll_offset.put(t.node.into(),0,0,offset,0.);
         if code == 3 { s.wait_next_take_ms = 24; }
         true
     }
     _ => unreachable!(),
 }
+// @exact_worker_open
+let s=&mut *raw.cast::<WorkerSession>();
+let Some(ref worker)=s.worker else {return false};
+let bytes=if url.is_null(){&[][..]} else {slice::from_raw_parts(url,len)};
+let Some(path)=crate::session_k::location(bytes) else {return false};
+worker.open(path).is_ok()

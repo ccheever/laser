@@ -1,0 +1,202 @@
+from "types.lsrk" import WebSpan
+from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_find
+
+fn web_publication_push(edit buf: Arena[u8], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		if not buf.push(text[i]): return false
+	return true
+
+fn web_publication_put(edit dst: Slice[u8], edit pos: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if text.len>dst.len-pos: return false
+	for i in 0..<text.len:
+		dst[pos+i]=text[i]
+	pos+=text.len
+	return true
+
+fn web_publication_trim(s: Slice[u8]) -> WebSpan:
+	facets no_gc, fuel
+	var lo=s.len
+	var hi=s.len
+	var i: u32=0
+	while i<s.len:
+		let part=base_scalar(s:, at: i)
+		let next=as_u32(part>>32)
+		if not base_whitespace(as_u32(part)):
+			if lo==s.len: lo=i
+			hi=next
+		i=next
+	return WebSpan(start: lo, count: hi-lo)
+
+fn web_publication_strip(s: Slice[u8], prefix: bool, token: Slice[u8]) -> u32:
+	if s.len<token.len: return 0
+	var i: u32=0
+	if not prefix: i=s.len-token.len
+	if s.eq_at(i,token): return token.len
+	return 0
+
+fn web_publication_unwrap(s: Slice[u8]) -> WebSpan:
+	facets no_gc, fuel
+	let trim=web_publication_trim(s)
+	let body=s.tail(trim.start).take(trim.count)
+	var left=web_publication_strip(s: body, prefix: true, token: b"<script>(()=>{")
+	if left==0: left=web_publication_strip(s: body, prefix: true, token: b"<script>(() => {")
+	if left==0: left=web_publication_strip(s: body, prefix: true, token: b"<script>")
+	let rest=body.tail(left)
+	var right=web_publication_strip(s: rest, prefix: false, token: b"})();</script>")
+	if right==0: right=web_publication_strip(s: rest, prefix: false, token: b"</script>")
+	return WebSpan(start: trim.start+left, count: rest.len-right)
+
+fn web_publication_replace(src, needle, replacement: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<src.len:
+		if needle.len<=src.len-i and src.eq_at(i,needle):
+			if not web_publication_push(edit buf: dst, text: replacement): return false
+			i+=needle.len
+		else:
+			if not dst.push(src[i]): return false
+			i+=1
+	return true
+
+fn web_publication_shape(src, shape: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let sep=base_find(s: shape, needle: b">", start: 0)
+	if sep<0: return web_publication_push(edit buf: dst, text: src)
+	let start=as_u32(sep)+1
+	let close=b"</script>"
+	if shape.len-start<close.len: return web_publication_push(edit buf: dst, text: src)
+	var end=shape.len-close.len+1
+	while end>start:
+		end-=1
+		if shape.eq_at(end,close):
+			var json: Arena[u8]=arena_new(0)
+			if not web_publication_push(edit buf: json, text: b"const shapeSites="): return false
+			if not web_publication_push(edit buf: json, text: shape.tail(start).take(end-start)): return false
+			if not json.push(59): return false
+			return web_publication_replace(src:, needle: b"const shapeData=document.currentScript.previousElementSibling,shapeSites=JSON.parse(shapeData.textContent);shapeData.remove();", replacement: json.as_slice(), edit dst:)
+	return web_publication_push(edit buf: dst, text: src)
+
+fn web_publication_head(src: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let open=b"function documentHead(){"
+	let close=b"else m?.remove();}"
+	let left=base_find(s: src, needle: open, start: 0)
+	if left>=0:
+		let right=base_find(s: src, needle: close, start: as_u32(left)+open.len)
+		if right>=0:
+			if not web_publication_push(edit buf: dst, text: src.take(as_u32(left)+open.len)): return false
+			if not dst.push(125): return false
+			return web_publication_push(edit buf: dst, text: src.tail(as_u32(right)+close.len))
+	return web_publication_push(edit buf: dst, text: src)
+
+// Missing adjacent byte pairs rule out a match. A collision only costs
+// a normal pass. Refresh the table after every write, including deletions
+// that join two formerly disjoint substrings.
+fn web_publication_pair(a, b: u8) -> u32:
+	return (as_u32(a)*31+as_u32(b))&255
+
+fn web_publication_index(src: Slice[u8], edit seen: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if src.len<256: return false
+	for i in 0..<256: seen[i]=0
+	for i in 1..<src.len: seen[web_publication_pair(a: src[i-1], b: src[i])]=1
+	return true
+
+fn web_publication_possible(src, seen, needle: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if src.len<needle.len: return false
+	if src.len>=256:
+		for i in 1..<needle.len:
+			if seen[web_publication_pair(a: needle[i-1], b: needle[i])]==0: return false
+	return true
+
+// 0 failed, 1 retained the current source, 2 wrote a new source.
+fn web_publication_apply(src, seen, needle, replacement: Slice[u8], edit dst: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	if not web_publication_possible(src:, seen:, needle:): return 1
+	while dst.len!=0: dst.pop()
+	if not web_publication_replace(src:, needle:, replacement:, edit dst:): return 0
+	return 2
+
+fn web_publication_pass(src, shape: Slice[u8], step: u32, seen: Slice[u8], edit dst: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	if step==0: return web_publication_apply(src:, seen:, needle: b"const r=document.currentScript.parentElement;", replacement: b"", edit dst:)
+	if step==1: return web_publication_apply(src:, seen:, needle: b"document.currentScript.remove();", replacement: b"", edit dst:)
+	if step==2:
+		if shape.len==0 or not web_publication_possible(src:, seen:, needle: b"const shapeData=document.currentScript"): return 1
+		while dst.len!=0: dst.pop()
+		if not web_publication_shape(src:, shape:, edit dst:): return 0
+		return 2
+	if step==3: return web_publication_apply(src:, seen:, needle: b"document.currentScript.parentElement", replacement: b"r", edit dst:)
+	if step==4: return web_publication_apply(src:, seen:, needle: b"document.currentScript.previousElementSibling", replacement: b"r.firstElementChild", edit dst:)
+	if step==5: return web_publication_apply(src:, seen:, needle: b"document.currentScript.previousSibling", replacement: b"r.firstChild", edit dst:)
+	if step==6: return web_publication_apply(src:, seen:, needle: b"document.currentScript", replacement: b"null", edit dst:)
+	if step==7: return web_publication_apply(src:, seen:, needle: b"document.head.insertAdjacentHTML('beforeend','<style>", replacement: b"__injectStyle('", edit dst:)
+	if step==8: return web_publication_apply(src:, seen:, needle: b"</style>');", replacement: b"');", edit dst:)
+	if step==9: return web_publication_apply(src:, seen:, needle: b"document.body.dataset.exactMode=", replacement: b"r.dataset.exactMode=", edit dst:)
+	if step==10: return web_publication_apply(src:, seen:, needle: b"const r=document.body", replacement: b"const _rb=r", edit dst:)
+	if step==11: return web_publication_apply(src:, seen:, needle: b"document.documentElement.style.colorScheme=", replacement: b"r.style.colorScheme=", edit dst:)
+	if step==12: return web_publication_apply(src:, seen:, needle: b"document.body.exactLaunchScript=", replacement: b"r._exactLaunch=", edit dst:)
+	if step==13: return web_publication_apply(src:, seen:, needle: b"document.activeElement", replacement: b"__activeEl()", edit dst:)
+	if step==14: return web_publication_apply(src:, seen:, needle: b"document.getElementById(", replacement: b"__byId(", edit dst:)
+	if step==15: return web_publication_apply(src:, seen:, needle: b"document.addEventListener('beforetoggle',", replacement: b"r.addEventListener('beforetoggle',", edit dst:)
+	if step==16: return web_publication_apply(src:, seen:, needle: b"document.querySelectorAll('[popover]:popover-open')", replacement: b"r.querySelectorAll('[popover]:popover-open')", edit dst:)
+	if step==17: return web_publication_apply(src:, seen:, needle: b"document.head.querySelector(", replacement: b"r.querySelector(", edit dst:)
+	if step==18: return web_publication_apply(src:, seen:, needle: b"document.head.append(", replacement: b"r.append(", edit dst:)
+	if step==19: return web_publication_apply(src:, seen:, needle: b"document.title=", replacement: b"void(", edit dst:)
+	if step==20:
+		if not web_publication_possible(src:, seen:, needle: b"function documentHead(){"): return 1
+		while dst.len!=0: dst.pop()
+		if not web_publication_head(src:, edit dst:): return 0
+		return 2
+	if step==21: return web_publication_apply(src:, seen:, needle: b"window.scrollTo(", replacement: b"__noop(", edit dst:)
+	if step==22: return web_publication_apply(src:, seen:, needle: b"scrollTo(", replacement: b"__noop(", edit dst:)
+	if step==23: return web_publication_apply(src:, seen:, needle: b"location.replace(", replacement: b"__noop(", edit dst:)
+	if step==24: return web_publication_apply(src:, seen:, needle: b"localStorage.setItem(routeAfKey,raw)", replacement: b"void 0", edit dst:)
+	if step==25: return web_publication_apply(src:, seen:, needle: b"localStorage.getItem(routeAfKey)", replacement: b"null", edit dst:)
+	if step==26: return web_publication_apply(src:, seen:, needle: b"addEventListener('hashchange',()=>{nav[5]=location.hash.slice(1);patch(r,view());});", replacement: b"", edit dst:)
+	if step==27: return web_publication_apply(src:, seen:, needle: b"document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)routeFencePoll();})", replacement: b"__on(document,'visibilitychange',()=>{if(!document.hidden)routeFencePoll();})", edit dst:)
+	if step==28: return web_publication_apply(src:, seen:, needle: b"document.addEventListener('", replacement: b"__on(document,'", edit dst:)
+	if step==29: return web_publication_apply(src:, seen:, needle: b"r.addEventListener('", replacement: b"__on(r,'", edit dst:)
+	if step==30: return web_publication_apply(src:, seen:, needle: b"routeSplitMedia.addEventListener('", replacement: b"__on(routeSplitMedia,'", edit dst:)
+	if step==31: return web_publication_apply(src:, seen:, needle: b"new ResizeObserver(", replacement: b"new __RO(", edit dst:)
+	if step==32: return web_publication_apply(src:, seen:, needle: b"new MutationObserver(", replacement: b"new __MO(", edit dst:)
+	if step==33: return web_publication_apply(src:, seen:, needle: b"new BroadcastChannel(", replacement: b"new __BC(", edit dst:)
+	return 0
+
+// A later replacement can match bytes introduced by an earlier pass.
+// Alternate the two stores so no view survives growth of its owner.
+@export_abi
+pub fn web_publication_script(activation, shape: Slice[u8], mode: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2: return -3
+	if base_validate(activation)!=as_u64(activation.len) or base_validate(shape)!=as_u64(shape.len): return -2
+	let span=web_publication_unwrap(activation)
+	var a: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	if not web_publication_push(edit buf: a, text: activation.tail(span.start).take(span.count)): return -1
+	var first=true
+	var indexed=false
+	var seen: FixedArray[u8, 256]=fixed_new()
+	for step in 0..<34:
+		if step>=19 and step<=25 and mode!=1: continue
+		if step==26 and mode!=2: continue
+		var result: u32=0
+		if first:
+			if not indexed: indexed=web_publication_index(src: a.as_slice(), edit seen: seen.as_mut_slice())
+			result=web_publication_pass(src: a.as_slice(), shape:, step:, seen: seen.as_slice(), edit dst: b)
+		else:
+			if not indexed: indexed=web_publication_index(src: b.as_slice(), edit seen: seen.as_mut_slice())
+			result=web_publication_pass(src: b.as_slice(), shape:, step:, seen: seen.as_slice(), edit dst: a)
+		if result==0: return -1
+		if result==2:
+			first=not first
+			indexed=false
+	var pos: u32=0
+	if first:
+		if not web_publication_put(edit dst:, edit pos:, text: a.as_slice()): return -1
+	else:
+		if not web_publication_put(edit dst:, edit pos:, text: b.as_slice()): return -1
+	return as_i64(pos)

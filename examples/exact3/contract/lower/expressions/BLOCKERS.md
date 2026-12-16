@@ -31,30 +31,57 @@ each target. The diagnostic above came from the full joined suite.
 I did not isolate it in a standalone reduced file. No compiler change
 or unchecked build was needed.
 
-## Interfaces still open
+A later validation test hit the same Wasm boundary. The error was
+`suite.test_cl_expressions_picture_ranges (function 489), declared on K line 8617: Lean cutpoint check failed. Function not proved. See loops on K lines 8623, 8630.`
+Keeping the three arrays in the caller and passing slices to
+`cl_expressions_picture_ranges` retained both loops and all comparisons.
+A single function with local fixed arrays would be easier to maintain.
 
-The group owns seven paths only. At the integrated checkout, run the
-following in contract/lower to see which live callers are available.
+A multiline expression closed on a separate line produced
+`close delimiters on the same line`. Keep the checked constructor on
+one line for now. The reserved local `out` also failed with
+`[LSR0002] expected binding name`. Use `items` for the destination.
+Multiline constructors and a diagnostic naming reserved words would help.
 
-```sh
-for group in entry components attributes design; do
-  test -d "$group" || echo "$group missing"
-done
-```
+The empty-package test held a command slice into a module row, then
+edited the row between calls. The compiler reported
+`[LSR1003] aliasing conflict on row: cannot acquire Exclusive access while Shared lock ... is active (Law 1)`.
+The test now lends separate command and module arrays. A last-use
+diagnostic pointing to the retained slice binding would help.
 
-All four are absent. The Plan crate has builder functions. This checkout
-does not yet join those functions to the same checked lowering job that
-owns scopes, interning, origins, sharing and diagnostics. The group can
-exercise a borrowed generation and a value or code consumer in isolation.
-The following work remains for a full replacement.
+Staging both the joined table and functions.lsrk's import produced
+`LSR0203 duplicate native export base_map64`. The standalone assembler
+now imports base_map_bytes from the same table.lsrk module. In the
+reindexing test, keeping a named slice of the output across another
+index build caused LSR1003. Lending the short slice at each call avoids
+extending its lifetime past the last read.
 
-| Rust path | First missing production boundary | Work retained by the adapter or not yet ported |
-|---|---|---|
-| src/expr.rs | Entry's typed lookup and builder, components/shared_expression, attributes/compile_path and design/theme | The complete syntax walk, inferred result types, templates, source and text calls, motion propagation, inferred ternary cache, and selection of extension calls. Closed evaluator bodies already use K. |
-| src/static_data.rs | Entry's fallible ty_id, str, code and derive publication on one builder | The bridge projects Rust Ty fields and applies K operation pairs to Asm. It resolves record types after a successful K walk. On a malformed record, a simultaneous type failure may therefore lose precedence. A list beyond the projection's u32 range cannot be represented. |
-| src/stmts.rs | Entry action and site publication plus origin write decisions and match_view arm lookup | Rust walks action syntax, manages the lexical name stack, writes and command sites, and supplies origin and native callbacks. Special payloads such as observe, game messages and activity descriptors still require the visitor. |
-| src/tagged_enums.rs | attributes/match_view and entry type interning | The pattern classifier, condition and binding producers must issue ordered children. Rust retains type unification, recursive type projection and variant dispatch. A checked match frame alone cannot resolve an outcome. |
-| src/asserts.rs | Entry construction and finish, shared function bodies and locale bake | Rust prepares the disposable Lowerer and typed input, handles effectful compiler services and finishes the temporary Plan. K selects pages and schedules replies, and assembles a closed expression subset. |
+## Remaining production dependency
 
-These are group integration and ownership gaps. None is a new K compiler
-limitation. The unchecked remainder is excluded from the completion count.
+**contract/lower/src/expr.rs** remains partial. The lead's three
+published services now supply scoped occurrence storage, checked
+instruction and body emission, and function lookup. The checked
+visitor still has to supply their inputs.
+
+At the reference pin, contract/types/src/lib.rs:1017 computes the
+condition and branch types with the active Scope and Shapes. Its
+inference walk can short-circuit before visiting a sibling. The types
+group's shared/ternaries.lsrk accepts visit and return events and a
+caller-supplied type on close. It cannot infer the types of those
+branches from the syntax. The lowering adapter instruments the pinned
+inference walk in scratch to expose parent and child ordinals and
+optional results. It no longer uses a pointer-keyed FnBudget map.
+
+The direct inference block spans 841–855 of the original 1,352 lines
+(15 lines, 1.11%). The wider visitor at 145–1196 spans 1,052 lines
+(77.81%) and overlaps the K paths. These counts describe integration
+scope. They do not estimate missing lines. Rust still walks general
+syntax, resolves lexical names, expands function and shared bodies,
+and supplies typed, path, text and builder services. The concrete
+missing inputs and publication boundary are in NOTES.md.
+
+Run `./check.sh replay` for repro/checked_scope.lsrk and the imported
+services. A local load in two scopes can have the same bytes while
+a nested carrier conversion needs a distinct checked result. The
+live adapter tests substitute malformed branches after checking to
+exercise exits from the left arm, right arm and a nested visit.

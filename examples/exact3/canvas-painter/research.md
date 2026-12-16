@@ -13,12 +13,15 @@ The K-only build works with no Rust tree or lane variables. The
 implementation retains the source join in oracle/vectors.py for the
 shared geometry graph. Update 4 supports flat public floating-point
 records across modules. Builds set -ffp-contract=off and disable Cargo
-release LTO for the direct Rust links. The engine has 1,579 Lean-certified
-sites and 1,007 residual checks, compared with 1,560 and 990 on the
-previous pin. The new area helper retains checked products and additions
+release LTO for the direct Rust links. On compiler 335a4d45 the engine
+has 1,581 Lean-certified sites and 1,009 residual checks. The totals
+were 1,579 and 1,007 on 9d7587d8 and 91ed8193. The new operations
+include the four-word transparent output and a helper that preserves
+the sign of a rounded zero.
+The area helper retains checked products and additions
 on the 32-bit halves. The generated C checks those operations before using
 the results. Tests include a zero side, an exact maximum and area overflow.
-The smaller solid entry has six of each. Those counts include the joined
+The smaller solid entry has nine approvals and seven residual checks. Those counts include the joined
 dependencies. Residual checks remain enabled.
 
 ## Ownership, dependencies and costs
@@ -105,7 +108,7 @@ rounding. The compiler update now suffixes f32 literals in
 C. Four invalid texture maps exposed differences in quiet NaN signs.
 The two trace producers normalize NaNs for comparison only.
 
-The 452 engine and solid tests cover 317 compact sessions (394 callbacks),
+The 462 engine and solid tests cover 327 compact sessions (404 callbacks),
 34 solid vectors, 33 boundary groups and 68 private and edge checks.
 A separate compiler regression checks binary32 interpolation.
 Session selection excludes the large hostile
@@ -125,6 +128,33 @@ snapshot reuse and removal, dash charging and short diagnostic buffers.
 Mutations in oracle/check.py and oracle/mutations.tsv require actual
 failing K tests. A compile error alone fails the harness. A framing
 mutant triggers checked overflow. No exhaustive mutation claim is made.
+
+## Float comparison and storage observation
+
+The third review found that a missing gradient color had the wrong sign
+when the global alpha was negative zero. A direct comparison now checks
+each float independently in addition to the existing signature comparison.
+No rounding tolerance is used. NaNs are compared by class. The generator
+enumerates each operand position in the recording grammar and also mixes
+raw f32 and f64 patterns with ordinary colors, coordinates, extreme scales,
+clipping and repeated callbacks. Variable payloads use representative
+lengths. The private comparison checks offsets before interpolation, colors
+before dithering and samples after it. A missing offset corresponds to the
+binding's NaN sentinel. The Rust reference uses libm 0.2.16.
+
+The binding still lends its Vec to the K graph. The K allocation cursor,
+reachability walk, forwarding addresses and reuse policy govern every
+block. Update 6 loans are internal to one invocation. The host also keeps
+the arbitrary Unit trait object supplied by its caller. A statically named
+K operation cannot represent that stored host callback. No row is partial
+because of host storage or dispatch. Nested record sharing does not replace
+the source join for these private helpers and shared geometry functions.
+
+The compaction probe checks the allocation cursor and the command list
+after each successful and refused batch. The retained Vec capacity is a
+high-water mark. Reuse after warmup establishes a bound on this workload
+only. The other probes count binding completions only in a separate scratch
+build. The ordinary integrated suites use uninstrumented glue.
 
 ## Audit changes
 
@@ -179,7 +209,17 @@ so cp_row and test_cp_scan_limits now exercise the clamped bounds
 directly, including a canvas of height u32::MAX. The native mutation
 driver counts compiler refusals and checked traps as rejections. The
 fixed negative suite requires an actual failing test. See the audit
-response for the second full campaign.
+response for subsequent campaigns. The second audit rejected
+553 of 560 after replaying the 13 initial survivors and one timeout.
+[The ledger](oracle/second-audit-faults.tsv) maps these 14 edits to the
+six new checks, one existing test and seven equivalence explanations.
+
+A third [campaign](oracle/third-audit-faults.tsv) used seed 6 on all
+14 implementation files. Of 248 mutations, 233 failed immediately
+and seven more failed after extending the private tests. Eight were
+equivalent. In particular the collector must unlink a shadowed definition
+while keeping a different live ID between two versions. The public
+probe separately checks the compaction call and lifetime of commands.
 
 ## Timing and memory
 
@@ -189,14 +229,15 @@ Rust uses the original private solid body extracted verbatim at build
 time. K includes the native binding call. The shared host ran one warmup
 and nine paired optimized batches with alternating order and a second
 Rust sweep as noise control. The medians in oracle/bench.csv are
-1,413,800 ns for Rust, 1,200,328 ns for K and 1,406,917 ns for control.
-Paired K/Rust ratios range from 0.799 to 0.858 with median 0.836.
-Control/Rust ranges from 0.931 to 1.133. Every checksum agreed. The
-control spread and concurrent builds make speed comparisons unreliable.
+2,197,775 ns for Rust, 1,807,661 ns for K and 2,151,127 ns for control.
+Paired K/Rust ratios range from 0.601 to 2.262 with median 0.814.
+Control/Rust ranges from 0.684 to 1.240. Every checksum agreed.
+The wide variation even between Rust sweeps on this shared machine
+precludes drawing a speed conclusion from the medians.
 Each loop uses a 16-byte output array and a scalar mode with zero heap
 allocation by construction. This loop count excludes stack spills and
 surrounding runtime costs. Running GNU time with format %M on the built
-bench executable three more times measured 2,192, 2,204 and 2,176 KiB of
+bench executable three more times measured 2,220, 2,176 and 2,180 KiB of
 peak RSS for the combined process. Those readings include both engines
 and the harness. They do not isolate either engine's footprint or measure
 end-to-end callbacks.
@@ -221,3 +262,10 @@ in the generated header. This keeps the unused GPU module entry private
 and leaves its vendored K unchanged. The resulting module imports
 nothing. Node invokes the actual translation ABI with five image
 rectangles at exact and one-short credit.
+
+
+Compiler 91ed8193 supplies the missing high product helper. On Linux
+the reduced extent example linked to a 1,232-byte module and the engine
+with all dependency exports linked to a 285,544-byte module. The check
+continues to expose the painter ABI alone. Its 34 solid cases and ten
+engine cases passed on this pin as well.

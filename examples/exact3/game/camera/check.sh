@@ -14,6 +14,8 @@ LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd -P)
 w=$(mktemp -d "$CARGO_TARGET_DIR/camera.XXXXXXXX")
 export CARGO_TARGET_DIR LASER_CACHE_DIR TMPDIR="$w"
 echo "$w"
+# Vendored base files must equal the newest published snapshot (R13).
+python3 ../../base/refresh.py vendor/base | tee "$w/base.txt"
 bash join.sh > "$w/camera.lsrk"
 for target in native64 wasm32; do
     "$LASER" verify "$w/camera.lsrk" --lean --target="$target" --json > "$w/$target.json"
@@ -40,6 +42,8 @@ cmp "$w/rect.tsv" oracle/rect.tsv
 cmp "$w/rigs.tsv" oracle/rigs.tsv
 cmp "$w/rect.errors" oracle/rect.errors
 cmp "$w/rigs.errors" oracle/rigs.errors
+cmp "$w/rect.typed" oracle/rect.typed
+cmp "$w/rigs.typed" oracle/rigs.typed
 cmp "$w/text.tsv" oracle/text.tsv
 cmp "$w/digest.tsv" oracle/digest.tsv
 cat "$w/camera.lsrk" oracle/rect.lsrk oracle/rigs.lsrk oracle/private.lsrk > "$w/tests.lsrk"

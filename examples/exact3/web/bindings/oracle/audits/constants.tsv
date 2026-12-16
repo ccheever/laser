@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-constants.lsrk	6	1	op<=5 or (op>=12 and op<=32) or (op>=36 and op<=40)	true	SURVIVED	4	if op<=5 or (op>=12 and op<=32) or (op>=36 and op<=40): return true
-constants.lsrk	7	1	==	!=	SURVIVED	4	if op==48 or op==49: return true
-constants.lsrk	16	1	plan_sticky_failed(r)	false	SURVIVED	4	if plan_sticky_failed(r): return CE_BAD
-constants.lsrk	19	1	op==6 or op==7	true	refused	4	if op==6 or op==7:
-constants.lsrk	21	1	<	<=	SURVIVED	6	if op==6 and arg<slots: return 1+arg
-constants.lsrk	32	1	(n>>32)==as_u64(CE_SPACE)	true	refused	5	if (n>>32)==as_u64(CE_SPACE): return -1
-constants.lsrk	41	1	true	false	refused	4	while true:
-constants.lsrk	43	1	literal	true	refused	5	if literal:
-constants.lsrk	47	1	status==CE_SPACE or status==CE_WORDS	true	refused	4	if status==CE_SPACE or status==CE_WORDS: return -1
-constants.lsrk	47	1	status==CE_SPACE or status==CE_WORDS	false	SURVIVED	4	if status==CE_SPACE or status==CE_WORDS: return -1
-constants.lsrk	47	1	==	!=	refused	4	if status==CE_SPACE or status==CE_WORDS: return -1
-constants.lsrk	47	1	==	!=	refused	4	if status==CE_SPACE or status==CE_WORDS: return -1
-constants.lsrk	50	1	<=	<	SURVIVED	4	if state[13]<=state[12] or state[13]>as_u64(heap.len): return 0
-constants.lsrk	54	1	literal	false	refused	4	if literal:
-constants.lsrk	55	1	id>=plan.read_u32_le(0)	true	refused	4	if id>=plan.read_u32_le(0): return 0
-constants.lsrk	58	1	>	>=	SURVIVED	5	if reply>plan.len or rows[pos+1]>plan.len-reply: return 0
-constants.lsrk	58	1	or	and	SURVIVED	4	if reply>plan.len or rows[pos+1]>plan.len-reply: return 0
-constants.lsrk	58	1	>	>=	SURVIVED	5	if reply>plan.len or rows[pos+1]>plan.len-reply: return 0
-constants.lsrk	62	1	and	or	SURVIVED	3	if status==106 and id<slots: key=id+1
-constants.lsrk	63	1	<	<=	SURVIVED	4	if status==107 and id<plan.read_u32_le(8): key=1+slots+id
-constants.lsrk	73	1	==	!=	SURVIVED	4	if rows[prev]==rows[3*next] and rows[prev+1]==rows[3*next+1]: return true
-constants.lsrk	73	1	==	!=	refused	4	if rows[prev]==rows[3*next] and rows[prev+1]==rows[3*next+1]: return true
-constants.lsrk	79	1	or	and	SURVIVED	4	if plan.len<24 or rows.len%3!=0: return 0
-constants.lsrk	83	1	count+as_u64(plan.read_u32_le(0))!=as_u64(rows.len/3)	false	SURVIVED	5	if count+as_u64(plan.read_u32_le(0))!=as_u64(rows.len/3): return 0
-constants.lsrk	84	1	count>as_u64(memo.len)	true	refused	4	if count>as_u64(memo.len): return -1
-constants.lsrk	84	1	count>as_u64(memo.len)	false	SURVIVED	4	if count>as_u64(memo.len): return -1
-constants.lsrk	92	1	depth!=0	false	refused	4	while depth!=0:
-constants.lsrk	97	1	>	>=	refused	4	if start>code.len or len>code.len-start: return 0
-constants.lsrk	97	1	start>code.len or len>code.len-start	true	refused	3	if start>code.len or len>code.len-start: return 0
-constants.lsrk	97	1	or	and	SURVIVED	4	if start>code.len or len>code.len-start: return 0
-constants.lsrk	100	1	next==CE_BAD	true	refused	4	if next==CE_BAD: return 0
-constants.lsrk	100	1	next==CE_BAD	false	refused	5	if next==CE_BAD: return 0
-constants.lsrk	101	1	next!=0	false	refused	4	if next!=0:
-constants.lsrk	101	1	!=	==	refused	4	if next!=0:
-constants.lsrk	102	1	rows[next*3+2]==0	true	refused	4	if rows[next*3+2]==0: return 0
-constants.lsrk	105	1	web_bindings_active_body(rows:, frames: frames.as_slice().take(depth), next:)	false	SURVIVED	5	if web_bindings_active_body(rows:, frames: frames.as_slice().take(depth), next:): return 0
-constants.lsrk	111	1	size<=0	false	SURVIVED	4	if size<=0: return size
-constants.lsrk	114	1	==	!=	refused	4	if row==0: return web_bindings_message(s: heap.tail(at).take(n), edit dst:)
-constants.lsrk	114	1	row==0	false	refused	4	if row==0: return web_bindings_message(s: heap.tail(at).take(n), edit dst:)
-constants.lsrk	116	1	not	(removed)	refused	4	if not web_bindings_put(edit buf: cache, s: heap.tail(at).take(n)): return -1
+constants.lsrk	6	1	op<=5 or (op>=12 and op<=32) or (op>=36 and op<=40)	true	refused	9	if op<=5 or (op>=12 and op<=32) or (op>=36 and op<=40): return true
+constants.lsrk	7	1	true	false	refused	8	if op==48 or op==49: return true
+constants.lsrk	7	1	==	!=	refused	9	if op==48 or op==49: return true
+constants.lsrk	7	1	op==48 or op==49	false	refused	13	if op==48 or op==49: return true
+constants.lsrk	8	1	and	or	refused	12	return op==33 and web_bindings_pure(arg)
+constants.lsrk	16	1	plan_sticky_failed(r)	false	refused	7	if plan_sticky_failed(r): return CE_BAD
+constants.lsrk	21	1	<	<=	refused	9	if op==6 and arg<slots: return 1+arg
+constants.lsrk	22	1	<	<=	refused	11	if op==7 and arg<derives: return 1+slots+arg
+constants.lsrk	24	1	not	(removed)	refused	11	if not web_bindings_constant_allowed(op:, arg:): return CE_BAD
+constants.lsrk	41	1	true	false	refused	12	while true:
+constants.lsrk	43	1	literal	true	refused	16	if literal:
+constants.lsrk	47	1	==	!=	refused	9	if status==CE_SPACE or status==CE_WORDS: return -1
+constants.lsrk	47	1	status==CE_SPACE or status==CE_WORDS	true	refused	7	if status==CE_SPACE or status==CE_WORDS: return -1
+constants.lsrk	47	1	==	!=	refused	23	if status==CE_SPACE or status==CE_WORDS: return -1
+constants.lsrk	49	1	status==0	false	refused	8	if status==0:
+constants.lsrk	50	1	>	>=	refused	11	if state[13]<=state[12] or state[13]>as_u64(heap.len): return 0
+constants.lsrk	50	1	or	and	SURVIVED	7	if state[13]<=state[12] or state[13]>as_u64(heap.len): return 0
+constants.lsrk	50	1	state[13]<=state[12] or state[13]>as_u64(heap.len)	false	SURVIVED	7	if state[13]<=state[12] or state[13]>as_u64(heap.len): return 0
+constants.lsrk	50	1	<=	<	SURVIVED	7	if state[13]<=state[12] or state[13]>as_u64(heap.len): return 0
+constants.lsrk	54	1	literal	false	refused	9	if literal:
+constants.lsrk	58	1	reply>plan.len or rows[pos+1]>plan.len-reply	false	refused	10	if reply>plan.len or rows[pos+1]>plan.len-reply: return 0
+constants.lsrk	59	1	rows[pos+1]<5	true	refused	8	if rows[pos+1]<5: return 0
+constants.lsrk	63	1	<	<=	SURVIVED	9	if status==106 and id<slots: key=id+1
+constants.lsrk	65	1	or	and	refused	11	if key==0 or rows[3*key+2]!=1 or memo[key]==0: return 0
+constants.lsrk	72	1	<	<=	refused	1	for k in 0..<frames.len:
+constants.lsrk	74	1	==	!=	refused	13	if rows[prev]==rows[3*next] and rows[prev+1]==rows[3*next+1]: return true
+constants.lsrk	74	1	rows[prev]==rows[3*next] and rows[prev+1]==rows[3*next+1]	true	refused	9	if rows[prev]==rows[3*next] and rows[prev+1]==rows[3*next+1]: return true
+constants.lsrk	80	1	or	and	refused	13	if plan.len<24 or rows.len%3!=0: return 0
+constants.lsrk	84	1	count+as_u64(plan.read_u32_le(0))!=as_u64(rows.len/3)	false	refused	11	if count+as_u64(plan.read_u32_le(0))!=as_u64(rows.len/3): return 0
+constants.lsrk	98	1	>	>=	SURVIVED	9	if start>code.len or len>code.len-start: return 0
+constants.lsrk	98	1	start>code.len or len>code.len-start	true	refused	8	if start>code.len or len>code.len-start: return 0
+constants.lsrk	98	1	or	and	refused	9	if start>code.len or len>code.len-start: return 0
+constants.lsrk	101	1	==	!=	refused	12	if next==CE_BAD: return 0
+constants.lsrk	101	1	next==CE_BAD	true	refused	13	if next==CE_BAD: return 0
+constants.lsrk	102	1	!=	==	refused	14	if next!=0:
+constants.lsrk	106	1	web_bindings_active_body(rows:, frames: frames.as_slice().take(depth), next:)	false	SURVIVED	11	if web_bindings_active_body(rows:, frames: frames.as_slice().take(depth), next:): return 0
+constants.lsrk	112	1	size<=0	false	refused	8	if size<=0: return size
+constants.lsrk	115	1	row==0	false	refused	8	if row==0: return web_bindings_message(s: heap.tail(at).take(n), edit dst:)
+constants.lsrk	117	1	not	(removed)	refused	8	if not web_bindings_put(edit buf: cache, s: heap.tail(at).take(n)): return -1
+constants.lsrk	117	1	not web_bindings_put(edit buf: cache, s: heap.tail(at).take(n))	true	refused	12	if not web_bindings_put(edit buf: cache, s: heap.tail(at).take(n)): return -1

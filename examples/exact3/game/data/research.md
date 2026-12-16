@@ -261,7 +261,7 @@ Rust shape objects to node buffers and back. K handles encoding,
 decoding, minimum widths, skips and wire selection. Rust const ids
 and PRINTS still require the compile-time language surface.
 
-## Current scope after the workaround pass
+## Earlier workaround pass
 
 [observed] The description sidecar uses tagged records with child
 indices. Five Rust metadata variants and a private duplicate-role test
@@ -321,3 +321,265 @@ The integrated rows include those two sources, three complete K test
 files and five replayed test files. The other seven sources and one
 test file retain rung 2 for the behaviors described in coverage.csv.
 The absence of an independent review leaves rung 4 unclaimed.
+
+## Audit of the portable runner and runtime calls
+
+[observed] The initial rerun on compiler update 4 and Rust 1.100.1
+passed all 94 native and Wasm tests. The shared environment then
+moved to update 5. The final evidence records the compiler pin
+from the environment and the toolchain from rustc at run time.
+The flat-record import and the Wasm high product probes both passed.
+Unknown panic_any now gives LSR0102. The join keeps the internal
+functions private. There is no floating-point arithmetic on an
+untyped literal. Numeric NaNs in the native clamp comparison use
+class equality, and serialization checks the actual bytes.
+
+[observed] The portable check resolves libraries from the Cargo JSON
+stream. A scratch directory holds every generated file including
+evidence. A source archive built both K targets with RUST_TREE unset.
+The K source was byte-identical in the comparison. The build checks
+the three vendored files against base 006, without refreshing them
+in place. Rust Debug escaping is regenerated for every Unicode scalar
+in scratch during the full comparison. These runs used macOS arm64.
+Linux x86-64 remains an untested host here.
+
+[observed] The million-case native comparison mixes generated schemas
+and malformed bytes, including all possible first tag bytes, truncated
+counts, control bytes and invalid UTF-8. Primitive operations run for
+every case. Value operations rotate among eight types. Each case
+compares all three conversion modes with matching old and new
+schemas and no holes. Fixed vectors supply reorders, hole placement,
+defaults, retirement and other cross-schema behavior. This sampling
+does not cover all combinations of input and declaration.
+
+[observed] The first bypass probe missed gd_variant_id. Adding a
+retired enum tag made its failure visible. The client now checks
+the output of an unchanged Rust program twice, then refuses each
+early return in the generated adapter bindings. Removing a binding
+from the overlay also fails the required symbol check. The adapter
+still warns about a dead Reader::evolves method. Neither test tree
+is edited. Generic payload cleanup and typed panic publication still
+run on the host. There are no serde-derived parsers in the adapter.
+
+[observed] The first archive reached the ABI tests, then failed with
+"original-probe ... returned non-zero exit status 101". The new probe
+had tried to downcast the debug clamp panic to a delivery Refusal.
+This profile reports a String. The stock length panic also ended
+in TryFromIntError(PosOverflow). The adapter now obtains that detail
+from the host conversion error after K refuses the length. The
+comparison includes the whole panic string and full-width diagnostic
+offsets and lengths, even above the wire limit.
+
+[observed] A fixed skip workspace sufficed for decoded schemas.
+Callers can supply deeper declarations. Both skip and field spans
+now borrow storage sized from the declaration. Passing a declaration
+through the schema decoder also incorrectly imposed its duplicate
+tag check. The bridge passes the nodes directly to K. The client
+compares a repeated field tag and 100 nested arrays, and asks repeat
+for usize::MAX items with a callback that fails on the first. The
+repeat controller now takes u64 counts. The K tests cover a short
+workspace, an exact fit, and zero work for an absent option.
+
+[observed] The first kmutate campaign crossed the compiler change.
+It sampled up to twelve sites per unit with seed 1. Of sixteen
+production units, types and escape had no sites. Of 168 trials,
+133 were refused, 33 survived and two timed out. The timed-out
+edits removed progress in the sort or conversion driver. Both
+drivers now guard progress separately. Six equivalent edits are
+explained in mutation-survivors.tsv. The remaining 27 survivors
+and both timeouts became permanent fault controls. The runner
+requires a named failing test for each of them. A timeout, a
+compilation error or a failure to locate the edit fails the check.
+
+[observed] After changing traversal storage, kmutate sampled another
+12 sites in shape and 12 in wire. All 12 wire edits and 11 shape
+edits were refused. Changing the disjunction in gd_measure to a
+conjunction survived. A four-word header and a subtree end one word
+past the supplied buffer exercise each side of that guard. The new
+edit joins the permanent controls. This is a sample, not a guarantee
+about other edits.
+
+[observed] The final source archive on 91ed8193 and fa6a2bcc passed
+110 tests on optimized native, ASan/UBSan, Pilot and Wasm. The
+5,543 Rust records cover 38 families and the extra ABI suite passed
+27 cases. Lean approved 951 sites with 890 residual runtime checks
+on each target. All 110 permanent edits failed real tests. Stock
+data passed 55, overlay data passed 55 and dependent input passed
+88. All 54 bypasses failed the client. The eight integrated test
+files have status replayed. The earlier designations of three as
+complete and the line totals that counted an extra line per file
+are superseded. See coverage.csv for the eight partial files.
+
+## Audit response on update 6 (335a4d45)
+
+[observed] The audit at 7ed7c602 (compiler 91ed8193) found no wrong
+answer in the two complete rows. It did find three accepted mutants
+(M5, M9, M13), an adapter fault the check could not see (F12) and a
+trap above 4 GiB. Each now has a test or control. See
+AUDIT-RESPONSE.md. The check gained a spoil control that perturbs
+each K answer after K computes it. On its first run it found that
+nothing in the probe consumed `gd_variant_id`.
+
+[observed] F4. Reader positions are u64 in K (`gd_advance`, slot and
+cursor positions). `oracle/adapter/wide.rs` runs a zeroed 2^32+8
+byte input through `step`, `rewrite` and `Cursor` at four positions
+around 2^32. The original crate and the overlay print the same 15
+lines. A reader call that lends more than `u32::MAX` bytes to K is
+refused with `TooLong`. Rust answers those calls, so this is a stated
+limit, not parity.
+
+[observed] Generated evolution vectors (512 old and new shape pairs
+from a seeded generator, with retired tags, planned flags and
+per-record plans) found three wrong answers in `gd_evolved`: the
+Reshaped owner under a container, plan refusals reported after a
+later field error, and retired tags scoped by type id. Conversion
+cases found a fourth, partial output after a failure inside a
+reordered record. All four were fixed in K and are pinned by vectors.
+The fixed vectors had not reached any of these.
+
+[observed] kmutate, seed 7, 40 mutants per file over 14 files: 560
+seeded, 435 refused, 2 hung, 123 survived. 88 survivors are now
+refused by new vectors or K tests. 32 are equivalent, each with a
+reason in mutation-survivors.tsv. 2 sat on rewritten lines, and one
+loops where Rust refuses. The survivors clustered in three shapes:
+- a status check after a call whose error a later check returns
+  anyway (equivalent);
+- a status check whose removal lets a later field overwrite the
+  first refusal (killed by "fails, then fails differently" vectors);
+- a boundary in a loop that only wastes work (equivalent).
+The second shape was the most common gap. Fixed vectors seldom put a
+readable or differently failing field after a failing one.
+
+[observed] Tooling friction. My replay script matched kmutate's
+`was` text by substring, so `<` also hit the `<` inside `<=`, and the
+`(removed)` notation was pasted literally. Both produced mutants that
+did not compile, which the replay counted as refused. The check's
+mutation stage requires a `test_gd_` failure and rejected both
+pairs. The script now respects token boundaries and deletions. The
+true mutants were rerun and are refused. Mutants refused only by a
+full-replay vector need that vector in the control subset or a K
+test, because the stage replays only the subset.
+
+[observed] Full check on 335a4d45, macOS arm64: passed. Stock 55.
+Vectors 6,169 in 41 families, sha256 3afdc3d0. K suite 167 on three
+native arms and 167 on wasm32. Lean approves 943 of 1,877 sites on
+each target, against 951 of 1,841 on 91ed8193. The new code adds
+sites, and update 6 notes that counts move. Differential 27, with
+1,000,000 generated cases. Mutants refused 249, of which 167 are
+regressions. Adapter rung: 55 data tests, 88 dependent tests, 55
+bypass and 55 spoil refusals, 15 wide cases equal.
+
+[observed] digest-16MiB on 335a4d45, paired ns (Rust, K):
+(3822375, 3968417), K first (4842959, 4890417), (10090750, 3943666).
+Peak RSS 18,808,832. K was slower in two pairs, and one Rust sample
+is an outlier on a loaded shared host. The result is inconclusive.
+This is a baseline record only, with no optimization pass.
+
+[inferred] Update 6 does not raise any partial row. The remainders
+are typed payload ownership, open trait constraints, const evaluation
+and typed panic. The new shared records are fixed-width and
+non-generic, and a function parameter has a known set of bodies. The
+index comparator is a Rust closure over a caller type, so the
+request protocol stays. See BLOCKERS.md.
+
+[observed] Moved `Shape::path_names` into the overlay. The adapter
+marshals the declaration with the existing node layout and a preorder
+name stream. Writing the probe case showed that `gd_path_names`
+unwrapped at most 65 nested Options. Rust's loop is unbounded, and a
+declaration in memory may be deeper than the wire limit of 64. The
+bound is now the node count. A K test with 70 Options fails on the
+old bound and passes now. The probe prints six paths on both builds,
+the same. render and first_difference stay in Rust: the K walker
+keeps 66 frames in a fixed array, and moving them needs a
+caller-lent stack. The check then passed again: 168 K tests per
+target, Lean 944 of 1,878, 56 bypass and 56 spoil refusals.
+
+[observed] Re-sweep of the edited files. kmutate seed 11 on slots,
+convert and view and seed 13 on convert, 30 each, and hand-written
+mutants of `gd_plan_order`, `gd_unmark` and the rollback. Survivors
+led to the following:
+- K tests for every workspace refusal on the direct ABI (placement,
+  reorder, evolution mapping and plan order), at the exact size and
+  one word short.
+- View vectors at the hollow budget. Only Arrays reach it, because a
+  Seq count is checked against the bytes first.
+- Clamp messages with fractional and exponent bounds. The message
+  replay now reads its inputs from the vector, where it had hard-coded
+  them.
+- A dropped enum variant in conversion.
+- A `dupconvert` family for declarations that repeat a tag.
+
+The last showed that K disagreed with Rust in every mode on such
+declarations. It also showed that my earlier rollback erased output
+that Rust keeps after a missing default during write-out. Both are
+fixed. The control subset of the replay had silently shifted when I
+inserted view cases, because the float diagnostics shared the family
+and were selected by index. They are now the `debugview` family.
+Friction worth noting: selecting controls by index inside a growing
+family is fragile, and a per-family name or a tag in the vector
+avoids it.
+
+[observed] Full check after the re-sweep on 335a4d45: passed. Vectors
+6,195 in 43 families. K suite 175 on three native arms and on
+wasm32. Lean 948 of 1,893 on each target. Mutants refused 281, of
+which 199 are regressions. Rung 3 unchanged: 55 data, 88 dependent,
+56 bypass, 56 spoil, 15 wide cases equal.
+
+## Shared interfaces for game/core (STEER, 2026-12-15)
+
+[observed] game/core's NEEDS.md lists three game/data entries:
+Shape / About / Wire (4,768 lines waiting), Data::encode / decode
+(4,230) and Fragment / DecodeError (1,526). Each is now published as
+a K module under shared/ with an importing client. EXPORTS.md gives
+the files to vendor and the contracts, and SEAMS.tsv lists the state.
+Core vendors the crate's `gd_` files and joins them into one
+translation unit. The shared modules are therefore generated:
+shared/vendor.py appends private copies of every crate declaration
+the hand-written API reaches. On update 6, private functions, records
+and constants may repeat a name in another module, and only public
+names must be unique across the graph. A prototype confirmed this,
+and the shared replay suite confirms it on every check by joining the
+whole crate beside the imports.
+
+[observed] Authoring friction on 335a4d45:
+- An Arena gives a slice view only for `u8`. The graph therefore
+  keeps nodes in the caller's `u64` slice, with a small record of used
+  prefixes and a request-and-retry contract, which matches
+  kernel/style's comparison pool.
+- An import must name a sibling file, so the check copies the modules
+  beside the suite.
+- An unused import is an error, while a record that an imported
+  function's signature names must still be imported. The replay
+  generator derives both sets.
+- Empty array literals are not accepted as arguments. Tests pass a
+  named FixedArray, taking zero elements.
+- Loops that fill a local FixedArray inside a large replay function
+  failed the Lean cutpoint check. The same loops in a helper over an
+  edit slice pass.
+- Rust's `Vec<T>::shape()` debug-asserts that an item takes at least
+  one byte. Rust therefore cannot encode a growing list of empty
+  records, and no vector can show its typed-decode refusal. A K test
+  covers that path on a decoded shape. The declare call accepts such
+  shapes, as Rust's Shape data does.
+
+[observed] Evidence. A new family records Rust `==` on 24 declared
+shapes, each differing from a base in one part, in all 576 ordered
+pairs. The parts include record, enum, field and variant names, ids,
+tags, kinds, lengths and order, and the ignored capacities, defaults,
+retired tags and planned flags. A family of 565 typed decodes uses
+real `exact_game_core::Data` derives: each sample whole, every prefix,
+and every byte xored with 0x01 and 0xff. The vectors compare outcomes
+with `T::decode` and the writer's output with Rust's re-encoding. Ten
+fragments cover every argument form, and twenty DecodeErrors cover
+every variant and reason. The schema, evolution, conversion, path and
+slot families also replay through the shared API. All 2,048 pass on
+three native arms and on wasm32. The generated modules verify Lean on
+both targets.
+
+[inferred] Weak points. No core row has consumed these modules yet,
+so no integrated path or timing exists. The scope path has no Rust
+counterpart and only the K clients test it. Render and
+first_difference are not wrapped. Declarations come from the wire
+form, so they are bounded by its nesting limit of 64 and its
+refusal of repeated tags. The word request is an upper bound (eight
+words per wire byte), not an exact size.

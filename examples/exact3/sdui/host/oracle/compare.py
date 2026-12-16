@@ -6,12 +6,25 @@ def compare(run,root,work):
     os.environ['SH_ABI']=str(work/'abi')
     ref=work/'stock'
     source=Path('oracle/compare.rs').read_text()+Path('oracle/generated.rs').read_text()
+    source+='\n'+Path('oracle/writers.rs').read_text()
+    # Reuse the actual chart adapter with the stock crate's argument and
+    # result types. Inherent methods belong to the defining crate.
+    adapter=Path('oracle/adapter/chart.rs').read_text()
+    source+='\nmod chart_adapter {\nuse exact_sdui_host::{ChartHitTarget,ChartVectorLowering,ChartMark};\n'
+    source+=adapter[:adapter.index('impl ChartMark')]+adapter[adapter.index('pub fn scrub_nearest'):]+'\n}\n'
     for name,pat in [('PRJ','sh_recode\\(b: '),('SDV','sh_roundtrip\\(b: '),('MATH','sh_math\\(ast: '),('DGL','sh_diagram\\(wire: b".*?", spec: ')]:
-        items=re.findall(pat+'(b"[^"]*")',Path('oracle/vectors.lsrk').read_text())
-        vals=[ast.literal_eval(x) for x in items]
-        best=max(vals,key=len)
-        if name=='SDV': best=vals[1]
+        vectors=Path('oracle/vectors.lsrk').read_text()
+        pattern=pat+'(b"[^"]*")'
+        # Preserve the original million-case stream with the longest
+        # successful SDV1 sample, then also vary every nonempty seed.
+        vals=list(dict.fromkeys(ast.literal_eval(x) for x in re.findall(pattern,vectors)))
+        primary=vals
+        if name=='SDV':
+            primary=[ast.literal_eval(x) for x in re.findall(pattern+r', code: 0\)',vectors)]
+        best=max(primary,key=len)
+        seeds=','.join('&'+str(list(x)) for x in vals if x)
         source+=f'\nconst {name}:&[u8]=&{list(best)};'
+        source+=f'\nconst {name}_ALL:&[&[u8]]=&[{seeds}];'
     chart=(ref/'sdui/host/src/chart.rs').read_text()
     chart=re.sub(r'\b(mid|start|a|b)\.(cos|sin)\(\)',r'libm::\2(\1)',chart)
     chart=chart.replace('(step * 0.25).tan()', 'libm::tan(step * 0.25)')

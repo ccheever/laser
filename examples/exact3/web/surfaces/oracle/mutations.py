@@ -1,0 +1,81 @@
+"""Seed a changed answer for each of the writer families."""
+import os, re, json, subprocess as sp, csv, tempfile
+from pathlib import Path as P
+
+SEEDS=[
+    ('if tag==6: return 410','if tag==6: return 411','assets'),
+    ('or b==36','or b==35','module_'),
+    ('if close: return -8','if close: return -7','template_'),
+    ('or css>1','or css>=1','head_'),
+    ('b"Accept"','b"Expect"','plan_'),
+    ('b"remote-surface"','b"remote-surfacc"','tag_'),
+    ('if fresh or (left','if false or (left','css_'),
+    ('b".x3s-"','b".x3a-"','hoist_'),
+    ('b"exact-sdui/"','b"wrong-sdui/"','files_')
+]
+
+def seeded(d,laser):
+    src=(d/'replay.lsrk').read_text()
+    for a,b,_ in SEEDS:
+        assert a in src,a
+        src=src.replace(a,b,1)
+    f=d/'seeded.lsrk'
+    f.write_text(src)
+    p=sp.run([laser,'test',f,'--json','--pilot-fuel','200000000'],stdout=sp.PIPE,text=True)
+    r=json.loads(p.stdout)
+    assert p.returncode and not r['ok'] and not r['fuel_exhausted']
+    names=[f['test'] for f in r['failures']]
+    for _,_,prefix in SEEDS:
+        assert any(name.startswith('test_web_surfaces_'+prefix) for name in names),(prefix,names)
+    return dict(command='laser test seeded.lsrk --json --pilot-fuel 200000000',combined_edits=len(SEEDS),failed=r['failed'])
+
+def probe(d,laser,content):
+    tests=re.findall(r'^pub fn (test_web_\w+)\(\) -> bool:',content,re.M)
+    assert tests
+    f=d/'probe.lsrk'
+    f.write_text(content.replace('pub fn test_web_', '@export_abi\npub fn test_web_'))
+    lib=d/'libprobe.a'
+    sp.run([laser,'build',f,'--dev','--lean','--force-all-checks','--static-lib',lib,'--emit-abi',d/'abi'],check=True)
+    lines=['#include "abi/probe.h"','int main(void) { bool ok;']
+    lines.extend('if(laser_'+name+'(&ok)!=0 || !ok) return 1;' for name in tests)
+    (d/'run.c').write_text('\n'.join(lines)+'\nreturn 0;}\n')
+    sp.run(['cc','-std=c11',d/'run.c',lib,'-lm','-o',d/'run'],check=True)
+    sp.run([d/'run'],timeout=15,check=True)
+
+def complete_files():
+    with P('coverage.csv').open() as f:
+        return {name for row in csv.DictReader(f) if row['status']=='complete'
+                for name in row['k_paths'].split()}
+
+def campaign(d,mode):
+    audit=mode=='audit'
+    selected=complete_files() if audit else {p.name for p in P('.').glob('*.lsrk')}
+    assert selected and all(P(p).is_file() for p in selected)
+    limits=[] if audit else ['--max','5']
+    env=dict(os.environ,SURFACES_WEB=str(P('..').resolve()))
+    cmd='./check.sh mutant'
+    if env.get('LANE_ROOT'): cmd='. "$LANE_ROOT/lane-env.sh" && '+cmd
+    paths=[]
+    for name in sorted(selected):
+        file=P(name)
+        path=d/(file.stem+'-faults.tsv')
+        path.unlink(missing_ok=True)
+        p=sp.run(['kmutate',file,'--root','.','--jobs','1',*limits,'--run',cmd,'--out',path],env=env)
+        paths.append((file,path,p.returncode))
+    report(paths,mode)
+
+def report(paths,mode):
+    counts={}
+    survivors=[]
+    for file,path,code in paths:
+        with path.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
+        assert rows and all(r['file']==file.name for r in rows) and code==int(any(r['result']!='refused' for r in rows))
+        counts[file.name]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
+        survivors.extend(r for r in rows if r['result']!='refused')
+    if mode=='audit': assert set(counts)==complete_files()
+    result=dict(command='./check.sh '+mode,files=counts,survivors=survivors)
+    P('audit.json' if mode=='audit' else 'mutations.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(result)
+    for row in survivors:
+        key=f"{row['file']}\t{row['line']}\t{row['was']} to {row['became']}\t"
+        assert row['result']=='SURVIVED' and key in P('mutation-survivors.tsv').read_text(),row

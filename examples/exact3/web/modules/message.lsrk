@@ -1,0 +1,337 @@
+from "json.lsrk" import base_accept, base_unquote
+
+// The delivery table is canonical JSON from the bridge owner. Once it has
+// passed base_accept, a cursor can skip whole values without decoding them.
+fn web_modules_end(doc: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var depth: u32=0
+	var quoted=false
+	var at=start
+	while at<doc.len:
+		let c=doc[at]
+		if quoted:
+			if c==92: at+=1
+			else if c==34: quoted=false
+		else if c==34: quoted=true
+		else if c==123 or c==91: depth+=1
+		else if c==125 or c==93:
+			if depth==0: break
+			depth-=1
+		else if depth==0 and (c==44 or c==58): break
+		at+=1
+	return at
+
+fn web_modules_child(doc: Slice[u8], start: u32, key: Slice[u8], index: u32) -> u32:
+	facets fuel
+	if start>=doc.len: return doc.len
+	let object=key.len!=0
+	if object and doc[start]!=123: return doc.len
+	if not object and doc[start]!=91: return doc.len
+	var at=start+1
+	var n: u32=0
+	while at<doc.len and doc[at]!=93 and doc[at]!=125:
+		if object:
+			let end=web_modules_end(doc:, start: at)
+			if end>=doc.len: break
+			if end-at==key.len and doc.eq_at(at,key): return end+1
+			at=end+1
+		else if n==index: return at
+		at=web_modules_end(doc:, start: at)
+		if at>=doc.len or doc[at]!=44: break
+		at+=1
+		n+=1
+	return doc.len
+
+fn web_modules_get(doc: Slice[u8], start: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	return web_modules_child(doc:, start:, key:, index: 0)
+
+fn web_modules_at(doc: Slice[u8], start, index: u32) -> u32:
+	facets fuel
+	return web_modules_child(doc:, start:, key: b"", index:)
+
+fn web_modules_field(doc: Slice[u8], start: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	var at=start+1
+	while at<doc.len and doc[at]!=93:
+		let first=web_modules_at(doc:, start: at, index: 0)
+		if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):
+			return web_modules_at(doc:, start: at, index: 1)
+		at=web_modules_end(doc:, start: at)
+		if at>=doc.len or doc[at]!=44: break
+		at+=1
+	return doc.len
+
+fn web_modules_array_len(doc: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var n: u32=0
+	var at=start+1
+	while at<doc.len and doc[at]!=93:
+		n+=1
+		at=web_modules_end(doc:, start: at)
+		if at>=doc.len or doc[at]!=44: break
+		at+=1
+	return n
+
+fn web_modules_uint(s: Slice[u8], plus: bool, max: u64, edit n: u64) -> bool:
+	facets fuel
+	var i: u32=0
+	if plus and s.len>0 and s[0]==43: i=1
+	if i==s.len: return false
+	n=0
+	while i<s.len:
+		if s[i]<48 or s[i]>57: return false
+		let digit=as_u64(s[i])-48
+		if n>(max-digit)/10: return false
+		n=n*10+digit
+		i+=1
+	return true
+
+// 0 mismatch, 1 unchanged, 2 checked BigInt conversion.
+fn web_modules_scalar(kind: u32, shape: Slice[u8]) -> u32:
+	facets fuel
+	if kind==0:
+		if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1
+		if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0
+		let float=shape[1]==70
+		if not float and shape[1]!=85 and shape[1]!=73: return 0
+		if shape.eq_at(2,b"32") or (not float and shape.eq_at(2,b"16")): return 1
+		if shape.eq_at(2,b"64"):
+			if float: return 1
+			return 2
+	if kind==1 and web_modules_eq(x: shape, y: b"\"Bool\""): return 1
+	if kind==2:
+		if web_modules_eq(x: shape, y: b"\"Str\""): return 1
+		let at=web_modules_get(doc: shape, start: 0, key: b"\"str\"")
+		if at<shape.len:
+			let end=web_modules_end(doc: shape, start: at)
+			var n: u64=0
+			if web_modules_uint(s: shape.tail(at).take(end-at), plus: false, max: 0xffffffffffffffff, edit n:): return 1
+	return 0
+
+fn web_modules_variable(v: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if v==0: return web_modules_put(edit dst:, edit pos:, s: b"v")
+	if v==1: return web_modules_put(edit dst:, edit pos:, s: b"o")
+	if v==2: return web_modules_put(edit dst:, edit pos:, s: b"item")
+	if not web_modules_put(edit dst:, edit pos:, s: b"r["): return false
+	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false
+	return web_modules_put(edit dst:, edit pos:, s: b"]")
+
+fn web_modules_mismatch(kind: u32, shape: Slice[u8], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if not web_modules_put(edit dst:, edit pos:, s: b"Contract "): return false
+	if kind==0:
+		if not web_modules_put(edit dst:, edit pos:, s: b"Number"): return false
+	else if kind==1:
+		if not web_modules_put(edit dst:, edit pos:, s: b"Bool"): return false
+	else if kind==2:
+		if not web_modules_put(edit dst:, edit pos:, s: b"String"): return false
+	else if kind==3:
+		if not web_modules_put(edit dst:, edit pos:, s: b"Unit"): return false
+	else if kind==4:
+		if not web_modules_put(edit dst:, edit pos:, s: b"Option"): return false
+	else if kind==5:
+		if not web_modules_put(edit dst:, edit pos:, s: b"List"): return false
+	else:
+		if not web_modules_put(edit dst:, edit pos:, s: b"Record"): return false
+	if not web_modules_put(edit dst:, edit pos:, s: b" does not match game shape "): return false
+	return web_modules_put(edit dst:, edit pos:, s: shape)
+
+record WebModulesFrame:
+	ty: u32
+	wire: u32
+	v: u32
+	next: u32
+	mark: u32
+	path: u32
+
+fn web_modules_frame_new(ty, wire, v, path: u32) -> WebModulesFrame:
+	return WebModulesFrame(ty:, wire:, v:, next: 0, mark: 0, path:)
+
+fn web_modules_reason(edit why: Slice[u8], at: u32, s: Slice[u8]) -> i64:
+	facets fuel
+	var pos=at
+	if not web_modules_put(edit dst: why, edit pos:, s:): return -1
+	return -10-as_i64(pos)
+
+// Each type consists of kind, element (UINT_MAX for none), first field,
+// field count and optional list limit. Field names share the fields index.
+// A negative domain result encodes -10 minus the length in why.
+fn web_modules_project(doc: Slice[u8], root, ty: u32, types, fields: Slice[u32], names: Slice[u8], ends: Slice[u32], edit why, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var stack: Arena[WebModulesFrame]=arena_new(0)
+	let initial=web_modules_frame_new(ty:, wire: root, v: 0, path: 0)
+	for i in 0..<66:
+		if not stack.push(initial): return -1
+	var depth: u32=0
+	var pos: u32=0
+	while true:
+		var frame=stack[depth]
+		var path=frame.path
+		if depth>64: return web_modules_reason(edit why:, at: path, s: b"payload nests deeper than 64")
+		if frame.ty>=types.len/5: return web_modules_reason(edit why:, at: path, s: b"unknown Contract payload type")
+		let row=frame.ty*5
+		let kind=types[row]
+		let elem=types[row+1]
+		let first=types[row+2]
+		let count=types[row+3]
+		let wire=frame.wire
+		let end=web_modules_end(doc:, start: wire)
+		let shape=doc.tail(wire).take(end-wire)
+		var mismatch=false
+		if kind==4 or kind==5:
+			if frame.next==0:
+				var inner=doc.len
+				var arg: u32=1
+				if kind==4:
+					if elem==0xffffffff: return web_modules_reason(edit why:, at: path, s: b"option element")
+					if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b"nested options need a tagged representation")
+					inner=web_modules_get(doc:, start: wire, key: b"\"option\"")
+					if not web_modules_put(edit dst:, edit pos:, s: b"(o=>o==null?null:"): return -1
+				else:
+					arg=2
+					inner=web_modules_get(doc:, start: wire, key: b"\"seq\"")
+					if inner==doc.len:
+						let arr=web_modules_get(doc:, start: wire, key: b"\"array\"")
+						inner=web_modules_at(doc:, start: arr, index: 1)
+					if inner<doc.len and elem==0xffffffff: return web_modules_reason(edit why:, at: path, s: b"list element")
+					if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1
+					frame.mark=pos
+					if not web_modules_put(edit dst:, edit pos:, s: b".map(item=>"): return -1
+				if inner==doc.len:
+					mismatch=true
+				else:
+					frame.next=1
+					stack[depth]=frame
+					depth+=1
+					stack[depth]=web_modules_frame_new(ty: elem, wire: inner, v: arg, path:)
+					continue
+			else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b".map(item=>item"):
+				pos=frame.mark
+			else:
+				if kind==4:
+					if not web_modules_put(edit dst:, edit pos:, s: b")("): return -1
+					if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b")"): return -1
+		else if kind==6:
+			let items=web_modules_get(doc:, start: wire, key: b"\"record\"")
+			if items==doc.len or doc[items]!=91:
+				mismatch=true
+			else:
+				if first>fields.len or count>fields.len-first: return -3
+				if frame.next==0:
+					if web_modules_array_len(doc:, start: items)!=count: return web_modules_reason(edit why:, at: path, s: b"the game and Contract payloads declare different fields")
+					if not web_modules_put(edit dst:, edit pos:, s: b"(r=>({"): return -1
+				if frame.next<count:
+					let field=first+frame.next
+					let span=web_modules_span(ends:, index: field)
+					let name=names.tail(span.start).take(span.count)
+					let n=base_quote(s: name, edit dst: dst.tail_mut(pos))
+					if n<0: return -1
+					let inner=web_modules_field(doc:, start: items, key: dst.tail(pos).take(as_u32(n)))
+					if inner==doc.len:
+						if not web_modules_put(edit dst: why, edit pos: path, s: b"game payload has no field "): return -1
+						return web_modules_reason(edit why:, at: path, s: name)
+					if frame.next!=0:
+						if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+					if not web_modules_put(edit dst:, edit pos:, s: b"["): return -1
+					if not web_modules_quote(edit dst:, edit pos:, s: name): return -1
+					if not web_modules_put(edit dst:, edit pos:, s: b"]:"): return -1
+					if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1
+					if not web_modules_put(edit dst: why, edit pos: path, s: b": "): return -1
+					let arg=frame.next+3
+					frame.next+=1
+					stack[depth]=frame
+					depth+=1
+					stack[depth]=web_modules_frame_new(ty: fields[field], wire: inner, v: arg, path:)
+					continue
+				if not web_modules_put(edit dst:, edit pos:, s: b"}))("): return -1
+				if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b")"): return -1
+		else:
+			let policy=web_modules_scalar(kind:, shape:)
+			mismatch=policy==0
+			if policy==2:
+				if not web_modules_put(edit dst:, edit pos:, s: b"(Number.isSafeInteger("): return -1
+				if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b")?BigInt("): return -1
+				if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b"):"): return -1
+			if not mismatch:
+				if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1
+			if policy==2:
+				if not web_modules_put(edit dst:, edit pos:, s: b")"): return -1
+		if mismatch:
+			if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1
+			return -10-as_i64(path)
+		if depth==0: return as_i64(pos)
+		depth-=1
+	return -3
+
+fn web_modules_literal(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not base_accept(s): return -2
+	var start: u32=0
+	while start<s.len and s[start]<=32: start+=1
+	var next: FixedArray[u32, 1]=fixed_new()
+	return base_unquote(s:, start:, edit next: next.as_mut_slice(), edit dst:)
+
+// doc is a compact JSON object keyed by surface, then by inbound topic.
+// Only dst[0..result] or why[0..-10-result] can be published, never both.
+@export_abi
+pub fn web_world_send(argc: u32, surface, topic, value, id, request, doc: Slice[u8], types, fields: Slice[u32], names: Slice[u8], ends: Slice[u32], edit scratch, edit why, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if argc<4: return web_modules_reason(edit why:, at: 0, s: b"sendGameMessage needs a surface, topic and typed payload")
+	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2
+	if not web_modules_table(data: names, ends:): return -2
+	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3
+	let a=web_modules_literal(s: surface, edit dst: scratch)
+	if a== -1: return -1
+	if a<0: return web_modules_reason(edit why:, at: 0, s: b"sendGameMessage needs literal surface and topic names")
+	let b=web_modules_literal(s: topic, edit dst: scratch.tail_mut(as_u32(a)))
+	if b== -1: return -1
+	if b<0: return web_modules_reason(edit why:, at: 0, s: b"sendGameMessage needs literal surface and topic names")
+	let name=scratch.take(as_u32(a))
+	let key=scratch.tail(as_u32(a)).take(as_u32(b))
+	var pos: u32=0
+	let quoted=base_quote(s: name, edit dst:)
+	if quoted<0: return -1
+	let bundle=web_modules_get(doc:, start: 0, key: dst.take(as_u32(quoted)))
+	if bundle==doc.len:
+		if not web_modules_put(edit dst: why, edit pos:, s: b"sendGameMessage needs an app-local game bundle for "): return -1
+		return web_modules_reason(edit why:, at: pos, s: name)
+	let tag=base_quote(s: key, edit dst:)
+	if tag<0: return -1
+	let root=web_modules_get(doc:, start: bundle, key: dst.take(as_u32(tag)))
+	if root==doc.len:
+		if not web_modules_put(edit dst: why, edit pos:, s: name): return -1
+		if not web_modules_put(edit dst: why, edit pos:, s: b" has no declared inbound topic "): return -1
+		if not web_modules_put(edit dst: why, edit pos:, s: key): return -1
+		return web_modules_reason(edit why:, at: pos, s: b"; rebuild the game's bridge.json with its input declarations")
+	var ty: u64=0
+	if not web_modules_uint(s: id, plus: true, max: 4294967295, edit n: ty): return web_modules_reason(edit why:, at: 0, s: b"invalid game message type")
+	if not web_modules_put(edit dst:, edit pos:, s: b"browserCommands.push([gameSend,"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",["): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",(v=>"): return -1
+	var path: u32=0
+	if not web_modules_put(edit dst: why, edit pos: path, s: b"game message "): return -1
+	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1
+	if not web_modules_put(edit dst: why, edit pos: path, s: b"."): return -1
+	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1
+	if not web_modules_put(edit dst: why, edit pos: path, s: b": "): return -1
+	let n=web_modules_project(doc:, root:, ty: as_u32(ty), types:, fields:, names:, ends:, edit why: why.tail_mut(path), edit dst: dst.tail_mut(pos))
+	if n<= -10: return n-as_i64(path)
+	if n<0: return n
+	pos+=as_u32(n)
+	if argc>5: return web_modules_reason(edit why:, at: 0, s: b"sendGameMessage accepts at most one request ID")
+	if not web_modules_put(edit dst:, edit pos:, s: b")("): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: value): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b")"): return -1
+	if argc==5:
+		if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: request): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"]]);"): return -1
+	return as_i64(pos)

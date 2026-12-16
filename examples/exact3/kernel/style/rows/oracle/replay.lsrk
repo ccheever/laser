@@ -1,0 +1,231 @@
+fn ks_rt_flag(b: bool) -> u64:
+	if b: return 1
+	return 0
+
+fn ks_rt_match(bits,expected: u32) -> bool:
+	return bits==expected or ((bits&0x7fffffff)>0x7f800000 and (expected&0x7fffffff)>0x7f800000)
+
+fn ks_rt_spans(s,t: Slice[u8],width: u32,slash,expected: bool) -> bool:
+	facets fuel
+	var v: FixedArray[u64,5]=fixed_new()
+	var p: u32=0
+	while v[0]<=as_u64(s.len):
+		let at=as_u32(v[0])
+		var n=s.len-at
+		if n>width: n=width
+		let code=ks_rows_scan(s: s.tail(at).take(n),last: at+n==s.len,slash:,edit state: v.as_mut_slice())
+		if code==3:
+			if slash: return not expected
+			return p==t.len
+		if code==2: return slash and expected
+		if code==1:
+			if slash or p>=t.len: return false
+			if (v[3]|(v[4]<<32))!=t.read_u64_le(p): return false
+			p+=8
+		else if code!=0 or v[0]<=as_u64(at): return false
+	return false
+
+fn ks_rt_case(op: u32,w,s,t: Slice[u8]) -> bool:
+	facets fuel
+	let a=w.read_u64_le(0)
+	let b=w.read_u64_le(8)
+	let c=w.read_u64_le(16)
+	let d=w.read_u64_le(24)
+	let e=w.read_u64_le(32)
+	let f=w.read_u64_le(40)
+	let i=as_u32(a)
+	let j=as_u32(b)
+	let k=as_u32(c)
+	let n=as_u32(d)
+	var dst: FixedArray[u8,256]=fixed_new()
+	var args: FixedArray[u64,4]=fixed_new()
+	if op==1:
+		if not ks_rt_spans(s:,t:,width: 3,slash: false,expected: false): return false
+		if not ks_rt_spans(s:,t:,width: 2,slash: true,expected: a!=0): return false
+		if ks_rows_edge(s)!=j or ks_rows_auto(s)!=c: return false
+		return ks_rows_line(kind: 1,n: 0.0,text: s)==d and ks_rows_absolute(s)==e
+	if op==2:
+		if ks_rt_flag(ks_rows_takes(id: i,codec: j))!=c or ks_rt_flag(ks_rows_intrinsic(i))!=d: return false
+		return ks_rt_flag(ks_rows_unsets(id: i,inherited: e!=0,text: s))==f
+	if op==3: return ks_rows_pick(count: a,index: b)==c
+	if op==4:
+		if ks_rt_flag(ks_rows_direction(mask: i,written: j))!=d: return false
+		for z in 0..<4:
+			if ks_rows_inset(mask: i,written: j,side: z,rtl: c!=0)!=as_u32(t[z]): return false
+		return true
+	if op==5:
+		let action=ks_rows_slop(xVisible: a!=0,yVisible: b!=0,ready: false,bits: 0)
+		if a==0 or b==0: return action==0 and d==0
+		return action==4294967296 and ks_rows_slop(xVisible: true,yVisible: true,ready: true,bits: k)==d
+	if op==14: return ks_rows_family(i)==j
+	if op==6:
+		let flags=ks_rows_dim(tag: i,a: j,b: k,treePercent: (e&2)!=0)
+		if (flags&3)!=as_u32(e&3) or ks_rows_directionless(i)!=((e&8)!=0): return false
+		let p=ks_rows_css(tag: i,a: j,b: k,c: n,edit dst: dst.as_mut_slice())
+		if i==24: return p==257
+		if i>=8 and i<=13: return p==256
+		return p==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if op==7:
+		let bits=ks_rows_basis(tag: i,a: j,b: k,basis: f32_from_bits(n),wide: e)
+		let flags=ks_rows_dim(tag: i,a: j,b: k,treePercent: false)
+		return ks_rt_match(bits:,expected: as_u32(f)) and (flags>>2)==as_u32(f>>32)
+	if op==8:
+		let p=ks_rows_css(tag: 32,a: i,b: 0,c: 0,edit dst: dst.as_mut_slice())
+		return p==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if op==9:
+		let v=ks_rows_height(tag: i,bits: j,font: f32_from_bits(k))
+		if (v>>32)!=d or not ks_rt_match(bits: as_u32(v),expected: as_u32(e)): return false
+		let p=ks_rows_css(tag: i+29,a: j,b: 0,c: 0,edit dst: dst.as_mut_slice())
+		return p==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if op==10:
+		let x=f64_from_bits(a)
+		let code=ks_rows_integer(kind: 0,n: x,low: f64_from_bits(b),high: f64_from_bits(c),edit dst: args.as_mut_slice())
+		return code==n and args[0]==e and ks_rows_line(kind: 0,n: x,text: s)==f
+	if op==11:
+		let p=ks_rows_relative(kind: i,unit: j,value: f32_from_bits(k),basis: f32_from_bits(n),hair: e!=0,edit dst: dst.as_mut_slice())
+		if ks_rt_flag(p!=0)!=f: return false
+		if i==5: return p==256
+		if i==6 and e!=0: return p==257
+		return p==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if op==12:
+		var v: FixedArray[f32,2]=fixed_new()
+		v[0]=f32_from_bits(j)
+		v[1]=f32_from_bits(k)
+		return ks_rt_flag(ks_rows_finite(tag: i,a: b,b: c,lanes: v.as_slice(),child: e!=0))==d
+	if op==13:
+		args[0]=a
+		args[1]=b
+		args[2]=c
+		args[3]=d
+		let p=ks_rows_ids(words: args.as_slice(),edit ids: dst.as_mut_slice())
+		return p==t.len and dst.as_slice().eq_at(0,t)
+	return false
+
+fn ks_replay_rows(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let x=data.tail(at)
+		let len=x.read_u32_le(4)
+		let size=x.read_u32_le(8)
+		if not ks_rt_case(op: x.read_u32_le(0),w: x.tail(12).take(48),s: x.tail(60).take(len),t: x.tail(60+len).take(size)): return false
+		at+=60+len+size
+	return true
+
+@export_abi
+fn test_ks_rows_limits() -> bool:
+	facets fuel
+	var ids: FixedArray[u8,4]=fixed_new()
+	var words: FixedArray[u64,4]=fixed_new()
+	var lanes: FixedArray[f32,1]=fixed_new()
+	words[0]=31
+	if ks_rows_ids(words: words.as_slice().take(3),edit ids: ids.as_mut_slice())!=257: return false
+	if ks_rows_ids(words: words.as_slice(),edit ids: ids.as_mut_slice())!=5 or ids[3]!=3: return false
+	if ks_rows_family(40)!=256 or ks_rows_family(0xffffffff)!=256: return false
+	if ks_rows_inset(mask: 0,written: 0,side: 4,rtl: true)!=8: return false
+	var st: FixedArray[u64,5]=fixed_new()
+	if ks_rows_scan(s: b"",last: true,slash: false,edit state: st.as_mut_slice().take_mut(4))!=4: return false
+	st[0]=4294967295
+	if ks_rows_scan(s: b"( ",last: false,slash: false,edit state: st.as_mut_slice())!=0: return false
+	if ks_rows_scan(s: b") ",last: true,slash: false,edit state: st.as_mut_slice())!=1: return false
+	if st[3]!=4294967295 or st[4]!=4294967298 or st[0]!=4294967299: return false
+	st[0]= ~as_u64(0)
+	if ks_rows_scan(s: b"x",last: true,slash: false,edit state: st.as_mut_slice())!=4: return false
+	st[0]=0
+	st[1]=1
+	if ks_rows_scan(s: b" ",last: false,slash: false,edit state: st.as_mut_slice())!=4: return false
+	st[1]=0
+	st[2]=1
+	if ks_rows_scan(s: b"x",last: true,slash: false,edit state: st.as_mut_slice())!=4: return false
+	if ks_rows_dim(tag: 29,a: 0,b: 0,treePercent: false)!=0 or ks_rows_directionless(29): return false
+	if ks_rows_finite(tag: 14,a: 0,b: 0,lanes: lanes.as_slice(),child: true): return false
+	for tag in 4..<14:
+		if ks_rows_finite(tag:,a: 0,b: 0,lanes: lanes.as_slice(),child: false): return false
+		if not ks_rows_finite(tag:,a: 0,b: 0,lanes: lanes.as_slice(),child: true): return false
+	if ks_rows_line(kind: 2,n: 1.0,text: b"normal")!= ~as_u64(0): return false
+	if ks_rows_integer(kind: 1,n: 1.0,low: 1.0,high: 1.0,edit dst: words.as_mut_slice())!=1: return false
+	if ks_rows_integer(kind: 0,n: 1.0,low: 1.0,high: 1.0,edit dst: words.as_mut_slice().take_mut(0))!=3: return false
+	if ks_rows_css(tag: 35,a: 0,b: 0,c: 0,edit dst: ids.as_mut_slice())!=258: return false
+	if ks_rows_css(tag: 26,a: 0,b: 0,c: 0,edit dst: ids.as_mut_slice())!=11 or ids[0]!=0 or ids[3]!=3: return false
+	if ks_rows_relative(kind: 7,unit: 0,value: 0.0,basis: 0.0,hair: false,edit dst: ids.as_mut_slice())!=258: return false
+	if ks_rows_relative(kind: 8,unit: 0,value: 0.0,basis: 0.0,hair: true,edit dst: ids.as_mut_slice())!=0: return false
+	return ks_rows_relative(kind: 2,unit: 10,value: 0.0,basis: 0.0,hair: true,edit dst: ids.as_mut_slice())==0
+
+@export_abi
+fn test_ks_rows_projection_bounds() -> bool:
+	// Supply inconsistent caller tags to isolate the explicit F32 allowlist
+	// from the schema codec and relative-length admission.
+	if ks_rows_takes(id: 93,codec: 1) or ks_rows_takes(id: 61,codec: 1): return false
+	if not ks_rows_takes(id: 62,codec: 1) or not ks_rows_takes(id: 94,codec: 1): return false
+	var st: FixedArray[u64,5]=fixed_new()
+	st[0]= ~as_u64(0)-1
+	if ks_rows_scan(s: b"x",last: true,slash: false,edit state: st.as_mut_slice())!=1: return false
+	if st[3]!= ~as_u64(0)-1 or st[4]!= ~as_u64(0): return false
+	return ks_rows_scan(s: b"",last: true,slash: false,edit state: st.as_mut_slice())==3
+
+@export_abi
+fn test_ks_snapshot_actions() -> bool:
+	let expected=b"\x04\x00\x00\x00\x00\x00\x00\x0c\x00\x00\x0d\x00\x03\x0a\x0b\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x06\x01\x00\x02\x00\x07\x00\x08\x09\x0e"
+	for i in 0..<expected.len:
+		if ks_rows_action(i)!=as_u32(expected[i]): return false
+	return ks_rows_action(0xffffffff)==14
+
+@export_abi
+fn test_ks_snapshot_guard() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var written: FixedArray[u64,4]=fixed_new()
+	let v=KsRowValue(tag: 0,payload: 1,bits: 1)
+	if ks_rows_snapshot(ids: b"\x00",written: written.as_slice(),edit data: data.as_mut_slice().take_mut(519)).width!=0: return false
+	if ks_rows_snapshot(ids: b"\x00",written: written.as_slice().take(3),edit data: data.as_mut_slice()).width!=0: return false
+	if ks_rows_snapshot(ids: b"\x01\x01",written: written.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+	if ks_rows_snapshot(ids: b"\x01\x00",written: written.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+	var table=ks_rows_snapshot(ids: b"",written: written.as_slice(),edit data: data.as_mut_slice())
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)!=1: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 0,value: v,valid: false)!=0: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 257,value: v,valid: false)!=0: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice().take_mut(519),at: 256,value: v,valid: false)!=0: return false
+	table.width=255
+	return ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)==0
+
+@export_abi
+fn test_ks_snapshot_first_failure() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var written: FixedArray[u64,4]=fixed_new()
+	written[3]=0x8000000000000000
+	var table=ks_rows_snapshot(ids: b"\x00\x41\xff",written: written.as_slice(),edit data: data.as_mut_slice())
+	if table.width!=256 or table.count!=3: return false
+	let start=ks_props_find(table:,data: data.as_slice(),id: 0)
+	if start.tag!=37 or start.flags!=1 or start.handle!=0 or start.bits!=0: return false
+	var v=KsRowValue(tag: 37,payload: 0xffffffff,bits: 0x8000ffffffffffff)
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)!=512: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 0,value: v,valid: true)!=0: return false
+	v.tag=36
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 0,value: v,valid: true)!=577: return false
+	let first=ks_props_find(table:,data: data.as_slice(),id: 0)
+	if first.tag!=36 or first.handle!=v.payload or first.bits!=v.bits or first.flags!=1: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 0,value: v,valid: true)!=0: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 65,value: v,valid: false)!=321: return false
+	let last=ks_props_find(table:,data: data.as_slice(),id: 255)
+	if last.tag!=37 or last.flags!=3 or last.handle!=255: return false
+	var next=ks_rows_snapshot(ids: b"\xff",written: written.as_slice(),edit data: data.as_mut_slice())
+	if ks_rows_request(edit table: next,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)!=767: return false
+	return ks_rows_request(edit table: next,edit data: data.as_mut_slice(),at: 255,value: v,valid: true)==1
+
+@export_abi
+fn test_ks_snapshot_full_mask() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var ids: FixedArray[u8,257]=fixed_new()
+	for i in 0..<256:
+		ids[i]=as_u8(i)
+	for w in 0..<4:
+		mask[w]=0xffffffffffffffff
+	if ks_rows_snapshot(ids: ids.as_slice(),written: mask.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+	let all=ks_rows_snapshot(ids: ids.as_slice().take(256),written: mask.as_slice(),edit data: data.as_mut_slice())
+	if all.width!=256 or all.count!=256: return false
+	for j in 0..<8:
+		if data[j]!=0xffffffffffffffff: return false
+	return ks_props_find(table: all,data: data.as_slice(),id: 255).flags==3

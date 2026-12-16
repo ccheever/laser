@@ -1,0 +1,29 @@
+from "prepared.lsrk" import GvPreparedJob, gv_prepared_find, gv_prepared_store, gv_prepared_finish
+
+@export_abi
+pub fn test_gv_prepared_table() -> bool:
+	facets fuel
+	var rows: Arena[GvPreparedJob]=arena_new(0)
+	var item=GvPreparedJob(ticket: 4294967400, command: 16, pipeline: 17, layout: 18, stages: 19, fresh: 20, minimums: 21, pass: 4294967407, made: 4294967408, result: 24, finished: 1)
+	if not gv_prepared_store(edit rows:, item:): return false
+	let alt0=GvPreparedJob(ticket: 1, command: 16, pipeline: 17, layout: 18, stages: 19, fresh: 20, minimums: 21, pass: 4294967407, made: 4294967408, result: 24, finished: 1)
+	if not gv_prepared_store(edit rows:, item: alt0): return false
+	if gv_prepared_find(rows:, ticket: alt0.ticket)!=1: return false
+	item.finished=0
+	if not gv_prepared_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_prepared_find(rows:, ticket: item.ticket)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.finished!=0 or other.finished!=1: return false
+	if gv_prepared_finish(edit row: item, ticket: 104, made: 8, result: 0): return false
+	if item.finished!=0: return false
+	if not gv_prepared_finish(edit row: item, ticket: 4294967400, made: 5, result: -4): return false
+	if item.finished!=1 or item.made!=5 or item.result!=-4: return false
+	return not gv_prepared_finish(edit row: item, ticket: 4294967400, made: 9, result: 0)
+
+@export_abi
+pub fn reject_2_prepared(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvPreparedJob]=arena_new(0)
+	let item=GvPreparedJob(ticket: 4294967400, command: 16, pipeline: 17, layout: 18, stages: 19, fresh: 20, minimums: 21, pass: 4294967407, made: 4294967408, result: 24, finished: n)
+	return gv_prepared_store(edit rows:, item:)

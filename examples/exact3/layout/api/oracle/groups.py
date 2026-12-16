@@ -13,7 +13,7 @@ import tempfile
 from run import API, OUT, SOURCES, build, check_pin, provenance, source as read_source, verify
 
 
-SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk","journal.lsrk","roots.lsrk","shaping.lsrk")
+SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk","journal.lsrk","roots.lsrk","shaping.lsrk","cold.lsrk")
 
 
 def inventory():
@@ -218,9 +218,20 @@ def combined(evidence, check_groups=True, checkpoint=None):
     sources.extend(SESSION)
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
+    from imports import consumer, modules
+    assert sources[0]=="shared.lsrk"
+    preamble,fields,public=modules(read_source(sources[0]))
+    sibling=OUT/"fields.lsrk"
+    sibling.write_text(fields)
     joined=OUT/"combined.lsrk"
-    joined.write_text("\n".join(read_source(src) for src in sources))
+    body="\n".join([preamble]+[read_source(src) for src in sources[1:]])
+    # The freestanding product check calls this exact implementation.
+    assert body.count("\nfn lu_product(")==1
+    body=body.replace("\nfn lu_product(","\n@export_abi\nfn lu_product(")
+    joined.write_text(consumer(body,fields))
     result["sha256"]=hashlib.sha256(joined.read_bytes()).hexdigest()
+    result["record_module"]={"path":sibling.name,"records":len(public),
+                              "sha256":hashlib.sha256(sibling.read_bytes()).hexdigest()}
     result["commands"]=[
         "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
         "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
@@ -233,6 +244,13 @@ def combined(evidence, check_groups=True, checkpoint=None):
     probe=json.loads(subprocess.check_output(["node","oracle/product.mjs",module],text=True))
     print("joined wasm32 products",probe["products"],"imports",probe["imports"],flush=True)
     result["commands"].append("node oracle/product.mjs combined.wasm")
+    from storage.typed import replay
+    result["accepted_roots"]=replay(module)
+    result["commands"].append("node oracle/accepted.mjs combined.wasm typed.bin")
+    print("joined wasm32 accepted roots",result["accepted_roots"],flush=True)
+    from seams import check as check_seams
+    result["shared"]=check_seams()
+    result["commands"].append("python3 -B oracle/seams.py")
     result["unit_product"]="core/product.lsrk"
     result["wasm"]={**probe,"bytes":module.stat().st_size,
                     "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}

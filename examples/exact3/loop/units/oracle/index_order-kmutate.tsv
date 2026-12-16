@@ -1,0 +1,117 @@
+file	line	class	was	became	result	seconds	source
+index_order.lsrk	5	3	2	1	refused	3	let a=keys[as_u32(left)*2]
+index_order.lsrk	5	3	2	3	refused	3	let a=keys[as_u32(left)*2]
+index_order.lsrk	6	3	2	1	refused	3	let b=keys[as_u32(right)*2]
+index_order.lsrk	6	3	2	3	refused	3	let b=keys[as_u32(right)*2]
+index_order.lsrk	7	2	>>	<<	refused	3	let x=text.tail(as_u32(a>>32)).take(as_u32(a))
+index_order.lsrk	7	3	32	33	refused	3	let x=text.tail(as_u32(a>>32)).take(as_u32(a))
+index_order.lsrk	7	3	32	31	refused	3	let x=text.tail(as_u32(a>>32)).take(as_u32(a))
+index_order.lsrk	8	2	>>	<<	refused	3	let y=text.tail(as_u32(b>>32)).take(as_u32(b))
+index_order.lsrk	8	3	32	31	refused	3	let y=text.tail(as_u32(b>>32)).take(as_u32(b))
+index_order.lsrk	8	3	32	33	refused	3	let y=text.tail(as_u32(b>>32)).take(as_u32(b))
+index_order.lsrk	9	1	<	<=	refused	0	for i in 0..<x.len:
+index_order.lsrk	10	1	true	false	refused	4	if i==y.len: return true
+index_order.lsrk	10	1	i==y.len	false	refused	3	if i==y.len: return true
+index_order.lsrk	10	1	i==y.len	true	refused	3	if i==y.len: return true
+index_order.lsrk	10	1	==	!=	refused	3	if i==y.len: return true
+index_order.lsrk	11	1	!=	==	refused	3	if x[i]!=y[i]:
+index_order.lsrk	11	1	x[i]!=y[i]	false	refused	3	if x[i]!=y[i]:
+index_order.lsrk	11	1	x[i]!=y[i]	true	refused	3	if x[i]!=y[i]:
+index_order.lsrk	12	1	x[i]==47	false	refused	3	if x[i]==47: return false
+index_order.lsrk	12	1	x[i]==47	true	refused	3	if x[i]==47: return false
+index_order.lsrk	12	1	==	!=	refused	3	if x[i]==47: return false
+index_order.lsrk	12	1	false	true	refused	3	if x[i]==47: return false
+index_order.lsrk	12	3	47	48	refused	3	if x[i]==47: return false
+index_order.lsrk	12	3	47	46	refused	3	if x[i]==47: return false
+index_order.lsrk	13	1	==	!=	refused	3	if y[i]==47: return true
+index_order.lsrk	13	1	y[i]==47	true	refused	3	if y[i]==47: return true
+index_order.lsrk	13	1	y[i]==47	false	refused	3	if y[i]==47: return true
+index_order.lsrk	13	1	true	false	refused	3	if y[i]==47: return true
+index_order.lsrk	13	3	47	48	refused	3	if y[i]==47: return true
+index_order.lsrk	13	3	47	46	refused	3	if y[i]==47: return true
+index_order.lsrk	14	1	>	>=	SURVIVED	3	return x[i]>y[i]
+index_order.lsrk	15	1	x.len!=y.len	false	refused	3	if x.len!=y.len: return false
+index_order.lsrk	15	1	false	true	refused	3	if x.len!=y.len: return false
+index_order.lsrk	15	1	x.len!=y.len	true	refused	3	if x.len!=y.len: return false
+index_order.lsrk	15	1	!=	==	refused	3	if x.len!=y.len: return false
+index_order.lsrk	16	1	>	>=	SURVIVED	3	return left>right
+index_order.lsrk	22	1	<	<=	refused	0	for level in 0..<n:
+index_order.lsrk	23	1	>=	>	refused	3	if i>=n/2: break
+index_order.lsrk	23	1	i>=n/2	false	refused	3	if i>=n/2: break
+index_order.lsrk	23	1	i>=n/2	true	refused	3	if i>=n/2: break
+index_order.lsrk	23	3	2	1	refused	3	if i>=n/2: break
+index_order.lsrk	23	3	2	3	refused	4	if i>=n/2: break
+index_order.lsrk	24	2	+	-	refused	3	var j=i*2+1
+index_order.lsrk	24	3	1	0	refused	3	var j=i*2+1
+index_order.lsrk	24	3	2	3	refused	3	var j=i*2+1
+index_order.lsrk	24	3	1	2	refused	3	var j=i*2+1
+index_order.lsrk	24	3	2	1	refused	3	var j=i*2+1
+index_order.lsrk	25	1	and	or	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	1	j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j])	false	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	1	<	<=	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	1	j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j])	true	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	2	+	-	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	2	+	-	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	3	1	0	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	3	1	2	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	3	1	0	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	3	1	2	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	3	1	2	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	25	3	1	0	refused	3	if j+1<n and lo_units_path_greater(keys:, text:, left: heap[j+1], right: heap[j]): j+=1
+index_order.lsrk	26	1	not lo_units_path_greater(keys:, text:, left: heap[j], right: row)	false	refused	3	if not lo_units_path_greater(keys:, text:, left: heap[j], right: row): break
+index_order.lsrk	26	1	not	(removed)	refused	3	if not lo_units_path_greater(keys:, text:, left: heap[j], right: row): break
+index_order.lsrk	26	1	not lo_units_path_greater(keys:, text:, left: heap[j], right: row)	true	refused	3	if not lo_units_path_greater(keys:, text:, left: heap[j], right: row): break
+index_order.lsrk	33	1	<	<=	refused	0	for i in 0..<n:
+index_order.lsrk	35	1	<	<=	refused	0	for i in 0..<n/2:
+index_order.lsrk	35	3	2	3	refused	3	for i in 0..<n/2:
+index_order.lsrk	35	3	2	1	refused	3	for i in 0..<n/2:
+index_order.lsrk	36	2	-	+	refused	3	lo_units_path_sink(keys:, text:, start: n/2-1-i, n:, edit heap:)
+index_order.lsrk	36	2	-	+	refused	3	lo_units_path_sink(keys:, text:, start: n/2-1-i, n:, edit heap:)
+index_order.lsrk	36	3	1	0	refused	3	lo_units_path_sink(keys:, text:, start: n/2-1-i, n:, edit heap:)
+index_order.lsrk	36	3	2	1	refused	3	lo_units_path_sink(keys:, text:, start: n/2-1-i, n:, edit heap:)
+index_order.lsrk	36	3	1	2	refused	3	lo_units_path_sink(keys:, text:, start: n/2-1-i, n:, edit heap:)
+index_order.lsrk	36	3	2	3	refused	3	lo_units_path_sink(keys:, text:, start: n/2-1-i, n:, edit heap:)
+index_order.lsrk	37	1	<	<=	refused	0	for i in 0..<n:
+index_order.lsrk	38	2	-	+	refused	3	let at=n-1-i
+index_order.lsrk	38	2	-	+	refused	3	let at=n-1-i
+index_order.lsrk	38	3	1	0	refused	3	let at=n-1-i
+index_order.lsrk	38	3	1	2	refused	3	let at=n-1-i
+index_order.lsrk	39	3	0	1	refused	3	let top=heap[0]
+index_order.lsrk	40	3	0	1	refused	3	heap[0]=heap[at]
+index_order.lsrk	42	1	at!=0	true	SURVIVED	3	if at!=0: lo_units_path_sink(keys:, text:, start: 0, n: at, edit heap:)
+index_order.lsrk	42	1	!=	==	refused	3	if at!=0: lo_units_path_sink(keys:, text:, start: 0, n: at, edit heap:)
+index_order.lsrk	42	1	at!=0	false	refused	3	if at!=0: lo_units_path_sink(keys:, text:, start: 0, n: at, edit heap:)
+index_order.lsrk	42	3	0	1	SURVIVED	4	if at!=0: lo_units_path_sink(keys:, text:, start: 0, n: at, edit heap:)
+index_order.lsrk	42	3	0	1	refused	3	if at!=0: lo_units_path_sink(keys:, text:, start: 0, n: at, edit heap:)
+index_order.lsrk	47	1	==	!=	refused	3	if path.len==0: return 0
+index_order.lsrk	47	1	path.len==0	true	refused	3	if path.len==0: return 0
+index_order.lsrk	47	1	path.len==0	false	refused	3	if path.len==0: return 0
+index_order.lsrk	47	3	0	1	refused	3	if path.len==0: return 0
+index_order.lsrk	47	3	0	1	refused	3	if path.len==0: return 0
+index_order.lsrk	48	1	!=	==	refused	3	var equal=prior.len!=0
+index_order.lsrk	48	3	0	1	refused	3	var equal=prior.len!=0
+index_order.lsrk	49	3	1	0	refused	3	var extra: u64=1
+index_order.lsrk	49	3	1	2	refused	3	var extra: u64=1
+index_order.lsrk	50	1	<	<=	refused	0	for i in 0..<path.len:
+index_order.lsrk	51	1	path[i]==47	false	refused	3	if path[i]==47:
+index_order.lsrk	51	1	==	!=	refused	3	if path[i]==47:
+index_order.lsrk	51	1	path[i]==47	true	refused	3	if path[i]==47:
+index_order.lsrk	51	3	47	46	refused	3	if path[i]==47:
+index_order.lsrk	51	3	47	48	refused	3	if path[i]==47:
+index_order.lsrk	52	1	!=	==	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	1	not equal or (i<prior.len and prior[i]!=47)	false	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	1	or	and	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	1	<	<=	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	1	not equal or (i<prior.len and prior[i]!=47)	true	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	1	and	or	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	1	not	(removed)	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	3	47	48	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	3	1	0	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	3	47	46	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	52	3	1	2	refused	3	if not equal or (i<prior.len and prior[i]!=47): extra+=1
+index_order.lsrk	53	1	or	and	refused	3	if i>=prior.len or prior[i]!=path[i]: equal=false
+index_order.lsrk	53	1	i>=prior.len or prior[i]!=path[i]	false	refused	3	if i>=prior.len or prior[i]!=path[i]: equal=false
+index_order.lsrk	53	1	!=	==	refused	3	if i>=prior.len or prior[i]!=path[i]: equal=false
+index_order.lsrk	53	1	>=	>	refused	3	if i>=prior.len or prior[i]!=path[i]: equal=false
+index_order.lsrk	53	1	i>=prior.len or prior[i]!=path[i]	true	refused	3	if i>=prior.len or prior[i]!=path[i]: equal=false
+index_order.lsrk	53	1	false	true	refused	3	if i>=prior.len or prior[i]!=path[i]: equal=false

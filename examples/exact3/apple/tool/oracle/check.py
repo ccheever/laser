@@ -4,10 +4,11 @@ from pathlib import Path
 import platform
 import re
 import csv
-import hashlib
 import shutil
 import plan
 import inventory
+import compiler_guard
+import native_report
 from optimized import optimized
 from adapter import bypass, overlay
 from replay import SOURCES, assemble, inputs, replay
@@ -63,12 +64,10 @@ def compile_k(filename, *flags):
 
 def suite(filename, source, count):
     (work / filename).write_text(source)
-    result = run([laser, "test", filename], cwd=work, env=native, log=filename + ".log")
-    print(result, end="", flush=True)
-    passed, total = map(int, re.search(r'(\d+)/(\d+) passed', result).groups())
-    if passed != total or total != count or "3-arm parity" not in result:
-        raise RuntimeError(result)
-    return dict(command="laser test " + filename, passed=passed)
+    passed = native_report.run(work, native, filename, count, log=filename + ".log")
+    print(filename, passed, "passed on all three arms", flush=True)
+    return dict(command=native_report.command(filename), passed=passed)
+
 
 def seeds(source, tests):
     # Exercise generated text, byte offsets and scan order, in addition to
@@ -90,12 +89,8 @@ def seeds(source, tests):
         if mutant == source:
             raise ValueError("missing site " + name)
         (work / "mutant.lsrk").write_text(mutant + "\n" + tests)
-        result = subprocess.run([laser, "test", "mutant.lsrk"], cwd=work, env=native,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        (work / f"seed-{name}.log").write_text(result.stdout)
-        failures[name] = result.stdout.count("FAIL test_at_")
-        if not result.returncode or not failures[name]:
-            raise RuntimeError(f"{name} seed did not fail an assertion\n{result.stdout[:800]}")
+        failures[name] = native_report.run(work, native, "mutant.lsrk", seed="test_at_",
+                                           log=f"seed-{name}.log")
     print("Assertions refused", len(failures), "explicit mutations", flush=True)
     return failures
 
@@ -127,6 +122,7 @@ def survey():
     return results
 
 def main():
+    toolchain = compiler_guard.identity()
     mode = sys.argv[1:]
     if mode not in ([], ["build"], ["bench"], ["integrate"]):
         raise SystemExit("usage: ./check.sh [build|bench|integrate]")
@@ -136,6 +132,7 @@ def main():
     if mode == ["bench"]:
         from bench import bench
         bench()
+        compiler_guard.verify(toolchain)
         return
     rows = inputs()
     tests = replay(rows)
@@ -153,6 +150,7 @@ def main():
                                       tests.replace("pub fn test_", "@export_abi\npub fn test_"))
     portable = compile_k("portable.lsrk", "--target=wasm32", "-o", "portable.wasm")
     print(run(["node", "oracle/wasm.js", str(work / "portable.wasm"), str(len(rows))]), flush=True)
+    compiler_guard.verify(toolchain)
     if mode == ["build"]:
         return
     manifest = inventory.audit()
@@ -181,20 +179,20 @@ def main():
                 "terminating_an_exited_process_is_done_and_a_refused_signal_is_not"], "library.log")
         ])
     evidence = dict(
-        exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
-        compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+        exact3_pin=os.environ["EXACT3_PIN"], **toolchain,
         rustc=run(["rustc", "--version"]).strip(), host=platform.platform(),
         invocation=" ".join(["./check.sh", *mode]), inventory=manifest,
         rung1=dict(library=library, joined_plan=table, wasm_with_assertions=portable, plan_wasm=plan_wasm),
         rung2=dict(commands=[cargo, "cmp actual.jsonl oracle/vectors.jsonl",
                              "node oracle/wasm.js plan_portable.wasm " + str(plan_count),
                              "node oracle/wasm.js portable.wasm " + str(len(rows)),
-                             "laser test mutant.lsrk (one per explicit seed)", "./oracle/mutants.sh"],
+                             native_report.command("mutant.lsrk") + " (one per explicit seed)", "./oracle/mutants.sh"],
                    vectors=len(rows), generated=generated, native=module, borrowed_and_materialized=plan_rows,
                    wasm_passed=len(rows), plan_wasm_passed=plan_count, explicit_failures=explicit, kmutate=results),
         rung3=dict(claimed=False, adapter_probe=probe, adapter_build="oracle/adapter/overlay.py install()",
                    results=integrated))
     report = "integration.json" if mode == ["integrate"] else "evidence.json"
+    compiler_guard.verify(toolchain)
     Path(report).write_text(json.dumps(evidence, indent=2) + "\n")
     if any(row["exit"] or not row["passed"] for row in integrated):
         raise SystemExit(1)

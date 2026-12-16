@@ -1,13 +1,8 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "failures": [
-    "full exact-static-web exited 101, 46 failed, see oracle/exact-static-web.txt",
-    "full exact-web-routes-check exited 101, 6 failed, see oracle/exact-web-routes-check.txt",
-    "focused exact-static-web exited 101, 2 failed, see oracle/focused-exact-static-web.txt",
-    "focused exact-web-routes-check exited 101, 8 failed, see oracle/focused-exact-web-routes-check.txt",
-    "conflicting json.lsrk vendors: [PosixPath('vendor/base/006/json.lsrk'), PosixPath('images/vendor/base/006/json.lsrk'), PosixPath('draw/vendor/base/006/json.lsrk'), PosixPath('records/vendor/base/json.lsrk'), PosixPath('records/vendor/op/json.lsrk')]",
-    "sanitize/vendor/contract/url.lsrk: missing CtUrlRefusal from shared.lsrk"
+    "Rung 3 failed. See integration.json and linked diagnostics."
   ],
   "rung1": {
     "commands": [
@@ -17,69 +12,362 @@
       "$LASER build $TMPDIR/webbindings.lsrk --release --lean --target=wasm32 -o $TMPDIR/webbindings.wasm",
       "rustc --version"
     ],
-    "sha256": "83dc16f12436aec6ac154a7f09048be94fa059f4410f505b7d576da9ce4ffc62",
+    "inventory": {
+      "base": {
+        "vendor/base/007/fields.lsrk": "007",
+        "vendor/base/007/json.lsrk": "007",
+        "vendor/base/007/libm/binary.lsrk": "007",
+        "vendor/base/007/libm/cube.lsrk": "007",
+        "vendor/base/007/libm/elementary.lsrk": "007",
+        "vendor/base/007/libm/fused.lsrk": "007",
+        "vendor/base/007/libm/integral.lsrk": "007",
+        "vendor/base/007/libm/logarithm.lsrk": "007",
+        "vendor/base/007/libm/power.lsrk": "007",
+        "vendor/base/007/libm/remainder.lsrk": "007",
+        "vendor/base/007/libm/roots.lsrk": "007",
+        "vendor/base/007/libm/selection.lsrk": "007",
+        "vendor/base/007/libm/single.lsrk": "007",
+        "vendor/base/007/libm/trig.lsrk": "007",
+        "vendor/base/007/number.lsrk": "007",
+        "vendor/base/007/pull.lsrk": "007",
+        "vendor/base/007/radix.lsrk": "007",
+        "vendor/base/007/text.lsrk": "007"
+      },
+      "declarations": 938,
+      "duplicates": [],
+      "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
+    },
+    "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
     "native64": {
-      "approved": 597,
-      "residual": 304
+      "approved": 3602,
+      "residual": 2059
     },
     "wasm32": {
-      "approved": 597,
-      "residual": 304
+      "approved": 3602,
+      "residual": 2059
     }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name web_bindings_adapter -L native=$TMPDIR/integration -l static=webbindings oracle/adapter/lib.rs -o $TMPDIR/integration/libweb_bindings_adapter.rlib",
       "cargo test --manifest-path $TMPDIR/reference/Cargo.toml --offline --locked -p exact-static-web --lib harvest_web_bindings",
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_emit",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_direct_read",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_style",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_pure",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_binding_members_read",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_fixed_slot",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_reachable_length",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_changing_slots",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_scalar_leaf",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_binding_stops_read",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_stop_filter",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_stop_message",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_stop_next",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_dom",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_scope_runtime",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_name_guard",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_visit_name",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_stop_request",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_print",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_constant",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_visit_answer",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_row_action",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_row",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_passive",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_style_action",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_css",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_selection",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_dead_arm",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_versions",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
-      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm"
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm"
     ],
-    "queries": 1748,
-    "passed": 715,
+    "generated": {
+      "entries": [
+        "constant",
+        "direct_read",
+        "scalar_leaf",
+        "members_read",
+        "name_guard",
+        "visit_name",
+        "visit_answer",
+        "passive",
+        "row_action",
+        "row",
+        "css",
+        "emit",
+        "dom",
+        "scope_runtime",
+        "print",
+        "versions"
+      ],
+      "inputs_per_entry": 1000000,
+      "seed": "599c1749428127df"
+    },
+    "queries": 3251,
+    "passed": 984,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 244,
-    "wasm_calls": 3328,
-    "mutation_check": "node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+    "wasm_calls": 5048,
+    "bypass_rejected": [
+      "web_bindings_emit",
+      "web_bindings_direct_read",
+      "web_bindings_style",
+      "web_bindings_pure",
+      "web_binding_members_read",
+      "web_bindings_fixed_slot",
+      "web_bindings_reachable_length",
+      "web_bindings_changing_slots",
+      "web_bindings_scalar_leaf",
+      "web_binding_stops_read",
+      "web_bindings_stop_filter",
+      "web_bindings_stop_message",
+      "web_bindings_stop_next",
+      "web_bindings_dom",
+      "web_bindings_scope_runtime",
+      "web_bindings_name_guard",
+      "web_bindings_visit_name",
+      "web_bindings_stop_request",
+      "web_bindings_print",
+      "web_bindings_constant",
+      "web_bindings_visit_answer",
+      "web_bindings_row_action",
+      "web_bindings_row",
+      "web_bindings_passive",
+      "web_bindings_style_action",
+      "web_bindings_css",
+      "web_bindings_selection",
+      "web_bindings_dead_arm",
+      "web_bindings_versions"
+    ],
+    "mutation_wasm_calls": 5062,
+    "audit_faults": [
+      {
+        "id": "M0",
+        "old": " and rows[prev+1]==rows[3*next+1]",
+        "new": "",
+        "wasm": "refused"
+      },
+      {
+        "id": "M1",
+        "old": "op>=12 and op<=32",
+        "new": "op>=12 and op<=31",
+        "wasm": "refused",
+        "replay": "refused"
+      },
+      {
+        "id": "M2",
+        "old": "rows[3*key+2]!=1",
+        "new": "rows[3*key+2]==0",
+        "wasm": "refused"
+      },
+      {
+        "id": "M3",
+        "old": "if rows[pos+1]<5",
+        "new": "if rows[pos+1]<=5",
+        "wasm": "refused",
+        "replay": "refused"
+      },
+      {
+        "id": "M4",
+        "old": "if plan.len<24 or rows.len%3!=0",
+        "new": "if plan.len<28 or rows.len%3!=0",
+        "wasm": "refused"
+      },
+      {
+        "id": "M5",
+        "old": "0..<total: memo[i]=0",
+        "new": "1..<total: memo[i]=0",
+        "wasm": "refused"
+      },
+      {
+        "id": "M6",
+        "old": "if next==CE_BAD: return 0",
+        "new": "if next==CE_BAD+1: return 0",
+        "wasm": "refused"
+      },
+      {
+        "id": "M7",
+        "old": "if (n>>32)==as_u64(CE_SPACE): return -1",
+        "new": "if (n>>32)==as_u64(CE_SPACE): return 0",
+        "wasm": "refused",
+        "replay": "refused"
+      },
+      {
+        "id": "M8",
+        "old": "rows[prev+1]==rows[3*next+1]",
+        "new": "rows[prev+1]==rows[3*next]",
+        "wasm": "refused"
+      },
+      {
+        "id": "M9",
+        "old": "if plan.len<24 or rows.len%3!=0",
+        "new": "if plan.len>=0 or rows.len%3!=0",
+        "wasm": "refused"
+      },
+      {
+        "id": "M10",
+        "old": "rows[pos+1]>plan.len-reply",
+        "new": "reply+%rows[pos+1]>plan.len",
+        "wasm": "refused"
+      },
+      {
+        "id": "M11",
+        "old": "key=1+slots+id",
+        "new": "key=slots+id",
+        "wasm": "refused"
+      },
+      {
+        "id": "M12",
+        "old": " and (next>slots or cache.at(memo[next]-1)!=4)",
+        "new": "",
+        "wasm": "refused"
+      },
+      {
+        "id": "M13",
+        "old": " and enclosing.eq_at(0,key)",
+        "new": "",
+        "wasm": "refused"
+      }
+    ],
     "mutations": [
+      [
+        "if order==0: return a.id<b.id",
+        "if order==0: return a.id>b.id"
+      ],
+      [
+        "if pending and base_compare(a: value, b: b\"nav\")>=0",
+        "if pending and base_compare(a: value, b: b\"nav\")>0"
+      ],
       [
         "cacheRefuse();",
         "cacheAccept();"
@@ -215,6 +503,46 @@
       [
         "count-ready-1",
         "count-ready-0"
+      ],
+      [
+        "if depth>=64: return 0",
+        "if depth>=63: return 0"
+      ],
+      [
+        "if status==106 and id<slots",
+        "if status==105 and id<slots"
+      ],
+      [
+        "if status==107 and id<plan",
+        "if status==105 and id<plan"
+      ],
+      [
+        "if id!=depth: return 0",
+        "if id==depth: return 0"
+      ],
+      [
+        "if facts.len==0: return -10",
+        "if facts.len==0: return -11"
+      ],
+      [
+        "kept('n",
+        "made('n"
+      ],
+      [
+        "if b==37: return flags",
+        "if b==38: return flags"
+      ],
+      [
+        "if id==47: bits+=8",
+        "if id==48: bits+=8"
+      ],
+      [
+        "if kind==1: return tag==2 and payload==0",
+        "if kind==1: return true"
+      ],
+      [
+        "if retained or (flags&4)!=0",
+        "if not retained or (flags&4)!=0"
       ]
     ]
   },
@@ -225,6 +553,8 @@
       "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check"
     ],
     "complete": false,
+    "scope": "full",
+    "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
     "exact-static-web": {
       "exit": 101,
       "passed": 1038,
@@ -239,41 +569,62 @@
       "ignored": 21,
       "output": "oracle/exact-web-routes-check.txt"
     },
-    "commit": "c54e9d2110afe06b3521e5dc21655200055f6598",
-    "scope": "full",
-    "sha256": "0242c9dacf867ae157b0704ed557eed0a450c78ee13981fb252e6b9988c98f16",
-    "focused": {
-      "commands": [
-        "rustc --edition=2021 -O --crate-type=rlib --crate-name web_bindings_adapter -L native=$TMPDIR/integration -l static=webbindings oracle/adapter/lib.rs -o $TMPDIR/integration/libweb_bindings_adapter.rlib",
-        "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib --test root_height --test dimensions",
-        "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check"
-      ],
-      "complete": false,
-      "scope": "focused",
-      "sha256": "83dc16f12436aec6ac154a7f09048be94fa059f4410f505b7d576da9ce4ffc62",
-      "exact-static-web": {
-        "exit": 101,
-        "passed": 477,
-        "failed": 2,
-        "ignored": 118,
-        "output": "oracle/focused-exact-static-web.txt"
-      },
-      "exact-web-routes-check": {
-        "exit": 101,
-        "passed": 83,
-        "failed": 8,
-        "ignored": 21,
-        "output": "oracle/focused-exact-web-routes-check.txt"
-      },
-      "retry": {
-        "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' $TMPDIR/test/debug/build/exact-web-routes-check/feb2e7d099948d09/out/routes-feb2e7d099948d09 --test-threads 1 --exact routes_history_blocking seeded_url_lowering_compares_every_engine_url_row",
-        "directory": "$TMPDIR/reference/web/tests/routes",
-        "setup": "mkdir -p \"$TMPDIR/reference/target\"",
-        "exit": 0,
-        "output": "\nrunning 2 tests\ntest routes_history_blocking ... ok\ntest seeded_url_lowering_compares_every_engine_url_row ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 23.79s\n"
-      },
-      "commit": "12c135fde",
-      "matched_dimension_hash_assertions": 2
+    "isolated_pair": {
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bindings_matrix_probe -- --exact bindings_matrix_pair --nocapture",
+      "exit": 0,
+      "passed": 100,
+      "trials": [
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        }
+      ]
     }
   },
   "stock": {
@@ -288,7 +639,64 @@
       "only_linked": [],
       "only_stock": [],
       "location_differences": [],
-      "output": "oracle/stock-exact-static-web.txt"
+      "output": "oracle/stock-exact-static-web.txt",
+      "isolated_pair": {
+        "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bindings_matrix_probe -- --exact bindings_matrix_pair --nocapture",
+        "exit": 0,
+        "passed": 100,
+        "trials": [
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          },
+          {
+            "exit": 0,
+            "passed": 10,
+            "output": "PAIR 10/10"
+          }
+        ]
+      }
     },
     "exact-web-routes-check": {
       "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check --test routes -- --exact awaited::seeded_routes_awaited_stale_missing_and_wrong_reason declared_split::declared_split_byte_record keyboard::seeded_keyboard_hostless_comparison reference_server_refuses_the_seeded_root_fallback routes_publication_awaits_named_lowering tabs::routes_tabs_script_cost",
@@ -303,25 +711,5 @@
       "location_differences": [],
       "output": "oracle/stock-exact-web-routes-check.txt"
     }
-  },
-  "combined": "combined.json",
-  "audit": "oracle/audits",
-  "recheck": "oracle/recheck.json",
-  "audit_summary": {
-    "command": "./oracle/audit.sh",
-    "sampled": 320,
-    "refused_during_sweeps": 309,
-    "additional_refusals_after_recheck": 9,
-    "equivalent": 2,
-    "recheck_command": "python3 -B oracle/recheck.py",
-    "ledger": "mutation-survivors.tsv"
-  },
-  "repository": {
-    "command": "npm run check",
-    "exit": 0,
-    "caps_tests": 22,
-    "llp_docs": 299,
-    "references": 1891,
-    "errors": 0
   }
 }

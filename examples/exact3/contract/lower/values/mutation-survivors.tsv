@@ -1,2 +1,12 @@
 file	line	was	became	reason
-containment.lsrk	31	<	<=	For exactly two bytes the only matching suffix is px. It leaves an empty numeric prefix and cl_intersect_css_number rejects it. Both paths return 0 before the kernel request.
+containment.lsrk	31	<	<=	For exactly two bytes the only matching suffix is ASCII case-insensitive px. It leaves an empty numeric prefix and cl_intersect_css_number rejects it. Both paths return 0 before the kernel request.
+overflow.lsrk	103	<	<=	With only the three header words left, any positive size exceeds the remainder. A zero size fails cl_tags_expression on an empty slice. Both return CL_TAGS_BAD.
+fields.lsrk	9	<	<=	An exact three-word remainder permits only size zero. cl_tags_expression rejects the empty node slice with the same CL_TAGS_BAD outcome.
+style_syntax.lsrk	38	<	<=	When rank equals best, assigning rank to best preserves the same value.
+containment.lsrk	35	parsed.status!=0	false	cl_intersect_css_number already accepted signed decimal digits with optional fraction and exponent. num_read_decimal accepts all those forms, including overflow to infinity with status zero.
+containment.lsrk	58	<	<=	cl_values_trim strips trailing sc_space bytes before this loop. A prefix includes a space after auto, so some non-space byte must follow it and end the loop before word.len.
+edits.lsrk	218	parsed.status!=0	false	cl_values_quoted_number allows only an optional minus sign followed by required digits and an optional dot with more digits. This is a subset of num_read_decimal, including its status-zero overflow.
+admission.lsrk	23	false	true	The initial share is read only behind prev. The assignment setting prev true also stores the first height's share before the next iteration.
+admission.lsrk	45	not h.fit	true	Only fit-content changes this branch. Its ordering state cannot affect a valid list (alone or followed only by large). Any other fit list returns the fit error before order, with invalid words taking priority over both.
+literals.lsrk	22	>=	>	At exponent 1075 the following mask is (1 shifted by zero) minus one, hence zero. It returns true for every mantissa.
+format.lsrk	27	b>a	b>a+1	The left trim loop has consumed every leading space. If a byte remains at a, it is not whitespace, so both loops stop before removing it. Empty and all-space inputs leave a equal to b.

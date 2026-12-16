@@ -1,0 +1,244 @@
+from "types.lsrk" import WebScope
+from "bytes.lsrk" import web_routing_select
+from "number_rows.lsrk" import web_number_rows
+
+@export_abi
+pub fn web_resource_template(turned, can_reask: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if turned>1 or can_reask>1: return -3
+	var selected=can_reask
+	if turned==1: selected=1
+	return web_routing_select(s: WEB_RESOURCES_RUNTIME, name: b"reask", selected:, edit dst:)
+
+@export_abi
+pub fn web_resource_numbers(parsed, resources: u8, runtime: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if parsed>1 or resources>1: return -3
+	return web_number_rows(flags: as_u32(parsed)+2*as_u32(resources), src: runtime, diagnose: false, edit dst:)
+
+@export_abi
+pub fn web_resource_shadow_binding(style: u8, id: u32) -> bool:
+	return style==1 and id==57
+
+@export_abi
+pub fn web_resource_link_color(id: u32, tag: Slice[u8], text: u8) -> bool:
+	return id==75 and tag.len==1 and tag[0]==97 and text==0
+
+@export_abi
+pub fn web_resource_has_live_style(choices, lengths: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if choices.len!=lengths.len: return -3
+	for i in 0..<choices.len:
+		if choices[i]==1 or lengths[i]==1: return 1
+	return 0
+
+// The independent producer bits follow declaration order in resource.rs,
+// from component definitions through discrete controls, then commands,
+// key records, surfaces, hover, both clocks and changing regions.
+@export_abi
+pub fn web_resource_independent_turns(producers: u32, controlled, resources, handlers, timers, admits_text, maxima, writable_max: u8) -> bool:
+	if producers!=0 or (maxima==1 and writable_max==1): return true
+	return controlled==1 and (resources==1 or ((handlers==1 or timers==1) and admits_text==0))
+
+@export_abi
+pub fn web_resource_ordinary_live(turns, resources, routes, reach, extended: u8) -> bool:
+	return turns==1 or resources==1 or routes==1 or reach==1 or extended==1
+
+@export_abi
+pub fn web_resource_live(snapshot, turns, resources, routes, reach, extended, window, form: u8) -> bool:
+	if snapshot==1: return false
+	return window==1 or web_resource_ordinary_live(turns:, resources:, routes:, reach:, extended: 0) or (extended==1 and form==0)
+
+// The plan owner memoizes this result. A slot with no owner never
+// introduces a delayed turn, even if its initializer is dynamic.
+@export_abi
+pub fn web_resource_transactional(turns, releases, local_style, window, extended, controlled, outside, platforms, auth, keyed, graphql, owned_delayed, reachend, navigate: u8) -> bool:
+	if turns==1 or releases==1 or local_style==1 or window==1 or extended==1: return true
+	if controlled==1 and outside==0: return true
+	return platforms==1 or auth==1 or keyed==1 or graphql==1 or owned_delayed==1 or reachend==1 or navigate==1
+
+@export_abi
+pub fn web_resource_repeat_keys_qualified(instances, session, uses, joined, indexed, scoped, framed, owned, delayed_owned: u8) -> bool:
+	if session==1 and uses==1: return true
+	if joined==1 and indexed==0: return instances==1
+	return scoped==1 or framed==1 or (joined==1 and owned==1) or delayed_owned==1
+
+// Scope flags follow the Rust bool fields. The caller supplies the
+// masks from the same scope schema as the expression reader.
+pub fn web_resource_view(scope: WebScope, development, transactional, dataset, flat, instances, qualified: u8, turns_bit, flat_bit, instances_bit, qualified_bit: u32) -> WebScope:
+	var result=scope
+	var flags=scope.flags&(~(turns_bit|flat_bit|instances_bit|qualified_bit))
+	result.guarded_resource=0
+	if development==1 or transactional==1:
+		flags=flags|turns_bit
+	else:
+		result.guarded_resource=as_u32(dataset)
+	if flat==1:
+		flags=flags|flat_bit
+		if instances==1: flags=flags|instances_bit
+	if qualified==1: flags=flags|qualified_bit
+	result.flags=flags
+	return result
+
+@export_abi
+pub fn web_resource_slots(cold: u8, region, reached: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if cold==1:
+		if region.len>dst.len: return -1
+		for i in 0..<region.len: dst[i]=region[i]
+		return as_i64(region.len)
+	if cold!=0: return -3
+	if reached.len>dst.len: return -1
+	for i in 0..<reached.len: dst[i]=reached[i]
+	return as_i64(reached.len)
+
+// Order ties preserve plan traversal order (nodes, regions, uses,
+// then slots). The permutation belongs to this call and dies on refusal.
+@export_abi
+pub fn web_resource_children(order, ends: Slice[u32], rows, initializers: Slice[u8], lazy: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if lazy>1 or order.len!=ends.len: return -3
+	if base_validate(initializers)!=as_u64(initializers.len): return -2
+	var indices: Arena[u32]=arena_new(0)
+	var start: u32=0
+	for i in 0..<order.len:
+		let end=ends[i]
+		if end<start or end>rows.len: return -3
+		if base_validate(rows.tail(start).take(end-start))!=as_u64(end-start): return -2
+		start=end
+		if not indices.push(i): return -1
+		var j=i
+		while j>0:
+			let prev=indices.at(j-1)
+			if order[prev]<=order[i]: break
+			indices[j]=prev
+			j-=1
+		indices[j]=i
+	if start!=rows.len: return -3
+	var pos: u32=0
+	if initializers.len!=0:
+		if not web_resources_put(edit dst:, edit pos:, s: b"("): return -1
+		if not web_resources_put(edit dst:, edit pos:, s: initializers): return -1
+		if not web_resources_put(edit dst:, edit pos:, s: b","): return -1
+	var wrap=true
+	if lazy==1 and initializers.len==0 and indices.len!=0:
+		let first=indices.at(0)
+		var begin: u32=0
+		if first!=0: begin=ends[first-1]
+		if ends[first]-begin>=11 and rows.eq_at(begin,b"windowEach("): wrap=false
+	if wrap:
+		if not web_resources_put(edit dst:, edit pos:, s: b"["): return -1
+	for n in 0..<indices.len:
+		let i=indices.at(n)
+		var begin: u32=0
+		if i!=0: begin=ends[i-1]
+		if n!=0:
+			if not web_resources_put(edit dst:, edit pos:, s: b","): return -1
+		if not web_resources_put(edit dst:, edit pos:, s: rows.tail(begin).take(ends[i]-begin)): return -1
+	if wrap:
+		if not web_resources_put(edit dst:, edit pos:, s: b"]"): return -1
+	if initializers.len!=0:
+		if not web_resources_put(edit dst:, edit pos:, s: b")"): return -1
+	return as_i64(pos)
+
+// Publication queries these facts lazily. A query can itself register
+// reachability, so preserve the Rust short circuits. Reply 0/1 is final,
+// 2+n requests fact n, with answers packed in declaration order.
+@export_abi
+pub fn web_resource_turn_query(known, answers: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<11:
+		let mask=as_u32(1)<<i
+		if (known&mask)==0: return i+2
+		if (answers&mask)!=0: return 1
+	if (known&2048)==0: return 13
+	if (answers&2048)!=0:
+		if (known&4096)==0: return 14
+		if (answers&4096)!=0: return 1
+		if (known&8192)==0: return 15
+		if (answers&8192)==0 and (known&16384)==0: return 16
+		if (answers&24576)!=0:
+			if (known&32768)==0: return 17
+			if (answers&32768)==0: return 1
+	for i in 16..<22:
+		let mask=as_u32(1)<<i
+		if (known&mask)==0: return i+2
+		if (answers&mask)!=0: return 1
+	if (known&4194304)==0: return 24
+	if (answers&4194304)!=0:
+		if (known&8388608)==0: return 25
+		if (answers&8388608)!=0: return 1
+	if (known&16777216)==0: return 26
+	if (answers&16777216)!=0: return 1
+	return 0
+
+@export_abi
+pub fn web_resource_slot_source(cold: u8) -> u8:
+	if cold==1: return 1
+	return 0
+
+// A query returns 0/1 for the answer or 2 plus the next provider.
+// The early exits here also prevent a recursive control admission query.
+@export_abi
+pub fn web_resource_probe(which, known, facts: u32) -> u32:
+	facets no_gc, fuel
+	// transactional_fact: independent through extended, controlled
+	// unless outside, then platforms through reach/navigate.
+	if which==0:
+		for i in 0..<14:
+			let mask=as_u32(1)<<i
+			if i==6 and (facts&32)==0: continue
+			if (known&mask)==0: return 2+i
+			if i==5: continue
+			if i==6:
+				if (facts&64)==0: return 1
+			else if (facts&mask)!=0:
+				return 1
+		return 0
+	// Both live paths share independent, resources, routes and reach.
+	if which==1 or which==2:
+		for i in 0..<4:
+			let mask=as_u32(1)<<i
+			if (known&mask)==0: return 2+i
+			if (facts&mask)!=0: return 1
+		if which==2:
+			if (known&16)==0: return 6
+			if (facts&16)!=0: return 1
+		if (known&32)==0: return 7
+		if (facts&32)==0: return 0
+		if which==1: return 1
+		if (known&64)==0: return 8
+		if (facts&64)==0: return 1
+		return 0
+	// Key qualification. These indices match repeat_keys_qualified.
+	if which==3:
+		if (known&2)==0: return 3
+		if (facts&2)!=0:
+			if (known&4)==0: return 4
+			if (facts&4)!=0: return 1
+		if (known&8)==0: return 5
+		if (facts&8)!=0:
+			if (known&16)==0: return 6
+			if (facts&16)==0:
+				if (known&1)==0: return 2
+				return facts&1
+		if (known&32)==0: return 7
+		if (facts&32)!=0: return 1
+		if (known&64)==0: return 8
+		if (facts&64)!=0: return 1
+		if (facts&8)!=0:
+			if (known&128)==0: return 9
+			return (facts>>7)&1
+		if (known&256)==0: return 10
+		return (facts>>8)&1
+	if which==4:
+		if (known&1)==0: return 2
+		if (facts&1)!=0: return 1
+		if (known&2)==0: return 3
+		return (facts>>1)&1
+	return 4294967295
+
+@export_abi
+pub fn web_resource_number_error(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_number_rows(flags: 3, src: b"", diagnose: true, edit dst:)

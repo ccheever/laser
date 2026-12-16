@@ -46,7 +46,7 @@ pub fn harvest() {
             .iter()
             .enumerate()
         {
-            data("lib", 5 + sdk as u32 + 2 * i as u32, "", s);
+            data("lib", 5 + sdk as u32 + 2 * u32::try_from(i).unwrap(), "", s);
         }
         let mut m = HostPackManifest::default_for(sdk);
         let mut fallback = m.hosts[0].clone();
@@ -97,7 +97,7 @@ pub fn harvest() {
     .iter()
     .enumerate()
     {
-        data("lib", 11 + i as u32, "", s);
+        data("lib", 11 + u32::try_from(i).unwrap(), "", s);
     }
     for ev in [
         StepEvent::start("start"),

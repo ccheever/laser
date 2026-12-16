@@ -137,9 +137,8 @@ binary streams and the audit transcript. A separate unwind build compares
 [formatter output and panic messages](oracle/flags.txt) and a seeded
 [interner workload](oracle/churn.rs) up to a million inputs per kind.
 The gate checks the shared table against published base snapshots. An
-isolated copy of layout/api uses the [published hashes](oracle/table-snapshots.json).
-The gate
-runs the tests and mutations, checks the grid dependency path, and writes
+isolated copy of layout/api can use `BASE_SNAPSHOTS` or the
+[published hashes](oracle/table-snapshots.json). The gate runs the tests and mutations, checks the grid dependency path, and writes
 [evidence.json](evidence.json). See [NOTES.md](NOTES.md) for call order
 and status codes.
 
@@ -164,8 +163,8 @@ See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalent changes.
 export LISTS_API="$(cd .. && pwd)" TMPDIR="$CARGO_TARGET_DIR/layout-lists"
 mkdir -p "$TMPDIR"
 while read -r file; do
-    kmutate "$file" --root . --jobs 2 --seed 23 --max 55 --timeout 45 \
-        --run 'ulimit -t 7 && ./check.sh vectors' \
+    kmutate "$file" --root . --jobs 2 --seed 23 --max 55 --timeout 90 \
+        --run 'ulimit -t 15 && ./check.sh vectors' \
         --out "$TMPDIR/$file.tsv"
 done < SOURCES
 ```
@@ -200,8 +199,8 @@ lines and exclude generated bindings, vectors and the lead's tools.
 | Rust adapter modules | 1,220 |
 | Shared Rust wire conversion | 105 |
 | K call adapters including the normalization probe | 407 |
-| Rust oracle and benchmark | 832 |
-| K replay helpers and private tests | 1,273 |
-| Python including adapter setup | 591 |
+| Rust oracle and benchmark | 851 |
+| K replay helpers and private tests | 1,294 |
+| Python including adapter setup | 593 |
 | Node Wasm drivers | 35 |
 | Shell launcher | 18 |

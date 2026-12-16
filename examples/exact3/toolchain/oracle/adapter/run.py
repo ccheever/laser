@@ -1,43 +1,15 @@
-"""Bypass the payload and ported storage bodies in a disposable copy of the pinned workspace."""
-import os, shutil, subprocess, sys, re, json
+"""Run the joined toolchain and a dependent from a disposable overlay."""
+import os, subprocess, sys, re, json
 from pathlib import Path
 work = Path.cwd()
 original = Path(os.environ['RUST_TREE']).resolve()
 tree = work/('overlay-'+sys.argv[1])
-here = Path(__file__).resolve().parent
-if not tree.exists():
-    shutil.copytree(original, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target','__pycache__'))
-    subprocess.run(['git','init','-q'], cwd=tree,check=True)
-    subprocess.run(['git','add','-f','.'], cwd=tree,check=True)
-base=tree/'toolchain'
-for path in ['toolchain/src','toolchain/tests']:
-    shutil.copytree(original/path,tree/path,dirs_exist_ok=True)
-shutil.copyfile(here/'payload.rs',base/'src/payload.rs')
-shutil.copyfile(work/'xtc.rs',base/'src/xtc.rs')
-with (base/'src/lib.rs').open('a') as f:
-    f.write('\n#[allow(dead_code, unused_imports)]\nmod xtc;\n')
-(base/'build.rs').write_text('''fn main() {
-    let dir = std::env::var("XTC_LIB").unwrap();
-    println!("cargo:rerun-if-env-changed=XTC_LIB");
-    println!("cargo:rustc-link-search=native={dir}");
-    println!("cargo:rustc-link-lib=static=xtc");
-    println!("cargo:rerun-if-changed={dir}/libxtc.a");
-}
-''')
-sys.path.insert(0,str(here.parent.parent/'storage/oracle'))
-from overlay import install,replace
-install(base)
-sys.path.insert(0,str(here.parent.parent/'transport/oracle'))
-from transport_overlay import install_transport
-install_transport(base,replace)
-sys.path.insert(0,str(here.parent.parent/'signing/oracle'))
-from signing_overlay import install_signing
-install_signing(base,replace)
-sys.path.insert(0,str(here.parent.parent/'archive/oracle'))
-from archive_overlay import install_archive
-install_archive(base,replace)
+from prepare import prepare
+base=prepare(original,tree,work)
 from audit import instrument,audit
 required,fingerprint=instrument(work/'xtc.rs',base/'src')
+retention=['rustc','--edition=2021','src/xtc_retention.rs','-L',str(work),'-l','static=xtc','-o',str(work/'xtc-retention')]
+subprocess.run(retention,cwd=base,check=True)
 from skip import probe
 controls=probe(work,base/'src/xtc.rs',required,fingerprint)
 env=os.environ.copy()
@@ -88,6 +60,19 @@ for crate in ['exact-toolchain',dependent]:
     if crate=='exact-toolchain':
         from collections import Counter
         summary['binding_controls']=controls
+        summary['retention_bridge']='rustc --edition=2021 src/xtc_retention.rs -L $WORK -l static=xtc -o $WORK/xtc-retention'
+        if result.returncode==0:
+            from cases import collect
+            try:
+                cases=collect(work,base,env,text,required,fingerprint)
+                summary['archive_cases']=cases
+                separate=sum(row['passed'] for row in cases.values())
+                if separate!=summary['passed']:
+                    raise ValueError(f"{separate} separately logged tests for {summary['passed']} passes")
+                if any(row['unreached_cases'] for row in cases.values()):status=1
+            except Exception as exc:
+                summary['archive_case_error']=str(exc)[-1200:]
+                status=1
         case='payload_tests::seeded_archive_limit_covers_tar_and_gzip_bytes'
         n=compression.read_text().splitlines().count(case)
         summary['archive_limit_calls']=n

@@ -7,7 +7,8 @@ From the pinned workspace, cargo test --offline --locked -p exact-static-web
 passed, 4 failed, 117 ignored. All four failures say
 "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory".
 Neither esbuild nor tsc is on PATH or in the Rust tree. No installs are
-authorized. The full control diagnostics are in oracle/stock-exact-static-web.log.txt. Rung 3 needs the pinned tools.
+authorized. The full control diagnostics are in
+oracle/stock-exact-static-web.log.txt. Rung 3 needs the pinned tools.
 
 ## Friction
 
@@ -19,7 +20,7 @@ calls would remove this build step.
 
 With m a Slice[u32], let count=m.len/3 and four successive
 for i in 0..<count loops over parent, role and keyboard triples, even
-extracting the ancestor walk left this diagnostic on 9d7587d8:
+extracting the ancestor walk left this diagnostic during the first port.
 
     Lean certify gate failed on `history` (120 residual site(s)): web_tab_select (function 19) failed Lean cutpoint check
 
@@ -133,3 +134,33 @@ The probe emitted 872 bytes before Node reported
 `ERR_MODULE_NOT_FOUND` for playwright-core. See repro/browser.log.txt.
 The other two test files have been replayed. The coverage ledger
 credits no integrated rung to either while the suites fail.
+
+## Browser driver preflight on compiler 335a4d45
+
+The K tab probe again emitted 872 bytes. The browser launcher still
+requires the checkout's pinned playwright-core. The exact routed driver
+also fails during import without rolldown/parseAst, before launching
+Chromium. From the scratch probe tree after a full check, run
+
+```sh
+cd "$CARGO_TARGET_DIR/history/probe-tree"
+bun --no-install -e "await import('./web/tests/routed-turn-differential/run.mjs')"
+```
+
+See repro/driver-preflight.log.txt. Both dependencies are absent in the
+archive. The Rust publication and engine batches can run independently.
+No installs or changes to the pinned driver were made.
+
+## Matrix publication
+
+The full linked mechanism matrix failed one additional publication with
+Style(BadColor) on native-select+design-mode. Both binaries sometimes
+pass all 2,701 inputs including the seven expected refusals. Repeating
+the original test also reproduced BadColor in stock Rust. Run the
+mechanism_matrix test executable named in the corresponding Cargo log
+from that build's web directory with
+`--exact every_mechanism_and_pair_publishes --nocapture`.
+The paired runs and additional stock repeats are recorded in
+oracle/matrix-retries.log.txt. The cause is open. This blocks integrated
+credit even though an isolated linked pass exercised all the document
+checks in support/window_keys.rs.

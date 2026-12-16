@@ -35,15 +35,19 @@ the incarnation and epoch. A missing stamp leaves the epoch alone.
 This keeps ownership simple at the cost of linear suffix moves. Repeated
 insertion at the front can cost quadratic time. This is a local K map
 with cursor-specific marked rows and immediate byte reclamation. There
-is no equivalent in base snapshot 006.
+is no equivalent in base snapshot 007.
 
 Native registry code imports AppleRegistry from the frozen types file.
-Record imports cannot carry the private edited arena arguments into
-AppleNames. The owner, private routines, and shared definitions are joined
-once. The oracle selects complete provider declarations in dependency
-order and drops export annotations when composing them. It verifies
+On 335a4d45 AppleNames imports AppleIdentifier and AppleCursor. Only
+the owner and private routines are joined. Its edited arenas belong to
+the owner. Ordinary K callers pass an arena loan to a sibling module,
+but the native owner rejects an executable dependency. The oracle
+selects complete provider declarations in dependency order and drops
+export annotations when composing them. It verifies
 every vendor file byte for byte first. The plan, core-plan, core-eval,
-core style and Apple tool sources and base snapshot 006 are immutable.
+core style and Apple tool sources are immutable. The lead text helper
+matches base snapshot 007. The observation provider keeps its own
+unchanged copies from 006.
 The declaration list in oracle/plan_deps.txt is the plan decoder closure.
 The admission library uses a distinct symbol prefix to avoid duplicate
 exports of shared instruction readers.
@@ -74,12 +78,24 @@ paired process in [bench-memory.txt](oracle/bench-memory.txt). Those
 figures include both implementations. They cannot isolate one call or
 predict the cursor, decoder, actual rendering or startup cost.
 
-On compiler 9d7587d8 the [new nine-pair run](oracle/bench-update4.txt)
+On compiler 9d7587d8 the [nine-pair run](oracle/bench-update4.txt)
 had medians of 2.897167 ms for K and 3.473542 ms for Rust. On the
 [same executable under time](oracle/bench-update4-memory.txt) the order
 reversed, with 2.115625 ms for K and 1.909833 ms for Rust. Maximum RSS
 was 5,603,328 bytes and peak footprint was 1,835,488 bytes for the pair.
 This variance on a shared host precludes a speedup claim.
+
+The [update 5 pairs](oracle/bench-update5.txt) on 91ed8193 measured
+1.874625 ms for K and 1.746000 ms for Rust at the median. A second
+[run with memory accounting](oracle/bench-update5-memory.txt) measured
+2.722417 ms and 2.080000 ms respectively. Maximum RSS was 5,619,712
+bytes for both implementations in one process. The registry remained
+40 bytes. These measurements cover only the selector.
+
+On 335a4d45 the [nine pairs](oracle/bench-update6.txt) had medians
+of 2.115917 ms for K and 1.761417 ms for Rust. The [repeat under
+time](oracle/bench-update6-memory.txt) measured 1.849042 ms and
+1.625958 ms. Paired maximum RSS was 5,619,712 bytes.
 
 First standalone benchmark attempts exposed a release panic strategy
 mismatch and bitcode that the linker could not read. Matching panic=abort
@@ -99,8 +115,8 @@ full error text against the K-backed boundary on one million inputs.
 The generated comparison is native. Fixed wire vectors compare status
 and error tag on every arm. No claim of exhaustive plan grammar coverage.
 
-[Mutation sample](oracle/mutations.tsv) records the original result for
-each selected fault. The first cursor run missed a changed initial
+[Mutation sample](oracle/mutations.tsv) records the update 5 rerun for
+each selected fault. The rerun rejected 209 of 216 changes directly. The first cursor run missed a changed initial
 retirement index. Adding a slot and immediately retiring it caught that
 fault. The links runs needed both the seek diagnostic and a non-list-only
 scan. The reruns refused all selected faults in those files. For admission
@@ -146,10 +162,15 @@ and 1,840 references with zero errors and zero unchecked. A final
 combined `npm run check` then passed in 49.67 seconds, including
 the same 299 documents and 1,840 references.
 
+On update 6, the full offline repository check passed in 39.16 seconds.
+All 22 regressions passed. The issue check passed, and the scan verified
+2,169 references in 328 LLP documents with zero errors or unchecked
+references.
+
 ## Final lead result
 
 The three Lean builds approved 92 of 164 registry and reader sites,
-1,012 of 1,630 admission sites and 32 of 52 owner sites. The 710 remaining
+1,014 of 1,630 admission sites and 32 of 52 owner sites. The 708 remaining
 sites retain runtime checks. Test counts in [evidence.json](evidence.json)
 are 311 general tests and 11 admission tests on all three arms, 322 Wasm
 tests and 298 assertions in the persistent native owner driver. The
@@ -198,12 +219,12 @@ lend. These standalone projections do not establish ownership of the
 producer of that value. See each group's research file for the exact
 boundary and the Rust code that remains.
 
-The direct drivers checked 1,450 additional fixtures on each of native
+The direct drivers checked 1,696 additional fixtures on each of native
 O3, ASan/UBSan, Pilot and Node Wasm. The six release builds reported 288
-approved and 142 residual Lean sites. A seed changes one decision at a
+approved and 143 residual Lean sites. A seed changes one decision at a
 time and must produce a false assertion. A separate runtime challenge
-removes each generated ABI entry in turn. All 43 seeds and 38 bypasses
-were detected. The Wasm mutation sample rejected 72 of 72 edits after
+removes each generated ABI entry in turn. All 46 seeds and 39 bypasses
+were detected. The Wasm mutation sample rejected 84 of 84 edits after
 adding unsupported probe sizes to the session corpus. The production
 URL operation takes a growable scratch loan. The fixture's 32 and 2,048
 word capacities are only used to exercise refusal and successful output.
@@ -235,7 +256,7 @@ harness revision, link count, stock and adapted summaries and failure
 diagnostics. Checks ran serially on isolated copies. The queued session
 and window checks included the provider-selection correction. The session
 and window retry also include the refreshed validator and measured
-generator counts. Only the session run has the current set of adapters.
+generator counts. The session run ended the update 4 sequence.
 The earlier window inventory included the superseded local gestures
 implementation. The retry did not modify the incoming group's files.
 
@@ -243,7 +264,199 @@ The first optional Canvas run stopped after stock with the diagnostic
 "AttributeError: 'function' object has no attribute 'split'". The corrected
 run includes min-content shaping and both queued-input cases. All three
 passed on each side. All five carrier tests passed in each configuration,
-including the Swift host and timeout recovery. The combined default run
-retains the two pinned Swift failures and reports the incoming group's
-missing check separately. The root command returns 1. The repository
-gate passed all 22 regression checks and verified 1,889 references.
+including the Swift host and timeout recovery.
+
+## Joining gestures and both scene schemas
+
+The 7ed7c602a merge supplied the independent gesture check together with
+its motion dependency. Its 179 observations, 187 four-backend cases and
+twelve mutation checks are separate from the six additional groups.
+The independent Darwin replay initially failed because ld64.lld could
+not interpret the current SDK's arm64e.x1 targets. The lead passes the
+same Apple linker override used for the other native checks.
+
+Three integration failures were specific to our adapters. The exported
+viewport macro expanded in exact-apple-inputs, where the private window
+module did not exist. It now calls a hidden re-export through the defining
+crate. The image build script generates a second revision module and could
+not resolve the session crate's private bindings. The revision module
+now refers to the generated bindings by path. Finally, the image-only
+revision was refused because the second catalogue inserts Image at
+ordinal 6 in both tables. Admission and modal classification project
+these tags in K. The borrowed row continues to carry its original tag.
+
+The native test workspace includes all nine adapters. Stock and adapted
+runs passed 47 session library tests, both native event tests and the
+image ABI test. In particular the foreign and live snapshot visitors ran
+with the gesture and motion ports. Withholding the K snapshot visit or
+the gesture sync independently failed the live visitor assertion. The
+additional catalogue driver compared 1,224 results across both providers,
+UIKit and AppKit, ordinals 0 through 100 and u32 maximum, including modal
+identity. The two native event tests post directly to the engine. Passing
+them does not establish that K owns that path.
+
+The full native Cargo command was also run on both trees. It stopped in
+the original image library tests. Six calls to take(None) require a bool
+and navigation_tests.rs:127 reads a field while a mutable borrow is live.
+The seven compiler diagnostics agree by code, message and source position.
+Together with the two default Swift contract failures they keep the root
+command red. The focused tests cannot establish rung 3.
+
+## Shared declaration trial on 335a4d45
+
+All 33 declarations and 165 fields passed by value and by edit. A
+second module read the caller's K arena, wrote an output record and
+appended a copy. The caller checked every field of the original,
+edited and appended values on O3, ASan/UBSan, Pilot and Wasm. In
+a separate test the generated Rust bindings lent numeric record
+slices to two K modules. All 33 types rejected each empty loan,
+copied the correct fields and preserved a second destination row.
+
+The actual AppleNames driver passed with imported record definitions.
+Importing its executable visit and finish helpers instead failed with
+`owner dependencies must contain only public records and imports`.
+The owner now joins only those routines with cursor.lsrk. The portable
+and mutation runners import the same declarations. Public nested records
+also passed a separate build. A public sum import, taking a record
+arena as a slice and editing a shortened fixed array loan still failed.
+The lane BLOCKERS.md contains the minimal sources.
+
+The installed compiler changed during an earlier aggregate run. The
+driver now checks the actual compiler identity before and after each
+aggregate run and refuses to publish under a mismatched pin. The
+gesture group's independent evidence belongs to that lane. The
+combined report includes a fresh run from its isolated copy.
+
+### Repeating the native comparison
+
+One stock run reused a generated snapshot with a call to
+`k::apple_snapshot_apply` and failed to link. Cargo had kept the output
+from an adapted run. The staged copy preserves the original timestamps
+and the image generator also reads files outside its own package.
+The joint comparison now uses a separate target and clears the images,
+inputs, session and motion packages before each profile. It inspects the
+generated snapshot in every image output directory. The call must be
+absent from stock and present in the adapted profile.
+
+I reran the full joint comparison with the adapted artifacts still in
+the target directory. Both runs produced identical native evidence.
+Each run checked one generated snapshot per profile, found the same
+seven source errors, passed the same 50 focused tests on both sides,
+compared 1,224 catalogue results and detected each skipped call.
+
+## Publishing the shared Apple state
+
+The 33 frozen declarations still come from types.lsrk. The first four added rows
+combine these declarations in the module that owns each collection.
+The label cache uses eight slots per bucket and reserves up to 256
+bytes per slot. A hit does not affect eviction order. In the exchange
+map, rows stay in UTF-8 byte order while names stay in the byte slab.
+Updating a name returns its previous handle. The cancellation lookup
+therefore preserves the first matching label of the Rust BTreeMap.
+Live calls preserve ticket order and only commit a proposed sequence
+after an engine acceptance. A completion removes the row before calling
+the host. The [group notes](LEAD-NOTES.md) give the full import list.
+
+### Boundary tests
+
+The first label sample found two untested rollback paths. Limiting the
+byte arena and then the row arena exercised failures on opposite sides
+of reservation. Two intentionally broken loops failed to terminate.
+I stopped those two mutant processes, replaced the reserve and rollback
+loops with bounded ranges and repeated the samples. The window check
+also exposed a length overflow guard that required more than four
+gigabytes to exercise directly. The intent writer now accepts the
+caller's byte limit and checks the first component before subtraction.
+The tests use exact, one-short and shorter-than-URL budgets. The frame
+test now forces failure of the row append before publication.
+
+Each shared module has its own consumer. Native, sanitizer and Pilot
+replays use laser test. A separate release build runs the same tests
+in Node Wasm. The joint run combined the test import lists and left all
+ten modules unchanged. It used 20 frozen declarations and repeated all
+14 tests on each backend. The joint Wasm build approved 85 of 140 Lean
+sites. Its 55 remaining sites keep their runtime checks. These are the
+same cases as the individual clients.
+
+The first ten modules used 12 edits per shared implementation
+at seed 1. All 120 were refused. The [recorded results](oracle/shared)
+include the pin and hashes of each module, types, fixture and harness.
+The gesture input check covers the original join, sources, vectors,
+test tools and types. It rejected a changed vector in a scratch copy.
+Only the isolated mutation step reads the previous TSVs. The group
+runner still checks each refusal and rebuilds and compares live outputs.
+
+### Rust state comparison
+
+The [storage oracle](oracle/storage.py) extracts the three unmodified
+turn methods, WindowIntent, WindowIo, write_window_intent_out and WakeBox
+from the pinned source. A test struct supplies only the turns field.
+For each of the 6,561 sequences of eight keep, read and finish calls we
+compared every intermediate mode. Twenty-five intent cases compare the
+actual byte pairs and lengths, including absent, empty, non-ASCII and
+embedded-zero inputs. A guard byte follows each destination. Four
+callback configurations with zero through 32 Arc clones give 132 wake
+lifetimes. The K caller holds and releases corresponding references,
+checking callback counts against the original WakeBox and its Drop.
+The test serializes those events. Thread scheduling, CF resources and
+the engine remain outside this comparison. See [NEEDS.md](NEEDS.md).
+
+The path census excludes five files with no Apple-owned type to import.
+The ASCII and Swift source tests inspect other languages. The standalone
+preferences test uses the plan codec and CFPreferences. The Markdown
+binding needs the editor wire protocol. The no_std runtime needs libc
+and panic hooks. Published modules have no automatic coverage credit.
+
+## Adoption and subsequent shared modules
+
+The first path-level ledger is in 36f63aa14. SessionState had 9,531
+waiting lines. The controller was the smallest complete operation that
+could exercise its request boundary without moving code owned by another
+lane. The macro still exports the two original symbols. A K call decides
+whether to request an update. A named predicate selects the base words or
+the full region payload. The stored entry tag is matched inside the K
+module. The host executes the one requested engine operation and returns
+the resize recorder’s status. This proves the request path. The persistent
+session index and loader lifetime remain separate adoption work.
+
+The recording driver ran the original macro and each variant against the
+same engine types. The 64 combinations in each profile vary entry point,
+sample, keyboard, regions, engine availability and return value. Payload
+checks cover negative zero, a supplied zero keyboard height, a NaN payload
+and all 20 layout edges. Both skipped calls changed 64 cases. Overwriting
+the K result changed 48 normal cases and all 64 Canvas cases. The driver
+uses a recording engine. The combined Cargo run independently compiles
+the replacement into the disposable session crate.
+
+The first controller mutation changed the flag bound from inclusive to
+exclusive. Both the malformed request and an absent sample returned -1.
+The entry now returns -2 for invalid internal buffers or flags while the
+two public C signatures preserve their original results. The gesture
+queue sample exposed the need to test unequal queue lengths during a
+zero-capacity take. Both updated samples rejected 12 of 12 edits.
+
+[Shared checks](shared/checks.tsv) records a 13-archive build at each step.
+The final graph contains 17 modules, 24 directly imported frozen records
+and 22 tests on each backend. Its release Wasm build approved 176 of 263
+Lean sites. All 204 sampled shared edits were rejected. The [export
+inventory](EXPORTS.md) lists each stable record and operation. The
+[provider ledger](NEEDS.md) lists the remaining boundaries by crate.
+
+The merge of 549c1a092f brought the other writer’s AppleGestureStore,
+including its two pending queues. Keep that storage. The typed event
+borrow is still open. The combined runner verifies the input and result
+digests of all six gesture samples using the writer’s own fingerprint
+function and cache format. It runs the original group runner unchanged.
+
+### Provider comparisons
+
+The [session clients](oracle/session_providers.py) verify every vendored
+file against the owning crate before joining in its published order.
+The observation client passes the settings test’s two-element UTF-8 list
+through obs_encode and obs_decode, checks the wrong type and compares the
+Apple limit to OBS_PERSIST_LIMIT. The Markdown client compiles the original
+41-line C entry with the pinned Rust markdown crate, frees every reply
+and compares the bytes to the K selector plus md_request. It covers reading,
+reveal, bold, link, heading and unknown command. The fixed inputs fit in an
+8,192-word request. Wide-bank handling and live platform ownership remain
+outside those seven test cases. No provider test earns a coverage promotion.

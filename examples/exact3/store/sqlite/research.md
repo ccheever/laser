@@ -194,3 +194,27 @@ covering delete draining, scan direction, cell errors and busy checkpoints.
 Nine paired placement samples on 9d7587d8 are in oracle/paired-9d7587d8.csv.
 The medians were 4.545 ms for Rust and 5.777 ms for K. Each reported
 zero allocated bytes. These measurements cover cell placement only.
+
+The first Linux archive run on 9d7587d8 passed the five schema laws.
+The matrix stopped at matrix.rs line 812 with OS error 28 while copying
+a database on the shared scratch disk. On the full retry, the test
+temporary directory used a filesystem with more space. All six cases
+passed in 726.00 seconds, including both unchanged warm time assertions.
+Both launches used external CPU affinity 76.
+
+The replay passed 296 cases and rejected 81 explicit faults. Lean
+approved 272 sites and retained 127 runtime checks. The ten generated
+entries each matched one million Rust results. All 34 altered answers
+and all 34 bypasses were detected. The two stock observations passed.
+
+## Fifth compiler update
+
+The nine paired samples in oracle/paired-91ed8193.csv give medians
+of 3.629 ms for Rust and 4.740 ms for K. The placement checksum
+matches the fourth update and both sides still allocate zero bytes.
+
+The full Linux run passed on 91ed8193. Lean approved 273 sites and
+retained 126 runtime checks. All six unchanged schema cases passed
+on CPU 76 in 800.04 seconds. The command list, test counts, ten
+million generated comparisons and both sets of 34 runtime witnesses
+matched the fourth update.

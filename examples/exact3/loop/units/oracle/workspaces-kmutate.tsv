@@ -1,0 +1,402 @@
+file	line	class	was	became	result	seconds	source
+workspaces.lsrk	5	3	0	1	refused	1	s[0]=0
+workspaces.lsrk	5	3	0	1	refused	2	s[0]=0
+workspaces.lsrk	6	3	7	6	SURVIVED	1	s[7]=0
+workspaces.lsrk	6	3	0	1	refused	2	s[7]=0
+workspaces.lsrk	6	3	7	8	SURVIVED	2	s[7]=0
+workspaces.lsrk	7	3	8	9	refused	1	s[8]=0
+workspaces.lsrk	7	3	8	7	refused	1	s[8]=0
+workspaces.lsrk	7	3	0	1	refused	1	s[8]=0
+workspaces.lsrk	8	3	9	8	refused	1	s[9]=start
+workspaces.lsrk	8	3	9	10	refused	1	s[9]=start
+workspaces.lsrk	9	3	10	9	refused	1	s[10]=n
+workspaces.lsrk	9	3	10	11	refused	1	s[10]=n
+workspaces.lsrk	10	3	11	10	refused	1	s[11]=status
+workspaces.lsrk	10	3	11	12	refused	1	s[11]=status
+workspaces.lsrk	11	3	12	11	refused	1	s[12]=n
+workspaces.lsrk	11	3	12	13	refused	1	s[12]=n
+workspaces.lsrk	12	3	0	1	refused	1	s[14]=0
+workspaces.lsrk	12	3	14	13	refused	1	s[14]=0
+workspaces.lsrk	12	3	14	15	refused	1	s[14]=0
+workspaces.lsrk	13	3	15	14	refused	1	s[15]=error
+workspaces.lsrk	13	3	15	16	refused	1	s[15]=error
+workspaces.lsrk	14	3	0	1	refused	1	return 0
+workspaces.lsrk	18	3	1	2	refused	1	return lo_units_meta_done(status: 1, error: code, start: 0, n: 0, edit s:)
+workspaces.lsrk	18	3	1	0	refused	1	return lo_units_meta_done(status: 1, error: code, start: 0, n: 0, edit s:)
+workspaces.lsrk	18	3	0	1	refused	1	return lo_units_meta_done(status: 1, error: code, start: 0, n: 0, edit s:)
+workspaces.lsrk	18	3	0	1	refused	2	return lo_units_meta_done(status: 1, error: code, start: 0, n: 0, edit s:)
+workspaces.lsrk	22	1	size>0xffffffff	false	refused	1	if size>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	22	1	size>0xffffffff	true	refused	1	if size>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	22	1	>	>=	refused	1	if size>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	22	3	0xffffffff	0x100000000	refused	1	if size>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	22	3	0xffffffff	0xfffffffe	refused	1	if size>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	22	3	1	0	refused	3	if size>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	22	3	1	2	refused	1	if size>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	23	3	0	1	refused	1	s[0]=as_u64(op)
+workspaces.lsrk	24	3	1	2	refused	1	s[1]+=1
+workspaces.lsrk	24	3	1	0	refused	1	s[1]+=1
+workspaces.lsrk	24	3	1	2	refused	2	s[1]+=1
+workspaces.lsrk	24	3	1	0	refused	3	s[1]+=1
+workspaces.lsrk	25	3	17	16	refused	1	s[2]=s[17]
+workspaces.lsrk	25	3	2	3	refused	1	s[2]=s[17]
+workspaces.lsrk	25	3	17	18	refused	1	s[2]=s[17]
+workspaces.lsrk	25	3	2	1	refused	1	s[2]=s[17]
+workspaces.lsrk	26	3	3	4	refused	1	s[3]=1
+workspaces.lsrk	26	3	1	2	refused	1	s[3]=1
+workspaces.lsrk	26	3	3	2	refused	3	s[3]=1
+workspaces.lsrk	26	3	1	0	refused	1	s[3]=1
+workspaces.lsrk	27	3	4	3	refused	1	s[4]=phase
+workspaces.lsrk	27	3	4	5	refused	2	s[4]=phase
+workspaces.lsrk	28	3	5	6	SURVIVED	1	s[5]=0
+workspaces.lsrk	28	3	0	1	refused	1	s[5]=0
+workspaces.lsrk	28	3	5	4	refused	1	s[5]=0
+workspaces.lsrk	29	3	6	5	refused	1	s[6]=size
+workspaces.lsrk	29	3	6	7	refused	2	s[6]=size
+workspaces.lsrk	30	3	7	8	SURVIVED	1	s[7]=0
+workspaces.lsrk	30	3	0	1	refused	1	s[7]=0
+workspaces.lsrk	30	3	7	6	refused	1	s[7]=0
+workspaces.lsrk	31	3	0	1	refused	1	s[8]=0
+workspaces.lsrk	31	3	8	7	refused	1	s[8]=0
+workspaces.lsrk	31	3	8	9	refused	1	s[8]=0
+workspaces.lsrk	32	3	0	1	refused	1	s[9]=0
+workspaces.lsrk	32	3	9	10	refused	1	s[9]=0
+workspaces.lsrk	32	3	9	8	refused	1	s[9]=0
+workspaces.lsrk	33	3	10	11	refused	1	s[10]=0
+workspaces.lsrk	33	3	10	9	refused	1	s[10]=0
+workspaces.lsrk	33	3	0	1	refused	1	s[10]=0
+workspaces.lsrk	34	3	11	10	refused	1	s[11]=4
+workspaces.lsrk	34	3	11	12	refused	1	s[11]=4
+workspaces.lsrk	34	3	4	5	refused	2	s[11]=4
+workspaces.lsrk	34	3	4	3	refused	1	s[11]=4
+workspaces.lsrk	35	1	op==1	true	refused	0	if op==1:
+workspaces.lsrk	35	1	op==1	false	refused	1	if op==1:
+workspaces.lsrk	35	1	==	!=	refused	1	if op==1:
+workspaces.lsrk	35	3	1	0	refused	1	if op==1:
+workspaces.lsrk	35	3	1	2	refused	1	if op==1:
+workspaces.lsrk	36	3	9	8	refused	1	s[9]=offset
+workspaces.lsrk	36	3	9	10	refused	3	s[9]=offset
+workspaces.lsrk	37	3	10	9	refused	1	s[10]=n
+workspaces.lsrk	37	3	10	11	refused	1	s[10]=n
+workspaces.lsrk	38	3	11	10	refused	1	s[11]=3
+workspaces.lsrk	38	3	11	12	refused	1	s[11]=3
+workspaces.lsrk	38	3	3	2	refused	2	s[11]=3
+workspaces.lsrk	38	3	3	4	refused	1	s[11]=3
+workspaces.lsrk	40	3	7	6	refused	1	s[7]=offset
+workspaces.lsrk	40	3	7	8	SURVIVED	1	s[7]=offset
+workspaces.lsrk	41	3	8	9	refused	2	s[8]=n
+workspaces.lsrk	41	3	8	7	refused	1	s[8]=n
+workspaces.lsrk	46	1	<	<=	refused	0	for i in 0..<value.len:
+workspaces.lsrk	51	1	present	true	refused	0	if present:
+workspaces.lsrk	51	1	present	false	refused	1	if present:
+workspaces.lsrk	52	1	s[17]==0	false	refused	1	if s[17]==0:
+workspaces.lsrk	52	1	==	!=	refused	1	if s[17]==0:
+workspaces.lsrk	52	1	s[17]==0	true	refused	1	if s[17]==0:
+workspaces.lsrk	52	3	17	16	refused	1	if s[17]==0:
+workspaces.lsrk	52	3	17	18	refused	1	if s[17]==0:
+workspaces.lsrk	52	3	0	1	refused	2	if s[17]==0:
+workspaces.lsrk	53	3	1	2	refused	1	s[16]=1
+workspaces.lsrk	53	3	16	15	refused	1	s[16]=1
+workspaces.lsrk	53	3	1	0	refused	1	s[16]=1
+workspaces.lsrk	53	3	16	17	refused	2	s[16]=1
+workspaces.lsrk	55	3	2	3	refused	1	s[16]+=2
+workspaces.lsrk	55	3	16	17	refused	1	s[16]+=2
+workspaces.lsrk	55	3	16	15	refused	2	s[16]+=2
+workspaces.lsrk	55	3	2	1	refused	2	s[16]+=2
+workspaces.lsrk	56	3	1	2	refused	1	s[17]+=1
+workspaces.lsrk	56	3	1	0	refused	1	s[17]+=1
+workspaces.lsrk	56	3	17	18	refused	1	s[17]+=1
+workspaces.lsrk	56	3	17	16	refused	1	s[17]+=1
+workspaces.lsrk	57	3	14	15	refused	1	s[14]-=1
+workspaces.lsrk	57	3	1	2	refused	2	s[14]-=1
+workspaces.lsrk	57	3	14	13	refused	1	s[14]-=1
+workspaces.lsrk	57	3	1	0	refused	1	s[14]-=1
+workspaces.lsrk	58	1	s[17]==2	false	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	1	==	!=	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	1	s[17]==2	true	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	3	17	16	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	3	0	1	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	3	0	1	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	3	17	18	refused	2	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	3	0	1	refused	2	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	3	2	3	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	3	2	1	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	58	3	0	1	refused	1	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+workspaces.lsrk	59	2	+	-	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	18	17	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	18	19	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	1	0	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	128	129	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	0	1	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	1	2	refused	2	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	128	127	refused	2	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	1	0	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	1	2	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	59	3	0	1	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+workspaces.lsrk	65	1	!=	==	refused	0	if lo_process_reason(s: bytes.tail(offset).take(n))!=0:
+workspaces.lsrk	65	1	lo_process_reason(s: bytes.tail(offset).take(n))!=0	true	refused	0	if lo_process_reason(s: bytes.tail(offset).take(n))!=0:
+workspaces.lsrk	65	1	lo_process_reason(s: bytes.tail(offset).take(n))!=0	false	refused	0	if lo_process_reason(s: bytes.tail(offset).take(n))!=0:
+workspaces.lsrk	65	3	0	1	refused	1	if lo_process_reason(s: bytes.tail(offset).take(n))!=0:
+workspaces.lsrk	66	3	3	4	refused	1	return lo_units_meta_done(status: 1, error: 3, start: as_u64(offset), n: as_u64(n), edit s: state)
+workspaces.lsrk	66	3	1	0	refused	1	return lo_units_meta_done(status: 1, error: 3, start: as_u64(offset), n: as_u64(n), edit s: state)
+workspaces.lsrk	66	3	1	2	refused	1	return lo_units_meta_done(status: 1, error: 3, start: as_u64(offset), n: as_u64(n), edit s: state)
+workspaces.lsrk	66	3	3	2	refused	1	return lo_units_meta_done(status: 1, error: 3, start: as_u64(offset), n: as_u64(n), edit s: state)
+workspaces.lsrk	70	2	+	-	refused	1	lo_units_meta_put(value: suffix, edit dst: bytes.tail_mut(offset+n))
+workspaces.lsrk	71	2	+	-	refused	1	return lo_units_meta_done(status: 1, error: 2, start: 0, n: as_u64(offset+n+suffix.len), edit s: state)
+workspaces.lsrk	71	2	+	-	refused	1	return lo_units_meta_done(status: 1, error: 2, start: 0, n: as_u64(offset+n+suffix.len), edit s: state)
+workspaces.lsrk	71	3	1	0	refused	2	return lo_units_meta_done(status: 1, error: 2, start: 0, n: as_u64(offset+n+suffix.len), edit s: state)
+workspaces.lsrk	71	3	1	2	refused	1	return lo_units_meta_done(status: 1, error: 2, start: 0, n: as_u64(offset+n+suffix.len), edit s: state)
+workspaces.lsrk	71	3	2	1	refused	2	return lo_units_meta_done(status: 1, error: 2, start: 0, n: as_u64(offset+n+suffix.len), edit s: state)
+workspaces.lsrk	71	3	2	3	refused	1	return lo_units_meta_done(status: 1, error: 2, start: 0, n: as_u64(offset+n+suffix.len), edit s: state)
+workspaces.lsrk	71	3	0	1	refused	2	return lo_units_meta_done(status: 1, error: 2, start: 0, n: as_u64(offset+n+suffix.len), edit s: state)
+workspaces.lsrk	75	3	4	3	refused	1	let phase=as_u32(s[4])
+workspaces.lsrk	75	3	4	5	refused	1	let phase=as_u32(s[4])
+workspaces.lsrk	76	2	+	-	refused	1	let prefix=manifest.len+2
+workspaces.lsrk	76	3	2	3	refused	2	let prefix=manifest.len+2
+workspaces.lsrk	76	3	2	1	refused	1	let prefix=manifest.len+2
+workspaces.lsrk	77	1	phase==1 or phase==3 or phase==5	true	refused	0	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	1	==	!=	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	1	==	!=	refused	0	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	1	or	and	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	1	or	and	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	1	==	!=	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	1	phase==1 or phase==3 or phase==5	false	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	3	5	4	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	3	3	4	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	3	1	2	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	3	3	2	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	3	1	0	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	77	3	5	6	refused	1	if phase==1 or phase==3 or phase==5:
+workspaces.lsrk	78	1	>	>=	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	1	reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]	false	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	1	or	and	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	1	or	and	refused	0	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	1	!=	==	refused	0	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	1	reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]	true	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	1	!=	==	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	2	1	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	6	5	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	6	7	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	5	6	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	1	2	refused	2	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	10	9	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	10	11	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	1	0	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	0	1	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	5	4	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	78	3	2	3	refused	1	if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	79	1	phase==1	true	refused	0	if phase==1:
+workspaces.lsrk	79	1	phase==1	false	refused	1	if phase==1:
+workspaces.lsrk	79	1	==	!=	refused	1	if phase==1:
+workspaces.lsrk	79	3	1	2	refused	1	if phase==1:
+workspaces.lsrk	79	3	1	0	refused	1	if phase==1:
+workspaces.lsrk	82	1	!=	==	refused	0	if pos!=1:
+workspaces.lsrk	82	1	pos!=1	false	refused	1	if pos!=1:
+workspaces.lsrk	82	1	pos!=1	true	refused	1	if pos!=1:
+workspaces.lsrk	82	3	1	2	refused	1	if pos!=1:
+workspaces.lsrk	82	3	1	0	refused	2	if pos!=1:
+workspaces.lsrk	83	3	47	48	refused	1	bytes[pos]=47
+workspaces.lsrk	83	3	47	46	refused	1	bytes[pos]=47
+workspaces.lsrk	84	3	1	2	refused	1	pos+=1
+workspaces.lsrk	84	3	1	0	refused	1	pos+=1
+workspaces.lsrk	86	2	+	-	refused	1	s[19]=as_u64(pos+manifest.len)
+workspaces.lsrk	86	3	19	20	refused	1	s[19]=as_u64(pos+manifest.len)
+workspaces.lsrk	86	3	19	18	refused	1	s[19]=as_u64(pos+manifest.len)
+workspaces.lsrk	87	3	37	38	refused	1	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	87	3	19	18	refused	1	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	87	3	2	3	refused	1	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	87	3	19	20	refused	1	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	87	3	0	1	refused	1	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	87	3	19	18	refused	1	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	87	3	2	1	refused	2	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	87	3	19	20	refused	1	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	87	3	37	36	refused	1	return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+workspaces.lsrk	88	1	==	!=	refused	1	if phase==5:
+workspaces.lsrk	88	1	phase==5	false	refused	1	if phase==5:
+workspaces.lsrk	88	1	phase==5	true	refused	1	if phase==5:
+workspaces.lsrk	88	3	5	6	refused	3	if phase==5:
+workspaces.lsrk	88	3	5	4	refused	1	if phase==5:
+workspaces.lsrk	89	3	20	19	refused	1	return lo_units_meta_error(manifest:, offset: prefix, n: as_u32(s[20]), edit state: s, edit bytes:)
+workspaces.lsrk	89	3	20	21	refused	1	return lo_units_meta_error(manifest:, offset: prefix, n: as_u32(s[20]), edit state: s, edit bytes:)
+workspaces.lsrk	90	1	s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19])))	true	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	1	!=	==	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	1	not	(removed)	refused	0	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	1	or	and	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	1	s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19])))	false	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	3	19	18	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	3	19	18	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	3	19	20	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	3	19	20	SURVIVED	3	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	3	20	19	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	3	19	18	refused	2	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	3	20	21	refused	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	90	3	19	20	SURVIVED	1	if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+workspaces.lsrk	97	2	+	-	refused	1	let count=as_u64(argv.len+manifest.len)
+workspaces.lsrk	98	3	4	5	refused	1	return lo_units_meta_request(op: 20, phase: 4, size: count, offset: 0, n: count, edit s:)
+workspaces.lsrk	98	3	0	1	refused	1	return lo_units_meta_request(op: 20, phase: 4, size: count, offset: 0, n: count, edit s:)
+workspaces.lsrk	98	3	20	21	refused	1	return lo_units_meta_request(op: 20, phase: 4, size: count, offset: 0, n: count, edit s:)
+workspaces.lsrk	98	3	4	3	refused	1	return lo_units_meta_request(op: 20, phase: 4, size: count, offset: 0, n: count, edit s:)
+workspaces.lsrk	98	3	20	19	refused	1	return lo_units_meta_request(op: 20, phase: 4, size: count, offset: 0, n: count, edit s:)
+workspaces.lsrk	99	1	==	!=	refused	0	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	1	phase==2 and reply[2]==2	false	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	1	phase==2 and reply[2]==2	true	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	1	and	or	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	1	false	true	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	1	==	!=	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	3	2	3	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	3	2	1	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	3	2	1	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	3	2	1	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	3	2	3	refused	1	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	99	3	2	3	refused	2	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+workspaces.lsrk	100	1	reply[5]>0xffffffff	false	refused	1	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	100	1	reply[5]>0xffffffff	true	refused	1	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	100	1	>	>=	refused	1	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	100	3	5	4	refused	1	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	100	3	1	2	refused	1	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	100	3	1	0	refused	1	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	100	3	0xffffffff	0x100000000	refused	1	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	100	3	5	6	refused	1	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	100	3	0xffffffff	0xfffffffe	refused	2	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+workspaces.lsrk	101	3	5	6	refused	1	s[20]=reply[5]
+workspaces.lsrk	101	3	20	19	refused	1	s[20]=reply[5]
+workspaces.lsrk	101	3	5	4	refused	1	s[20]=reply[5]
+workspaces.lsrk	101	3	20	21	refused	1	s[20]=reply[5]
+workspaces.lsrk	102	1	!=	==	refused	1	if reply[2]!=0:
+workspaces.lsrk	102	1	reply[2]!=0	false	refused	1	if reply[2]!=0:
+workspaces.lsrk	102	1	reply[2]!=0	true	refused	1	if reply[2]!=0:
+workspaces.lsrk	102	3	2	1	refused	1	if reply[2]!=0:
+workspaces.lsrk	102	3	2	3	refused	1	if reply[2]!=0:
+workspaces.lsrk	102	3	0	1	refused	1	if reply[2]!=0:
+workspaces.lsrk	103	2	+	-	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	5	4	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	5	4	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	5	6	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	5	6	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	128	127	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	128	129	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	1	2	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	1	0	refused	2	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	5	4	refused	1	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	103	3	5	6	refused	2	return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+workspaces.lsrk	104	1	==	!=	refused	0	if phase==4: return lo_units_meta_advance(present: true, edit s:)
+workspaces.lsrk	104	1	phase==4	true	refused	0	if phase==4: return lo_units_meta_advance(present: true, edit s:)
+workspaces.lsrk	104	1	true	false	refused	1	if phase==4: return lo_units_meta_advance(present: true, edit s:)
+workspaces.lsrk	104	1	phase==4	false	refused	1	if phase==4: return lo_units_meta_advance(present: true, edit s:)
+workspaces.lsrk	104	3	4	3	refused	1	if phase==4: return lo_units_meta_advance(present: true, edit s:)
+workspaces.lsrk	104	3	4	5	refused	1	if phase==4: return lo_units_meta_advance(present: true, edit s:)
+workspaces.lsrk	105	2	+	-	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	2	+	-	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	3	4	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	20	21	refused	2	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	19	20	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	128	129	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	128	127	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	19	18	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	19	18	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	20	19	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	20	19	refused	2	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	1	0	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	19	20	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	1	2	refused	2	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	20	21	refused	1	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	105	3	3	2	refused	2	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+workspaces.lsrk	112	1	state.len<21	false	refused	0	if state.len<21: return 0xffffffff
+workspaces.lsrk	112	1	state.len<21	true	refused	1	if state.len<21: return 0xffffffff
+workspaces.lsrk	112	1	<	<=	refused	1	if state.len<21: return 0xffffffff
+workspaces.lsrk	112	3	21	20	refused	1	if state.len<21: return 0xffffffff
+workspaces.lsrk	112	3	0xffffffff	0xfffffffe	refused	1	if state.len<21: return 0xffffffff
+workspaces.lsrk	112	3	21	22	refused	1	if state.len<21: return 0xffffffff
+workspaces.lsrk	112	3	0xffffffff	0x100000000	refused	0	if state.len<21: return 0xffffffff
+workspaces.lsrk	113	1	==	!=	refused	1	if action==0:
+workspaces.lsrk	113	1	action==0	false	refused	0	if action==0:
+workspaces.lsrk	113	1	action==0	true	refused	1	if action==0:
+workspaces.lsrk	113	3	0	1	refused	1	if action==0:
+workspaces.lsrk	114	1	<	<=	refused	0	for i in 0..<21:
+workspaces.lsrk	114	3	21	22	refused	1	for i in 0..<21:
+workspaces.lsrk	114	3	21	20	refused	1	for i in 0..<21:
+workspaces.lsrk	115	3	0	1	refused	1	state[i]=0
+workspaces.lsrk	116	1	!=	==	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	1	or	and	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	1	operation!=1 or input.len==0 or input[0]!=47	true	refused	0	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	1	or	and	refused	0	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	1	operation!=1 or input.len==0 or input[0]!=47	false	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	1	!=	==	refused	0	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	1	==	!=	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	3	0	1	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	3	0	1	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	3	4	3	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	3	1	0	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	3	4	5	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	3	1	2	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	3	47	46	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	116	3	47	48	refused	1	if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+workspaces.lsrk	117	3	2	3	refused	1	state[14]=2
+workspaces.lsrk	117	3	14	15	refused	1	state[14]=2
+workspaces.lsrk	117	3	2	1	refused	2	state[14]=2
+workspaces.lsrk	117	3	14	13	refused	2	state[14]=2
+workspaces.lsrk	118	3	18	17	refused	1	state[18]=as_u64(input.len)
+workspaces.lsrk	118	3	18	19	refused	1	state[18]=as_u64(input.len)
+workspaces.lsrk	119	2	+	-	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	1	2	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	0	1	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	1	0	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	1	0	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	1	2	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	18	17	refused	2	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	128	129	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	18	19	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	0	1	refused	3	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	119	3	128	127	refused	1	return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+workspaces.lsrk	120	3	0	1	refused	1	let op=as_u32(state[0])
+workspaces.lsrk	121	1	op==0	true	refused	1	if op==0: return 0
+workspaces.lsrk	121	1	op==0	false	refused	1	if op==0: return 0
+workspaces.lsrk	121	1	==	!=	refused	1	if op==0: return 0
+workspaces.lsrk	121	3	0	1	refused	2	if op==0: return 0
+workspaces.lsrk	121	3	0	1	refused	2	if op==0: return 0
+workspaces.lsrk	122	1	==	!=	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	1	action==2	true	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	1	action==2	false	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	3	0	1	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	3	2	3	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	3	2	3	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	3	0	1	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	3	2	1	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	3	0	1	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	122	3	2	1	refused	1	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+workspaces.lsrk	123	1	!=	==	refused	0	if action!=1 or reply.len<6: return op
+workspaces.lsrk	123	1	action!=1 or reply.len<6	false	refused	0	if action!=1 or reply.len<6: return op
+workspaces.lsrk	123	1	or	and	refused	0	if action!=1 or reply.len<6: return op
+workspaces.lsrk	123	1	<	<=	refused	1	if action!=1 or reply.len<6: return op
+workspaces.lsrk	123	1	action!=1 or reply.len<6	true	refused	1	if action!=1 or reply.len<6: return op
+workspaces.lsrk	123	3	1	2	refused	1	if action!=1 or reply.len<6: return op
+workspaces.lsrk	123	3	6	7	refused	1	if action!=1 or reply.len<6: return op
+workspaces.lsrk	123	3	1	0	refused	3	if action!=1 or reply.len<6: return op
+workspaces.lsrk	123	3	6	5	refused	2	if action!=1 or reply.len<6: return op
+workspaces.lsrk	124	1	or	and	refused	0	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	1	reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]	false	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	1	or	and	refused	0	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	1	!=	==	refused	2	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	1	reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]	true	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	1	!=	==	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	1	!=	==	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	1	0	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	4	5	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	0	1	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	4	3	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	3	4	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	3	4	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	1	2	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	3	2	refused	4	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	3	2	refused	1	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	2	1	refused	2	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	124	3	2	3	refused	2	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+workspaces.lsrk	125	3	13	12	refused	1	state[13]+=1
+workspaces.lsrk	125	3	13	14	refused	1	state[13]+=1
+workspaces.lsrk	125	3	1	0	refused	2	state[13]+=1
+workspaces.lsrk	125	3	1	2	refused	1	state[13]+=1
+workspaces.lsrk	126	1	state[17]==0	false	refused	1	if state[17]==0:
+workspaces.lsrk	126	1	state[17]==0	true	refused	1	if state[17]==0:
+workspaces.lsrk	126	1	==	!=	refused	1	if state[17]==0:
+workspaces.lsrk	126	3	17	18	refused	1	if state[17]==0:
+workspaces.lsrk	126	3	17	16	refused	1	if state[17]==0:
+workspaces.lsrk	126	3	0	1	refused	2	if state[17]==0:

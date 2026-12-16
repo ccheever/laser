@@ -9,5 +9,5 @@ if [[ "${1:-all}" != k ]]; then
     RUST_TREE="$(cd "${RUST_TREE:?}" && pwd -P)"
 fi
 TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/mount.XXXXXXXX")"
-export TMPDIR
+export TMPDIR CARGO_PROFILE_RELEASE_LTO=false
 python3 -B oracle/check.py "${1:-all}"

@@ -38,6 +38,16 @@ fn page_vectors() {
             else {(0,total+n)};
         println!("credit\t{total}\t{n}\t{}",(code<<32)|next as u64);
     }
+    // Same FNV bucket, same byte length, differing only at the last byte.
+    // Ask the full compiler as well as recording the individual claims.
+    let pair=include_str!("duplicate.contract").replace("/articles/", "/p/")
+        .replace(r#""Guide", "guide""#,r#""ek", "e0""#);
+    assert!(pair.contains(r#""/p/:slug""#) && pair.contains(r#""ek", "e0""#));
+    contract::compile(&pair).expect("distinct page keys");
+    for repeat in ["EK","E0"] {
+        let duplicate=pair.replace(r#""e0"]"#,&format!(r#""e0", "{repeat}"]"#));
+        assert_eq!(contract::compile(&duplicate).unwrap_err().id,"route-pages-duplicate");
+    }
     let mut keys=std::collections::BTreeMap::new();
     for &(mode,owner,pattern,raw) in CLAIMS {
         let url = if mode==2 {
@@ -80,6 +90,12 @@ const CLAIMS: &[(u32,u32,&str,&str)] = &[
     (2,11,"/a//:slug/","1"),
     (2,12,"/a/:slug?query","2"),
     (2,13,"/a/:slug","_%."),
+    (2,7,"/p/:slug","ek"),
+    (2,7,"/p/:slug","e0"),
+    (2,7,"/p/:slug","EK"),
+    (2,7,"/p/:slug","E0"),
+    (2,8,"/p/:slug","ek"),
+    (2,8,"/p/:slug","e0"),
 ];
 
 fn page_error_vectors() {
@@ -145,5 +161,48 @@ fn pass_vectors() {
     for (i,(id,msg)) in msgs.into_iter().enumerate() {
         let expected=format!("routes\0{id}\0{msg}");
         println!("pagepass\t{}\t{idx}\t{}\t\t\t\t{}",20+i,hex(name.as_bytes()),hex(expected.as_bytes()));
+    }
+}
+
+// Projection of the pure_rows filter in contract/lower/src/asserts.rs.
+// Keep each attribute's original ordinal, including ignored attributes.
+fn selection_vectors() {
+    for rows in [
+        vec![],vec![(0,"pages",false)],vec![(0,"pages",true)],
+        vec![(0,"other",false),(1,"pages",true),(1,"pages",false),(2,"pages",false)],
+        vec![(0,"pages",false),(0,"pages",true),(1,"Pages",false),(2,"pages",false),(3,"pages",false)],
+        vec![(0,"",false),(1,"π",false),(1,"pages",false),(2,"pAges",false)],
+    ] {
+        let mut names=String::new();
+        let mut fields=Vec::<u32>::new();
+        let mut answer=Vec::new();
+        let mut seen=BTreeSet::new();
+        for (i,(row,name,external)) in rows.into_iter().enumerate() {
+            fields.extend([row,names.len() as u32,name.len() as u32,u32::from(external)]);
+            names.push_str(name);
+            if name=="pages" && seen.insert(row) && !external {answer.push(i as u32);}
+        }
+        let bytes=|xs:&[u32]|hex(&xs.iter().flat_map(|x|x.to_le_bytes()).collect::<Vec<_>>());
+        println!("selection\t{}\t{}\t{}\t{}",hex(names.as_bytes()),bytes(&fields),bytes(&answer),answer.len());
+    }
+}
+
+fn lease_vectors(){
+    let mut cases=values();
+    cases.push(Value::list(vec![Value::str(""),Value::str("é"),Value::Unit,Value::str("a\0b"),
+                                Value::some(Value::str("n")),Value::str("π")]));
+    for v in cases {
+        let wire=prefix(&v);
+        let mut spans=Vec::new();
+        let count=if let Value::List(items)=v {
+            let mut at=5u64;
+            for x in items.iter() {
+                let range=x.as_str().map_or(0,|s| ((at+5)<<32)|s.len() as u64);
+                spans.extend_from_slice(&range.to_le_bytes());
+                at+=prefix(x).len() as u64;
+            }
+            items.len() as i64
+        } else {-2};
+        println!("lease\t{}\t{}\t{count}",hex(&wire),hex(&spans));
     }
 }

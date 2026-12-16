@@ -1,0 +1,7 @@
+// Identical declaration bytes may have required a theme lookup. The
+// style owner records this effect while applying the typed binding.
+pub fn test_web_viewport_theme_input() -> bool:
+	facets fuel
+	let css=b"color:red;"
+	if web_viewport_style(flags: 1,declaration: css)!=9: return false
+	return web_viewport_style(flags: 3,declaration: css)==-3

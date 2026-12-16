@@ -1,0 +1,105 @@
+const CE_CALLBACK_WORDS: u32=15
+// Each suspension uses 15 words above the locals partition. Its stack
+// prefix holds accumulated results, followed by the current item stack.
+// Offsets 0..9 hold end, start, old base, caller sp, locals, pc, source,
+// current child, index and op. The last five hold nodes, bytes, depth and high halves of the PC and end. No pointers survive the call.
+fn ce_begin(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter) -> u32:
+	let c=f.cp-CE_CALLBACK_WORDS
+	f.fuel+=1
+	if f.fuel>65536:
+		f.pc=as_u64(mem[c+5])|(as_u64(mem[c+13])<<32)
+		return 14
+	if f.lp+2>f.limit*2: return CE_WORDS
+	mem[f.lp]=mem[c+7]
+	mem[f.lp+1]=w.pos
+	if not ce_value_number(edit dst: h, edit w:, raw: f64_to_bits(i64_to_f64(as_i64(mem[c+8])))): return w.err
+	f.lp+=2
+	f.next=mem[c+1]
+	f.base=f.sp
+	return 0
+
+fn ce_callback(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, steps: Slice[u64], arg: u64) -> u32:
+	let op=f.op
+	if op==37:
+		if f.sp==f.base: return 2
+		if f.lp>=f.limit*2: return CE_WORDS
+		f.sp-=1
+		mem[f.lp]=mem[f.sp]
+		f.lp+=1
+		return 0
+	if op==38:
+		if arg>=as_u64(f.lp-f.limit): return 7
+		let p=mem[f.limit+as_u32(arg)]
+		return ce_push(edit f:, edit mem:, p:)
+	if op==39:
+		if f.cp>f.limit*2 and f.lp<=mem[f.cp-CE_CALLBACK_WORDS+4]+2: return 1
+		if f.lp==f.limit: return 2
+		f.lp-=1
+		return 0
+	let c=f.cp
+	if arg<as_u64(f.next) or (c>f.limit*2 and arg>ce_callback_end(mem:, cp: c)):
+		if not ce_wire(steps:, next: ce_cursor(arg), edit f:): return 26
+		return 9
+	if f.sp==f.base: return 2
+	let source=mem[f.sp-1]
+	if h[source]!=14: return 4
+	if h.read_u32_le(source+1)==0:
+		f.next=ce_cursor(arg)
+		return 0
+	if mem.len-c-f.aliases<CE_CALLBACK_WORDS: return CE_WORDS
+	f.sp-=1
+	mem[c]=as_u32(arg)
+	mem[c+14]=as_u32(arg>>32)
+	mem[c+1]=f.next
+	mem[c+2]=f.base
+	mem[c+3]=f.sp
+	mem[c+4]=f.lp
+	mem[c+5]=as_u32(f.pc)
+	mem[c+13]=as_u32(f.pc>>32)
+	mem[c+6]=source
+	mem[c+7]=source+5
+	mem[c+8]=0
+	mem[c+9]=op
+	mem[c+10]=1
+	mem[c+11]=0
+	mem[c+12]=0
+	f.cp+=CE_CALLBACK_WORDS
+	return ce_begin(edit f:, edit mem:, edit h:, edit w:)
+
+fn ce_resume(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, steps: Slice[u64]) -> u32:
+	let c=f.cp-CE_CALLBACK_WORDS
+	let end=f.next
+	if not ce_wire(steps:, next: end, edit f:): return 26
+	f.pc=as_u64(f.detail)
+	if f.sp!=f.base+1 or f.lp!=mem[c+4]+2: return 1
+	f.pc=as_u64(mem[c+5])|(as_u64(mem[c+13])<<32)
+	f.op=mem[c+9]
+	let source=mem[c+6]
+	let count=h.read_u32_le(source+1)
+	let item=mem[c+7]
+	let v=mem[f.sp-1]
+	if f.op==49:
+		if h[v]!=1: return 4
+		if h[v+1]==0:
+			f.sp-=1
+		else:
+			mem[f.sp-1]=item
+	if f.sp>f.base:
+		var total=CeSize(nodes: as_u64(mem[c+10]), bytes: as_u64(mem[c+11]), depth: mem[c+12], err: 0)
+		let err=ce_add_value(edit parent: total, s: h, at: mem[f.sp-1])
+		if err!=0: return err
+		mem[c+10]=as_u32(total.nodes)
+		mem[c+11]=as_u32(total.bytes)
+		mem[c+12]=total.depth
+	f.lp=mem[c+4]
+	mem[c+8]+=1
+	if mem[c+8]<count:
+		mem[c+7]=ce_end(s: h, at: item)
+		return ce_begin(edit f:, edit mem:, edit h:, edit w:)
+	f.cp=c
+	f.base=mem[c+2]
+	let kept=f.sp-mem[c+3]
+	if kept==count and f.op==49:
+		f.sp=mem[c+3]
+		return ce_push(edit f:, edit mem:, p: source)
+	return ce_collect(edit f:, edit mem:, edit h:, edit w:, count: kept, t: 14)

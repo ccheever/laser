@@ -1,0 +1,15 @@
+@export_abi
+pub fn gc_str_resource_sample(input: Slice[u8], edit wire: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var backing: FixedArray[u64,6]=fixed_new()
+	var data: FixedArray[u8,64]=fixed_new()
+	var temp: FixedArray[u8,69]=fixed_new()
+	let pool=backing.as_mut_slice()
+	let heap=data.as_mut_slice()
+	let tmp=temp.as_mut_slice()
+	var s=gc_resources_new(false)
+	let ok=gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: input, ticket: 0, revision: 1)
+	if ok!=(s.row!=0): return 0
+	if gc_string_resource_encode(s:, pool:, heap:, edit dst: wire)==0: return 0
+	let result=gc_string_resource_hash(edit s:, pool:, heap:, edit scratch: tmp, cached: true)
+	return result.digest

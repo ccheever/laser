@@ -1,0 +1,33 @@
+from "shared.lsrk" import CliDevelopmentLocation, CliDevelopmentTable
+from "development.lsrk" import CliDevelopmentEntry, cli_development_begin, cli_development_add, cli_development_find
+
+pub fn test_cli_development_sites() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	let loc=CliDevelopmentLocation(path: 7,range: 8,position: 9)
+	var rows: Arena[CliDevelopmentEntry]=arena_new(0)
+	let prefix=cli_development_begin(rows:,digest: 4294967294,revision: none)
+	if prefix.plan_digest!=4294967294 or prefix.contract_revision!=none or prefix.entries!=0: return false
+	if not cli_development_add(edit rows:,table: prefix,kind: 8,id: 15,location: loc): return false
+	let table=cli_development_begin(rows:,digest: 8,revision: 10)
+	if table.entries!=1 or table.contract_revision!=10: return false
+	if cli_development_find(rows:,table:,end: 1,kind: 8,id: 15)!=none: return false
+	if not cli_development_add(edit rows:,table:,kind: 0,id: 1,location: loc): return false
+	if not cli_development_add(edit rows:,table:,kind: 0,id: 4294967297,location: loc): return false
+	if cli_development_add(edit rows:,table:,kind: 0,id: 4294967297,location: loc): return false
+	if cli_development_add(edit rows:,table:,kind: 0,id: 4,location: loc): return false
+	if not cli_development_add(edit rows:,table:,kind: 3,id: 1,location: loc): return false
+	if cli_development_add(edit rows:,table:,kind: 2,id: 7,location: loc): return false
+	if not cli_development_add(edit rows:,table:,kind: 8,id: 1,location: loc): return false
+	if cli_development_add(edit rows:,table:,kind: 9,id: 2,location: loc): return false
+	if rows.len!=5 or cli_development_find(rows:,table:,end: 5,kind: 0,id: 1)!=1: return false
+	if cli_development_find(rows:,table:,end: 5,kind: 0,id: 4294967297)!=2: return false
+	if cli_development_find(rows:,table:,end: 5,kind: 3,id: 1)!=3: return false
+	if cli_development_find(rows:,table:,end: 5,kind: 8,id: 1)!=4: return false
+	if cli_development_find(rows:,table:,end: 4,kind: 8,id: 1)!=none: return false
+	if cli_development_find(rows:,table:,end: 5,kind: 0,id: 2)!=none: return false
+	if cli_development_find(rows:,table:,end: 5,kind: 0,id: 0)!=none: return false
+	if cli_development_find(rows:,table:,end: 5,kind: 8,id: 15)!=none: return false
+	if cli_development_find(rows:,table:,end: 3,kind: 0,id: 1)!=1: return false
+	let row=rows.at(2)
+	return row.kind==0 and row.id==4294967297 and row.location.path==7 and row.location.range==8 and row.location.position==9

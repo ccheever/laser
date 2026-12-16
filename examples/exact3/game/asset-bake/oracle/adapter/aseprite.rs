@@ -3,41 +3,20 @@ fn name<'a>(t:&[u32],text:&'a[u8],p:u32)->&'a str{
     std::str::from_utf8(&text[t[i+4]as usize..t[i+5]as usize]).unwrap()
 }
 
+fn sprite_reason(code:u32,name:&str,s:&[u32])->String{
+    let write=|dst:&mut[u8]|ab_bridge::ab_sprite_text(code,name.as_bytes(),s,dst).unwrap()as usize;
+    let mut dst=vec![0;write(&mut [])];
+    let n=write(&mut dst);
+    dst.truncate(n);
+    String::from_utf8(dst).unwrap()
+}
+
 fn why(t:&[u32],text:&[u8],s:&[u32],code:u32)->String{
-    let n=name(t,text,s[4]);
-    let [i,a,b]=[s[3],s[5],s[6]];
-    let unsigned="expected a bounded unsigned integer";
-    let msg=match code {
-        1=>"expected an array".into(),
-        2=>"invalid frame count".into(),
-        3=>"exported sheet size differs from the PNG".into(),
-        4..=7=>format!("{}: {unsigned}",["w","h","x","y"][(code-4)as usize]),
-        8=>format!("rectangle ({}, {}, {}, {}) outside {} by {}",s[8],s[9],s[10],s[11],s[12],s[13]),
-        9=>"expected a signed pixel coordinate".into(),
-        10=>"pixel coordinate exceeds i32".into(),
-        11=>"expected a boolean".into(),
-        12=>"export the sheet without rotated cels".into(),
-        13=>format!("duration: {unsigned}"),
-        14=>"zero duration".into(),
-        15=>"trimmed width or height differs from its atlas rectangle".into(),
-        16=>"expected text".into(),
-        17=>unsigned.into(),
-        18=>format!("slice {n}: invalid or duplicate frame {a}"),
-        19=>format!("duplicate slice {n}"),
-        20=>format!("frame {i} filename: expected text"),
-        21=>format!("frame {i}: empty or duplicate filename {n:?}"),
-        22=>format!("tag {n:?} from: {unsigned}"),
-        23=>format!("tag {n:?} to: {unsigned}"),
-        24=>format!("tag {n:?}: invalid name or frame range {a}..{b}"),
-        25=>format!("tag {n:?} direction: expected text"),
-        26=>format!("tag {n}: invalid direction"),
-        _=>unreachable!(),
-    };
-    if s[7]==1{format!("frame {i} ({n}): {msg}")}else{msg}
+    sprite_reason(code,name(t,text,s[4]),s)
 }
 
 pub(super) fn read(json:&[u8],png:&[u8],seeds:Seeds)->Result<Sheet,String>{
-    let Json::Document(_,t,text)=gltf_json::parse(json)? else{unreachable!()};
+    let Json(t,text)=gltf_json::parse(json)?;
     let mut s=[0;14];
     let req=ab_bridge::ab_sheet_read(&t,&text,0,0,true,&mut s,&mut [],&mut [],&mut [],&mut []).unwrap();
     if req!=250{return Err(why(&t,&text,&s,req));}

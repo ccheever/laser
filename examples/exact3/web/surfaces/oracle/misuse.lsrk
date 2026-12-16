@@ -25,3 +25,276 @@ pub fn test_web_surfaces_assets() -> bool:
 	if web_surfaces_limit(4)!=1229 or web_surfaces_limit(5)!=-3: return false
 	if web_surfaces_limit(6)!=410 or web_surfaces_limit(7)!=512: return false
 	return web_surfaces_limit(8)==6656 and web_surfaces_limit(9)==9216 and web_surfaces_limit(10)==-3
+
+pub fn test_web_surfaces_invalid_rows() -> bool:
+	var rows: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if web_push_surface_attr(tag: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_push_surface_attr(tag: b"remote-surface", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_push_surface_attr(tag: b"widget-surface", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_plan_uses_sdui(store: b"", rows: rows.as_slice(), headers: 2)!=-3: return false
+	if web_plan_uses_sdui(store: b"", rows: rows.as_slice().take(1), headers: 0)!=-3: return false
+	rows[0]=1
+	if web_plan_uses_sdui(store: b"", rows: rows.as_slice(), headers: 1)!=-3: return false
+	rows[0]=0
+	rows[1]=1
+	if web_plan_uses_sdui(store: b"", rows: rows.as_slice(), headers: 0)!=-3: return false
+	if web_plan_uses_sdui(store: b"\xff", rows: rows.as_slice(), headers: 0)!=-2: return false
+	if web_rewrite_dynamic_styles_to_cssom(source: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_rewrite_dynamic_styles_to_cssom(source: WEB_SURFACES_FRESH_NEEDLE, edit dst: dst.as_mut_slice())!=-1: return false
+	if web_rewrite_dynamic_styles_to_cssom(source: WEB_SURFACES_CSSOM_BODY, edit dst: dst.as_mut_slice())!=-1: return false
+	if web_rewrite_dynamic_styles_to_cssom(source: b"1", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	return web_sha256_b64(bytes: b"", edit dst: dst.as_mut_slice())==-1
+
+fn web_surfaces_short(rows: Slice[u32], count, css, scratch_size, span_size, size, end_size: u32) -> i64:
+	var scratch: FixedArray[u8,1024]=fixed_new()
+	var spans: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	return web_emit_streaming_document_head(store: b"\xff", rows:, count:, css:, edit scratch: scratch.as_mut_slice().take_mut(scratch_size), edit spans: spans.as_mut_slice().take_mut(span_size), edit dst: dst.as_mut_slice().take_mut(size), edit ends: ends.as_mut_slice().take_mut(end_size))
+
+pub fn test_web_surfaces_short_head() -> bool:
+	facets fuel
+	var r: FixedArray[u32,16]=fixed_new()
+	if web_surfaces_short(rows: r.as_slice(), count: 2, css: 0, scratch_size: 1024, span_size: 2, size: 1024, end_size: 4)!=-3: return false
+	if web_surfaces_short(rows: r.as_slice().take(2), count: 0, css: 0, scratch_size: 1024, span_size: 2, size: 1024, end_size: 4)!=-3: return false
+	if web_surfaces_short(rows: r.as_slice().take(4), count: 1, css: 0, scratch_size: 1024, span_size: 2, size: 1024, end_size: 4)!=-3: return false
+	if web_surfaces_short(rows: r.as_slice().take(4), count: 0, css: 2, scratch_size: 1024, span_size: 2, size: 1024, end_size: 4)!=-3: return false
+	if web_surfaces_short(rows: r.as_slice().take(4), count: 0, css: 1, scratch_size: 1024, span_size: 3, size: 1024, end_size: 4)!=-1: return false
+	if web_surfaces_short(rows: r.as_slice().take(4), count: 0, css: 0, scratch_size: 43, span_size: 2, size: 1024, end_size: 4)!=-1: return false
+	if web_surfaces_short(rows: r.as_slice().take(4), count: 0, css: 0, scratch_size: 44, span_size: 2, size: 1024, end_size: 3)!=-1: return false
+	let n=web_surfaces_short(rows: r.as_slice().take(4), count: 0, css: 0, scratch_size: 44, span_size: 2, size: 1024, end_size: 4)
+	if n<=0: return false
+	if web_surfaces_short(rows: r.as_slice().take(4), count: 0, css: 0, scratch_size: 44, span_size: 2, size: as_u32(n)-1, end_size: 4)!=-1: return false
+	r[1]=1
+	return web_surfaces_short(rows: r.as_slice().take(4), count: 0, css: 0, scratch_size: 44, span_size: 2, size: 1024, end_size: 4)==-2
+
+pub fn test_web_surfaces_draft_retry() -> bool:
+	var heap: FixedArray[u8,4]=fixed_new()
+	var table: FixedArray[u32,8]=fixed_new()
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	if web_surfaces_insert(edit heap: heap.as_mut_slice().take_mut(3), edit table: table.as_mut_slice(), edit draft:, path: b"ab", data: b"cd"): return false
+	// Never resume a failed scratch draft. The previous table belongs to the caller.
+	draft=WebSurfacesDraft(used: 0, count: 0)
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"ab", data: b"cd"): return false
+	if draft.used!=4 or draft.count!=1 or not heap.as_slice().eq_at(0,b"abcd"): return false
+	if web_surfaces_remove(edit table: table.as_mut_slice(), edit draft:, slot: 1): return false
+	if not web_surfaces_remove(edit table: table.as_mut_slice(), edit draft:, slot: 0): return false
+	if draft.count!=0: return false
+	if web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice().take_mut(3), edit draft:, path: b"", data: b""): return false
+	return true
+
+pub fn test_web_surfaces_prepare_errors() -> bool:
+	var heap: FixedArray[u8,8]=fixed_new()
+	var table: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	if web_surfaces_prepare(store: b"", rows: rows.as_slice().take(1), files: 0, edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:)!=-3: return false
+	if web_surfaces_prepare(store: b"", rows: rows.as_slice(), files: 2, edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:)!=-3: return false
+	if web_surfaces_prepare(store: b"", rows: rows.as_slice(), files: 0, edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:)!=-3: return false
+	rows[0]=1
+	if web_surfaces_prepare(store: b"", rows: rows.as_slice(), files: 1, edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:)!=-3: return false
+	rows[0]=0
+	rows[1]=1
+	if web_surfaces_prepare(store: b"", rows: rows.as_slice(), files: 1, edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:)!=-3: return false
+	if web_surfaces_prepare(store: b"\xff", rows: rows.as_slice(), files: 1, edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:)!=-2: return false
+	return web_surfaces_prepare(store: b"a", rows: rows.as_slice(), files: 1, edit heap: heap.as_mut_slice().take_mut(0), edit table: table.as_mut_slice(), edit draft:)==-1
+
+pub fn test_web_surfaces_small_writers() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var n: u32=0
+	if web_surfaces_decimal(value: 10, edit dst: dst.as_mut_slice().take_mut(1), edit n:): return false
+	if not web_surfaces_decimal(value: 10, edit dst: dst.as_mut_slice().take_mut(2), edit n:): return false
+	if web_surfaces_emit_asset(tag: 8, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_name(tag: 8, edit dst: dst.as_mut_slice(), edit at: n): return false
+	for i in 0..<51:
+		if web_surfaces_sri(bytes: b"", edit dst: dst.as_mut_slice().take_mut(i)): return false
+	if not web_surfaces_sri(bytes: b"", edit dst: dst.as_mut_slice().take_mut(51)): return false
+	if web_surfaces_replace(s: b"abc", old: b"b", replacement: b"zz", edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	if web_surfaces_replace(s: b"abc", old: b"b", replacement: b"zz", edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	return dst.as_slice().eq_at(0,b"azzc")
+
+pub fn test_web_surfaces_class_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	for cap in 0..<17:
+		var n: u32=0
+		if web_surfaces_class(tag: b"<p>", id: 0, edit dst: dst.as_mut_slice().take_mut(cap), edit n:): return false
+	var pos: u32=0
+	if not web_surfaces_class(tag: b"<p>", id: 0, edit dst: dst.as_mut_slice().take_mut(17), edit n: pos): return false
+	return pos==17 and dst.as_slice().eq_at(0,b"<p class=\"x3s-0\">")
+
+pub fn test_web_surfaces_attr_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	for cap in 0..<12:
+		var n: u32=0
+		if web_surfaces_attr(s: b"&\"x", edit dst: dst.as_mut_slice().take_mut(cap), edit at: n): return false
+	var pos: u32=0
+	if not web_surfaces_attr(s: b"&\"x", edit dst: dst.as_mut_slice(), edit at: pos): return false
+	return pos==12 and dst.as_slice().eq_at(0,b"&amp;&quot;x")
+
+pub fn test_web_surfaces_equal_length_needles() -> bool:
+	if web_surfaces_equal(a: b"range", b: b"other"): return false
+	if not web_surfaces_equal(a: b"range", b: b"range"): return false
+	if web_surfaces_equal(a: b"ran", b: b"range"): return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let near=b"if(fresh||node.getAttribute(name)!==String(value))node.setAttribute(name,value)!"
+	let plain=b"if(node.getAttribute(name)!==String(value))node.setAttribute(name,value)!"
+	if web_rewrite_dynamic_styles_to_cssom(source: near, edit dst: dst.as_mut_slice())!=as_i64(near.len): return false
+	if not dst.as_slice().eq_at(0,near): return false
+	if web_rewrite_dynamic_styles_to_cssom(source: plain, edit dst: dst.as_mut_slice())!=as_i64(plain.len): return false
+	return dst.as_slice().eq_at(0,plain)
+
+pub fn test_web_surfaces_same_size_rules() -> bool:
+	var sheet: FixedArray[u8,22]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var rules=WebSurfacesRules(count: 0, n: 0)
+	if web_surfaces_rule(decl: b"a:b", edit sheet: sheet.as_mut_slice(), edit spans: spans.as_mut_slice(), edit rules:)!=0: return false
+	if web_surfaces_rule(decl: b"a:c", edit sheet: sheet.as_mut_slice(), edit spans: spans.as_mut_slice(), edit rules:)!=1: return false
+	if web_surfaces_rule(decl: b"a:b", edit sheet: sheet.as_mut_slice(), edit spans: spans.as_mut_slice(), edit rules:)!=0: return false
+	if web_surfaces_rule(decl: b"x:y", edit sheet: sheet.as_mut_slice(), edit spans: spans.as_mut_slice(), edit rules:)!=-1: return false
+	return sheet.as_slice().eq_at(0,b".x3s-0{a:b}.x3s-1{a:c}")
+
+pub fn test_web_surfaces_hash_capacity() -> bool:
+	var hashes: FixedArray[u8,88]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var n: u32=0
+	if web_surfaces_add_hash(body: b"a", script: true, edit hashes: hashes.as_mut_slice().take_mut(43), edit spans: spans.as_mut_slice(), edit count: n): return false
+	if not web_surfaces_add_hash(body: b"a", script: true, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
+	if not web_surfaces_add_hash(body: b"b", script: true, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
+	if n!=2: return false
+	if not web_surfaces_add_hash(body: b"b", script: true, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
+	return not web_surfaces_add_hash(body: b"b", script: false, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n)
+
+pub fn test_web_surfaces_update_capacity() -> bool:
+	var heap: FixedArray[u8,4]=fixed_new()
+	var table: FixedArray[u32,4]=fixed_new()
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"a", data: b"x"): return false
+	if web_surfaces_update(edit heap: heap.as_mut_slice().take_mut(3), edit table: table.as_mut_slice(), edit draft:, slot: 0, data: b"yz"): return false
+	// Discard the unpublished table and retry from the original input.
+	draft=WebSurfacesDraft(used: 0, count: 0)
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"a", data: b"x"): return false
+	if not web_surfaces_update(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, slot: 0, data: b"yz"): return false
+	return draft.used==4 and draft.count==1 and table[2]==2 and table[3]==2 and heap.as_slice().eq_at(2,b"yz")
+
+pub fn test_web_surfaces_entity_digit_edges() -> bool:
+	if web_surfaces_entity(b"#x/")!=0xffffffff: return false
+	if web_surfaces_entity(b"#x0")!=0: return false
+	if web_surfaces_entity(b"#x9")!=9: return false
+	if web_surfaces_entity(b"#x:")!=0xffffffff: return false
+	if web_surfaces_entity(b"#x@")!=0xffffffff: return false
+	if web_surfaces_entity(b"#xA")!=10 or web_surfaces_entity(b"#xF")!=15: return false
+	if web_surfaces_entity(b"#xG")!=0xffffffff: return false
+	if web_surfaces_entity(b"#xa")!=10 or web_surfaces_entity(b"#xf")!=15: return false
+	return web_surfaces_entity(b"#xg")==0xffffffff
+
+pub fn test_web_surfaces_existing_class_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,19]=fixed_new()
+	for cap in 0..<19:
+		var n: u32=0
+		if web_surfaces_class(tag: b"<p class='a'>", id: 0, edit dst: dst.as_mut_slice().take_mut(cap), edit n:): return false
+	var pos: u32=0
+	if not web_surfaces_class(tag: b"<p class='a'>", id: 0, edit dst: dst.as_mut_slice(), edit n: pos): return false
+	return pos==19 and dst.as_slice().eq_at(0,b"<p class='x3s-0 a'>")
+
+pub fn test_web_surfaces_region_capacities() -> bool:
+	var heap: FixedArray[u8,512]=fixed_new()
+	var table: FixedArray[u32,4]=fixed_new()
+	var keys: FixedArray[u32,2]=fixed_new()
+	var changes: FixedArray[u32,8]=fixed_new()
+	var next: FixedArray[u32,8]=fixed_new()
+	var a: FixedArray[u8,512]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"regions/a.js", data: b"x"): return false
+	if web_surfaces_keys(heap: heap.as_slice(), table: table.as_slice(), count: 1, edit keys: keys.as_mut_slice().take_mut(1))!=-1: return false
+	if web_surfaces_keys(heap: heap.as_slice(), table: table.as_slice(), count: 1, edit keys: keys.as_mut_slice())!=1: return false
+	if keys[0]!=0 or keys[1]!=12: return false
+	if web_surfaces_regions(store: b"", docs: empty.as_slice().take(0), edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, edit keys: changes.as_mut_slice().take_mut(1), edit changes: keys.as_mut_slice(), edit next: next.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice()): return false
+	if web_surfaces_rehash(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, slot: 0, updated: b"y", edit change: changes.as_mut_slice().take_mut(7)): return false
+	return web_surfaces_rehash(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, slot: 0, updated: b"y", edit change: changes.as_mut_slice())
+
+pub fn test_web_surfaces_rename_expansion() -> bool:
+	var changes: FixedArray[u32,8]=fixed_new()
+	changes[0]=0
+	changes[1]=1
+	changes[2]=1
+	changes[3]=2
+	changes[4]=3
+	changes[5]=1
+	changes[6]=4
+	changes[7]=1
+	let data=WebSpan(start: 0, count: 1)
+	var a: FixedArray[u8,2]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	if web_surfaces_apply(heap: b"abbcd", data:, changes: changes.as_slice(), edit a: a.as_mut_slice().take_mut(1), edit b: b.as_mut_slice())!=-1: return false
+	if web_surfaces_apply(heap: b"abbcd", data:, changes: changes.as_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice())!=2: return false
+	return a.as_slice().eq_at(0,b"bb")
+
+pub fn test_web_surfaces_final_rename_round() -> bool:
+	// Three dependent modules consume the first three propagation rounds.
+	// The fourth round succeeds with an empty set of further changes.
+	var heap: FixedArray[u8,4096]=fixed_new()
+	var table: FixedArray[u32,16]=fixed_new()
+	var keys: FixedArray[u32,8]=fixed_new()
+	var changes: FixedArray[u32,8]=fixed_new()
+	var next: FixedArray[u32,8]=fixed_new()
+	var a: FixedArray[u8,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"regions/0.js", data: WEB_SURFACES_PLAIN_NEEDLE): return false
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"regions/1.js", data: b"regions/0.js"): return false
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"regions/2.js", data: b"regions/1.js"): return false
+	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"regions/3.js", data: b"regions/2.js"): return false
+	if not web_surfaces_regions(store: b"", docs: empty.as_slice().take(0), edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, edit keys: keys.as_mut_slice(), edit changes: changes.as_mut_slice(), edit next: next.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice()): return false
+	return draft.count==4 and table[1]==54 and table[5]==54 and table[9]==54 and table[13]==54
+
+pub fn test_web_surfaces_module_separator() -> bool:
+	// The first entry of the Rust manifest ends at byte 184, just
+	// before the comma. Neither a missing comma nor a missing next
+	// entry can count as a successful module list.
+	var heap: FixedArray[u8,12000]=fixed_new()
+	var table: FixedArray[u32,8]=fixed_new()
+	var manifest: FixedArray[u8,185]=fixed_new()
+	var buf: FixedArray[u8,6600]=fixed_new()
+	var store: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,46]=fixed_new()
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	var n: u32=0
+	if web_surfaces_modules(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, edit manifest: manifest.as_mut_slice().take_mut(184), edit n:, edit buf: buf.as_mut_slice(), edit store: store.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
+	if n!=184 or draft.count!=2: return false
+	n=0
+	draft=WebSurfacesDraft(used: 0, count: 0)
+	if web_surfaces_modules(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, edit manifest: manifest.as_mut_slice(), edit n:, edit buf: buf.as_mut_slice(), edit store: store.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
+	return n==185 and manifest[184]==44
+
+pub fn test_web_surfaces_hash_admission() -> bool:
+	var hashes: FixedArray[u8,44]=fixed_new()
+	var spans: FixedArray[u32,2]=fixed_new()
+	var n: u32=0
+	spans[1]=999
+	if web_surfaces_add_hash(body: b"a", script: false, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice().take_mut(1), edit count: n): return false
+	if web_surfaces_add_hash(body: b"a", script: false, edit hashes: hashes.as_mut_slice().take_mut(43), edit spans: spans.as_mut_slice(), edit count: n): return false
+	if n!=0 or spans[1]!=999: return false
+	if not web_surfaces_add_hash(body: b"a", script: false, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
+	return n==1 and spans[1]==44
+
+pub fn test_web_surfaces_attach_error_precedence() -> bool:
+	var rows: FixedArray[u32,1]=fixed_new()
+	var heap: FixedArray[u8,1]=fixed_new()
+	var table: FixedArray[u32,1]=fixed_new()
+	var manifest: FixedArray[u8,1]=fixed_new()
+	var a: FixedArray[u8,1]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	var c: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var spans: FixedArray[u32,1]=fixed_new()
+	var changes: FixedArray[u32,1]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	return web_surfaces_attach(store: b"", rows: rows.as_slice(), files: 0, edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit manifest: manifest.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit c: c.as_mut_slice(), edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice(), edit changes: changes.as_mut_slice(), edit next: next.as_mut_slice())==-3

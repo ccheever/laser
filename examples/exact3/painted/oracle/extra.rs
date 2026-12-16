@@ -108,7 +108,19 @@ fn main() {
         );
     }
 
-    for i in 0..3 {
+    let mut edge = r.accessibility[0].clone();
+    edge.children.clear();
+    edge.frame = (-1e-22, -0., 1., f32::NEG_INFINITY);
+    edge.name = "\"\\\n\t\0\r".into();
+    r.accessibility = vec![edge];
+    let want = r.accessibility_text();
+    println!(
+        "pub fn test_painted_negative_exponent() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8, 2048]=fixed_new()\n\tlet n=painted_text(access: true, src: {}, edit dst: dst.as_mut_slice())\n\treturn n=={} and base_compare(a: dst.as_slice().take(as_u32(n)), b: {})==0",
+        lit(&lines::pack(&r, true)),
+        want.len(),
+        lit(want.as_bytes())
+    );
+    for i in 0..4 {
         r.covered.clear();
         r.owned.clear();
         let d = &mut r.display[0];
@@ -116,13 +128,15 @@ fn main() {
             Clip::Unspecified,
             Clip::Unclipped,
             Clip::Rectangle((-0., 0.5, 1.0, 2.0)),
+            Clip::Unclipped,
         ][i];
         d.rectangle = [
             (1e-5, 1e-4, 1e16, 1e15),
             (f32::MIN_POSITIVE, f32::MAX, -0., 1.25),
             (0., 1., 2., 3.),
+            (3., 2., 1., 0.),
         ][i];
-        d.text = [None, Some("".into()), Some("a\n\u{301}\0\"é".into())][i].clone();
+        d.text = [None, Some("".into()), Some("a\n\u{301}\0\"é".into()), None][i].clone();
         if i == 2 {
             d.font = Some(exact_scene::Font::new(9, 13.5));
             d.paint = Some(exact_scene::Paint {
@@ -131,6 +145,39 @@ fn main() {
                 top: 1.0,
                 bottom_left_y: 3.25,
                 ..Default::default()
+            });
+            d.colour = Some(exact_scene::TextColour::new(9, 12, 0xffffffff));
+            d.drawn_by_role = Some(exact_painted::RoleDrawing {
+                role: exact_scene::Role::GraphicsObject,
+                flags: 33,
+            });
+        }
+        if i == 3 {
+            d.font = Some(exact_scene::Font::new(9, 13.5));
+            d.paint = Some(exact_scene::Paint {
+                node: 1,
+                background_light: 2,
+                background_dark: 3,
+                top: 4.375,
+                top_light: 5,
+                top_dark: 6,
+                right: 7.375,
+                right_light: 8,
+                right_dark: 9,
+                bottom: 10.375,
+                bottom_light: 11,
+                bottom_dark: 12,
+                left: 13.375,
+                left_light: 14,
+                left_dark: 15,
+                top_left_x: 16.375,
+                top_left_y: 17.375,
+                top_right_x: 18.375,
+                top_right_y: 19.375,
+                bottom_right_x: 20.375,
+                bottom_right_y: 21.375,
+                bottom_left_x: 22.375,
+                bottom_left_y: 23.375,
             });
             d.colour = Some(exact_scene::TextColour::new(9, 12, 0xffffffff));
             d.drawn_by_role = Some(exact_painted::RoleDrawing {
@@ -151,12 +198,23 @@ fn main() {
             }
         });
     }
+    projection::regression();
 }
 
 fn catalogue() {
     use exact_scene::{ColourRole, ColourRoles, Kind, Role};
     let kinds: Vec<_> = (0..).map_while(Kind::of).collect();
     let roles: Vec<_> = (0..).map_while(Role::of).collect();
+    let debug = roles
+        .iter()
+        .map(|role| format!("{role:?}"))
+        .collect::<String>();
+    println!(
+        "pub fn test_painted_all_role_text() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8, 2048]=fixed_new()\n\tvar w=PaintedWriter(pos: 0, full: false)\n\tfor i in 0..<{}:\n\t\tif not painted_role(edit dst: dst.as_mut_slice(), edit w:, tag: i): return false\n\treturn w.pos=={} and base_compare(a: dst.as_slice().take(w.pos), b: {})==0",
+        roles.len(),
+        debug.len(),
+        lit(debug.as_bytes())
+    );
     for (name, tab, bytes) in [
         (
             "roles",
@@ -216,5 +274,36 @@ fn catalogue() {
             want.len(),
             lit(want.as_bytes())
         );
+    }
+}
+
+mod projection {
+    include!(concat!(env!("PAINT_ORACLE"), "/harvest.rs"));
+    include!(concat!(env!("PAINT_ORACLE"), "/geometry.rs"));
+    pub fn regression() {
+        for (name, x, both) in [
+            ("nan_clip", f32::NAN, false),
+            ("finite_clip", 0., false),
+            ("font_heading", 0., true),
+        ] {
+            let mut producer = Producer::new(1, 1).unwrap();
+            producer.walked(clipped(x, both)).unwrap();
+            let snapshot = producer.snapshot();
+            let result = exact_painted::read(snapshot).unwrap();
+            let d = result.display.iter().find(|d| d.node == 3).unwrap();
+            let width = if x.is_nan() { 20. } else { 10. };
+            assert_eq!(d.clip, Clip::Rectangle((0., 0., width, 10.)));
+            if both {
+                assert_eq!(d.font.unwrap().size, 14.);
+            }
+            let (rows, pool) = wire::fixture(snapshot);
+            println!(
+                "pub fn test_painted_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn painted_check(revision: {}, full: true, ok: true, rows: {}, pool: {}, colour: b\"\", expected: {})",
+                snapshot.header.revision,
+                super::lit(&rows),
+                super::lit(&pool),
+                super::lit(&encode(&result))
+            );
+        }
     }
 }

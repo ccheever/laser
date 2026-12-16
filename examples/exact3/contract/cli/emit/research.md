@@ -56,7 +56,7 @@ result. The separate invalid view probes test the K boundary itself.
 
 ## Paired comparison after joining the editor
 
-[observed] On compiler 9d7587d8 and Rust 1.100.1 the optimized library
+[observed] On compiler 335a4d45 and Rust 1.100.1 the optimized library
 uses thin LTO. For each workload, 15 pairs alternate which arm goes first.
 Each sample averages 100 calls after warmup. The repeat of stock Rust
 provides a noise control. Times are medians in ns per call. Each ratio
@@ -66,15 +66,15 @@ RSS is its high-water mark in bytes, so it cannot rank per-arm memory.
 
 | Workload | Shipping Rust | Repeat | K integrated | Integrated ratio | RSS |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 8877 | 7565 | 27617 | 2.93 [2.43, 3.45] | 8683520 |
-| Upload module | 7164 | 4997 | 15004 | 2.06 [1.90, 2.28] | 8749056 |
-| Post TypeScript | 10062 | 8409 | 20905 | 2.08 [1.38, 3.94] | 9388032 |
+| Post bindings | 19085 | 7554 | 61804 | 2.17 [0.98, 22.99] | 8765440 |
+| Upload module | 4501 | 4480 | 10654 | 2.36 [2.20, 2.40] | 8699904 |
+| Post TypeScript | 45881 | 8725 | 55572 | 2.20 [0.41, 6.50] | 9404416 |
 
 | Workload | Rust writer | K writer | Section ratio | Input bytes | Output incl. status |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 6606 | 19719 | 3.10 [3.00, 3.60] | 599 | 5411 |
-| Upload module | 4977 | 12326 | 2.46 [1.98, 3.14] | 597 | 3176 |
-| Post TypeScript | 6348 | 6112 | 0.98 [0.95, 1.03] | 599 | 26921 |
+| Post bindings | 5521 | 19084 | 2.00 [1.87, 3.33] | 599 | 5411 |
+| Upload module | 4506 | 9224 | 2.08 [2.04, 2.10] | 597 | 3176 |
+| Post TypeScript | 6907 | 9042 | 0.94 [0.87, 1.01] | 599 | 26921 |
 
 [observed] The integrated timer compiles the actual adapter emit function
 in the measurement binary. It includes the Plan query, projection, scratch,
@@ -91,8 +91,8 @@ from Cargo's JSON records.
 
 [inferred] Keep shipping Rust. Shared host load, different input layouts,
 allocation choices and a noisy Rust repeat limit these estimates. The
-TypeScript section interval crosses one. All integrated intervals exceed
-one. Profile the name normalization loop, repeated JSON scans, projection
+TypeScript section interval crosses one. Only the module has a clear
+integrated regression. Profile buffer retries, JSON scans, projection
 copy and TypeScript buffer growth separately before optimizing. A leased
 validated Plan view and reusable scratch could reduce those costs. Neither
 is grounds to bypass the validation required for a public Plan.
@@ -124,9 +124,9 @@ plan. The Rust shim continues to supply its result.
 [observed] Early mutants exposed missing checks for multibyte names, a
 one-past-end ID, a missing element, an empty owner, an empty record and
 role-dependent export matching. Each now has a regression probe. The
-seeded scan samples two faults per executable file. The declaration
-literals and the generated Unicode ranges are data. The one same-token
-replacement is documented in [mutation-survivors.tsv](mutation-survivors.tsv).
+seeded scan now samples ten faults per executable file. The declaration
+literals and generated Unicode ranges are data. See the [trial
+log](mutation-results.tsv) and [equivalences](mutation-survivors.tsv).
 The extra directed trials cover specified branches. Neither set establishes
 exhaustive mutation coverage. See [evidence.json](evidence.json) for the
 three-arm counts, the common suite failures and the exact trials.
@@ -142,8 +142,8 @@ exhausting fuel. The unchanged suite has no fuel exhaustion.
 [inferred] Keep the current syntax. A caller-owned tape works on both
 targets and its cost is measurable. A future library experiment could
 accept an initialized word arena once the same lifetime checks as for
-bytes are available. The immediate optimization candidates are caching
-normalized names and using the validated producer view in place of a
+bytes are available. The immediate optimization candidates are reducing
+output retries and using the validated producer view in place of a
 second packed copy. This requires a separate integrated comparison.
 No language change is proposed.
 
@@ -190,3 +190,82 @@ The generator also varies nested and malformed JSON, UTF-8, labels
 and option flags in one million plans, checking all six public writers.
 These samples cannot rule out every malformed input or allocation
 failure. See [the evidence](evidence.json) for outcomes.
+
+## Compiler update 5
+
+[observed] The compiler and Lean checker changed together during the
+Update 4 run. Commit 3c98b6a30 retains that comparison. A separate build
+on 91ed8193 passed the same 159 tests and produced byte-identical native
+archive, generated Rust bindings and Wasm module. Lean retained 1532
+approved sites and 850 runtime checks. There is no private fixed array,
+signed owner slice or widened storage index in this implementation that
+needs rewriting for the new rules. The timing variation between these
+two runs with identical binaries is evidence of the noise on this host.
+
+
+## Update 6 and the independent audit
+
+[observed] On 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 the refusal
+mismatches reproduced under all four options that request source
+generation. Validating output types before writing removes both the
+wrong priority and the stray text. See [audit response](AUDIT-RESPONSE.md)
+for the new tests. The K implementation owns trie insertion, collision
+selection, ordered traversal, output escaping and working storage.
+Direct arena arguments keep the lifetime of the index clear. An explicit
+stack avoids recursion proportional to the length of a name. The extra
+bookkeeping is a cost compared with Rust's standard map. No language
+change is proposed.
+
+[observed] The [scale driver](oracle/scale.rs) measures the Rust writer
+on reverse insertion, where the old K implementation shifted every prior
+row. Each size has 12 alternating pairs of single calls after warmup.
+The section uses a prebuilt input, an exact-sized K destination and
+a Rust copy without revalidation. The integrated comparison includes
+all retries and the stock validation. Measurements below are median
+milliseconds, with within-pair time ratios and bootstrap intervals
+calculated as above. Joint peak RSS for this process was 146128896 bytes,
+including the untimed long-name, wide-record and deep-list case.
+
+| Shapes | Rust section | K section | Section ratio | Stock Rust | K integrated | Integrated ratio |
+|---:|---:|---:|---:|---:|---:|---:|
+| 500 | 0.279 | 0.984 | 3.15 [2.98, 5.22] | 0.462 | 7.076 | 8.43 [7.36, 21.00] |
+| 1000 | 0.528 | 13.353 | 4.91 [3.33, 11.27] | 0.915 | 21.201 | 12.60 [4.43, 39.27] |
+| 2000 | 1.221 | 9.006 | 4.43 [3.17, 28.31] | 1.319 | 26.013 | 21.75 [10.90, 34.54] |
+| 4000 | 2.834 | 11.584 | 2.83 [2.59, 7.15] | 7.618 | 94.889 | 9.84 [5.50, 22.44] |
+
+[inferred] The trie removes the triangular comparison count by construction.
+Timing noise is large enough to reverse the ordering of the 1000 and
+2000 row medians. This experiment cannot determine a precise slope.
+The 4000-row answer occupies 4050402 bytes. Starting at 8192 takes nine
+doublings, repeating indexing work. A future integrated pass should
+compare a K sizing pass or retained output with those retries and account
+for peak memory on tiny and large inputs. A shared Rust comparison should
+retain its normal growing String. No adoption decision follows from
+the faster individual K samples.
+
+## Shared compiler turns
+
+[observed] The published CLI modules let the emitter construct its
+context, diagnostic batches, source table and graph directly in K.
+The adapter lends separate dictionaries for each invocation. A path
+miss causes a read, a refusal stops the turn, and the producer receives
+the ordered lease after sealing. The two callback forms distinguish the
+file provider from an all-diagnostics query. File compilation still
+returns the full joined failure list even though the shared path turn
+counts only its first error. See [the handoff](NOTES.md) for the
+boundary with the external loader. This follows LLP 0042, “How the
+work is organized”.
+
+[observed] The first seed sweep admitted changing the first module
+boundary from >= to >. Corrupting each operation in a successful
+six-operation history exposed it. On 3214567e the repeated sweep
+rejected all ten changes without timeouts. An independent Rust map
+and operation model matched 1,000,000 generated turns with arbitrary
+non-sentinel field IDs, optional homes, repeated aliases and failures.
+These compare the protocol, not the external compiler implementation.
+
+[inferred] Replaying immutable completion prefixes revisits earlier
+operations for each module. Passing the cursor as a typed value between
+host calls could reduce that cost. It would need generation and owner
+checks on every resume. The current internal K calls already share the
+records without scalar reconstruction. No additional syntax needed.

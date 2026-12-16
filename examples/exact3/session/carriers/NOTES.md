@@ -19,3 +19,48 @@ to append the three-arm tests to the joined program. Use
 --pilot-fuel 200000000 for the two repeated-answer streams. The
 test-only unmatched-answer fault used by the Rust adapter is in
 oracle/seed_hook.lsrk and stays out of the product sources.
+
+The wake-only renderer in oracle/run.py remains callable as
+replay(vectors) for the lead's current suite. The zero-argument
+oracle/render.py renderer emits the whole group. The launch state
+belongs to one synchronous invocation. Only that invocation may return
+completions. The process inbox belongs to its own longer-lived channel.
+
+## Integration counts
+
+The unfiltered package runner uses copies of checks/oracle/counts.py
+and checks/oracle/adapter/browser.py at 7ed7c602a. Filtered child
+summaries are separate from package totals. The ignored Caltrain and
+hourly invocations have their own counts. The linked library uses the
+test-only hook. The portable suite retains all 23 skipped-call probes.
+
+## Retained rows
+
+The implementation now imports SesCapability as well. One leaf holds
+the transport key and a link to the saved row. Its journal ticket may
+differ from that key. Save before sending. Extract after removal while
+still holding the same mailbox lock, before allocating any other cell.
+Cancellation, loss and a normal answer all consume a saved row. Retire
+invalidates the entire loan in one operation. The reader's opaque
+engine replies stay in a separate host pool indexed by notice offset.
+
+## Parent test threads
+
+The unfiltered Cargo commands now supply --test-threads=1 after the
+argument separator. No RUST_TEST_THREADS is exported to children.
+Caltrain and hourly keep their original selections. EXACT_TS_TOOLS_DIR
+passes through if supplied. The Darwin run was already building the CLI
+when the guidance arrived. Its Cargo runner cleared the environment
+variable and appended the flag to unfiltered parent binaries before
+the first package tests ran. The effective libtest arguments match.
+
+On Darwin arm64 the fallback in oracle/adapter/tools.py reads the
+cached npm archive by SHA-512 and checks the package metadata of
+esbuild and the Bun-cached native tsc. The scratch binaries reported
+0.28.2 and 7.0.2. Both package runners see the same directory.
+
+When multiple failing child binaries interleave output, the initial
+parser could not reconcile every FAILED line with a test name. The
+revised counter uses the failure list immediately preceding each
+summary. It checks the name count against the failed total separately
+for parent targets and filtered children.

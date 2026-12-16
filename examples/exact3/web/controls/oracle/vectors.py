@@ -34,6 +34,12 @@ def hooks():
             flag='true' if want[1]=='1' else 'false'
             cases.append(f'pub fn test_web_controls_fresh_{i}() -> bool:\n\treturn web_control_fresh(bits: {bits}, known: {arg}, mounted: {(m>>1)&1}, reader: {m>>2})=={flag}')
             continue
+        if op==43:
+            pending='&&!(n._offer&&!run)' if bits&(1<<25) else ''
+            cases.append(f'''pub fn test_web_controls_repair_{i}() -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	let n=web_control_repair(bits: {bits}, only: {arg}, pending: {literal(pending)}, edit d: d.as_mut_slice())
+	return n=={len(want)} and d.as_slice().eq_at(0,{literal(want)})''')
         cases.append(f'pub fn test_web_controls_hook_{i}() -> bool:\n\treturn web_controls_expect(op: {op}, bits: {bits}, node: {node}, reader: {r}, arg: {arg}, want: {literal(want)})')
     return prelude+'\n'.join(cases)+'\n'
 

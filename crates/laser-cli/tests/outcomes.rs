@@ -19,6 +19,8 @@ mod names;
 mod native;
 #[path = "outcomes/numbers.rs"]
 mod numbers;
+#[path = "outcomes/operations.rs"]
+mod operations;
 #[path = "outcomes/operators.rs"]
 mod operators;
 #[path = "outcomes/payload.rs"]
@@ -29,6 +31,10 @@ mod pilot;
 mod reports;
 #[path = "outcomes/resources.rs"]
 mod resources;
+#[path = "outcomes/roots.rs"]
+mod roots;
+#[path = "outcomes/row_calls.rs"]
+mod row_calls;
 #[path = "outcomes/rows.rs"]
 mod rows;
 #[path = "outcomes/targets.rs"]
@@ -385,3 +391,9 @@ fn do_not_substitute_scalar_storage_for_a_named_element() {
 mod record_calls;
 #[path = "outcomes/records.rs"]
 mod records;
+#[path = "outcomes/shared.rs"]
+mod shared;
+#[path = "outcomes/signatures.rs"]
+mod signatures;
+#[path = "outcomes/replay.rs"]
+mod replay;

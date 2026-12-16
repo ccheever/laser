@@ -1,0 +1,31 @@
+"""Rejoin the copied production sources with the checked dependency prefix."""
+import os, re, subprocess, sys
+from pathlib import Path
+root=Path(os.environ['ROUTESPEC_ROOT'])
+sys.path.insert(0,str(root/'oracle'))
+from check import splits, replay, json
+joined=Path(os.environ['ROUTESPEC_LIB'])
+name=sys.argv[1]
+def chunk(path):
+    body='\n'.join(l for l in path.read_text().splitlines() if not l.startswith('from "'))
+    return re.sub(r'^\t+',lambda m:'  '*len(m[0]),body,flags=re.M)
+
+paths=[Path(line) for line in Path('order').read_text().splitlines() if '/' not in line]
+assert Path(name) in paths
+production=(joined/'webjoined.lsrk').read_text()
+original='\n'.join(chunk(root/p) for p in paths)+'\n'
+assert production.endswith(original)
+copied='\n'.join(chunk(p) for p in paths)+'\n'
+tests=replay(Path('oracle/plans.bin'))
+tests+=(splits(json.loads(Path('oracle/split.json').read_text()))+Path('oracle/refusal.lsrk').read_text()).expandtabs(2)
+src=production[:-len(original)]+copied+tests
+if original==copied:
+    assert src==(joined/'vectors.lsrk').read_text()
+    assert (root/name).read_bytes()==Path(name).read_bytes()
+    target=joined/'vectors.wasm'
+else:
+    target=joined/'mutant.wasm'
+    program=joined/'mutant.lsrk'
+    program.write_text(src)
+    subprocess.run([os.environ['LASER'],'build',program,'--dev','--lean','--target=wasm32','-o',target],check=True)
+subprocess.run(['node','oracle/wasm.mjs',target,str(src.count('pub fn test_web_routespec_'))],check=True)

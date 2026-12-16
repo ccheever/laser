@@ -55,6 +55,51 @@ impl<const ROWS: usize> Game for G<ROWS> {
     }
 }
 
+// Ten pages of one column, each rewritten in a scrambled order, so that the
+// root references ten attempts out of attempt order. Wide is 1 KiB of zeros,
+// past the compressor's 512-byte floor, so its resource section compresses;
+// Mark is a unit value, stored as its presence flag alone.
+mod many {
+    use exact_game_core::{components, Data, Game, Input, Registration, World};
+    #[derive(Clone, Copy, Debug, PartialEq, Data)]
+    #[data(name = "archives.corpus.many.Cell")]
+    pub struct Cell {
+        pub v: u32,
+    }
+    #[derive(Clone, Copy, Debug, PartialEq, Data)]
+    #[data(name = "archives.corpus.many.Wide")]
+    pub struct Wide {
+        pub w: [u32; 256],
+    }
+    #[derive(Clone, Copy, Debug, PartialEq, Data)]
+    #[data(name = "archives.corpus.many.Mark")]
+    pub struct Mark;
+    components! { saved: [Cell], resources: [Wide, Mark], }
+    pub struct H;
+    const ORDER: [u64; 9] = [5, 2, 7, 0, 8, 3, 6, 1, 4];
+    impl Game for H {
+        type Args = u32;
+        fn registration() -> Registration {
+            Registration::new().list(list()).page_rows(64)
+        }
+        fn setup(w: &mut World, n: &u32) {
+            for i in 0..*n {
+                w.spawn(Cell { v: i });
+            }
+            w.insert_resource(Wide { w: [0; 256] });
+            w.insert_resource(Mark);
+        }
+        fn tick(w: &mut World, _: &Input, _: &u32) {
+            let page = ORDER[(w.tick().0 % 9) as usize];
+            for (e, mut c) in w.query::<&mut Cell>().iter() {
+                if u64::from(e.index) / 64 == page {
+                    c.v += 1;
+                }
+            }
+        }
+    }
+}
+
 fn hash(b: &[u8]) -> u64 {
     let mut h = Hasher::new();
     h.bytes(b);
@@ -158,10 +203,9 @@ fn save_edits(save: &[u8]) -> Vec<Vec<u8>> {
             out.push(b);
         }
     }
+    // Every truncation: a cut inside any entry, shape or section.
     for n in 0..save.len() {
-        if chosen(n, save.len()) {
-            out.push(save[..n].to_vec());
-        }
+        out.push(save[..n].to_vec());
     }
     let mut b = save.to_vec();
     b.push(0);
@@ -314,8 +358,9 @@ fn delta(attempt: u64, raw: &[u8]) -> (Vec<u8>, u32, u32, u64) {
 
 /// A root written field by field. `gens` and `alive` repeat one span,
 /// columns are empty leaves, resources are `absent` Absent entries then
-/// one Content entry when `content`, and `caps` empty capabilities.
-fn built(gens: usize, alive: usize, cols: usize, absent: usize, content: bool, caps: usize) -> (Vec<u8>, Vec<(u64, Vec<u8>)>) {
+/// one Content entry when `content`, then when `empty` one Present entry
+/// whose span holds no raw bytes, and `caps` empty capabilities.
+fn built(gens: usize, alive: usize, cols: usize, absent: usize, content: bool, empty: bool, caps: usize) -> (Vec<u8>, Vec<(u64, Vec<u8>)>) {
     let mut raw = Writer::new();
     raw.len(1);
     raw.u32(0);
@@ -355,7 +400,7 @@ fn built(gens: usize, alive: usize, cols: usize, absent: usize, content: bool, c
         w.u8(0);
         w.len(0);
     }
-    w.len(absent + usize::from(content));
+    w.len(absent + usize::from(content) + usize::from(empty));
     for i in 0..absent {
         w.u64(i as u64 + 1);
         w.u8(1);
@@ -365,6 +410,16 @@ fn built(gens: usize, alive: usize, cols: usize, absent: usize, content: bool, c
         w.u64(absent as u64 + 1);
         w.u8(0);
         w.u64(0x1234);
+    }
+    let (none, none_offset, none_len, none_hash) = delta(6, b"");
+    if empty {
+        w.u64(absent as u64 + 2);
+        w.u8(2);
+        w.u8(0);
+        w.u64(6);
+        w.u32(none_offset);
+        w.u32(none_len);
+        w.u64(none_hash);
     }
     w.bytes(b"args");
     w.bool(content);
@@ -382,7 +437,10 @@ fn built(gens: usize, alive: usize, cols: usize, absent: usize, content: bool, c
     }
     let mut b = w.into_bytes();
     seal(&mut b);
-    let blobs = if gens + alive > 0 { vec![(5, blob)] } else { Vec::new() };
+    let mut blobs = if gens + alive > 0 { vec![(5, blob)] } else { Vec::new() };
+    if empty {
+        blobs.push((6, none));
+    }
     (b, blobs)
 }
 
@@ -393,7 +451,7 @@ fn shape(w: &mut Writer, x: u32, tag: u8) {
     w.u8(if x % 5 == 0 { tag } else { (x % 11) as u8 });
 }
 /// The structured save of oracle/generated.rs before its damage step.
-fn written(x: u32, tag: u8) -> Vec<u8> {
+fn written(x: u32, tag: u8, sections: [&[u8]; 2]) -> Vec<u8> {
     let mut w = Writer::new();
     w.raw(b"EXACT3GS");
     w.u32(5);
@@ -425,13 +483,20 @@ fn written(x: u32, tag: u8) -> Vec<u8> {
     }
     w.bytes(b"alloc");
     w.bytes(&[tag; 128][..(x % 129) as usize]);
-    w.bytes(b"");
-    w.bytes(b"");
+    w.bytes(sections[0]);
+    w.bytes(sections[1]);
     w.bytes(&x.to_le_bytes());
     w.bytes(b"");
     w.bytes(b"\0\n");
     w.u64(x.into());
-    w.len(2);
+    // Three capabilities when x % 8 is 5 (the third repeats the second) or
+    // 6 (all distinct), so the duplicate scan steps past an earlier name.
+    let third = match x % 8 {
+        5 => Some("b"),
+        6 => Some("c"),
+        _ => None,
+    };
+    w.len(2 + usize::from(third.is_some()));
     w.str("a");
     w.bytes(b"");
     match x % 8 {
@@ -440,6 +505,10 @@ fn written(x: u32, tag: u8) -> Vec<u8> {
         _ => w.str("b"),
     }
     w.bytes(b"payload");
+    if let Some(name) = third {
+        w.str(name);
+        w.bytes(b"more");
+    }
     w.into_bytes()
 }
 
@@ -476,37 +545,74 @@ fn main() {
     let blobs = vec![(1, s.get("x-d-0000000000000001").unwrap().unwrap())];
     total += root_base("GC_AR_CORPUS_R512", &root, &blobs, &mut out);
 
-    // Each count at the largest value its minimum entry size admits, so that
-    // a larger minimum refuses a root Rust accepts.
+    // Each count at or past the largest value its minimum entry size admits
+    // for the bytes after it, so that a larger minimum refuses a root Rust
+    // accepts. Sixty span entries outnumber the bytes that follow them.
     for (name, args) in [
-        ("GC_AR_CORPUS_GENS", (42, 0, 0, 0, false, 0)),
-        ("GC_AR_CORPUS_ALIVE", (0, 38, 0, 0, false, 0)),
-        ("GC_AR_CORPUS_COLS", (0, 0, 34, 0, false, 0)),
-        ("GC_AR_CORPUS_RES", (0, 0, 0, 30, true, 2)),
-        ("GC_AR_CORPUS_CAPS", (0, 0, 1, 0, false, 3)),
+        ("GC_AR_CORPUS_GENS", (60, 0, 0, 0, false, false, 0)),
+        ("GC_AR_CORPUS_ALIVE", (0, 60, 0, 0, false, false, 0)),
+        ("GC_AR_CORPUS_COLS", (0, 0, 34, 0, false, false, 0)),
+        ("GC_AR_CORPUS_RES", (0, 0, 0, 30, true, false, 2)),
+        ("GC_AR_CORPUS_CAPS", (0, 0, 1, 0, false, false, 3)),
+        // The last resource is present and its stored bytes are empty.
+        ("GC_AR_CORPUS_EMPTY", (0, 0, 1, 1, false, true, 0)),
     ] {
-        let (root, blobs) = built(args.0, args.1, args.2, args.3, args.4, args.5);
+        let (root, blobs) = built(args.0, args.1, args.2, args.3, args.4, args.5, args.6);
         total += root_base(name, &root, &blobs, &mut out);
     }
 
     // Structured saves: supplied content args with a non-ASCII capability,
-    // plain args, and a duplicate capability name.
+    // plain args, a duplicate capability name, and three capabilities with
+    // the third repeating the second or all distinct.
     let pick = |want: &dyn Fn(u32, &Result<Vec<u8>, LoadError>) -> bool| {
-        (1..).find(|&x| want(x, &compact_save(&written(x, 7)))).unwrap()
+        (1..).find(|&x| want(x, &compact_save(&written(x, 7, [b"", b""])))).unwrap()
     };
     let sc = pick(&|x, r| x % 3 == 0 && x % 8 == 3 && x % 5 != 0 && r.is_ok());
     let sp = pick(&|x, r| x % 3 != 0 && x % 8 == 2 && x % 5 == 0 && r.is_ok());
     let sd = pick(&|x, r| {
         x % 8 == 1 && matches!(r, Err(LoadError::DuplicateCapability { .. }))
     });
+    let s3d = pick(&|x, r| {
+        x % 8 == 5 && matches!(r, Err(LoadError::DuplicateCapability { .. }))
+    });
+    let s3u = pick(&|x, r| x % 8 == 6 && r.is_ok());
     for (name, x) in [
         ("GC_AR_CORPUS_SC", sc),
         ("GC_AR_CORPUS_SP", sp),
         ("GC_AR_CORPUS_SD", sd),
+        ("GC_AR_CORPUS_S3D", s3d),
+        ("GC_AR_CORPUS_S3U", s3u),
     ] {
         eprintln!("{name} x={x}");
-        total += save_base(name, &written(x, 7), &mut out);
+        total += save_base(name, &written(x, 7, [b"", b""]), &mut out);
     }
+    // Both content resources hold bytes: the first one is reported.
+    let both = written(sc, 7, [b"bad", b"worse"]);
+    assert!(matches!(compact_save(&both), Err(LoadError::ContentSection { id: 5 })));
+    total += save_base("GC_AR_CORPUS_SX", &both, &mut out);
+    // Ten attempts referenced out of order, a compressible resource and a
+    // resource of no bytes.
+    let mut sim = Sim::new::<many::H>(640, 5, id).unwrap();
+    let mut s = FaultStore::default();
+    let mut t = AutosaveTracker::new("x").unwrap();
+    t.commit(&mut s, t.capture_delta(&sim)).unwrap();
+    for _ in 0..9 {
+        sim.step(1);
+        t.commit(&mut s, t.capture_delta(&sim)).unwrap();
+    }
+    let names = s.names().unwrap();
+    // The newest root has the larger generation, the word at byte 16.
+    let generation = |r: &[u8]| u64::from_le_bytes(r[16..24].try_into().unwrap());
+    let (ra, rb) = (s.get("x-r-a").unwrap().unwrap(), s.get("x-r-b").unwrap().unwrap());
+    let root = if generation(&rb) >= generation(&ra) { rb } else { ra };
+    assert_eq!(assemble_autosave(&s, "x").unwrap(), sim.save());
+    let blobs: Vec<(u64, Vec<u8>)> = names
+        .iter()
+        .filter_map(|n| n.strip_prefix("x-d-"))
+        .map(|a| (u64::from_str_radix(a, 16).unwrap(), s.get(&format!("x-d-{a}")).unwrap().unwrap()))
+        .collect();
+    eprintln!("GC_AR_CORPUS_MANY attempts {}", blobs.len());
+    total += root_base("GC_AR_CORPUS_MANY", &root, &blobs, &mut out);
     eprintln!("corpus {total}");
     print!("{out}");
 }

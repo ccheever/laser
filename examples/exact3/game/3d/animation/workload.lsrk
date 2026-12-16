@@ -1,0 +1,108 @@
+from "types.lsrk" import G3Progress
+
+// A browser frame is issued after the warm-up. The renderer owns the
+// produced bytes. The benchmark observes only the wrapping byte count.
+@export_abi
+pub fn g3_animation_cpu(loops, n, total, frame_bytes: u32, warm: bool) -> G3Progress:
+	if not warm: return G3Progress(status: 0, detail: 1, completed: 0, remaining: 0)
+	let sum=total+%frame_bytes
+	if n>=loops: return G3Progress(status: 0, detail: 0, completed: as_u64(sum), remaining: 0)
+	let phase=f64_to_f32(u32_to_f64(n%100))/100.0
+	return G3Progress(status: 0, detail: 2, completed: as_u64(sum), remaining: as_u64(f32_to_bits(phase)))
+
+// The same baked clip is sampled for each of the 64 owners. Retain
+// separate pose and matrix storage for every owner and every socket.
+fn g3_work_sample(b: Slice[u8], s: Slice[u32], tick: u64, edit poses: Slice[f32]) -> u32:
+	facets fuel
+	var words: FixedArray[u32,640]=fixed_new()
+	var work: FixedArray[u64,3]=fixed_new()
+	var entry: FixedArray[u64,3]=fixed_new()
+	entry[0]=tick
+	entry[1]=as_u64(b.read_u32_le(s[8]+16))
+	entry[2]=0x3f800000
+	let nodes=b.tail(s[6])
+	let joints=b.tail(s[7])
+	let curves=b.tail(s[11])
+	let pool=b.tail(s[12])
+	for i in 0..<64:
+		let r=gci_sample(nodes: nodes.take(3584), joints: joints.take(3584), d0: curves.take(1536), k0: pool.take(s[13]-s[12]), d1: b"", k1: b"", d2: b"", k2: b"", entries: entry.as_slice(), n: 1, first: 0, palette: false, edit poses: words.as_mut_slice(), edit work: work.as_mut_slice())
+		if r!=0: return r
+		if g3_animation_unpack(words: words.as_slice(), edit poses: poses.tail_mut(i*640).take_mut(640))!=0: return 2
+	return 0
+
+fn g3_work_compose(b: Slice[u8], s: Slice[u32], poses: Slice[f32], edit worlds: Slice[f32], edit palette: Slice[f32]) -> u32:
+	facets fuel
+	let nodes=b.tail(s[6])
+	let joints=b.tail(s[7])
+	for i in 0..<64:
+		let code=ga_compose(nodes: nodes.take(3584), joints: joints.take(3584), poses: poses.tail(i*640).take(640), edit worlds: worlds.tail_mut(i*768).take_mut(768), edit palette: palette.tail_mut(i*768).take_mut(768))
+		if code!=0: return code
+	return 0
+
+fn g3_work_sockets(worlds: Slice[f32], edit sockets: Slice[f32]) -> u32:
+	facets fuel
+	var identity: FixedArray[f32,12]=fixed_new()
+	identity[0]=1.0
+	identity[5]=1.0
+	identity[10]=1.0
+	for i in 0..<64:
+		let _=ga_times(a: identity.as_slice(), b: worlds.tail(i*768+12), edit dst: sockets.tail_mut(i*12))
+	return 0
+
+// WriteBuffer rows name buffer 0/1, destination, staged offset and length.
+fn g3_work_pack(palette, sockets: Slice[f32], edit device: Slice[u8], edit commands: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<49152:
+		let _=g3_animation_word(edit bytes: device, p: i*4, v: f32_to_bits(palette[i]))
+	commands[0]=0
+	commands[1]=0
+	commands[2]=0
+	commands[3]=196608
+	for i in 0..<64:
+		let pos=196608+64*i
+		for j in 0..<12:
+			let _=g3_animation_word(edit bytes: device, p: pos+4*j, v: f32_to_bits(sockets[i*12+j]))
+		let _=g3_animation_word(edit bytes: device, p: pos+48, v: 0x3f800000)
+		for k in 52..<64: device[pos+k]=0
+		commands[i*4+4]=1
+		commands[i*4+5]=64*i
+		commands[i*4+6]=pos
+		commands[i*4+7]=64
+	return 200704
+
+@export_abi
+pub fn g3_palette_stage_size(stage: u32) -> G3Progress:
+	if stage>=3: return g3_anim_refuse(1)
+	return G3Progress(status: 0, detail: 260, completed: 200704, remaining: 40960+49152*2+768)
+
+@export_abi
+pub fn g3_palette_work(b: Slice[u8], stage, frames: u32, edit poses: Slice[f32], edit worlds: Slice[f32], edit palette: Slice[f32], edit sockets: Slice[f32], edit device: Slice[u8], edit commands: Slice[u32]) -> G3Progress:
+	facets fuel
+	let plan=g3_palette_stage_size(stage)
+	if plan.status!=0: return plan
+	if poses.len<40960 or worlds.len<49152 or palette.len<49152 or sockets.len<768 or device.len<200704 or commands.len<260: return g3_anim_refuse(2)
+	var s: FixedArray[u32,15]=fixed_new()
+	let code=g3_animation_open(b:, stride: 128, edit spans: s.as_mut_slice())
+	if code!=0: return g3_anim_refuse(code)
+	if b.read_u32_le(12)!=64 or b.read_u32_le(16)!=64 or b.read_u32_le(20)==0: return g3_anim_refuse(3)
+	if g3_work_sample(b:, s: s.as_slice(), tick: 32768, edit poses:)!=0: return g3_anim_refuse(4)
+	if g3_work_compose(b:, s: s.as_slice(), poses:, edit worlds:, edit palette:)!=0: return g3_anim_refuse(5)
+	for i in 0..<768: sockets[i]=0.0
+	for i in 0..<64:
+		sockets[i*12]=1.0
+		sockets[i*12+5]=1.0
+		sockets[i*12+10]=1.0
+	var check: u32=0
+	for i in 0..<frames:
+		if stage==0:
+			if g3_work_sample(b:, s: s.as_slice(), tick: as_u64(i%65536), edit poses:)!=0: return g3_anim_refuse(4)
+			check=check+%f32_to_bits(poses[(i%4096)*10+6])
+		else if stage==1:
+			if g3_work_compose(b:, s: s.as_slice(), poses:, edit worlds:, edit palette:)!=0: return g3_anim_refuse(5)
+			let _=g3_work_sockets(worlds:, edit sockets:)
+			let row=(i%8192)/128*64+i%64
+			if i%128<64: check=check+%f32_to_bits(worlds[row*12])
+			else: check=check+%f32_to_bits(palette[row*12])
+		else:
+			check=check+%g3_work_pack(palette:, sockets:, edit device:, edit commands:)
+	return G3Progress(status: 0, detail: check, completed: as_u64(frames), remaining: 0)

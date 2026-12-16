@@ -506,6 +506,16 @@ pub fn host_owner(src: &str, id: &str) -> Result<(String, HostOwner)> {
     Ok((beam.text, host.ok_or_else(|| format!("unknown K owner {id}"))?))
 }
 
+// @ref LLP 0043.016#one-checked-entry — keep the selected constructor
+// and the imports in the very same translation.
+pub fn native_owner(src: &str, id: &str) -> Result<(super::NativeModule, HostOwner)> {
+    let rows = super::imports::native_rows(src)?;
+    let mut map = super::SourceMap::new(src, &rows);
+    let (beam, host) = expand(&super::expand_chains(rows)?, Some(id), &mut map)?;
+    let owner = host.ok_or_else(|| format!("unknown K owner {id}"))?;
+    Ok((super::NativeModule { beam: beam.text, ast: beam.ast, map }, owner))
+}
+
 pub(super) fn lower(input: &[Line<'_>], map: &mut super::SourceMap) -> Result<super::Lowered> {
     Ok(expand(input, None, map)?.0)
 }

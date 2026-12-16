@@ -221,3 +221,13 @@ pub fn cli_watch_plain(raw: Slice[u8]) -> u32:
 		if sep==CS_NONE: break
 		i+=sep+1
 	return i
+
+// The collection completion terminates the view. Snapshot refuses with
+// its own IDs. Only a mismatch of the entry root names the entry path
+// directly. All other spans require resolution through the loaded graph.
+@export_abi
+pub fn cli_watch_origin(s, id: Slice[u8]) -> u32:
+	if s.len>=13 and s[8]==38: return 1
+	if id.len>=9 and id.eq_at(0,b"snapshot-"): return 2
+	if id.len==15 and id.eq_at(0,b"watch-component"): return 3
+	return 0

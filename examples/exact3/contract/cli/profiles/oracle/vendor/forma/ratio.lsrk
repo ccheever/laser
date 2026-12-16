@@ -1,0 +1,74 @@
+// Unsigned from_str_radix accepts a leading plus even in a two-byte field.
+fn forma_nibble(c: u8) -> u32:
+	if forma_vdigit(c): return as_u32(c)-48
+	let d=forma_vlower(c)
+	if d>=97 and d<=102: return as_u32(d)-87
+	return 16
+
+fn forma_rgba(s: Slice[u8],edit channels: Slice[f64]) -> bool:
+	if (s.len!=7 and s.len!=9) or s[0]!=35: return false
+	channels[3]=1.0
+	for i in 0..<s.len/2:
+		let a=s[1+2*i]
+		var hi=forma_nibble(a)
+		if a==43: hi=0
+		let lo=forma_nibble(s[2+2*i])
+		if hi==16 or lo==16: return false
+		channels[i]=i64_to_f64(as_i64(hi*16+lo))/255.0
+	return true
+
+fn forma_linear_channel(v: f64) -> f64:
+	if v<=0.04045: return v/12.92
+	let x=(v+0.055)/1.055
+	return f64_from_bits(base_pow(x: f64_to_bits(x),y: f64_to_bits(2.4)))
+
+fn forma_luminance(c: Slice[f64]) -> f64:
+	return 0.2126*forma_linear_channel(c[0])+0.7152*forma_linear_channel(c[1])+0.0722*forma_linear_channel(c[2])
+
+// Valid ratios are at least 1. Zero bits denote None.
+@export_abi
+pub fn forma_ratio(fg,bg: Slice[u8]) -> u64:
+	var f: FixedArray[f64,4]=fixed_new()
+	var b: FixedArray[f64,4]=fixed_new()
+	if not forma_rgba(s: fg,edit channels: f.as_mut_slice()): return 0
+	if not forma_rgba(s: bg,edit channels: b.as_mut_slice()) or b[3]<1.0: return 0
+	for i in 0..<3:
+		f[i]=f[i]*f[3]+b[i]*(1.0-f[3])
+	let x=forma_luminance(f.as_slice())
+	let y=forma_luminance(b.as_slice())
+	if x>y: return f64_to_bits((x+0.05)/(y+0.05))
+	return f64_to_bits((y+0.05)/(x+0.05))
+
+// Role lookup uses the first spelling, even for a repeated schema entry.
+fn forma_role_side(s,key: Slice[u8],side: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<forma_count(s:,field: 32):
+		let row=forma_entry(s:,field: 32,i:)
+		if not forma_key_eq(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key,left: forma_role_mode(s:,role: row),right: 1): continue
+		let field=row+8+4*side
+		let raw=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+		let parsed=color_parse(raw)
+		if parsed.tag==1: return forma_hex(rgb: parsed.rgb,alpha: parsed.alpha,edit dst:,pos:)
+		return forma_add(edit dst:,pos:,s: raw)
+	return 0
+
+fn forma_side_text(s,value: Slice[u8],side: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let at=forma_half_side(value:,dark: side==1)
+	if at!=0: return forma_half_css(s: value.tail(at),clip: true,edit dst:,pos:)
+	let n=value.read_u32_le(4)
+	if value.read_u32_le(0)==3: return forma_role_side(s:,key: value.tail(8).take(n),side:,edit dst:,pos:)
+	var p=8+n
+	if side==1: p+=4+value.read_u32_le(p)
+	return forma_add(edit dst:,pos:,s: value.tail(p+4).take(value.read_u32_le(p)))
+
+@export_abi
+pub fn forma_fallback(s,value: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	for side in 0..<2:
+		let size=p
+		p=forma_write(edit dst:,pos: p,v: 0)
+		if p==FORMA_SHORT: return p
+		p=forma_side_text(s:,value:,side:,edit dst:,pos: p)
+		if p==0 or p==FORMA_SHORT: return p
+		p=forma_diag_close(edit dst:,size:,pos: p)
+	return p

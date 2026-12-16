@@ -1,0 +1,139 @@
+fn cli_emit_refuse(edit w: CliEmitWriter) -> bool:
+	w.pos=1
+	w.status=1
+	return true
+
+fn cli_emit_collide(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], shape, a, b: u32, sources: bool) -> bool:
+	facets fuel
+	let _=cli_emit_refuse(edit w:)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"shape `")
+	if sources:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"Sources")
+	else:
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: shape, style: 0)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"`: fields `")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: a, style: 0)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"` and `")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: b, style: 0)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"` both become Rust `")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: b, style: 1)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"`")
+	return false
+
+fn cli_emit_fields(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], t: CliEmitType) -> bool:
+	facets fuel
+	if t.size<2: return true
+	var names: Arena[CliEmitKey]=arena_new(0)
+	for j in 0..<t.size:
+		let f=cli_emit_field(p:, i: t.start+j)
+		let previous=cli_emit_index(p:, edit keys: names, id: f.name, item: f.name, field: true)
+		if previous==-3:
+			w.status=-3
+			return false
+		if previous>=0: return cli_emit_collide(p:, edit w:, edit dst:, shape: t.name, a: as_u32(previous), b: f.name, sources: false)
+	return true
+
+fn cli_emit_reach(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], edit keys: Arena[CliEmitKey], root: u32) -> bool:
+	facets fuel
+	let typeCount=p.read_u32_le(12)
+	var stack: Arena[u32]=arena_new(0)
+	if not stack.push(root):
+		w.status=-3
+		return false
+	while stack.len>0:
+		var id=stack.at(stack.len-1)
+		let dropped=stack.pop()
+		var depth: u32=0
+		let limit=typeCount+1
+		for step in 0..<limit:
+			if id>=typeCount:
+				let _=cli_emit_refuse(edit w:)
+				let _=cli_emit_put(edit w:, edit dst:, s: b"a type out of range")
+				return false
+			let t=cli_emit_type(p:, i: id)
+			if t.kind!=4 and t.kind!=5: break
+			if t.elem==CLI_EMIT_NONE:
+				let _=cli_emit_refuse(edit w:)
+				let _=cli_emit_put(edit w:, edit dst:, s: b"a type with no element")
+				return false
+			if depth>=typeCount:
+				w.status=-2
+				return false
+			id=t.elem
+			depth+=1
+		let t=cli_emit_type(p:, i: id)
+		if t.kind!=6: continue
+		let previous=cli_emit_index(p:, edit keys:, id: t.name, item: id, field: false)
+		if previous==-3:
+			w.status=-3
+			return false
+		if previous>=0:
+			let prev=cli_emit_type(p:, i: as_u32(previous))
+			if cli_emit_compare(p:, a: prev.name, b: t.name)==0: continue
+			let _=cli_emit_refuse(edit w:)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"shapes `")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: prev.name, style: 0)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"` and `")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 0)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"` both become Rust `")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"`")
+			return false
+		for i in 0..<t.size:
+			let f=cli_emit_field(p:, i: t.start+t.size-1-i)
+			if not stack.push(f.ty):
+				w.status=-3
+				return false
+	return true
+
+fn cli_emit_base_type(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], i, mode: u32) -> bool:
+	facets fuel
+	let t=cli_emit_type(p:, i: i)
+	if mode==2:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::exact_data::modules::serde_json::Value")
+		return w.status==0
+	if t.kind==0:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::core::primitive::f64")
+	if t.kind==1:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::core::primitive::bool")
+	if t.kind==2:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::std::string::String")
+	if t.kind==3:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"()")
+	if t.kind==6:
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+	return w.status==0
+
+fn cli_emit_close_type(edit w: CliEmitWriter, edit dst: Slice[u8], depth: u32) -> bool:
+	facets fuel
+	for j in 0..<depth:
+		let _=cli_emit_put(edit w:, edit dst:, s: b">")
+	return w.status==0
+
+fn cli_emit_rtype(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], id, mode: u32) -> bool:
+	facets fuel
+	let typeCount=p.read_u32_le(12)
+	var i=id
+
+	let limit=typeCount+1
+	for step in 0..<limit:
+		let t=cli_emit_type(p:, i: i)
+		if t.kind==4 or t.kind==5:
+			if t.elem==CLI_EMIT_NONE:
+				if mode==2:
+					let _=cli_emit_put(edit w:, edit dst:, s: b"::exact_data::modules::serde_json::Value")
+					return cli_emit_close_type(edit w:, edit dst:, depth: step)
+				let _=cli_emit_refuse(edit w:)
+				let _=cli_emit_put(edit w:, edit dst:, s: b"a type with no element")
+				return false
+			if t.kind==4:
+				let _=cli_emit_put(edit w:, edit dst:, s: b"::core::option::Option<")
+			else:
+				let _=cli_emit_put(edit w:, edit dst:, s: b"::std::vec::Vec<")
+
+			i=t.elem
+			continue
+		if not cli_emit_base_type(p:, edit w:, edit dst:, i:, mode:): return false
+		return cli_emit_close_type(edit w:, edit dst:, depth: step)
+	w.status=-2
+	return false

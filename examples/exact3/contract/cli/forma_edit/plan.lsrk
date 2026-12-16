@@ -1,0 +1,67 @@
+// Borrow path bytes only. The planner owns the typed work list. Each row
+// references an index in the snapshot, operation list or restore list.
+// Stream file markers, placed rows, named edits and restores in that order.
+// A missing-file marker comes last so a prior edit refusal still wins.
+record CliFePlanRow:
+	tag: u32
+	index: u32
+	start: u32
+	size: u32
+
+fn cli_fe_step(tag,index: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	if not cli_fe_byte(edit w:, edit dst:, x: tag): return false
+	return cli_fe_word(edit w:, edit dst:, x: index)
+
+fn cli_fe_path_match(paths: Slice[u8], a,b: CliFePlanRow) -> bool:
+	return a.size==b.size and cli_fe_window(s: paths, offset: a.start, needle: paths.tail(b.start).take(b.size))
+
+fn cli_fe_schedule(paths: Slice[u8], rows: Arena[CliFePlanRow], files,limit: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=CliFeWriter(n: 0, status: 0)
+	for i in 0..<files:
+		let file=rows.at(i)
+		if cli_fe_source(paths.tail(file.start).take(file.size)):
+			if not cli_fe_step(tag: 0, index: i, edit w:, edit dst:): return -1
+			for phase in 1..<4:
+				for j in files..<rows.len:
+					let r=rows.at(j)
+					if r.tag==phase and cli_fe_path_match(paths:, a: file, b: r):
+						if not cli_fe_step(tag: phase, index: r.index, edit w:, edit dst:): return -1
+	for j in files..<limit:
+		let op=rows.at(j)
+		var seen=false
+		for i in 0..<files:
+			if cli_fe_path_match(paths:, a: op, b: rows.at(i)):
+				seen=true
+				break
+		if not seen:
+			if not cli_fe_step(tag: 4, index: op.index, edit w:, edit dst:): return -1
+			break
+	return cli_fe_done(w)
+
+@export_abi
+pub fn cli_edit_plan(paths: Slice[u8], rows: Slice[u32], files,edits: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=rows.len/3
+	if rows.len%3!=0 or files>n or edits>n-files: return -2
+	let limit=files+edits
+	var tasks: Arena[CliFePlanRow]=arena_new(0)
+	for i in 0..<n:
+		let p=3*i
+		let tag=rows[p]
+		let start=rows[p+1]
+		let size=rows[p+2]
+		if start>paths.len or size>paths.len-start: return -2
+		if base_validate(paths.tail(start).take(size))!=as_u64(size): return -2
+		var index=i
+		if i<files:
+			if tag!=0: return -2
+		else:
+			if i<limit:
+				if tag!=1 and tag!=2: return -2
+				index=i-files
+			else:
+				if tag!=3: return -2
+				index=i-limit
+		if not tasks.push(CliFePlanRow(tag:, index:, start:, size:)): return -3
+	return cli_fe_schedule(paths:, rows: tasks, files:, limit:, edit dst:)

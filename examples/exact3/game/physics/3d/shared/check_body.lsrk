@@ -1,0 +1,153 @@
+from "body.lsrk" import P3BodyRow, p3_body_create, p3_body_find, p3_body_store, p3_body_edit
+
+fn body_loan(id: u64) -> P3BodyRow:
+	return P3BodyRow(id: id, pose_t_x: 2.0, pose_t_y: 2.0, pose_t_z: 2.0, pose_q_x: 2.0, pose_q_y: 2.0, pose_q_z: 2.0, pose_q_w: 2.0, pose_s_x: 2.0, pose_s_y: 2.0, pose_s_z: 2.0, active: 2, target_t_x: 2.0, target_t_y: 2.0, target_t_z: 2.0, target_q_x: 2.0, target_q_y: 2.0, target_q_z: 2.0, target_q_w: 2.0, target_s_x: 2.0, target_s_y: 2.0, target_s_z: 2.0, motion: 2, ccd_mode: 2, reserved: 2, gravity_scale: 2.0, linear_damping: 2.0, angular_damping: 2.0, mass_centre_x: 2.0, mass_centre_y: 2.0, mass_centre_z: 2.0, mass_inv_mass: 2.0, mass_inverse_xx: 2.0, mass_inverse_yy: 2.0, mass_inverse_zz: 2.0, mass_inverse_xy: 2.0, mass_inverse_xz: 2.0, mass_inverse_yz: 2.0, force_x: 2.0, force_y: 2.0, force_z: 2.0, torque_x: 2.0, torque_y: 2.0, torque_z: 2.0, saved_linear_x: 2.0, saved_linear_y: 2.0, saved_linear_z: 2.0, saved_angular_x: 2.0, saved_angular_y: 2.0, saved_angular_z: 2.0, flags: 2, quiet: 2, p_x: 2.0, p_y: 2.0, p_z: 2.0, rot_x: 2.0, rot_y: 2.0, rot_z: 2.0, rot_w: 2.0, axes: 2, state_rate_x: 2.0, state_rate_y: 2.0, state_rate_z: 2.0, state_held: 2, state_momentum_x: 2.0, state_momentum_y: 2.0, state_momentum_z: 2.0, inertia_xx: 2.0, inertia_yy: 2.0, inertia_zz: 2.0, inertia_xy: 2.0, inertia_xz: 2.0, inertia_yz: 2.0, v_x: 2.0, v_y: 2.0, v_z: 2.0, prescribed_linear_x: 2.0, prescribed_linear_y: 2.0, prescribed_linear_z: 2.0, endpoint_moves: 2, wake: 2, radius: 2.0)
+
+pub fn test_body_keys() -> bool:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	var a=p3_body_create(loan: body_loan(7), columns: 31, gravity: 1.0)
+	let b=p3_body_create(loan: body_loan(4294967303), columns: 0, gravity: 1.0)
+	if p3_body_find(rows:, id: a.id, mode: 0)!=0: return false
+	if not p3_body_store(edit rows:, row: a): return false
+	if not p3_body_store(edit rows:, row: b): return false
+	if p3_body_find(rows:, id: a.id, mode: 2)!=0: return false
+	if p3_body_find(rows:, id: b.id, mode: 0)!=1: return false
+	if p3_body_find(rows:, id: a.id, mode: 1)!=2: return false
+	if p3_body_find(rows:, id: b.id, mode: 2)!=2: return false
+	if p3_body_edit(edit rows:, slot: 1, row: a): return false
+	a.motion=1
+	a.state_momentum_z=1.0000000000000002
+	if not p3_body_store(edit rows:, row: a): return false
+	if p3_body_find(rows:, id: a.id, mode: 1)!=0 or rows.len!=2: return false
+	if p3_body_find(rows:, id: a.id, mode: 2)!=2: return false
+	let first=rows.at(0)
+	let second=rows.at(1)
+	return first.state_momentum_z==a.state_momentum_z and second.id==b.id and second.gravity_scale==1.0
+
+pub fn test_body_absent() -> bool:
+	let row=p3_body_create(loan: body_loan(19), columns: 0, gravity: 1.0)
+	if row.motion!=0: return false
+	if row.ccd_mode!=0: return false
+	if row.reserved!=0: return false
+	if row.gravity_scale!=1.0: return false
+	if row.linear_damping!=0.0: return false
+	if row.angular_damping!=0.0: return false
+	if row.saved_linear_x!=0.0: return false
+	if row.saved_linear_y!=0.0: return false
+	if row.saved_linear_z!=0.0: return false
+	if row.saved_angular_x!=0.0: return false
+	if row.saved_angular_y!=0.0: return false
+	if row.saved_angular_z!=0.0: return false
+	if row.flags!=0: return false
+	if row.quiet!=0: return false
+	if row.force_x!=0.0: return false
+	if row.force_y!=0.0: return false
+	if row.force_z!=0.0: return false
+	if row.torque_x!=0.0: return false
+	if row.torque_y!=0.0: return false
+	if row.torque_z!=0.0: return false
+	if row.mass_centre_x!=0.0: return false
+	if row.mass_centre_y!=0.0: return false
+	if row.mass_centre_z!=0.0: return false
+	if row.mass_inv_mass!=0.0: return false
+	if row.mass_inverse_xx!=0.0: return false
+	if row.mass_inverse_yy!=0.0: return false
+	if row.mass_inverse_zz!=0.0: return false
+	if row.mass_inverse_xy!=0.0: return false
+	if row.mass_inverse_xz!=0.0: return false
+	if row.mass_inverse_yz!=0.0: return false
+	if row.active!=0: return false
+	if row.target_t_x!=0.0: return false
+	if row.target_t_y!=0.0: return false
+	if row.target_t_z!=0.0: return false
+	if row.target_q_x!=0.0: return false
+	if row.target_q_y!=0.0: return false
+	if row.target_q_z!=0.0: return false
+	if row.target_q_w!=1.0: return false
+	if row.target_s_x!=1.0: return false
+	if row.target_s_y!=1.0: return false
+	if row.target_s_z!=1.0: return false
+	let present=p3_body_create(loan: body_loan(19), columns: 31, gravity: 0.25)
+	if present.motion!=2: return false
+	if present.ccd_mode!=2: return false
+	if present.reserved!=2: return false
+	if present.gravity_scale!=2.0: return false
+	if present.linear_damping!=2.0: return false
+	if present.angular_damping!=2.0: return false
+	if present.saved_linear_x!=2.0: return false
+	if present.saved_linear_y!=2.0: return false
+	if present.saved_linear_z!=2.0: return false
+	if present.saved_angular_x!=2.0: return false
+	if present.saved_angular_y!=2.0: return false
+	if present.saved_angular_z!=2.0: return false
+	if present.flags!=2: return false
+	if present.quiet!=2: return false
+	if present.force_x!=2.0: return false
+	if present.force_y!=2.0: return false
+	if present.force_z!=2.0: return false
+	if present.torque_x!=2.0: return false
+	if present.torque_y!=2.0: return false
+	if present.torque_z!=2.0: return false
+	if present.mass_centre_x!=2.0: return false
+	if present.mass_centre_y!=2.0: return false
+	if present.mass_centre_z!=2.0: return false
+	if present.mass_inv_mass!=2.0: return false
+	if present.mass_inverse_xx!=2.0: return false
+	if present.mass_inverse_yy!=2.0: return false
+	if present.mass_inverse_zz!=2.0: return false
+	if present.mass_inverse_xy!=2.0: return false
+	if present.mass_inverse_xz!=2.0: return false
+	if present.mass_inverse_yz!=2.0: return false
+	if present.active!=2: return false
+	if present.target_t_x!=2.0: return false
+	if present.target_t_y!=2.0: return false
+	if present.target_t_z!=2.0: return false
+	if present.target_q_x!=2.0: return false
+	if present.target_q_y!=2.0: return false
+	if present.target_q_z!=2.0: return false
+	if present.target_q_w!=2.0: return false
+	if present.target_s_x!=2.0: return false
+	if present.target_s_y!=2.0: return false
+	if present.target_s_z!=2.0: return false
+	return row.id==19 and row.state_momentum_x==2.0 and present.id==19
+
+pub fn test_body_masks() -> bool:
+	facets fuel
+	for mask in 0..<32:
+		let row=p3_body_create(loan: body_loan(11), columns: mask, gravity: 0.25)
+		if (row.gravity_scale==0.25)!=((mask&1)==0): return false
+		if (row.quiet==0)!=((mask&2)==0): return false
+		if (row.torque_z==0.0)!=((mask&4)==0): return false
+		if (row.mass_inv_mass==0.0)!=((mask&8)==0): return false
+		if (row.active==0)!=((mask&16)==0): return false
+	return true
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_body_keys(): return 1
+	if not test_body_absent(): return 2
+	if not test_body_masks(): return 3
+	return 0
+
+// The wasm runner calls each export outside its precondition. A widened
+// guard must be distinguishable from a successful call.
+@export_abi
+pub fn p3_guard_columns(columns: u32) -> u32:
+	let row=p3_body_create(loan: body_loan(19), columns:, gravity: 1.0)
+	return row.motion
+
+@export_abi
+pub fn p3_guard_mode(mode: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	return p3_body_find(rows:, id: 7, mode:)
+
+@export_abi
+pub fn p3_guard_slot(slot: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	if not p3_body_store(edit rows:, row: body_loan(7)): return 0
+	if p3_body_edit(edit rows:, slot:, row: body_loan(7)): return 1
+	return 2

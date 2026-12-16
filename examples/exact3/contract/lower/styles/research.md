@@ -1098,3 +1098,438 @@ also reached stack publication. These two rows are partial at rung 3.
 The adapter still supplies syntax and type projections, theme values,
 expression compilation and storage of materialized selections.
 See join_co in the parent evidence for the per-suite traces.
+
+## Row order regression
+
+Seed 748 inverted membership at every step in the family scanner.
+The original named inputs still found an unequal entry, even for
+an admitted family. The 80-edit run stopped with local seed 62
+surviving. It also crossed a compiler update. It provides no full
+mutation count. The direct Rust predicate supplied eleven additional
+answers including reversed, repeated and wrong-width row sequences.
+On 91ed8193 the focused original passed 58 tests. The altered copy
+failed test_cl_styles_seed748_family_order on all three arms. Its
+other 62 tests passed.
+
+## Adopting values edit functions
+
+At 0b618a2e6 the values group published its colour and non-colour
+role scanner, range shift and text formatters. These replace the
+private decoration scanner and the border adapter's call to Rust
+edits. The shorthand parser still asks the kernel whether a proposed
+colour is valid and consults the design when necessary.
+
+The earlier decoration mutations that targeted the removed scanner
+now edit equivalent decisions in the actual values source in memory.
+They cover function names, system roles, comma boundaries and colour
+lookup. The original source file stays under its own group's control.
+The border tests check both the shifted interval and the exact lead
+text from K against the captured Rust service. The integration probe
+requires the new K call on a refused bare role.
+
+The five focused families and private probes passed 320 three-arm
+tests on 91ed8193. The library approved 5,209 of 8,195 sites.
+There are 35,593 Rust answers including 643 decoration, 1,312
+border, 1,960 style projection and 11 direct family answers.
+The capture continues to call Rust four_sided for class projection.
+The class adapter requests that decision from values in K.
+The standalone shared role snapshot passed 2,314 native cases and
+2,314 in Wasm. Its portable build approved 41,773 of 45,451 sites.
+This snapshot includes the 11 Rust family vectors. The following
+one keeps the explicit family order regression in addition.
+
+The separate run with the direct regression passed 2,315 cases on
+each target. The portable suite approved 41,784 of 45,462 sites.
+A fresh capture using the Rust four_sided function for projection
+reproduced the 35,593 answers byte for byte. The shared role snapshot
+refused all 27 selected mutations, including the direct family
+comparison and the mutations moved into the values implementation.
+
+## Sharing folded function bodies
+
+The adapter previously indexed a graph's function calls in a Rust
+HashMap. K now records the target field of the first call and reuses
+its resolved offset, including a failed lookup. The declaration
+service still supplies syntax and the adapter still encodes nodes.
+A HashMap remains in the separate answer generator. Regenerating
+all 35,593 answers produced the same bytes. The 1,330 fold answers
+and private checks passed 142 tests. The index build approved 5,250
+of 8,260 sites. The initial parser refusal on mixed shifts and
+comparisons was resolved by grouping the shifts.
+
+The full suite including the new growth and bounds tests passed
+2,317 cases on each target. The portable suite approved 41,856 of
+45,558 sites. All 13 independent changes to the name index failed
+a named control test. The tests exercise a repeated name at a
+different arena offset, a failed lookup, rehashing into nonempty
+workspace, malformed input, slot counts and capacity.
+
+The additional shared role run refused all 72 mutations of border,
+component projection and binding selected for recheck. Together the
+two runs account for 99 distinct seed positions, including all 88
+positions from 686 through 773. This is separate from the earlier
+mixed-pin failure. The 278-file adapter exercised both forms of
+padding and the border edit and width decisions. Shorthands remains
+partial at rung 3 because syntax and typed expression services are
+still external.
+
+## Class name storage
+
+Two Rust BTreeMaps previously chose the handles for kept and omitted
+rows. K now owns the sorted name index and both lookup decisions.
+Kept and omitted ranges share one stable handle. The projected
+syntax vectors and their release still belong to the adapter. The
+capture adds 112 cases with the original Rust write stream and both
+final views. They include prior names, duplicates, parameterized
+styles, Unicode and omission capture turned on and off. Removing
+these cases from the new capture reproduces all 35,593 earlier
+answers byte for byte. The 112 index and 112 storage cases plus the
+private checks passed 73 tests on all three arms. The library build
+approved 5,283 of 8,346 sites.
+
+The registry run passed 2,325 native and portable tests. The portable
+build approved 42,037 of 45,810 sites. The initial storage mutation
+run stopped at `mutations survived all replay cases: [1]`. Reversing
+the comparison in the binary search caused both insertion and lookup
+to use descending order. They still agreed on every handle and row.
+A dedicated test now inserts b, a and aa and checks the physical key
+offsets, omitted bits and handles against ascending UTF-8 order.
+
+The generated driver now compares the class index to two BTreeMaps
+and the function name index to a HashMap. A separate seed 0x11212026
+keeps the existing million text comparisons unchanged. Each iteration
+uses four calls, including a repeated first key after growth. The
+driver passed one million cases per entry and 499,968 ill-formed
+UTF-8 inputs. Returning early from each of the 11 bindings made the
+comparison fail independently. This is a subset of the adapter surface.
+
+The separate run with the ascending-order assertion passed 74
+focused cases and 2,326 full tests on native, sanitizer and Pilot.
+Both runs use the registry library and the same Rust answer file.
+All 2,326 tests also passed on Wasm with 42,052 of 45,825
+sites approved. There were 3,773 residual checks.
+
+The rerun refused all 14 registry mutations in one three-arm batch.
+The witness for the earlier survivor was test_cl_styles_seed1_store_order.
+See the order entry of evidence.json for the selected seed numbers,
+the source and vector digests, and each failing test name.
+
+A separate kmutate run on fold_link at 01c1c5ebf refused 33 of
+40 sampled faults. Seven survived the small standalone harness,
+including a stale target and an empty-name boundary. Extend the
+harness with a truncated graph, altered operation tag, zero and
+out-of-range offsets, a live empty key, an impossible slot count
+and a zero cached offset. Keep this sample separate from the
+hand-selected mutations in evidence.json.
+
+The same isolated sample for class_store refused 28 of 40 faults.
+Cases with a bare header, a single empty name in exact-size storage,
+truncated slots, a bad length, invalid handle or bit, and mismatched
+omission counts now exercise the registry at its boundaries.
+
+Repeating those same 40 fold_link edits with the 12-test harness at
+ff5dd7ae1 refused 38 with no timeouts. The two remaining changes
+make the graph-length comparison inclusive for the incoming and
+cached calls. Equality already leaves zero bytes for a four-byte
+read. See mutation-survivors.tsv for both checks at their current
+locations in cl_graph_link. The later split into tags 6 and 7 keeps
+these comparisons unchanged.
+
+The class sample repeated the same 40 edits with the extra header
+tests and refused 39 with no timeouts. Its last survivor deleted the
+check for end == CL_NONE. A name can fill a maximal arena to that
+reserved cursor. Factor the publication step into cl_class_insert
+to test a failed append without allocating four GiB. The test passes
+the poisoned cursor and checks that no handle, omission bit or name
+is published. Mutation 806 removes the guard in that helper.
+
+The computed shorthand projection now uses the same K byte map as
+keyframes. The Rust vector generator still uses an independent
+HashMap and reproduced all 35,705 answers byte for byte. The check
+at 57942d2bf passed 176 three-arm tests with 1,330 fold, 289 computed,
+8 possibility and 112 registry inputs. This includes the poisoned
+cursor control. The library approved 5,284 of 8,349 sites. The repeated
+lookup, recursive call and missing-body integration probes await
+the new library. No file is promoted by this check.
+
+The generated driver now supplies both call formats to K and compares
+the results with the same HashMap. Its one million iterations per entry
+and 499,968 ill-formed UTF-8 inputs passed. All twelve selected
+early returns produced the required panic. Reapplying the bypass
+instrumentation in a separate directory reproduced both the Rust
+driver and the instrumented binding source byte for byte.
+
+The complete computed graph suite passed 2,331 cases on all three
+native test arms and 2,331 in Wasm against 35,705 Rust answers.
+The portable build approved 42,120 of 45,895 sites, retaining 3,775
+checks. These counts precede the border slot change.
+
+The computed replay also detected all 40 selected changes at indices
+774 through 813. For the class insertion control, index 806 removes
+the reserved end cursor check. The first input failed the store_poison
+test. The earlier sampled mutation survivor and the explicit rerun
+are separate observations.
+
+The border slot change at e7fadb5df passed 225 focused tests with
+1,222 component vectors and 1,312 border vectors. The Rust capture
+still agreed byte for byte. Lean approved 5,290 of 8,361 sites for
+the native library. The entry named part in evidence.json describes
+that run, before the declaration cursor.
+
+Declaration selection now resumes from a four-word cursor after each
+publication. The previous scan for earlier occurrences visited every
+retained name for each new distinct declaration. This version reads
+the ordered registry, including changes from earlier files and earlier
+rows of this file. The adapter holds no plan array. Ordered insertion
+can still move a linear number of entries. The class_index vectors
+check the same ordinals, diagnostics and omission actions, publishing
+each row into the registry before the next step. Coverage stays partial
+pending replay and the combined adapter.
+
+The isolated cursor and class store slice at 8525d53bb passed 20
+three-arm tests. The same slice with all 16 class_index faults
+produced named test failures for each seed (362–369 and 824–831).
+All 97 failures came from the mutated copies. This isolated check
+precedes the full import and replay.
+
+The state row adapter now retains the bytes returned by K in fixed
+static Rust storage to satisfy the pinned lifetime. It checks every
+repeat against those bytes. The host no longer enumerates CSS names.
+The extracted adapter linked against the border checkpoint and matched
+all 256 row-name vectors twice, including absent results.
+
+The e7fadb5df replay passed all 2,332 three-arm tests. Its Wasm
+build failed with `wasm32 Lean certify gate failed (40828/45942 sites
+Lean-certified)` at cl_styles_test_border. Extracting the whole reply
+comparison passed in a reduced example. The replay still compares
+every byte, diagnostic status, field offset and length in both slots.
+The next run includes this change and the class cursor together.
+
+The live cursor and extracted border test at f0dba3069 passed 239
+focused tests on three arms with 112 declaration, 112 registry,
+1,222 component and 1,312 border vectors. The native library verified
+5,287 of 8,355 sites. Its generator compared one million inputs per
+entry, including 499,968 invalid UTF-8 inputs. It now visits a
+parameterized homonym before each declaration and checks the cursor,
+duplicate message and publication action against the Rust maps.
+All 14 injected binding bypasses produced a differential failure.
+
+The cursor library passed 2,332 three-arm tests. The portable gate
+now accepted the border tests but refused the new class_index replay
+at 42,042/45,954 sites. The isolated test failed at 351/619 sites.
+Separating the loop that loads previous keys and the per-declaration
+check from the file loop passed on the reduced input at 483/621.
+Keep the same ordinals, spans, flags, lengths and terminal check.
+
+K now assigns destinations and child slots for shorthand constructors
+in postorder. The traversal's two scratch words per node become the
+slot plan. The peak determines the number of Rust syntax loans.
+Branch and match construction consumes two slots and reuses the first.
+A let consumes and replaces one. The adapter checks for accidental
+overwrites and leftover expressions.
+
+The isolated nested and malformed plans passed two three-arm tests and
+two Wasm tests. The first fault pass caught 11 of 12. The surviving
+change from a bound of 15 to 16 was equivalent because 16 had already
+taken the let branch. Moving the upper bound before dispatch made
+opcode 17 the boundary case. Both controls and all 12 changed copies
+then produced their required results. Full vector replay remains pending.
+
+The separate prior-name and publication helpers passed the complete
+2,332-test suite on three native arms and on Wasm. The portable
+module certified 42,174 of 45,956 sites. This replay used the 35,705
+Rust answers and the f0dba3069 production source with the class tests
+from 1974eb92d0. It precedes the component storage change.
+
+The component planner at 94ff4198fe passed 241 focused tests on three
+arms, including 1,222 component and 1,312 border vectors. The library
+certified 5,294 of 8,372 sites. The generator at e2b9e8cfcb compared
+one million generated syntax trees against a recursive allocation of
+slots. It also checked 499,968 ill-formed byte sequences and all 15
+single-entry bypasses failed, including cl_styles_component.
+
+The f0dba3069 library with 1974eb92d0 test helpers refused all 29
+selected mutations. Each error names a seeded test in the cursor
+entry of evidence.json. This includes the declaration cursor, border
+projection and previous component dispatch, before slot assignment.
+
+State selection emitted a prefix plan and left a growing Vec of
+boxed expressions to the adapter. K now checks every source index
+and constructor arity, assigns a destination for each command and
+computes the peak number of live expressions in one pass. Rust
+retains the syntax objects and follows that schedule. Two isolated
+tests passed on three arms and on Wasm with 87 of 123 sites certified.
+All 12 changed copies failed named tests. Full replay is pending.
+
+The state storage plan at 300c041b84 passed 206 focused tests,
+including 750 choices, 180 order cases, 1,024 folds and 204 placements.
+Lean certified 5,302 of 8,381 library sites. One million generated
+command trees agreed with recursive assignments and each truncated
+tree failed. The complete generator rejected all 16 single-entry
+bypasses and checked 499,968 ill-formed byte cases.
+
+The private adapter probe compares the rebuilt syntax and errors with
+the original over, unset_in, cases and choose from the pinned states.rs.
+The test-only module is added after all stock tests. The isolated
+executable linked to the styles archive passed all 750 inputs and four
+deeper chains that force buffer growth. This does not count as a new
+run through the aggregate adapter.
+
+Compiler 335a4d45 runs the state traversal with private K arenas.
+Reverse subtree order supports a single pass over both arms. The
+binding stack for captured matches and path for missing base rows
+grow independently. Only the complete prefix program is copied into
+the adapter's result slice. A short slice now returns the exact size
+without modifying any word of the plan.
+
+The first 51 native and Wasm tests passed at 954/1,063 portable sites.
+After adding both a short and an exact loan to each successful choice,
+the 51 native tests passed and the Wasm gate failed at 201/1,080 in
+cl_styles_test_state_choose. Moving the input load to its own helper
+passed all 51 on both targets at 962/1,084. The 750 Rust choices,
+four private controls and 44 seeded faults are recorded in arena335.
+The fault pass found 41 witnesses in the first 48 cases and three
+in the following 192. The full joined adapter has yet to use this ABI.
+
+The generator at 18c8588d1c includes the state adapter and the
+unmodified Rust choice, unset, capture-avoidance and case builders.
+It compares complete syntax including spans or the typed error.
+Seed 0x11212029 generates ternary and match trees, opaque lets, absent
+leaves and variable reads including the hidden base name. One million
+cases matched. All 499,968 ill-formed byte sequences in the text stream
+were refused as match names with the output unchanged. All 17 binding
+bypasses failed the comparison. The focused run used the same library
+as this generator, with 207 native tests and 5,316/8,367 library sites
+certified on 335a4d45.
+
+K now publishes both early press positions and class attribution.
+The previous adapter accumulated the indices in a Vec and set late
+flags while rebuilding press expressions. Rust now lends both outputs
+and converts the finished words and bytes. The 204 Rust placement
+vectors compare both projections and the original press evaluation
+trace. The isolated suite passed 15 native and Wasm tests including
+two controls and certified 395 of 550 Wasm sites. All 28 seeded
+changes failed named tests. The million-case comparison is pending.
+
+At 18c8588d1c all 2,337 tests passed on three arms and on Wasm
+against 35,705 Rust answers. Lean certified 42,294 of 46,073 sites
+in the portable test module. This run includes the state arenas and
+precedes the extra placement outputs.
+
+## Declaration and paint storage on 335a4d45
+
+An atom declaration has a six-word cursor, a normalized form and a
+reference to the last accepted role. The declaration call walks
+projected fields up to the next paint request. A failing field keeps
+its ordinal. A missing form points to the end of the field list.
+The Rust callback reads only the requested attribute and supplies
+the corresponding span. The service still handles color validation.
+The registry receives a packed record after the checks succeed.
+
+The qualified paint key store now owns a byte arena plus one u64
+per distinct key for the two offsets. A binary search locates the
+slot to update or open. The key store and index die at the end of
+the call. Rust lends the selected row buffer. This replaces two
+temporary Rust allocations. The test corpus includes collisions
+between a name with a literal suffix and a qualified state name.
+The output is checked against an independent BTreeMap comparison.
+
+For decoration rows, K retains the component phase and writes the
+binary literal stream itself. The Rust style service can abort a
+declaration. No declaration reaches the registry before its final
+check. The test-only binary encoder moved into the capture fixture.
+Capture reproduced all 36,435 vectors with that change. The focused
+replay at dac76f7a8d passed 140 native tests and 140 Wasm tests.
+The generated comparison agreed on one million cases per entry and
+detected 26 skipped calls. See append335 in evidence.json.
+
+At 7c5092961e the standalone source audit used kmutate with one
+sample per selected file and seed 1254. The unchanged programs
+passed first and the variants were refused for atom_form, class_store,
+fold_link and atom_paint. This sample is separate from the targeted
+mutation set. The file map checks for a missing program or fixture
+family before it can silently disappear from the audit.
+
+At 3eaa01a475 the same declaration parser measures and gathers
+selected kinds and paints. Empty paint lists include a base row.
+Repeated aliases count once per selection for kinds and once per
+state for paint. The Rust adapter lends two exact buffers. The
+generated check reconstructs both byte streams from the original
+declaration inputs, then changes the second ordinal to a missing
+one. It matched one million cases per entry and caught 29 individual
+skipped bindings. The 49 registry, 730 declaration, 144 store and 128
+paint inputs passed in 141 native and 141 Wasm tests with the private
+probes. See sizes335 for the library and portable check counts.
+
+At 10bc96d5b7 the two JSON renderers run their input parser in
+measurement mode before writing the final bytes. A finite number
+therefore formats twice. An unchanged UTF-8 byte counts directly.
+The base encoder supplies the escaped length of each special byte.
+Rust lends an exact output buffer and verifies the returned count.
+This removes the growth loops and the need to repeat a whole table
+on a short buffer. It makes no claim of faster execution.
+
+The replay checks 385 atom JSON inputs, 198 decoration JSON inputs,
+six binding sequences and 49 registry fixtures, including all shorter
+output slices. The 226 native and 226 Wasm tests passed. All 36 seeded
+changes were detected, including one that needed the second input
+window. The generator with seed 0x11212031 compared lengths and bytes
+against serde_json and rejected invalid UTF-8. All 31 individual
+bypasses were detected. A separate kmutate run with one sample per
+file and seed 1254 detected the changes in atom_registry, atom_json
+and decor_json. See measure335 in evidence.json.
+
+## Declaration and scope boundaries on 335a4d45
+
+At e0685d85c0 K measured the selected byte count before the host
+lent a buffer. Measurement and writing both validate the aliases
+and rebuild the same plan. This trades an additional lookup pass
+for a single allocation even when several aliases select one long
+row sequence. The generated inputs check a global table, a scoped
+table with a repeated Unicode alias, an absent scope and a truncated
+target. The 139 native and 139 Wasm tests passed, including all 25
+registry and 200 scope cases. The generator detected 35 bypasses.
+All 15 mutations were detected. See sel335 in evidence.json.
+
+At 502a814479 K controls the declaration and attribute ordinals,
+advances the byte count after each style check and decides when the
+registry receives the rows. A failed component or validation closes
+the cursor. A duplicate replaces the old row and returns a diagnostic
+at the declaration span, as in the pinned map insertion. The adapter
+forwards the component, style and registry requests. It retains the
+original span and service error. The fixture runs the original Rust
+declaration method and records validation and map operations in one
+sequence. It adds 417 answers, including empty declarations and
+refusals at every validation position. The previous 36,435 answers
+are unchanged. Both 118-test replays passed and all 34 targeted
+mutations were caught. Seed 0x11212036 exercises cursor transitions
+and checks rejection of late replies. All 36 binding bypasses were
+detected. See batch335 in evidence.json.
+
+## Keyframe call edges on 335a4d45
+
+[The scheduler](fold_requests.lsrk) uses lower's shared occurrence
+arena to discover call edges and link them in reverse discovery order.
+The Rust projection appends exactly the function requested by K and
+only converts its syntax to bytes. A repeated name reuses the first
+target or miss. The independently linked reference graph in
+oracle/reference_graph.rs remains exclusive to vector capture.
+
+The initial growth test failed when the first use at a higher offset
+was outside a shortened input. Earlier names could then be inserted
+a second time. Providing all names and a checked end for the current
+key fixed the discrepancy. The production adapter and the pinned Rust
+implementation matched 94 comparisons on the same inputs. Each of the
+seven generated bindings failed the comparison when skipped or when
+its return was replaced after the call. The tests include a duplicate
+name, a missing body, recursion, growth, budget diagnostics and theme
+substitution. The checks run in oracle/fold_diff.py.
+
+In a focused run, 1,330 fold, 1,872 math, 265 budget and 72 token
+vectors passed in 305 three-arm and 305 Wasm checks. The Wasm replay
+approved 10,567 of 14,606 sites. All seven explicit fault seeds were
+detected. The first independent 40-change scheduler sample left seven
+survivors. The new let, malformed reference, repeated edge and retry
+tests refused all 40 on rerun. The independent index sample refused
+38 of 40. The two comparisons at the exact buffer end still fail the
+four-byte requirement. No mutation timed out.

@@ -1,0 +1,4 @@
+file	line	was	became	reason
+fix/replace.lsrk	58	<	<=	At equality a request to write again is immediately advanced to restore permissions by the written==length guard. No zero-length request escapes.
+fix/file.lsrk	26	p.err!=0	false	The following dg_append checks the same sticky error after dg_copy. With the pool exhausted that copy writes nothing and returns zero before allocating a node. The caller still returns -1.
+fix/read.lsrk	37	>	>=	When remain equals 65536 the branch sets the read count to the same value already assigned on the previous line.

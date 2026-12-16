@@ -19,3 +19,49 @@ pub fn test_ibx_stack_edge() -> bool:
 	dst[65536]=93
 	let n=ibx_string(raw: b"\xff", wide: false, edit dst: dst.as_mut_slice(), start: 131073, limit: 131080)
 	return n==131080 and dst[0]==91 and dst[65536]==93 and dst[131073]==2 and dst[131078]==195 and dst[131079]==191
+
+// Inclusive Rust MAX_COUNT and the largest fully ASCII reservation.
+@export_abi
+pub fn test_ibx_text_caps() -> bool:
+	if not ibx_input_size(134217728) or ibx_input_size(134217729): return false
+	if not ibx_text_size(67108864) or ibx_text_size(67108865): return false
+	if not ibx_bound_fits(67108864,67108869): return false
+	if ibx_bound_fits(67108865,67108870) or ibx_bound_fits(67108864,67108868): return false
+	return ibx_bound_fits(0,5) and not ibx_bound_fits(0,4)
+
+@export_abi
+pub fn test_ibx_short_window() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 6]=fixed_new()
+	dst[0]=99
+	if ibx_string(raw: b"",wide: false,edit dst: dst.as_mut_slice(),start: 7,limit: 8)!=0: return false
+	if ibx_string(raw: b"",wide: false,edit dst: dst.as_mut_slice(),start: 6,limit: 5)!=0: return false
+	if ibx_string(raw: b"ab",wide: false,edit dst: dst.as_mut_slice(),start: 0,limit: 7)!=0: return false
+	if dst[0]!=99: return false
+	return ibx_string(raw: b"a",wide: false,edit dst: dst.as_mut_slice(),start: 0,limit: 7)==6
+
+@export_abi
+pub fn test_ibx_ascii_block() -> bool:
+	facets no_gc, fuel
+	let plain=b"a\x00b\x00c\x00d\x00e\x00f\x00g\x00h\x00"
+	if ibx_block(raw: plain,wide: false,end: 16,i: 0): return false
+	if ibx_block(raw: plain,wide: true,end: 14,i: 0): return false
+	if ibx_block(raw: b"\x80\x00b\x00c\x00d\x00e\x00f\x00g\x00h\x00",wide: true,end: 16,i: 0): return false
+	return ibx_block(raw: plain,wide: true,end: 16,i: 0)
+
+@export_abi
+pub fn test_ibx_latin_blocks() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,80]=fixed_new()
+	var dst: FixedArray[u8,125]=fixed_new()
+	for i in 0..<40:
+		raw[2*i]=233
+	dst[0]=77
+	if ibx_reservation(raw: raw.as_slice(),wide: true,left: 125)!=125: return false
+	if ibx_reservation(raw: raw.as_slice(),wide: true,left: 85)!=85: return false
+	if ibx_string(raw: raw.as_slice(),wide: true,edit dst: dst.as_mut_slice(),start: 0,limit: 84)!=0 or dst[0]!=77: return false
+	if ibx_string(raw: raw.as_slice(),wide: true,edit dst: dst.as_mut_slice(),start: 0,limit: 85)!=85: return false
+	if dst[0]!=2 or dst[1]!=80: return false
+	for i in 0..<40:
+		if dst[5+2*i]!=195 or dst[6+2*i]!=169: return false
+	return true

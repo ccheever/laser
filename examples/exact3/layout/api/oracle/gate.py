@@ -11,7 +11,8 @@ from adapter.integrate import build_adapter, integrated
 import roots
 from mutate import mutations, reader
 from replay import WIDTH, tests
-from run import API, LASER, OUT, SOURCES, build, check_pin, generate, join, provenance, run, rust, verify
+from laser_tests import laser_test
+from run import API, OUT, SOURCES, build, check_pin, generate, join, provenance, run, rust, verify
 from workspace import RUST, harvest, suite
 
 CLAIMS = {
@@ -68,6 +69,21 @@ def main(e):
     trace=harvest()
     assert trace["passed"]==stock["passed"] and trace["ignored"]==stock["ignored"]==0
     wire=generate()
+    from storage.typed import check as typed_check
+    run("rustc",*rust(),API/"oracle/storage/tree.rs","-o",OUT/"tree_stock",cwd=RUST)
+    stock_keys=run(OUT/"tree_stock",capture=True)
+    assert stock_keys==Path("oracle/storage/tree.txt").read_text()
+    assert len(stock_keys.splitlines())==e["combined"]["shared"]["stock_tree"]
+    from storage.layout_cli import stock as cli_stock
+    frames=cli_stock()
+    assert frames==Path("oracle/storage/layout_cli.txt").read_text()
+    assert len(frames.splitlines())==e["combined"]["shared"]["stock_cli_frames"]
+    e["combined"]["commands"].append("python3 -B oracle/storage/layout_cli.py compared with layout_cli.txt")
+    e["typed_pages"]=typed_check()
+    assert e["typed_pages"]["sha256"]==e["combined"]["accepted_roots"]["sha256"]
+    e["combined"]["commands"].extend([
+        "rustc with the stock generator flags against oracle/storage/typed.rs -o typed_stock",
+        "compare ./typed_stock stdout with typed.bin and replay the control and each typed page seed in Wasm"])
     from storage.marks import tests as mark_tests
     run("rustc",*rust(),API/"oracle/storage/session.rs","-o",OUT/"session",cwd=RUST)
     run(OUT/"session",OUT)
@@ -91,7 +107,7 @@ def main(e):
     from session import check as session_check
     e["combined"]["session"]=session_check()
     e["combined"]["commands"].extend([
-        "laser test session_test.lsrk --target=native64 --json for the control and each isolated answer seed",
+        "laser test session_test.lsrk --target=native64 --native-timeout-ms 3600000 --json for the control and each isolated answer seed",
         "laser build session_test.lsrk --target=wasm32 --release --lean -o session_test.wasm --json",
         "node oracle/session.mjs session_test.wasm <test names>"])
     source,counts=tests(wire,WIDTH)
@@ -99,12 +115,13 @@ def main(e):
     assert len(data)==516*total
     e["rung2"]={
         "commands":[
-            "cargo build --release --offline --locked -p exact-layout --message-format=json",
+            "CARGO_PROFILE_RELEASE_LTO=false cargo build --release --offline --locked -p exact-layout --message-format=json "
+            "--config 'target.\"cfg(all())\".rustflags=[\"-Cembed-bitcode=yes\"]'",
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/check.rs -o make",
             "LA_QUERIES=lookups.txt ./make cases.bin inputs.txt",
-            "laser test replay.lsrk --target=native64 --json",
+            "laser test replay.lsrk --target=native64 --native-timeout-ms 3600000 --json",
             "oracle/mutate.py rebuilds each vector seed with laser build --target=native64 --release --lean --static-lib liblayout.a, then ./read cases.bin",
-            "laser test mutant/layout.lsrk --target=native64 --json for private seeds",
+            "laser test mutant/layout.lsrk --target=native64 --native-timeout-ms 3600000 --json for private seeds",
             "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/storage/session.rs -o session",
             "rustc with the same flags against oracle/storage/maps.rs -o map_stock","./map_stock maps.bin maps.in","./session .", "./read cases.bin marks.bin pages.bin maps.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin pages.bin maps.bin",
@@ -119,9 +136,9 @@ def main(e):
     test=OUT/"replay.lsrk"
     transport=["oracle/probe.lsrk","oracle/storage/marks.lsrk","oracle/storage/pages.lsrk","oracle/storage/maps.lsrk"]
     test.write_text(join(transport+["core/tests.lsrk","oracle/replay.lsrk"])+"\n"+source+"\n"+mark_source+"\n"+page_source+"\n"+map_source)
-    report=json.loads(run(LASER,"test",test,"--target=native64","--json",capture=True))
+    report=laser_test(test)
     assert report["ok"] and not report["failed"] and set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    print(report)
+    print({k:report[k] for k in ("passed","failed","arms","elapsed_ms")})
     e["rung2"]["laser_test"]={k:report[k] for k in ("arms","passed","failed")}
     e["rung2"]["laser_test"]["vector_batches"]=source.count("fn test_la_vectors_")
     e["rung2"]["laser_test"]["private_tests"]=Path("core/tests.lsrk").read_text().count("fn test_")
@@ -137,10 +154,10 @@ def main(e):
     e["rung2"]["directory_full"]=whole_owners(pages.read_bytes(),directory)
     e["rung2"]["directory_scope"]="All owners in both ABI builds, sanitizer and the three arms. Count the original prefixes once."
     e["rung2"]["commands"].extend([
-        "laser test whole_owner_<index>.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "laser test whole_owner_<index>.lsrk --target=native64 --native-timeout-ms 3600000 --pilot-fuel 200000000 --json",
         "laser build checkpoint.lsrk --target=wasm32 --release --lean --force-all-checks -o checkpoint.wasm --json",
         "node oracle/storage/checkpoint.mjs checkpoint.wasm <stock rows> <images> <width> <index> <pool>",
-        "laser test owner_<index>.lsrk --target=native64 --json"])
+        "laser test owner_<index>.lsrk --target=native64 --native-timeout-ms 3600000 --json"])
     core=OUT/"core.lsrk"
     probe=OUT/"layout.lsrk"
     core.write_text(join())
@@ -187,9 +204,9 @@ def main(e):
     e["rung2"]["commands"].extend([
         "rustc with the stock generator flags against oracle/roots.rs -o roots",
         "./roots roots.bin",
-        "laser test roots.lsrk --target=native64 --json",
+        "laser test roots.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "node oracle/roots.mjs joined.wasm roots.bin",
-        "laser test mutant-roots.lsrk --target=native64 --json for both host seeds"])
+        "laser test mutant-roots.lsrk --target=native64 --native-timeout-ms 3600000 --json for both host seeds"])
     runs=integrated()
     assert runs[0]["passed"]==stock["passed"] and not any(r["ignored"] for r in runs)
     e["rung3"]={

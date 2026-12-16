@@ -6,20 +6,29 @@ each have zero files at that highest rung. No test files are assigned
 to this group. All 69 K names in the interface tables resolve. See
 [coverage.csv](coverage.csv) and [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
-## Compiler update 4
+## F9 and compiler update 5
 
-The full gate ran from a clean export of aa7a1eded with lane variables
-unset, using the pinned Rust workspace and warm caches. The merge of
-74a884c05 changed none of the joined lists inputs. I checked the
-effective source digest again after the merge. Compiler 9d7587d8,
-rustc 1.100.1 and Exact3 fa6a2bcc ran on macOS arm64.
+The independent check at 0b618a2e6 reproduced every count and digest
+from the previous report. It found a different panic payload for
+immutable indexing at the end of a ChildList. The seven immutable
+cases in [the new comparison](oracle/flags.rs) all reproduced the
+extra assertion text before the fix. The adapter now preserves the
+exact Rust message, `a child`. It still requires K to find the point
+before lending a view. Both focused faults that turn absence into
+success were rejected.
+
+The clean export at 1c3b0758b used the pinned Rust workspace with
+lane variables unset and warm caches. Compiler 91ed8193, rustc 1.100.1
+and Exact3 fa6a2bcc ran on macOS arm64. Shared vendor/base/table.lsrk
+matches published snapshots 003 through 006. The lists group uses the same
+pin as the lead.
 
 | Check | Result |
 |---|---|
 | Group production join | 811 symbols, SHA-256 starting c5469742 |
-| Lean release verification and builds for native64 and wasm32 | 1,367 of 2,534 sites approved per target, 1,167 checks retained |
-| Optimized native, ASan/UBSan, Pilot and Wasm | 129 passed on each, plus 307 direct Wasm normalization calls |
-| Focused executable mutations | 71 of 71 rejected |
+| Lean release verification and builds for native64 and wasm32 | 1,369 of 2,534 sites approved per target, 1,165 checks retained |
+| Optimized native, ASan/UBSan, Pilot and Wasm | 130 passed on each, plus 307 direct Wasm normalization calls |
+| Focused executable mutations | 73 of 73 rejected |
 | Sampled kmutate edits | 214 of 220 rejected, six equivalent, zero timeouts |
 | Unmodified exact-layout release suite with adapter | 112 passed |
 | Unmodified exact-layout-grid release suite with adapter | 65 passed |
@@ -28,12 +37,12 @@ rustc 1.100.1 and Exact3 fa6a2bcc ran on macOS arm64.
 | K bypass faults | All 27 individual early returns rejected |
 | Release formatter and unwind checks | Both arms matched the committed transcript |
 | Seeded interner comparison | Five sizes through one million inputs per kind matched |
-| K-only build and vectors from an isolated API archive | Both targets built, 129 passed |
+| K-only build and vectors from an isolated API archive | Both targets built, 130 passed |
 | Repository checks | All four passed, including 22 caps tests |
 
 The [evidence](evidence.json) records both pins, the platform, the full
-digest, result counts and the second churn run. The shared table matches
-published base snapshots 003 through 006. Every coverage path in scope
+digest, result counts and the current churn run. Every coverage path
+in scope
 appears once in the Exact3 coverage files.
 
 The Rust reference supplied 307 normalization answers and their hashes,
@@ -44,14 +53,26 @@ formatter options, panic text and release edits. The adapter supplies
 typed projections, weak arena identities, storage growth, trait sinks
 and graph event delivery. The other groups remain Rust in these suites.
 
-The first post-repair gate caught a surviving child-length mutation.
-Its output included `miss child length` and `AssertionError`. Added
-explicit reads at the logical end and in an occupied spare slot. The
-clean rerun rejected this edit and the audit's published-write mutation.
-The earlier release driver also required the matching Cargo unwind
-profile. See [BLOCKERS.md](BLOCKERS.md) for details.
+The first full rerun stopped with `failed to get bitcode from object
+file for LTO`. The parent now scopes its LTO override to the rlibs
+used by bare rustc. I aligned the standalone links with those objects
+and reran from a clean export. The original Cargo suites retain their
+workspace profile. See [BLOCKERS.md](BLOCKERS.md).
 
-## Costs
+The first repository check ended with `Gate exceeded its 60-second budget`.
+All four component commands passed separately. The unchanged
+`npm run check` then passed in 57.63 seconds.
+
+## Costs on 91ed8193
+
+The current churn comparison at one million offers per kind took
+1.76 seconds through the adapter and 0.54 seconds through Rust.
+The [seven normalization pairs](oracle/update5_samples.csv) measured
+median K 15.61 ms and Rust 3.23 ms with 2,432 KiB median peak RSS on
+each arm. The repeat Rust control took 5.87 ms. Shared-machine load
+and different standalone link settings limit comparisons across runs.
+
+## Earlier costs on 9d7587d8
 
 At 400,000 inputs per kind the old adapter took 64.67 seconds in the
 mixed churn test. The repaired adapter took 0.37 seconds in the standalone
@@ -64,13 +85,10 @@ all seven pairs. See [research.md](research.md) for methods and limits.
 
 ## Shared API integration
 
-No lists blocker remains. The lead's `../check.sh build` stopped at
-`AssertionError: update the recorded compiler pin`. The shared pin still
-names 2f0700f0. I left the lead's files unchanged. After checking the
-toolchain pin against both the lists and coordinator pins, I called
-the same combined builder and peer replay directly. The join covered
-111 sources and 2,584 symbols. Both targets approved 7,404 of 12,927
-sites with 5,523 checks retained. The Wasm module had zero imports
+The shared pin mismatch is resolved. The lead's unmodified
+`../check.sh joined` passed without the Rust tree. The join covered
+111 sources and 2,584 symbols. Both targets approved 7,420 of 12,927
+sites with 5,507 checks retained. The Wasm module had zero imports
 and passed 66,112 product cases. All three peer arms passed 24 replay
 batches, 35 private tests and 13 projection batches covering 1,024 host
 calls, 480 forwarding calls and 205 projection pairs. The combined

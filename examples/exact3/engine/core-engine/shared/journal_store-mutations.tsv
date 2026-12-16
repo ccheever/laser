@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/journal_store.lsrk	15	1	<=	<	refused	2	requires store.count<=rows.len
+shared/journal_store.lsrk	16	1	handle==0	false	refused	1	if handle==0: return false
+shared/journal_store.lsrk	16	1	false	true	refused	1	if handle==0: return false
+shared/journal_store.lsrk	16	1	==	!=	refused	1	if handle==0: return false
+shared/journal_store.lsrk	16	1	handle==0	true	refused	1	if handle==0: return false
+shared/journal_store.lsrk	17	1	>=	>	refused	1	if store.log.forgotten>=18446744073709551615-as_u64(store.count): return false
+shared/journal_store.lsrk	17	1	store.log.forgotten>=18446744073709551615-as_u64(store.count)	true	refused	1	if store.log.forgotten>=18446744073709551615-as_u64(store.count): return false
+shared/journal_store.lsrk	17	1	store.log.forgotten>=18446744073709551615-as_u64(store.count)	false	refused	1	if store.log.forgotten>=18446744073709551615-as_u64(store.count): return false
+shared/journal_store.lsrk	17	1	false	true	refused	1	if store.log.forgotten>=18446744073709551615-as_u64(store.count): return false
+shared/journal_store.lsrk	18	1	store.count==rows.len	true	refused	2	if store.count==rows.len:
+shared/journal_store.lsrk	18	1	==	!=	refused	1	if store.count==rows.len:
+shared/journal_store.lsrk	18	1	store.count==rows.len	false	refused	1	if store.count==rows.len:
+shared/journal_store.lsrk	24	1	true	false	refused	1	return true
+shared/journal_store.lsrk	29	1	start<=forgotten	true	refused	2	if start<=forgotten: return CeSpan(first:0,count:)
+shared/journal_store.lsrk	29	1	start<=forgotten	false	refused	1	if start<=forgotten: return CeSpan(first:0,count:)
+shared/journal_store.lsrk	29	1	<=	<	SURVIVED	2	if start<=forgotten: return CeSpan(first:0,count:)
+shared/journal_store.lsrk	30	2	-	+	refused	1	let distance=start-forgotten
+shared/journal_store.lsrk	31	1	>=	>	SURVIVED	2	if distance>=as_u64(count): return CeSpan(first:count,count:0)
+shared/journal_store.lsrk	31	1	distance>=as_u64(count)	false	refused	1	if distance>=as_u64(count): return CeSpan(first:count,count:0)
+shared/journal_store.lsrk	31	1	distance>=as_u64(count)	true	refused	1	if distance>=as_u64(count): return CeSpan(first:count,count:0)
+shared/journal_store.lsrk	36	1	<=	<	refused	1	requires store.count<=rows.len
+shared/journal_store.lsrk	37	1	<	<=	refused	2	if index<store.log.forgotten: return 0
+shared/journal_store.lsrk	37	1	index<store.log.forgotten	true	refused	2	if index<store.log.forgotten: return 0
+shared/journal_store.lsrk	37	1	index<store.log.forgotten	false	refused	1	if index<store.log.forgotten: return 0
+shared/journal_store.lsrk	39	1	==	!=	refused	1	if span.count==0: return 0
+shared/journal_store.lsrk	39	1	span.count==0	false	refused	1	if span.count==0: return 0
+shared/journal_store.lsrk	39	1	span.count==0	true	refused	2	if span.count==0: return 0
+shared/journal_store.lsrk	45	1	<=	<	refused	2	requires store.count<=rows.len
+shared/journal_store.lsrk	46	1	store.count==0	true	refused	1	if store.count==0: return 0
+shared/journal_store.lsrk	46	1	store.count==0	false	refused	1	if store.count==0: return 0
+shared/journal_store.lsrk	46	1	==	!=	refused	1	if store.count==0: return 0
+shared/journal_store.lsrk	49	1	drop==0 or drop>released.len	false	refused	1	if drop==0 or drop>released.len: return drop
+shared/journal_store.lsrk	49	1	>	>=	refused	1	if drop==0 or drop>released.len: return drop
+shared/journal_store.lsrk	49	1	or	and	refused	1	if drop==0 or drop>released.len: return drop
+shared/journal_store.lsrk	49	1	==	!=	refused	2	if drop==0 or drop>released.len: return drop
+shared/journal_store.lsrk	49	1	drop==0 or drop>released.len	true	refused	1	if drop==0 or drop>released.len: return drop
+shared/journal_store.lsrk	50	1	<	<=	refused	0	for i in 0..<drop:
+shared/journal_store.lsrk	53	1	<	<=	refused	0	for i in 0..<kept:
+shared/journal_store.lsrk	54	2	+	-	refused	2	let row=rows.at(i+drop)
+shared/journal_store.lsrk	56	1	<	<=	refused	0	for i in kept..<store.count:

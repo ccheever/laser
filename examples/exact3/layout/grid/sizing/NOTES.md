@@ -14,7 +14,8 @@ resolution supplies a LaRefusal slot and refused=true. Progress payload
 The frame sets options before step zero, charges per step, adds
 s.limit_steps to debug work and answers Collect with contributions.
 The frame must retain the owner across yields and discard it on reset.
-Track range queries require initialized endpoints. A missing positioned
+Contribution spans must satisfy start < end; K refuses an empty or
+reversed span. Track range queries require initialized endpoints. A missing positioned
 edge or simple allocation failure returns GD_SZ_MISSING outside i32.
 
 The track group's weight, stage and commit functions are now joined.
@@ -22,13 +23,60 @@ Sizing keeps its indexed plan for axes beyond the track draft limit of 4096.
 The placement provider supplies resolved indices and geometry supplies
 the ContentAlign tag. SILENT-FINDINGS lists geometry outside this group.
 
+### Placement.coverage seam
+
+The sizing adapter now carries the edits of `sizing()` in
+`oracle/seams.py`. It has no BTreeMap import, `step` takes
+`coverage: &crate::placement::Placement`, and it reads
+`coverage.covered_line(axis, line).unwrap_or_default()`.
+
+* Drop `('sizing',sizing)` from `seams.install`. Its first `once` asserts
+  `use alloc::collections::BTreeMap;` in the adapter, which is no longer
+  there, so the combined assembly fails at that step until it is removed.
+  Your integration asserts (`coverage.covered_line(axis, line)`, no
+  BTreeMap, `check_products(0, cfg!(debug_assertions))`) still hold.
+* My check now reuses three published pieces without editing them:
+  `place/check.sh build` with `GRID_STAGE`, `seams.covered_cells()` with
+  `seams.placement()`, and `place/oracle/integration.py` `overlay`. A
+  change to any of them changes my integrated run.
+* The published form lacks one thing for sizing to own the whole read.
+  GdSizing and GdPlacementCells are separate owners, so K sizing cannot
+  borrow the placement arenas. The adapter forwards the placement
+  owner's answer, and the absent-line default (`unwrap_or_default`, an
+  absent line contributes zero) is the only coverage decision left in
+  Rust. To move it into K, publish either a loan of the placement
+  cursor table that another owner can take, or the reply in its raw
+  form: `pub fn coverage(axis: u32, line: i64, edit dst: Slice[i64]) -> u32`
+  on the cells session, made reachable from sizing (today `occupied` is
+  private to placement). Sizing would then pass the code and value to
+  `step` and decode 1 as zero, 2 as the value and anything else as a
+  protocol failure.
+
 ## Audit follow-up
 
-The owner request_line method now writes one signed line as u64 bits and
+The owner request_line method now writes one line into Slice[i64] and
 returns presence separately. This preserves i64::MIN. Query indices and
 item counts pass through u64, with bounds checked in K before conversion.
 The public grid exchange records are unchanged. Intrinsic returns 0 or 1,
 or GD_SZ_NIL on invalid access. The read method accepts three words for
 simple results, or six for the trace driver's additional private fields.
 The standalone check joins core_power before percentage and isolates
-overlay Cargo artifacts. No root staging edits are needed for sizing.
+overlay Cargo artifacts. The owner edge call takes a final checked flag.
+The adapter passes cfg!(debug_assertions) for the two standard builds.
+The public K kernel uses wrapping subtraction for the unchecked case.
+
+The third-audit round (merged with origin/port/exact3, compiler
+335a4d45) added `oracle/sweep.rs`, `oracle/cases.rs` and `oracle/cases.tsv`.
+It also adds 29 rows to `oracle/mutations.tsv` (105 in total) and reasons for every
+exhaustive kmutate survivor in `mutation-survivors.tsv`.
+Please refresh the sizing rows in the lead's
+`oracle/provider-mutation-sample.tsv` and `mutation-survivors.tsv`.
+Four axis entries and four flex entries in the provider sample now
+point to different source lines, including the positioned edge guard.
+Regenerate the grid evidence after integration. The disposable sizing
+rewrite in arena_stage.py can be retired since both Wasm builds now
+run in the group's own check.
+The sizing sample in `oracle/kmutate.tsv` includes the column of each
+changed token. The seeded regression list in `oracle/mutations.tsv`
+also covers the auditor's own probes. No sibling edit is needed for
+the shared declarations.

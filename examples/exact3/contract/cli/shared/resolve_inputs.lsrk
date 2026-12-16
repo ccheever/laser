@@ -1,0 +1,29 @@
+from "shared.lsrk" import CliCompileCx, CliResolveInputs, CliActivePolicy
+from "context.lsrk" import CliOverlay
+from "overlays.lsrk" import cli_overlays_present, cli_overlays_contains
+from "workspace_policy.lsrk" import cli_under
+
+pub fn cli_resolve_open(cx: CliCompileCx, session: bool) -> CliResolveInputs:
+	var store: u32=4294967295
+	if session: store=cx.contract_overlays
+	return CliResolveInputs(policy: cx.policy,contract_overlays: store)
+
+pub fn cli_resolve_borrow(edit inputs: CliResolveInputs, policy: u32, active: Arena[CliActivePolicy]) -> bool:
+	if policy!=4294967295 and policy>=active.len: return false
+	inputs.policy=policy
+	return true
+
+// The caller passes the final file name from the component walk.
+// A leading dot alone does not give a path an extension.
+pub fn cli_resolve_probe(inputs: CliResolveInputs, overlays: Arena[CliOverlay], app: bool, filename: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not app or filename.len<=9 or not filename.eq_at(filename.len-9,b".contract"): return false
+	if inputs.contract_overlays==4294967295: return false
+	return cli_overlays_present(overlays,inputs.contract_overlays)
+
+pub fn cli_resolve_held(inputs: CliResolveInputs, overlays: Arena[CliOverlay], active: Arena[CliActivePolicy], root_id, key: u32, root, path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if inputs.policy!=4294967295:
+		if inputs.policy>=active.len or active.at(inputs.policy).root!=root_id: return false
+		if cli_under(root:,path:)<0: return false
+	return cli_overlays_contains(overlays:,store: inputs.contract_overlays,missing_key: key)

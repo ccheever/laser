@@ -25,6 +25,17 @@ def generated(crate, work, rust, rel, name, oracle, cargo, run, info):
         assert len(added)==1 and next(iter(added))[0]==newname,added
         fixture=(oracle/'compare.rs').read_bytes()
         (crate/'examples/compare.rs').write_bytes(fixture)
+        large=(oracle/'large.rs').read_bytes()
+        (crate/'examples/large.rs').write_bytes(large)
+        result=json.loads(cargo('run','--release','--quiet','-p',name,'--example','large'))
+        info['scan_expansion']={'source_sha256':hashlib.sha256(large).hexdigest(),**result}
+        print('Expanded scan',result,flush=True)
+        scale=(oracle/'scale.rs').read_bytes()
+        (crate/'examples/scale.rs').write_bytes(scale)
+        samples=json.loads(cargo('run','--release','--quiet','-p',name,'--example','scale'))
+        assert len(samples)==6 and all(len(case['pairs_ns'])==7 for case in samples)
+        info['scaling']={'source_sha256':hashlib.sha256(scale).hexdigest(),'samples':samples}
+        print('Scale (ms)',[(x['workload'],x['items'],x['rust_ns']/1e6,x['adapter_ns']/1e6) for x in samples],flush=True)
         output=cargo('run','--release','--quiet','-p',name,'--example','compare')
         data=json.loads(output)
         assert data and all(n>=1000000 for n in data.values()),data
@@ -40,18 +51,20 @@ def bypass(crate, work, name, files, cargo, info):
     binding=crate/'src/k.rs'
     original=binding.read_text()
     names=sorted(set(re.findall(r'\bk::((?:oa|db|nt|rc)_\w+)\(', '\n'.join(p.read_text() for p in files))))
+    assert names==['rc_run']
+    # The constant roster is public Rust data. Each callable dispatch
+    # code gets its own fault, including the stand-alone receipt bar.
+    names=['rc_run.'+op for op in sorted(set(re.findall(r'\brun\((\d+),', '\n'.join(p.read_text() for p in files))))]
     assert names
-    modified=original
-    for entry in names:
-        pat=r'(pub fn '+entry+r'\([^\n]+\{)'
-        def inject(match):
-            return match[0]+f'''
-    if std::env::var("MODULE_SKIP_K").as_deref()==Ok("{entry}") {{
-        eprintln!("skipped entry {entry}");
+    def inject(match):
+        return match[0]+"""
+    let fault=format!("rc_run.{op}");
+    if std::env::var("MODULE_SKIP_K").as_deref()==Ok(&fault) {
+        eprintln!("skipped entry {fault}");
         return Ok(Default::default());
-    }}'''
-        modified,n=re.subn(pat,inject,modified)
-        assert n==1,entry
+    }"""
+    modified,n=re.subn(r'(pub fn rc_run\([^\n]+\{)',inject,original)
+    assert n==1
     try:
         binding.write_text(modified)
         extra=Path('oracle/boundary.rs')

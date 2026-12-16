@@ -1,0 +1,120 @@
+// Admission needs only the carried paint values that can turn a
+// descendant's stroke into a dash-budget check. Other inherited
+// colours and style values cannot change acceptance after validation.
+record AtSvgFrame:
+	site: u32
+	stroke: bool
+	positive: bool
+	dash: u32
+	numeric: bool
+
+record AtSvgValue:
+	kind: u32
+	bits: u64
+
+fn at_svg_value(b: u32, bindings: Slice[u8], derives: Slice[u32], pool: Slice[u8]) -> AtSvgValue:
+	facets no_gc, fuel
+	let body=pool.tail(bindings.read_u32_le(b+3)).take(bindings.read_u32_le(b+7))
+	let alias=plan_read_code(rows: derives, pool:, body:)
+	var word: FixedArray[u64, 1]=fixed_new()
+	var kind: u32=0
+	if alias==PLAN_NONE:
+		kind=vector_constant(code: body, edit value: word.as_mut_slice())
+	else:
+		let r=plan_code_derive(rows: derives, index: alias)
+		kind=vector_constant(code: pool.tail(r.offset).take(r.len), edit value: word.as_mut_slice())
+	return AtSvgValue(kind:, bits: word[0])
+
+fn at_svg_span(spans: Slice[u8], value: AtSvgValue) -> PlanBytes:
+	if value.kind!=3: return PlanBytes(offset: 0, len: 0)
+	let pos=8*as_u32(value.bits)
+	return PlanBytes(offset: spans.read_u32_le(pos), len: spans.read_u32_le(pos+4))
+
+fn at_svg_length(v: AtSvgValue, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if v.kind==1: return vector_numeric_length(v: f64_from_bits(v.bits))
+	if v.kind==3: return vector_length(s)
+	return PLAN_NONE
+
+fn at_svg_eq(s, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len==word.len and s.eq_at(0, word)
+
+fn at_svg_colour(s: Slice[u8], theme: Slice[u32], spans, text: Slice[u8], current: bool) -> u32:
+	facets no_gc, fuel
+	var kind: u32=0
+	if current: kind=svg_parse_color_value(s).kind
+	else: kind=svg_parse_paint(s).kind
+	if kind==0:
+		for i in 0..<theme.len/5:
+			if not at_selection_string_matches(spans:, text:, id: theme[5*i], word: s, fold: false): continue
+			let pos=theme[5*i+1]*8
+			let token=text.tail(spans.read_u32_le(pos)).take(spans.read_u32_le(pos+4))
+			kind=svg_parse_color_value(token).kind
+			break
+	if kind==1 or kind==2 or kind==8: return 1
+	if kind==7: return 2
+	return 0
+
+fn at_svg_dashes(frame: AtSvgFrame, spans, text: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if frame.dash==PLAN_NONE: return 0
+	if frame.numeric:
+		dst[0]=frame.dash
+		dst[1]=frame.dash
+		return 2
+	let i=frame.dash*8
+	return vector_lengths(s: text.tail(spans.read_u32_le(i)).take(spans.read_u32_le(i+4)), dash: true, edit dst:)
+
+fn at_svg_budget(frame: AtSvgFrame, spans, text: Slice[u8], shape: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not frame.positive or not frame.stroke or frame.dash==PLAN_NONE: return true
+	var words: FixedArray[u32, 254]=fixed_new()
+	let n=at_svg_dashes(frame:, spans:, text:, edit dst: words.as_mut_slice())
+	if n==0: return true
+	if n>254: return false
+	var dashes: FixedArray[f32, 254]=fixed_new()
+	for i in 0..<n: dashes[i]=f32_from_bits(words[i])
+	return vector_check_dash_budget(length: vector_estimate_path_length(shape), dashes: dashes.as_slice().take(n))==0
+
+// Return false on the first refusal. Count dynamic slots once for the
+// winning colour binding of each kind at this site.
+fn at_svg_paint(id: u32, v: AtSvgValue, s: Slice[u8], theme: Slice[u32], spans, text: Slice[u8], edit frame: AtSvgFrame, edit dynamic: u32) -> bool:
+	facets no_gc, fuel
+	if id==SVG_STYLE_TextColor or id==SVG_STYLE_Fill or id==SVG_STYLE_Stroke:
+		var kind: u32=1
+		if v.kind==0:
+			if dynamic>=65535: return false
+			dynamic+=1
+		else:
+			if v.kind!=3: return false
+			kind=at_svg_colour(s:, theme:, spans:, text:, current: id==SVG_STYLE_TextColor)
+		if id==SVG_STYLE_Stroke: frame.stroke=kind==1
+		return kind!=0
+	if id==SVG_STYLE_StrokeWidth or id==SVG_STYLE_StrokeMiterlimit or id==SVG_STYLE_StrokeDashoffset:
+		let bits=at_svg_length(v:, s:)
+		if bits==PLAN_NONE: return false
+		let n=f32_from_bits(bits)
+		if id==SVG_STYLE_StrokeWidth:
+			frame.positive=n>0.0
+			return n>=0.0
+		if id==SVG_STYLE_StrokeMiterlimit: return n>=1.0
+		return true
+	if id==SVG_STYLE_FillOpacity or id==SVG_STYLE_StrokeOpacity: return v.kind==1
+	if id==SVG_STYLE_StrokeDasharray:
+		if v.kind==1:
+			let n=f64_from_bits(v.bits)
+			if n<=0.0: return false
+			frame.dash=f32_to_bits(f64_to_f32(n))
+			frame.numeric=true
+			return true
+		if v.kind!=3: return false
+		frame.dash=as_u32(v.bits)
+		frame.numeric=false
+		var words: FixedArray[u32, 254]=fixed_new()
+		return at_svg_dashes(frame:, spans:, text:, edit dst: words.as_mut_slice())!=255
+	if v.kind!=3: return false
+	if id==SVG_STYLE_FillRule: return at_svg_eq(s:, word: b"evenodd") or at_svg_eq(s:, word: b"nonzero")
+	if id==SVG_STYLE_StrokeLinecap: return at_svg_eq(s:, word: b"butt") or at_svg_eq(s:, word: b"round") or at_svg_eq(s:, word: b"square")
+	if id==SVG_STYLE_StrokeLinejoin: return at_svg_eq(s:, word: b"miter") or at_svg_eq(s:, word: b"round") or at_svg_eq(s:, word: b"bevel")
+	return false

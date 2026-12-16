@@ -49,7 +49,7 @@ from typed projections, so this interface assumes the documented shape.
 | 0–7, 10–15 | Failure outcomes, findings, compile refusals and display |
 | 20–22 | Suite command, qualification outcome and envelope |
 | 30–35 | Option scan, app target, receipt argv, terminal lines, product completion and tagged app parse |
-| 40–45 | Child result, SDK result, termination result and argv, string list and Swift argv |
+| 40–45 | Child result, SDK result, termination result (segment replies) and argv, string list and Swift argv |
 | 50–52 | Build, test and simulator evidence decisions |
 | 60–68 | Workspace paths, revision command and host error text |
 
@@ -65,6 +65,13 @@ and windows after publication or abandonment. No job owns a persistent
 OS handle. Child owners still construct products, run device commands
 and provide their results. Rust retains OS resources, public type
 storage and output streams. No credit here covers the child jobs.
+
+Artifact display follows Unix Path component matching. For example,
+removing the root `/a/b` from `/a/./b//c//d/.` leaves `c//d`. A failed
+match preserves the original bytes, then display replaces invalid
+UTF-8. The caller lends a display buffer, 71 bytes for the revision
+and one u64 for the size. Discard both byte windows on 0xffffffff.
+Only a successful call publishes the size.
 
 The simulator accepts raw bytes through `at_qualification_decode`.
 It runs the base 006 JSON reader, orders keys and collapses duplicate
@@ -107,18 +114,52 @@ terminal job spends one remaining line on each stderr completion.
 The shim maps child names to their public APIs and performs each primitive.
 The original plain-label test runs again with the lead's selection
 and stamp providers. Its six plans also have separate Rust reference
-vectors for the requests, responses and ordered refusal rows. The
+vectors for requests, catalogue bits, theme words, presentation flags,
+stamp answers and refusal rows. The
 joined check uses the shared types and provider files in the parent
 Apple tool checkout without changing them.
 
+Child output never enters a loan. Modes 40 to 42 take
+`[program, argv, status, launch error or null, success]` and reply
+`[rank, segments]`: a segment is literal text or a stream number (1
+stdout, 2 stderr, 3 stdout without surrounding whitespace). The host
+reads each stream in windows of at most 2^28 bytes; `at_lossy_cut`
+chooses where each piece ends so that no UTF-8 sequence or maximal
+invalid prefix crosses a cut, `at_lossy` decodes the piece,
+`at_trim_count` counts whitespace bytes at either end of a piece, and
+the host copies the segments in K's order. Rank 5 is terminate's
+refusal: the host feeds the message through `at_gone_step` and
+`at_gone` gives rank 0 (the process had exited) or 4. Mode 65 replies
+with segments in the same way for the child's stderr.
+
+## Limits
+
+These are the inputs where Rust would answer and K cannot take one loan.
+K returns a refusal value for each one; it does not trap or panic.
+
+| Input | Limit | K answer |
+| --- | --- | --- |
+| `artifact` file | at most 4,294,967,295 bytes (one u32 digest loan) | `Failure::Internal("artifact exceeds the 4294967295-byte digest limit")` from `at_artifact_credit`, checked on the file's metadata before reading and on the bytes read |
+| qualification envelope | at most 1,073,741,822 bytes (four u32 tape cells per byte plus four) | `Failure::Internal("qualification envelope exceeds the 1073741822-byte decode limit")` from `at_decode_credit`, checked before each decode attempt and before the typed mode 52 call |
+| child stdout and stderr | none: K reads them in pieces | Rust's answer at any size. The check compares 2^28−16, 2^28+1 and 1,500,000,000 bytes with `String::from_utf8_lossy` and `str::trim` |
+
+Rust itself answers above both limits. The check runs a sparse artifact of
+2^32−1 bytes (answered, sha2 revision compared) and 2^32 and 2^32+1
+bytes (refused), and the K replay tests both sides of each credit.
+
 ## Reproduction
 
-Source the lane environment, set `RUST_TREE` to the pinned Exact3 root
-if necessary and run from this directory. The default uses a disposable
+Set `LASER`, `LASER_LEAN_CHECK`, `K_PIN`, `EXACT3_PIN`, `RUST_TREE` (the
+Exact3 tree at `EXACT3_PIN`), `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`,
+then run `./check.sh` from any checkout; it names no lane or absolute
+path. The default uses a disposable
 workspace below `CARGO_TARGET_DIR/diagnostics`. The tests use the pinned
 Rust toolchain, offline locked Cargo, the configured Laser and Lean
-checker, Node, Python 3 and kmutate. A detached group copy can specify
-`AT_BASE_SNAPSHOTS` to locate the base snapshot directory.
+checker, Node, Python 3 and kmutate. On macOS the native K arms use the
+26 SDK with clang's default configuration off, and where the ASan
+runtime of the clang on `PATH` hangs at start (Homebrew LLVM 21 on
+macOS 27) only the sanitizer arm compiles with `/usr/bin/clang`;
+evidence.json records this under `host_workaround`.
 
 * `./check.sh build` verifies the production library with no Rust tree.
 * `./check.sh replay` also regenerates the reference vectors, rejects
@@ -134,8 +175,10 @@ checker, Node, Python 3 and kmutate. A detached group copy can specify
 * `./check.sh bench` prints paired nanoseconds, checksums and peak RSS.
 * `./check.sh` runs the correctness checks, including Wasm, mutation,
   the pinned control, adapter probes, assigned tests and wider suites.
-  It records the results in evidence.json and exits nonzero on a failed
-  suite. The pinned Swift ratchet currently fails. See research.md.
+  It records the results in evidence.json. It exits zero when every
+  stage holds and every failing integration test also fails, with the
+  same refusal, on the unmodified Rust control (the pinned Swift
+  ratchet currently fails on both); otherwise it exits nonzero.
   A successful mutation sample is reused only for identical joined
   source, assertions, compiler pin, order and mutation driver.
 
@@ -145,8 +188,8 @@ signal zero for the kernel permission and existence probes. This keeps
 the tests from signaling unrelated processes. The separate continuation
 tests exercise the original TERM text. No successful live TERM is claimed.
 
-The 1,657 production K lines include one generated data line and exclude
-vendor code. The oracle outside the adapter has 2,498 lines (1,353 Rust,
-722 Python, 410 K test and 13 JavaScript). The adapter and probes
-add 1,549 lines (1,341 Rust and 208 Python). The shell driver has 23 lines.
+The 1,688 production K lines include one generated data line and exclude
+vendor code. The oracle outside the adapter has 2,736 lines (1,533 Rust,
+751 Python, 439 K test and 13 JavaScript). The adapter and probes
+add 1,558 lines (1,349 Rust and 209 Python). The shell driver has 23 lines.
 Counts exclude JSONL data, timings and generated bindings.

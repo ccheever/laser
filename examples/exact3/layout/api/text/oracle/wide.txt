@@ -1,0 +1,53 @@
+capacity ""
+endpoint 4294967296
+context true
+target true
+both_rtl true
+order Greater
+request 0..4294967296
+bytes 17971469089672701183
+equal true
+glyph_hash 35133916817295298
+lookup [Some(LinesId(0)), Some(LinesId(1))]
+text 10684152489995721100
+atomic 2777653974100165820
+extension 7321171418362351596
+endpoint 4294967295
+context true
+target true
+both_rtl true
+order Greater
+request 0..4294967295
+bytes 12740663006475442016
+equal true
+glyph_hash 9122426070767375454
+lookup [Some(LinesId(0)), Some(LinesId(0))]
+text 464130210349248713
+atomic 13097644314795318185
+extension 5035627013882964073
+endpoint 4294967297
+context true
+target true
+both_rtl true
+order Greater
+request 0..4294967297
+bytes 15789139670278547932
+equal true
+glyph_hash 1128789982150135731
+lookup [Some(LinesId(0)), Some(LinesId(1))]
+text 12585452529004014973
+atomic 13571717628818497437
+extension 13717032820522696733
+endpoint 18446744073709551615
+context true
+target true
+both_rtl true
+order Greater
+request 0..18446744073709551615
+bytes 12954644379640080116
+equal true
+glyph_hash 7941119721044770522
+lookup [Some(LinesId(0)), Some(LinesId(1))]
+text 12271706215998510309
+atomic 18142141450820816773
+extension 11283468163039883653

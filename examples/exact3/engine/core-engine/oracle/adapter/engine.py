@@ -75,10 +75,12 @@ def install(package):
     lifecycle(package / 'src/lifecycle.rs')
     path = package / 'src/lib.rs'
     src = replace(path.read_text(), 'use alloc::collections::VecDeque;',
-                  Path('oracle/adapter/queue.rs').read_text())
+                  Path('oracle/adapter/typed_queue.rs').read_text())
     src = splice(src, '    let Some(rows) = held_rows else {', '\n}\n',
                  Path('oracle/adapter/pairs.rs').read_text().rstrip())
     src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;\nmod ce_image;')
+    (path.parent / 'ce_image_transport.rs').write_bytes(
+        Path('vendor/plan/values/oracle/adapter/transport.rs').read_bytes())
     (path.parent / 'ce_image.rs').write_text(
         '#[cfg(exact_core_no_std)]\nuse crate::no_std_prelude::*;\n' +
         Path('oracle/adapter/image.rs').read_text() + '\n' +
@@ -131,10 +133,11 @@ def install(package):
             1 => {
                 let store = self.kept.as_mut().unwrap();
                 store.dirty = dirty[0] != 0;
-                Some(store.image.encode())
+                Some(ce_image::encode(&store.image))
             }
             other => panic!("bad image action {other}"),
         }
     }
 ''')
-    path.write_text(src)
+    from . import shell
+    path.write_text(shell.install(src, path.parent, replace))

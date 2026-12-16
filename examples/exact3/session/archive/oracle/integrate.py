@@ -1,5 +1,5 @@
 """Install only the archive adapter in an independent scratch workspace."""
-import os, re, shutil
+import os, re, shutil, hashlib
 from pathlib import Path
 
 def install(ws, work, abi):
@@ -41,6 +41,20 @@ def install(ws, work, abi):
     }''').replace("NAME",m[1])
     code,n=re.subn(r"(?m)^    let st = unsafe \{ laser_(ses_archive_\w+)\(.*$",hit,(abi/"port.rs").read_text())
     assert n>0
+    # Change only the measured lengths passed to K in a separate run of
+    # the existing oversized test. K must assign both paged routes.
+    begin="    let st = unsafe { laser_ses_archive_route("
+    assert code.count(begin)==1
+    code=code.replace(begin, """    let (words,bytes)=if std::env::var_os("SES_MEASURE_PROBE").is_some() {
+        (u32::MAX as u64, if bytes>1000 {1u64<<32} else {bytes})
+    } else { (words,bytes) };
+"""+begin)
+    end="    LaserError::from_status(st)?;"
+    at=code.index(end,code.index(begin))
+    code=code[:at]+"""    if let Some(path)=std::env::var_os("SES_MEASURE_PROBE") {
+        std::fs::write(std::path::Path::new(&path).join(out_ret.to_string()),"").unwrap();
+    }
+"""+code[at:]
     (lib/"lib.rs").write_text(code)
 
 def summarize(out, code, work):
@@ -54,8 +68,18 @@ def summarize(out, code, work):
     stripped=re.sub(r"\nfailures:\n.*?test result: FAILED[^\n]*; 0 filtered out;[^\n]*","",out,flags=re.S)
     names=sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",stripped,re.M))
     assert len(names)==failed,(len(names),failed,names)
+    # Split by target first. A subprocess can print its own result for
+    # the same named test, and failed test diagnostics contain child logs.
+    inventory=[]
+    for part in re.split(r"^ +(?:Running |Doc-tests )",out,flags=re.M)[1:]:
+        target=part.splitlines()[0].split(" (")[0]
+        body=part.split("\nfailures:\n",1)[0]
+        cases=set(re.findall(r"^test (.*?) \.\.\. (ok|ignored|FAILED)(?:, .*|)$",body,re.M))
+        inventory.extend(f"{target}\t{name}\t{status}" for name,status in sorted(cases))
+    assert len(inventory)==passed+failed+ignored,(len(inventory),results)
+    results["inventory_sha256"]=hashlib.sha256("\n".join(sorted(inventory)).encode()).hexdigest()
+    results["archive_passed"]=sorted(re.findall(r"^test abandoned::tests::(\w+) \.\.\. ok$",stripped,re.M))
     results["failures"]=names
-    results["archive_passed"]=re.findall(r"^test abandoned::tests::(\w+) \.\.\. ok$",out,re.M)
     if code:
         text="\n".join(diagnostics) or out[-2500:]
         for d in [str(work.parent),str(work.parent.resolve()),os.environ["TMPDIR"]]:
@@ -100,22 +124,61 @@ def skip_controls(ws,work,report):
     exe=Path(re.search(r"Running unittests src/lib.rs \(([^)]+)\)",output)[1])
     if not exe.is_absolute(): exe=ws/exe
     required=set(re.findall(r"k::(ses_archive_\w+)\(",Path("oracle/adapter/store.rs").read_text()))
-    assert required==set(report["exact-session"]["bindings"]),required.symmetric_difference(report["exact-session"]["bindings"])
+    contract=set(Path("oracle/bindings.txt").read_text().split())
+    assert contract and contract==required,contract.symmetric_difference(required)
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        case="oversized_newer_generation_does_not_return_older_spilled_generation"
+        hits=Path(tmp)/"calls"
+        hits.mkdir()
+        p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+            env=dict(os.environ,TMPDIR=tmp,SES_MEASURE_PROBE=tmp,SES_HITS=str(hits)),timeout=60)
+        routes=sorted(int(path.name) for path in Path(tmp).iterdir() if path.name.isdigit())
+        assert p.returncode==0 and "1 passed" in p.stdout and routes==[0xfffffffe,0xffffffff],(routes,p.stdout[-1000:])
+        measured={x.name for x in hits.iterdir()}
+        report["synthetic_sizes"]=dict(case=case,routes=routes,exit=p.returncode,bindings=sorted(measured))
+    ordinary=set(report["exact-session"]["bindings"])
+    overflow={"ses_archive_plan","ses_archive_page","ses_archive_compact"}
+    assert required-overflow<=ordinary,required-overflow-ordinary
+    assert overflow<=measured,overflow-measured
+    assert required==ordinary|measured,required.symmetric_difference(ordinary|measured)
     rejected={}
     for name in sorted(required):
         case="oversized_newer_generation_does_not_return_older_spilled_generation"
-        if name.endswith(("_defaults","_expired_count","_disk_bytes","_ram_len","_check")):
+        if name.endswith(("_defaults","_expired_count","_disk_bytes","_ram_len","_check","_access")):
             case="ram_cap_and_16mib_disk_ring_enforce_bounds_provenance_expired_and_stale_generation"
         if name.endswith(("_get_ram","_has_ram_ticket")):
             case="answer_authorization_counts_held_and_archived_lookups"
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             marker=Path(tmp)/"skip"
+            env=dict(os.environ,TMPDIR=tmp,SES_SKIP=name,SES_SENTINEL=str(marker))
+            if name in overflow:
+                env["SES_MEASURE_PROBE"]=tmp
             p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                env=dict(os.environ,TMPDIR=tmp,SES_SKIP=name,SES_SENTINEL=str(marker)),timeout=60)
+                env=env,timeout=60)
             (work/(name+".log")).write_text(p.stdout)
             assert marker.is_file() and marker.read_text()==name, (name,p.stdout[-500:])
             leaked=bool(list(Path(tmp).glob("exact-abandoned-*")))
             assert p.returncode!=0 or leaked,(name,p.stdout[-500:])
-            rejected[name]=dict(case=case,exit=p.returncode,leak=leaked)
+            rejected[name]=dict(case=case,exit=p.returncode,leak=leaked,synthetic=name in overflow)
     report["skip_rejected"]=rejected
     print(len(rejected),"skipped bindings rejected",flush=True)
+
+def compare(ctrl,tested):
+    tested["only_with_k"]=sorted(set(tested["failures"])-set(ctrl["failures"]))
+    tested["only_in_stock"]=sorted(set(ctrl["failures"])-set(tested["failures"]))
+    keys=("exit","passed","failed","ignored","archive_passed","failures","inventory_sha256")
+    return [k for k in keys if ctrl[k]!=tested[k]]
+
+def comparison(report):
+    changes={}
+    for name in ("exact-session","exact-session-host-engine"):
+        ctrl=report["stock"][name]
+        tested=report["rung3"][name]
+        changes[name]=compare(ctrl,tested)
+        # Replacing one failure while preserving counts must fail too.
+        extra=dict(ctrl,failures=ctrl["failures"][:-1]+["injected_failure"])
+        assert "failures" in compare(ctrl,extra) and extra["only_with_k"]
+        assert "inventory_sha256" in compare(ctrl,dict(ctrl,inventory_sha256="changed"))
+    archive=report["rung3"]["exact-session"]
+    ok=not any(changes.values()) and bool(archive["archive_passed"]) and bool(report["rung3"]["skip_rejected"])
+    return dict(ok=ok,changed=changes)

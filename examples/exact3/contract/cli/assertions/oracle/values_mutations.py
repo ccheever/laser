@@ -44,3 +44,35 @@ mutations += [
     ('page_cursor','if s[7]>=s[6]: return 254','if false: return 254'),
     ('page_utf8','if not ce_valid(name) or not ce_valid(candidate): return 254','if false: return 254'),
 ]
+# The auditor's m6b used equal-length canonical keys with a common prefix.
+mutations.append(('claim_last_byte','for i in 0..<n:\n\t\t\t\tif h[p+4+i]', 'for i in 0..<n-1:\n\t\t\t\tif h[p+4+i]'))
+mutations.append(('claim_first_byte','for i in 0..<n:\n\t\t\t\tif h[p+4+i]', 'for i in 1..<n:\n\t\t\t\tif h[p+4+i]'))
+mutations += [
+    ('query_member','query[owner.len]!=46','query[owner.len]!=47'),
+    ('query_api','if mode==2:\n\t\tif query.len==owner.len','if mode==1:\n\t\tif query.len==owner.len'),
+    ('refs_unique','b: row)==0: continue','b: row)==1: continue'),
+    ('refs_tag','events[p]>2','events[p]>=2'),
+]
+mutations.append(('lower_select','if fields[at+3]==0:', 'if fields[at+3]!=0:'))
+mutations += [
+    ('payload_copy','dst[at+i]=src[row.start+i]', 'dst[at+i]=src[i]'),
+    ('derive_order','if tags[i]==2:', 'if tags[i]==1:'),
+]
+mutations += [
+    ('link_tie','cmp==0 and a>b','cmp==0 and a<b'),
+    ('link_upper','upper and cmp==0','upper and cmp!=0'),
+]
+mutations += [
+    ('list_offset','let start=p+5','let start=p+4'),
+    ('lease_id','return id-1','return id'),
+]
+mutations += [
+    ('scenario_dispatch','tag: op-1,index:,value: handle','tag: op,index:,value: handle'),
+    ('scenario_id','if code==1: id=3','if code==1: id=2'),
+]
+mutations += [
+    ('pure_failure','if not cli_pure_complete(edit entries:,scope:,index:,value: id,success:)','if not cli_pure_complete(edit entries:,scope:,index:,value: id,success: true)'),
+    ('overlay_held','held[3]=cli_held_contract_text(overlays:,store: cx.contract_overlays,key: raw)','held[3]=CLI_ABSENT'),
+    ('related_path','files[i+1]=related.at(i).file','files[i+1]=error.file'),
+]
+mutations += [('route_report','if kind==2: phase=2','if kind==2: phase=1')]

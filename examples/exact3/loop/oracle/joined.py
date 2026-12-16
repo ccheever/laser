@@ -29,6 +29,19 @@ def sources(group):
     return paths
 
 
+# The vendored TOML modules certify no_alloc across text and number, which
+# needs one module. Every group imports these names from a joined base.lsrk.
+BASE = [Path('vendor/base', n) for n in ('fields.lsrk', 'number.lsrk', 'text.lsrk')] + \
+       [Path('vendor/toml', n + '.lsrk') for n in ('reader', 'position', 'diagnostic', 'render', 'projection', 'map')]
+
+
+def base_module(folder):
+    lines = [line for path in BASE for line in path.read_text().splitlines(keepends=True)
+             if not line.startswith('from "')]
+    (folder / 'base.lsrk').write_text(''.join(lines))
+    return {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in BASE}
+
+
 def group_source(folder, group, paths):
     # Only fragments that share private names are assembled as one module.
     # An additional record round trip makes each module part of the test graph.
@@ -53,7 +66,11 @@ def group_source(folder, group, paths):
             module, names = match.groups()
             if module.endswith('/types.lsrk') and set(module.split('/')[:-1]) <= {'.', '..'}:
                 module = 'types.lsrk'
-            if module in {p.name for p in paths}:
+            # A vendored name wins over a group fragment of the same file name.
+            symbols = [symbol.strip() for symbol in names.split(',')]
+            if module in {p.name for p in BASE} and all(x.startswith('base_') for x in symbols):
+                module = 'base.lsrk'
+            elif module in {p.name for p in paths}:
                 continue
             target = imports.setdefault(module, [])
             for symbol in names.split(','):
@@ -129,9 +146,20 @@ def combined(run, evidence, work, launch=True):
     with tempfile.TemporaryDirectory(dir=work) as temp:
         folder = Path(temp)
         shutil.copy('types.lsrk', folder)
+        # Published shared modules are imported by name; their tests stay in shared/.
+        shared = [p for p in sorted(Path('shared').glob('*.lsrk')) if not p.stem.endswith('_test')]
+        for path in shared:
+            shutil.copy(path, folder)
+        report['shared'] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in shared}
+        if shared and launch:
+            report['checks']['shared'] = check_group(Path('shared'), dict(os.environ))
+            if report['checks']['shared']['exit']:
+                failed.append('shared')
         if Path('units/diagnostic.lsrk').exists():
+            # The separate process services still build against these files.
             for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
                 shutil.copy(Path('vendor/base')/name, folder)
+        report['base'] = base_module(folder)
         hooks = {}
         for row in inventory():
             group = row['group']
@@ -238,6 +266,10 @@ def combined(run, evidence, work, launch=True):
             report['margins'] = int(run(['node','units/oracle/margin.js',folder/'loop.wasm',
                                           'units/oracle/margin.jsonl']))
             report['wasm_validation'].append('node units/oracle/margin.js loop.wasm units/oracle/margin.jsonl')
+            calls, shorts = map(int, run(['node','units/oracle/report.js',folder/'loop.wasm',
+                                          'units/oracle/report.jsonl']).split())
+            report['reports'] = dict(calls=calls, short_loans=shorts)
+            report['wasm_validation'].append('node units/oracle/report.js loop.wasm units/oracle/report.jsonl')
             report['scope'] = int(run(['node','units/oracle/scope.js',folder/'loop.wasm',
                                         'units/oracle/scope.jsonl']))
             report['wasm_validation'].append('node units/oracle/scope.js loop.wasm units/oracle/scope.jsonl')
@@ -256,6 +288,29 @@ def combined(run, evidence, work, launch=True):
             report['membership'] = int(run(['node','units/oracle/membership.js',folder/'loop.wasm',
                                               'units/oracle/membership.jsonl']))
             report['wasm_validation'].append('node units/oracle/membership.js loop.wasm units/oracle/membership.jsonl')
+            report['index'] = int(run(['node','units/oracle/index.js',folder/'loop.wasm',
+                                      'units/oracle/index.jsonl']))
+            report['wasm_validation'].append('node units/oracle/index.js loop.wasm units/oracle/index.jsonl')
+            report['endpoints'] = int(run(['node','units/oracle/endpoints.js',folder/'loop.wasm',
+                                          'units/oracle/endpoints.jsonl']))
+            report['wasm_validation'].append('node units/oracle/endpoints.js loop.wasm units/oracle/endpoints.jsonl')
+            report['timing'] = int(run(['node','units/oracle/timing.js',folder/'loop.wasm',
+                                      'units/oracle/timing.jsonl']))
+            report['wasm_validation'].append('node units/oracle/timing.js loop.wasm units/oracle/timing.jsonl')
+            report['workspaces'] = int(run(['node','units/oracle/workspaces.js',folder/'loop.wasm',
+                                      'units/oracle/workspaces.jsonl']))
+            report['wasm_validation'].append('node units/oracle/workspaces.js loop.wasm units/oracle/workspaces.jsonl')
+            report['warning_order'] = int(run(['node','units/oracle/warning_order.js',folder/'loop.wasm',
+                                      'units/oracle/warning_order.jsonl']))
+            report['wasm_validation'].append('node units/oracle/warning_order.js loop.wasm units/oracle/warning_order.jsonl')
+            report['copies'] = int(run(['node','units/oracle/copies.js',folder/'loop.wasm',
+                                      'units/oracle/copies.jsonl']))
+            report['wasm_validation'].append('node units/oracle/copies.js loop.wasm units/oracle/copies.jsonl')
+            for name in ('settings', 'projection', 'limits', 'definition', 'selection', 'declared', 'decode'):
+                if Path(f'units/oracle/{name}.js').exists():
+                    report[name] = int(run(['node', f'units/oracle/{name}.js', folder/'loop.wasm',
+                                            f'units/oracle/{name}.jsonl']).split()[0])
+                    report['wasm_validation'].append(f'node units/oracle/{name}.js loop.wasm units/oracle/{name}.jsonl')
         if launch and 'units' in hooks and 'units' not in failed:
             unit = report['checks']['units']['evidence']
             assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']

@@ -37,7 +37,8 @@ def record(directory):
                 seen.add(key(row))
         report[file.name] = dict(sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
                                  sampled=len(faults), refused=refused, equivalent=len(faults)-refused)
-    assert seen == equivalent, equivalent - seen
+    # Rows for vendored files answer audit mutations; kmutate samples only local files.
+    assert seen == {k for k in equivalent if '/' not in k[0]}, equivalent - seen
     summary=dict(command='oracle/mutate.sh',seed=1,compiler=os.environ['K_PIN'],files=report)
     for field in ('sampled','refused','equivalent'):
         summary[field]=sum(v[field] for v in report.values())

@@ -1,0 +1,328 @@
+// Build the panel strike in code point order, independently of file order.
+// Target is the published ASCII face with 16 columns, 13 above and 5 below.
+// Return zero on success, otherwise the first refused line. Never publish
+// the temporary atlas after a refusal.
+fn lx_bdf_num(line: Slice[u8],at: u32) -> u64:
+  facets fuel
+  var i=at
+  while i<line.len and lx_space(line[i]):
+    i+=1
+  let start=i
+  while i<line.len and not lx_space(line[i]):
+    i+=1
+  let part=line.tail(start)
+  var n: FixedArray[u64,1]=fixed_new()
+  if base_integer(s: part.take(i-start),is_signed: true,edit dst: n.as_mut_slice())!=0: return 0
+  let value=as_i64(n[0])
+  if value< -2147483648 or value>2147483647: return 0
+  return (as_u64(i)<<32)|as_u64(as_u32(value))
+
+fn lx_bdf_bits(s: Slice[u8],x: u32) -> u32:
+  if s.len==0: return 65538
+  if s.len==1 and s[0]==43: return 65536
+  var bits: u32=0
+  var i: u32=0
+  if s[0]==43: i=1
+  while i<s.len:
+    let digit=base_nibble(as_u32(s[i]))
+    if digit==16: return 65536
+    if bits>0x0fffffff: return 65537
+    bits=(bits<<4)|digit
+    i+=1
+  if s.len>0x3fffffff: return 65542
+  if s.len>8: return 65539
+  if x>2147483631: return 65541
+  if x>=16: return 65540
+  return (bits<<(32-s.len*4))>>(16+x)
+
+// Scratch header: ascent, line, first, count, index start. Variable records
+// store code, advance, row count and rows. The trailing index is addressed
+// by code minus first. Zero in that index means an unpublished glyph.
+// High word 1 requests more scratch, 2 requests output, 3..14 refuse a line.
+// On refusal the header also holds the keyword, code, parse kind or
+// conflicting code points needed to reproduce the original diagnostic.
+fn lx_bdf_error(tag,line: u32) -> u64:
+  return (as_u64(tag)<<32)|as_u64(line)
+
+fn lx_bdf_scan(src: Slice[u8],panel: bool,edit table: Slice[u32]) -> u64:
+  facets fuel
+  if base_validate(src)!=as_u64(src.len): return lx_bdf_error(tag: 3,line: 1)
+  if not panel and table.len<5: return lx_bdf_error(tag: 1,line: 5)
+  var cursor: u32=0
+  var number: u32=0
+  var count: u32=0
+  var first: u32=0xffffffff
+  var ascent: i32=0
+  var descent: i32=0
+  var code: u32=0
+  var advance: u32=0
+  var dx: i32=0
+  var dy: i32=0
+  var w: i32=0
+  var h: i32=0
+  var top: i32=0
+  var bitmap=false
+  var pos: u32=5
+  var rows: u32=0
+  while cursor<src.len:
+    number+=1
+    let start=cursor
+    while cursor<src.len and src[cursor]!=10:
+      cursor+=1
+    let tail=src.tail(start)
+    let line=tail.take(cursor-start)
+    if cursor<src.len: cursor+=1
+    if cursor==start: return lx_bdf_error(tag: 10,line: number)
+    var i: u32=0
+    while i<line.len and lx_space(line[i]):
+      i+=1
+    let begin=i
+    while i<line.len and not lx_space(line[i]):
+      i+=1
+    let rest=line.tail(begin)
+    let key=rest.take(i-begin)
+    if lx_eq(s: key,word: b"ENDCHAR"):
+      if panel and (not bitmap or rows!=18 or advance>255): return lx_bdf_error(tag: 9,line: number)
+      if as_u64(pos)+3+as_u64(rows)>as_u64(table.len): return lx_bdf_error(tag: 1,line: pos+3+rows)
+      if code<first: first=code
+      table[pos]=code
+      table[pos+1]=advance
+      table[pos+2]=rows
+      pos+=3+rows
+      count+=1
+      rows=0
+      bitmap=false
+    else if lx_eq(s: key,word: b"BITMAP"):
+      if not lx_fits_edge(as_i64(ascent)+as_i64(descent)): return lx_bdf_error(tag: 13,line: number)
+      let size=ascent+descent
+      if size<=0: return lx_bdf_error(tag: 5,line: number)
+      let offset=as_i64(ascent)-as_i64(dy)
+      if not lx_fits_edge(offset) or not lx_fits_edge(offset-as_i64(h)): return lx_bdf_error(tag: 11,line: number)
+      rows=as_u32(size)
+      if as_u64(pos)+3+as_u64(rows)>0xffffffff: return lx_bdf_error(tag: 10,line: number)
+      if pos+3+rows>table.len: return lx_bdf_error(tag: 1,line: pos+3+rows)
+      var zero_row: u32=0
+      while zero_row<rows:
+        table[pos+3+zero_row]=0
+        zero_row+=1
+      top=ascent-dy-h
+      bitmap=true
+    else if lx_eq(s: key,word: b"BBX"):
+      let a=lx_bdf_num(line:,at: i)
+      let b=lx_bdf_num(line:,at: as_u32(a>>32))
+      let c=lx_bdf_num(line:,at: as_u32(b>>32))
+      let d=lx_bdf_num(line:,at: as_u32(c>>32))
+      if a==0 or b==0 or c==0 or d==0:
+        table[0]=start+begin
+        table[1]=key.len
+        return lx_bdf_error(tag: 4,line: number)
+      w=as_i32(as_u32(a))
+      h=as_i32(as_u32(b))
+      dx=as_i32(as_u32(c))
+      dy=as_i32(as_u32(d))
+    else if lx_eq(s: key,word: b"FONT_ASCENT") or lx_eq(s: key,word: b"FONT_DESCENT") or lx_eq(s: key,word: b"ENCODING") or lx_eq(s: key,word: b"DWIDTH"):
+      let v=lx_bdf_num(line:,at: i)
+      if v==0:
+        table[0]=start+begin
+        table[1]=key.len
+        return lx_bdf_error(tag: 4,line: number)
+      if lx_eq(s: key,word: b"FONT_ASCENT"): ascent=as_i32(as_u32(v))
+      else if lx_eq(s: key,word: b"FONT_DESCENT"): descent=as_i32(as_u32(v))
+      else if lx_eq(s: key,word: b"ENCODING"): code=as_u32(v)
+      else: advance=as_u32(v)
+    else if bitmap:
+      let bits=lx_bdf_bits(s: key,x: as_u32(lx_positive(dx)))
+      if bits>65535:
+        if bits==65539: return lx_bdf_error(tag: 11,line: number)
+        if bits==65540: return lx_bdf_error(tag: 12,line: number)
+        if bits==65541: return lx_bdf_error(tag: 13,line: number)
+        if bits==65542: return lx_bdf_error(tag: 14,line: number)
+        table[0]=bits
+        return lx_bdf_error(tag: 6,line: number)
+      if dx>=0 and not lx_fits_edge(as_i64(w)+as_i64(dx)): return lx_bdf_error(tag: 13,line: number)
+      if dx<0 or w+%dx>16:
+        table[0]=code
+        return lx_bdf_error(tag: 7,line: number)
+      if top>=0 and as_u32(top)<rows: table[pos+3+as_u32(top)]=bits
+      if top==2147483647: return lx_bdf_error(tag: 13,line: number)
+      top+=1
+  if count==0: return lx_bdf_error(tag: 8,line: number+1)
+  if panel and (count!=95 or ascent!=13 or descent!=5 or first!=32 or bitmap): return lx_bdf_error(tag: 9,line: number+1)
+  if as_u64(pos)+as_u64(count)>0xffffffff: return lx_bdf_error(tag: 10,line: number+1)
+  if pos+count>table.len: return lx_bdf_error(tag: 1,line: pos+count)
+  table[0]=as_u32(ascent)
+  table[1]=as_u32(ascent+%descent)
+  table[2]=first
+  table[3]=count
+  table[4]=pos
+  var glyph: u32=0
+  while glyph<count:
+    table[pos+glyph]=0
+    glyph+=1
+  // A duplicate can precede the first gap in the sorted strike.
+  // Find the first mismatch in sorted order, even for unsorted input.
+  var duplicate=count
+  var entry: u32=5
+  while entry<pos:
+    let slot=table[entry]-first
+    if slot>=count:
+      entry+=3+table[entry+2]
+      continue
+    if table[pos+slot]!=0 and slot<duplicate: duplicate=slot
+    table[pos+slot]=entry
+    entry+=3+table[entry+2]
+  var index: u32=0
+  while index<count:
+    if index>0xffffffff-first: return lx_bdf_error(tag: 13,line: number+1)
+    let expected=first+index
+    if index>duplicate or table[pos+index]==0:
+      var actual: u32=0xffffffff
+      if index>duplicate: actual=first+duplicate
+      else:
+        entry=5
+        while entry<pos:
+          if table[entry]>expected and table[entry]<actual: actual=table[entry]
+          entry+=3+table[entry+2]
+      table[0]=actual
+      table[1]=expected
+      return lx_bdf_error(tag: 9,line: number+1)
+    index+=1
+  if not lx_fits_edge(as_i64(ascent)+as_i64(descent)): return lx_bdf_error(tag: 13,line: number+1)
+  return 0
+
+@export_abi
+pub fn lx_bdf(src: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if dst.len<3515: return 1
+  var table: FixedArray[u32,2095]=fixed_new()
+  let status=lx_bdf_scan(src:,panel: true,edit table: table.as_mut_slice())
+  if status!=0: return as_u32(status)
+  var i: u32=0
+  while i<95:
+    let entry=table[table[4]+i]
+    let width=table[entry+1]
+    let offset=i*37
+    dst[offset]=as_u8(width)
+    var row: u32=0
+    while row<18:
+      let bits=table[entry+3+row]
+      dst[offset+1+2*row]=as_u8(bits)
+      dst[offset+2+2*row]=as_u8(bits>>8)
+      row+=1
+    i+=1
+  return 0
+
+// Run with an empty output first. Count even bytes that did not fit so
+// the host can lend exactly the requested capacity on the second call.
+fn lx_emit(edit dst: Slice[u8],at: u64,s: Slice[u8]) -> u64:
+  facets fuel
+  let end=at+as_u64(s.len)
+  if end<=as_u64(dst.len):
+    for i in 0..<s.len:
+      dst[as_u32(at)+i]=s[i]
+  return end
+
+fn lx_emit_num(edit dst: Slice[u8],at: u64,x: i64) -> u64:
+  facets fuel
+  var buf: FixedArray[u8,20]=fixed_new()
+  var pos=at
+  var v=x
+  if v<0:
+    pos=lx_emit(edit dst:,at: pos,s: b"-")
+    v=0-v
+  let n=base_padded(x: as_u64(v),hex: false,upper: false,width: 0,at: 0,edit dst: buf.as_mut_slice())
+  return lx_emit(edit dst:,at: pos,s: buf.as_slice().take(as_u32(n)))
+
+fn lx_diagnostic(tag,line: u32,src: Slice[u8],info: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let path=b"fonts/born2bsportyv2-16.bdf:"
+  if tag==3: return lx_emit(edit dst:,at: 0,s: b"read the BDF font: Error { kind: InvalidData, message: \"stream did not contain valid UTF-8\" }")
+  if tag==4:
+    var p=lx_emit(edit dst:,at: 0,s: path)
+    p=lx_emit_num(edit dst:,at: p,x: as_i64(line))
+    p=lx_emit(edit dst:,at: p,s: b": `")
+    let tail=src.tail(info[0])
+    p=lx_emit(edit dst:,at: p,s: tail.take(info[1]))
+    return lx_emit(edit dst:,at: p,s: b"` needs a number")
+  if tag==5:
+    let p=lx_emit(edit dst:,at: 0,s: path)
+    return lx_emit(edit dst:,at: p,s: b" FONT_ASCENT and FONT_DESCENT come first")
+  if tag==6:
+    let p=lx_emit(edit dst:,at: 0,s: b"a bitmap row is hexadecimal: ParseIntError { kind: ")
+    if info[0]==65537: return lx_emit(edit dst:,at: p,s: b"PosOverflow }")
+    if info[0]==65538: return lx_emit(edit dst:,at: p,s: b"Empty }")
+    return lx_emit(edit dst:,at: p,s: b"InvalidDigit }")
+  if tag==7:
+    var p=lx_emit(edit dst:,at: 0,s: path)
+    p=lx_emit(edit dst:,at: p,s: b" U+")
+    var buf: FixedArray[u8,8]=fixed_new()
+    let n=base_padded(x: as_u64(info[0]),hex: true,upper: true,width: 4,at: 0,edit dst: buf.as_mut_slice())
+    p=lx_emit(edit dst:,at: p,s: buf.as_slice().take(as_u32(n)))
+    return lx_emit(edit dst:,at: p,s: b" is wider than the 16 columns a row holds")
+  if tag==8: return lx_emit(edit dst:,at: 0,s: b"the font has a glyph")
+  if tag==9:
+    var p=lx_emit(edit dst:,at: 0,s: b"assertion `left == right` failed: ")
+    p=lx_emit(edit dst:,at: p,s: path)
+    p=lx_emit(edit dst:,at: p,s: b" the glyphs are one unbroken range\n  left: ")
+    p=lx_emit_num(edit dst:,at: p,x: as_i64(info[0]))
+    p=lx_emit(edit dst:,at: p,s: b"\n right: ")
+    return lx_emit_num(edit dst:,at: p,x: as_i64(info[1]))
+  if tag==11: return lx_emit(edit dst:,at: 0,s: b"attempt to subtract with overflow")
+  if tag==12: return lx_emit(edit dst:,at: 0,s: b"attempt to shift right with overflow")
+  if tag==13: return lx_emit(edit dst:,at: 0,s: b"attempt to add with overflow")
+  if tag==14: return lx_emit(edit dst:,at: 0,s: b"attempt to multiply with overflow")
+  return lx_emit(edit dst:,at: 0,s: b"font is too large for the portable index")
+
+@export_abi
+pub fn lx_compile_font(src: Slice[u8],edit table: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let status=lx_bdf_scan(src:,panel: false,edit table:)
+  if status!=0:
+    let tag=as_u32(status>>32)
+    if tag==1: return status
+    let length=lx_diagnostic(tag:,line: as_u32(status),src:,info: table,edit dst:)
+    if length>as_u64(dst.len): return lx_bdf_error(tag: 2,line: as_u32(length))
+    return lx_bdf_error(tag:,line: as_u32(length))
+  var p=lx_emit(edit dst:,at: 0,s: b"pub const ASCENT: u32 = ")
+  p=lx_emit_num(edit dst:,at: p,x: as_i64(as_i32(table[0])))
+  p=lx_emit(edit dst:,at: p,s: b";\npub const LINE: u32 = ")
+  p=lx_emit_num(edit dst:,at: p,x: as_i64(as_i32(table[1])))
+  p=lx_emit(edit dst:,at: p,s: b";\npub const FIRST: u32 = ")
+  p=lx_emit_num(edit dst:,at: p,x: as_i64(table[2]))
+  p=lx_emit(edit dst:,at: p,s: b";\npub static GLYPHS: [(u8, [u16; ")
+  p=lx_emit_num(edit dst:,at: p,x: as_i64(as_i32(table[1])))
+  p=lx_emit(edit dst:,at: p,s: b"]); ")
+  p=lx_emit_num(edit dst:,at: p,x: as_i64(table[3]))
+  p=lx_emit(edit dst:,at: p,s: b"] = [\n")
+  for i in 0..<table[3]:
+    let record_at=table[table[4]+i]
+    p=lx_emit(edit dst:,at: p,s: b"    (")
+    p=lx_emit_num(edit dst:,at: p,x: as_i64(as_i32(table[record_at+1])))
+    p=lx_emit(edit dst:,at: p,s: b", [")
+    var row: u32=0
+    while row<table[record_at+2]:
+      if row!=0: p=lx_emit(edit dst:,at: p,s: b", ")
+      p=lx_emit_num(edit dst:,at: p,x: as_i64(table[record_at+3+row]))
+      row+=1
+    p=lx_emit(edit dst:,at: p,s: b"]),\n")
+  p=lx_emit(edit dst:,at: p,s: b"];\n")
+  if p>0xffffffff: return lx_bdf_error(tag: 10,line: 0)
+  if p>as_u64(dst.len): return lx_bdf_error(tag: 2,line: as_u32(p))
+  return p
+
+// Watch, read, compile, lend scratch or output, resolve OUT_DIR, write.
+// The low word of a compilation completion holds a size or a source line.
+@export_abi
+pub fn lx_build_step(done: u32,success: bool,result: u64) -> u32:
+  if not success: return 100+done
+  if done==0: return 1
+  if done==1: return 2
+  if done==2 or done==4 or done==5: return 3
+  if done==3:
+    let tag=as_u32(result>>32)
+    if tag==1: return 4
+    if tag==2: return 5
+    if tag!=0: return 200+tag
+    return 6
+  if done==6: return 7
+  return 0

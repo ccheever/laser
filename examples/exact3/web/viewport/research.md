@@ -12,7 +12,7 @@
 and the K lookup agreed on 166 byte strings. The Rust probe adds UTF-8
 validation to match the K boundary. The 2,094 borrowed input bytes
 require no heap allocation during lookup on either side. The first
-21 pairs in baseline.json gave a median K cost above Rust of 23.63 ns
+21 pairs in oracle/baseline-first.json gave a median K cost above Rust of 23.63 ns
 per name (paired bootstrap 95% interval 18.56 to 26.15 ns). The time
 includes generated FFI and validation for each name. The shipping Rust
 call starts with a validated str. This is insufficient evidence for a
@@ -213,7 +213,7 @@ including the cursor reservation. All 27 changes in the final seeded
 kmutate sample were refused with no timeouts. See oracle/refusal-faults.json
 and the mutation entries in evidence.json.
 
-## Integrated results and decision
+## Previous integrated results and decision
 
 [observed] With the reference branches removed the two suites logged
 54,182 calls to web_viewport_emit. The unmodified web suite had 1,041
@@ -240,3 +240,151 @@ Complete publication ownership, unmodified green suites, browser execution
 and a paired profile including integrated time and peak memory are still
 needed for adoption. This lane's sample gives no evidence of parity. The
 research and checks are local because the lane excludes external review.
+
+
+## Compiler and ownership follow-up
+
+[observed] The 91ed8193 join checks for duplicate names. The compiler
+checks references on both targets. The group uses no f32 arithmetic or
+signed 64-bit slices. Its largest production fixed array has 13 bytes.
+The four variable needles are the hook anchor, interned names, keyword
+equality and a CSS range. The private tests distinguish same-length
+misses and matches at nonzero offsets. The shared field declaration
+still comes from types.lsrk. No affected viewport line appeared in the
+silent findings list.
+
+[observed] The shared number formatter failed the Lean cutpoint check
+on this pin. The isolated decimal scale function in repro/scale.lsrk
+shows the two loops. Staging splits the remainder loop into a helper
+only on 91ed8193. The checked-in vendor bytes match base snapshot 006.
+The verifier still reports LSR1005 on repro/arena.lsrk. Keeping the
+arena outside the traversal loop avoids that failure.
+
+[observed] Selection of painted reads and of comparison or media requests
+moved to K. The bridge borrows painted inputs through their public
+accessors. The analysis library answers holds in K. The viewport library
+owns the six field tags, watch masks, diagnostic and program bytes.
+The native bypass keeps the Rust field enum for callers that require it
+and dispatches the name lookup into K. No Rust paint implementation or
+watch list remains in that build.
+
+[observed] A flat region now requests an interned computation. An inline
+region needs no such request. K orders the dependency codes and the
+shapes K writer assembles the input list. The bindings and census owners
+still need to supply the live scope replies. The provider for bindings
+is web_viewport_enabled on the platform bit and region flags. A frozen
+WebPlan contains only handles. See NOTES.md for the call.
+
+[observed] K snapshots six words per platform declaration, then resumes
+on success or failure of the caller's open specialization. The previous
+Rust declaration map is gone. The row request distinguishes local, time
+and projected work. The bypass links timers for wall time. The caller
+still renders the gate expressions in order and lends the first one
+and any baked value. The pointer evaluator obtains a fresh tagged reply
+for each resource request. Passive checks use node and binding flags.
+The style owner still records theme use and prepares the typed patch.
+The bridge retains derived choices and commits plan edits.
+
+[observed] The repeated field benchmark on 91ed8193 used 21 pairs.
+K took an extra 18.55 ns per lookup (paired bootstrap 95% interval
+18.11 to 27.43 ns). The duplicate Rust control differed by 0.07 ns
+(interval -0.03 to 0.78 ns). The machine was shared during measurement.
+The 2,094 input bytes are borrowed with no per-lookup allocation. No
+integrated time or peak memory comparison is available. Rust stays.
+
+## Mutation review on 91ed8193
+
+[observed] The three-per-module sample with seed 1879 initially missed
+two malformed descriptor changes. The script included private.lsrk but
+left out limits.lsrk. Including both on the repeat rejected all 27.
+The before and after files in oracle/audit contain the same changes.
+The separate refusal run changed 56 individual negative return tags and
+all 56 failed at run time. The code and exclusions are in oracle/refusals.py.
+
+[observed] The default 40 changes per module yielded 317 refusals and
+43 survivors in nine files. The first pointer run stalled on an inclusive
+search bound with a missing interior key. I stopped that Node process,
+added an empty search before the interior case, and repeated all 40
+pointer seeds. The pointer TSV comes from the uninterrupted repeat. It
+catches the inclusive search bound. The other eight modules used the
+original private and limits tests.
+
+[observed] The supplementary replay builds and runs the unmodified join
+before applying any edit. It then checks the 43 survivors against a
+stronger set of 31 tests and the committed Wasm corpus. This caught 28
+changes including clock retirement, adoption at startup, the all-true
+visibility mask and a non-passive branch. The remaining 15 are equivalent
+for the reasons in mutation-survivors.tsv. The TSV does not record a
+column. For common.lsrk line 70 both possible changes were rejected.
+That is why oracle/audit.json has 44 replays. This is a bounded sample.
+
+[inferred] The compiler update helped verification but did not provide a
+live publication owner. The three examples under repro show what changes
+with the same local descriptor when the scope, resource or style owner
+changes its answer. Use those existing service boundaries when joining
+the publishers. No new syntax or language change is proposed.
+
+## Integrated result on 91ed8193
+
+[observed] The linked web and routes suites made 54,138 calls. The web
+run reported 1,040 passes, 43 failures and 250 ignored. Rustdoc then
+could not find the exact_delivery archive. The separate unchanged
+doctest passed after Cargo rebuilt it. Routes had 86 passes, five
+failures and 21 ignored. Four first diagnostic lines initially differed
+in their scratch directory prefixes. After normalizing only these roots
+and random temporary names, the failure identities, locations and first
+lines match all 43 exact stock web cases and the full stock routes run.
+See oracle/comparison.json. These failures still prevent rung 3.
+
+[observed] The differential capture matched its saved selection and
+12,964 calls. The ignored control passed separately. The repeated fixture
+matched both pages and all six calls. Its five frames include a dropped
+stale press. The browser package remains unavailable.
+
+[decision] Keep the topology source at complete, rung 2, and the list,
+row and pointer sources at partial, rung 2. Keep Rust in production.
+
+## Audit follow-up on compiler 335a4d45
+
+[observed] With update 6 the unchanged snapshot 006 formatter verifies.
+The ABI changes use a local record for the three derive offsets, a
+borrowed arena for declaration lookup and mutable slices for the caller's
+plan columns. The type checker caught a missing edit on the second buffer
+and a test keeping a shared view alive over an exclusive call. Passing a
+short-lived view to the matcher fixed the test. The specialization
+callback is generic over Rust result and error types, takes the mutable
+Rust plan and may capture other state. A named scalar K function parameter
+does not express that interface. Snapshot before the call and restore on
+success still gives the owner one point to apply the changes.
+
+[inferred] For d saved declarations, indexing needs 2d+1 u32 slots in
+addition to six words per saved row, before arena capacity rounding.
+An allocation failure switches to the reverse scan. Linear probing may
+still cost quadratic time on colliding names. For n derives, the packed
+store needs 3n+1 offsets and n availability bytes plus the encoded
+payload. Rust owns capacity across ABI calls. Copying the replies and
+marshalling the entire node and region table for a single containment
+query remain costs to measure. A shared plan generation could lend these
+columns once, with invalidation when the plan changes.
+
+[observed] baseline.json records 21 alternating pairs, 498,000 calls per
+arm, with the original 166 inputs occupying 2,094 bytes. The extra 32
+field cases are correctness inputs only. Median optimized Rust cost was
+4.49 ns per lookup and K through the ABI took 22.91 ns. The median paired
+difference was +18.38 ns with a 95% bootstrap interval of +18.24 to
++19.07 ns. The Rust self-comparison was -0.002 ns with an interval of
+-0.010 to +0.070 ns. Both lookups borrow the same bytes and allocate
+nothing per call. This measures the shipping field match with UTF-8
+validation against the K byte boundary. It includes ABI overhead and
+does not isolate the cost of validation. The shared host and small fixed
+corpus limit generalization. No integrated parity or peak memory claim
+follows. Keep Rust and profile a batched lookup and plan packing separately.
+
+[observed] The linked publisher called the writers 54,138 times. All
+43 failing web tests also failed on the pinned stock build. All five
+route failures reproduced there too. The first diagnostics and locations
+match after temporary path normalization. The measured K-only replay
+repeated after integration moved from snapshot 006 to 007. The five
+archives and Wasm bytes matched. AUDIT-RESPONSE.md gives the input
+pins and the limits of this comparison. The current evidence supports
+rung 2 and further experiments only.

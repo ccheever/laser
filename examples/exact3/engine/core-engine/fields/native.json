@@ -12,12 +12,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 2761,
-        "residual": 4884
+        "approved": 3285,
+        "residual": 3250
       },
       "wasm32": {
-        "approved": 2761,
-        "residual": 4884
+        "approved": 3285,
+        "residual": 3250
       }
     }
   },
@@ -25,8 +25,10 @@
   "rustflags": "--cfg exact_native --cfg exact_host_appkit",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "binary_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "base": {
+    "vendor/base/006/ascii.lsrk": "006",
     "vendor/base/006/codec.lsrk": "006",
     "vendor/base/006/digest.lsrk": "006",
     "vendor/base/006/fields.lsrk": "006",
@@ -35,7 +37,7 @@
     "vendor/base/libm/integral.lsrk": "006",
     "vendor/base/libm/libm-LICENSE.txt": "006"
   },
-  "unique_symbols": 657,
+  "unique_symbols": 687,
   "library": {
     "exit": 0,
     "passed": 81,
@@ -70,6 +72,7 @@
         "range_bounds_from_props",
         "remove_rows",
         "remove_table_key",
+        "render",
         "retained_strings",
         "run_dialog_command_button",
         "sanitize_range_value",
@@ -93,6 +96,7 @@
         "fields_bindings_of",
         "fields_declared",
         "fields_section",
+        "fields_sort",
         "header_flags",
         "holds",
         "is_split_placeholder",
@@ -119,6 +123,10 @@
         "ce_fault",
         "ce_fields_bind_step",
         "ce_fields_binding",
+        "ce_fields_dialog_target",
+        "ce_fields_index_edit",
+        "ce_fields_index_get",
+        "ce_fields_keyed_find",
         "ce_fields_keyed_patch",
         "ce_fields_keyed_present",
         "ce_fields_motion_document",
@@ -133,28 +141,98 @@
         "ce_image_edges",
         "ce_image_is_lazy",
         "ce_is_split_placeholder",
+        "ce_journal_lines",
         "ce_keyboard_hints",
+        "ce_keyed_holds",
+        "ce_keyed_put",
         "ce_keyframe_anim_row",
         "ce_markdown",
         "ce_markdown_text",
         "ce_material_row",
+        "ce_merge_sides",
         "ce_navigates",
+        "ce_place",
+        "ce_pointer_target",
         "ce_press_feedback_row",
         "ce_publish_refresh",
         "ce_range_bounds_from_props",
+        "ce_remove_rows",
+        "ce_remove_table_key",
         "ce_repeated_site",
+        "ce_retained_strings",
+        "ce_scroll_edge_row",
         "ce_separator_role",
         "ce_sort_removals",
         "ce_transform_row",
         "ce_uses_pointer",
         "ce_uses_reorder"
       ],
+      "missing_trace_rejected": [
+        "base_sha256",
+        "ce_button_policy",
+        "ce_control_type_of",
+        "ce_editor_flags",
+        "ce_extent",
+        "ce_fault",
+        "ce_fields_bind_step",
+        "ce_fields_binding",
+        "ce_fields_dialog_target",
+        "ce_fields_index_edit",
+        "ce_fields_index_get",
+        "ce_fields_keyed_find",
+        "ce_fields_keyed_patch",
+        "ce_fields_keyed_present",
+        "ce_fields_motion_document",
+        "ce_fields_record_equal",
+        "ce_fields_shadow_list",
+        "ce_fields_side_visit",
+        "ce_fields_site_facts",
+        "ce_fields_slot",
+        "ce_fields_video_flags",
+        "ce_form_control_row",
+        "ce_header_flags",
+        "ce_image_edges",
+        "ce_image_is_lazy",
+        "ce_is_split_placeholder",
+        "ce_journal_lines",
+        "ce_keyboard_hints",
+        "ce_keyed_holds",
+        "ce_keyed_put",
+        "ce_keyframe_anim_row",
+        "ce_markdown",
+        "ce_markdown_text",
+        "ce_material_row",
+        "ce_merge_sides",
+        "ce_navigates",
+        "ce_place",
+        "ce_pointer_target",
+        "ce_press_feedback_row",
+        "ce_publish_refresh",
+        "ce_range_bounds_from_props",
+        "ce_remove_rows",
+        "ce_remove_table_key",
+        "ce_repeated_site",
+        "ce_retained_strings",
+        "ce_scroll_edge_row",
+        "ce_separator_role",
+        "ce_sort_removals",
+        "ce_transform_row",
+        "ce_uses_pointer",
+        "ce_uses_reorder"
+      ],
+      "discard_rejected": [
+        "ce_editor_flags",
+        "ce_fault",
+        "ce_markdown_text",
+        "ce_sort_removals"
+      ],
       "early_return_failures": [
+        "carried::material_tests::auto_glass_spacing_selects_gap_by_display_for_grid_block_and_flex",
         "carried::material_tests::bound_negative_glass_spacing_treats_only_minus_one_as_auto",
         "carried::video_tests::video_controls_do_not_change_playback_or_source_flags",
-        "publication::helpers::fields_probes::fields_adapter_probe",
+        "carried::material_tests::fields_stock_rows",
         "sites::tests::sha256_matches_standard_vector",
-        "carried::material_tests::auto_glass_spacing_selects_gap_by_display_for_grid_block_and_flex"
+        "publication::helpers::fields_probes::fields_adapter_probe"
       ],
       "rust_fallback_missing": [
         "ce_editor_flags",
@@ -163,6 +241,19 @@
         "ce_sort_removals"
       ]
     },
-    "probe_passed": 1
+    "probe_passed": 1,
+    "stock_probe_passed": 1,
+    "navigation_probe_passed": 1,
+    "stock_native_rows": 42,
+    "stock_probe_required": [
+      "ce_fields_dialog_target",
+      "ce_journal_lines",
+      "ce_keyed_holds",
+      "ce_merge_sides",
+      "ce_place",
+      "ce_pointer_target",
+      "ce_retained_strings",
+      "ce_scroll_edge_row"
+    ]
   }
 }

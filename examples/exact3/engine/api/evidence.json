@@ -1,6 +1,6 @@
 {
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
@@ -9,12 +9,12 @@
       "command": "bash oracle/check.sh",
       "lean": {
         "native64": {
-          "approved": 2711,
-          "residual": 959
+          "approved": 2923,
+          "residual": 1000
         },
         "wasm32": {
-          "approved": 2711,
-          "residual": 959
+          "approved": 2923,
+          "residual": 1000
         },
         "matrix_native64": {
           "approved": 177,
@@ -30,8 +30,8 @@
         "wasm32 --release --lean"
       ],
       "wasm_with_vectors": {
-        "approved": 3186,
-        "residual": 1152
+        "approved": 3398,
+        "residual": 1193
       }
     },
     "2": {
@@ -46,6 +46,10 @@
         "bash oracle/generated.sh",
         "python3 oracle/mutate.py"
       ],
+      "nested_comparisons": 54,
+      "fixture_tests": 9,
+      "declarations": 4,
+      "configurations": 8,
       "generated_native": {
         "arrival": {
           "inputs": 1000000,
@@ -158,9 +162,9 @@
       },
       "supplementary": 602,
       "chunks": 284,
-      "three_arm_passed": 427,
-      "wasm_passed": 427,
-      "mutations_refused": 72,
+      "three_arm_passed": 460,
+      "wasm_passed": 460,
+      "mutations_refused": 85,
       "native_comparisons": {
         "admission": 3072,
         "generations": 10002,
@@ -372,12 +376,16 @@
           "changed_output_or_status": 6
         },
         "ea_wire": {
-          "bypasses_refused": 8,
-          "changed_output_or_status": 8
+          "bypasses_refused": 9,
+          "changed_output_or_status": 9
         },
         "ea_probe": {
           "bypasses_refused": 32,
           "changed_output_or_status": 28
+        },
+        "ea_extra": {
+          "bypasses_refused": 19,
+          "changed_output_or_status": 19
         }
       },
       "api": {
@@ -390,6 +398,15 @@
           "ignored": 2
         }
       },
+      "production_exports": 63,
+      "cargo_native_calls": {
+        "default": 11,
+        "selected": 11
+      },
+      "cargo_guard_bypasses": [
+        "ea_lookup_segment",
+        "ea_collection_kind"
+      ],
       "collection_cases": 103,
       "wire_cases": 28,
       "image_batches": 62,
@@ -428,7 +445,7 @@
   },
   "rows_by_rung": {
     "3": 2,
-    "2": 14,
-    "0": 6
+    "2": 18,
+    "0": 2
   }
 }

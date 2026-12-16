@@ -1,0 +1,133 @@
+# SDUI host audit response
+
+The first audit found two wrong chart domains, a missing delta comparison
+and gaps in generated coverage. This response covers the fixes in the lane.
+An independent rerun is pending.
+
+## F1 · Chart domains lost the sign of zero
+
+I reproduced C1 and C2 before editing [chart.lsrk](chart.lsrk).
+Both Wasm exports returned status 0 with a false result. In the Line
+example the x coordinates were +0 then −0. In the Bar example the y
+coordinates had that order. A strictly smaller comparison cannot
+distinguish those zeros.
+
+The extrema loop now breaks ties on finite equal values using their
+binary64 representations. Only zeros can differ in this case. The minimum
+keeps −0 and the maximum keeps +0 when both occur. Bar and Area continue
+to replace only a strictly positive minimum with a zero baseline.
+The replay tests `test_sh_zero_line`, `test_sh_zero_bar` and
+`test_sh_zero_reverse` inspect binary32 metadata returned by the actual
+lowering call. Two named faults restore each old minimum comparison.
+The stock and integrated [caller](oracle/routes.rs) print all four domain
+words for C1 and C2. Rust's zero tie choice was observed on macOS arm64.
+The comparison keeps signed zeros distinct on every host.
+
+## F2 · IEEE equality in PRJ1 deltas
+
+The existing K comparison already uses floating-point equality. The
+missing test now encodes a delta for each optional numeric column
+(number value, minimum, maximum and step). It checks frame kind, byte
+length and emitted node count. Switching between signed zeros omits
+the node. Reusing the same NaN payload includes it. A one-bit subnormal
+change also includes it. This catches a wrong choice even when the
+encoder omits a nonfinite number from the payload.
+
+## F3 · Generated comparisons for the writers
+
+[writers.rs](oracle/writers.rs) runs in the normal native comparison.
+The stock and K-backed implementations receive the same typed inputs.
+Failures include a case index, seed and the input. Each entry gets
+one million comparisons. The count for chart lowering spans all six marks.
+
+| Entry | Comparison and boundary cases |
+| --- | --- |
+| `to_json_bytes` | Exact bytes for optional properties, control characters, UTF-8, actions, extreme numbers, NaN and infinities |
+| `to_prj1_bytes` | Full and delta bytes or the same refusal, including profile limits, long UTF-8, assignment counts, hidden fields and float equality |
+| `encode_hit_targets_wire` | Exact strings for arbitrary binary32 coordinates, decimal ties, signed zeros, extreme indices, delimiters and newlines |
+| `lower_chart` | Public error text or every public result field, including target order and raw coordinates, wire, base64, labels, domain words, legend and ticks |
+
+The pie comparison uses the shared portable libm reference and records
+differences against platform Rust separately. Other marks use the stock
+crate directly. Numeric NaNs compare by class. Signed zeros and all
+other numeric results compare by bits. Encoded bytes compare exactly.
+
+## Mutation checks
+
+The following changes are in [the named fault list](oracle/mutations.tsv).
+Each must fail the indicated replay test. The supplemental Rust caller
+also compares these cases on both sides of the integration.
+
+| Audit change | Test | Distinguishing input |
+| --- | --- | --- |
+| M2, compare float bits in deltas | `test_sh_delta_ieee` | Same NaN bits and opposite signed zeros |
+| M5, accept one extra label byte | `test_sh_label_limit` | Two points with names of 65,518 through 65,520 bytes. The middle label must report the exact 65,536-byte error |
+| M8, mask the assignment count | `test_sh_assignment_limit` | Counts 65,534 through 65,537. The encoded count saturates at 65,535 |
+| M9, advance the final scrub partition on equality | `test_sh_scrub_nan_neighbor` | Sorted coordinates [0, NaN] with pointer 0 |
+
+M9 looked equivalent for finite targets. With the NaN neighbor, advancing
+on equality makes the distance comparison unordered and selects index 1.
+Rust selects index 0. This input is also in the native comparison.
+The existing tests for M1, M3, M4, M6, M7 and M10–M12 remain in place.
+
+## Check and ownership
+
+The Wasm runner isolates exports and reports every failure before exiting
+unsuccessfully. The original million-input fixture streams remain. An
+additional pass varies every distinct nonempty seed. SDV1 now selects its
+primary seed by success and length, removing a positional assumption.
+
+The coverage table keeps Rust ownership explicit for runtime storage,
+remote region maps and snapshots, FFI handles and module reexports.
+The audit found no Rust implementation fallback in the three portable
+modules. The adapter continues to check span widths before packing.
+Infallible APIs still have no recoverable error for a span over the u32
+ABI limit. The platform JNI and Android files remain outside the K claim.
+
+## Independent edits and the new sample
+
+I applied each of M2, M5, M8 and M9 in isolation to a scratch copy.
+The unchanged Wasm sample passed. Each edited sample failed its named
+test, as did the two individual F1 reversions. I also linked a fresh
+native library for each M edit and ran the stock comparison. The first
+disagreements were PRJ1 case 10 for M2, Line case 24 for M5, PRJ1 case 2
+for M8 and the two-target scrub query above for M9.
+
+The [new inventory](oracle/mutation-response.tsv) records 40 changes
+per implementation file. Each invocation of `kmutate` used the copy's
+joined K and committed tests via `./check.sh sample`. Of 400 changes,
+380 failed immediately, including build failures. No timeout counted as
+a failure. The sample spans test revisions as the checks were added.
+
+Six chart changes exposed further gaps. [The boundary test](oracle/edges.lsrk)
+now checks invalid UTF-8 in raw label bytes, CR/LF/pipe replacement,
+the inclusive maximum on both viewport axes, a short output buffer,
+and the error strings for statuses 15 and 18. I reapplied each change,
+including both operator positions on ambiguous lines. All six failed.
+The [equivalence table](mutation-survivors.tsv) explains the remaining
+14 changes. For example, the next sweep check also skips nonpositive
+pie slices, and reassigning an identical binary64 maximum preserves
+all bits.
+
+## Verification from a clean archive
+
+The [full check](evidence.json) and [benchmark](bench.json) used the
+implementation, replay and private boundary tests from archive
+`2f9c54c2e` on macOS arm64. The lane supplied compiler `91ed8193`
+(Update 5) and Rust 1.100.1. The full check verified all 20 vendored
+base files against snapshot 006 and compared the other vendored K
+files with the merged sources. The vector wire copy was refreshed
+before the run.
+
+* All 37 cases passed on optimized native, ASan/UBSan, Pilot and release
+  Wasm. All 28 named faults failed the expected tests. The sanitizer
+  stall reported by the reviewer did not recur in either clean run.
+* All 17 host tests and 40 server tests passed. Skipping each of 72
+  direct K bindings made a caller fail. The first caller selected for
+  `sh_wire_error` still passed. A second caller failed as required.
+* The [coverage table](coverage.csv) contains 11 distinct Rust files.
+  Each of the three complete source rows reached rung 3. Four other
+  source rows remain partial. Both Rust test files are replayed.
+* Standalone replay and development Wasm passed with `RUST_TREE` unset
+  and a separate build directory. All 54,691 archive entries were
+  unchanged after the four modes. Linux and Android were not run.

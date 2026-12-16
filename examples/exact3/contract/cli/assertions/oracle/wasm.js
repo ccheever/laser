@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
-const m = new WebAssembly.Module(fs.readFileSync("assertions.wasm"));
+const m = new WebAssembly.Module(fs.readFileSync(process.argv[2]==="payloads"?"payloads.wasm":"assertions.wasm"));
 const api = new WebAssembly.Instance(m).exports;
 const out = api.memory.grow(2)*65536;
 const data = new DataView(api.memory.buffer);
@@ -18,7 +18,7 @@ function loan(array) {
 }
 function call(name,...args) {
     data.setBigUint64(out,0n,true);
-    const status=api["laser_cli_"+name](...args.map(x=>x.ptr??x),out);
+    const status=api[(name.startsWith("cl_")?"laser_":"laser_cli_")+name](...args.map(x=>x.ptr??x),out);
     assert.equal(status,0,name);
     return data.getUint32(out,true);
 }
@@ -26,6 +26,12 @@ const bytes=n=>loan(new Uint8Array(n));
 const words=n=>loan(new Uint32Array(n));
 const hex=s=>loan(Uint8Array.from(Buffer.from(s,"hex")));
 const bool=s=>s==="true"?1:0;
+function payload(v) {
+    require("./payload.js")(api,call,loan,words,bytes,hex,data,out,v);
+}
+payload();
+if (process.argv[2]==="payloads") process.exit(0);
+cursor=out+8;
 const table=words(2048);
 assert.equal(call("page_begin",table),1);
 const start=cursor;
@@ -34,7 +40,12 @@ for (const line of fs.readFileSync("vectors.tsv","utf8").trimEnd().split("\n")) 
     cursor=start;
     const args=line.split("\t");
     const kind=args.shift();
-    const expected=args.pop();
+    let expected=args.pop();
+    if (kind==="refs") {
+        const size=+expected;
+        expected=args.pop();
+        assert.equal(expected.length,2*size);
+    }
     const [a,b,c,d,e,f,g]=args;
     const dst=bytes(2048);
     const stack=words(512);
@@ -46,6 +57,34 @@ for (const line of fs.readFileSync("vectors.tsv","utf8").trimEnd().split("\n")) 
     }
     function run() {
         switch (kind) {
+            case "lease": {
+                const ranges=loan(new BigUint64Array(b.length/16));
+                call("page_list",hex(a),ranges);
+                assert.equal(Buffer.from(ranges.copy.buffer,ranges.copy.byteOffset,ranges.copy.byteLength).toString("hex"),b);
+                return data.getBigInt64(out,true);
+            }
+            case "links": {
+                const ends=words(b.length/8), ids=words(b.length/8);
+                new Uint8Array(ends.copy.buffer,ends.copy.byteOffset,ends.copy.byteLength).set(Buffer.from(b,"hex"));
+                const text=hex(a);
+                assert.equal(call("link_index",text,ends,ids),1);
+                assert.equal(Buffer.from(ids.copy.buffer,ids.copy.byteOffset,ids.copy.byteLength).toString("hex"),d);
+                call("link_query",text,ends,ids,hex(c));
+                return data.getBigUint64(out,true);
+            }
+            case "payload": payload(a); return a;
+            case "selection": {
+                const fields=Buffer.from(b,"hex");
+                const input=loan(new Uint32Array(fields.length/4));
+                new Uint8Array(input.copy.buffer,input.copy.byteOffset,input.copy.byteLength).set(fields);
+                const selected=words(input.copy.length/4);
+                const n=call("cl_compile_route_pages_plan",hex(a),input,selected);
+                assert.equal(n,+expected,line);
+                assert.equal(Buffer.from(selected.copy.buffer,selected.copy.byteOffset,n*4).toString("hex"),c);
+                return n;
+            }
+            case "select": return call("why_select",+a,hex(b),hex(c),hex(d));
+            case "refs": return write("why_refs",hex(a),words(64));
             case "segment": return call("validate_segment",hex(a));
             case "typed": return call("validate_typed_param",hex(b),+a,hex("52656400626c756500"));
             case "credit":

@@ -1,3 +1,6 @@
+from probes import bypass
+from reference import text_stress,group_stress,keys_stress,float_stress,actions_stress,admission_stress
+from fixtures import wharf,bundle,launch,gates
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
 from reference import publication,command_stress,metrics,capture,reload,events,restore,screen,examples,atlas,store,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
@@ -19,15 +22,34 @@ def run(*args,fail=False,cwd=None):
     commands.append(desc if len(desc)<800 else desc.split(' -Ldependency=')[0]+' -Ldependency=<Cargo artifact directories>')
     r=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
     if fail:
-        if r.returncode and 'FAIL test_gn_' in r.stdout: return r.stdout
+        if r.returncode==1: return r.stdout
     elif not r.returncode: return r.stdout
     raise RuntimeError(desc+'\n'+r.stdout)
+
+def test_entry(path,mutant=False):
+    raw=run(laser,'test',path,'--json','--native-timeout-ms','3600000',fail=mutant)
+    report=json.loads(raw)
+    assert report['test_report_version']==2 and report['entry_errors']==0,raw
+    entry,=report['entries']
+    assert entry['path']==str(path) and entry['status']=='complete' and not entry['error'],raw
+    assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+    tests=entry['tests']
+    expected=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',path.read_text())
+    assert tests and sorted(expected)==sorted(t['name'] for t in tests)
+    assert all(t['status'] in ('passed','failed') for t in tests),raw
+    failed=[t['name'] for t in tests if t['status']=='failed']
+    assert report['failed']==len(failed) and report['passed']+len(failed)==len(tests)
+    if mutant:
+        assert not report['ok'] and any(name.startswith('test_gn_') for name in failed),raw
+    else:
+        assert report['ok'] and not failed,raw
+    return len(tests)
 
 commands=[]
 if 'replay' in sys.argv:
     src=work/'test.lsrk'
     src.write_text(program(sys.argv[2:] or files))
-    print(run(laser,'test',src))
+    print(test_entry(src),'tests passed on three arms')
     sys.exit()
 rust=P(env['RUST_TREE']).resolve()/'game/native/src'
 def vectors(name,code,extra=()):
@@ -54,6 +76,10 @@ if 'record' in sys.argv:
     if len(sys.argv)>2:
         for name in sys.argv[2:]: print(vectors(name,globals()[name](rust)))
         sys.exit()
+    print(vectors('gates',gates(rust)))
+    print(vectors('launch',launch(rust)))
+    print(vectors('bundle',bundle(rust)))
+    print(vectors('wharf',wharf(rust)))
     print(vectors('publication',publication(rust)))
     print(vectors('pacing',pacing(rust)))
     print(vectors('writer',writer(rust)))
@@ -114,13 +140,13 @@ if 'integrate' in sys.argv:
         assert proof[key]==saved[key],key
     proof=saved
 else:
-    counts={'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+    counts={'gates':vectors('gates',gates(rust)),'launch':vectors('launch',launch(rust)),'bundle':vectors('bundle',bundle(rust)),'wharf':vectors('wharf',wharf(rust)),'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
     bindings()
     stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
     (work/'stress.rs').write_text(stress)
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
     proof['stress']=[run(work/'stress').strip()]
-    for label,code in [('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
+    for label,code in [('admission_stress',admission_stress(rust)),('actions_stress',actions_stress(rust)),('float_stress',float_stress(rust)),('keys_stress',keys_stress(rust)),('group_stress',group_stress(rust)),('text_stress',text_stress(rust)),('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
                        ('command_stress',command_stress(rust))]:
         path=work/(label+'.rs')
         path.write_text(code)
@@ -130,11 +156,44 @@ else:
     print(proof['stress'],flush=True)
     suite=work/'replay.lsrk'
     suite.write_text(program(files))
-    report=run(laser,'test',suite)
-    print(report,flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
-    assert passed==total and total>=sum(counts.values())
+    total=test_entry(suite)
+    print(total,'tests passed on three arms',flush=True)
+    assert total>=sum(counts.values())
     mutations=[
+     ('manifest', 'if dst.len<64', 'if dst.len<=64'),
+     ('assets', 'b" (assets/"', 'b" (asset/"'),
+     ('preview', 'if plan<3', 'if plan<=3'),
+     ('animation', 'and not checked', 'and checked'),
+     ('finish', 'if refused:', 'if not refused:'),
+     ('stages', 'sec>15', 'sec>=15'),
+     ('refusal', 'need=need-5', 'need=need-4'),
+     ("polling","if tags[i]==2 and shown","if tags[i]!=2 and shown"),
+     ('malformed', 'if gn_start_coded(cause)', 'if not gn_start_coded(cause)'),
+     ('choice', 'if selection==2', 'if selection==3'),
+     ('polling', 'if tags[i]==1', 'if tags[i]!=1'),
+     ('admission','if status==0: return 0','if status==1: return 0'),
+     ('transaction','if txn.request==5 and next==5','if txn.request==5 or next==5'),
+     ('actions','if p<=255 and at>digits','if p<255 and at>digits'),
+     ('timing','if position-u32_to_f64(lo)>=0.5', 'if position-u32_to_f64(lo)>0.5'),
+     ('submission','if not current: return 0','if current: return 0'),
+     ('notices','if dst.len<25','if dst.len<=25'),
+     ('groups','if not gn_group_less(bytes:,rows:,a: x,b: ids[j]): break','if false: break'),
+     ('groups','if r.start>r.mid','if r.start>=r.mid'),
+     ('groups','or r.mid>r.end','or r.mid>=r.end'),
+     ('groups','or r.end>bytes.len','or r.end>=bytes.len'),
+     ('keys','if suspend:', 'if not suspend:'),
+     ('groups','if order!=0: return order<0','if order!=0: return order>0'),
+     ('groups','keys[used-1]==k','keys[used-1]!=k'),
+     ('ledger','if counts.frames==0: flags=1','if counts.frames!=0: flags=1'),
+     ('pointer','if op==2: state[0]=state[0]&1','if op==1: state[0]=state[0]&1'),
+     ('pointer','if previous==0: return 5','if previous==0: return 6'),
+     ('store','if base_compare(a:,b:)<0: s[3]','if base_compare(a:,b:)>0: s[3]'),
+     ('store','if step==1 or step==5:','if step==1:'),
+
+     ('gates','if linux: return 0','if not linux: return 0'),
+     ('launch','if reply==0: return 5','if reply==0: return 4'),
+     ('bundle','if missing: return 3','if not missing: return 3'),
+     ('wharf','index>=7','index>=6'),
      ('publication','rounds: 1)\n\treturn gd_finish(v: h','rounds: 2)\n\treturn gd_finish(v: h'),
      ('publication','if (bits&0x7f800000)!=0x7f800000','if (bits&0x7f800000)==0x7f800000'),
      ('publication','key.len>=4','key.len>4'),
@@ -180,7 +239,7 @@ else:
         src=program([name])
         assert old in src
         bad.write_text(src.replace(old,new,1))
-        run(laser,'test',bad,fail=True)
+        test_entry(bad,mutant=True)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=2) as jobs:
         list(jobs.map(mutate,range(len(mutations))))
@@ -205,39 +264,31 @@ if 'isolated' not in sys.argv:
     P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
     commands.clear()
     game=overlay(rust.parents[2],work)
+    proof['platform']={'host':sys.platform,'not_run':(['Linux Vulkan executor'] if sys.platform=='darwin' else ['Metal executor','live editor on macOS'])}
+    proof['bypass']=bypass(work,run)
+    proof['bypass']['commands']=commands.copy()
+    commands.clear()
     if env.get('GN_STAGE'):
         # Optional stable Cargo workspace path for repeat local test builds.
         stage=P(env['GN_STAGE']).resolve()
         if stage.exists(): raise FileExistsError(stage)
         game.parent.rename(stage)
         game=stage/'game'
-    results={}
-    for package in ('exact-game-native','exact-game-native-sound'):
-        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
-        commands.append(' '.join(cmd))
-        trace=work/package
-        trace.mkdir()
-        env['GN_TRACE']=str(trace)
-        print('testing',package,flush=True)
-        log=target/(package+'.log')
-        with log.open('w') as stream:
-            r=subprocess.run(cmd,cwd=game,text=True,stdout=stream,stderr=subprocess.STDOUT)
-        report=log.read_text().replace(str(game.parent),'$OVERLAY').replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
-        log.write_text(report)
-        totals=re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',report)
-        stats={k:sum(map(int,nums)) for k,nums in zip(['passed','failed','ignored'],zip(*totals))}
-        stats['entries']=sorted(p.name for p in trace.iterdir())
-        stats['exit']=r.returncode
-        if r.returncode or not stats.get('passed'):
-            stats['output']=report[-4000:]
-        results[package]=stats
-        print(package,stats,flush=True)
-    from trace import save
-    proof["trace_rows"]=save([work/package for package in results])
+    from integration import packages, record, test
+    observed={}
+    for package in packages:
+        directory=work/package
+        log,code=test(package,game,directory,target)
+        observed[package]=(log,code,directory)
+    ok=record(proof,game.parent,work,target,observed)
+    # The fixture programs can still refer to the private Cargo tree.
+    # Replay their child cases while the tree is present. Do not read
+    # old integration evidence after an earlier compiler or Cargo error.
+    if not proof['rung3']['packages']['exact-game-native']['exit']:
+        subprocess.run([sys.executable,'-B','oracle/children.py'],check=True)
     if env.get('GN_STAGE'): stage.rename(work/'overlay')
-    proof['rung3']=dict(commands=commands.copy(),packages=results,scope='Only installed bodies called through K')
-    if any(v['exit'] or not v.get('passed') for v in results.values()):
-        P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+    if not ok:
+        subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
         sys.exit(1)
-
-P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+else:
+    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
