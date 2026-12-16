@@ -1,0 +1,56 @@
+from "paragraph_loans.lsrk" import LaParagraphLoan, la_paragraph_publish, la_paragraph_live, la_paragraph_retain, la_paragraph_release, la_paragraph_range, la_paragraph_read
+
+pub fn test_la_paragraph_pending() -> bool:
+	facets fuel
+	let owner: u64=0xf00000007
+	let bytes=b"xA\xc3\xa9Z"
+	var rows: Arena[LaParagraphLoan]=arena_new(0)
+	var slots: FixedArray[u32, 6]=fixed_new()
+	var p=LaShapeParagraph(id: 3, text: LaSpan(start: 1, count: 4), hash: 0x800000004)
+	if la_paragraph_publish(edit rows:, owner:, source: p, slots: slots.as_slice(), bytes:): return false
+	slots[3]=1
+	slots[4]=1
+	slots[5]=4
+	if la_paragraph_publish(edit rows:, owner:, source: p, slots: slots.as_slice().take(5), bytes:): return false
+	if la_paragraph_publish(edit rows:, owner:, source: p, slots: slots.as_slice(), bytes: bytes.take(4)): return false
+	p.id=1
+	slots[1]=1
+	slots[2]=1
+	slots[3]=4
+	if la_paragraph_publish(edit rows:, owner:, source: p, slots: slots.as_slice(), bytes:): return false
+	slots[3]=1
+	p.id=6
+	if la_paragraph_publish(edit rows:, owner:, source: p, slots: slots.as_slice(), bytes:): return false
+	p.id=3
+	slots[4]=0
+	if la_paragraph_publish(edit rows:, owner:, source: p, slots: slots.as_slice(), bytes:): return false
+	slots[4]=1
+	slots[5]=3
+	if la_paragraph_publish(edit rows:, owner:, source: p, slots: slots.as_slice(), bytes:): return false
+	slots[5]=4
+	if not la_paragraph_publish(edit rows:, owner:, source: p, slots: slots.as_slice(), bytes:): return false
+	if rows.len!=1 or rows.at(0).source.hash!=p.hash or rows.at(0).holds!=1: return false
+	if la_paragraph_retain(edit rows:, owner: 7, id: 0) or la_paragraph_live(rows:, owner:, id: 1): return false
+	if not la_paragraph_retain(edit rows:, owner:, id: 0) or rows.at(0).holds!=2: return false
+	if la_paragraph_release(edit rows:, owner:, id: 0)!=1: return false
+	var span=LaSpan(start: 55, count: 66)
+	if la_paragraph_range(rows:, owner:, id: 0, start: 2, end: 1, edit span:): return false
+	if la_paragraph_range(rows:, owner:, id: 0, start: 0, end: 0x100000004, edit span:): return false
+	if span.start!=55 or span.count!=66: return false
+	if not la_paragraph_range(rows:, owner:, id: 0, start: 4, end: 4, edit span:) or span.start!=5 or span.count!=0: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	dst[0]=42
+	if la_paragraph_read(rows:, owner:, id: 0, start: 1, end: 3, bytes:, edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if la_paragraph_read(rows:, owner:, id: 0, start: 1, end: 3, bytes: bytes.take(3), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=42: return false
+	if not la_paragraph_read(rows:, owner:, id: 0, start: 1, end: 3, bytes:, edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if dst[0]!=195 or dst[1]!=169 or dst[2]!=0: return false
+	if not la_paragraph_read(rows:, owner:, id: 0, start: 0, end: 4, bytes:, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=65 or dst[3]!=90: return false
+	if la_paragraph_release(edit rows:, owner:, id: 0)!=2 or la_paragraph_release(edit rows:, owner:, id: 0)!=0: return false
+	if la_paragraph_read(rows:, owner:, id: 0, start: 0, end: 0, bytes:, edit dst: dst.as_mut_slice()): return false
+	if la_paragraph_retain(edit rows:, owner:, id: 0): return false
+	var full=rows.at(0)
+	full.holds=0xffffffff
+	rows[0]=full
+	return not la_paragraph_retain(edit rows:, owner:, id: 0)

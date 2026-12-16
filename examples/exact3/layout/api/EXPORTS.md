@@ -15,6 +15,7 @@ IDs. The caller must pass the same backing arenas on every access.
 | Consumer | Lines | Type or operation | Files to vendor |
 |---|---:|---|---|
 | text/engine | 9,909 | TextStyle, FontStyle, FontId, Direction, VerticalAlign | shared/resolved_text.lsrk, exchange.lsrk |
+| text/engine | 9,172 | ShapeParagraph | shared/paragraph_loans.lsrk, exchange.lsrk, text/paragraph.lsrk |
 | gpu/metal | 4,188 | Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat | shared/metal_device.lsrk |
 | layout/grid | 3,731 | ChildList | shared/grid_children.lsrk, lists/SOURCES |
 | gpu/metal | 3,340 | BakedMetalVariant, MetalStageSlots, MetalTarget | shared/metal_manifest.lsrk |
@@ -50,6 +51,26 @@ height is the used optional raw LayoutUnit in 1/64 pixels. A numeric
 line height is multiplied by the current font size in f64 and truncated
 once. The explicit line height is used when the number is absent.
 See shared/resolved_text_tests.lsrk for boundary and expiry cases.
+
+### Pending paragraphs
+
+Vendor shared/paragraph_loans.lsrk and exchange.lsrk. Start with one
+live LaShapeParagraph from text/paragraph.lsrk. On successful
+la_paragraph_publish move that reference to the new row. The row ID
+is the old rows.len. Freeze the same UTF-8 bytes and slot through
+final release. Keep one non-recycled owner per directory. The table
+does not reuse IDs when the allocator recycles text offsets.
+
+la_paragraph_retain gives a suspended task its own hold. Borrow the
+immutable source after la_paragraph_live. la_paragraph_range returns
+an absolute LaSpan for a relative half-open byte range and checks
+u64 endpoints before narrowing. la_paragraph_read copies exactly the
+requested bytes or refuses before writing. A byte range may split a
+scalar. Use the existing shape request validator for string ranges.
+la_paragraph_release returns 0 on refusal, 1 while pinned and 2 once
+for the provider to retire the underlying reference. At 2 pass the
+stored source to la_shape_paragraph_release. Individual paragraph
+storage remains bounded by a u32 byte loan.
 
 ## LayoutJob for contract/cli
 

@@ -1,0 +1,54 @@
+from "exchange.lsrk" import LaSpan, LaShapeParagraph
+// One retained text/paragraph.lsrk allocation backs all borrower holds.
+// The table never recycles an index, even if the UTF-8 store reuses a hole.
+pub record LaParagraphLoan:
+	owner: u64
+	source: LaShapeParagraph
+	holds: u32
+
+// Move one existing source reference on success. A stale directory slot,
+// short backing store or failed append leaves ownership with the caller.
+pub fn la_paragraph_publish(edit rows: Arena[LaParagraphLoan], owner: u64, source: LaShapeParagraph, slots: Slice[u32], bytes: Slice[u8]) -> bool:
+	let id=source.id
+	if id%3!=0 or id>=slots.len or slots.len-id<3: return false
+	if slots[id]==0 or slots[id+1]!=source.text.start or slots[id+2]<source.text.count: return false
+	if as_u64(source.text.start)+as_u64(source.text.count)>as_u64(bytes.len): return false
+	return rows.push(LaParagraphLoan(owner:, source:, holds: 1))
+
+pub fn la_paragraph_live(rows: Arena[LaParagraphLoan], owner: u64, id: u32) -> bool:
+	return id<rows.len and rows.at(id).owner==owner and rows.at(id).holds!=0
+
+pub fn la_paragraph_retain(edit rows: Arena[LaParagraphLoan], owner: u64, id: u32) -> bool:
+	if not la_paragraph_live(rows:, owner:, id:): return false
+	var row=rows.at(id)
+	if row.holds==0xffffffff: return false
+	row.holds+=1
+	rows[id]=row
+	return true
+
+// Return 2 once to move source to the provider's retirement queue.
+pub fn la_paragraph_release(edit rows: Arena[LaParagraphLoan], owner: u64, id: u32) -> u32:
+	if not la_paragraph_live(rows:, owner:, id:): return 0
+	var row=rows.at(id)
+	row.holds-=1
+	rows[id]=row
+	if row.holds==0: return 2
+	return 1
+
+// Half-open byte offsets relative to the original paragraph. Empty
+// ranges including the end are valid. Check wide offsets before narrowing.
+pub fn la_paragraph_range(rows: Arena[LaParagraphLoan], owner: u64, id: u32, start,end: u64, edit span: LaSpan) -> bool:
+	if not la_paragraph_live(rows:, owner:, id:): return false
+	let text=rows.at(id).source.text
+	if start>end or end>as_u64(text.count): return false
+	span=LaSpan(start: text.start+as_u32(start), count: as_u32(end-start))
+	return true
+
+pub fn la_paragraph_read(rows: Arena[LaParagraphLoan], owner: u64, id: u32, start,end: u64, bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var span=LaSpan(start: 0, count: 0)
+	if not la_paragraph_range(rows:, owner:, id:, start:, end:, edit span:): return false
+	if as_u64(span.start)+as_u64(span.count)>as_u64(bytes.len) or span.count>dst.len: return false
+	for i in 0..<span.count:
+		dst[i]=bytes[span.start+i]
+	return true
