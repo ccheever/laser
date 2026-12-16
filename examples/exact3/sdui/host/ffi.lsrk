@@ -153,7 +153,8 @@ pub fn sh_publish(edit state: ShHistory,cur: Slice[u64],src: Slice[u8],edit tape
 	if cur.len<4 or (cur.len-4)%SH_STRIDE!=0: return 3
 	if cur.len>tape.len-state.words or src.len>data.len-state.bytes: return 5
 	var step: u32=0
-	while step!=3:
+	// Promotion, copy and publication are the only possible phases.
+	for phase in 0..<3:
 		step=sh_history(done: step,has: state.words!=0)
 		if step==1:
 			tape.copy(cur.len,0,state.words)
@@ -171,8 +172,8 @@ pub fn sh_publish(edit state: ShHistory,cur: Slice[u64],src: Slice[u8],edit tape
 			state.words=cur.len
 			state.bytes=src.len
 			state.capacity=160+as_u64((cur.len-4)/SH_STRIDE)*640+as_u64(src.len)*6
-		else: return 3
-	return 0
+			return 0
+	return 3
 
 pub fn sh_export(state: ShHistory,tape: Slice[u64],data: Slice[u8],binary: bool,since: u32,edit dst: Slice[u8]) -> u64:
 	requires state.words<=tape.len and state.bytes<=data.len
