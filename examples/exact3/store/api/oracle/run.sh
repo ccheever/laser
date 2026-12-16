@@ -1,3 +1,4 @@
+export LC_ALL=C  # Stable glob order in the joined K on both hosts.
 join_sources() {
     local part
     for part in "$@"; do
@@ -15,6 +16,7 @@ join_sources() {
 cat "$id.lsrk" "$dir/oracle/vectors.lsrk" > "${id}_tests.lsrk"
 if [ "$id" = sfl ]; then sed '/^from "/d' "$dir/shared/io_tests.lsrk" >> "${id}_tests.lsrk"; fi
 timed 180 "$LASER" test "${id}_tests.lsrk" --target=native64 --json | tee "$id-tests.json"
+python3 "$common/test_report.py" "$id-tests.json" "${id}_tests.lsrk"
 if [ "$mode" != k ]; then timed 900 python3 "$common/mutate.py" "$id" "$dir"; fi
 for target in native64 wasm32; do
     timed 180 "$LASER" verify "$id.lsrk" --lean --target="$target" --json >"$id-$target.json"
@@ -26,7 +28,10 @@ if ! command -v wasm-ld >/dev/null && [ "$(uname)" = Linux ]; then
     wasm=no
     echo "wasm-ld missing, verified wasm32 but cannot link or replay" >&2
 else
-    timed 180 "$LASER" build "$id.lsrk" --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o "$id.wasm"
+    # test_sapi_large_copy alone holds two 1 MiB arrays, plus frame overhead.
+    stack=2097152
+    if [ "$id" = sapi ]; then stack=4194304; fi
+    timed 180 "$LASER" build "$id.lsrk" --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size="$stack" -o "$id.wasm"
 fi
 timed 120 clang -std=c11 -O3 -ffp-contract=off -c "$id/$id.c" -o "$id.o"
 timed 60 ar rcs "lib$id.a" "$id.o"
