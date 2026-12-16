@@ -4,7 +4,12 @@ fn output(mut call: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>) -> Vec<
     let mut dst = vec![0; 1024];
     loop {
         match call(&mut dst).expect("K trap") {
-            -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            -1 => {
+                let cap = dst.len().saturating_mul(2).min(u32::MAX as usize);
+                assert!(cap > dst.len(), "K output exceeds the slice ABI");
+                dst.resize(cap, 0)
+            }
+            -4 => panic!("DecodeError in shared href bytecode"),
             n if n >= 0 => {
                 dst.truncate(n as usize);
                 return dst;

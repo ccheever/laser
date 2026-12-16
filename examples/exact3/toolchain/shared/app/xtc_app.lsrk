@@ -1,0 +1,87 @@
+from "json.lsrk" import base_unquote, base_json_pretty
+from "pull.lsrk" import base_pull
+
+// Offsets are into the original immutable document. A top-level key
+// shadows earlier spellings of that same decoded key, as with Value.
+pub record XtcApp:
+	length: u32
+	close: u32
+	pin: u32
+	migration: u32
+
+pub fn xtc_app_new() -> XtcApp:
+	return XtcApp(length: 0,close: 0,pin: 0,migration: 0)
+
+fn xtc_app_key(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var key: FixedArray[u8,22]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:,start:,edit next: next.as_mut_slice(),edit dst: key.as_mut_slice())
+	if n==9 and key.as_slice().eq_at(0,b"toolchain"): return 1
+	if n==22 and key.as_slice().eq_at(0,b"toolchainTrustMigrated"): return 2
+	return 0
+
+pub fn xtc_app_pin(row: XtcApp, s: Slice[u8], edit hash: Slice[u8]) -> bool:
+	requires hash.len==64
+	facets no_gc, fuel
+	if row.length!=s.len or row.pin==0: return false
+	var text: FixedArray[u8,71]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	if base_unquote(s:,start: row.pin,edit next: next.as_mut_slice(),edit dst: text.as_mut_slice())!=71: return false
+	if not text.as_slice().eq_at(0,b"sha256:"): return false
+	for i in 7..<71:
+		let c=text[i]
+		if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+	for i in 0..<64:
+		hash[i]=text[i+7]
+	return true
+
+// 1 malformed, 2 bad pin, 3 nonboolean migration. Never publish
+// provisional offsets until the reader has consumed trailing input.
+pub fn xtc_app_read(edit row: XtcApp, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var doc=xtc_app_new()
+	doc.length=s.len
+	var field: u32=0
+	while true:
+		let tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag>=16: return 1
+		if tag==0: break
+		if tag==4 and st[1]==0: doc.close=st[3]
+		if tag==5 and st[1]==1:
+			field=xtc_app_key(s:,start: st[3])
+		else:
+			if field==1:
+				doc.pin=0
+				if tag==6: doc.pin=st[3]
+			if field==2:
+				doc.migration=2
+				if tag==8: doc.migration=1
+				if tag==12: doc.migration=0
+			field=0
+	var hash: FixedArray[u8,64]=fixed_new()
+	if doc.close==0 or not xtc_app_pin(row: doc,s:,edit hash: hash.as_mut_slice()): return 2
+	if doc.migration==2: return 3
+	row=doc
+	return 0
+
+// Add the last decoded migration key to the original object before
+// sorting. The base owner renders values and drops shadowed entries.
+pub fn xtc_app_stamp(row: XtcApp, s: Slice[u8], edit raw: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	requires row.length==s.len and row.close<s.len
+	facets no_gc, fuel
+	let suffix=b",\"toolchainTrustMigrated\":true}"
+	if row.pin==0 or s[row.close]!=125: return -2
+	if row.close>raw.len or suffix.len>raw.len-row.close: return -1
+	let n=row.close+suffix.len
+	for i in 0..<row.close:
+		raw[i]=s[i]
+	for i in 0..<suffix.len:
+		raw[row.close+i]=suffix[i]
+	let size=base_json_pretty(s: raw.take(n),edit tape:,edit dst:)
+	if size<0: return size
+	let end=as_u32(size)
+	if end>=dst.len: return -1
+	dst[end]=10
+	return size+1

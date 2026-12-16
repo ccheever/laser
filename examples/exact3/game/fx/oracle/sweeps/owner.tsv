@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-owner.lsrk	4	1	false	true	SURVIVED	7	if image.len!=h.len: return false
-owner.lsrk	4	1	image.len!=h.len	true	refused	3	if image.len!=h.len: return false
-owner.lsrk	4	1	!=	==	refused	6	if image.len!=h.len: return false
-owner.lsrk	7	1	true	false	refused	3	return true
-owner.lsrk	15	1	n==0 or n!=image.len or data.len!=0	true	refused	3	if n==0 or n!=image.len or data.len!=0: return false
-owner.lsrk	15	1	!=	==	refused	3	if n==0 or n!=image.len or data.len!=0: return false
-owner.lsrk	15	1	or	and	refused	2	if n==0 or n!=image.len or data.len!=0: return false
-owner.lsrk	15	1	!=	==	refused	3	if n==0 or n!=image.len or data.len!=0: return false
-owner.lsrk	15	1	or	and	refused	4	if n==0 or n!=image.len or data.len!=0: return false
-owner.lsrk	15	1	false	true	refused	3	if n==0 or n!=image.len or data.len!=0: return false
-owner.lsrk	15	1	==	!=	refused	3	if n==0 or n!=image.len or data.len!=0: return false
-owner.lsrk	15	1	n==0 or n!=image.len or data.len!=0	false	refused	4	if n==0 or n!=image.len or data.len!=0: return false
-owner.lsrk	17	1	not data.push(0)	false	refused	3	if not data.push(0):
-owner.lsrk	18	1	data.len>0	false	refused	6	while data.len>0:
-owner.lsrk	18	1	>	>=	refused	26	while data.len>0:
-owner.lsrk	20	1	false	true	refused	7	return false
-owner.lsrk	21	1	not fx_setup(edit h: data, life:, depth:, points:, spacing: f32_from_bits(spacing))	true	refused	3	if not fx_setup(edit h: data, life:, depth:, points:, spacing: f32_from_bits(spacing)): return false
-owner.lsrk	21	1	not	(removed)	refused	3	if not fx_setup(edit h: data, life:, depth:, points:, spacing: f32_from_bits(spacing)): return false
-owner.lsrk	21	1	not fx_setup(edit h: data, life:, depth:, points:, spacing: f32_from_bits(spacing))	false	refused	5	if not fx_setup(edit h: data, life:, depth:, points:, spacing: f32_from_bits(spacing)): return false
-owner.lsrk	21	1	false	true	SURVIVED	7	if not fx_setup(edit h: data, life:, depth:, points:, spacing: f32_from_bits(spacing)): return false
-owner.lsrk	26	1	src.len!=data.len	false	refused	3	if src.len!=data.len: return false
-owner.lsrk	26	1	false	true	refused	3	if src.len!=data.len: return false
-owner.lsrk	27	1	<	<=	refused	0	for i in 0..<src.len:
-owner.lsrk	29	1	true	false	refused	5	return true
-owner.lsrk	42	1	!=	==	refused	3	if code!=0: return code
-owner.lsrk	42	1	code!=0	false	refused	3	if code!=0: return code
-owner.lsrk	42	1	code!=0	true	refused	6	if code!=0: return code
-owner.lsrk	44	1	<	<=	refused	1	for i in 0..<39:
-owner.lsrk	46	1	i<32	true	refused	3	if i<32:
-owner.lsrk	46	1	<	<=	refused	2	if i<32:
-owner.lsrk	46	1	i<32	false	refused	6	if i<32:
-owner.lsrk	50	1	not data.push(word)	false	refused	3	if not data.push(word):
-owner.lsrk	50	1	not	(removed)	refused	5	if not data.push(word):
-owner.lsrk	50	1	not data.push(word)	true	refused	4	if not data.push(word):
-owner.lsrk	51	1	data.len>start	false	refused	6	while data.len>start:
-owner.lsrk	51	1	>	>=	refused	6	while data.len>start:
-owner.lsrk	59	1	false	true	refused	2	if id>=count: return false
-owner.lsrk	59	1	id>=count	true	refused	3	if id>=count: return false
-owner.lsrk	59	1	id>=count	false	refused	3	if id>=count: return false
-owner.lsrk	59	1	>=	>	refused	4	if id>=count: return false
+owner.lsrk	5	1	false	true	SURVIVED	7	if image.len!=h.len: return false
+owner.lsrk	5	1	!=	==	refused	4	if image.len!=h.len: return false
+owner.lsrk	6	1	<	<=	refused	1	for i in 0..<image.len:
+owner.lsrk	8	1	true	false	refused	4	return true
+owner.lsrk	12	1	and	or	SURVIVED	8	requires e.len==32 and meta.len==7 and bytes.len==192
+owner.lsrk	13	1	cached	false	refused	4	if cached:
+owner.lsrk	18	1	code!=0	true	refused	3	if code!=0: return code
+owner.lsrk	20	1	not	(removed)	refused	3	if not fx_payload(e:, meta:, edit dst: bytes): return 99
+owner.lsrk	20	1	not fx_payload(e:, meta:, edit dst: bytes)	false	refused	3	if not fx_payload(e:, meta:, edit dst: bytes): return 99
+owner.lsrk	31	1	!=	==	refused	4	if n==0 or n!=image.len or data.len!=0: return false
+owner.lsrk	31	1	false	true	refused	3	if n==0 or n!=image.len or data.len!=0: return false
+owner.lsrk	31	1	n==0 or n!=image.len or data.len!=0	true	refused	4	if n==0 or n!=image.len or data.len!=0: return false
+owner.lsrk	31	1	or	and	refused	4	if n==0 or n!=image.len or data.len!=0: return false
+owner.lsrk	31	1	n==0 or n!=image.len or data.len!=0	false	refused	3	if n==0 or n!=image.len or data.len!=0: return false
+owner.lsrk	33	1	not	(removed)	refused	3	if not data.push(0):
+owner.lsrk	37	1	not	(removed)	refused	2	if not fx_setup(edit h: data, life:, depth:, points:, spacing: f32_from_bits(spacing)): return false
+owner.lsrk	42	1	!=	==	refused	4	if src.len!=data.len: return false
+owner.lsrk	42	1	false	true	refused	4	if src.len!=data.len: return false
+owner.lsrk	60	1	code!=0	true	refused	4	if code!=0: return code
+owner.lsrk	62	1	==	!=	refused	4	if e[28]==2: frames=e[25]
+owner.lsrk	62	1	e[28]==2	true	refused	3	if e[28]==2: frames=e[25]
+owner.lsrk	64	1	<	<=	refused	1	for i in 0..<192:
+owner.lsrk	65	1	not packed.push(bytes[i])	true	refused	5	if not packed.push(bytes[i]):
+owner.lsrk	65	1	not	(removed)	refused	3	if not packed.push(bytes[i]):
+owner.lsrk	66	1	packed.len>start	false	refused	6	while packed.len>start:
+owner.lsrk	78	1	false	true	refused	5	if id>=rows.len: return false
+owner.lsrk	78	1	id>=rows.len	true	refused	3	if id>=rows.len: return false
+owner.lsrk	83	1	dst.len!=rows.len	false	refused	4	if dst.len!=rows.len: return false
+owner.lsrk	84	1	<	<=	refused	1	for i in 0..<rows.len:
+owner.lsrk	86	1	true	false	refused	4	return true
+owner.lsrk	90	1	false	true	refused	4	if dst.len!=packed.len: return false
+owner.lsrk	91	1	<	<=	refused	1	for i in 0..<rows.len:
+owner.lsrk	95	1	true	false	refused	5	return true
+owner.lsrk	101	1	g.len!=19 or dst.len!=1	false	refused	4	if g.len!=19 or dst.len!=1: return 99
+owner.lsrk	101	1	!=	==	refused	3	if g.len!=19 or dst.len!=1: return 99
+owner.lsrk	101	1	g.len!=19 or dst.len!=1	true	refused	3	if g.len!=19 or dst.len!=1: return 99
+owner.lsrk	103	1	id>=rows.len	false	refused	4	if id>=rows.len: return 15
+owner.lsrk	103	1	>=	>	refused	3	if id>=rows.len: return 15
+owner.lsrk	105	1	not fx_lookup(id:, count: rows.len, kind: row.kind, trail: false)	false	refused	3	if not fx_lookup(id:, count: rows.len, kind: row.kind, trail: false): return 15
+owner.lsrk	105	1	not fx_lookup(id:, count: rows.len, kind: row.kind, trail: false)	true	refused	2	if not fx_lookup(id:, count: rows.len, kind: row.kind, trail: false): return 15

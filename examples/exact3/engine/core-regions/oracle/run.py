@@ -161,7 +161,10 @@ template=(rust/"engine/core-regions/src/template.rs").read_text()
 lib=(rust/"engine/core-regions/src/lib.rs").read_text()
 harvest=crate/"examples/harvest"
 install(Path("oracle/harvest/scaling.rs"),harvest/"scaling.rs")
-from harvest import decisions
+from harvest import decisions, schedules, properties, charges
+charges(harvest,(rust/'engine/core-regions/src/gated.rs').read_text())
+properties(harvest,lib)
+schedules(harvest,template)
 decisions(harvest,lib,template)
 (harvest/"counts.rs").write_text(lib[lib.index("fn counted<"):lib.index("pub mod mounted;")])
 (harvest/"own.rs").write_text(original[original.index("fn own_with("):original.index("impl Forest {")])

@@ -25,3 +25,16 @@ gc_input_admit needs detached candidate storage and the count of
 decoded arguments. Only a zero status commits length and arguments.
 The frame layout and the remaining mutable Rust Vec loans
 are described in README.md.
+
+### Typed input storage that other groups read (2026-12-16)
+
+Input's pending rows stay Rust Vecs of InputEvent, Press and Held
+because other groups' code reads them as those types: saves and
+migration call `Pending::read` and `validate`, history clones and
+assigns `Input.pending`, `moves` and `anchors`, tools takes
+`Pending::shape()` and `queued()` borrows, and queue sets
+`Input.volatile`. Each row carries a name or payload, which no K
+record can hold (BLOCKERS.md, repro/typed_rows.lsrk). Moving them into
+K needs those callers to take K-owned rows or frames instead; nothing
+here waits on a shared type. Contact anchors carry no text and move
+into K rows without a caller change.

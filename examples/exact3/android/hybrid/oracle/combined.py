@@ -52,6 +52,10 @@ def joined(work, landed):
     for group in landed:
         paths.extend(inputs(group))
     code = []
+    if ROOT / "shared/error_api.lsrk" in paths:
+        import runpy
+        provider = runpy.run_path(str(ROOT / "shared/oracle/labels.py"))
+        code.append(provider["labels"](ROOT))
     seen = set()
     imports = {}
     local = {p.name for p in paths if p.name != "types.lsrk"}
@@ -168,7 +172,7 @@ def group_copy(group):
     return parent / group
 
 
-def execute_groups(landed, mode):
+def execute_groups(landed, mode, cache):
     # Every reader sees the same source revision, before any evidence
     # is collected. Two groups can overlap K replay with a Rust build.
     # The package lease still serializes all access to the Cargo tree.
@@ -184,12 +188,16 @@ def execute_groups(landed, mode):
                 cmd.append("audit")
         if group != "lead":
             (cwd / "evidence.json").unlink(missing_ok=True)
-        jobs.append((group,cmd,cwd))
+        key = cache.key(group, joined) if cache and group != "lead" else None
+        jobs.append((group,cmd,cwd,key))
 
     def execute(job):
-        group,cmd,cwd=job
+        group,cmd,cwd,key=job
+        if key and cache.restore(key, cwd/"evidence.json"):
+            print("+ identical standalone inputs", group, key, flush=True)
+            return group,cmd,cwd,0,key,True
         print("+", group, *cmd, flush=True)
-        return group,cmd,cwd,subprocess.run(cmd,cwd=cwd).returncode
+        return group,cmd,cwd,subprocess.run(cmd,cwd=cwd).returncode,key,False
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         yield from pool.map(execute,jobs)
@@ -197,6 +205,11 @@ def execute_groups(landed, mode):
 
 def main():
     mode = sys.argv[1] if len(sys.argv)>1 else "check"
+    cache = None
+    if mode == "incremental":
+        from independent import Independent
+        cache = Independent(ROOT, WORK)
+        mode = "check"
     landed = groups()
     print("Combined hybrid release", *landed, flush=True)
     info = {"order": landed, "checks": {}}
@@ -205,7 +218,7 @@ def main():
         info["shared"] = probe()
     except Exception as error:
         failures.append(f"shared declarations {error}")
-    for group,cmd,cwd,status in execute_groups(landed,mode):
+    for group,cmd,cwd,status,key,reused in execute_groups(landed,mode,cache):
         report = dict(command=" ".join(cmd[1:]), exit=status)
         info["checks"][group] = report
         if status:
@@ -220,6 +233,10 @@ def main():
                 if evidence.get(name) != os.environ[pin]:
                     failures.append(f"{group} has stale {name} evidence")
             report["evidence"] = f"{group}/evidence.json"
+            if key:
+                if not reused:
+                    cache.save(key, path)
+                report.update(input_sha256=key, reused=reused)
             if "oracle/group.py" in (cwd/"check.sh").read_text():
                 with (ROOT / "GROUPS.tsv").open() as manifest:
                     rows = csv.DictReader(manifest,delimiter="\t")

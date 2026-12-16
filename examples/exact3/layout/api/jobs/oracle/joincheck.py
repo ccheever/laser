@@ -36,7 +36,13 @@ def check(api,here,out,laser,run):
                 files.extend(production(name))
         files.extend(SESSION)
         symbols=names(files)
-        src="\n".join(read_source(p) for p in files)
+        from imports import consumer, modules
+        assert files[0]=="shared.lsrk"
+        preamble,fields,public=modules(read_source(files[0]))
+        (out/"fields.lsrk").write_text(fields)
+        body="\n".join([preamble]+[read_source(p) for p in files[1:]])
+        assert body.count("\nfn lu_product(")==1
+        src=consumer(body.replace("\nfn lu_product(","\n@export_abi\nfn lu_product("),fields)
         assert len(set(files))==len(files)
         assert all("jobs/"+p in files for p in (here/"SOURCES").read_text().split())
         scope=inventory()
@@ -70,5 +76,5 @@ def check(api,here,out,laser,run):
         a,t=d["lean_approved_sites"],d["lean_total_sites"]
         targets[target]=dict(approved=a,residual=t-a,total=t)
         assert json.loads(run(laser,"build",path,flag,"--release","--lean",*options,"--json"))["ok"]
-    return src,dict(sha256=hashlib.sha256(src.encode()).hexdigest(),targets=targets,
+    return src,dict(fields_sha256=hashlib.sha256(fields.encode()).hexdigest(),sha256=hashlib.sha256(src.encode()).hexdigest(),targets=targets,
                     commands=run.commands[start:],symbols=symbols,owned_rows=len(rows))

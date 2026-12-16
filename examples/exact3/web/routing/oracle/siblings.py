@@ -2,7 +2,7 @@
 from collections import Counter
 from pathlib import Path
 import os, platform, re, subprocess, shutil, json
-from integration import prepare, replace_function
+from integration import prepare
 from publication import inventory
 from stock import totals, names
 
@@ -43,29 +43,51 @@ def join(k):
     keep=(history/'web_keep.lsrk').read_text()
     numeric+=keep[keep.index('fn web_history_replace('):].split('\n\n',1)[0]
     retention=(history/'route_kept_session.lsrk').read_text().split('// Request flags',1)[0]
+    mutation=Path('../mutation')
+    helpers_m=(mutation/'gates.lsrk').read_text().split('@export_abi')[0]
+    frame=(mutation/'mutation.lsrk').read_text()
+    emit=frame[frame.index('@export_abi\npub fn web_mutation_emit'):frame.index('@export_abi\npub fn web_mutation_release')]
+    assemble=frame[frame.index('fn web_mutation_coordinates'):]
     pieces=[imports,helpers,(expr/'expr_script.lsrk').read_text(),codec,numeric,retention,
-            (history/'route_scroll.lsrk').read_text(),body]
-    k.write_text('\n\n'.join(pieces))
+            (history/'route_scroll.lsrk').read_text(),body,helpers_m,emit,assemble,
+            (mutation/'request.lsrk').read_text()]
+    k.write_text(re.sub(r'(?m)^\t+',lambda m:'  '*len(m[0]),'\n\n'.join(pieces)))
     return k
 
 
 def substitute(tree):
     src=tree/'web/src'
-    # CodecSpec is still constructed by the plan owner. Serialize through
-    # the routespec group's existing adapter, then request the JS from K.
-    codec=src/'route_codec.rs'
+    # Use the routespec owner's packet projection and K readers as one unit.
     spec=Path('../routespec/oracle/adapter')
-    packet=(spec/'rows.rs').read_text()+'\n'+(spec/'spec.rs').read_text().split('fn pack_expr(')[0]
-    codec.write_text(replace_function(codec.read_text(),'emit_codec',packet+"""
-pub(crate) fn emit_codec(spec:&CodecSpec)->String {
-    let data=pack_spec(spec).0;
-    crate::routing_abi::write("codec",16384+data.len(),|dst|{
-        let mut space=vec![0;dst.len().checked_mul(2).unwrap()];
-        let mut buf=vec![0;dst.len()];
-        crate::routing_abi::web_route_codec_emit(&data,&mut space,&mut buf,dst)
+    def part(name):
+        return (spec/(name+'.rs')).read_text()+'\n'
+    common='#![allow(dead_code)]\n'+part('transport').replace('use routespec_ffi as k;', 'use crate::routing_abi as k;')+part('rows')+part('plan')
+    codec=src/'route_codec.rs'
+    original=codec.read_text()
+    decl=original[original.index('/// Declared parameter'):original.index('impl CodecSpec')]
+    writer=part('codec')
+    writer=writer[:writer.index('    script(&d,',writer.index('fn emit_codec('))]+"""
+    k::write("codec",16384+d.len(),|dst|{
+        let mut buf=vec![0;dst.len().max(d.len())];
+        let mut space=vec![0;buf.len()*16+128];
+        k::web_route_codec_emit(&d,&mut space,&mut buf,dst)
     }).unwrap()
 }
-"""))
+"""
+    codec.write_text(common+'use crate::plan::Plan;\n'+decl+part('spec')+writer)
+    (src/'route_locations.rs').write_text(common+part('location_input')+part('locations'))
+    # The owner still supplies the carried-source operation and draft head.
+    file=src/'mutation.rs'
+    raw=file.read_text()
+    lo=raw.index('    let body = if plan.str(f.body)',raw.index('fn request('))
+    hi=raw.index('\n}',lo)
+    raw=raw[:lo]+Path('oracle/adapter/mutation.rs').read_text()+raw[hi:]
+    lo=raw.index('    if plan.facts.tx_split {',raw.index('    let head_length = head.len()'))
+    hi=raw.index('    crate::admission::auth::runtime',lo)
+    assembly=Path('../mutation/oracle/adapter/assemble.rs').read_text()
+    assembly=assembly.replace('k::write(capacity,','k::write("mutation_frame",capacity,').replace(
+        '&mut alternate,dst))?;', '&mut alternate,dst)).map_err(|n|format!("unexpected frame status {n}"))?;')
+    file.write_text(raw[:lo]+assembly+raw[hi:]+'\nuse crate::routing_abi as k;\n')
     # Borrow the history owner's packet layout and selector projection.
     history=Path('../history/oracle/adapter')
     fields=(history/'input.rs').read_text()
@@ -120,7 +142,7 @@ def exercise(w,rust,run,stage,clean):
     if platform.system()=='Darwin':
         cmd=['sandbox-exec','-p','(version 1)(allow default)(deny network*)']+cmd
     stage['commands'].append(' '.join(cmd))
-    files=[tree/'web/src'/f for f in ['lib.rs','route_scroll.rs','routing_linked.rs','route_codec.rs']]
+    files=[tree/'web/src'/f for f in ['lib.rs','route_scroll.rs','routing_linked.rs','route_codec.rs','route_locations.rs','mutation.rs']]
     saved={f:f.read_bytes() for f in files}
     try:
         substitute(tree)
@@ -140,6 +162,8 @@ def exercise(w,rust,run,stage,clean):
     print('with providers',stage.get('passed'),stage.get('failed'),stage['published'],len(stage['differences']),flush=True)
     from reach import fixtures
     stage['isolated_encoder']=fixtures(res.stdout,trace)
+    for entry in ['web_route_codec_read','web_routespec_locations','web_mutation_request','web_mutation_assemble']:
+        assert calls[entry],entry
     assert calls['web_kept_session'] and calls['kept_session']
     assert calls['web_route_codec_emit'] and calls['codec']
     assert calls['history_scroll'] and calls['expr_script'] and calls['session'] and files==expected

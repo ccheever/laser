@@ -22,7 +22,7 @@ fn geometry_shape(a: &Attr) -> Vec<u8> {
                 panic!("unexpected literal")
             };
             assert_eq!(s, a.span);
-            (n.to_bits(), 0)
+            (if n.is_nan() { f64::NAN.to_bits() } else { n.to_bits() }, 0)
         };
         result.extend(bits.to_le_bytes());
         result.extend(splice.to_le_bytes());
@@ -169,7 +169,7 @@ fn generated_geometry() {
         };
         let row = geometry_shape(&a);
         if let Some(writer) = &mut reference {
-            writer.write_all(&[row.len() as u8]).unwrap();
+            writer.write_all(&[u8::try_from(row.len()).unwrap()]).unwrap();
             writer.write_all(&row).unwrap();
         }
         if let Some(reader) = &mut compare {

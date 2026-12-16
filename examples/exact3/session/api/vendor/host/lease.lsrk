@@ -157,3 +157,89 @@ pub fn host_store(resource, session, app: Slice[u8], pid: u32, process: Slice[u8
 	let q=host_quote(edit w:, edit dst:, s: token)
 	let z=host_write(edit w:, edit dst:, s: b"}")
 	return host_result(w)
+
+// Slots 0..4 are packed (byte offset, byte length) for resource, token,
+// session, app and process. Slots 5..9 are pid, taken, expiry, alive
+// and expiry presence. Holder also admits the four-element tuple form.
+fn host_lease_field(key: Slice[u8], holder: bool) -> u32:
+	facets no_gc, fuel
+	if holder:
+		if host_equal(a: key, b: b"session"): return 2
+		if host_equal(a: key, b: b"app"): return 3
+		if host_equal(a: key, b: b"process"): return 4
+		if host_equal(a: key, b: b"pid"): return 5
+	else:
+		if host_equal(a: key, b: b"resource"): return 0
+		if host_equal(a: key, b: b"token"): return 1
+		if host_equal(a: key, b: b"taken_at_ms"): return 6
+		if host_equal(a: key, b: b"expires_at_ms"): return 7
+		if host_equal(a: key, b: b"alive"): return 8
+		if host_equal(a: key, b: b"holder"): return 9
+	return 10
+
+pub fn host_load(s: Slice[u8], edit text: Slice[u8], edit slots: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if slots.len<10 or text.len<s.len: return -1
+	var st: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s:, edit state: st.as_mut_slice())!=3: return -2
+	var holder=false
+	var tuple=false
+	var index: u32=0
+	var seen: u32=0
+	var at: u32=0
+	slots[9]=0
+	slots[7]=0
+	while true:
+		var event=base_pull(s:, edit state: st.as_mut_slice())
+		if event>=16 or event==0: return -2
+		if event==4 or event==2:
+			if not holder: break
+			if (seen&60)!=60: return -2
+			holder=false
+			tuple=false
+			continue
+		var field: u32=10
+		if tuple:
+			if index>=4: return -2
+			field=index+2
+			if index==2: field=5
+			if index==3: field=4
+			index+=1
+		else:
+			if event!=5: return -2
+			var key: FixedArray[u8, 16]=fixed_new()
+			let name=host_decode(s:, start: st[3], edit dst: key.as_mut_slice())
+			field=host_lease_field(key: key.as_slice().take(as_u32(name)), holder:)
+			let depth=st[1]
+			event=base_pull(s:, edit state: st.as_mut_slice())
+			if field==10:
+				while event<16 and event!=0 and st[1]>depth:
+					event=base_pull(s:, edit state: st.as_mut_slice())
+				if event>=16 or event==0: return -2
+				continue
+		let mask=1<<field
+		if (seen&mask)!=0: return -2
+		seen=seen|mask
+		if field==9:
+			if event!=1 and event!=3: return -2
+			tuple=event==1
+			holder=true
+		else if field==8:
+			if event!=8 and event!=12: return -2
+			slots[8]=0
+			if event==8: slots[8]=1
+		else if field>=5:
+			if field==7 and event==7: continue
+			if event!=9 or (field==5 and st[6]!=0): return -2
+			slots[field]=as_u64(st[5])|(as_u64(st[6])<<32)
+			if field==7: slots[9]=1
+		else:
+			if event!=6: return -2
+			let span=host_decode(s:, start: st[3], edit dst: text.tail_mut(at))
+			if span==0: return -2
+			let n=as_u32(span)
+			slots[field]=(as_u64(at)<<32)|as_u64(n)
+			at+=n
+	if (seen&895)!=895: return -2
+	if base_pull(s:, edit state: st.as_mut_slice())!=0: return -2
+	return as_i64(at)

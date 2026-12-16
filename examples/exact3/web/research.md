@@ -330,3 +330,57 @@ Lean for both targets (20,277 approved and 11,443 residual sites each)
 and export every public function; the embed calls pass on the joined Wasm.
 A link is not a behaviour claim: each group's own ledger states what its
 K computes and what still comes from Rust.
+
+## Shared seams under Update 6 (compiler 335a4d45)
+
+[observed] Most partial rows stay partial because a type that crosses a
+group boundary is still held by Rust (SEAMS.tsv). The lead now publishes
+those types in shared/, and each group's K reads and edits them directly.
+Two seams have a K form in shared/:
+
+- **plan-view** (storage, adopted). plan_view.lsrk fixes one flat word
+  layout for the plan's node, region, arm, binding, handler and action
+  rows and the string table, and answers web's queries over them. The
+  host side (shared/adapter/plan_view.rs) only converts rows. facts
+  adopted it, and address_payloads.rs became complete at rung 3. Its
+  adapter fills the view, passes the facts other owners hold, and
+  applies K's requests to the visit_writes graph. The linked web and
+  routes-check suites fail only where stock fails. Skipping any of the
+  four K entries makes routes-check fail: 39 newly failing tests each
+  for credential, control and seeds, and 5 for attach
+  (facts/research.md, Rung 3).
+- **publication-files** (map, published). file_map.lsrk holds
+  `BTreeMap<String, Vec<u8>>` in two borrowed arenas (`Arena[WebFile]`
+  rows in path order and an `Arena[u8]` pool). It supports insert, find,
+  splice, remove, ordered rows and a flat host list. The host side is
+  shared/adapter/file_map.rs. No group has adopted it yet.
+
+Four seams have K published by their owners: json-value (base 006 json,
+checked against serde_json), active-walk (active/walk.lsrk, with the
+input tables now in the shared adapter), route-table (exact-route) and
+diagnostic (exact-diag). LEAD-NOTES.md maps each Rust call to its K.
+
+[observed] expr-eval is not a type. `expr::constant` returns the value
+that `lower_checked` tracks while it prints JavaScript, and `None` when
+lowering fails anywhere in the code. A K constant that equals Rust
+therefore has to reproduce the printer's refusals as well as its
+folding. That requires porting the printer, which the expressions and
+lower groups own. A partial evaluator would send the cases it does not
+cover back to Rust, and each caller would stay partial (R10).
+
+[observed] Borrowed arenas cross K files but stop at three boundaries.
+A borrowed `Arena[u8]` cannot lend a slice (`as_slice requires a local
+owner`). A Wasm root cannot export a pub function that takes an arena.
+`Arena` has `pop` (returning bool) but no `truncate`. So file_map.lsrk
+compares bytes in loops, a group crosses the host boundary through one
+exported root that loads and stores a flat list, and the joined build
+stages file_map.lsrk as a side module (BLOCKERS.md, items 11 to 13).
+
+[observed] Evidence: shared/evidence.json, which covers Lean on native64 and
+wasm32, the tests on three native arms and Wasm, and the seeded faults.
+The kmutate sweeps are recorded in shared/mutation-results.tsv. There
+are no timing measurements for the shared files yet. Under CLAUDE.md
+the facts rows keep Rust in place until parity is measured. The
+adopted plan view adds one full table conversion per adapter call, and
+that cost is unmeasured. It is the first candidate for the
+optimization pass: build the view once per plan, not once per call.

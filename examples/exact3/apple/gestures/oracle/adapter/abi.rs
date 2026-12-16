@@ -164,10 +164,17 @@ pub unsafe extern "C" fn exact_gesture_take_haptics(
         return 0;
     }
     let cues = a.cues(u32::try_from(cap).unwrap_or(u32::MAX));
-    for (i, c) in cues.iter().enumerate() {
-        dst.add(i)
-            .write(apple_gesture_haptic_kind(c.kind as u32).unwrap());
-    }
+    Loan(&mut a.request).call(
+        apple_gesture_hook(false).unwrap(),
+        dst as u64,
+        cues.len() as u32,
+        || {
+            for (i, c) in cues.iter().enumerate() {
+                dst.add(i)
+                    .write(apple_gesture_haptic_kind(c.kind as u32).unwrap());
+            }
+        },
+    );
     cues.len()
 }
 #[no_mangle]

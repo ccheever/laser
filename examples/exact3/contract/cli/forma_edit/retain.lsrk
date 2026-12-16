@@ -1,0 +1,53 @@
+// The caller pins the offered and freshly checked payloads at slots 0
+// and 1. The control loan survives between compiler callbacks. File and
+// string IDs are interned by structural equality against the offer.
+@export_abi
+pub fn cli_fe_retain(action, a, b, c, d: u32, edit ctrl: Slice[u32]) -> i64:
+	facets fuel
+	if ctrl.len<9: return -1
+	if action>7: return -2
+	if action!=0 and ctrl[5]==CLI_FE_NONE: return -2
+	var state=cli_retention_begin(offered: ctrl[0], stop: 0, paths: 0, capture: 0)
+	var result: u32=0
+	if action==0:
+		var offer=CLI_FE_NONE
+		if a!=0: offer=0
+		state=cli_retention_begin(offered: offer, stop: 0, paths: 0, capture: 0)
+	else:
+		state.kept=ctrl[1]
+		state.paths=ctrl[5]
+		state.reused=as_u8(ctrl[2])
+		state.stale=as_u8(ctrl[3])
+		state.offered_scan=ctrl[4]
+		if action==1 or action==2:
+			var entries: Arena[CliKept]=arena_new(0)
+			let old=CliKept(file: 0,strings: 0,mapped: as_u8(c),types: 0,expanded: 0,scan: 0)
+			if not entries.push(old): return -3
+			if action==1:
+				let hit=cli_retention_try(entries:,edit state:,parses: d<2,file: a,strings: b,mapped: (d&1)!=0)
+				if hit!=CLI_FE_NONE: result=1
+			else:
+				let fresh=CliKept(file: 1,strings: 1,mapped: as_u8(c),types: 1,expanded: 1,scan: 1)
+				if not cli_retention_save(edit entries:,edit state:,row: fresh): return -3
+				result=state.kept
+		if action==3:
+			if cli_retention_verify(edit state:,fresh_types: a,reused_types: b,fresh_expanded: c,reused_expanded: d): result=1
+		if action==4:
+			let _=cli_retention_refused(edit state:)
+		if action==5:
+			if a==CLI_FE_NONE: return -2
+			if cli_retention_paths(edit state:,paths: a): result=1
+		if action==6: result=cli_retention_return(state)
+		if action==7:
+			let published=cli_retention_publish(state:,retention: a,candidates: b,rows: c,left: d)
+			result=published.kept
+			ctrl[7]=as_u32(published.reused)
+			ctrl[8]=as_u32(published.stale)
+	ctrl[0]=state.offered
+	ctrl[1]=state.kept
+	ctrl[2]=as_u32(state.reused)
+	ctrl[3]=as_u32(state.stale)
+	ctrl[4]=state.offered_scan
+	ctrl[5]=state.paths
+	ctrl[6]=result
+	return 9

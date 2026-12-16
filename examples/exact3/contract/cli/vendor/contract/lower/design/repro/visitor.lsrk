@@ -1,0 +1,4 @@
+from "types.lsrk" import ClRead
+
+fn consume(read: ClRead, accept: fn(ClRead) -> bool) -> bool:
+  return accept(read)

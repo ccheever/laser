@@ -116,11 +116,55 @@ impl Fonts {
         children: bool,
         declared: &Arc<Declared>,
     ) -> Option<Self> {
-        let style = |name: &str| {
-            file.styles
-                .iter()
-                .rfind(|s| s.name == name)
-                .map(|s| s.attrs.as_slice())
+        // A class callback borrows the contiguous source slice selected by K.
+        // Project only when class::rows asks for a style.
+        let source = std::cell::OnceCell::new();
+        let style = |name: &str| -> Option<&[Attr]> {
+            let (names, decl, handles, values) = source.get_or_init(|| {
+                let mut text = vec![];
+                let mut decl = vec![];
+                let mut values = vec![];
+                let spans = file.styles.iter().map(|s| s.span).collect::<Vec<_>>();
+                for (s, span) in file.styles.iter().zip(locations(&spans).ids()) {
+                    text.extend_from_slice(s.name.as_bytes());
+                    values.extend((0..s.attrs.len()).map(|i| (s.attrs.as_slice(), i)));
+                    decl.extend([word(text.len()), span, word(values.len())]);
+                }
+                (
+                    text,
+                    decl,
+                    (0..word(values.len())).collect::<Vec<_>>(),
+                    values,
+                )
+            });
+            let mut selected = vec![0; handles.len()];
+            let n = k::cl_rows_class(
+                names,
+                decl,
+                handles,
+                name.as_bytes(),
+                u32::MAX,
+                &mut vec![0; decl.len() + 3],
+                &mut vec![0; names.len() + 4 * file.styles.len()],
+                &mut selected,
+            )
+            .unwrap();
+            assert_ne!(n, u32::MAX);
+            if n == 0 {
+                return None;
+            }
+            let ids = &selected[..(n - 1) as usize];
+            let Some(&first) = ids.first() else {
+                return Some(&[]);
+            };
+            let start = first as usize;
+            assert!(
+                ids.iter()
+                    .enumerate()
+                    .all(|(i, &id)| id as usize == start + i)
+            );
+            let (attrs, offset) = values[start];
+            Some(&attrs[offset..offset + ids.len()])
         };
         let class = crate::class::rows(attrs, &style, &[]).ok()?;
         let attrs = class

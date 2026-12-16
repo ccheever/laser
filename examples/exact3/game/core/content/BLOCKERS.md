@@ -25,7 +25,23 @@
   to use the loop index type. A local record array also lacked
   `as_mut_slice`. The session test uses generated native slice bindings
   for the mutable array and K tests for read-only loans and cursor edits.
-  A direct mutable loan from a fixed array would simplify this test.
+  Update 7 resolved the loan. A two-row FixedArray of GcContentQueued
+  accepted three direct edit loans to gc_content_offer. The third call
+  correctly refused the full queue and preserved the sorted prefix.
+
+* Direct sibling import with a symlink failed with
+  `expected a unique sibling file for payload.lsrk`. Hard links from
+  this checkout into the build volume failed with EXDEV. The check
+  uses temporary hard links beside its consumer in the group. I wanted
+  to import the published module by its relative path.
+* `./repro/owner.sh` on 3214567e49 reports
+  `native K build: sealed_owner.lsrk: K line 1: payload.lsrk: owner dependencies must contain only public records and imports`.
+  I wanted the owner to import the published functions directly.
+  oracle/owner.py now uses the lead's visibility projection to join
+  their bodies unchanged. The ordinary consumer tests direct imports.
+* Passing `now: args.current.tick` together with `edit state: args`
+  to gc_args_insert failed with LSR1003. I wanted to take the scalar
+  before lending the record in that call. A local `let now` works.
 
 ## Partial files
 
@@ -66,7 +82,11 @@ The registration retains the maker and invokes it on a later load.
 
 K asks for a source check, chooses each hook and start, consumes success
 or failure, then requests session preparation or a pending check. The
-closed Blob plan executes in K. The open driver still holds Make,
+closed Blob plan executes in K. GcLiveSeal holds the shared argument
+and payload records across native calls, retaining one allocation for
+the sealed Blob. The Cargo adapter uses K for paired four-byte words
+and detached resource hashing. Neither provider supplies a typed
+borrow from World or a game codec. The open driver still holds Make,
 AnyResource, Rc and the boxed FnOnce that updates Sim. Rust performs
 the typed Data operations, calls the game's maker and resolver, retains
 typed roots, applies debug effects and constructs and raises host
