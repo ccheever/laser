@@ -1,0 +1,8 @@
+// Lexical admission precedes resolution. A valid relative spelling can
+// still leave the root, which the resolver must check independently.
+@export_abi
+pub fn cli_link_members(written: Slice[u8]) -> bool:
+	let suffix=b".contract"
+	if written.len<suffix.len: return false
+	if not written.eq_at(written.len-suffix.len,suffix): return false
+	return written.eq_at(0,b"./") or written.eq_at(0,b"../")
