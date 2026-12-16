@@ -1,25 +1,46 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "signature": "d1dc794979445d9ec6c3ca6c204fa502416903b1906c1a29f3b724ba293b2ee1",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rung1": {
     "native": {
       "command": "laser build artifacts.lsrk --release --lean --json --emit-abi abi --static-lib libart.a",
-      "approved": 983,
-      "residual": 741
+      "approved": 1245,
+      "residual": 908
     },
     "wasm": {
       "command": "laser build artifacts.lsrk --release --lean --json --target=wasm32 -o art.wasm",
-      "approved": 983,
-      "residual": 741
+      "approved": 1245,
+      "residual": 908
     }
   },
   "rung2": {
     "command": "laser test replay.lsrk --json",
     "vectors": 454,
     "arms": 3,
-    "oracle": "cargo test --offline --locked -p exact-loop --lib artifact_vectors",
+    "plans_command": "laser test plans.lsrk --json",
+    "plan_cases": 29,
+    "protocol_command": "laser test protocol.lsrk --json",
+    "protocol": [
+      "test_lo_artifacts_discovery",
+      "test_lo_artifacts_cancel",
+      "test_lo_artifacts_drain",
+      "test_lo_artifacts_reap_once",
+      "test_lo_artifacts_script_0",
+      "test_lo_artifacts_script_1",
+      "test_lo_artifacts_script_2",
+      "test_lo_artifacts_script_3"
+    ],
+    "oracle": [
+      "cargo test --offline --locked -p exact-loop --lib artifact_vectors",
+      "cargo test --offline --locked -p exact-loop --lib plan_vectors",
+      "cargo test --offline --locked -p exact-loop --lib evidence_tests:: -- --test-threads=1"
+    ],
+    "guards": "rustc --edition=2021 -Cdebug-assertions={yes,no} guard.rs",
+    "wasm": "node oracle/wasm.js art.wasm",
+    "mutation_command": "python3 -B oracle/quick.py",
     "refused": [
       [
         "chain",
@@ -93,10 +114,281 @@
         "word[flag.len]!=61",
         99
       ]
-    ]
+    ],
+    "counterexamples": [
+      "stock",
+      "adapted"
+    ],
+    "counterexample_command": "cargo test --offline --locked -p exact-loop --lib artifact_counterexamples"
   },
   "rung3": {
     "claimed": false,
-    "dependents": 0
+    "dependents": [],
+    "bypass_command": "ART_SKIP=$ENTRY exact_loop_tests artifact_binding_contract",
+    "bypasses_rejected": [
+      "lo_artifacts_count",
+      "lo_artifacts_relative",
+      "lo_artifacts_directory",
+      "lo_artifacts_steps",
+      "lo_artifacts_evidence",
+      "lo_artifacts_refusal",
+      "lo_artifacts_chain",
+      "lo_artifacts_option",
+      "lo_artifacts_parse",
+      "lo_artifacts_key",
+      "lo_artifacts_policy",
+      "lo_artifacts_cache",
+      "lo_artifacts_step",
+      "lo_artifacts_identify",
+      "lo_artifacts_script",
+      "lo_artifacts_counts",
+      "lo_artifacts_documentation",
+      "lo_artifacts_accumulate",
+      "lo_artifacts_package",
+      "lo_artifacts_plan",
+      "lo_artifacts_private_targets"
+    ],
+    "pending": "indexed Cargo and tool-path suites",
+    "completed_filters": [
+      "hourly::artifact_tests::",
+      "hourly::artifacts::"
+    ],
+    "stock": {
+      "passed": 32,
+      "failed": [
+        "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo"
+      ]
+    },
+    "adapted": {
+      "passed": 32,
+      "failed": [
+        "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo"
+      ]
+    }
+  },
+  "sweep": {
+    "signature": "db78193e7e530db6b4add6e4d8a41a2758d682e408b25549b3a639926036cb41",
+    "command": "kmutate FILE --root . --max 8 --jobs 1 --run 'python3 -B oracle/quick.py'",
+    "files": {
+      "count.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "workspaces.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "steps.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "selectors.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "runs.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "evidence.lsrk": {
+        "seeded": 8,
+        "refused": 7,
+        "survivors": [
+          "28"
+        ]
+      },
+      "chain.lsrk": {
+        "seeded": 8,
+        "refused": 6,
+        "survivors": [
+          "12",
+          "12"
+        ]
+      },
+      "cargo.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "key.lsrk": {
+        "seeded": 8,
+        "refused": 7,
+        "survivors": [
+          "17"
+        ]
+      },
+      "discovery.lsrk": {
+        "seeded": 8,
+        "refused": 5,
+        "survivors": [
+          "110",
+          "111",
+          "120"
+        ]
+      },
+      "guard.lsrk": {
+        "seeded": 8,
+        "refused": 5,
+        "survivors": [
+          "13",
+          "49",
+          "55"
+        ]
+      },
+      "lifetime.lsrk": {
+        "seeded": 8,
+        "refused": 4,
+        "survivors": [
+          "53",
+          "78",
+          "87",
+          "90"
+        ]
+      },
+      "plan.lsrk": {
+        "seeded": 8,
+        "refused": 7,
+        "survivors": [
+          "110"
+        ]
+      },
+      "targets.lsrk": {
+        "seeded": 8,
+        "refused": 6,
+        "survivors": [
+          "50",
+          "51"
+        ]
+      }
+    },
+    "followup": {
+      "equivalent": [
+        [
+          "guard.lsrk",
+          "49",
+          "n==LO_ARTIFACTS_NONE",
+          "false"
+        ],
+        [
+          "guard.lsrk",
+          "55",
+          "n==LO_ARTIFACTS_NONE",
+          "false"
+        ]
+      ],
+      "script_sha256": "b6fff8a46730f70400d65d526f42b1f4dde90891bd6829379b4506451f96a590",
+      "refused": [
+        [
+          "chain.lsrk",
+          12,
+          ">",
+          ">=",
+          1
+        ],
+        [
+          "chain.lsrk",
+          12,
+          "s.len>dst.len-n",
+          "false",
+          1
+        ],
+        [
+          "discovery.lsrk",
+          110,
+          "==",
+          "!=",
+          1
+        ],
+        [
+          "discovery.lsrk",
+          111,
+          "or",
+          "and",
+          1
+        ],
+        [
+          "discovery.lsrk",
+          120,
+          "or",
+          "and",
+          2
+        ],
+        [
+          "evidence.lsrk",
+          28,
+          "n!=LO_ARTIFACTS_NONE",
+          "false",
+          1
+        ],
+        [
+          "guard.lsrk",
+          13,
+          "n>=dst.len",
+          "false",
+          1
+        ],
+        [
+          "key.lsrk",
+          17,
+          ">=",
+          ">",
+          1
+        ],
+        [
+          "lifetime.lsrk",
+          53,
+          "<",
+          "<=",
+          1
+        ],
+        [
+          "lifetime.lsrk",
+          78,
+          ">=",
+          ">",
+          1
+        ],
+        [
+          "lifetime.lsrk",
+          87,
+          "or",
+          "and",
+          5
+        ],
+        [
+          "lifetime.lsrk",
+          90,
+          "checked",
+          "false",
+          1
+        ],
+        [
+          "plan.lsrk",
+          110,
+          "pos==LO_ARTIFACTS_NONE",
+          "false",
+          1
+        ],
+        [
+          "targets.lsrk",
+          50,
+          "<",
+          "<=",
+          1
+        ],
+        [
+          "targets.lsrk",
+          51,
+          ">",
+          ">=",
+          1
+        ]
+      ]
+    }
   }
 }
