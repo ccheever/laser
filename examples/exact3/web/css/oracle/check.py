@@ -166,7 +166,7 @@ if mode in ("check","scoped"):
     ok=exercise(work,integration,run,mode=="check") and stock_ok
     integration["passed"]=ok
     evidence["rung3" if ok and mode=="check" else "integration_attempt"]=integration
-    (work/"integration-progress.json").write_text(json.dumps(integration,indent=2)+"\\n")
+    (work/"integration-progress.json").write_text(json.dumps(integration,indent=2)+"\n")
 
 import audit
 if mode=="audit":
@@ -177,6 +177,6 @@ audit.audit(stage,work,tests)
 guards.verify(stage,work,tests)
 if mode=="audit":
     sys.exit()
-(work/"audit/evidence.json").write_text(json.dumps(evidence,indent=2)+"\\n")
-P("evidence.json").write_text(json.dumps(evidence,indent=2)+"\\n")
+(work/"audit/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+P("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 sys.exit(0 if ok else 1)
