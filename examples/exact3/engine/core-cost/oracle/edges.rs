@@ -6,7 +6,7 @@ fn overflow<T: std::fmt::Debug + PartialEq>(
     value: T,
 ) {
     let v = std::panic::catch_unwind(f);
-    if cfg!(debug_assertions) {
+    if cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))) {
         assert!(v.is_err(), "{name} must panic in debug");
         println!("{name} debug overflow");
     } else {
@@ -14,7 +14,29 @@ fn overflow<T: std::fmt::Debug + PartialEq>(
         println!("{name} release wrap");
     }
 }
+fn audit_phases() -> Vec<(String, u64)> {
+    [
+        ("layout", 0),
+        ("take ", 697401),
+        ("take", 0),
+        ("blocked-publication", u64::MAX - 1),
+        ("acknowledge", u64::MAX),
+        ("take", 866481),
+    ]
+    .map(|(s, n)| (s.into(), n))
+    .to_vec()
+}
 fn main() {
+    #[cfg(any(cc_checked, all(debug_assertions, not(cc_wrapping))))]
+    {
+        let panic =
+            std::panic::catch_unwind(|| Reading::of(&audit_phases(), &[1, 2, 1], 0)).unwrap_err();
+        assert_eq!(
+            panic.downcast_ref::<&str>(),
+            Some(&"no subject has a layout entry")
+        );
+        println!("layout assertion precedes total overflow");
+    }
     let mut reads = vec![Reading::default(); 4];
     for (i, r) in reads.iter_mut().enumerate() {
         r.input = f64::NAN;
@@ -99,7 +121,10 @@ fn publication() {
                 &drive::Options::default(),
             );
         }));
-        assert_eq!(result.is_err(), cfg!(debug_assertions));
+        assert_eq!(
+            result.is_err(),
+            cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping))))
+        );
         println!(
             "publication {field} {} {} {} {:?}",
             s.bytes, s.changed, s.revisions, s.publications

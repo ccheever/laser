@@ -53,30 +53,33 @@ pub fn body(n: usize, op: Op) -> Vec<u8> {
     d.truncate(len as usize);
     d
 }
-pub(crate) fn reading(v: &[(String, u64)], checks: u32) -> Vec<u64> {
+pub(crate) fn reading(v: &[(String, u64)], checks: u32, changes: Option<usize>) -> Vec<u64> {
     let k: Vec<_> = v
         .iter()
         .map(|(s, _)| cc_phase(s.as_bytes()).unwrap())
         .collect();
     let amounts: Vec<_> = v.iter().map(|(_, n)| *n).collect();
     let mut d = vec![0; 10 + 2 * k.len()];
-    let n = cc_reading_mode(
-        if cfg!(debug_assertions) { checks } else { 0 },
-        &k,
-        &amounts,
-        &mut d,
-    )
-    .unwrap();
-    assert!(n != u32::MAX - 1, "attempt to add with overflow");
+    let checked = cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping))));
+    let n = match changes {
+        Some(count) => cc_reading_of(checked, count as u64, &k, &amounts, &mut d),
+        None => cc_reading_mode(if checked { checks } else { 0 }, &k, &amounts, &mut d),
+    }.unwrap();
+    match u32::MAX - n {
+        1 => panic!("attempt to add with overflow"),
+        2 => panic!("no subject has a layout entry"),
+        3 => assert_eq!(d[9] as usize, changes.unwrap(), "a count for each attempt"),
+        _ => {}
+    }
     assert_ne!(n, u32::MAX);
     d.truncate(n as usize);
     d
 }
 pub fn total(v: &[(String, u64)]) -> u64 {
-    reading(v, 2)[7]
+    reading(v, 2, None)[7]
 }
 pub fn by_kind(v: &[(String, u64)]) -> serde_json::Value {
-    let d = reading(v, 1);
+    let d = reading(v, 1, None);
     let mut obj = serde_json::Map::new();
     for i in 0..6 {
         let mut key = [0; 16];
@@ -116,7 +119,7 @@ pub fn present<E: Engine>(e: &mut E, snapshot: &mut Snapshot, s: &mut Sample, o:
             o.blocked,
             o.frames,
             revision,
-            cfg!(debug_assertions),
+            cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))),
             bytes,
             changes,
             &mut state,

@@ -739,3 +739,20 @@ pub fn test_cc_publish_profile() -> bool:
 	if s[0]!=9 or s[1]!=max or s[2]!=max: return false
 	if not cc_publish_mode(checked: false, bytes: max, changes: 2, edit sample: s.as_mut_slice()): return false
 	return s[0]==8 and s[1]==1 and s[2]==0
+
+pub fn test_cc_panic_order() -> bool:
+	facets fuel
+	var ks: FixedArray[u32, 2]=fixed_new()
+	var v: FixedArray[u64, 2]=fixed_new()
+	var d: FixedArray[u64, 12]=fixed_new()
+	v[0]=0xffffffffffffffff
+	v[1]=1
+	ks[0]=1
+	ks[1]=1
+	if cc_reading_of(checked: true, changes: 1, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-1: return false
+	ks[1]=2
+	if cc_reading_of(checked: true, changes: 0, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-2: return false
+	ks[0]=0
+	if cc_reading_of(checked: true, changes: 0, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-3: return false
+	if cc_reading_of(checked: true, changes: 1, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-1: return false
+	return cc_reading_of(checked: false, changes: 1, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())==12 and d[7]==0

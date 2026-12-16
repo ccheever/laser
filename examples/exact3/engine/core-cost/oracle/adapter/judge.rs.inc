@@ -1,12 +1,7 @@
 use crate::k::*;
 impl Reading {
     pub fn of(phases: &[(String, u64)], changes: &[usize], bytes: usize) -> Self {
-        let d = crate::drive::reading(phases,3);
-        match cc_attempts(d[6], d[9], changes.len() as u64).unwrap() {
-            0 => {}
-            1 => panic!("no subject has a layout entry"),
-            _ => panic!("a count for each attempt"),
-        }
+        let d = crate::drive::reading(phases, 3, Some(changes.len()));
         Self {
             work: d[7] as f64,
             input: d[0] as f64,
