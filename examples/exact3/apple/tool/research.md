@@ -786,3 +786,14 @@ observations have no recorded success. The accessibility build loop
 also admits a separate check of the actual contract rows without starting
 XCTest. Opaque bundle names preserve the link between its build and
 install requests.
+
+### Reused native bar probe paths
+
+The search and Back seeds overwrite the same Swift path on successive
+iterations. Snapshot each source at the compiler request. Seventeen
+distinct source sets reached Swift via the emitted K arguments. Digest
+the bytes again just before the driver reads them. Callbacks that
+depend on one edited filename would otherwise see only the final edit.
+The product recorder stands in for compile_app_from at the request
+boundary until products lands. The original compile-only test is run
+separately. No simulator status is attributed to the recorder.
