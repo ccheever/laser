@@ -436,6 +436,7 @@ def site_probes(calls, printed):
                 # The example runs pass by printing what Rust printed.
                 if not code and label in printed and rerun.out!=printed[label]:
                     code='output'
+                print('  ->',code or 'passed',flush=True)
                 if code:
                     refused[key]=dict(mode=mode,label=label,exit=code)
                     break
@@ -446,7 +447,8 @@ def site_probes(calls, printed):
                 zeroed=sum(r['mode']=='zero' for r in refused.values()),
                 perturbed=sum(r['mode']=='flip' for r in refused.values()),
                 by_output=sum(r['exit']=='output' for r in refused.values()),
-                hung=sum(r['exit']=='timeout' for r in refused.values()))
+                hung=sum(r['exit']=='timeout' for r in refused.values()),
+                by_site={k:'%s %s %s'%(r['mode'],r['label'],r['exit']) for k,r in sorted(refused.items())})
 
 def integrate():
     adapter = oracle/'adapter'
