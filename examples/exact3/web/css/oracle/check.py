@@ -67,7 +67,7 @@ def harvest():
         exports.harvest(P(env["RUST_TREE"]),work,run,vectors)
         motion.harvest(P(env["RUST_TREE"]),work,run,vectors)
         count=sheet.normal(css, work, run, vectors, mode in ("check","differential","scoped"))
-        if count is not None: stage["generated_normalizations"]=count
+        if count is not None: stage["generated_normalizations"],stage["reverse_order"]=count
     num = re.search(r"pub\(crate\) fn fmt_css_num.*?\n}", css, re.S)[0]
     inputs = re.findall(r'assert_eq!\(fmt_css_num\((.*?)\), "', css)
     assert inputs

@@ -62,5 +62,26 @@ fn main() {
         case("p;",&s,next()&16383,i<24);
         compared+=1;
     }
-    if cfg!(compare) {println!("compared {compared}")}
+    #[cfg(compare)] {
+        println!("compared {compared}");
+        // Equal keys have distinct values to check stability as well as order.
+        use std::fmt::Write;
+        use std::time::Instant;
+        let mut body=String::new();
+        let keys: Vec<_>=styles::STYLES.iter().rev().map(|(_,key,_)|key).collect();
+        for i in 0..120_000 {
+            write!(body,"{}:{i};",keys[i*keys.len()/120_000]).unwrap();
+        }
+        let empty=BTreeSet::new();
+        let start=Instant::now();
+        let want=normalize_css("", &body, &empty);
+        let rust=start.elapsed();
+        let mut dst=vec![0;want.len()];
+        let start=Instant::now();
+        let n=web_css_normalize(b"",body.as_bytes(),0,&mut dst).unwrap();
+        let k=start.elapsed();
+        assert_eq!(n,want.len() as i64);
+        assert!(dst==want.as_bytes());
+        println!("{} {} {}",body.len(),rust.as_micros(),k.as_micros());
+    }
 }
