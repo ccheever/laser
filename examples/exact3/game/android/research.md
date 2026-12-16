@@ -64,3 +64,13 @@ The native generated input comparison uses Rust's parse and prefix
 operations for isolated private decoders. The differential for complete
 public writes reads the actual file after each pair. The injected I/O
 failures exercise the K continuation, without forcing a real disk failure.
+
+## Carrier and frame host
+
+The replay takes picture builders and the Forecast frame host from the
+reference's tests. It checks the qualifying submission and pending barrier
+after each reading, the lifetime drop counter across a drain, and actual
+sequence numbers after publishing. Edge tie breaks, retry, wake and
+notice decisions have private control tests. The Rust pump still owns
+its outbox, lease references, wake synchronization, callback execution,
+removal retries and drive loop. Those paths are mixed integration.

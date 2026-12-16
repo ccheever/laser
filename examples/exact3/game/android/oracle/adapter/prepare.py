@@ -72,6 +72,7 @@ pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
 
 def adapt():
     surface()
+    carrier()
 
 def surface():
     path=src/'vulkan.rs'
@@ -93,4 +94,54 @@ def surface():
     code=swap(code,'self.attached = true;', 'self.attached=crate::k::ga_surface(self.attached,0,true).unwrap();')
     code=body(code,'fits(', 'crate::k::ga_surface(self.attached,2,true).unwrap()')
     code=body(code,'close_lost(', 'self.attached=crate::k::ga_surface(self.attached,3,true).unwrap();')
+    path.write_text(code)
+
+def carrier():
+    path=src/'host.rs'
+    code=swap(path.read_text(),'saves.last_written().seq.saturating_add(1)','crate::k::ga_sequence(saves.last_written().seq,true).unwrap()')
+    code=swap(code,'self.next_seq += 1;', 'self.next_seq=crate::k::ga_sequence(self.next_seq,false).unwrap();')
+    code=swap(code,'if self.outputs.len() == OUTPUTS {','''let drops=crate::k::ga_output(self.outputs.len() as u32,self.dropped).unwrap();
+        if drops!=self.dropped {''')
+    code=swap(code,'self.dropped += 1;', 'self.dropped=drops;')
+    path.write_text(code)
+    path=src/'pump.rs'
+    code=swap(path.read_text(),'if self.overflow == 0 {','if !crate::k::ga_overflow(self.overflow as u64).unwrap() {')
+    code=swap(code,'impl Pictured {','''fn picture_packet(first: FirstPicture) -> crate::k::GaPicture {
+    first.map(|(id,p)|crate::k::GaPicture{id:id.0,kind:p as u32+1}).unwrap_or_default()
+}
+fn picture_kind(kind:u32)->Option<Pictured>{
+    [None,Some(Pictured::Presented),Some(Pictured::Queued)][kind as usize]
+}
+impl Pictured {''')
+    code=body(code,'latch(','''
+    let Reading::Picture{id,outcome,..}=reading else{return};
+    let kind=match outcome{
+        Presentation::Presented{..}=>1,Presentation::NotReported=>2,Presentation::PresentSkipped=>0
+    };
+    let next=crate::k::ga_picture(picture_packet(*first),id.0,kind).unwrap();
+    *first=picture_kind(next.kind).map(|p|(SubmissionId(next.id),p));
+''')
+    code=body(code,'settled(','''picture_kind(crate::k::ga_settled(picture_packet(first),unsettled.is_some(),unsettled.map_or(0,|x|x.0)).unwrap())''')
+    code=swap(code,'''edge.edge != Lifecycle::Destroy
+                    && (edge.input_ns < at || (!loss && edge.input_ns == at))''',
+              '''crate::k::ga_edge(edge.edge == Lifecycle::Destroy,edge.input_ns,at,loss).unwrap()''')
+    code=code.replace('while self.posted < NOTICES {','while crate::k::ga_room(self.posted as u32).unwrap() {')
+    code=swap(code,'if !self.idle() && self.saves == loss {','''let decision=crate::k::ga_flush(self.idle(),self.saves as u64,loss as u64,matches!(value,Posted::Focus{focused:true,..})).unwrap();
+                        if decision==0 {''')
+    code=swap(code,'if matches!(value, Posted::Focus { focused: true, .. }) {','if decision==2 {')
+    code=swap(code,'held.shell.end_requested() && !held.ending','crate::k::ga_lease(held.shell.end_requested(),held.ending).unwrap()')
+    code=swap(code,'!self.stopped && !self.destroyed && !self.held.is_empty()','crate::k::ga_drive(self.stopped,self.destroyed,!self.held.is_empty()).unwrap()')
+    a=code.index('            let deadline = match next')
+    b=code.index('\n        }\n    }\n}',a)
+    code=code[:a]+'''            let (sleep,at,now)=match next{
+                Next::Sleep(HostTime(at))=>(true,at,mount.host().monotonic().0),
+                Next::Rest=>(false,0,0),
+                Next::Frame=>continue,
+            };
+            let waiting=!self.outbox.is_empty() || self.input.waiting()!=0
+                || (!self.removals.is_empty() && !self.idle()) || has_unsent_posts;
+            let wait=crate::k::ga_wait(sleep,at,now,audio_retry.is_some(),
+                audio_retry.map_or(0,|d|d.as_nanos().min(u64::MAX as u128) as u64),waiting).unwrap();
+            if !sleep && audio_retry.is_none() && !waiting {std::thread::park();}
+            else {std::thread::park_timeout(Duration::from_nanos(wait));}'''+code[b:]
     path.write_text(code)

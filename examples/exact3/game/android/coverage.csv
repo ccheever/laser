@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/android/examples/bake_shaders.rs,145,example,untouched,0,,Pending
 game/android/src/audio.rs,217,src,complete,2,audio.lsrk types.lsrk,Host supplies Instant and stream effects under K requests
 game/android/src/facts.rs,49,src,complete,2,facts.lsrk types.lsrk,Host pixel check vendored unchanged and refusal tags mapped to Rust messages
-game/android/src/host.rs,207,src,untouched,0,,Pending
+game/android/src/host.rs,207,src,partial,2,host.lsrk,Sequence and output eviction. Rust retains payload storage and device forwarding
 game/android/src/hosted.rs,365,src,untouched,0,,Pending
 game/android/src/input.rs,612,src,untouched,0,,Pending
 game/android/src/input_tests.rs,362,test,untouched,0,,Pending
@@ -10,7 +10,7 @@ game/android/src/keys.rs,69,src,complete,2,keys.lsrk,Ordered ROM and lookup
 game/android/src/lib.rs,57,src,untouched,0,,Pending
 game/android/src/pressure.rs,63,src,complete,2,pressure.lsrk types.lsrk,Transition and both projections
 game/android/src/product.rs,249,src,untouched,0,,Pending
-game/android/src/pump.rs,859,src,untouched,0,,Pending
+game/android/src/pump.rs,859,src,partial,2,pump.lsrk types.lsrk,Picture settlement and overflow. Lease queue drive and wake storage in Rust
 game/android/src/readings.rs,186,src,untouched,0,,Pending
 game/android/src/readings_tests.rs,149,test,untouched,0,,Pending
 game/android/src/save.rs,290,src,partial,2,save.lsrk types.lsrk,Header and sequence codecs plus migration and publication requests. Rust paths and lock and buffer allocation

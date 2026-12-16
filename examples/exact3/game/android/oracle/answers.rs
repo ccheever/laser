@@ -49,9 +49,13 @@ fn pressure() {
 }
 
 mod audio;
+mod host;
+mod pump;
 mod save;
 mod vulkan;
 fn main() {
+    host::answers();
+    pump::answers();
     save::answers();
     vulkan::answers();
     pressure();

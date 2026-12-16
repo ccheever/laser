@@ -10,8 +10,10 @@
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER verify api.lsrk --target=native64 --lean --json",
     "$LASER verify api.lsrk --target=wasm32 --lean --json",
-    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals -o test.wasm",
+    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals --wasm-export laser_test_ga_pump --wasm-export laser_test_ga_wake --wasm-export laser_test_ga_host -o test.wasm",
     "node ./oracle/run.mjs",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
@@ -32,26 +34,30 @@
     "facts": 199,
     "audio": 436,
     "vulkan": 116,
-    "save": 80
+    "save": 80,
+    "pump": 274,
+    "host": 105
   },
-  "three_arm_tests": 9,
+  "three_arm_tests": 12,
   "native64": {
-    "approved": 201,
-    "residual": 152,
-    "functions": 51
+    "approved": 202,
+    "residual": 154,
+    "functions": 62
   },
   "wasm32": {
-    "approved": 201,
-    "residual": 152,
-    "functions": 51
+    "approved": 202,
+    "residual": 154,
+    "functions": 62
   },
-  "wasm_tests": 9,
+  "wasm_tests": 12,
   "mutants_refused": [
     "pressure",
     "keys",
     "facts",
     "audio",
     "vulkan",
-    "save"
+    "save",
+    "pump",
+    "host"
   ]
 }

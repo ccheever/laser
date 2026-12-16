@@ -38,3 +38,7 @@ record GaSave:
 	offer: GaSeq
 	local: GaSeq
 	reservation: u64
+
+record GaPicture:
+	id: u64
+	kind: u32

@@ -18,8 +18,8 @@ evidence = {'host': platform.platform(), 'commands': []}
 dependencies = {'save':['vendor/base/fields','vendor/base/number'],'facts':['vendor/game/host/types','vendor/game/host/view']}
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['save']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73}
+modules = dependencies['save']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','host']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -46,6 +46,12 @@ def rust():
     for name,path in libs.items():
         options.extend(['-L','dependency='+str(path.parent),'--extern',f'{name}={path}'])
     env['GA_API']=str(work/'abi/api.rs')
+    for key,file,start,end in [('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
+        code=(tree/'game/android'/file).read_text()
+        a=code.index(start)
+        (work/key).write_text(code[a:code.index(end,a)])
+        env[key]=str(work/key)
+    env['TMPDIR']=str(work)
     program='bench' if mode=='bench' else 'answers'
     subprocess.run(options+['-L','native='+str(work),'-l','static=ga',oracle/(program+'.rs'),'-o',program],cwd=work,check=True)
     evidence['commands'].append('rustc -O -C overflow-checks=yes oracle/'+program+'.rs with Cargo artifacts and libga.a')
@@ -112,7 +118,7 @@ if mode in ['integrate','all']:
     from integrate import integrated
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1
