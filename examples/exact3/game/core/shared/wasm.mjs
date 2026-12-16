@@ -603,3 +603,21 @@ if (name === 'breaks') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 720)], values)
   console.log('Wasm matched', values.length, 'Rust breaks observations')
 }
+
+if (name === 'wake') {
+  const input = readFileSync(new URL('../oracle/base/wake-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/wake.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 850)
+  assert.equal(values.length, 121)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 850, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 121, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 850).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 121 * 8).fill(0xff)
+  assert.equal(k.laser_gc_wake_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 121)], values)
+  console.log('Wasm matched', values.length, 'Rust wake observations')
+}

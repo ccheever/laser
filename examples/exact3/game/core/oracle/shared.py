@@ -46,6 +46,8 @@ def internal(path):
                 assert (directory.parent/"delivery/values.lsrk").is_file()
             elif dependency == "break_ops.lsrk":
                 assert (directory.parent/"frames/present.lsrk").is_file()
+            elif dependency == "wake_ops.lsrk":
+                assert (directory.parent/"frames/scopes.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -84,6 +86,7 @@ def joined(*, frames=False, delivery=False, events=False, meter=False, wire=True
     excluded = set()
     if not frames:
         excluded.add("breaks.lsrk")
+        excluded.add("wake.lsrk")
     if not delivery:
         excluded.add("mail.lsrk")
     if not events:

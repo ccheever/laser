@@ -948,3 +948,23 @@ generation in its high 32 bits. Use take=false for proof and preview.
 Take only at the consuming presentation step. Copy to separate storage
 retained through the last reader. On rollback clear the count with
 the world breaks, keeping the directory for validated reuse.
+
+## Waking deadline readers
+
+Use shared/wake.lsrk with wake_ops generated from Frames by
+oracle/base/wake_provider.py. The standalone projection flag is
+frames=True. Pass gc_wake_build the recorder's installed wake flag
+and the four-word dependency bank from Frames with its live entry
+count. For tag 10, Frames has already folded Before deadlines to the
+earliest one per scope. The returned GcWakeIndex and GcWakeUser arena
+belong to that same bank. Build with the spare and switch them together
+on publication. An unready result cannot be published.
+
+gc_wake_due with outside=true returns the bank offset or u32::MAX
+if no outside Before crossed. Use this after checking ordinary reads.
+For a group, supply outside=false, the group number, the existing target
+count and a writable target slice. Select by the last published tick
+and the current tick. Check ok before using the new count. A capacity
+refusal preserves the supplied prefix and writes no targets. Perform
+the normal Frames target sort and deduplication after all selectors.
+Retire this directory when its dependency bank can be reclaimed.

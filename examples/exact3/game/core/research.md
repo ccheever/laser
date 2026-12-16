@@ -3050,3 +3050,25 @@ each approving 27 of 68 Lean sites. Both altered client controls
 were refused. Four initial survivors led to explicit parity checks
 on the stored pairs and saturation checks on both allocators.
 The repeated sample refused all 40 faults without timeouts.
+
+### Wake selector
+
+The callback is installed by Read::before. A spare directory stores
+only its readers in group, tick and key order. The outside reader
+retains its original bank offset. Two binary searches locate the
+group range. The lower bound follows Rust's saturating successor.
+At u64::MAX the group search can still return a maximum deadline,
+while the strict outside predicate cannot cross it. The caller uses
+Frames' separate full-pass policy on rewind.
+
+The observer compiles wake_due and tick_key from Core, with the
+original dependency enum and Store PreparedMap. Eleven tick pairs
+exercise five groups with equal deadlines, an empty range, u32 rollover,
+rewind and saturation. Check the outside selection and the count and
+ordered target hash for each group, including an existing target.
+The K tests also exercise disabled dispatch, malformed banks, short
+output, spare reuse and refused allocation.
+
+Two tests and all 121 observations passed on native and Wasm,
+each approving 51 of 102 Lean sites. Both binding controls failed
+as expected and the sample rejected 40 of 40 faults without timeouts.

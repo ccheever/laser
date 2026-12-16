@@ -3295,3 +3295,16 @@ gc_breaks_copy(take=false) supplies the proof frame in present_all
 before the first real pass. Retain the output for its readers. The
 committing pass takes the list once at the site of world.breaks.take().
 A refused or short transfer leaves the count in place.
+
+## Waking deadline readers
+
+### Reads, Frames and Views
+
+Use gc_wake_build and gc_wake_due in shared/wake.lsrk with the
+Frames predicate from oracle/base/wake_provider.py. Use the installed
+flag from the Reads recorder and the folded Before entries of the
+published Frames bank. See EXPORTS for the two calls. Select the
+outside dependency after ordinary marks and append group targets
+before gc_frames_order. Keep Look deadlines on their existing path.
+Pass the original tick for the saturated upper boundary and preserve
+the full rerun rule on rewind.
