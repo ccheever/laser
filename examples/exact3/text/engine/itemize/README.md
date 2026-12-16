@@ -13,8 +13,8 @@ The lead supplies the common modules and test driver.
 | Joining::{VirtualJoiner, WholeRun}, joining_run, hidden | TeJoining, te_joining, te_hidden | Joining defaults to 1. Predicates have no state. |
 | runs_glyph_equal | te_runs_glyph_equal | Borrow two glyph lists and compare raw words. |
 | Edges, isolated, isolated_steps, collect_request | TeEdges, te_isolated_steps | One isolated job owns its stage, target, virtual text, source map, retry and projection. The provider owns pending work. |
-| IsolatedShape::step, empty_run | TeItemizeShape, te_isolated_steps, te_empty_run | The caller drives a job by a single transition or to completion. Only a successful terminal return publishes glyphs. |
-| SafeBits::{AllUnsafe, AllSafe, Inline, Heap}, is_safe | TeRunSafety, TeItemizeBuffer.flag_plan and probe, te_pack_safe, te_bit_safe | The cache owns safety words. AllSafe has no upper index bound. |
+| IsolatedShape::step, empty_run | TeItemizeShape, TeShapeWait, TeItemizeShapeStore, te_isolated_steps, te_empty_run | The caller drives a job by a single transition or to completion. Only a successful terminal return publishes glyphs. |
+| SafeBits::{AllUnsafe, AllSafe, Inline, Heap}, is_safe | TeRunSafety, TeSafetyWord, te_pack_safe, te_safety_at, te_bit_safe | The cache owns safety words. AllSafe has no upper index bound. |
 | CachedRun::new, build, clear_safety | TeItemizeCache, te_cached_run_new, te_clear_safety | The cache takes the glyphs and owns an optional ordered cluster table and safety tag. |
 | CachedRun::cluster_start, safe_at | te_cluster_start, te_safe_at | Read-only queries borrow cache storage. |
 | CachedRun::on_line, line_source, LineSource::{Cached, Shape} | te_cached_run_on_line, TeItemizeLine | The line job receives a glyph interval or takes an isolated job. |
@@ -33,13 +33,18 @@ The lead joins storage.lsrk and the native owners via native.txt.
 TeItemizeParagraph owns the slots, mapped source pairs, item and atomic
 records, levels, box stack, context IDs and indexed runs. Each request
 retains a ticket through completion or cancellation. TeSchedule saves
-a pending checkpoint until a single resume. The storage module also
-supports publishing all spans through one arena descriptor. Its seal operation appends the
+a pending checkpoint until a single resume. The storage module appends
 private spans to K arenas, rolls back a failed append and publishes a
 single TeItemization. Cache and isolated jobs keep local cursors while
 the caller lends slices. On the native path TeItemizeBuffer in buffer.lsrk
 owns the retained glyph arena. It exposes the rows only after publication.
 Dropping the host session releases that arena, including after cancellation.
+
+TeItemizeShapeStore binds each asynchronous callback to one ticket.
+Repeated polls keep that ticket. K accepts one reply and permits a single
+retry. The same owner type builds a safety row for a cached run. The
+adapter takes the published words as a typed SafeBits value. A query
+borrows the immutable value and K reads at most one heap word.
 
 The Rust boundary supplies typed slices and owns the Rust-visible Vec,
 Box and optional fields. It maps layout handles and flags, polls the
@@ -80,8 +85,8 @@ A NaN glyph input is invalid. The glyph equality predicate compares
 input bit patterns, including signed zeros and NaN payloads, just as
 Rust uses to_bits. No computed NaN result is compared by payload.
 
-The group has 1,237 K implementation lines. Scaffolding consists of
-448 lines of Rust adapter fragments, 900 lines of Rust probes, tests and
+The group has 1,309 K implementation lines. Scaffolding consists of
+465 lines of Rust adapter fragments, 992 lines of Rust probes, tests and
 benchmark code, 984 lines of Python including staging and inline adapter
 edits, 559 K test lines and 17 shell lines. These counts exclude generated
 bindings and the shared engine harness. None count toward ported lines.

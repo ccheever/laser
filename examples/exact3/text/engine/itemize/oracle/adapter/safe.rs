@@ -7,7 +7,11 @@
         let flags: Vec<u8> = (0..count as usize)
             .map(|i| breaks[i] as u8 | ((concat[i] as u8) << 1)).collect();
         let mut words = vec![0u64; (plan >> 32) as usize];
-        match engine_k::te_pack_safe(&flags, count, clusters, &mut words).unwrap() {
+        let tag=engine_k::te_pack_safe(&flags, count, clusters, &mut words).unwrap();
+        let mut store=shape_store();
+        assert!(store.save(0,tag,(plan >> 32) as u32,&words).unwrap());
+        words.fill(0);
+        match store.publish_bits(0,&mut words).unwrap() {
             0 => Self::AllUnsafe,
             1 => Self::AllSafe,
             2 => Self::Inline(words[0]),
@@ -29,11 +33,16 @@
             Self::Inline(w) => (2, core::slice::from_ref(w)),
             Self::Heap(w) => (3, w),
         };
-        match Self::session().probe(0, tag, idx as u64).unwrap() {
+        let answer=shape_store().lookup(0,tag,words,idx as u64).unwrap();
+        // Compare both K interfaces at the boundary, including the
+        // full-width index that cannot be sent to a u32 bit probe.
+        let portable=match Self::session().probe(0, tag, idx as u64).unwrap() {
             0 => false,
             1 => true,
             2 => engine_k::te_bit_safe(words, idx.try_into().unwrap()).unwrap(),
             _ => unreachable!(),
-        }
+        };
+        assert_eq!(portable,answer);
+        answer
     }
 }

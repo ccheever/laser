@@ -1,0 +1,72 @@
+from "safety.lsrk" import TeSafetyWord, TeRunSafety, te_word_append, te_safety, te_safety_at
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+
+// Each session names one cached run or one isolated request. Rust lends
+// packed input and takes the public enum only after the row is complete.
+owner TeItemizeShapeStore:
+	words: Arena[TeSafetyWord]=arena_new(0)
+	row: TeRunSafety=TeRunSafety(run: 0, tag: 0, inline_bits: 0, first: 0, count: 0)
+	stored: bool=false
+	wait: TeShapeWait=TeShapeWait(ticket: 0xffffffff, action: 0, reply: 0xffffffff, phase: 3)
+
+	fn save(tag, capacity: u32, packed: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if stored or words.len!=0 or tag>3: return false
+		var bits: u64=0
+		if tag==2:
+			if packed.len!=1: return false
+			bits=packed[0]
+		else if tag==3:
+			for i in 0..<packed.len:
+				if i>=capacity or not te_word_append(edit words:, bits: packed[i]): return false
+		row=te_safety(run: 0, tag:, inline_bits: bits, first: 0, count: words.len)
+		stored=true
+		return true
+
+	fn publish_bits(edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if not stored: return 4
+		if row.tag==2:
+			if dst.len!=1: return 4
+			dst[0]=row.inline_bits
+		else if row.tag==3:
+			if dst.len!=row.count: return 4
+			for i in 0..<row.count: dst[i]=words.at(row.first+i).bits
+		return row.tag
+
+	// A Rust-visible immutable heap can be long. Import just the word
+	// requested by this query so a lookup remains constant time.
+	fn lookup(tag: u32, packed: Slice[u64], idx: u64) -> bool:
+		if tag>3: return false
+		var bits: u64=0
+		var bit=idx
+		if tag==2:
+			if packed.len!=1: return false
+			bits=packed[0]
+		else if tag==3:
+			let slot=idx>>6
+			if slot>=as_u64(packed.len) or not te_word_append(edit words:, bits: packed[as_u32(slot)]): return false
+			bit=idx&63
+			let view=te_safety(run: 0, tag:, inline_bits: 0, first: words.len-1, count: 1)
+			return te_safety_at(words:, row: view, idx: bit)
+		let view=te_safety(run: 0, tag:, inline_bits: bits, first: 0, count: 0)
+		return te_safety_at(words:, row: view, idx: bit)
+
+	// A pending callback may be polled repeatedly. A retry consumes a
+	// fresh ticket only after the first callback delivered a reply.
+	fn issue(attempt, buffered, start, end, first, last: u32) -> bool:
+		if buffered>1: return false
+		let action=as_u32(buffered!=0 or first!=start or last!=end)
+		if wait.phase==0: return wait.ticket==attempt and wait.action==action
+		if wait.ticket==0xffffffff:
+			if attempt!=0: return false
+		else if wait.phase==3 or wait.ticket!=0 or attempt!=1: return false
+		wait=te_wait_new(ticket: attempt, action:)
+		return true
+
+	fn deliver(attempt, payload: u32) -> u32:
+		if not te_wait_reply(edit job: wait, ticket: attempt, reply: payload): return 0xffffffff
+		return wait.reply
+
+	fn cancel_wait() -> bool:
+		return te_wait_cancel(edit job: wait)

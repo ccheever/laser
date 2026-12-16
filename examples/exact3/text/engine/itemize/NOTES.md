@@ -6,7 +6,13 @@ The mapped helpers preserve independent source offsets, including
 endpoints that appear in reverse order. The projection uses a table ID
 for each vertical alignment and the caller retains the layout payload.
 
-The inventory now accepts the physical line counts. Both native owners
+The shaping session uses TeShapeWait for validation and projection,
+and TeRunSafety and TeSafetyWord for cache construction and queries.
+Layout retains the callback and typed reply. The existing public enum
+keeps its four forms so callers can inspect flags and account for heap
+bytes. No additional shared fields or operations are needed for these rows.
+
+The inventory now accepts the physical line counts. All three native owners
 and storage.lsrk appear in native.txt so the joined build sees all group
 definitions. The Rust staging step builds the owners separately and links
 their generated modules through the scratch itemize_owner package.

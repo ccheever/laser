@@ -1,5 +1,12 @@
+fn shape_store()->itemize_owner::shape_store::host::Session {
+    let mut store=itemize_owner::shape_store::host::Session::new(1).unwrap();
+    store.create(0).unwrap();
+    store
+}
+
 pub(crate) struct IsolatedShape {
     job: engine_k::TeItemizeShape,
+    wait: itemize_owner::shape_store::host::Session,
     bytes: Vec<u8>,
     sources: Vec<u32>,
     buffer: Option<ShapeParagraph>,
@@ -9,6 +16,7 @@ pub(crate) struct IsolatedShape {
 
 impl Drop for IsolatedShape {
     fn drop(&mut self) {
+        let _=self.wait.cancel_wait(0);
         let _=engine_k::te_itemize_cancel_shape(&mut self.job);
     }
 }
@@ -20,7 +28,7 @@ impl IsolatedShape {
         let job=engine_k::te_itemize_shape_new(wire(target.start),wire(target.end),
             wire(selected.start),wire(selected.end),flags,run.font.0,run.font.size().to_bits(),
             run.level.0.into(),run.script as u32,style.lang.0,style.font.features.0,0).unwrap();
-        Self{job,bytes:vec![],sources:vec![],buffer:None,reply:None,projected:None}
+        Self{job,wait:shape_store(),bytes:vec![],sources:vec![],buffer:None,reply:None,projected:None}
     }
 
     fn advance(&mut self,text:&str,shared:Option<&ShapeParagraph>,
@@ -64,6 +72,7 @@ impl IsolatedShape {
                 Poll::Pending
             }
             2=>{
+                assert!(self.wait.issue(0,status.detail,j.buffered,j.start,j.end,j.first,j.last).unwrap());
                 if j.buffered!=0 && self.buffer.is_none() {
                     self.buffer=Some(core::str::from_utf8(&self.bytes[..j.written as usize]).unwrap().into());
                 }
@@ -75,9 +84,11 @@ impl IsolatedShape {
                     level:BidiLevel(j.level as u8),script:Script(j.script),lang:Lang(j.lang),
                 };
                 if let Poll::Ready(reply)=request_run(&request) {
+                    let count=self.wait.deliver(0,status.detail,reply.glyphs.len().try_into().unwrap()).unwrap();
+                    assert_ne!(count,u32::MAX);
                     let generation=j.generation;
                     assert!(engine_k::te_itemize_deliver(j,generation,status.detail,reply.font.0,
-                        reply.font.size().to_bits(),reply.glyphs.len().try_into().unwrap()).unwrap());
+                        reply.font.size().to_bits(),count).unwrap());
                     self.reply=Some(reply);
                 }
                 Poll::Pending

@@ -51,9 +51,6 @@
 
     pub fn safe_at(&self, byte: usize) -> bool {
         let job = self.search(1, byte as u32, self.clusters.as_deref());
-        let (tag,words): (u32,&[u64]) = match &self.safe {
-            SafeBits::AllUnsafe => (0,&[]), SafeBits::AllSafe => (1,&[]),
-            SafeBits::Inline(w) => (2,core::slice::from_ref(w)), SafeBits::Heap(w) => (3,w)
-        };
-        engine_k::te_safe_at(&job, byte as u64, self.run.bytes.start.try_into().expect("run start"), self.run.bytes.end.try_into().expect("run end"), tag, words).unwrap()
+        let safe=self.safe.is_safe(job.lo.wrapping_sub(1) as usize);
+        engine_k::te_safe_at(&job, byte as u64, self.run.bytes.start.try_into().expect("run start"), self.run.bytes.end.try_into().expect("run end"), u32::from(safe), &[]).unwrap()
     }

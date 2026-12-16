@@ -33,11 +33,11 @@ ellipsis and hidden wrappers. A separate public probe now compares those
 two calls on stock and linked builds. Rust transports the Shaper and
 CollectShapes calls and holds the ABI loans for output bytes and glyphs.
 
-The six final RTL pairs in bench.json include the Rust layout conversion.
-For 50 builds of 32,768 glyphs each, the median linked time was 22.66 ms
-(range 19.56–36.00), compared with 14.83 ms (13.55–29.38) for stock.
-The linked median was 53% slower. Peak process RSS was 3,840 KiB linked
-and 3,072 KiB stock in all pairs. These shared-machine figures include
+The six RTL pairs in bench.json include the Rust layout conversion.
+For 50 builds of 32,768 glyphs each, the median linked time was 40.80 ms
+(range 24.10–56.17), compared with 33.09 ms (15.73–45.90) for stock.
+The linked median was 23% slower. Peak process RSS reached 4,608 KiB
+linked and 3,072 KiB stock. These shared-machine figures include
 cloning, assertions and allocator overhead. The benchmark exercises cache
 construction only. A call per glyph and copying flag bytes are candidates
 for a future batched interface.
@@ -82,7 +82,9 @@ records and direct misuse tests. The seven arena and cache checks run
 separately. Native optimized, ASan/UBSan, Pilot and wasm32 passed.
 Lean approved 468 sites with 351 residual for the portable unit on each
 target. The storage test unit had 615 approved and 341 residual on each.
-The native owner had eight approved and zero residual. The native owner
+The glyph owner had eight approved and zero residual. The paragraph
+owner had 103 approved and 20 residual sites. The shaping owner had
+17 approved and eight residual sites. Each native owner
 has a separate binding test and runs inside the linked Rust suite.
 
 The tests cover all eight fallback cases and both script tests through
@@ -107,7 +109,7 @@ integrate.stage and integrate.suite in scratch. The group evidence counts
 only the independent itemize run.
 
 The audit checks 29 required returns and two supplemental returns.
-A separate witness compares 292 values. The control and 44 fixed faults
+A separate witness compares 325 values. The control and 44 fixed faults
 use the same three builds as the ordinary replay. The original kmutate sweep
 took six candidates from each of eight files and refused all 48.
 This is a sample. The initial storage and cache survivors led to
@@ -150,12 +152,12 @@ index for the safety query. The full source and output tables are still
 bounded by the engine's u32 ABI. No multi-gigabyte allocation was tested.
 
 The separate native controls cover all 31 required portable calls
-and five projection owner methods. Each executable bypasses one entry
+and 24 methods across three owners. Each executable bypasses one entry
 before dispatch. It invokes the stock executable after the simulated
-early return and compares the output. The two cancellation hooks run in
+early return and compares the output. The cancellation hooks run in
 Drop and return false without unwinding. The return audit rejects every
 bypass, including those with the stock answer. The ordinary linked run
-requires all 36 successful calls. Only the supplemental driver overrides
+requires all 55 successful calls. Only the supplemental driver overrides
 the release panic strategy to allow catching the Rust assertions.
 
 The larger storage sample first refused 32 of 40 faults. Added cases
@@ -196,3 +198,37 @@ in oracle/prior.json. The verifier reconstructs each original key from
 the current K, current tests, recorded vectors and current compiler pin.
 The old and current replay, storage and seeded baseline programs had
 identical SHA-256 digests before reuse.
+
+
+## Shaping and safety
+
+TeItemizeShapeStore issues a wait when the K isolated job first requests
+a callback. Buffered and sliced requests select the projection action.
+Repeated polls check the action and ticket. The provider keeps the typed
+payload, and the wait returns the accepted payload length to the isolated
+job. A retry is legal only after delivery of the previous ticket. Dropping
+an unfinished task cancels the pending wait and isolated job.
+
+A cache build lends packed words to the owner. It stores a TeRunSafety
+row and copies only the heap form into its arena. The driver clears the
+temporary buffer before reading the published words. Queries use a
+single-word view of the public heap and retain the full index for
+AllSafe. The adapter checks agreement with the portable bit query.
+The direct cases include malformed inline rows, missing words, rejected
+duplicate publication, stale replies and cancellation. The first sample
+missed a heap append refusal and unnecessary allocation for uniform
+rows. A bounded store and zero-capacity tests distinguish both. The
+final sample refused all 40 faults.
+
+The lead inventory and joined build included all ten production files.
+Both targets verified 1,573 symbols with 2,275 Lean approvals and
+1,242 residual sites each. The combined check uses the lead's assembly
+and the other landed adapters. The per-group gate tests this group in
+isolation against stock producers.
+
+The final archive check compared one million inputs, rejected each of
+55 skipped calls and 55 replaced returns, and verified all 162 sampled
+faults and 44 fixed faults. All 581 engine tree files matched their
+pre-check hashes. A separate disposable stage without the snapshot
+verified the four archived digests and handed the same evidence to
+the lead's reader.

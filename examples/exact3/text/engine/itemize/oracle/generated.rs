@@ -226,6 +226,16 @@ pub fn compare(path: &str, record: bool, n: usize) {
             };
             let empty = empty_run(FontId(5));
             let ok = SafeBits::Inline(1).is_safe(0);
+            let heap = SafeBits::Heap(vec![u64::MAX, 1, 1 << 63].into_boxed_slice());
+            for idx in [0, 63, 64, 65, 191, 192, usize::MAX] {
+                write!(
+                    bytes,
+                    "{:?} {:?}",
+                    heap.is_safe(idx),
+                    SafeBits::AllSafe.is_safe(idx)
+                )
+                .unwrap();
+            }
             write!(
                 bytes,
                 "{:?} {:?} {:?} {:?} {:?}",
@@ -306,7 +316,11 @@ pub fn compare(path: &str, record: bool, n: usize) {
         let mut shaped = value.unwrap_or_else(|_| empty_run(run.font));
         let equal = runs_glyph_equal(&shaped, &shaped);
         let len = shaped.glyphs.len();
-        shaped.unsafe_to_break = Some(vec![i % 2 == 0; len].into());
+        shaped.unsafe_to_break = Some(
+            (0..len)
+                .map(|k| if i % 5 == 1 { k % 2 == 0 } else { i % 2 == 0 })
+                .collect(),
+        );
         shaped.unsafe_to_concat = Some(vec![false; len].into());
         let mut cache = CachedRun::new(run, shaped);
         let mid = if i % 17 == 0 {
