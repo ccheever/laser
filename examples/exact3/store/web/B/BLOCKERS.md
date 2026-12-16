@@ -28,3 +28,9 @@ The parent counts a trailing empty field in every Rust file. Its
 inventory disagrees with all three required wc counts by one each.
 The exact change is in NOTES.md for the lead. The group check is
 independent. I had Linux x86-64 only for the clean archive run.
+
+The aggregate Lean totals moved from 4,591 of 7,194 to 4,580 of 7,184
+on both targets after the integration merge at aa4e82d684. This was
+a source change at I/valuing.lsrk (sw_value_give and its helpers),
+J/transfer.lsrk (sw_transfer_row and its transitions) and shared/job.lsrk.
+The compiler and every source in the B join stayed identical.

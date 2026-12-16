@@ -118,6 +118,10 @@ the gap to any one of them.
 
 ## Audit changes
 
+Sourcing the initial shell entry point from another directory reported
+`python3: can't open file '/usr/bin/oracle/check.py'`. Resolving the
+script directory from BASH_SOURCE fixes both invocation modes.
+
 The initial rerun on the environment pin passed 42 K cases, 34 directed
 faults and 22 default bypasses. The new comparison runs a reproducible
 million fresh generations twice, with overflow checks enabled and debug
@@ -176,7 +180,7 @@ The targeted faults run against the committed vectors on every full run.
 The separate group join verified 697 sites on each target and retained
 508 runtime checks. Reusing the lead's source order and shared module
 import step in scratch, the 97-source join passed Lean verification
-on native64 and wasm32 with 4,591 of 7,194 sites approved across 751
+on native64 and wasm32 with 4,580 of 7,184 sites approved across 751
 functions. Runtime checks remain active. Verification does not establish
 Rust equality. The parent inventory still adds a final empty field to
 each file. Its mismatches with the required wc counts for B are
