@@ -4,7 +4,8 @@ import os
 import re
 import shutil
 import subprocess
-from bypass import instrument, trace_bindings
+import owners
+from bypass import instrument, publication_faults, trace_bindings
 from bounded import run as bounded_run
 
 
@@ -12,7 +13,8 @@ def prepare(rust, dest, mode, abi=None):
     if not (dest/"Cargo.lock").exists():
         shutil.copytree(rust, dest, symlinks=True, ignore=shutil.ignore_patterns(".git","target","node_modules"))
     crate = Path("engine/core-plan")
-    for rel in ["src/state/timers.rs", "src/live_time.rs", "src/lib.rs", "build.rs", "Cargo.toml"]:
+    for rel in ["src/state/timers.rs", "src/live_time.rs", "src/lib.rs", "build.rs", "Cargo.toml",
+                "src/state.rs", "src/state/mount.rs", "src/state/settlement.rs", "src/state/data.rs"]:
         original = (rust/crate/rel).read_text()
         body = original
         if mode == "oracle":
@@ -39,19 +41,26 @@ def prepare(rust, dest, mode, abi=None):
                 if mode=="probe":
                     trace_bindings(abi)
                     body=body.replace('/clocks.rs','/probe.rs')
-            elif mode!="oracle":
+                if mode!="oracle":
+                    body=owners.link(body,abi,mode=="probe")
+            elif mode!="oracle" and rel in ("src/live_time.rs", "src/state/timers.rs"):
                 marker = "#[cfg(test)]\nmod tests"
                 assert original.count(marker)==1
                 body = Path("oracle/adapter",Path(rel).name).read_text()+"\n"+original[original.index(marker):]
         if mode in ("oracle","probe") and rel in ("src/live_time.rs","src/state/timers.rs"):
             file=Path(rel).stem
-            if mode=="probe":
-                body=instrument(body,file)
             kind="timers" if file=="timers" else "live"
             body+="\n"+Path("oracle",f"probe_{kind}.rs").read_text()
         target = dest/crate/rel
         if target.read_text()!=body:
             target.write_text(body)
+    if mode in ("probe","overlay"):
+        owners.install(dest/crate)
+        if mode=="probe":
+            publication_faults(dest/crate)
+            for rel in ["src/live_time.rs", "src/state/timers.rs"]:
+                target=dest/crate/rel
+                target.write_text(instrument(target.read_text(),target.stem))
     if abi:
         os.environ["CLOCK_ABI"]=str(abi.resolve())
 

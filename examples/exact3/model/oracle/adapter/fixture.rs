@@ -42,38 +42,23 @@ impl App for Fixture {
         }
     }
     fn propose(&self, input: Input, reads: &mut Reads<'_>) -> Result<Proposal, Verdict> {
-        let mut m = self.rows();
-        m.state(25, reads.state);
-        match input {
-            Input::Action { owner, action } => m.commands(
-                37,
-                &[Command::Call {
-                    owner,
-                    action,
-                    call: Call::Posted,
-                }],
-            ),
+        let app = *self as u32;
+        let m = match input {
+            Input::Action { owner, action } => reads.invoke(1, app, action, owner, 0, 0),
             Input::Completion {
                 owner,
                 handler,
                 completion,
             } => {
-                m.commands(
-                    37,
-                    &[Command::Deliver {
-                        ticket: owner,
-                        completion,
-                    }],
-                );
-                let c = m[37] as usize;
-                m[c + 4] = handler as u64;
+                let (mode, payload) = match completion.answer {
+                    Answer::Value(v) => (2, v as u64),
+                    Answer::Failed(v) => (3, v.into()),
+                };
+                reads.invoke(mode, app, handler, owner, completion.sequence, payload)
             }
-        }
-        m.encode(25);
-        let r = m[44] as usize;
-        reads.read.extend(m.get_state(r + 2));
-        match Verdict::ALL[m[r + 5] as usize] {
-            Verdict::Accepted => Ok(m.get_proposal(r + 3)),
+        };
+        match Verdict::ALL[m[45] as usize] {
+            Verdict::Accepted => Ok(m.get_proposal(47)),
             v => Err(v),
         }
     }

@@ -26,7 +26,11 @@ def install():
     shutil.copyfile(adapter/'runner.rs',src/'catalogue_recipe_runner.rs')
     import discovery
     producer=src/'catalogue.rs'
-    producer.write_text(discovery.catalogue(original(producer)))
+    import execution
+    text=execution.catalogue(discovery.catalogue(original(producer)))
+    for body in (adapter/'host.rs').read_text().strip().split('\n\n'):
+        text=replace(text,body[body.index('pub(super) fn '):])
+    producer.write_text(text)
     for module in ('recipe','inputs'):
         p=src/('catalogue_'+module+'.rs')
         text=original(p)
@@ -64,7 +68,8 @@ def install():
             a=text.index('                let deps = nodes.get(id)')
             b=text.index('            }\n            roots.extend',a)
             text=text[:a]+'                if !found { return Err("missing archive dependency node".into()); }\n'+text[b:]
-            text=discovery.inputs(text)
+            import payload
+            text=payload.inputs(discovery.inputs(text))
         p.write_text(text)
     for name in ['catalogue_recipe_runner_tests','catalogue_metadata_tests','device_inputs_tests']:
         p=src/(name+'.rs')

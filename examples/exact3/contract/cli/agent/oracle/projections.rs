@@ -17,7 +17,9 @@ mod web;
 use manifest_value::{cli_manifest_hash, cli_to_json};
 use mcp::cli_mcp_progressive;
 use projection::cli_project;
-use web::cli_public_web;
+#[path = "abi/web_rows.rs"]
+mod web_rows;
+use web_rows::cli_web_rows;
 include!("project.rs");
 fn fixture(case: u32) -> AgentManifest {
     let mut m = AgentManifest {
@@ -212,6 +214,14 @@ fn main() {
         row(10, manifest(&public), &body);
         let (words, data) = pack(&v);
         let encoded: Vec<u8> = words.iter().flat_map(|x| x.to_le_bytes()).collect();
+        let mut tuple = manifest(&public);
+        tuple[2] = Value::String(String::new());
+        println!(
+            "selected\t{}\t{}\t{}",
+            hex(&encoded),
+            hex(&data),
+            hex(original::canonical(&tuple).as_bytes())
+        );
         let tools: Vec<u8> = m
             .tools
             .iter()
@@ -295,6 +305,14 @@ fn probe() {
         (
             "project_apple_intents",
             bypass::project_apple_intents(&m) == reference::project_apple_intents(&m),
+        ),
+        (
+            "skip_web_call",
+            bypass::public_web_manifest(&m) == public,
+        ),
+        (
+            "replace_web_result",
+            bypass::public_web_manifest(&m) == public,
         ),
         (
             "public_web_manifest",

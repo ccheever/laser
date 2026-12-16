@@ -23,7 +23,7 @@ to the files that consume each loan.
 | LaneCheckpoint | exact-layout, lists | Transfer a checkpoint with the live child list and restore the retained prefix without copying the host's identity. | lanes.rs, lanes/incremental.rs | 2,527 |
 
 The lead now vendors tree/children.lsrk and tree/scan.lsrk unchanged
-from layout/api at 6953953b9. The stored callback uses those operations
+from layout/api at cc030652dc. The stored callback uses those operations
 in the combined adapter. The Rust solver supplies the live tree loan.
 
 The layout API already supplies K value operations for several rows.

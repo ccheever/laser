@@ -1,0 +1,28 @@
+// Tokens are interned by Unix component equality. The owner supplies
+// each token's rank in PathBuf order to break equal-depth ties.
+pub record Ancestor:
+	token: u32
+	depth: u32
+	rank: u32
+
+pub fn ancestor_seen(edit seen: Arena[u32], token: u32) -> u32:
+	facets fuel
+	for i in 0..<seen.len:
+		if seen.at(i)==token: return 1
+	if not seen.push(token): return 2
+	return 0
+
+pub fn ancestor_queue(edit pending: Arena[Ancestor], item: Ancestor) -> bool:
+	facets fuel
+	for j in 0..<pending.len:
+		let old=pending.at(j)
+		if old.token==item.token: return true
+	var i=pending.len
+	if not pending.push(item): return false
+	for step in 0..<i:
+		let a=pending.at(i-1)
+		if a.depth<item.depth or (a.depth==item.depth and a.rank<item.rank): break
+		pending[i]=a
+		i-=1
+	pending[i]=item
+	return true

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/qualification/xtc_qualification.lsrk	12	1	>=	>	refused	1	requires command>=1 and units>=1 and status>=1 and has_exit<=1 and execution>=1 and execution<=5 and capability_scope>=1
+shared/qualification/xtc_qualification.lsrk	12	1	>=	>	refused	1	requires command>=1 and units>=1 and status>=1 and has_exit<=1 and execution>=1 and execution<=5 and capability_scope>=1
+shared/qualification/xtc_qualification.lsrk	12	1	<=	<	refused	1	requires command>=1 and units>=1 and status>=1 and has_exit<=1 and execution>=1 and execution<=5 and capability_scope>=1
+shared/qualification/xtc_qualification.lsrk	41	1	>=	>	refused	1	requires revision>=1 and tree>=1 and host_os>=1 and host_arch>=1 and status>=1 and not_started>=1 and passed<=1 and commands>=1
+shared/qualification/xtc_qualification.lsrk	41	1	>=	>	refused	1	requires revision>=1 and tree>=1 and host_os>=1 and host_arch>=1 and status>=1 and not_started>=1 and passed<=1 and commands>=1
+shared/qualification/xtc_qualification.lsrk	75	1	not	(removed)	refused	1	if row.artifact_sha256!=0 and not digest_valid: return false

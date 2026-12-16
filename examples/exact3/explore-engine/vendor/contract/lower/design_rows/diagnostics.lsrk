@@ -1,0 +1,273 @@
+// The schema has just two parameters with an unhonoured override on a
+// colour host, accent-color and Field. A group is a declaration and
+// parameter. Parts keep their insertion order across host visits.
+record ClDrGroup:
+  span: u32
+  field: bool
+  line: u32
+  hosts: u32
+
+record ClDrPart:
+  group: u32
+  hosts: u32
+  controls: u32
+  reason: u32
+
+fn cl_dr_part(edit parts: Arena[ClDrPart],group,host,id: u32) -> bool:
+  let row=sc_row(key: b"controls",i: id)
+  let reason=sc_child(p: row,i: host+2)
+  let hm=1<<host
+  let cm=1<<id
+  for pass in 0..<2:
+    for j in 0..<parts.len:
+      var part=parts.at(j)
+      if part.group!=group or not sc_same(a: reason,b: part.reason): continue
+      if pass==0 and part.hosts!=hm: continue
+      if pass==1 and part.controls!=cm: continue
+      part.hosts=part.hosts|hm
+      part.controls=part.controls|cm
+      parts[j]=part
+      return true
+  return parts.push(ClDrPart(group:,hosts: hm,controls: cm,reason:))
+
+fn cl_dr_collect(used: Arena[ClDrUse],hosts,accent,field: u32,edit groups: Arena[ClDrGroup],edit parts: Arena[ClDrPart]) -> bool:
+  for h in 0..<7:
+    if h==5 or (hosts&(1<<h))==0: continue
+    for id in 0..<19:
+      if sc_fidelity(id:,host: h)!=2: continue
+      var mask=1<<id
+      if (id==8 and h==2) or (id==9 and h!=2): mask=mask|524288
+      for i in 0..<used.len:
+        let u=used.at(i)
+        if (u.bits&mask)==0: continue
+        var span=u.accent
+        if span==CL_NONE: span=accent
+        if id==13: span=field
+        if span==CL_NONE: continue
+        var group=groups.len
+        for j in 0..<groups.len:
+          let g=groups.at(j)
+          if g.span==span and g.field==(id==13):
+            group=j
+            break
+        if group==groups.len:
+          if not groups.push(ClDrGroup(span:,field: id==13,line: u.line,hosts: 0)): return false
+        var g=groups.at(group)
+        if u.line<g.line: g.line=u.line
+        g.hosts=g.hosts|(1<<h)
+        groups[group]=g
+        if not cl_dr_part(edit parts:,group:,host: h,id:): return false
+        break
+  return true
+
+fn cl_dr_host(id,pos: u32,possessive: bool,edit dst: Slice[u8]) -> u32:
+  if id==0: return cl_put(edit dst:,pos:,part: b"iOS")
+  if id==1: return cl_put(edit dst:,pos:,part: b"macOS")
+  if id==2 and possessive: return cl_put(edit dst:,pos:,part: b"the web's")
+  if id==2: return cl_put(edit dst:,pos:,part: b"the web")
+  if id==3: return cl_put(edit dst:,pos:,part: b"Linux")
+  if id==4: return cl_put(edit dst:,pos:,part: b"Windows")
+  return cl_put(edit dst:,pos:,part: b"Android")
+
+fn cl_dr_hosts(bits,pos: u32,possessive: bool,edit dst: Slice[u8]) -> u32:
+  var n=pos
+  var left=bits
+  for i in 0..<7:
+    let bit=1<<i
+    if (left&bit)==0: continue
+    if left!=bits:
+      if left==bit: n=cl_put(edit dst:,pos: n,part: b" and ")
+      else: n=cl_put(edit dst:,pos: n,part: b", ")
+    n=cl_dr_host(id: i,pos: n,possessive:,edit dst:)
+    left=left-bit
+  return n
+
+fn cl_dr_plural(id,pos: u32,edit dst: Slice[u8]) -> u32:
+  var n=pos
+  if (id<8 and id%2==1) or id==12: n=cl_put(edit dst:,pos: n,part: b"disabled ")
+  if id<2: return cl_put(edit dst:,pos: n,part: b"switches")
+  if id<4: return cl_put(edit dst:,pos: n,part: b"checkboxes")
+  if id<6: return cl_put(edit dst:,pos: n,part: b"radios")
+  if id<8: return cl_put(edit dst:,pos: n,part: b"ranges")
+  if id==8: return cl_put(edit dst:,pos: n,part: b"progress bars")
+  if id==9: return cl_put(edit dst:,pos: n,part: b"spinners")
+  if id==10: return cl_put(edit dst:,pos: n,part: b"selects")
+  if id==13: return cl_put(edit dst:,pos: n,part: b"fields")
+  return cl_put(edit dst:,pos: n,part: b"prominent buttons")
+
+fn cl_dr_stop(text: Slice[u8],targets,index: Slice[u32],hosts,pos: u32,edit dst: Slice[u8]) -> u32:
+  let native=hosts&123
+  if native==0: return pos
+  let one=(native&(native-1))==0
+  var n=cl_put(edit dst:,pos:,part: b". The app ships ")
+  var remaining=native
+  for i in 0..<7:
+    let bit=1<<i
+    if (native&bit)==0: continue
+    if remaining!=native:
+      if remaining==bit: n=cl_put(edit dst:,pos: n,part: b" and ")
+      else: n=cl_put(edit dst:,pos: n,part: b", ")
+    let p=index[i]
+    n=cl_put(edit dst:,pos: n,part: text.take(targets[p+3]).tail(targets[p+2]))
+    remaining=remaining-bit
+  if one: n=cl_put(edit dst:,pos: n,part: b"; not shipping it? ")
+  else: n=cl_put(edit dst:,pos: n,part: b"; not shipping one? ")
+  var any=false
+  var missing=false
+  for i in 0..<7:
+    if (native&(1<<i))==0: continue
+    let p=index[i]
+    if targets[p+4]==targets[p+5]:
+      missing=true
+      continue
+    if any: n=cl_put(edit dst:,pos: n,part: b"; ")
+    any=true
+    n=cl_put(edit dst:,pos: n,part: text.take(targets[p+5]).tail(targets[p+4]))
+    if one: return cl_put(edit dst:,pos: n,part: b" removes it")
+    n=cl_put(edit dst:,pos: n,part: b" removes ")
+    n=cl_put(edit dst:,pos: n,part: text.take(targets[p+1]).tail(targets[p]))
+  if not missing: return n
+  if one: return cl_put(edit dst:,pos: n,part: b"delete those keys")
+  if any: return cl_put(edit dst:,pos: n,part: b"; otherwise delete its keys")
+  return cl_put(edit dst:,pos: n,part: b"delete its keys")
+
+fn cl_dr_message(parts: Arena[ClDrPart],group: u32,g: ClDrGroup,pos: u32,edit dst: Slice[u8]) -> u32:
+  var count: u32=0
+  for i in 0..<parts.len:
+    let p=parts.at(i)
+    if p.group==group: count+=1
+  var n=pos
+  if g.field: n=cl_put(edit dst:,pos: n,part: b"Field on ")
+  else: n=cl_put(edit dst:,pos: n,part: b"accent-color on ")
+  if count>1:
+    n=cl_dr_hosts(bits: g.hosts,pos: n,possessive: false,edit dst:)
+    n=cl_put(edit dst:,pos: n,part: b": the platform's look stands on ")
+  var seen=false
+  for i in 0..<parts.len:
+    let p=parts.at(i)
+    if p.group!=group: continue
+    if seen: n=cl_put(edit dst:,pos: n,part: b"; ")
+    seen=true
+    if count==1 or (g.hosts&(g.hosts-1))!=0:
+      n=cl_dr_hosts(bits: p.hosts,pos: n,possessive: true,edit dst:)
+      n=cl_put(edit dst:,pos: n,part: b" ")
+    var first=true
+    for j in 0..<19:
+      if (p.controls&(1<<j))==0: continue
+      if not first: n=cl_put(edit dst:,pos: n,part: b" and ")
+      first=false
+      n=cl_dr_plural(id: j,pos: n,edit dst:)
+    if count==1: n=cl_put(edit dst:,pos: n,part: b": ")
+    else: n=cl_put(edit dst:,pos: n,part: b" (")
+    let raw=SC_ROM.tail(p.reason+5).take(sc_len(p.reason))
+    let start=sc_delim(s: raw,pos: 0,c: 58)+2
+    n=cl_put(edit dst:,pos: n,part: raw.tail(start))
+    if count>1: n=cl_put(edit dst:,pos: n,part: b")")
+  n=cl_put(edit dst:,pos: n,part: b" (the first at line ")
+  if n==CL_NONE: return CL_NONE
+  n=cl_decimal(edit dst:,pos: n,value: g.line)
+  return cl_put(edit dst:,pos: n,part: b"; LLP 1121 D9)")
+
+@export_abi
+pub fn cl_control_roles_note_accent(present: bool,ratio_bits: u64,dark: bool,edit ink: Slice[u64]) -> bool:
+  if ink.len<3: return false
+  ink[0]=0
+  ink[1]=0
+  ink[2]=0
+  if present:
+    ink[0]=1
+    ink[1]=ratio_bits
+    if dark: ink[2]=1
+  return true
+
+fn cl_dr_contrast(ratio: f64,scheme: Slice[u8],line: u32,edit dst: Slice[u8]) -> u32:
+  let value=f64_floor(ratio*100.0)/100.0
+  let start=num_bytes(edit dst:,pos: 0,s: b"`AccentColor` is ")
+  let end=num_float(edit dst:,pos: start,bits: f64_to_bits(value),mode: 3,frac: 2)
+  if end>as_u64(dst.len): return CL_NONE
+  var n=as_u32(end)
+  n=cl_put(edit dst:,pos: n,part: b":1 under a prominent button's white label in ")
+  n=cl_put(edit dst:,pos: n,part: scheme)
+  n=cl_put(edit dst:,pos: n,part: b": below 3:1, a control label's ratio; UIKit keeps the label white on any tint, so leave the accent unsaid (the platform's blue) or deepen its ")
+  n=cl_put(edit dst:,pos: n,part: scheme)
+  n=cl_put(edit dst:,pos: n,part: b" side (the first at line ")
+  if n==CL_NONE: return CL_NONE
+  n=cl_decimal(edit dst:,pos: n,value: line)
+  return cl_put(edit dst:,pos: n,part: b"; LLP 1116.019 D3)")
+
+fn cl_dr_targets(text: Slice[u8],targets: Slice[u32],edit index: Slice[u32]) -> u32:
+  var hosts: u32=0
+  for i in 0..<targets.len/6:
+    let p=i*6
+    for j in 0..<3:
+      let q=p+j*2
+      if not cl_dr_range(text:,a: targets[q],b: targets[q+1]): return CL_NONE-1
+    let h=sc_word_index(list: b"ios macos web linux windows terminal android",s: text.take(targets[p+1]).tail(targets[p]))
+    if h!=CL_NONE and (hosts&(1<<h))==0:
+      index[h]=p
+      hosts=hosts|(1<<h)
+  return hosts
+
+fn cl_dr_walk(text: Slice[u8],attrs,expr,classes,nodes: Slice[u32],edit used: Arena[ClDrUse]) -> u32:
+  var path: Arena[u32]=arena_new(0)
+  for i in 0..<nodes.len/7:
+    let node=nodes.tail(i*7).take(7)
+    if not cl_dr_range(text:,a: node[0],b: node[1]) or node[2]>node[3] or node[3]>attrs.len/5: return CL_NONE-1
+    var around=CL_NONE
+    if node[6]!=CL_NONE:
+      if node[6]>=i: return CL_NONE-1
+      around=path.at(node[6])
+    let next=cl_dr_element(text:,attrs:,expr:,classes:,node:,around:,edit used:)
+    if next>4294967295 or not path.push(as_u32(next)): return CL_NONE-1
+  return 0
+
+fn cl_dr_publish(text: Slice[u8],targets,index: Slice[u32],used: Arena[ClDrUse],groups: Arena[ClDrGroup],parts: Arena[ClDrPart],accent: u32,ratio: f64,dark: bool,edit records: Slice[u32],edit dst: Slice[u8]) -> u32:
+  var n: u32=0
+  var count: u32=0
+  if ratio<3.0 and accent!=CL_NONE:
+    for i in 0..<used.len:
+      let u=used.at(i)
+      if (u.bits&6144)==0 or u.accent!=CL_NONE: continue
+      if dark: n=cl_dr_contrast(ratio:,scheme: b"dark",line: u.line,edit dst:)
+      else: n=cl_dr_contrast(ratio:,scheme: b"light",line: u.line,edit dst:)
+      if n==CL_NONE or records.len<3: return CL_NONE
+      records[0]=1
+      records[1]=accent
+      records[2]=n
+      count=1
+      break
+  for i in 0..<groups.len:
+    if count>=records.len/3: return CL_NONE
+    let g=groups.at(i)
+    n=cl_dr_message(parts:,group: i,g:,pos: n,edit dst:)
+    if n==CL_NONE: return CL_NONE
+    n=cl_dr_stop(text:,targets:,index:,hosts: g.hosts,pos: n,edit dst:)
+    if n==CL_NONE: return CL_NONE
+    records[count*3]=2
+    records[count*3+1]=g.span
+    records[count*3+2]=n
+    count+=1
+  return count
+
+// Nodes are preorder elements with parent ordinals, through transparent
+// non-element containers. Targets lend described and removal text from icons.
+@export_abi
+pub fn cl_control_roles(text: Slice[u8],attrs,expr,classes,nodes,targets,roles: Slice[u32],ratio: f64,dark: bool,edit records: Slice[u32],edit dst: Slice[u8]) -> u32:
+  if not cl_dr_valid(text:,attrs:,expr:,classes:) or nodes.len%7!=0 or targets.len%6!=0 or roles.len%3!=0: return CL_NONE-1
+  var index: FixedArray[u32,7]=fixed_new()
+  let hosts=cl_dr_targets(text:,targets:,edit index: index.as_mut_slice())
+  if hosts>127: return CL_NONE-1
+  var accent=CL_NONE
+  var field=CL_NONE
+  for i in 0..<roles.len/3:
+    let p=i*3
+    if not cl_dr_range(text:,a: roles[p],b: roles[p+1]): return CL_NONE-1
+    let name=text.take(roles[p+1]).tail(roles[p])
+    if accent==CL_NONE and cl_same(a: name,b: b"AccentColor"): accent=roles[p+2]
+    if field==CL_NONE and cl_same(a: name,b: b"Field"): field=roles[p+2]
+  var used: Arena[ClDrUse]=arena_new(0)
+  if cl_dr_walk(text:,attrs:,expr:,classes:,nodes:,edit used:)!=0: return CL_NONE-1
+  var groups: Arena[ClDrGroup]=arena_new(0)
+  var parts: Arena[ClDrPart]=arena_new(0)
+  if not cl_dr_collect(used:,hosts:,accent:,field:,edit groups:,edit parts:): return CL_NONE-1
+  return cl_dr_publish(text:,targets:,index: index.as_slice(),used:,groups:,parts:,accent:,ratio:,dark:,edit records:,edit dst:)

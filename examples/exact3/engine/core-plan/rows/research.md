@@ -55,15 +55,13 @@ Search is last in first out, removal is breadth first. A short queue
 request leaves the traversal retryable. The Rust adapter lends the typed
 collections and grows the scratch buffer.
 
-The remaining Rust RunPatch holds Vec triples and inserted String storage
-borrowed by identities and the installation pass. The K calls borrow the
-arrays for one operation. The old Rust decision bodies in runs.rs are
-absent from the adapted crate. Permanent ownership still requires the
-mounted patch loan. Install still owns typed move storage, recursive
-instance application, grouping of nested patch edits, and publication in
-Rust. K chooses strategy, room, source, subscription differences, duplicate
-and width updates. The adapter exposes the original typed placement slots
-and the committed and candidate membership roots separately.
+The updated RunPatch stores triples and insertion bytes in K. See the
+run patch section for details. Install still owns typed move storage,
+recursive instance application, grouping of nested patch edits, and
+publication in Rust. K chooses strategy, room, source, subscription
+differences, duplicate and width updates. The adapter exposes the
+original typed placement slots and the committed and candidate
+membership roots separately.
 
 ## Bytecode and remakes
 
@@ -76,7 +74,8 @@ the same Rust bytecode decoder, delivered::own, lengths and Rust owner
 parser with a fixed seed. The scan covers malformed prefixes, tagged
 loads, valid and split UTF-8, numeric lengths and suffixes. The generator
 does not synthesize arbitrary valid mounted sessions. It checks a million
-inputs for each of the five decisions including address encoding. The integrated calls exercise the
+inputs per operation, including address encoding and two raw-bit
+comparisons. The integrated calls exercise the
 original landing, cache, evaluator, keyed forest, and subscription sinks.
 K performs instruction selection and charge arithmetic. Landing and
 committed-value completion still cross the typed provider in Rust.
@@ -94,13 +93,14 @@ instance retirement and remounts still need the mounted owner. See
 
 Short loans, a full epoch, alias table endpoints, the exact u64 charge
 limit, decimal overflow, equal heap keys, overlapping selectors and
-invalid cursor offsets required extra tests after mutation. The generator
-seeded in [the sweep](oracle/sweep.tsv) found one surviving change to
-the fallback after an unconditional loop. Its only exits are returns.
-[The survivor ledger](mutation-survivors.tsv) records that case.
-The fixed faults run every time. The larger sweep is reproducible with
-`./check.sh sweep`. The two tie failures are required to be actual test
-failures. The ten named faults have to compile, then fail at runtime.
+invalid cursor offsets required extra tests after mutation. The selective
+[sweep](oracle/sweep.tsv) caught 298 of 301 samples. Its three surviving
+changes affect an unreachable return and two private guards implied by
+caller checks. [The survivor ledger](mutation-survivors.tsv) records
+the reasons. Repeat a changed sample with `./check.sh sweep runs` or
+omit the name to check all source digests and sample changed sources.
+The two tie failures must be actual test failures. The 19 named faults
+must compile, then fail at runtime.
 The native audit also skips each generated call separately. A second
 control runs the real map wrappers on the 94 inputs with each of 15
 operations disabled independently. These controls do not establish that
@@ -118,12 +118,12 @@ a separate Cargo target. Stock and adapted tests preserve all assertions.
 ## Timing and memory
 
 [The paired samples](baseline.json) use 188,000 selections per arm with
-equal checksums. On the shared Linux host the Rust median was 38.31 ms
-(range 34.42 to 80.20 ms) and K was 42.62 ms (36.10 to 78.91 ms).
-The median process high-water mark was 10,752 KiB on both arms. Rust
+equal checksums. On the shared Linux host the Rust median was 40.34 ms
+(range 33.33 to 61.25 ms) and K was 47.60 ms (34.10 to 71.37 ms).
+Median peak RSS was 11,520 KiB for Rust and 10,752 KiB for K. Rust
 allocates the weights, predecessor and flags vectors. K allocates the
 chain in one arena and the caller lends flags. Each K call also crosses
-the generated ABI. Pair ratios varied from 0.45 to 2.10. Alternating
+the generated ABI. Pair ratios varied from 0.94 to 1.18. Alternating
 the order reduces systematic warmup effects but cannot isolate machine
 contention. There is no independent noise control or integrated timing
 claim. The typed snapshot adapter performs extra row ID copies. The
@@ -135,9 +135,104 @@ separate integrated measurements before any shipping change.
 The parent oracle/ledger.py --all accepted the seven claims. Calling
 the parent combined.build with a new scratch directory, an empty
 result list and combined.groups() on the twelve-group checkout passed
-all 28 steps. The schema clients, loan tests, shared contracts and
-their Wasm checks passed. The joined library compiled, the external
-regions archive built, CpSizeIndex, CpRowsIndex and CpSession each
-built with separate prefixes, and the final link loaded every object.
-Joined verification approved 9,492 of 16,544 sites. This proves link
+[all 52 steps](oracle/combined-evidence.json). The schema clients,
+loan tests, shared contracts and their Wasm checks passed. The joined
+library, external regions archive and seven separately prefixed native
+owners linked with every object loaded. The rows group supplied
+CpRowsIndex, CpRowsPayload and CpRowsPatch. Joined verification
+approved 9,808 of 17,083 sites. This proves link
 compatibility only. The product test uses the isolated rows overlay.
+
+## Update 7 retained storage
+
+Before this change the full check again observed the same 637 Cargo
+outcomes on each side under Update 7. CpRowsPayload now owns the
+ordered cells, slot generations and numbers, key charge, body charge
+and own-key bit of each kept occurrence. Refused growth rolls back.
+A new nested charge is applied inside K. The Rust object keeps a
+session handle and converts transient loans. The reverse index also
+stores the dirty set and its union with indexed and nested updates.
+The two visit sorts now request a K permutation. This adds per-record
+session overhead and temporary copies at renderer calls. The previous
+benchmark covers only run selection. A separate generated comparison
+now includes binary64 identities with both zero signs, subnormals,
+both infinities and two NaN payloads on either side.
+
+### Mounted site grouping
+
+K now indexes the own and nested sites by occurrence and child. An own
+hit overrides nested work. Each group drops only consecutive equal
+sites in its own subsequence. The adapter supplies string loans using
+indices from the result. A comparison against the private Rust grouping
+loop passed 4,096 generated batches. Mutation testing distinguished two
+occurrences with the same child index and two children on one occurrence.
+
+### Installation order
+
+The entries map now uses the K position owner. Instead of cloning and
+sorting inserted strings, K writes sources by destination and gives
+the host the exact position updates. In-place append passes an empty
+survivor table, so its work stays proportional to the tail. Generated
+comparisons use the original stage_order body and inspect the actual
+sources and capacity across 4,096 permutations and prefix changes.
+
+### Run patch ownership
+
+The run row now qualifies at rung 2. A native CpRowsPatch session holds
+the triples in CpRowsSpan records, each inserted position and UTF-8 range
+in a CpRowsAddition, and the identity bytes in a third arena. The only
+Rust field in RunPatch is a session handle. It can supply temporary
+buffers to the installation ABI. Remake takes its str loans from the
+existing kept and candidate records using K selectors and a temporary
+K name index. A refused seal clears all arenas and a second successful
+seal is prohibited. The adapter translates value tags and raw bits for
+the unchanged core-eval ce_equal implementation in vendor/eval.
+
+The trace checks 4,096 generated transitions against the original runs.rs
+module including moves, visits, deletions, identity reads, owner contents
+and indices. The same cases exercise stage_order. It checks all 64
+recurring flag combinations plus present and absent indices, nested
+values and the binary64 pairs. The portable tests exercise malformed
+spans, output lengths, cursor states and retry. Allocation failure in
+the underlying arena has no injectable test hook. Structured keys in
+the adapter are encoded on demand and can cost more than pointer equality.
+
+### Page append
+
+The projection ABI passes derive bodies, page IDs, type rows, resources
+and fields in core-data's existing layout. The adapter uses the same
+argument conversion as core-data/oracle/adapter/project.rs. The
+standalone join selects the required definitions from unchanged copies
+of the parent plan provider. cp_rows_projections checks their results
+against Rust page_derive for the validated fixtures in the trace.
+On each of a million iterations the generator also varies a projection
+body, changing opcodes and operands, truncating, adding tails and keeping
+some bodies valid. It checks the original page_projection and item type
+against the K derive on the same plan tables. The tables stay fixed.
+
+The landing protocol selects the provider request, distinguishes a
+miss from a fresh render and charges only the chosen answer. The first
+boundary test used an empty body as an invalid key. The original own
+predicate accepts an empty instruction sequence, so the invalid vector
+now supplies a truncated instruction. The K tests cover a missing
+landing, suffix win, suffix miss, fresh render, overflow and bad reply.
+The provider still holds the actual cache and write authority.
+
+The first combined verification failed with LSR0102, unknown K function
+plan_bytecode_page_derive. The parent includes the plan types, layout
+and basic reader but omits that operation. vendor/plan/rows_page.lsrk
+now supplies only the missing group-private declarations. The build
+checks each against a selection from the unchanged vendor files with
+local names. No parent file or public ABI changed.
+
+
+### Direct run adapter checks
+
+The reference trace also includes the real runs and position adapters
+in a separate module. The model lends one slot per old leaf to both.
+The comparison covers both move destinations, deletion order, address
+replacement, old and new identity lookup, str loans, visit accounting
+and all five Recurring calls. Disabling each of eleven methods in turn
+has to fail the comparison. The count of transitions comes from the
+calls that finished. The million raw-bit key pairs are also embedded in
+up to five alternating option, record and list layers.

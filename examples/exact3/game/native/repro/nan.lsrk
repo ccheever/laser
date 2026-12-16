@@ -1,0 +1,5 @@
+// On this arm64 Rust host, that multiplication preserves the payload.
+// This probe documents where the typed K expression canonicalizes it.
+pub fn test_gn_scale_payload() -> bool:
+	let bits: u64=0xfff8000000000001
+	return f64_to_bits(f64_from_bits(bits)*16.0)==bits

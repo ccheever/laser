@@ -1,0 +1,81 @@
+fn cl_components_origin_space(nodes, events: u32) -> bool:
+  facets no_gc, fuel
+  return events<=CL_NONE-nodes
+
+// Raw component headers carry the name key, keep bit, eleven host
+// counts and the exclusive event end. Children use CL_NONE, all other
+// events are use targets. The last duplicate definition wins. Give
+// unknown targets an ordinal on first sight and preserve their spelling.
+@export_abi
+pub fn cl_components_vertices(headers, events: Slice[u32], edit index: Slice[u32], edit vertices: Slice[u32], edit edges: Slice[u32], edit origins: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=headers.len/14
+  if not cl_components_origin_space(nodes: n,events: events.len): return CL_NONE
+  if headers.len%14!=0 or n>vertices.len/2 or n>origins.len: return CL_NONE
+  for i in 0..<index.len: index[i]=CL_NONE
+  for i in 0..<n:
+    let id=headers[i*14]
+    if id>=index.len: return CL_NONE
+    index[id]=i
+    origins[i]=i
+  var start: u32=0
+  var count=n
+  var used: u32=0
+  for i in 0..<n:
+    let p=i*14
+    if headers[p+1]>1: return CL_NONE
+    var flags=1+2*headers[p+1]
+    for j in 2..<13:
+      if headers[p+j]!=0: flags=flags|4
+    let end=headers[p+13]
+    if end<start or end>events.len: return CL_NONE
+    for j in start..<end:
+      let id=events[j]
+      if id==CL_NONE:
+        flags=flags|8
+        continue
+      if id>=index.len or used>=edges.len: return CL_NONE
+      if index[id]==CL_NONE:
+        if count>=origins.len or count>=vertices.len/2: return CL_NONE
+        index[id]=count
+        origins[count]=n+j
+        count+=1
+      edges[used]=index[id]
+      used+=1
+    vertices[i*2]=flags
+    vertices[i*2+1]=used
+    start=end
+  if start!=events.len: return CL_NONE
+  for i in n..<count:
+    vertices[i*2]=0
+    vertices[i*2+1]=used
+  return count
+
+// Instances in a projected generation compare by full structural type.
+// The producer supplies contiguous type-token runs in preorder with
+// arities and text IDs. Empty action signatures are ordinary runs.
+@export_abi
+pub fn cl_components_type_ids(tokens, ends: Slice[u32], edit ids: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if ids.len<ends.len: return 2
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>tokens.len: return 5
+    ids[i]=i
+    var base: u32=0
+    for j in 0..<i:
+      let length=ends[j]-base
+      if length==end-start:
+        var same=true
+        for k in 0..<length:
+          if tokens[base+k]!=tokens[start+k]:
+            same=false
+            break
+        if same:
+          ids[i]=j
+          break
+      base=ends[j]
+    start=end
+  if start!=tokens.len: return 5
+  return 0

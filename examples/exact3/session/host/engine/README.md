@@ -9,9 +9,9 @@ K decides the next request, what to retain, when to publish and how to fail.
 |---|---|---|
 | Interim, Interim::launch | se_start, se_capture, se_directory, se_read, se_design, se_digest, se_copy | K launch sequencing, host lends client and app resources |
 | Host::about | se_about | K initializes state, caller borrows foreign descriptor |
-| Host::send, Host::send_journaled | se_act, se_checkpoint, se_finish, se_append, se_present, se_reopen | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
+| Host::send, Host::send_journaled | se_act, se_checkpoint, se_changed, se_finish, se_payload, se_header, se_append, se_present, se_reopen | K dispatches records, commits journal and advances revisions. Host converts foreign values and lends storage |
 | Host::replay_copy, CandidateStyle::replay_candidate | se_probe, se_copy | K selects checks and restoration, host owns returned carrier |
-| StagedStyle::staged_style | se_style, se_spawn, se_walk, se_find | K sequences candidate, cleanup, callback and live replay. Host executes each request |
+| StagedStyle::staged_style | se_style, se_spawn, se_walk, se_remint | K sequences candidate, cleanup, callback and live replay. Host executes each request |
 
 Run ./check.sh with RUST_TREE pointing at the pin and the compiler and cache
 environment set. ./check.sh bench compares admission of delivered replies on
@@ -30,13 +30,17 @@ fixtures exercise the host through the public traits.
 
 Each session lends K a five-word state buffer for count, first secure
 event, applied revision, presented revision and candidate sequence.
-The storage header tracks row count, byte length and foreign slot count.
-Each six-word row holds a tag, a verdict, a scalar or foreign index and
+The storage header tracks row count, byte length and payload slot count.
+Each six-word row holds a tag, a verdict, a scalar or payload index and
 three text spans. K computes required growth and refuses short buffers
 before copying. On success se_append returns zero for local data or a
-one-based transfer slot. All ones signals refusal. Clearing releases
-the whole prefix, including every external slot. The adapter supplies the
-backing allocations and stores the foreign Reply and Scroll payloads.
+one-based payload slot. All ones signals refusal. Clearing releases
+the whole prefix, including every reply slot. The adapter supplies the
+backing allocations for generated reply rows and raw bytes. Scroll uses
+the test ID and a one-byte motion tag in two text spans. The scalar
+stores raw bits for By or Offset. Only an old untyped tag 7 with no
+motion span still requests a foreign slot. The installed probe checks
+all four variants, signed zero, a NaN payload and zero slot transfers.
 Journal and capture growth check the ABI width and reserve backing
 storage before publication. The reference uses native-width Vec lengths.
 The K array ABI has a 32-bit limit. Allocation failure outside these
@@ -47,10 +51,10 @@ the session client, the scene, callback invocation, backing storage for
 launch snapshots, paths and construction of typed requests and responses. See research.md
 for remaining policy. No shipping Rust has been removed.
 
-Scaffolding includes 62 Rust oracle and trace lines, 102 generated-input
-lines, 79 probe lines, 32 benchmark lines, 522 Python runner, base check, observation
-and trace lines, 22 replay lines, 11 Wasm driver lines, 1,191 adapter
-lines including the installer and 385 private K test lines.
+Scaffolding includes 62 Rust oracle and trace lines, 227 generated-input
+lines, 189 probe lines, 32 benchmark lines, 529 Python runner, base check, observation
+and trace lines, 38 replay lines, 11 Wasm driver lines, 1,342 adapter
+lines including the installer and 484 private K test lines.
 The optional combined runner adds 100 Python lines.
 
 The immutable launch capture stores contract bytes in the first entry,
@@ -60,9 +64,14 @@ first token preimage. The adapter exposes paths through Unix OsStr bytes.
 
 The replay cursor packs the journal index and next operation into a u64.
 After each act, K compares the returned verdict before requesting
-presentation. A failed operation stops the walk. For reminting, se_find
-requests one live item at a time until se_live accepts a match or the
-list ends. Selection transfers the matched capability to the replay.
+presentation. A failed operation stops the walk. For reminting, se_remint scans the released
+SesCapability rows using se_find and se_live. The host converts the
+selected foreign value. se_changed compares the checkpoints from the
+client. The adapter supplies the loan, then the K append publishes a
+reply slot only after the bytes and all header pairs have been copied.
+replies.lsrk imports the immutable session lead types directly from
+vendor/session/types.lsrk. Duplicate fields and their order survive.
+Binary payloads are distinct from UTF-8 messages.
 
 Run ./check.sh pair to install both this adapter and the sibling session
 API into one scratch workspace. The runner gives each static library a
@@ -119,6 +128,10 @@ successful native return in isolation. It requires a different public
 result, failed check or change in actual downstream host calls. See research.md for its scope.
 
 The build verifies every vendor/base file against the newest published
-base snapshot in this checkout, currently 006. An edited, stale, extra
+base snapshot in this checkout, currently 007. An edited, stale, extra
 or missing file fails the check. See AUDIT-RESPONSE.md for the directed
-regressions and seed 593 replay.
+regressions and mutation samples. The check compares file contents
+even when a snapshot update leaves some files unchanged. Both the
+baseline and every directed mutant require a complete version 2 report
+for the exact source path and every case. A rejected or invalidated
+entry cannot count as a test failure.

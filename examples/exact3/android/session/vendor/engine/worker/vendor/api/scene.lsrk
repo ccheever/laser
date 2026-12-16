@@ -1,0 +1,56 @@
+// exact_scene::Observed::Scroll and Phase from scene/tables/scene.json
+const EA_SCROLL: u32=3
+const EA_CHANGED: u32=1
+const EA_COMPLETED: u32=3
+const EA_MAX_NATIVE_KEY_BYTES: u64=256
+
+fn ea_range(bytes: Slice[u8]) -> EaRange:
+	facets no_gc
+	return EaRange(start: 0, count: bytes.len)
+
+@export_abi
+pub fn ea_observation_text(value: Slice[u8], offset, count: u32) -> u32:
+	facets no_gc, fuel
+	if offset>value.len or count>value.len-offset: return EA_DROPPED
+	let bytes=value.tail(offset).take(count)
+	if base_validate(bytes)!=as_u64(count): return EA_DROPPED
+	return EA_ACCEPTED
+
+fn ea_scroll_observation(session: u64, generation: u32, target: EaTarget, offset, maximum: u64, completed: bool, edit value: Slice[u8]) -> EaScrollReport:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8, 701]=fixed_new()
+	let first=base_display(bits: offset, single: false, json: false, edit dst: scratch.as_mut_slice())
+	let i=as_u32(first)
+	scratch[i]=47
+	let second=base_display(bits: maximum, single: false, json: false, edit dst: scratch.as_mut_slice().tail_mut(i+1))
+	let n=i+1+as_u32(second)
+	var phase=EA_CHANGED
+	if completed: phase=EA_COMPLETED
+	let recorded=EaObservation(session:, revision: target.revision, generation:, node: target.node, node_generation: target.generation, interaction: 0, kind: EA_SCROLL, phase:, value_offset: 0, value_count: n)
+	if n>value.len: return EaScrollReport(recorded:, status: EA_QUEUE_FULL, remaining: value.len)
+	for j in 0..<n:
+		value[j]=scratch[j]
+	return EaScrollReport(recorded:, status: EA_ACCEPTED, remaining: value.len-n)
+
+fn ea_shown_input(event: u32) -> EaShownInput:
+	facets no_gc
+	return EaShownInput(event:, secure_at_capture: false)
+
+fn ea_shown_text(node: u32, text: EaRange, secure: bool) -> EaCaptured:
+	facets no_gc
+	let target=EaTarget(revision: 0, node:, generation: 0)
+	return EaCaptured(tag: 2, target:, kind: 0, request: 0, value: text, secure_at_capture: secure)
+
+fn ea_shown_key(target: EaTarget, value: EaRange, secure: bool) -> EaCaptured:
+	facets no_gc
+	return EaCaptured(tag: 0, target:, kind: 6, request: 0, value:, secure_at_capture: secure)
+
+fn ea_shown_observation(event: u32, secure: bool) -> EaShownInput:
+	facets no_gc
+	return EaShownInput(event:, secure_at_capture: secure)
+
+fn ea_capture(event: EaCaptured) -> EaCaptured:
+	facets no_gc
+	var captured=event
+	captured.secure_at_capture=false
+	return captured

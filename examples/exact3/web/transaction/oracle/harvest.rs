@@ -64,8 +64,13 @@ fn sample(f: fn(&str) -> u64, s: &str) -> u128 {
 include!("writers.rs");
 #[cfg(linked)]
 include!("writer_fuzz.rs");
+#[cfg(linked)]
+#[path="../../shared/adapter/file_map.rs"]
+mod published;
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
+    #[cfg(linked)]
+    if mode=="region-files" {publication_test::compare();return;}
     #[cfg(linked)]
     if mode=="writer-fuzz" {compare_writers();return;}
     #[cfg(linked)]

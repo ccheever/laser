@@ -1,0 +1,133 @@
+from "xtc_transaction.lsrk" import XtcCacheUpdate, xtc_cache_update_make, XtcInstallOp, xtc_install_op_make, XtcStoredTrustState, xtc_stored_trust_state_make, xtc_cache_rollback, xtc_on_op, xtc_stored_history
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_cache_update_make(cache: 1,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+	if edge0.cache!=1: return false
+	let edge1=xtc_cache_update_make(cache: 2,anchor: 1,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+	if edge1.anchor!=1: return false
+	let edge2=xtc_cache_update_make(cache: 2,anchor: 3,stage: 1,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+	if edge2.stage!=1: return false
+	let edge3=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 1,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+	if edge3.archives!=1: return false
+	let edge4=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 1,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+	if edge4.created!=1: return false
+	let edge5=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: 1,installed: 8,restamp: 9,lock: 10,committed: 1)
+	if edge5.linked!=1: return false
+	let edge6=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: 1,restamp: 9,lock: 10,committed: 1)
+	if edge6.installed!=1: return false
+	let edge7=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: 1,lock: 10,committed: 1)
+	if edge7.restamp!=1: return false
+	let high8=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+	if high8.committed!=1: return false
+	let rcacheupdate=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+	if rcacheupdate.cache!=2 or rcacheupdate.anchor!=3 or rcacheupdate.stage!=4 or rcacheupdate.archives!=5 or rcacheupdate.created!=6 or rcacheupdate.linked!=7 or rcacheupdate.installed!=8 or rcacheupdate.restamp!=9 or rcacheupdate.lock!=10 or rcacheupdate.committed!=1: return false
+	let edge9=xtc_install_op_make(kind: 1,object: 3,ticket: 0x100000003,result: 2)
+	if edge9.kind!=1: return false
+	let high9=xtc_install_op_make(kind: 10,object: 3,ticket: 0x100000003,result: 2)
+	if high9.kind!=10: return false
+	let edge11=xtc_install_op_make(kind: 2,object: 1,ticket: 0x100000003,result: 2)
+	if edge11.object!=1: return false
+	let high12=xtc_install_op_make(kind: 2,object: 3,ticket: 0x100000003,result: 2)
+	if high12.result!=2: return false
+	let rinstallop=xtc_install_op_make(kind: 2,object: 3,ticket: 0x100000003,result: 2)
+	if rinstallop.kind!=2 or rinstallop.object!=3 or rinstallop.ticket!=0x100000003 or rinstallop.result!=2: return false
+	let edge13=xtc_stored_trust_state_make(domain: 1,channel: 3,root_version: 0x100000003,root_text: 5,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: 10,time_floor: 0x100000001)
+	if edge13.domain!=1: return false
+	let edge14=xtc_stored_trust_state_make(domain: 2,channel: 1,root_version: 0x100000003,root_text: 5,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: 10,time_floor: 0x100000001)
+	if edge14.channel!=1: return false
+	let edge15=xtc_stored_trust_state_make(domain: 2,channel: 3,root_version: 0x100000003,root_text: 1,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: 10,time_floor: 0x100000001)
+	if edge15.root_text!=1: return false
+	let edge16=xtc_stored_trust_state_make(domain: 2,channel: 3,root_version: 0x100000003,root_text: 5,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: 1,time_floor: 0x100000001)
+	if edge16.targets_sha256!=1: return false
+	let rstoredtruststate=xtc_stored_trust_state_make(domain: 2,channel: 3,root_version: 0x100000003,root_text: 5,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: 10,time_floor: 0x100000001)
+	if rstoredtruststate.domain!=2 or rstoredtruststate.channel!=3 or rstoredtruststate.root_version!=0x100000003 or rstoredtruststate.root_text!=5 or rstoredtruststate.timestamp_seq_floor!=0x100000005 or rstoredtruststate.timestamp_sha256!=7 or rstoredtruststate.timestamp_floor_keys!=8 or rstoredtruststate.targets_seq_floor!=0x100000008 or rstoredtruststate.targets_sha256!=10 or rstoredtruststate.time_floor!=0x100000001: return false
+	return true
+
+pub fn test_tx() -> bool:
+	facets no_gc, fuel
+	for i in 0..<8:
+		let r=xtc_cache_update_make(cache: 1,anchor: 2,stage: 3,archives: 4,created: 5,linked: 6,installed: 7,restamp: 8,lock: i&2,committed: i&1)
+		if xtc_cache_rollback(row: r,confirmed: i>=4)!=(i==0 or i==4 or i==6): return false
+	for i in 1..<11:
+		var r=xtc_install_op_make(kind: i,object: 8,ticket: 0x100000001,result: 0)
+		if xtc_on_op(edit row: r,kind: i+1,object: 8,ticket: 0x100000001,ok: true): return false
+		if xtc_on_op(edit row: r,kind: i,object: 7,ticket: 0x100000001,ok: true): return false
+		if xtc_on_op(edit row: r,kind: i,object: 8,ticket: 1,ok: true): return false
+		if not xtc_on_op(edit row: r,kind: i,object: 8,ticket: 0x100000001,ok: i==1): return false
+		if xtc_on_op(edit row: r,kind: i,object: 8,ticket: 0x100000001,ok: false): return false
+		if (r.result==1)!=(i==1) or (r.result==2)!=(i>1): return false
+	return true
+
+pub fn test_history() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let r=xtc_stored_trust_state_make(domain: 1,channel: 2,root_version: 5,root_text: 3,timestamp_seq_floor: as_u64(i&1),timestamp_sha256: 0,timestamp_floor_keys: i&2,targets_seq_floor: 0,targets_sha256: 4,time_floor: 0)
+		for n in 0..<34:
+			var ok=n==0
+			if i>=2: ok=n<=32 and (n!=0 or i==2)
+			if xtc_stored_history(row: r,count: as_u64(n),valid: true)!=ok: return false
+			if xtc_stored_history(row: r,count: as_u64(n),valid: false)!=(n==0 and i<2): return false
+		if xtc_stored_history(row: r,count: 0x100000000,valid: true): return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_tx(): return 2
+	if not test_history(): return 3
+	return 0
+
+@export_abi
+pub fn xtc_transaction_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_cache_update_make(cache: v,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+		return z.cache
+	if op==1:
+		let z=xtc_cache_update_make(cache: 2,anchor: v,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+		return z.anchor
+	if op==2:
+		let z=xtc_cache_update_make(cache: 2,anchor: 3,stage: v,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+		return z.stage
+	if op==3:
+		let z=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: v,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+		return z.archives
+	if op==4:
+		let z=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: v,linked: 7,installed: 8,restamp: 9,lock: 10,committed: 1)
+		return z.created
+	if op==5:
+		let z=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: v,installed: 8,restamp: 9,lock: 10,committed: 1)
+		return z.linked
+	if op==6:
+		let z=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: v,restamp: 9,lock: 10,committed: 1)
+		return z.installed
+	if op==7:
+		let z=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: v,lock: 10,committed: 1)
+		return z.restamp
+	if op==8:
+		let z=xtc_cache_update_make(cache: 2,anchor: 3,stage: 4,archives: 5,created: 6,linked: 7,installed: 8,restamp: 9,lock: 10,committed: v)
+		return z.committed
+	if op==9:
+		let z=xtc_install_op_make(kind: v,object: 3,ticket: 0x100000003,result: 2)
+		return z.kind
+	if op==11:
+		let z=xtc_install_op_make(kind: 2,object: v,ticket: 0x100000003,result: 2)
+		return z.object
+	if op==12:
+		let z=xtc_install_op_make(kind: 2,object: 3,ticket: 0x100000003,result: v)
+		return z.result
+	if op==13:
+		let z=xtc_stored_trust_state_make(domain: v,channel: 3,root_version: 0x100000003,root_text: 5,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: 10,time_floor: 0x100000001)
+		return z.domain
+	if op==14:
+		let z=xtc_stored_trust_state_make(domain: 2,channel: v,root_version: 0x100000003,root_text: 5,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: 10,time_floor: 0x100000001)
+		return z.channel
+	if op==15:
+		let z=xtc_stored_trust_state_make(domain: 2,channel: 3,root_version: 0x100000003,root_text: v,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: 10,time_floor: 0x100000001)
+		return z.root_text
+	if op==16:
+		let z=xtc_stored_trust_state_make(domain: 2,channel: 3,root_version: 0x100000003,root_text: 5,timestamp_seq_floor: 0x100000005,timestamp_sha256: 7,timestamp_floor_keys: 8,targets_seq_floor: 0x100000008,targets_sha256: v,time_floor: 0x100000001)
+		return z.targets_sha256
+	return 255

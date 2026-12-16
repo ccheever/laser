@@ -1,0 +1,20 @@
+// Checked open holds only numbers it actually created. The destructor
+// attempts cleanup in insertion order even when a removal fails.
+pub record MadeFiles:
+	disk: u32
+	next: u32
+
+pub fn made_file(edit files: Arena[u32], number: u32, created: bool) -> bool:
+	if not created: return true
+	return files.push(number)
+
+pub fn made_synced(edit files: Arena[u32], success: bool) -> bool:
+	if not success: return false
+	files.clear()
+	return true
+
+pub fn made_next(edit guard: MadeFiles, files: Arena[u32]) -> u64:
+	if guard.next>=files.len: return 4294967296
+	let n=files.at(guard.next)
+	guard.next+=1
+	return as_u64(n)

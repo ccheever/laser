@@ -14,18 +14,18 @@ fn pt_span(table: Slice[u8], slot: u32) -> u64:
 			n+=1
 	return 0
 
-fn pt_copy_word(table: Slice[u8], slot: u32, edit dst: Slice[u8]) -> u32:
-	let span=pt_span(table:,slot:)
-	let word=table.tail(as_u32(span))
-	let n=as_u32(span>>32)
-	if dst.len<n: return 0
-	return pt_append(edit dst:,at: 0,data: word.take(n))
-
+// The host lends the concatenated literal bytes as static storage.
+// Offsets in this table stay valid for the lifetime of the program.
 @export_abi
-pub fn pt_name(domain,tag: u32, edit dst: Slice[u8]) -> u32:
-	if domain==0: return pt_copy_word(table: PT_CODES,slot: tag,edit dst:)
-	if domain==1: return pt_copy_word(table: PT_ERROR_PHASES,slot: tag,edit dst:)
-	return pt_copy_word(table: PT_KEYS,slot: tag,edit dst:)
+pub fn pt_name(domain,tag: u32) -> u64:
+	if domain==0: return pt_span(table: PT_CODES,slot: tag)
+	if domain==1:
+		let phase=pt_span(table: PT_ERROR_PHASES,slot: tag)
+		if phase==0: return 0
+		return phase+as_u64(PT_CODES.len)
+	let key=pt_span(table: PT_KEYS,slot: tag)
+	if key==0: return 0
+	return key+as_u64(PT_CODES.len+PT_ERROR_PHASES.len)
 
 fn pt_arg(t: Slice[u64], text: Slice[u8], obj,i,want: u32, required: bool, fallback: u64, edit dst: Slice[u64]) -> bool:
 	if dst[0]!=0: return false

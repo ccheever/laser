@@ -1,0 +1,15 @@
+from "measurer.lsrk" import AhMeasurer, ah_measurer_create, ah_measurer_find, ah_measurer_reply
+
+@export_abi
+pub fn ah_jm_begin(mode: u32,inline_runs,has_runs: bool) -> u32:
+	return ah_measurer_find(s:ah_measurer_create(mode:,inline_runs:,has_runs:))
+
+@export_abi
+pub fn ah_jm_complete(op: u32,inline_runs,ok: bool) -> u32:
+	var s=AhMeasurer(op:,inline_runs:)
+	ah_measurer_reply(edit s:,ok:)
+	return ah_measurer_find(s:)
+
+@export_abi
+pub fn ah_jm_admit(status: i32,vm,measurer: bool) -> bool:
+	return status==0 and vm and measurer
