@@ -84,6 +84,21 @@ mod history_probe {
             raw.strings.set(id,*name);
         }
         sample(&Plan::new(&raw));
+        // An authored inert binding, a zero minimum width and container
+        // units, each of which selects a different part of the split CSS
+        // and runtime. Source refuses minWidth=0, so the row is edited.
+        let src=split.replace("    button press=goNote\n","    button press=goNote inert=false\n");
+        assert!(src!=split);
+        sample(&Plan::new(&contract::compile(&src).unwrap()));
+        let mut raw=contract::compile(split).unwrap();
+        raw.route_splits[0].min_width=0;
+        sample(&Plan::new(&raw));
+        raw.route_splits[0].min_width=600;
+        let plan=Plan::new(&raw);
+        plan.facts.container_units.set(true);
+        for embed in [true,false] {
+            Input::style(&plan,embed).record("split_style",split::style_for(&plan,embed).as_bytes());
+        }
     }
     #[test]
     fn history_vectors() {

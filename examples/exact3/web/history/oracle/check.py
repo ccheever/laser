@@ -309,9 +309,22 @@ def whole(source):
         assert reference['pin']==evidence['rust_pin']
         assert reference['rustc']==linked['rustc']
         result=difference(reference,linked)
+        # Noise control: a test failing on one side only is rerun alone in
+        # alternating pairs (compare.rerun). It is noise only when the side
+        # that passed in the suite fails it at the same place and the side
+        # that failed passes it. Any other difference fails the gate.
+        from compare import rerun
+        unexplained=[]
         for name,row in result.items():
-            assert not row['stock_only'] and not row['linked_only'],(name,row['stock_only'],row['linked_only'])
-            assert row['stock']==row['linked'],(name,row['stock'],row['linked'])
+            control,trial=row['stock'],row['linked']
+            assert control[0]+control[1]==trial[0]+trial[1] and control[2]==trial[2],(name,control,trial)
+            row['reruns']={}
+            for test,failing in [(t,'linked') for t in row['linked_only']]+[(t,'stock') for t in row['stock_only']]:
+                r=rerun(work,name,test,failing)
+                row['reruns'][test]=r
+                print('rerun',name,test,r['failed'],'noise' if r['noise'] else 'difference',flush=True)
+                if not r['noise']: unexplained.append((name,test))
+        assert not unexplained,unexplained
         return result
     with ThreadPoolExecutor(max_workers=2) as pool:
         sampling=pool.submit(sample)
