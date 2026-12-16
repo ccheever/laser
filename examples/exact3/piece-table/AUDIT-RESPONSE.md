@@ -56,6 +56,30 @@ snapshot 007 here. Refreshed copies matched and the check now compares
 every vendored file against the newest snapshot. The existing comparison
 of individual stock and adapted test outcomes remains in force.
 
+### Round 4 verification
+
+The clean archive passed 340 tests per native arm and on Wasm. It
+refused all 25 named faults. Both stock and adapted integrations passed
+45 tests and failed the same three governance checks. The parent check
+returned 2 for those matched failures and the rows stay at rung 2.
+
+Sampling covered the changed row code and the shared diagnostic formatter
+whose vectors changed. Of 80 faults, 66 failed the original fast or full
+Wasm replay. The other 14 received individual follow-up tests. The row
+case inserts a growth before an equal tail. Retention must be true while
+exact equality must be false. The TOML cases compare complete diagnostics
+from Rust for dates, offsets, times, assignments, tables and radix or
+overflow errors. A private guard test also calls the large-number
+formatter with an out-of-base digit that the normal lexer would reject.
+
+The extra K cases and the original Rust error extractor are in
+oracle/round4. The follow-up runner uses the same committed pt_replay
+helper and records each failed test name. The check verifies hashes of
+the code, compiler pin, vendor files, replay inputs, samples and extra
+cases, then runs the additional tests on the unmodified port. To repeat
+the survivor checks, run `python3 oracle/sweep.py --record` in a disposable
+copy with the compiler environment and TMPDIR set.
+
 ## Round 3 at compiler 9d7587d8
 
 ### PT-A. TOML conversion order and diagnostics

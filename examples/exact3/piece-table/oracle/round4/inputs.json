@@ -1,5 +1,11 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "equivalent": {},
+  "follow_up": {
+    "oracle/followup.py": "626cb08e3a90f7873f6b74f410d21d7be322ddb92b341b937999b63fbfb4e277",
+    "oracle/round4/errors.rs": "edbbbc0cc5a3a8dc014b7e8bc0a807ebd9fd45f2a11ec76fb49d26af8af30109",
+    "oracle/round4/witness.lsrk": "23a381447aee46209585c2a967820f53146c1aaf02e765170477456bcb606972"
+  },
   "inputs": {
     "api.lsrk": "06d25a0e6313672c5acb2fa5fabfdcb8a9b0c4f247f681982921d1a84d4cdc76",
     "oracle/env.sh": "d0d59a49d2a8f73b6e7db514e628d881ff0b1443cb65ba905f2210b175da05b0",
@@ -42,5 +48,69 @@
     "mutate.py": "2240bcdc2a5f53b75d019a6fc91b108df7d2d241935f2a091824b05cde89bc25",
     "mutations.tsv": "f45b1ec4f791145d7db04468b2ae919a6c442c63948928c32f5afd993c5866f1"
   },
-  "runs": {}
+  "refused_again": {
+    "rows.lsrk:266 exact -> false": [
+      "test_growth_prefix_insertion"
+    ],
+    "shared-toml/diagnostic.lsrk:135 code==11 -> false": [
+      "test_toml_diagnostic_00"
+    ],
+    "shared-toml/diagnostic.lsrk:159 code==36 -> false": [
+      "test_toml_diagnostic_01"
+    ],
+    "shared-toml/diagnostic.lsrk:170 code==47 -> false": [
+      "test_toml_diagnostic_02"
+    ],
+    "shared-toml/diagnostic.lsrk:171 code==48 -> false": [
+      "test_toml_diagnostic_03"
+    ],
+    "shared-toml/diagnostic.lsrk:183 code==60 -> false": [
+      "test_toml_diagnostic_04"
+    ],
+    "shared-toml/diagnostic.lsrk:185 code==62 -> false": [
+      "test_toml_diagnostic_05"
+    ],
+    "shared-toml/diagnostic.lsrk:187 code==64 -> false": [
+      "test_toml_diagnostic_06"
+    ],
+    "shared-toml/diagnostic.lsrk:190 code==67 -> false": [
+      "test_toml_diagnostic_07"
+    ],
+    "shared-toml/diagnostic.lsrk:199 code==76 -> false": [
+      "test_toml_diagnostic_08"
+    ],
+    "shared-toml/diagnostic.lsrk:218 code==102 -> false": [
+      "test_toml_diagnostic_09"
+    ],
+    "shared-toml/diagnostic.lsrk:220 code==104 -> false": [
+      "test_toml_diagnostic_10"
+    ],
+    "shared-toml/diagnostic.lsrk:83 != -> ==": [
+      "test_toml_diagnostic_11",
+      "test_toml_diagnostic_12"
+    ],
+    "shared-toml/diagnostic.lsrk:91 >= -> >": [
+      "test_large_bad_digit"
+    ]
+  },
+  "runs": {
+    "rows.lsrk": {
+      "command": "kmutate rows.lsrk --root . --fast 'bash oracle/fault.sh rows' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 1,
+        "refused": 39
+      },
+      "result_sha256": "2629fe7c38e025fbd426263ecb1855faeed0680de3707fa7faad189786242912",
+      "seeded": 40
+    },
+    "shared-toml/diagnostic.lsrk": {
+      "command": "kmutate shared-toml/diagnostic.lsrk --root . --fast 'bash oracle/fault.sh diagnostic' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 13,
+        "refused": 27
+      },
+      "result_sha256": "8e28b0749ad2af04b47c70e70a8b8dd83541f76f690b01772048c4fbb3ae73f1",
+      "seeded": 40
+    }
+  }
 }

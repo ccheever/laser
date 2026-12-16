@@ -136,5 +136,5 @@ node oracle/trace.js "$work/test.wasm"
 ```
 
 The check script, top-level oracle files and private tests contain
-2,102 lines of scaffolding, plus 245 adapter lines and 287 generated
+2,380 lines of scaffolding, plus 246 adapter lines and 319 generated
 vector lines. These counts exclude the port and do not earn coverage.

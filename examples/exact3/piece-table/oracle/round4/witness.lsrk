@@ -1,0 +1,82 @@
+// Retention can skip an inserted pair before a matching tail. Exact
+// equality for change detection cannot skip that same pair.
+pub fn test_growth_prefix_insertion() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var events: FixedArray[u32,512]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	var p=pt_state()
+	if not pt_init(edit t: t.as_mut_slice()): return false
+	let root=pt_table(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s: b"a=[[1,'a']]\nz=[[1,'x'],[1,'a']]")
+	if root==0: return false
+	let a=pt_get(t: t.as_slice(), b: b.as_slice(), n: root, key: b"a")
+	let z=pt_get(t: t.as_slice(), b: b.as_slice(), n: root, key: b"z")
+	if a==0 or z==0: return false
+	if not pt_growth(t: t.as_slice(), b: b.as_slice(), a:, z:, exact: false): return false
+	return not pt_growth(t: t.as_slice(), b: b.as_slice(), a:, z:, exact: true)
+
+// Internal guard. The normal lexer rejects 2 in binary before this
+// overflow formatter ever sees the invalid digit.
+pub fn test_large_bad_digit() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let expected=b"integer number overflowed"
+	let size=bd_large(s: b"0b2", edit dst: dst.as_mut_slice(), at: 0)
+	return size==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_toml_diagnostic_00() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k={a=1=2}", msg: b"", ret: b"", files: b"", status: 4294967477, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 7\n  |\n1 | k={a=1=2}\n  |       ^\nextra assignment between key-value pairs, expected `,`\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_01() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=2001-13-01", msg: b"", ret: b"", files: b"", status: 4294967477, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=2001-13-01\n  |   ^^^^^^^^^^\ninvalid date, expected month between 01 and 12\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_02() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k={a]", msg: b"", ret: b"", files: b"", status: 4294967459, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 5\n  |\n1 | k={a]\n  |     ^\ninvalid inline table element, expected `=`\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_03() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k={]", msg: b"", ret: b"", files: b"", status: 4294967457, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 4\n  |\n1 | k={]\n  |    ^\ninvalid inline table element, expected key\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_04() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=2024-02-01T01:02:03Q", msg: b"", ret: b"", files: b"", status: 4294967497, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=2024-02-01T01:02:03Q\n  |   ^^^^^^^^^^^^^^^^^^^^\ninvalid offset, expected `Z`, +OFFSET, -OFFSET\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_05() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=2024-02-01T01:02:03+11:1", msg: b"", ret: b"", files: b"", status: 4294967507, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=2024-02-01T01:02:03+11:1\n  |   ^^^^^^^^^^^^^^^^^^^^^^^^\ninvalid offset, expected a two-digit minute (MM)\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_06() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=2024-02-01T01:02:03+24:11", msg: b"", ret: b"", files: b"", status: 4294967509, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=2024-02-01T01:02:03+24:11\n  |   ^^^^^^^^^^^^^^^^^^^^^^^^^\ninvalid offset, expected hours between 00 and 23\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_07() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=2024-02-01T10", msg: b"", ret: b"", files: b"", status: 4294967471, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=2024-02-01T10\n  |   ^^^^^^^^^^^^^\ninvalid time, expected `:` (HH:MM)\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_08() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=12:23:", msg: b"", ret: b"", files: b"", status: 4294967452, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=12:23:\n  |   ^^^^^^\ninvalid time, expected second\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_09() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"]", msg: b"", ret: b"", files: b"", status: 4294967441, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 1\n  |\n1 | ]\n  | ^\nmissing table open, expected `[`\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_10() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=0B1", msg: b"", ret: b"", files: b"", status: 4294967454, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=0B1\n  |   ^^\nradix must be lowercase, expected `0b`\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_11() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=0x8000000000000000", msg: b"", ret: b"", files: b"", status: 4294967470, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=0x8000000000000000\n  |   ^^^^^^^^^^^^^^^^^^\nu64 value was too large\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_12() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=0x10000000000000000", msg: b"", ret: b"", files: b"", status: 4294967532, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=0x10000000000000000\n  |   ^^^^^^^^^^^^^^^^^^^\ninvalid type: integer `18446744073709551616` as i128, expected any valid TOML value\n; repair the row before merging")
+
+pub fn test_toml_diagnostic_13() -> bool:
+	facets no_gc, fuel
+	return pt_replay(op: 1, a: b"", z: b"k=01:02:03Q", msg: b"", ret: b"", files: b"", status: 4294967445, want: b"pieces.toml#piece[unknown]: TOML parse error at line 1, column 3\n  |\n1 | k=01:02:03Q\n  |   ^^^^^^^^^\ninvalid datetime\n; repair the row before merging")
