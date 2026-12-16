@@ -1995,3 +1995,57 @@ incomplete all-groups run prevent a whole-crate claim. The earlier broad
 params CLI comparison with 117 failures is separate from the passing
 library and termination tests. The 186-row audit and the seven partial
 style rows retain their prior rungs.
+
+## Production build mode and independent measurements
+
+The fleet's clean run at aa4e82d684f rejected `./check.sh build` as
+an unknown argument. The new [driver](oracle/build.py) stages the
+frozen types and complete production assembly before running two
+release commands with Lean. It shares the compiler options with
+[the combined check](oracle/groups.py). It skips the separate verify,
+ABI generation, tests and Rust setup. The first local archive attempt
+used a subdirectory prefix twice and staged no check.sh. Using the
+repository root for the archive corrected the path.
+
+| Snapshot | Inputs | Compiler cache | Time | Peak RSS (KiB) | Lean on both targets |
+|---|---:|---|---:|---:|---:|
+| 2b15bddab0 tracked archive | 612 | Empty | 258.64 s | 1,494,624 | 34,404/54,680 |
+| 2b15bddab0 clean clone | 612 | Warm native | 166.54 s | 1,492,672 | 34,404/54,680 |
+| bbd765a851 clean clone | 614 | Empty | 262.84 s | 1,500,200 | 34,455/54,831 |
+
+For each local clone I checked out aa4e82d684f and fast-forwarded to
+the lane commit. The tree was clean before and after each build. Both
+cold runs used an empty cache, no Rust tree setting, and disabled
+Cargo, rustc, rustdoc and Node. The 612-source artifacts match between
+the two runs. The 614-source list adds the folded index and Forma's
+folding module. All 26 groups with production files are present.
+The elements and entry directories had yet to land. See
+`fleet_build_3214567e` in [the evidence](evidence.json) for the source
+and output hashes. Three separate failure probes confirmed a nonzero
+exit and no success manifest on native failure, missing native output
+and Wasm failure. No compiler substitute contributed to the timings.
+
+## Finished parameter probe lookup
+
+[The parameter index](shared/param_folded.lsrk) uses the frozen
+ClFolded fields to split token and icon buckets. It reads a completed
+probe from Forma, preserves the first row for each name and tuple,
+and exposes the original numeric bits and CSS by byte offset. The
+override index retains the first written span by reverse insertion.
+A separate written value takes precedence over that span and restores
+range checking. These operations replace the maps and range-site
+decision in Folded::new and folded_in. Materialized design checking
+remains with Forma. No consumer row has been promoted.
+
+Three focused cases passed three-arm parity and release Wasm. They
+include direct comparison to forma_folds_find, two tuples, duplicate
+spelling, an icon with the same name, a negative zero, a refused
+probe and visibility before and after sealing. The fault consumer
+rejected the reserved span and a short table. A single-job 40-fault
+sweep used the direct dev Wasm replay for `--fast`, followed by the
+fault consumer on survivors. The first 35 were rejected directly.
+The additional collision and malformed row cases rejected four of
+the remaining five on replay. The remaining equivalent is recorded
+in [the ledger](mutation-survivors.tsv). Across 30 recorded campaigns
+the totals are 1,200 seeds, 1,050 direct refusals, 122 additional
+refusals and 28 equivalents with no timeouts.

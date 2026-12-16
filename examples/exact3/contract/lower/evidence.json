@@ -71888,5 +71888,70 @@
         "termination_pass": false
       }
     }
+  },
+  "fleet_build_3214567e": {
+    "command": "./check.sh build",
+    "base": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+    "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "drivers": {
+      "check.sh": "02be6ec732ae7d72aa92558bdb850f8b6310108b6d3bd25bf0d6fb325f4f1e2d",
+      "oracle/build.py": "1c1404ad832bc359f01b2387dc8c87f94d9383419c1bf010c3b94cc26abc5d42",
+      "oracle/groups.py": "c87c18d66f243dc187e76c43ef1c82637b2214dbc023c852a4c988a75cc25c10",
+      "oracle/join.py": "4d2b6d115a29249fcd17d2b7484810d167e0cd4172c1e91b6b907948ed0f4b50"
+    },
+    "runs": {
+      "fleet-cold": {
+        "commit": "2b15bddab03f6aa1146562f771c2a2332c5e5442",
+        "inputs": 612,
+        "cold": true,
+        "seconds": 258.64,
+        "maximum_rss_kib": 1494624,
+        "approved": 34404,
+        "sites": 54680,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "combined.lsrk": "b7270a0d3827e0df88d6e61ef302f1f7de34305a4a133d0d73d8d2312e815b97",
+          "libcombined.a": "264d65a80a9ddfd573381e16abb15420e72ee02c31c718c9112db9c33ec355e8",
+          "combined.wasm": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
+        }
+      },
+      "fleet-integration": {
+        "commit": "2b15bddab03f6aa1146562f771c2a2332c5e5442",
+        "inputs": 612,
+        "cold": false,
+        "seconds": 166.54,
+        "maximum_rss_kib": 1492672,
+        "approved": 34404,
+        "sites": 54680,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "combined.lsrk": "b7270a0d3827e0df88d6e61ef302f1f7de34305a4a133d0d73d8d2312e815b97",
+          "libcombined.a": "264d65a80a9ddfd573381e16abb15420e72ee02c31c718c9112db9c33ec355e8",
+          "combined.wasm": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
+        }
+      },
+      "fleet-614": {
+        "commit": "bbd765a851af8bdf06a38892df478bca236f6c3c",
+        "inputs": 614,
+        "cold": true,
+        "seconds": 262.84,
+        "maximum_rss_kib": 1500200,
+        "approved": 34455,
+        "sites": 54831,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "combined.lsrk": "48d882f98897204a42dbf93d77ff7c59634d6da2f2855fcdf12d0448adbcff88",
+          "libcombined.a": "d930498697e56dc9b63cf652976196eddec9e4d34b276acd5cd674037db4ed44",
+          "combined.wasm": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
+        }
+      }
+    },
+    "scope": "Production native archive and wasm32 only. Clean local integration clones with lane commits applied. Cold runs block Cargo, rustc, rustdoc and Node. The 612-file cold run uses a tracked crate archive.",
+    "failure_probes": [
+      "native nonzero",
+      "wasm nonzero",
+      "native output absent"
+    ]
   }
 }
