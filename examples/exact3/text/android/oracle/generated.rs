@@ -100,5 +100,31 @@ fn main() {
             _ => panic!("case {i}: {raw:?}"),
         }
     }
-    println!("{maps} {valid} {invalid}");
+    println!("{maps} {valid} {invalid} {}", longest_face());
+}
+
+// A single packed face can occupy the entire u16 span. Test all lead
+// bytes in that final byte and repeat with a truncated glyph record too.
+fn longest_face() -> usize {
+    let mut raw = vec![0; 4];
+    raw.extend(1u32.to_le_bytes());
+    raw.extend(u16::MAX.to_le_bytes());
+    raw.extend(std::iter::repeat_n(b'x', usize::from(u16::MAX)));
+    let last = raw.len() - 1;
+    raw.extend(1u32.to_le_bytes());
+    raw.extend([0; 22]);
+    let mut cases = 0;
+    for b in 0..=255u8 {
+        raw[last] = b;
+        for n in [raw.len() - 1, raw.len()] {
+            let rust = reference::decode_packed_run(&raw[..n]);
+            let port = adapter::decode_packed_run(&raw[..n]);
+            assert_eq!(
+                rust, port,
+                "maximum name, final byte {b}, buffer length {n}"
+            );
+            cases += 1;
+        }
+    }
+    cases
 }
