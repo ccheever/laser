@@ -3,6 +3,7 @@ import csv, hashlib, json, os, re, subprocess
 from pathlib import Path
 from audit import audit, float_literals
 from cases import cases
+from results import validate
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -45,11 +46,12 @@ def report(out):
     control.write_text(src)
     laser=os.environ['LASER']
     wasm=out/'control.wasm'
-    subprocess.run([laser,'test',control],check=True)
+    raw=subprocess.check_output([laser,'test',control,'--json','--native-timeout-ms','3600000'],text=True)
+    tests=validate(control,raw)['tests']
+    print(tests,'native tests passed per arm')
     subprocess.run([laser,'build',control,'--target=wasm32','--lean','--release',
                     '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',wasm],check=True)
     result=subprocess.check_output(['node','oracle/wasm.mjs',wasm],text=True)
-    tests=src.count('pub fn test_sc_')
     assert int(result.split()[0])==tests
     print(result.strip())
     data=dict(command='./check.sh sweep',laser=os.environ.get('K_PIN') or os.environ['LASER_PIN'],files=counts,control_tests_per_arm=tests,
