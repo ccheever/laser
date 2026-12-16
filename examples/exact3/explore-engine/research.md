@@ -401,7 +401,7 @@ in a standalone export with empty build caches and the local offline
 registry. Both produced identical evidence.json bytes. The two runs
 were on Linux x86-64. No macOS result is claimed.
 
-## Shared rows on compiler 3214567e
+## Shared rows on compiler 3214567e before the retest
 
 The initial cold run began on 335a4d45 and ended after the installed
 compiler changed. The identity guard stopped the run at 62m19s. I repeated
@@ -538,3 +538,26 @@ or model that needs more than a u32 loan remains unsupported.
 
 See AUDIT-RESPONSE.md for the mutation evidence and the distinction
 between the differential check and rung 3.
+
+
+### Retest timing and sweep inputs
+
+The benchmark now requests the same host-dev Cargo artifacts as the
+comparison. A separate library-only Cargo selection started rebuilding
+the dependencies under a different feature set and blocked the suite's
+build lock. I interrupted that build and used the stock test graph for
+both. The benchmark still compiles its own paired driver and checks the
+four inputs before timing them.
+
+The result in oracle/benchmark-3214567e-retest.txt is ten alternating
+pairs of 400,000 policy parses. The medians were 5.85 ms Rust, 7.03 ms K
+and 5.37 ms Rust control. The combined high-water mark was 2,500 KiB.
+These figures measure policy parsing and the ABI, with substantial
+variation from host load. The benchmark subset has 68 Lean approvals
+and 43 residual checks.
+
+Both sampled and targeted mutations now have content signatures.
+The latter require a completed comparison with failed tests. The
+sampled set includes compiler refusals and one loop whose changed
+termination condition can stall on an empty key. oracle/rank.py
+confirms that change by a terminating comparison on an empty table.

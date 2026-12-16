@@ -75,8 +75,9 @@ group.update(approved=proof['lean_approved_sites'], residual=proof['lean_total_s
 library()
 print('Lean',group['approved'],group['residual'],flush=True)
 group=report['oracle']=dict(commands=[])
-args=['test','--no-run','--profile','host-dev','-p','exact-explore-engine'] if not bench else [
-    'build','--profile','host-dev','--lib','-p','exact-explore-engine','-p','exact-model','-p','exact-explore']
+# Use the same Cargo graph in the benchmark. Selecting only three
+# libraries can change feature unification and rebuild the engine.
+args=['test','--no-run','--profile','host-dev','-p','exact-explore-engine']
 messages=run('cargo',*args,'--locked','--offline','--message-format=json',cwd=rust)
 messages=[m for m in map(json.loads,messages.splitlines()) if m['reason']=='compiler-artifact']
 artifacts=[f for m in messages for f in m['filenames'] if f.endswith(('.rlib','.so','.dylib','.rmeta'))]
