@@ -25,6 +25,9 @@ checks full UTF-8 diagnostics, including nested array and field paths.
 Look-part decoding compares error kind and offset, digest and round trip.
 Look-part admission compares the refusal code or successful decode count.
 Two more comparisons check closed primitive codecs and key membership.
+Another million seeded cases compare the closed Style value against
+stock Data::decode, including the exact error offset, and check its
+bytes against Data::encode after replacing a held value.
 Three further million-case runs use seed `c98df1426a7051b3` in
 oracle/owned.rs. These compare the setup and current words with stock
 Data, a sealed Blob with an encoded byte vector, and the digest of
@@ -84,20 +87,20 @@ for empty values in oracle/limits.lsrk.
 Reproduce the additional sample for this review with
 
 ```sh
-SAMPLE_SIZE=12 SAMPLE_JOBS=2 SAMPLE_SEED=31 ./oracle/sample.sh seeds.lsrk command_value.lsrk display.lsrk
+SAMPLE_SIZE=8 SAMPLE_JOBS=2 SAMPLE_SEED=37 ./oracle/sample.sh native_owner.lsrk resource.lsrk style.lsrk tracking.lsrk look_error.lsrk
 ```
 
-For these three files the fast command in oracle/fast.py tests only
-the affected K declarations, using the fixed stock command or restore
-vectors. Only accepted edits proceed to the full group vector suite.
-The sample hashes the exact K inputs, including the reduced provider
-projection, the native owner and the scripts and vectors in oracle.
-oracle/sample-10-inputs.tsv records the pin and SHA-256 for each file.
-The last step of check.sh uses repro/sweep.py to reconstruct that
-projection independently. It prints a cached count only when all
-three digests and compiler pins match. A surviving mutation needs
-a matching file, line, change and reason in mutation-survivors.tsv.
-The 231 targeted checks run in the full replay.
+The fast command tests only the affected K declarations. The owner
+replays a stock sealed history. The diagnostics check compares stock
+messages and delivery receipts. Only accepted edits proceed to the full
+vector suite for that build. The sample hashes the exact K inputs,
+including the provider projections, the native owner and the scripts
+and vectors in oracle. oracle/sample-11-inputs.tsv records the pin and
+SHA-256 for each file. The last step of check.sh uses repro/sweep.py to
+reconstruct those inputs. It prints a cached count only when all five
+digests and compiler pins match. A surviving mutation needs a matching
+file, line, change and reason in mutation-survivors.tsv.
+The 242 targeted checks run in the full replay.
 
 ### Bake delivery and fallback checks
 
@@ -132,11 +135,11 @@ work is excluded from the ported behavior.
 
 | File | K called at run time | Rust or other owner |
 |---|---|---|
-| authoring | Listing order, eligibility and diagnostics, resource classification, numeric wrapper classification, command tool iteration, extent and default validation and full diagnostic text, duplicate command checks, column sort selection, node encoding and interning index, tool and key expansion, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph and delivery of host errors |
+| authoring | Lifecycle Blob and Seen metadata, listing order, eligibility and diagnostics, resource classification, numeric wrapper classification, command tool iteration, extent and default validation and full diagnostic text, duplicate command checks, column sort selection, node encoding and interning index, tool and key expansion, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph and delivery of host errors |
 | authoring/command_value | Complete byte walk, path and offset, integer bounds, real comparison, shortest decimal output and exact error text | Adapter packs borrowed descriptions and returns the UTF-8 bytes as a String |
 | content | Separate sealed and current four-byte arguments on load, canonical resource digest from a detached payload, computed and supplied registration descriptors, setup request order, hook selection, failure handling, stage counters, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, free slot reuse, queue storage, due prefix, seeded registration flag, refusal text, ordered typed arguments and receipt bytes | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world setup counter, typed Fragment delivery, fault effects and live game payloads |
-| look_read | Description request, bake validation, provider and scope choice, declaration and identity, lookup, dependency flags, decode or clone request and completion | The game supplies constants and typed Data methods. The host performs the requested operation, records dependencies and raises the scope error |
-| look_rows | Directory insertion, replacement and spelling collisions, change comparison, retained packed transport, decode cursor, unpack and pack, digest, work counts, header, duplicate readers, row order, key, reader lookup and canonical comparison | Game payload codecs, typed Rc table, type names, reader closures and publication in the simulation |
+| look_read | Description request, bake validation, provider and scope choice, declaration and identity, lookup, dependency routing and deduplication, native failure messages, decode or clone request and completion | The game supplies constants and typed Data methods. The host performs the requested operation, retains the mixed dependency list and raises the scope error |
+| look_rows | Closed Style storage, look refusal text and receipts, directory insertion, replacement and spelling collisions, change comparison, retained packed transport, decode cursor, unpack and pack, digest, work counts, header, duplicate readers, row order, key, reader lookup and canonical comparison | Game payload codecs, typed Rc table, type names, reader closures and publication in the simulation |
 
 The standalone K session additionally supports detached initialization,
 reuse on restore, stable admission, work counters, the Blob makers and
@@ -199,6 +202,30 @@ codec on both words when loading. Only the closed binding assumes
 those bytes represent Args.bytes. The generic bridge preserves all
 32 bits and leaves type checks to the actual game's decoder.
 
+### Explicit game bindings and look dependencies
+
+The lifecycle list binds its two registered resources to the published
+Blob and Seen body keys. K validates each ID, builds its declared Shape,
+reads the field and About records, and emits the wire header and names.
+The adapter converts them to Description nodes in the actual game build.
+The stock comparison covers the entire export and digest. Other lists
+retain their original constructors.
+
+For Style, the adapter lends keys and scalar inputs to gc_content_style_rows.
+A GcHeldDirectory owns the sorted values and spelling pool during
+construction. K packs the resulting directory with Game Data's writer.
+Each loan reads the selected span through gc_content_style_read. All
+slots share a single typed conversion function. The 8 and 64 row histories
+compare presentation work and require one rendered value to change.
+The resource and Style bindings run in the additional reference harness.
+
+At a development read the adapter projects the existing Look triples for
+the active or outside bank. The shared Reads recorder applies the fault
+mask and suppresses duplicates. Only its new entry crosses back to the
+mixed Rust recorder. The native refusal bridge preserves borrowed and
+owned argument variants. The oracle compares text and receipt bytes
+for E0751 through E0754. The delivery panic bridge remains in Rust.
+
 ### Reuse of supplied roots
 
 During load, Rust projects the initial resource IDs, digests and slots
@@ -231,7 +258,9 @@ span. The concrete world resource stays with Rust.
 The closed game also has a native owner in `native_owner.lsrk`.
 It builds separately with `--owner GcLiveSeal`. Its source projection
 uses the lead's shared declarations and the same Blob maker and hash
-as the group join. The owner holds the argument state and claims
+as the group join. GcBlobMaker runs against setup arguments or an
+identity resolver with a supplied digest. GcSealedSlot owns the digest
+and immutable root together. The owner holds the argument state and claims
 on one sealed resource per sharing domain across calls. Its opaque
 indices refer to immutable snapshots or game views. Releasing a view
 invalidates that index. The last claim releases the Blob. Destroying
@@ -240,7 +269,7 @@ This specialization admits one decoded input per call and keeps no
 pending inputs between calls. It does not expose a typed World borrow.
 
 The independent host runs three NoContentSetup and eight Blob histories,
-100,000 seeded operations and ten bypasses covering construction and
+100,000 seeded operations, ten bypasses and ten replacements covering construction and
 all eight methods. The portable replay appends a driver to the same
 owner source and runs all eleven histories in three-arm tests and
 Wasm. One invocation owns the lifetime of each sharing domain.
@@ -356,8 +385,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The thirteen files in join total 2,365 lines of production K. The separate
-native owner adds 118 lines. The oracle harness is 4,850 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,804 lines including its overlay
+The seventeen files in join total 2,536 lines of production K. The separate
+native owner adds 122 lines. The oracle harness is 5,140 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 2,010 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.
