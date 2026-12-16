@@ -114,9 +114,16 @@ for seed, data in schedules.items():
     tests.append(f'pub fn test_schedule_{seed}() -> bool:\n\tfacets no_gc, fuel\n\treturn sc_replay(seed: {seed}, expected: b"{expected}")\n')
 replay=(here/'oracle/replay.lsrk').read_text()
 audit(code+'\n'+replay)
+def k_tests(path,negative):
+    r=json.loads(run(laser,'test',path,'--json',negative=negative))
+    assert r['test_report_version']==2 and r['entry_errors']==0
+    assert [(e['path'],e['status']) for e in r['entries']]==[(path,'complete')]
+    assert r['ok']==(not negative) and not r['fuel_exhausted']
+    assert all(t['status'] in ('passed','failed') for t in r['entries'][0]['tests'])
+    return r
 def test(code, negative=False):
     (s/'tests.lsrk').write_text(code+'\n'+replay+'\n'+'\n'.join((tests[:len(tests)-len(schedules)+1] if negative else tests)))
-    r=json.loads(run(laser,'test','tests.lsrk','--json',negative=negative))
+    r=k_tests('tests.lsrk',negative)
     if negative:
         assert r['failed']>0
     else:

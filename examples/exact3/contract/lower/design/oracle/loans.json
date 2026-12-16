@@ -1,0 +1,14 @@
+{
+  "pins": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "tests": [
+    "test_cl_design_checked_handoff",
+    "test_cl_design_font_generation"
+  ],
+  "wasm": 2,
+  "source_sha256": "92337713ddf41ec12c344568dc2ffc395ea06ce52078f6d0a37b207323f0a01f"
+}

@@ -1,0 +1,43 @@
+# K functions the integrated adapter must call at run time (rule R9).
+# oracle/adapter/bypass.py fails if the generated adapter calls a
+# different set, or if perturbing any one of them changes no result.
+gd_adapter
+gd_arena
+gd_begin
+gd_blend
+gd_block
+gd_bytes
+gd_cap
+gd_checksum
+gd_compressed
+gd_contains
+gd_corpus
+gd_decode
+gd_encode
+gd_error
+gd_event
+gd_example
+gd_frame
+gd_has
+gd_import
+gd_init
+gd_inspect
+gd_kind
+gd_may_submit
+gd_next
+gd_notice
+gd_outcome
+gd_picture_index
+gd_pixel
+gd_poll
+gd_preflight_error
+gd_reason
+gd_row
+gd_rows
+gd_sampler
+gd_schema
+gd_stencil
+gd_step
+gd_submit
+gd_surface
+gd_visible

@@ -1,4 +1,5 @@
 pub(crate) use web_pages_k::ffi as k;
+use web_pages_k::route::ffi::route_run;
 
 pub(crate) fn text(mut f: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>) -> String {
     let mut bytes = vec![0; 128];
@@ -15,14 +16,26 @@ pub(crate) fn text(mut f: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>) -
     }
 }
 
-pub(crate) fn pack<'a>(items: impl Iterator<Item = &'a str>) -> (Vec<u8>, Vec<u32>) {
+pub(crate) const WIDTH: &str = "page table exceeds the u32 transport";
+
+pub(crate) fn end(start: usize, size: usize) -> Result<u32, String> {
+    start
+        .checked_add(size)
+        .and_then(|n| n.try_into().ok())
+        .ok_or_else(|| WIDTH.to_owned())
+}
+
+pub(crate) fn pack<'a>(
+    items: impl Iterator<Item = &'a str>,
+) -> Result<(Vec<u8>, Vec<u32>), String> {
     let mut bytes = Vec::new();
     let mut ends = vec![0];
     for s in items {
+        end(ends.len(), 1)?;
+        ends.push(end(bytes.len(), s.len())?);
         bytes.extend_from_slice(s.as_bytes());
-        ends.push(bytes.len().try_into().unwrap());
     }
-    (bytes, ends)
+    Ok((bytes, ends))
 }
 
 // The route owner supplies the typed table. K encodes the request,
@@ -41,7 +54,7 @@ fn route(table: Option<&[u8]>, name: &str, arg: &str) -> Result<String, String> 
     loop {
         let mut out = vec![0; size];
         let mut words = vec![0; size];
-        let n = web_pages_k::route::ffi::route_run(input.as_bytes(), &mut out, &mut words).unwrap();
+        let n = route_run(input.as_bytes(), &mut out, &mut words).unwrap();
         if n > 0 {
             let mut kind = [u32::MAX];
             let value = text(|dst| k::web_pages_answer(&out[..n as usize], &mut kind, dst));

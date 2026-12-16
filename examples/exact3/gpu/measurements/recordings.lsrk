@@ -1,0 +1,43 @@
+// Build EGPU v5 directly in the caller's loan. The header counts commands,
+// the final vector holds upload bytes and the trailer covers both.
+fn gm_seal(edit d: Slice[u8], p: u32) -> u32:
+	let hash=gd_checksum(src: d, n: p)
+	if not gd_put(edit dst: d, p:, n: 8, x: hash): return 0
+	return p+8
+
+@export_abi
+pub fn gm_canvas(i,w,h: u32, edit d: Slice[u8]) -> u32:
+	if d.len<88: return 88
+	var p=wf_four(edit d:, p: 0, a: 0x55504745, b: 5, c: 2, e: 0)
+	p=wf_four(edit d:, p:, a: gd_Command_CreateTexture, b: i, c: 1, e: w)
+	p=wf_four(edit d:, p:, a: h, b: gd_Format_Bgra8Unorm, c: 9, e: gd_SampleCount_One)
+	p=wf_four(edit d:, p:, a: 0, b: gd_Command_CreateTextureView, c: i, e: 1)
+	p=wf_four(edit d:, p:, a: i, b: 1, c: 0, e: 0)
+	return gm_seal(edit d:, p:)
+
+fn gm_texture(i,into: u32, edit d: Slice[u8]) -> u32:
+	if d.len<52: return 52
+	var p=wf_four(edit d:, p: 0, a: 0x55504745, b: 5, c: 1, e: 0)
+	p=wf_four(edit d:, p:, a: gd_Command_ReadTexture, b: i, c: 1, e: into)
+	p=wf_pair(edit d:, p:, a: 0, b: 0)
+	p=wf_word(edit d:, p:, x: 0)
+	return gm_seal(edit d:, p:)
+
+@export_abi
+pub fn gm_read(i: u32, edit d: Slice[u8]) -> u32:
+	return gm_texture(i:, into: 1, edit d:)
+
+@export_abi
+pub fn gm_quad_frame(edit d: Slice[u8]) -> u32:
+	// The shared draw builder ends with a single five-word Present.
+	var cmd: FixedArray[u8, 1024]=fixed_new()
+	var p=wf_four(edit d: cmd.as_mut_slice(), p: 0, a: 0x55504745, b: 5, c: 23, e: 0)
+	p=wf_resources(edit d: cmd.as_mut_slice(), start: p, g: 1, h: 0, width: 256, height: 256)
+	p=wf_draw(edit d: cmd.as_mut_slice(), start: p, g: 1, h: 0, surface: 0, blue: 0)-20
+	let size=wf_shader.len+3268
+	let need=p+size+16
+	if need>d.len: return need
+	for i in 0..<p: d[i]=cmd[i]
+	p=wf_pair(edit d:, p:, a: size, b: 0)
+	p=wf_payload(edit d:, start: p)
+	return gm_seal(edit d:, p:)

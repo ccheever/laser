@@ -56,7 +56,8 @@ def audit(files):
 
 def implementations():
     for path in sorted(Path('shared').rglob('*.lsrk')):
-        if not path.name.endswith('_test.lsrk'):
+        # Pure declarations have no operation to mutate. records.stage checks every byte.
+        if path != Path('shared/groups/fields.lsrk') and not path.name.endswith('_test.lsrk'):
             yield str(path)
     with Path('GROUPS.tsv').open() as f:
         for row in csv.DictReader(f, delimiter='\t'):

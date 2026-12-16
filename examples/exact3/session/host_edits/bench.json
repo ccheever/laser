@@ -1,0 +1,44 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O $TARGET/host_k/lookup.rs -o $TARGET/host_k/lookup",
+      "$TARGET/host_k/lookup",
+      "$LASER verify $TARGET/host_k/session.lsrk --lean --target=native64 --json",
+      "$LASER verify $TARGET/host_k/session.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TARGET/host_k/session.lsrk --lean --release --emit-abi $TARGET/host_k --static-lib $TARGET/host_k/libsession.a",
+      "$LASER build $TARGET/host_k/session.lsrk --lean --release --target=wasm32 -o $TARGET/host_k/session.wasm",
+      "rustc --crate-type=rlib --crate-name=ses_bindings --edition=2021 -O $TARGET/host_k/session.rs -o $TARGET/host_k/libses_bindings.rlib",
+      "rustc --edition=2021 -O --extern ses_bindings=$TARGET/host_k/libses_bindings.rlib -L $TARGET/host_k -lstatic=session $TARGET/host_k/lookup.rs -o $TARGET/host_k/lookup",
+      "$TARGET/host_k/lookup"
+    ],
+    "native64": {
+      "approved": 2,
+      "residual": 1
+    },
+    "wasm32": {
+      "approved": 2,
+      "residual": 1
+    }
+  },
+  "rung2": {},
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "100000 searches over 64 edits. 2 warmups, 11 rotated samples. Rust, K, Rust control in ns, checksum. Row storage bytes exclude payloads.",
+  "samples": [
+    "rows 12288 1536",
+    "pair 676292 1256166 672333 893750",
+    "pair 741875 1259833 734958 893750",
+    "pair 677792 1263334 672291 893750",
+    "pair 676791 6463125 672959 893750",
+    "pair 3996042 1677083 6427125 893750",
+    "pair 714000 12095666 706750 893750",
+    "pair 676959 1177625 687083 893750",
+    "pair 680208 1144458 672708 893750",
+    "pair 1137167 1195417 12090792 893750",
+    "pair 4833542 15897416 1031458 893750",
+    "pair 1022541 1949000 3050708 893750"
+  ]
+}

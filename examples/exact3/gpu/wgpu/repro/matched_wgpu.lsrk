@@ -1,0 +1,5 @@
+// The opaque OS directory is still borrowed when K requests the file read.
+pub fn test_wg_repro_fixture() -> bool:
+	var name: FixedArray[u8,10]=fixed_new()
+	let request=wg_example(after: 3, present: false, edit dst: name.as_mut_slice())
+	return as_u32(request)==4 and (request>>32)==10 and name.as_slice().eq_at(0,b"wgpu.frame")

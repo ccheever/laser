@@ -11,8 +11,10 @@ the checks. No credit for an interface, a vendor copy or an overlay.
 
 [types.lsrk](types.lsrk), SHA-256
 `0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225`,
-is the only toolchain definition site for shared records and tagged sums.
-Only the lead may extend it. Each shared alternative uses a checked u32
+owns the frozen 26 cross-group declarations. Additional job-specific
+records each have one definition in a named sibling under shared/.
+See EXPORTS.md for the direct imports and sentinel rules for each job.
+Only the lead may extend the shared definitions. Each shared alternative uses a checked u32
 tag with integer payload fields. Status Current, Available, Updated uses
 0, 1, 2. Origin directory and URL use 0 and 1. Booleans use 0 and 1.
 The API's component and target ordinals follow vendor/api/names.lsrk.

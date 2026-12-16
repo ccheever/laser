@@ -48,7 +48,7 @@ def measure(w,rust):
             assert child.returncode==101 and ceilings(raw)==failures and inventory(site)==expected,raw[-1800:]
             return dict(elapsed_ns=elapsed,cpu_s=usage.ru_utime+usage.ru_stime,
                         peak_rss_bytes=usage.ru_maxrss*(1 if platform.system()=='Darwin' else 1024))
-        data=dict(workload='publish_route_requests',profile='Cargo test, debug=0, release K with history, expressions and routespec',
+        data=dict(workload='publish_route_requests',profile='Cargo test, debug=0, release K with history, expressions, mutation and routespec',
                   machine=platform.platform(),rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),pin=env['EXACT3_PIN'],laser=env['K_PIN'],stock_build=cmd,
                   matched_files=len(expected),failed_ceilings=len(failures),pairs=[])
         for i in range(4):
