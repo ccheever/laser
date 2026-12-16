@@ -25,10 +25,10 @@ elif [[ $1 = constructors ]]; then
     trap 'rm -f "$file"' EXIT
     cat "$testfile" shared/constructors.lsrk > "$file"
     testfile=$file
-elif [[ $1 = layout_callbacks ]]; then
+elif [[ $1 = layout_callbacks || $1 = writes ]]; then
     file=$(mktemp "$TMPDIR/measure.XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT
-    cat shared/layout_callbacks.lsrk "$testfile" > "$file"
+    cat "shared/$1.lsrk" "$testfile" > "$file"
     testfile=$file
 fi
 python3 -B oracle/laser_tests.py "$testfile"

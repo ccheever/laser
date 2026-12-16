@@ -37,3 +37,5 @@ shared/layout_job.lsrk	109	false	true	The call closed and any answer drained. Th
 shared/calc_values.lsrk	11	1032	1033	Both local buffers hold exactly 129 whole eight-word instructions. The encoder and evaluator only access the complete prefix.
 shared/calc_values.lsrk	15	result.error==0	true	la_calc_install returns all errors before mutating count or compare. Copying these unchanged scalars back to the same owner is a no-op.
 shared/postings.lsrk	63	>	>=	When span.start equals rows.len only an empty batch fits. An empty search and an early refusal both return 0xffffffff without reading a row.
+shared/writes.lsrk	21	id==0xffffffff	false	Arena length is limited to INT32_MAX by laser_arena_push_slow. The 0xffffffff reserved handle can never be reached.
+shared/writes.lsrk	47	0	1	la_write_discard overwrites capture before success. On refusal la_write_with returns without passing the local to the operation.

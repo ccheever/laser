@@ -387,3 +387,31 @@ records. The field snapshot sibling shared/fields.lsrk is unrelated.
   glyph and bitset holds, including a rejected run if present. The text
   store must keep the original backing ranges immutable while held.
   Directory indices stay unique until the owner drops its arena.
+
+## shared/writes.lsrk
+
+Include this file in the entry that defines the named edit. Use
+la_write_owner with the current session, generation, tree handle and
+SimpleTree identity. Start a fresh Arena[LaQueuedWrite] with the
+owner. Its lifetime must include any queued writes and their captures.
+
+1. Reserve with la_write_save. Pass a u32 operation and u64 scalar
+   or capture handle. The result is a stable zero-based directory
+   index for the job FIFO. A return of 0xffffffff leaves ownership
+   with the caller. A full FIFO may retry the same live id. On a
+   read-only disposition or abandonment use la_write_discard to take
+   back the capture without calling it.
+2. Respect la_job_apply_writes and begin the tree turn once. For
+   each FIFO head use la_write_with with the header, heap, removals
+   and provider state loans. The named operation has signature
+   `fn(operation: u32, capture: u64, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64]) -> u32`.
+3. On false no call ran. Keep the edit queued. On true the operation
+   took the capture, even when the provider result reports failure.
+   Acknowledge the invoked prefix with la_job_writes_applied. Apply
+   the existing removed-node and cache invalidation protocol. Edits
+   queued behind a snapshot wait for a later turn.
+
+No mutable loan escapes the named call. An operation with additional
+state must reserve its space before invocation. la_write_live rejects
+consumed captures and different owner identities. Dispose the arena
+after all references to its ids have been retired.

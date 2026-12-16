@@ -2015,3 +2015,26 @@ invalid glyph discovered by the checker. The second sweep rejected
 39/40. At an empty suffix the early return and the search both report
 a miss. This brings the published total to 799 detected of 811 seeded
 with twelve equivalent survivors and no timeouts.
+
+## Named writes
+
+A queued edit now owns a typed capture row under the current session,
+generation, tree handle and tree identity. An invocation consumes the
+capture before calling the named operation. The scheduler retains its
+FIFO, cancellation protection, snapshot and removal budget. A protected
+batch filled 65 entries. The first call changed 64 epochs. A later
+edit reused a free FIFO slot but waited through the second call until
+a new turn. All 66 epochs were read through the tree. Replacing the
+operation with a success code failed the test. The shared run passed
+79 tests and 21 substitutions on the control and negative paths. Lean
+approved 3,383/5,064 sites on each target, with 1,681 residual.
+Directory indices are stable through disposal. Individual providers
+still supply the named operation for their captured data.
+
+The first write sweep rejected 37/40. A duplicate check before
+discard was unnecessary. The final implementation gets the operation
+after the checked take, and the tests include an out-of-range id.
+The new sweep rejected 38/40. Arena length cannot reach the reserved
+u32 maximum id. Discard overwrites the local before any use. Both
+survivors are documented. Across 22 published implementations the
+sweeps rejected 837 of 851, with 14 equivalent survivors.

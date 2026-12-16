@@ -129,6 +129,8 @@ def check():
     tests+="\n"+Path("oracle/storage/receipt_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/leaf_save_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/fields_tests.lsrk").read_text()
+    tests+="\n"+Path("shared/writes.lsrk").read_text()
+    tests+="\n"+Path("oracle/storage/writes_tests.lsrk").read_text()
     tests+="\n"+Path("shared/constructors.lsrk").read_text()
     entry_source,entry_count=entry_tests()
     tests+="\n"+entry_source
@@ -142,6 +144,7 @@ def check():
     reads.extend(Path(path).read_text() for path in ["tree/heap.lsrk","tree/storage.lsrk","leaf/table.lsrk"])
     for path,names in [
             ("tree/style",("la_calc_expression_at","la_tree_expression","la_tree_import_calc","la_calc_table_get","la_calc_table_resolve")),
+            ("tree/job_tree",("la_tree_mutations_begin_turn","la_simple_tree_set_epoch")),
             ("tree/tree",("la_tree_calc_span","la_layout_tree_calc_table","la_layout_tree_contains","la_layout_tree_epoch")),
             ("tree/order",("la_tree_child",)),
             ("tree/undo",("LaRemovedNode","la_simple_tree_orphan_children","la_simple_tree_restore_children",
@@ -152,6 +155,9 @@ def check():
                           "la_solver_registry_with_guarded_configured_factory")),
             ("jobs/scheduler",("la_job_start_status","la_layout_job_start","LaLayoutJob","la_job_none","la_layout_job_new","LaJobFrame",
                                "la_job_frame_push","la_job_frame_top","la_job_frame_pop","la_job_frame_charge")),
+            ("jobs/scheduler",("LA_JOB_MORE","LA_JOB_APPLY","LA_JOB_WRITES","la_job_batch_size","la_job_write_held",
+                               "la_job_cancel_count","la_layout_job_cancel","la_job_write_index","la_layout_job_write",
+                               "LaJobWrites","la_job_apply_writes","la_job_writes_applied")),
             ("jobs/shaping",("LA_JOB_GLYPHS","LaJobIssued","la_job_ticket","la_job_shape_is_current",
                              "la_job_bucket","la_job_ticket_from","la_job_ticket_link","la_job_ticket_same",
                              "la_job_pending","la_layout_job_deliver_shaping","la_job_chunk","la_job_check_shape",
@@ -219,6 +225,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("replace_write", r"apply: la_write_epoch\)", "apply: la_write_skip)", "test_la_write_consumer"),
             ("replace_shape_input",r"index: item.index, input: id\)", "index: item.index, input: id+1)", "test_la_post_consumer"),
             ("replace_basis", r"basis: trace\[at\+1\], round: LU_NEAREST",
              "basis: 0, round: LU_NEAREST", "test_la_shared_calculations"),
