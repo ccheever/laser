@@ -1,0 +1,34 @@
+use ash::vk::{self,Handle};
+use std::rc::Rc;
+type Result<T>=std::result::Result<T,vk::Result>;
+enum Point { DescriptorSetLayout }
+struct Owned<T>(T);
+impl<T> Owned<T> {
+    fn new(raw:T,_:&Rc<Context>)->Self {Self(raw)}
+}
+struct Context { raw:Raw }
+struct Raw(u32,std::cell::RefCell<Vec<u8>>);
+impl Raw {
+    unsafe fn get_descriptor_set_layout_support(&self,_:&vk::DescriptorSetLayoutCreateInfo,s:&mut vk::DescriptorSetLayoutSupport){
+        self.1.borrow_mut().push(2);
+        s.supported=(self.0!=2).into();
+    }
+    unsafe fn create_descriptor_set_layout(&self,_:&vk::DescriptorSetLayoutCreateInfo,_:Option<()>)->Result<vk::DescriptorSetLayout>{
+        self.1.borrow_mut().push(3);
+        if self.0==3 {Err(vk::Result::ERROR_OUT_OF_DEVICE_MEMORY)}else{Ok(vk::DescriptorSetLayout::from_raw(71))}
+    }
+}
+impl Context {
+    fn inject(&self,_:Point)->Result<()> {
+        self.raw.1.borrow_mut().push(1);
+        if self.raw.0==1 {Err(vk::Result::ERROR_DEVICE_LOST)}else{Ok(())}
+    }
+    // layout body
+}
+pub fn layouts()->Vec<(Result<u64>,Vec<u8>)> {
+    (0..4).map(|fail|{
+        let cx=Rc::new(Context{raw:Raw(fail,Default::default())});
+        let answer=cx.set_layout(&Default::default()).map(|x|x.0.as_raw());
+        (answer,cx.raw.1.take())
+    }).collect()
+}

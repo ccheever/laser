@@ -46,9 +46,9 @@ fn verify<T:std::fmt::Debug+PartialEq>(entry:&str,mut adapter:impl FnMut()->T,st
 fn main(){
     let which=std::env::args().nth(2).unwrap();
     macro_rules! check {
-        ($entry:literal,$name:ident $(,$arg:expr)*)=>{
+        ($entry:literal,$name:ident $(:: $method:ident)? $(,$arg:expr)*)=>{
             if which=="all" || which==$entry {
-                verify($entry,||port::$name($($arg),*),||stock::$name($($arg),*));
+                verify($entry,||port::$name $(:: $method)? ($($arg),*),||stock::$name $(:: $method)? ($($arg),*));
             }
         }
     }
@@ -59,6 +59,7 @@ fn main(){
     check!("evict",eviction);
     check!("mip",dimensions);
     check!("feedback",flags);
+    check!("layout",layout::layouts);
     // more entries
     if which!="all" {return}
     let mut data=[0u8;64];

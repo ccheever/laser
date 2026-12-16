@@ -15,7 +15,11 @@ def extract(src):
     def before(s,a,b):
         at=s.index(a)
         return s[at:s.index(b,at)]
+    mem=(src/"ffi/resources.rs").read_text()
+    layout=before(mem,"    pub fn set_layout(","    pub fn descriptor_set(")
     return "".join([
+        "pub mod layout { use super::gv_objects_bridge;\n",
+        (control/"layout.in").read_text().replace("// layout body",layout),"}\n",
         "use super::*;\nstruct View {desc:Desc,base_mip:u32}\n",
         before(res,"#[derive(Default)]\npub(super) struct FxHasher","pub(super) type FxMap"),
         "impl View {\n",before(res,"    pub fn mip_size","pub(super) struct Sampler"),
@@ -37,6 +41,7 @@ def audit(work,rust,overlay,run,entries,quick=False):
         "trim":"q[0]=0;",
         "feedback":"q[1]^=1;",
         "mip":"q[3]^=1;",
+        "create":"if result==0 { q[9]^=1; }",
         "lazy":"return Ok(32);",
     }
     bridges=set(re.findall(r"gv_objects_bridge::gv_objects_(\w+)\(",definitions))

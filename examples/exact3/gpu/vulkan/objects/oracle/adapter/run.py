@@ -35,6 +35,7 @@ def run(cmd,name,env=None,allowed=(0,)):
 
 ENTRIES = [
         ("ffi/transient","pub(crate) fn select_lazily_allocated_type","lazy"),
+        ("ffi/resources","pub fn set_layout(","layout"),
         ("legacy","fn evict<","evict"),
         ("resources","impl Hasher for FxHasher","hash"),
         ("resources","pub fn mip_size","mip"),
@@ -50,7 +51,7 @@ def install(src):
         end = body.index("\n}",start)+2
         if name!="hash":
             start = body.index("{",start)+1
-            if name in ("mip","feedback"):
+            if name in ("mip","feedback","layout"):
                 end = body.index("\n    }",start)
             else:
                 end -= 2
@@ -58,7 +59,7 @@ def install(src):
 
 
 def build():
-    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim"]]
+    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim","memory","create"]]
     headers = sorted({line for part in parts for line in part.splitlines() if line.startswith("from ")})
     for line in headers:
         dep = line.split('"')[1]
