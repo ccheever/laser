@@ -1,0 +1,122 @@
+from "scene_records.lsrk" import MeasureRun, MeasureParagraph, ResolvedStyle, Metrics
+from "scene_validate.lsrk" import scene_valid_utf8
+
+pub record AxisOffer:
+	tag: u32
+	bits: u32
+
+pub record Paragraph:
+	resolved: MeasureParagraph
+	kinds_offset: u32
+	kinds_count: u32
+	faces_offset: u32
+	faces_count: u32
+
+pub record Measurement:
+	start: u32
+	count: u32
+	paragraph: Paragraph
+	width: AxisOffer
+	height: AxisOffer
+	exclusions: u32
+
+pub record StyledPlatform:
+	id: u64
+	selected: u32
+	issued: u64
+	depth: u32
+
+pub record MeasureCall:
+	id: u64
+	ticket: u64
+	platform: u32
+	request: Measurement
+
+pub record MeasureResult:
+	status: u32
+	metrics: Metrics
+
+pub fn scene_platform(id: u64, selected: u32) -> StyledPlatform:
+	return StyledPlatform(id:,selected:,issued: 0,depth: 0)
+
+pub fn scene_offer_equal(a, b: AxisOffer) -> bool:
+	return a.tag==b.tag and (a.tag!=0 or f32_from_bits(a.bits)==f32_from_bits(b.bits))
+
+fn scene_same_bytes(a: Arena[u8], i, n: u32, b: Arena[u8], j, m: u32) -> bool:
+	facets fuel
+	if n!=m or i>a.len or n>a.len-i or j>b.len or m>b.len-j: return false
+	for k in 0..<n:
+		if a.at(i+k)!=b.at(j+k): return false
+	return true
+
+pub fn scene_style_equal(x: ResolvedStyle, a: Arena[u8], y: ResolvedStyle, b: Arena[u8]) -> bool:
+	facets fuel
+	if f32_from_bits(x.size)!=f32_from_bits(y.size) or f32_from_bits(x.stretch)!=f32_from_bits(y.stretch): return false
+	if x.weight!=y.weight or x.slant!=y.slant or x.optical!=y.optical or x.family!=y.family: return false
+	if x.line_height_set!=y.line_height_set or f32_from_bits(x.spacing)!=f32_from_bits(y.spacing): return false
+	if x.line_height_set!=0 and f32_from_bits(x.line_height)!=f32_from_bits(y.line_height): return false
+	if x.numeric!=y.numeric or x.ligatures!=y.ligatures or x.bold!=y.bold: return false
+	if not scene_same_bytes(a: a, i: x.variations_offset, n: x.variations_count, b: b, j: y.variations_offset, m: y.variations_count): return false
+	return scene_same_bytes(a: a, i: x.features_offset, n: x.features_count, b: b, j: y.features_offset, m: y.features_count)
+
+pub fn scene_paragraph_equal(left: Paragraph, a: Arena[u8], right: Paragraph, b: Arena[u8]) -> bool:
+	facets fuel
+	let x=left.resolved
+	let y=right.resolved
+	if x.markup!=y.markup or x.direction!=y.direction or x.alignment!=y.alignment or x.clamp!=y.clamp: return false
+	if x.overflow!=y.overflow or x.wrap!=y.wrap or x.whitespace!=y.whitespace or x.wrap_style!=y.wrap_style: return false
+	if f32_from_bits(x.indent)!=f32_from_bits(y.indent) or x.hyphens!=y.hyphens or x.trim!=y.trim or x.edge!=y.edge: return false
+	if not scene_same_bytes(a: a, i: left.kinds_offset, n: left.kinds_count, b: b, j: right.kinds_offset, m: right.kinds_count): return false
+	if not scene_same_bytes(a: a, i: left.faces_offset, n: left.faces_count, b: b, j: right.faces_offset, m: right.faces_count): return false
+	return scene_style_equal(x: x.strut, a: a, y: y.strut, b: b)
+
+pub fn scene_measure_equal(x: Measurement, left: Arena[MeasureRun], a: Arena[u8], y: Measurement, right: Arena[MeasureRun], b: Arena[u8]) -> bool:
+	facets fuel
+	if x.count!=y.count or x.exclusions!=y.exclusions or not scene_offer_equal(a: x.width, b: y.width) or not scene_offer_equal(a: x.height, b: y.height): return false
+	if x.start>left.len or x.count>left.len-x.start or y.start>right.len or y.count>right.len-y.start: return false
+	if not scene_paragraph_equal(left: x.paragraph, a: a, right: y.paragraph, b: b): return false
+	for i in 0..<x.count:
+		let l=left.at(x.start+i)
+		let r=right.at(y.start+i)
+		if not scene_same_bytes(a: a, i: l.text_offset, n: l.text_count, b: b, j: r.text_offset, m: r.text_count): return false
+		if not scene_style_equal(x: l.style, a: a, y: r.style, b: b): return false
+	return true
+
+fn scene_valid_style(v: ResolvedStyle, bytes: Arena[u8]) -> bool:
+	facets fuel
+	return scene_valid_utf8(bytes: bytes, start: v.features_offset, count: v.features_count) and scene_valid_utf8(bytes: bytes, start: v.variations_offset, count: v.variations_count)
+
+pub fn scene_measure_request(edit platform: StyledPlatform, edit calls: Arena[MeasureCall], request: Measurement, runs: Arena[MeasureRun], bytes: Arena[u8]) -> u64:
+	facets fuel
+	if platform.id==0 or platform.depth!=calls.len or platform.issued==18446744073709551615: return 0
+	if request.width.tag>2 or request.height.tag>2 or request.start>runs.len or request.count>runs.len-request.start: return 0
+	let p=request.paragraph
+	if not scene_valid_style(v: p.resolved.strut, bytes: bytes): return 0
+	if not scene_valid_utf8(bytes: bytes, start: p.kinds_offset, count: p.kinds_count) or not scene_valid_utf8(bytes: bytes, start: p.faces_offset, count: p.faces_count): return 0
+	for i in 0..<request.count:
+		let r=runs.at(request.start+i)
+		if not scene_valid_style(v: r.style, bytes: bytes) or not scene_valid_utf8(bytes: bytes, start: r.text_offset, count: r.text_count): return 0
+	let ticket=platform.issued+1
+	let call=MeasureCall(id: platform.id,ticket:,platform: platform.selected,request:)
+	if not calls.push(call): return 0
+	platform.issued=ticket
+	platform.depth+=1
+	return ticket
+
+pub fn scene_measure_pending(platform: StyledPlatform, calls: Arena[MeasureCall], id, ticket: u64) -> bool:
+	if id==0 or id!=platform.id or calls.len==0 or calls.len!=platform.depth: return false
+	let call=calls.at(calls.len-1)
+	return call.id==id and call.ticket==ticket
+
+// Return 0 for stale or out-of-order replies, 1 for metrics, 2 for failure.
+// A failed platform callback cannot publish partial measurements.
+pub fn scene_measure_complete(edit platform: StyledPlatform, edit calls: Arena[MeasureCall], id, ticket: u64, ok: bool, metrics: Metrics) -> MeasureResult:
+	var result=MeasureResult(status: 0,metrics: Metrics(width: 0,height: 0,baseline: 0))
+	if not scene_measure_pending(platform: platform, calls: calls, id: id, ticket: ticket): return result
+	calls.pop()
+	platform.depth-=1
+	result.status=2
+	if ok:
+		result.status=1
+		result.metrics=metrics
+	return result

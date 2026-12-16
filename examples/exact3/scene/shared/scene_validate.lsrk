@@ -1,0 +1,124 @@
+// Validation of arena spans and KeyframeAnim. Decode into a K-owned temporary
+// buffer only for EXKA. The cursor never advances past a truncated field.
+pub fn scene_valid_utf8(bytes: Arena[u8], start, count: u32) -> bool:
+	facets fuel
+	if start>bytes.len or count>bytes.len-start: return false
+	var need: u32=0
+	var low: u32=128
+	var high: u32=191
+	for i in 0..<count:
+		let c=as_u32(bytes.at(start+i))
+		if need!=0:
+			if c<low or c>high: return false
+			need-=1
+			low=128
+			high=191
+		else if c>=128:
+			if c<194 or c>244: return false
+			need=1
+			if c>=224: need=2
+			if c>=240: need=3
+			if c==224: low=160
+			if c==237: high=159
+			if c==240: low=144
+			if c==244: high=143
+	return need==0
+
+fn scene_six(c: u32) -> u32:
+	if c>=65 and c<=90: return c-65
+	if c>=97 and c<=122: return c-71
+	if c>=48 and c<=57: return c+4
+	if c==43: return 62
+	if c==47: return 63
+	return 64
+
+fn scene_ease_end(b: Arena[u8], pos: u32) -> u32:
+	facets fuel
+	if pos>=b.len or b.at(pos)>5: return 0
+	if b.at(pos)!=5: return pos+1
+	if b.len-pos<17: return 0
+	for j in 0..<4:
+		let bits=scene_float_bits(b: b, pos: pos+1+j*4)
+		if (bits&2139095040)==2139095040: return 0
+		if j%2==0 and bits>1065353216 and bits!=2147483648: return 0
+	return pos+17
+
+fn scene_float_bits(b: Arena[u8], pos: u32) -> u32:
+	return as_u32(b.at(pos))|(as_u32(b.at(pos+1))<<8)|(as_u32(b.at(pos+2))<<16)|(as_u32(b.at(pos+3))<<24)
+
+fn scene_animation_end(b: Arena[u8], pos: u32) -> u32:
+	facets fuel
+	if b.len-pos<2: return 0
+	let n=as_u32(b.at(pos))+256*as_u32(b.at(pos+1))
+	if not scene_valid_utf8(bytes: b, start: pos+2, count: n): return 0
+	var i=pos+2+n
+	if b.len-i<15: return 0
+	for j in 0..<3:
+		let bits=scene_float_bits(b: b, pos: i)
+		if (bits&2139095040)==2139095040: return 0
+		if j!=1 and bits>2147483648: return 0
+		i+=4
+	for j in 0..<3:
+		if b.at(i+j)>3: return 0
+	i=scene_ease_end(b: b, pos: i+3)
+	if i==0 or i>=b.len: return 0
+	let stops=as_u32(b.at(i))
+	if stops>32: return 0
+	i+=1
+	var prev: u32=0
+	for j in 0..<stops:
+		if b.len-i<5: return 0
+		let offset=scene_float_bits(b: b, pos: i)
+		if offset>1065353216 and offset!=2147483648: return 0
+		if (offset&2147483647)<prev: return 0
+		prev=offset&2147483647
+		let has=b.at(i+4)
+		i+=5
+		if has>1: return 0
+		if has==1: i=scene_ease_end(b: b, pos: i)
+		if i==0 or i>=b.len: return 0
+		let mask=as_u32(b.at(i))
+		i+=1
+		if mask>31: return 0
+		for k in 0..<5:
+			if (mask&(1<<k))==0: continue
+			var width: u32=1
+			if k==1: width=4
+			if k==4: width=2
+			if b.len-i<width*4: return 0
+			for a in 0..<width:
+				let bits=scene_float_bits(b: b, pos: i)
+				if k<4 and (bits&2139095040)==2139095040: return 0
+				if k==0 and bits>1065353216 and bits!=2147483648: return 0
+				i+=4
+	return i
+
+pub fn scene_keyframes(bytes: Arena[u8], start, count, flags: u32) -> bool:
+	facets fuel
+	if count%4!=0 or start>bytes.len or count>bytes.len-start: return false
+	var b: Arena[u8]=arena_new(0)
+	for j in 0..<count/4:
+		let at=start+j*4
+		var acc: u32=0
+		var padding: u32=0
+		for k in 0..<4:
+			let c=as_u32(bytes.at(at+k))
+			acc=acc<<6
+			if c==61:
+				if k<2 or j+1!=count/4: return false
+				padding+=1
+			else:
+				let v=scene_six(c: c)
+				if padding!=0 or v>63: return false
+				acc=acc|v
+		for k in 0..<(3-padding):
+			if not b.push(as_u8(acc>>(16-8*k))): return false
+	if b.len<7 or scene_float_bits(b: b, pos: 0)!=0x414b5845 or b.at(4)!=1: return false
+	let enter=as_u32(b.at(5))
+	let leave=as_u32(b.at(6))
+	if enter>8 or leave>8 or ((flags&1)!=0)!=(enter!=0) or ((flags&2)!=0)!=(leave!=0): return false
+	var pos: u32=7
+	for j in 0..<(enter+leave):
+		pos=scene_animation_end(b: b, pos: pos)
+		if pos==0: return false
+	return pos==b.len
