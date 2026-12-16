@@ -2479,3 +2479,228 @@ The refreshed evidence.json records only this joined replay. Separate
 suite issues in lists, graph, scene and txn remain in LEAD-NOTES.md.
 The coverage totals are unchanged. The build change edited no K file
 or vector, so the existing mutation results still apply.
+
+### Repeated core and session sweeps on 3214567e
+
+The full gate previously recompiled all 184 core seeds and 132 session
+seeds on every invocation. It also rebuilt 12 typed storage seeds and
+two host seeds. The gate now groups those checks by the K program and
+the streams the reader actually consumes. For example, changing only
+maps.bin invalidates the map faults and leaves the other groups alone.
+The session manifest follows sibling imports transitively from the
+focused source. A missing or corrupt result, a different compiler pin
+or a changed input causes a fresh sweep. Each result records its input
+hashes and the complete named rejections in the target directory.
+The normal native, sanitizer, Pilot and Wasm controls still run.
+
+Nine isolated tests used temporary files and stand-in faults to check
+cache misses, forced reruns, incomplete output and the control paths.
+The live checks ran the unmodified controls separately. A fresh reader
+matched 388,398 vectors, 83,218 marks, 1,753,581 page operations on
+1,631 tables and 44,440 map and set operations against the archived
+stock streams. All 34 private tests passed on three arms. The session
+entry and four imported modules matched the archived controls, with
+41 passes on each arm and Wasm. Fresh Rust output matched all 1,914
+typed rows and 1,320 host styles. The host replay passed 42 batches
+on three arms and the Wasm comparison.
+
+No K or vectors changed. This check measured no new fault rejections.
+The new cache starts empty and imports no historical counts. The
+first full gate records its own results after checking the controls.
+
+### Clean integration build at 9103dc16d5
+
+The earlier two removed-node calls now resolve in tree/provider.lsrk.
+The clean integration branch then failed before compilation on 25
+names. Four constructors and 21 operations needed the jobs services
+and tree page operations. Adding those exposed two more dependencies.
+The text generic operations need concrete batch and hash writers,
+and the node hold moved out of the transaction's saved field record.
+
+The loader now uses the K text adapter operations, private shared
+implementations and producer files listed in PLAN.md. It stages the
+public siblings unchanged and validates nested imports of the generated
+exchange module. The portable jobs entry imports the overlay cursor
+and both operations even when neither live client is present. The
+session entry keeps the original fields.lsrk name for the field journal.
+
+The node journal moves one style hold alongside the live field save and
+the provider ticket. A take refuses a destination with a live leaf,
+live field record or an occupied style in either position. A successful
+rollback or commit passes the style back to the field finisher once.
+The existing tree journal test now runs in the joined replay. It
+exercises the wire with three source states, duplicate pushes, stale
+ordinals, wrong depth, repeated takes and final release.
+
+On compiler 3214567e a clean local merge of ff7bff8d7f built in 130
+seconds. A second clean merge of f594a2c1e6 took 160 seconds with a
+fresh compiler cache and RUST_TREE pointing at a missing path. Each
+ran `./check.sh build` without executing tests or building Rust. The
+164 source files yielded 3,145 symbols, 130 generated public records
+and 16 imported siblings. Lean approved 9,458 of 16,258 sites per
+target with 6,800 residual. Both builds and the separate replay agreed
+byte for byte on the generated entry, all its siblings, the 701,062-byte
+archive and the 603,352-byte Wasm module. The module has 451 exports
+and zero imports.
+
+The joined replay took 486 seconds. It checked 66,112 products, 1,914
+stock rows and 294 additional root rows. The shared consumer passed
+127 tests, 822 page operations, 39 calculations, 532 table entries,
+nine CLI frames, 23 tree operations and 39 negative controls. Lean
+approved 7,592 of 12,089 sites per target with 4,497 residual. Native
+O3, ASan/UBSan and Pilot ran 1,024 host inputs and 480 forwarded calls
+in 24 batches, 41 private session tests, one tree journal test and
+205 projection pairs in 13 batches.
+
+Only shared/node_journal.lsrk changed among the lead's production K
+files. The first 40 seeded faults left one survivor. Replacing the
+job or transaction mismatch with a conjunction could admit a row from
+another owner when the caller supplied a matching ticket for that
+owner. Two new cases vary these fields separately while the stored
+row stays unchanged. All 40 faults then failed the focused Pilot stage.
+The unchanged control passed all three arms. No timeout or survivor.
+The sweep used seed 1 and two jobs. The historical ledger across 43
+shared implementations still accounts for 1,669 rejections and 22
+documented survivors. Only the journal was swept again.
+
+The jobs build passed 354 standalone tests and 11 portable join tests
+on the three arms and Wasm. The earlier bookmark slice experiment
+changed the public ColdContext return type. The lead now preserves
+the pinned borrowed set on the generated Rust adapter. Its projection
+checks strict order before collecting the K keys. All 15 stock and
+15 adapted jobs probes passed, with recorded calls to insertion, view
+and lookup. This is a compatibility view on the K index. It does not
+remove the host allocation.
+
+The aggregate coverage is 35 complete files, 15 partial and 11
+replayed. The joined result excludes independent suites. In particular,
+tree needs the updated capture constructor and import, txn needs
+generated exchange imports and its service dependencies, and graph
+still lacks the peer bindings described in LEAD-NOTES.md. No group
+claim was increased by the lead's scratch repairs.
+
+The lists build now accepts the compiler pin and both targets approved
+1,464 of 2,798 sites with 1,334 residual. The scene group's Wasm runner
+read its archived vectors against the complete joined module. All 308
+eligible canonical, receipt and line cases passed, including the
+previously failing receipt at index 308. The scratch transaction recipe
+in LEAD-NOTES.md passed the two separate answer tests and 187 combined
+tests on native O3, ASan/UBSan and Pilot. No producer files or producer
+evidence changed during these trials.
+
+### Isolating the join repair at 31a620780c
+
+The latest integration checkout still lacked ff7bff8d7f. Its build
+reported the same 25 missing names in one second. Applying that single
+commit in a clean local clone was sufficient. The empty-cache build
+with no Rust tree and disabled cargo, rustc and node commands took 132
+seconds. Both targets approved 9,458 of 16,258 sites and kept 6,800
+checks. The build report, generated source, native archive and Wasm
+matched the full lead merge byte for byte.
+
+The original removed-node failure called for a test of the actual
+undo paths. The lead now selects the tree group's existing generation
+and discard fixture, rollback with one-unit and full budgets, saved
+child row and maximum-index page in addition to the node journal.
+The rollback fixture uses the same editable heap loan as the session.
+It refuses early recovery, restores the child prefix, rejects a foreign
+tree, then compares the recovered state with the original. The discard
+case rejects a second take and checks generation on reuse.
+
+The peer stage ran separately on the clean build's generated K and
+the decompressed oracle/vectors.xz input. It passed 84 tests on each
+of native O3, ASan/UBSan and Pilot. These include the six tree cases,
+41 private session tests, 24 host and forwarding batches and 13
+projection batches. The earlier joined run at f594a2c1e6 exercised one
+tree case. The additional replay records the expanded stage separately. No production K, group ledger or mutation inputs changed.
+
+### Shared negative controls
+
+The joined replay previously rebuilt the 39 intentional failures after
+every successful consumer run. They now use the same validated results
+as the other fixed sweeps. The cache key includes the program with all
+substitutions, witness names, stock inputs, scripts, compiler pin and
+transitive K modules. A trap or a different failing test cannot count
+as a rejection. The regular shared consumer and the native and Wasm
+stock replays still run before the lookup.
+
+Eleven tests exercised input changes, failed runs, checksums and
+unexpected failures. A separate three-arm K trial used one control,
+one failing witness and a dependency imported through another module.
+Four controls ran. The rejection ran on the first attempt and after
+changing the indirect dependency. Both repeated attempts reused it.
+No historical production counts were imported.
+
+### Calculation prefixes across page boundaries
+
+A seven-word expression loan cannot address all u32 CalcIds with a
+u32 word offset. The new reader stores the absolute starting ID and
+two small counts. A pending count starts at one, consumes a node
+and adds its arity for each comparison. A zero count ends the prefix.
+The sum of consumed and pending nodes must fit the Rust limit of 64.
+A request adds the ID and consumed count in u64, then returns one
+plus that row. Word offsets are computed only inside a supplied page.
+The last legal starting ID can have 63 more rows after it.
+
+The first nested replay loop failed a Lean cutpoint in
+la_shared_calc_trace. Moving the four-row fixture read into its own
+bounded function passed. Pilot then returned one for all 39 recorded
+Rust answers through both the flat and paged calls in the joined
+source. The new tests also reject stale session and revision numbers,
+short inputs, malformed arities and impossible cursor counts. They
+cover the full 64-node case without requiring a multi-gigabyte array.
+
+An initial sweep refused 38 of 40 faults. The separate used and
+remaining bounds became a single widened sum. A second sweep exposed
+a missing distinction between infinity and other fraction bits. With
+finite and NaN fractions and both signs of infinity exercised, all
+40 sampled faults were refused by Pilot. Both tests also passed
+native O3, ASan/UBSan and Pilot. The latest local results across 44
+shared files contain 1,709 refusals and 22 documented equivalences.
+Those counts combine historical sweeps and the new file's result.
+They do not represent a new freeze of every file on this compiler.
+
+### Graph peer diagnosis on the current text and lists interfaces
+
+The standalone graph ABI still imports the former line services.
+Its flat entry was missing seven names from the shared hash, hold
+and inline cache implementations. The first corrected entry built
+but the Rust overlay exposed four unresolved lists growth hooks and
+five missing text operations. The recipe in LEAD-NOTES.md supplies
+the real hooks, owner binding and adapter operations in a disposable
+Cargo mirror. The corrected graph ABI built for native64 and wasm32
+with Lean. The publication and reuse tests passed twice, once against
+the overlay and once through the joined tree fixture. Both ran six
+cases per file, with zero ignored. The stock and overlay probes
+matched on 41 refusal observations and 1,048,576 opaque break tokens.
+The graph group's scripts still need these changes.
+
+### Clean merge and joined replay on 16 December
+
+The integration tip at 06:12 UTC was still 31a620780c. Merging
+a38ec2e9d7 in a clean local clone passed ./check.sh build in 185
+seconds with an empty compiler cache, no Rust tree and disabled
+cargo, rustc and node commands. The generated entry, both binaries
+and the entire build report matched the earlier isolated repair.
+The production check on each target approved 9,458 of 16,258 sites.
+The remaining 6,800 kept their checks.
+
+The archived sources at af36031305 passed ./check.sh joined in
+716 seconds. This revision supplied the same build inputs and
+produced identical binaries. It adds the paging tests and the
+expanded tree fixtures to the consumer replay. The consumer approved
+7,648 of 12,155 sites on each target, with 4,507 residual. All 129
+tests passed. The stock runs covered 822 page operations, 39
+calculations on both paths, 532 table entries, nine CLI frames and
+23 tree cases. The negative control run rejected all 39 substitutions.
+All 36 input hashes and the result checksum matched. A second lookup
+reused the result. The cache tests passed 11 of 11.
+
+The production Wasm exported 451 symbols with zero imports. It
+matched 66,112 wide products, 1,914 stock rows and 294 owner rows.
+Each of native O3, ASan/UBSan and Pilot ran 84 peer cases. They
+covered six tree fixtures, 41 private session tests, 24 batches
+for 1,024 host and 480 forwarded calls, and 13 batches for 205
+projection pairs. The evidence reports joined_passed only. The
+independent gate is still open for tree, txn and graph. The group
+coverage remains 35 complete, 15 partial and 11 replayed files.
