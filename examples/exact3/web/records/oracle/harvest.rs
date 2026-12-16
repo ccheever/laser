@@ -337,6 +337,9 @@ fn web_records_harvest() {
     projections(&mut cases);
     crate::build_record::web_records_receipt::vectors(&mut cases);
     for data in [
+        "[1",
+        "truX",
+        r#"{"version":1,"inputs_sha256":"","elements":{"x":{}}}"#,
         "null",
         " \n null  ",
         "true",
