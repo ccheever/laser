@@ -54,9 +54,15 @@ def seeded(prod, src, out, build, run, library):
     stage, why = stages(prod, "base")
     assert stage is None, ("the unchanged library fails", stage, why)
     results = []
-    # SCENE_SEEDS=a:b runs a slice, so two runners can share the seeds.
-    first, last = (int(x) if x else None for x in (os.environ.get("SCENE_SEEDS") or ":").split(":"))
-    for i, (test, fn, before, after) in list(enumerate(mutations.SEEDS))[first:last]:
+    # SCENE_SEEDS=a:b runs a slice and a,b,c a list, so runners can share the seeds.
+    chosen = os.environ.get("SCENE_SEEDS") or ":"
+    if ":" in chosen:
+        first, last = (int(x) if x else None for x in chosen.split(":"))
+        chosen = range(len(mutations.SEEDS))[first:last]
+    else:
+        chosen = [int(x) for x in chosen.split(",")]
+    for i in chosen:
+        test, fn, before, after = mutations.SEEDS[i]
         target = "la_" + fn
         body = functions[target]
         assert body.count(before) == 1, (target, before)
