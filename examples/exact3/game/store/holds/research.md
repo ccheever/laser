@@ -161,3 +161,24 @@ compares the returned bit with emptiness of the typed root table before
 the column may reclaim storage. This is a consistency check on independent
 live state. Release still returns the owner answer directly. The other
 17 success-value substitutions already failed in the first trial.
+
+[Observed] The rerun rejected all three injected failures for each of 18
+entries. The success-value tests return an incorrect Ok payload after
+the foreign call. The earlier controls still independently exercise a
+skip and an error after the call. These supplement the positive traces
+and stock controls.
+
+[Observed] Only guard.lsrk, location.lsrk and owner.lsrk changed in the
+second pass. The audit initially stopped with ValueError listing the two
+ten-to-eleven byte buffer changes on lines 10 and 11 of location.lsrk.
+Both u32 prefixes already fit. After recording those equivalences, the
+new sweep refused 39/40, 34/36 and 40/40 respectively. No timeout
+occurred. The four unchanged file results come from the first sweep,
+matched by K file hash and compiler and Rust pins. Across those two
+sets 270 of 276 faults were refused, with six equivalent mutations.
+The evidence separates fresh results from the earlier observations.
+
+[Observed] A fourth repository gate run on the changed tree timed out
+at 60.26 seconds. Its caps tests, issue format and reference checks hit
+the shared time limit. The independent reference check reported 337
+documents, 2,371 references in 66,365 files and zero errors.
