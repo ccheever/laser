@@ -129,3 +129,35 @@ See NOTES.md for the producer lifetimes and pair helper requested from
 the lead. In particular, releasing an integer handle does not run the
 Rust FragmentArena destructor. That gap affects lines.rs. The selector
 and the greedy and pending paint objects still block lines/balance.rs.
+
+## Reproduced results
+
+On the compiler and Exact3 pins in evidence.json the default check
+harvested 26,501 vectors. The 17,912 driver, 672 intrinsic, 461 offer,
+6,836 choice and 620 hyphen rows ran in 216 tests per arm (optimized,
+ASan/UBSan and Pilot) and 216 in Wasm. The native session additionally
+replayed the choice rows. Each portable target had 257 approved and 73
+residual Lean sites. The separate native owner had 127 approved and 21
+residual. Residual checks stay enabled.
+
+The 46 targeted changes each caused a test failure. Of 280 additional
+sampled changes, 273 were rejected and seven are explained in
+mutation-survivors.tsv. The earlier sweep gate correctly failed on
+unaccounted changes to the maximum-cell guard and the zero-cell level
+comparison. The new cursor rejects a maximum cell and the protocol
+tests check both boundaries. No timeouts are counted as rejections.
+
+The group-only and five-group joins each matched the stock Cargo tests
+by name, status and count. The engine passed 81 with seven ignored and
+the dependent exact-text-balance passed three. The main binding trace
+refused the loss of any of 58 required returns. The early-return test
+separately injected an error at each of 60 entries, including the
+supplemental hidden-piece and queue-switch probes. All 60 callers
+failed. Removing a witness simulates the trace of a successful bypass.
+It does not run a separately compiled Rust replacement at each entry.
+
+A separate section.integrate run with release_cases enabled compared
+the stock and adapted release tests in streaming_edits and
+walk_and_tight with `--ignored`. All three passed on both builds. The
+four Unicode conformance tests require the pinned EXACT_UCD_DIR, which
+was absent. None of the seven ignored tests belongs to this group.

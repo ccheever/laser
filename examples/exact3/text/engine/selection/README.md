@@ -71,7 +71,7 @@ toward the implementation. All entries below are scaffolding.
 | Rust probes, lifecycle tests and benchmark in oracle | 419 |
 | Python staging, instrumentation, checks and benchmark in oracle | 924 |
 | K replay and private tests in oracle/replay.lsrk | 439 |
-| check.sh and oracle/store.sh | 31 |
+| check.sh and oracle/store.sh | 33 |
 
 Python includes inline Rust edits and the fragments are staged in
 sequence. Some are replaced again when installing the native owner.
