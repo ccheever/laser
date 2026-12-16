@@ -15,6 +15,7 @@ def replay():
             case+="\tif "+" or ".join(f"{fn}.{k}!={v}" for k,v in zip(("kind","file","line","col"),p))+": return false\n"
         cases.append(case+"\treturn true\n")
     cases.extend(linked_cases())
+    cases.append(Path("oracle/state.lsrk").read_text())
     return "\n".join(cases)
 
 
@@ -43,6 +44,28 @@ def linked_cases():
         elif kind=="describe":
             tag,reason,node,label,file,start,end,revision,after,presented,answer=args
             case+=written(f'ses_inspect_describe(tag: {tag}, reason: {reason}, node: {node}, has_id: {boolean(label!=None)}, label: {lit(label or "")}, file: {lit(file)}, start: {start}, end: {end}, revision: {lit(revision)}, after: {lit(after)}, presented: {presented})',answer)
+        elif kind=="located":
+            data,answer=args
+            raw='b"'+''.join('\\x%02x'%b for b in data)+'"'
+            case+=written(f'ses_inspect_located(file: b"badge.contract", line: 1, col: 2, end_line: 3, end_col: 4, nodes: {raw})',answer)
+        elif kind=="ios":
+            host,is_ios=args
+            case+=f'\treturn (ses_inspect_family({lit(host or "")})==1)=={boolean(is_ios)}\n'
+        elif kind=="style":
+            data,answer=args
+            raw='b"'+''.join('\\x%02x'%b for b in data)+'"'
+            call=f"ses_style_read(src: {raw})"
+            if "Err" in answer:
+                error=answer["Err"]
+                code=-3 if "range" in error else -4
+                case+="\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n"
+                case+=f"\tif {call[:-1]}, edit dst: scratch.as_mut_slice())!={code}: return false\n"
+                case+=written(f"ses_inspect_trace_error(status: {code})",error)
+            elif answer["Ok"]:
+                case+=written(call,answer["Ok"])
+            else:
+                case+="\tvar empty: FixedArray[u8, 1]=fixed_new()\n"
+                case+=f"\treturn {call[:-1]}, edit dst: empty.as_mut_slice())==0\n"
         elif kind=="board":
             verb,action,id,text,op,inp,bounded,live,refreshes,wait,error=args
             case+=f"\tlet b=ses_inspect_studio(verb: {lit(verb)}, action: {lit(action)}, id: {boolean(id)}, text: {boolean(text)}, has_live: {boolean(id)}, has_refreshes: {boolean(text)}, live: 8, refreshes: 0, wait_ms: {18446744073709551615 if id else 0})\n"

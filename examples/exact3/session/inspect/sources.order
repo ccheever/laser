@@ -12,3 +12,6 @@ position.lsrk
 select.lsrk
 vendor/studio/board.lsrk
 studio.lsrk
+style.lsrk
+host/identity.lsrk
+lookup.lsrk

@@ -20,7 +20,7 @@ fn request(verb: &'static str, host: Option<&'static str>, target: Option<&str>)
         flags: Default::default(),
         args: Default::default(),
         argv: vec![],
-        cwd: std::env::current_dir().unwrap(),
+        cwd: std::path::PathBuf::from("."),
     }
 }
 
@@ -258,6 +258,8 @@ fn main() {
     }
     selections();
     studio_cases();
+    styles();
+    lookup_cases();
 }
 
 fn studio_cases() {
@@ -331,5 +333,169 @@ fn studio_cases() {
                 ])
             );
         }
+    }
+}
+
+mod trace;
+
+fn styles() {
+    use exact_style_api::*;
+    let app = Path::new(".");
+    let at = |line| StyleRange {
+        line,
+        col: 2,
+        start: 0,
+        end: 2,
+        end_line: line,
+        end_col: 3,
+        file: "design.forma".into(),
+    };
+    let selection = SelectedDeclaration {
+        candidates: vec![at(3), at(4), at(5)],
+        winner: Some(1),
+        inputs: vec![
+            SelectionInput::Condition {
+                value: true,
+                reads: vec!["one".into(), "two".into()],
+            },
+            SelectionInput::State {
+                name: "hover".into(),
+                value: false,
+                reads: vec![],
+            },
+            SelectionInput::Mode {
+                axis: "theme".into(),
+                value: "dark".into(),
+            },
+        ],
+    };
+    let row = |origin| StyleValue {
+        node: 42,
+        property: "text_color".into(),
+        value: "blue".into(),
+        origin,
+        selection: None,
+    };
+    let emit = |trace: StyleTrace| {
+        let data = trace::project(&trace, app).unwrap();
+        let result = text(&trace, app);
+        println!("{}", json!(["style", data, result]));
+    };
+    emit(vec![]);
+    for winner in [None, Some(0), Some(1), Some(2)] {
+        let mut chosen = row(StyleOrigin::Shared {
+            declaration: at(2),
+            applying: at(7),
+        });
+        chosen.selection = Some(SelectedDeclaration {
+            winner,
+            ..selection.clone()
+        });
+        emit(vec![
+            chosen,
+            row(StyleOrigin::Inherited {
+                node: 17,
+                property: "direction".into(),
+            }),
+        ]);
+    }
+    for owner in [DefaultOwner::Platform, DefaultOwner::Css] {
+        emit(vec![row(StyleOrigin::Default { owner })]);
+    }
+    emit(vec![row(StyleOrigin::Omitted {
+        record: OmittedReader {
+            token: "ink".into(),
+            dial: "dial".into(),
+            kind: "length".into(),
+            value: "20".into(),
+            applying: at(1),
+            alias: at(2),
+            declaration: at(3),
+        },
+        default: Box::new(StyleOrigin::ComponentDefault { range: at(9) }),
+    })]);
+    for (s, start, end) in [
+        ("when dark  : blue", 0, 17),
+        ("ink: x", 0, 6),
+        ("x=y", 0, 3),
+        ("μ\u{2003}x", 0, 6),
+        ("μ", 0, 1),
+        ("μ", 1, 2),
+        ("x", 1, 0),
+        ("a", 0, 2),
+        ("x", 0, 0),
+        (" name", 0, 5),
+        ("=red", 0, 4),
+        ("ink", 0, 3),
+        ("xwhen", 1, 5),
+    ] {
+        std::fs::write("design.forma", s).unwrap();
+        let link = StyleRange {
+            start,
+            end,
+            ..at(6)
+        };
+        emit(vec![row(StyleOrigin::Token {
+            name: "outer".into(),
+            links: vec![link.clone()],
+            binding: Box::new(StyleOrigin::Token {
+                name: "inner".into(),
+                links: vec![link],
+                binding: Box::new(StyleOrigin::Authored { range: at(10) }),
+            }),
+        })]);
+    }
+}
+
+mod located;
+fn lookup_cases() {
+    for host in [
+        None,
+        Some(""),
+        Some("web"),
+        Some("web#4"),
+        Some("ios"),
+        Some("ios#x"),
+        Some("iOS"),
+        Some("ios2"),
+    ] {
+        println!("{}", json!(["ios", host, ios(host)]));
+    }
+    for nodes in [
+        vec![],
+        vec![Mounted {
+            site: 0,
+            node: None,
+            keys: None,
+            test_id: None,
+            use_id: None,
+        }],
+        vec![
+            Mounted {
+                site: u64::MAX,
+                node: Some(1),
+                keys: Some(vec!["a".into(), "b".into()]),
+                test_id: Some("\n\t\0\"é\u{301}🎉".into()),
+                use_id: Some(0),
+            },
+            Mounted {
+                site: 8,
+                node: Some(u32::MAX),
+                keys: Some(vec![]),
+                test_id: Some("".into()),
+                use_id: None,
+            },
+        ],
+    ] {
+        let file = "badge.contract";
+        let position = [1, 2, 3, 4];
+        println!(
+            "{}",
+            json!([
+                "located",
+                located::project(&nodes),
+                located_text(file, position, &nodes)
+            ])
+        );
     }
 }

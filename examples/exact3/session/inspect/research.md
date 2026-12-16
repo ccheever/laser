@@ -26,3 +26,22 @@ synchronous call and converts numeric tags into payloads. The Oracle uses
 the original private functions with exact-op request values. No board is
 launched for argument validation. Bounds are compared as u64 to preserve
 the native request on a 32-bit build.
+
+## Trace reader and mounted declarations
+
+The style adapter lends a pre-order trace representation. K emits rows,
+default and omission chains, token links, winners, reasons and losing
+declarations. The host retains allocation and recursive traversal of the
+typed input while projecting it. The projection fetches link sources in
+advance. If one invalid range precedes a later I/O failure this can change
+error precedence. Keep this row partial until file requests are incremental.
+A successful trace compares output bytes including the trailing newline.
+The caller discards a partial write and retries on a larger loan.
+
+The declaration fold checks ordinals, paths, ranges and optional owner
+IDs. Fold state keeps the first ordinal and saturates at two matches.
+The caller retains the actual Contract map, compiles and reads sources,
+maps public names and projects typed JSON. The host Debug table and
+private scalar encoder come from session/host and base respectively.
+Only HOST_HEX is taken from host/launch. The joined root requires the same
+inline base closure as waits.

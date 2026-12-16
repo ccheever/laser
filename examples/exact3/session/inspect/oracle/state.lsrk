@@ -1,0 +1,62 @@
+pub fn test_ses_inspect_unpublished() -> bool:
+	var small: FixedArray[u8, 1]=fixed_new()
+	let bad=b"\xff"
+	if ses_lookup(bad).kind!=0 or ses_provenance(bad).kind!=0: return false
+	if ses_select(host: bad, target: b"", point: b"", named: false, pointed: false).tag!=7: return false
+	if ses_inspect_target_error(tag: 0, edit dst: small.as_mut_slice())!=-2: return false
+	if ses_inspect_absent(reason: 4, query: 1, name: b"", edit dst: small.as_mut_slice())!=-2: return false
+	if ses_style_read(src: b"", edit dst: small.as_mut_slice())!=-2: return false
+	if ses_style_read(src: b"\x00\x00\x00\x00x", edit dst: small.as_mut_slice())!=-2: return false
+	if ses_style_read(src: b"\x01\x00\x00\x00", edit dst: small.as_mut_slice())!=-2: return false
+	return ses_inspect_located(file: b"", line: 0, col: 0, end_line: 0, end_col: 0, nodes: bad, edit dst: small.as_mut_slice())==-2
+
+pub fn test_ses_inspect_loans() -> bool:
+	let named=ses_inspect_named(15)
+	if named.address!=15 or named.label!=15 or named.selected!=0: return false
+	if ses_inspect_read(selected: true, property: false, engine_selected: true)!=2: return false
+	if ses_inspect_read(selected: false, property: true, engine_selected: true)!=3: return false
+	if ses_inspect_read(selected: false, property: true, engine_selected: false)!=1: return false
+	if ses_inspect_read(selected: false, property: false, engine_selected: false)!=0: return false
+	if ses_inspect_snapshot(file: false, selected: true) or ses_inspect_snapshot(file: true, selected: false): return false
+	if not ses_inspect_snapshot(file: true, selected: true): return false
+	if ses_inspect_subject(named: true, host: b"ios")!=0: return false
+	if ses_inspect_subject(named: false, host: b"ios")!=1: return false
+	if ses_inspect_subject(named: false, host: b"ios#x")!=2: return false
+	if ses_deselect()!=1 or ses_inspect_answer(query: 1, selection: 1)!=0: return false
+	if ses_inspect_answer(query: 0, selection: 0)!=0 or ses_inspect_answer(query: 0, selection: 1)!=1: return false
+	return ses_inspect_answer(query: 2, selection: 2)==2
+
+pub fn test_ses_inspect_routes() -> bool:
+	if ses_inspect_route(host: b"", hosted: false, explicit: false)!=0: return false
+	if ses_inspect_route(host: b"web", hosted: true, explicit: true)!=1: return false
+	if ses_inspect_route(host: b"web#2", hosted: true, explicit: false)!=2: return false
+	if ses_inspect_route(host: b"ios#1", hosted: true, explicit: true)!=2: return false
+	if ses_inspect_route(host: b"ios", hosted: true, explicit: false)!=3: return false
+	if ses_inspect_site(host: b"", hosted: false, target: true)!=0: return false
+	if ses_inspect_site(host: b"", hosted: false, target: false)!=1: return false
+	if ses_inspect_site(host: b"web#abc", hosted: true, target: true)!=2: return false
+	if ses_inspect_site(host: b"web", hosted: true, target: false)!=3: return false
+	if ses_inspect_site(host: b"ios", hosted: true, target: true)!=3: return false
+	if ses_inspect_binding(b"gap") or not ses_inspect_binding(b"text_color"): return false
+	return ses_inspect_binding(b"row_gap")
+
+pub fn test_ses_inspect_revision() -> bool:
+	if ses_inspect_revision(required: false, published: true, local: true, expected: b"x", actual: b"y"): return false
+	if ses_inspect_revision(required: true, published: true, local: false, expected: b"", actual: b""): return false
+	if not ses_inspect_revision(required: false, published: false, local: true, expected: b"", actual: b"y"): return false
+	if not ses_inspect_revision(required: true, published: true, local: true, expected: b"x", actual: b"x"): return false
+	if ses_inspect_caller(required: true, named: false, file: b"", path: b"a", start: 1, end: 2, first: 1, last: 2): return false
+	return ses_inspect_caller(required: false, named: false, file: b"", path: b"a", start: 1, end: 2, first: 1, last: 2)
+
+pub fn test_ses_inspect_matches() -> bool:
+	let init=SesInspection(id: 0, matches: 0)
+	let a=ses_inspect_declaration(prior: init, id: 0, declared: true, ordinal: 1, file: b"x", path: b"x", start: 1, end: 2, first: 1, last: 2, component: 0, owner: 3)
+	let b=ses_inspect_declaration(prior: a, id: 1, declared: true, ordinal: 1, file: b"x", path: b"y", start: 1, end: 2, first: 1, last: 2, component: 0, owner: 3)
+	let c=ses_inspect_declaration(prior: b, id: 1, declared: true, ordinal: 1, file: b"x", path: b"x", start: 1, end: 2, first: 0, last: 2, component: 0, owner: 3)
+	let d=ses_inspect_declaration(prior: c, id: 1, declared: true, ordinal: 1, file: b"x", path: b"x", start: 1, end: 2, first: 1, last: 3, component: 0, owner: 3)
+	let e=ses_inspect_declaration(prior: d, id: 1, declared: true, ordinal: 1, file: b"x", path: b"x", start: 1, end: 2, first: 1, last: 2, component: 1, owner: 2)
+	if e.matches!=0: return false
+	let f=ses_inspect_declaration(prior: e, id: 1, declared: true, ordinal: 1, file: b"x", path: b"x", start: 1, end: 2, first: 1, last: 2, component: 1, owner: 1)
+	if f.matches!=1 or f.id!=1: return false
+	let g=ses_inspect_declaration(prior: f, id: 4294967296, declared: false, ordinal: 0, file: b"x", path: b"x", start: 1, end: 2, first: 1, last: 2, component: 0, owner: 2)
+	return g.matches==2 and g.id==1

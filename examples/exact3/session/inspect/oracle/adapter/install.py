@@ -1,0 +1,137 @@
+"""Splice only at private Rust item boundaries in a disposable source copy."""
+from pathlib import Path
+import os
+import shutil
+
+here=Path(__file__).resolve().parent
+
+
+def code(name):
+    return (here/(name+".rs")).read_text()
+
+
+def replace(s,start,end,value):
+    lo=s.index(start)
+    hi=s.index(end,lo+len(start))
+    return s[:lo]+value+"\n"+s[hi:]
+
+
+def selection(s):
+    s=replace(s,"fn unavailable(","pub(super) fn ask_selection",code("select"))
+    s=replace(s,"fn target_query(request:","pub fn select(","")
+    s=replace(s,"        if let Some(expected) = &self.selected","    pub fn engine_read",'''
+        match k::ses_inspect_read(self.selected.is_some(),property.is_some(),false).unwrap() {
+            0=>Record::Inspect(self.address.clone()),
+            1=>Record::StyleTrace{test_id:self.address.clone(),property:property.unwrap().into()},
+            2=>Record::Selected{expected:self.selected.clone().unwrap(),property:property.map(str::to_owned)},
+            _=>unreachable!(),
+        }
+    }
+''')
+    s=replace(s,'    if let Some(target) = &r.target','    match ask_selection(r, client, Query::Current)', '''
+    match k::ses_inspect_subject(r.target.is_some(), r.host.unwrap_or_default().as_bytes()).unwrap() {
+        0=>return Ok(Subject::named(target(r))),
+        1=>return Err(explained(ids::SESSION_NO_TARGET,"give a test id on ios")),
+        2=>(),
+        _=>unreachable!()
+    }''')
+    s=replace(s,'        self.file\n','    pub fn check_source','''
+        if k::ses_inspect_snapshot(self.file.is_some(),self.selected.is_some()).unwrap() {
+            return snapshot(app,self.file.as_ref().unwrap(),&self.selected.as_ref().unwrap().source_revision).map(Some);
+        }
+        Ok(None)
+    }
+''')
+    s=replace(s,'        match selected {','    })\n}', '''
+        let tag=match &selected {Selection::Mounted(_)=>0, Selection::Absent{..}=>1, Selection::Stale(_)=>2};
+        match k::ses_inspect_answer(0,tag).unwrap() {
+            0=>Ok(answer(client,selected)),
+            1=> {
+                let Selection::Absent{reason}=selected else { unreachable!() };
+                Err(explained(ids::SESSION_NO_TARGET, inspect_string(|dst|k::ses_inspect_absent(reason as u32,0,name.as_bytes(),dst))))
+            }
+            _=>Err(explained(ids::SESSION_REFUSED,describe(&selected)))
+        }
+''')
+    return s
+
+
+def lookup(s):
+    s=replace(s,"fn ios(","pub(super) fn site",'''
+#[path="located.rs"]
+mod located;
+fn ios(host:Option<&str>)->bool {
+    k::ses_inspect_family(host.unwrap_or_default().as_bytes()).unwrap()==1
+}
+''')
+    s=replace(s,"let mut parts = subject.address","let nodes =",'''
+        let p=k::ses_provenance(subject.address.as_bytes()).unwrap();
+        let parsed=(p.kind==2).then(||(p.col,p.line,&subject.address[..p.file as usize]));
+        ''')
+    s=replace(s,"fn position(","fn web_lookup(",code("position"))
+    s=replace(s,"let [line, col, end_line","let result = json!",'''
+        let data=located::project(&nodes);
+        let text=inspect_string(|dst|k::ses_inspect_located(file.as_bytes(),position[0],position[1],position[2],position[3],&data,dst));
+        ''')
+    s=s.replace('text.trim_end().to_string() + "\\n"','text')
+    s=replace(s,'    let matches = |id: u64','    Ok(MountedDeclaration',code("declaration"))
+    s=replace(s,'    let changed = ||','    if verify {','''
+    let changed=||failure(inspect_string(|dst|k::ses_inspect_failure(0,file.as_bytes(),dst)));''')
+    s=replace(s,'    if (verify || site.contract_revision','    let caller =','''
+    if !k::ses_inspect_revision(verify,site.contract_revision.is_some(),table.contract_revision().is_some(),
+        site.contract_revision.as_deref().unwrap_or_default().as_bytes(),
+        table.contract_revision().unwrap_or_default().as_bytes()).unwrap(){return Err(changed());}
+''')
+    s=replace(s,'                    let file = instance.file.as_deref();','                })\n                .ok_or_else','''
+                    k::ses_inspect_caller(verify,instance.file.is_some(),instance.file.as_deref().unwrap_or_default().as_bytes(),
+                        at.path.as_bytes(),instance.source.start,instance.source.end,at.range[0],at.range[1]).unwrap()
+''')
+    s=s.replace('!["text_color", "row_gap"].contains(&property)','!k::ses_inspect_binding(property.as_bytes()).unwrap()')
+    s=s.replace('r.host.and_then(|host| host.split(\'#\').next()) == Some("web")',
+                'k::ses_inspect_family(r.host.unwrap_or_default().as_bytes()).unwrap()==2')
+    s=replace(s,"let located = match r.host {","                    let local = (|| {",'''
+        let route=k::ses_inspect_route(r.host.unwrap_or_default().as_bytes(),r.host.is_some(),at.col.is_some()).unwrap();
+        let located=match r.host {
+            Some(_) if route==1=>web_lookup(r,client,at)?,
+            Some(host)=>{
+                let source_revision=if route==3 {
+''')
+    s=replace(s,'    let (file, site, revision) = match r.host {','            match on(client, host, Record::PublishedSite','''
+    let route=k::ses_inspect_site(r.host.unwrap_or_default().as_bytes(),r.host.is_some(),r.target.is_some()).unwrap();
+    let (file, site, revision) = match r.host {
+        Some(host) if route==2=>{
+''').replace('None if r.target.is_some() => {','None if route==0 => {')
+    return s
+
+
+def studio(s):
+    s=replace(s,'        let op = match','        let said = ask','        let (op,bounds)=board(r)?;')
+    return s.replace('format!("{checkpoint}\\n")','inspect_string(|dst|k::ses_inspect_checkpoint(checkpoint.as_bytes(),dst))')+code("studio")
+
+
+def style(s):
+    return replace(s,'fn range(','pub(super) fn read_trace',code("style").replace('mod trace;', '#[path="trace.rs"] mod trace;'))
+
+
+def prepare(tree,work,dest,run):
+    work.mkdir(exist_ok=True)
+    for sub in ("session/src","session/tests","cli/tests/support"):
+        shutil.copytree(tree/sub,work/sub,dirs_exist_ok=True)
+    session=work/"session"
+    src=session/"src"
+    # The scratch helper in support uses a fixed absolute temporary directory.
+    # Keep every test body in the four assigned files byte-identical.
+    support=session/"tests/support/mod.rs"
+    support.write_text(support.read_text().replace('PathBuf::from(format!("/tmp/exs-', 'std::env::temp_dir().join(format!("exs-'))
+    for name in ["interfaces_cli","hosts_cli","build_why","build_why_standalone"]:
+        rel="session/tests/"+name+".rs"
+        assert (tree/rel).read_bytes()==(work/rel).read_bytes()
+    for name,patch in (("cli/selection",selection),("lookup",lookup),("studio_cli",studio),("style",style)):
+        f=src/(name+".rs")
+        f.write_text(patch(f.read_text()))
+    with (src/"cli.rs").open("a") as f: f.write("\n"+code("common"))
+    for name in ("located","trace"):
+        shutil.copyfile(here/(name+".rs"),src/(name+".rs"))
+    (work/"lib.rs").write_text((dest/"inspect.rs").read_text()+'\n#[link(name="inspect",kind="static")] unsafe extern "C" {}\n')
+    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=inspect_k","lib.rs","-Lnative="+str(dest),cwd=work)
+    os.environ.update(RUSTC_WRAPPER=str(here/"rustc.py"),INSPECT_OVERLAY=str(work),EXACT_SESSION_TEST_PREBUILT="1")
