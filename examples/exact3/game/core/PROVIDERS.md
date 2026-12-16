@@ -90,6 +90,7 @@ group ledger for actual use in the runtime and remaining Rust work.
 | `save::migration::Migrations / Plan` | saves | [`gc_paths_plan`](shared/paths.lsrk) |
 | `save::migration::Prepare / PrepareLoad` | saves | [`gc_prepare_begin`](shared/prepare.lsrk) |
 | `save::segmented section cursor` | saves | [`gc_section_reader`](shared/sections.lsrk) [`gc_section_writer`](shared/sections.lsrk) |
+| `save::typed step directory` | history, saves, schema | [`gc_stepbind_step`](shared/stepbind.lsrk) [`gc_stepbind_speed`](shared/stepbind.lsrk) [`gc_stepbind_apply`](shared/stepbind.lsrk) [`gc_stepbind_default`](shared/stepbind.lsrk) |
 | `scratch::Scratch proof body` | world | [`gc_scratch_run`](shared/scratchrun.lsrk) |
 | `scratch::Slot.value` | world | [`gc_slot_take`](shared/scratchslot.lsrk) |
 | `sim::Calls.look_bake` | content, history | [`gc_calls_look_bake`](shared/bake.lsrk) |

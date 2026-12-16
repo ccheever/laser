@@ -4148,3 +4148,23 @@ target matched 108 Rust observations. Lean approved 948 of
 against a foreign game improved the sweep from 38 to 39 of
 40 rejections. The remaining last-claim equivalence is in
 shared/mutation-survivors.tsv.
+
+## Typed save steps and default writers
+
+The harness invokes Rust Migration::rewrite on 80 cases. They
+include the V1 to V3 Speed route through V2, filtered narrowing
+and the two flag input. The Plant, Action Cast and Inner shapes
+supply real default writers. K checks input and result sizes
+and reports overflow before any destination write.
+
+Two tests passed on all three native arms and Wasm, matching
+575 Rust observations on each target. Lean approved 275 of 444
+obligations. Both bypasses failed as intended. Unknown operation
+numbers, exact u32::MAX narrowing and an exact-size default
+destination increased the sweep from 37 to 40 rejections out of 40.
+
+The 09:41 merge at 5f299217b5 also split Game Data's shape
+migration into its own sibling. Core vendors it with the updated
+shape, field, value and sort sources and each supplied test.
+The provider comparison passes. Nine downstream sweep receipts
+need fresh runs against these inputs.

@@ -69,7 +69,7 @@ for name in ['kind', 'banks', 'versions', 'detached', 'fetch', 'effective', 'met
         check(g/'shared'/filename, (owner/filename).read_bytes())
         print('shared/' + filename, 'matches', owner.relative_to(g.parent))
 
-for name in ['records', 'shapes', 'values', 'diagnostics', 'fields', 'sort']:
+for name in ['records', 'migrate', 'shapes', 'values', 'diagnostics', 'fields', 'sort']:
     for suffix in (['.lsrk'] if name == 'records' else ['.lsrk', '_test.lsrk']):
         filename = name + suffix
         check(g/'shared'/filename, (data/'shared'/filename).read_bytes())

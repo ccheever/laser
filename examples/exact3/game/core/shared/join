@@ -31,6 +31,7 @@ fetch.lsrk
 effective.lsrk
 meter.lsrk
 records.lsrk
+migrate.lsrk
 shapes.lsrk
 values.lsrk
 diagnostics.lsrk
@@ -100,3 +101,4 @@ resbind.lsrk
 gamecatalog.lsrk
 spatial.lsrk
 pubvalue.lsrk
+stepbind.lsrk

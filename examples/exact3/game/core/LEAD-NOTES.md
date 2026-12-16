@@ -4403,3 +4403,10 @@ shared/pubvalue.lsrk retains the declaration, encoded value and
 refusal path for a published name. Hold the key for each additional
 owner including a proof copy. The game and generation checks remain
 in force after the simulation releases its own claim.
+
+### Saves, Archives and Integration
+
+shared/stepbind.lsrk resolves typed migration bodies 3 through 7
+and the derived default writers exercised by save_evolution_017.
+The operation keys in gc_paths_add stay stable. Check the returned
+code before committing bytes or advancing to the next step.

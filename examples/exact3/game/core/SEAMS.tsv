@@ -21,7 +21,7 @@ game/store::PreparedMap<K,V>	map	game/core/src/looks.rs,game/core/src/present.rs
 input::Pending / InputEvent	storage	game/core/src/input.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	4057	published
 game_core::Sim	object	game/render-core/src/frame.rs,game/render-core/src/frame/report.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/report.rs	3967	published
 game_core::Camera	payload	game/render-core/src/buffers.rs,game/render-core/src/frame.rs,game/render-core/src/frame/report.rs,game/render-core/src/pixel.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs	3966	published
-save::typed step directory	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/edges.rs	3938	open
+save::typed step directory	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/edges.rs	3938	published
 registry::ColumnEntry.rebuild	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	3892	published
 sim::DecodeArgs / EncodeArgs	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/data.rs,game/core/tests/edges.rs	3842	published
 present::read scene loan	callback	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	3801	open

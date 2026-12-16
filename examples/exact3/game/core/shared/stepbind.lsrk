@@ -1,0 +1,75 @@
+from "data_shape.lsrk" import gd_fnv1a
+
+// Registration keys 3 to 5 are also used by gc_paths_add. Bind
+// the two Speed transforms separately even though the id is stable.
+pub record GcTypedStep:
+	body: u32
+	id: u64
+	input: u32
+	output: u32
+
+pub record GcTypedResult:
+	code: u32
+	read: u32
+	at: u32
+	written: u32
+
+pub fn gc_stepbind_step(body: u32) -> GcTypedStep:
+	if body==3: return GcTypedStep(body:, id: 0, input: 4, output: 8)
+	if body==4: return GcTypedStep(body:, id: 0, input: 8, output: 4)
+	if body==5: return GcTypedStep(body:, id: gd_fnv1a(b"Fields"), input: 2, output: 2)
+	if body==6: return GcTypedStep(body:, id: gd_fnv1a(b"llp1183_017.Speed"), input: 4, output: 8)
+	if body==7: return GcTypedStep(body:, id: gd_fnv1a(b"llp1183_017.Speed"), input: 8, output: 8)
+	return GcTypedStep(body: 0, id: 0, input: 0, output: 0)
+
+// Select a step of the flattened route to V3. V1 needs both rewrites.
+// V2 starts at the second. Zero means no typed step at this index.
+pub fn gc_stepbind_speed(logic, content, id: u64, index: u32) -> u32:
+	if content!=1 or id!=gd_fnv1a(b"llp1183_017.Speed"): return 0
+	if logic==101:
+		if index==0: return 6
+		if index==1: return 7
+	if logic==102 and index==0: return 7
+	return 0
+
+// 1 writes a value, 2 filters it out, 3 is End, 4 Invalid bool,
+// 5 the checked multiplication panic, 6 insufficient output room,
+// 0 mismatched binding. Leave the destination untouched on failure.
+// The caller checks trailing bytes at its own row or packet boundary.
+pub fn gc_stepbind_apply(step: GcTypedStep, id: u64, src: Slice[u8], edit dst: Slice[u8]) -> GcTypedResult:
+	facets no_gc, fuel
+	let bound=gc_stepbind_step(step.body)
+	let invalid=GcTypedResult(code: 0, read: 0, at: 0, written: 0)
+	if bound.body==0 or bound.id!=id or step.id!=id or bound.input!=step.input or bound.output!=step.output: return invalid
+	var word: u64=0
+	if step.body==5:
+		for i in 0..<2:
+			if i==src.len: return GcTypedResult(code: 3, read: i, at: i, written: 0)
+			if src[i]>1: return GcTypedResult(code: 4, read: i+1, at: i, written: 0)
+		word=1
+	else:
+		if src.len<step.input: return GcTypedResult(code: 3, read: 0, at: src.len, written: 0)
+		if step.input==4: word=as_u64(src.read_u32_le(0))
+		else: word=src.read_u64_le(0)
+		if step.body==4 and word>4294967295: return GcTypedResult(code: 2, read: 8, at: 0, written: 0)
+		if step.body==6: word=word*60
+		if step.body==7:
+			let ticks=as_i64(word)
+			if ticks>9223372036854775 or ticks< -9223372036854775: return GcTypedResult(code: 5, read: 8, at: 0, written: 0)
+			word=as_u64((ticks*1000)/60)
+	if dst.len<step.output: return GcTypedResult(code: 6, read: 0, at: 0, written: 0)
+	for i in 0..<step.output: dst[i]=as_u8(word>>(8*i))
+	return GcTypedResult(code: 1, read: step.input, at: 0, written: step.output)
+
+// Look up defaults only for missing fields. Only tag 1 of Action
+// has a default writer. No variant is represented by u32::MAX.
+pub fn gc_stepbind_default(id: u64, variant, tag: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<4: return 0
+	var known=false
+	if variant==4294967295:
+		if id==gd_fnv1a(b"llp1183_017.Plant") and tag==4: known=true
+		if id==gd_fnv1a(b"llp1183_017.Inner") and tag==2: known=true
+	if variant==1 and id==gd_fnv1a(b"llp1183_017.Action") and tag==2: known=true
+	if not known: return 0
+	for i in 0..<4: dst[i]=0
+	return 4

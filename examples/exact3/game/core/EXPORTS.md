@@ -2058,3 +2058,21 @@ read time. Generation zero is a miss. Do not retain byte offsets
 across a release. Drop each claim once with gc_pubvalue_drop. The
 last claim releases the path and the value. The projection owns
 the born serial and the registration supplies each named codec.
+
+## Typed save migration directory
+
+Vendor [stepbind.lsrk](shared/stepbind.lsrk) with data_shape.lsrk.
+gc_stepbind_step resolves a registered operation number to its
+type ID and encoded widths. Operations 3 and 4 widen and filter
+unsigned integers. Operation 5 checks two Fields flags. Operations
+6 and 7 convert Speed from seconds to ticks and ticks to milliseconds.
+gc_stepbind_speed indexes the flattened route to version 3.
+
+Pass gc_stepbind_apply the binding, ID and one source and destination
+slice. Code 1 wrote a row, 2 filtered it, 3 reached End, 4 rejected
+a boolean, 5 caught checked overflow and 6 needs more output space.
+Code zero refuses a binding mismatch. Use read and at for the consumed
+prefix and failure position. The caller checks trailing bytes.
+gc_stepbind_default selects an admitted derived field writer by
+shape, variant and field tag. Keep additional game codecs and steps
+with their registration.

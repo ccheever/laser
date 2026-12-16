@@ -111,7 +111,7 @@ def internal(path):
             else:
                 assert dependency in (directory / 'join').read_text().splitlines()
             source = source.replace(line, '')
-    if path.name in ('shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk', 'fields.lsrk', 'sort.lsrk'):
+    if path.name in ('migrate.lsrk', 'shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk', 'fields.lsrk', 'sort.lsrk'):
         source = data_module(path, source)
     if path.name in ('gdr_fields.lsrk', 'gdr_codec.lsrk'):
         # The derive owner also vendors private Data operations. Limit
