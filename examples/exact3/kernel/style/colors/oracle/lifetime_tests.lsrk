@@ -37,7 +37,7 @@ fn test_ks_lifetime() -> bool:
 	s[1]=1
 	s[2]=17
 	s[11]=2
-	if ks_wide_status(query: 0,state: s.as_slice())!=1 or ks_wide_status(query: 1,state: s.as_slice())!=17: return false
+	if ks_wide_status(query: 0,state: s.as_slice())!=1 or ks_wide_status(query: 1,state: s.as_slice().take(3))!=17: return false
 	s[7]=4095
 	let last=ks_wide_room(event: 8,len: 1,state: s.as_slice())
 	if last.rows!=4096 or last.words!=65536 or last.bytes!=8 or last.holds!=134: return false

@@ -63,3 +63,13 @@ fn test_ks_decl_ranges() -> bool:
 	let short=ks_profile_publish(css: b"",files: b"",bindings: decl.as_slice(),v: v.as_slice().take(6),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())
 	let shortRows=ks_profile_publish(css: b"",files: b"",bindings: decl.as_slice(),v: v.as_slice(),edit rows: rows.as_mut_slice().take_mut(1),edit pool: pool.as_mut_slice())
 	return short.id==0xffffffff and shortRows.id==0xffffffff
+
+@export_abi
+fn test_ks_decl_empty() -> bool:
+	facets fuel
+	var none: FixedArray[KsDeclared,1]=fixed_new()
+	var files: FixedArray[u8,4]=fixed_new()
+	var rows: FixedArray[u32,2]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	let result=ks_profile_publish(css: b"",files: b"",bindings: none.as_slice(),v: v.as_slice().take(0),edit rows: rows.as_mut_slice(),edit pool: files.as_mut_slice())
+	return result.id==0xffffffff

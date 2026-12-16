@@ -6,6 +6,10 @@ fn test_ks_capture_order() -> bool:
 	var slots: FixedArray[KsWideSlot,4]=fixed_new()
 	for i in 0..<4:
 		slots[i]=KsWideSlot(value: i+1,generation: 0,minted: 1)
+	// Search past the last element first. A closed upper bound must
+	// fail here instead of looping indefinitely on an empty range.
+	let full=KsValues(first: 0,count: 3)
+	if ks_capture_get(id: 7,index: full,rows: rows.as_slice())!=0: return false
 	if ks_capture_get(id: 0,index:,rows: rows.as_slice())!=0: return false
 	if ks_capture_add(tag: 6,id: 2,live: slots.as_slice(),edit index:,edit rows: rows.as_mut_slice())!=0: return false
 	if ks_capture_add(tag: 4,id: 4096,live: slots.as_slice(),edit index:,edit rows: rows.as_mut_slice())!=0xffffffff: return false

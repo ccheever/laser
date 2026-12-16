@@ -121,6 +121,8 @@ pub fn refusals() -> u64 {
 #[derive(Debug)]
 pub struct Holder {
     id: u64,
+    #[allow(dead_code)]
+    thread: Option<std::thread::ThreadId>,
 }
 impl Default for Holder {
     fn default() -> Self {
@@ -130,7 +132,10 @@ impl Default for Holder {
 impl Holder {
     pub fn new() -> Self {
         let id = table().map_or(u64::MAX, |mut t| t.hold(0, 0, thread(), &[]));
-        Self { id }
+        Self {
+            id,
+            thread: Some(std::thread::current().id()),
+        }
     }
     pub fn publish(&self, mark: WideMark) {
         if let Ok(mut t) = table() {
@@ -172,7 +177,7 @@ impl Keep {
         colors(&mut mark);
         let id = table().map_or(u64::MAX, |mut t| t.hold(1, 0, 0, &mark.0));
         Self {
-            _held: (id != 0).then(|| Holder { id }),
+            _held: (id != 0).then(|| Holder { id, thread: None }),
         }
     }
 }
@@ -180,6 +185,7 @@ impl Clone for Keep {
     fn clone(&self) -> Self {
         Self {
             _held: self._held.as_ref().map(|h| Holder {
+                thread: None,
                 id: table().map_or(u64::MAX, |mut t| t.hold(2, h.id, 0, &[])),
             }),
         }

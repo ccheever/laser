@@ -5,7 +5,8 @@ import hashlib, json, os, re, shutil, subprocess, sys
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1]/"oracle"))
-import check as c, bypass, snapshot, writers
+import check as c, bypass, writers
+import receipts, entry, state
 import run as replay
 from overlay import apply
 from generated import generated
@@ -92,7 +93,7 @@ def suites(folder,env):
     return counts
 
 
-def audit():
+def audit(env):
     exe=target/"integrated/release/examples/colors"
     trace=work/"trace"
     trace.unlink(missing_ok=True)
@@ -107,6 +108,7 @@ def audit():
         result=subprocess.run([exe],capture_output=True,text=True,timeout=30,env=dict(os.environ,KS_SKIP_K=name))
         assert result.returncode or result.stdout!=control,name
         refused.append(name)
+    c.stage["entry_controls"]=entry.challenge(c,env,required)
 
 
 def check():
@@ -118,7 +120,8 @@ def check():
     report["compiler_pin"]=run("git","rev-parse","--verify",os.environ["LASER_PIN"]+"^{commit}").strip()
     report["rustc"]=run("rustc","--version").strip()
     assert report["rust_pin"] and report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
-    c.stage["base"]=snapshot.validate()
+    c.stage["base"]=receipts.validate()
+    c.stage["sweeps"]=receipts.verify()
     if not c.standalone:
         from harvest import harvested
         terms=harvested(c.rust)
@@ -137,6 +140,7 @@ def check():
         return
     if not c.bench:
         bypass.instrument(abi/"style.rs")
+        entry.erase_after_call(abi/"style.rs")
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags=f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
@@ -173,7 +177,8 @@ def check():
     assert diagnostics["stock"]==diagnostics["integrated"]
     assert len(diagnostics["stock"])==2
     c.stage["diagnostics"]=diagnostics["stock"]
-    audit()
+    audit(env)
+    c.stage["state"]=state.compare(c,env)
     c.stage=report["rung2"]
     result=writers.mutation_pass(here,body,tests,run,laser,c.arms,work)
     c.stage.update(passed=result["tests"],arms=result["arms"],refused=result["refused"])
