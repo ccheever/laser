@@ -40,22 +40,22 @@
   "modules": {
     "mesh_view": {
       "files": {
-        "shared/check_mesh_view.lsrk": "2498495673a6bdedbc53e2855f1e9edb9e32e15d1f7ad51c430fba2ba69bfa90",
+        "shared/check_mesh_view.lsrk": "06db803c1bdd942946313a3dd03b960ddcc234ebb46d3c111c801ab70352d79c",
         "shared/mesh_view.lsrk": "cefaa29fcbf665d01f8619bc96298fc584b974be034a71da9f58badee63319a3"
       },
-      "tests": 3,
+      "tests": 5,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "native64": {
-        "approved": 22,
-        "residual": 7
+        "approved": 49,
+        "residual": 9
       },
       "wasm32": {
-        "approved": 22,
-        "residual": 7
+        "approved": 49,
+        "residual": 9
       },
       "refused_preconditions": [
         "bind",

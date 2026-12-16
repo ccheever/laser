@@ -1203,3 +1203,21 @@ tests and 10 topology tests including the originally ignored cases
 selected by the Broad projection. The Hulls dependent passed four
 with one ignored. The projection still uses Rust for the transaction
 surrounding the K calls. This run leaves the coverage rungs unchanged.
+
+The first shared mesh view sweep refused 106 of 143 edits. A new
+directory fixture distinguishes counts, a displaced cluster, the
+last incidence offset and an incomplete loan. It also verifies all
+fields of an invalid view and the one-word preconditions. The
+expanded follow-up refused 38 of 39 edits, including alternate
+operator positions on the original lines. At equal first and end
+positions the incident list is empty, so the remaining change from
+greater to greater-or-equal is equivalent. The ledger also covers
+six redundant header and extent checks in the original run. All
+five tests and all three guard checks passed, with 49 approved and
+nine residual sites for each target.
+
+The first batch group sweep refused 131 of 132 edits. The remaining
+change treated five words as a complete six-word entry. Reading a
+second group from eleven words now catches it. The three direct
+tests and three guard checks passed with 25 approved and zero
+residual sites on each target. Neither sweep timed out.

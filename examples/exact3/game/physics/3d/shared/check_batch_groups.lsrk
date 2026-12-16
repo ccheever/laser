@@ -12,6 +12,8 @@ pub fn test_batch_layout() -> bool:
 	src[9]=0
 	src[10]=2
 	src[11]=1
+	let short=p3_batch_read(src: src.as_slice().take(11), index: 1)
+	if short.count!=0 or short.slot!=0 or short.a!=0 or short.b!=0 or short.c!=0 or short.d!=0: return false
 	let a=p3_batch_read(src: src.as_slice(), index: 0)
 	let b=p3_batch_read(src: src.as_slice(), index: 1)
 	let c=p3_batch_read(src: src.as_slice(), index: 2)

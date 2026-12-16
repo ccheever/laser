@@ -1,0 +1,39 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/batch_groups.lsrk",
+  "sha256": "ddc90a0137bdfae4231c33ce3012382ed926ee1b1415c5b61c71b3b52f635ef6",
+  "command": [
+    "kmutate",
+    "shared/batch_groups.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit batch_groups",
+    "--max",
+    "150"
+  ],
+  "tried": 132,
+  "refused": 131,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "17",
+      "was": "6",
+      "became": "5"
+    }
+  ],
+  "rechecked": {
+    "sha256": "ddc90a0137bdfae4231c33ce3012382ed926ee1b1415c5b61c71b3b52f635ef6",
+    "replay_sha256": "9faf3b5f5838e20b0a954f87674dc6ff36900c06f77830a16979c54ea4fa516f",
+    "edits": [
+      {
+        "line": 17,
+        "offset": 19,
+        "before": "6",
+        "after": "5",
+        "exit": 1
+      }
+    ]
+  }
+}

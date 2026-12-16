@@ -41,7 +41,7 @@
     "batch_groups": {
       "files": {
         "shared/batch_groups.lsrk": "ddc90a0137bdfae4231c33ce3012382ed926ee1b1415c5b61c71b3b52f635ef6",
-        "shared/check_batch_groups.lsrk": "d7bca2172dbe4751feb0c2dfedcb131110cd93b2426e3adf7325dfd5f3ab3b9d"
+        "shared/check_batch_groups.lsrk": "9faf3b5f5838e20b0a954f87674dc6ff36900c06f77830a16979c54ea4fa516f"
       },
       "tests": 3,
       "arms": [
@@ -50,11 +50,11 @@
         "pilot"
       ],
       "native64": {
-        "approved": 24,
+        "approved": 25,
         "residual": 0
       },
       "wasm32": {
-        "approved": 24,
+        "approved": 25,
         "residual": 0
       },
       "refused_preconditions": [

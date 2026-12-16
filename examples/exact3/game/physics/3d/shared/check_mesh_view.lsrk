@@ -71,6 +71,8 @@ pub fn p3_replay() -> u32:
 	if not test_mesh_bind(): return 1
 	if not test_mesh_tables(): return 2
 	if not test_mesh_bounds(): return 3
+	if not test_mesh_displaced(): return 4
+	if not test_mesh_rejected(): return 5
 	return 0
 
 fn mesh_choice(edit words: Slice[u32], invalid: u32) -> P3MeshView:
@@ -98,3 +100,62 @@ pub fn p3_guard_incident(invalid: u32) -> u32:
 	var s: FixedArray[u32, 59]=fixed_new()
 	let view=mesh_choice(edit words: s.as_mut_slice(), invalid:)
 	return p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 1, position: 0)
+
+// Distinct triangle, cluster and node counts. The second cluster
+// points at a nonzero node and vertex three ends at exactly 3*t.
+pub fn test_mesh_displaced() -> bool:
+	var s: FixedArray[u32, 129]=fixed_new()
+	s[2]=4
+	s[3]=3
+	s[4]=2
+	s[5]=4
+	s[53]=2
+	s[54]=4
+	s[55]=6
+	s[56]=9
+	s[58]=1
+	s[60]=2
+	s[61]=1
+	s[62]=2
+	s[64]=1
+	s[65]=2
+	s[67]=3
+	let view=p3_mesh_open(words: s.as_slice(), ordinal: 19, start: 2, length: 127)
+	if view.length!=127 or view.incident_at!=52 or view.cluster_at!=66 or view.node_at!=81: return false
+	if view.vertices!=4 or view.triangles!=3 or view.clusters!=2 or view.nodes!=4: return false
+	if p3_mesh_cluster_root(view:, words: s.as_slice(), cluster: 1)!=105: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 1, position: 1)!=2: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 1, position: 2)!=0xffffffff: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 3, position: 2)!=2: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice().take(128), vertex: 1, position: 1)!=0xffffffff: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice().take(1), vertex: 1, position: 1)!=0xffffffff: return false
+	s[56]=10
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 3, position: 0)!=0xffffffff: return false
+	s[56]=0
+	s[57]=2
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 4, position: 0)!=0xffffffff: return false
+	return true
+
+pub fn test_mesh_rejected() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 59]=fixed_new()
+	let view=example(edit s: s.as_mut_slice())
+	let bad=p3_mesh_open(words: s.as_slice().take(58), ordinal: 9, start: 2, length: 57)
+	if bad.ordinal!=9 or bad.start!=2 or bad.length!=0: return false
+	if bad.vertices!=0 or bad.triangles!=0 or bad.clusters!=0 or bad.nodes!=0: return false
+	if bad.incident_at!=0 or bad.cluster_at!=0 or bad.node_at!=0: return false
+	s[2]=2
+	if p3_mesh_open(words: s.as_slice(), ordinal: 9, start: 2, length: 53).length!=0: return false
+	s[2]=3
+	s[3]=0
+	s[4]=0
+	s[5]=0
+	if p3_mesh_open(words: s.as_slice(), ordinal: 9, start: 2, length: 24).length!=0: return false
+	// Check the exact positive-length precondition on an empty directory.
+	// No cluster or vertex may be read through this synthetic entry.
+	var one=bad
+	one.length=1
+	var rows: Arena[P3MeshView]=arena_new(0)
+	if not p3_mesh_bind(edit meshes: rows, view: one): return false
+	if p3_mesh_cluster_root(view: one, words: s.as_slice(), cluster: 0)!=59: return false
+	return p3_mesh_incident_at(view: one, words: s.as_slice(), vertex: 0, position: 0)==0xffffffff
