@@ -28,7 +28,7 @@ CASES = {
     195: ("carry_slot", ("carry_slot_invalid",)),
     196: ("boot_step", ("boot_step_invalid",)),
     197: ("refresh_batch", ("refresh_batch_invalid",)),
-    198: ("pane_bank", ("pane_bank_storage",)),
+    198: ("pane_bank", ("pane_bank_storage", "pane_bank_edges", "pane_bank_truncated")),
     203: ("font_store", ("font_store_invalid",)),
     208: ("font_cmd", ("font_cmd_invalid",)),
 }

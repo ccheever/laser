@@ -122,8 +122,22 @@
         "command": "$LASER build pane_bank.lsrk --release --lean --target=wasm32 -o pane_bank.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 104,
+        "lean_approved": 144,
         "lean_residual": 91
+      },
+      {
+        "command": "$LASER build font_store.lsrk --release --lean --target=wasm32 -o font_store.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 78,
+        "lean_residual": 24
+      },
+      {
+        "command": "$LASER build font_cmd.lsrk --release --lean --target=wasm32 -o font_cmd.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 166,
+        "lean_residual": 140
       }
     ],
     "2": [
@@ -1711,24 +1725,24 @@
         "exit": 0,
         "operation": 198,
         "observations": 668,
-        "passed": 5,
-        "tests": 5,
+        "passed": 7,
+        "tests": 7,
         "test_report_version": 2
       },
       {
-        "command": "node wasm.js pane_bank.wasm --suite pane_bank.lsrk 5",
+        "command": "node wasm.js pane_bank.wasm --suite pane_bank.lsrk 7",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "passed": 5,
-        "tests": 5
+        "passed": 7,
+        "tests": 7
       },
       {
         "command": "$LASER test mut_pane_bank_position.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 4,
-        "tests": 5,
+        "passed": 6,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_position",
         "mutation_refused": true
@@ -1737,8 +1751,8 @@
         "command": "$LASER test mut_pane_bank_lookup.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 1,
-        "tests": 5,
+        "passed": 2,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_lookup",
         "mutation_refused": true
@@ -1748,7 +1762,7 @@
         "cwd": "$BUILD",
         "exit": 1,
         "passed": 0,
-        "tests": 5,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_snapshot",
         "mutation_refused": true
@@ -1757,8 +1771,8 @@
         "command": "$LASER test mut_pane_bank_old.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 4,
-        "tests": 5,
+        "passed": 6,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_old",
         "mutation_refused": true
@@ -1767,8 +1781,8 @@
         "command": "$LASER test mut_pane_bank_insert.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 4,
-        "tests": 5,
+        "passed": 6,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_insert",
         "mutation_refused": true
@@ -1777,8 +1791,8 @@
         "command": "$LASER test mut_pane_bank_remove.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 4,
-        "tests": 5,
+        "passed": 6,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_remove",
         "mutation_refused": true
@@ -1787,8 +1801,8 @@
         "command": "$LASER test mut_pane_bank_live.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 4,
-        "tests": 5,
+        "passed": 6,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_live",
         "mutation_refused": true
@@ -1797,8 +1811,8 @@
         "command": "$LASER test mut_pane_bank_active.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 4,
-        "tests": 5,
+        "passed": 5,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_active",
         "mutation_refused": true
@@ -1807,8 +1821,8 @@
         "command": "$LASER test mut_pane_bank_saturate.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 4,
-        "tests": 5,
+        "passed": 5,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_saturate",
         "mutation_refused": true
@@ -1818,7 +1832,7 @@
         "cwd": "$BUILD",
         "exit": 1,
         "passed": 4,
-        "tests": 5,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_prune",
         "mutation_refused": true
@@ -1827,16 +1841,212 @@
         "command": "$LASER test mut_pane_bank_abort.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 4,
-        "tests": 5,
+        "passed": 6,
+        "tests": 7,
         "test_report_version": 2,
         "seed": "pane_bank_abort",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test font_store.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 203,
+        "observations": 920,
+        "passed": 6,
+        "tests": 6,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js font_store.wasm --suite font_store.lsrk 6",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 6,
+        "tests": 6
+      },
+      {
+        "command": "$LASER test mut_font_store_register.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "font_store_register",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_store_initial.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "font_store_initial",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_store_fixed.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "font_store_fixed",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_store_ratio.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "font_store_ratio",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_store_kind.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "font_store_kind",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_store_host.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "font_store_host",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_store_size.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "font_store_size",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_store_resolve.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "font_store_resolve",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test font_cmd.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 208,
+        "observations": 1922,
+        "passed": 17,
+        "tests": 17,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js font_cmd.wasm --suite font_cmd.lsrk 17",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 17,
+        "tests": 17
+      },
+      {
+        "command": "$LASER test mut_font_cmd_forward.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "font_cmd_forward",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_cmd_arity.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "font_cmd_arity",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_cmd_kind.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "font_cmd_kind",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_cmd_medium.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "font_cmd_medium",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_cmd_share.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "font_cmd_share",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_cmd_keep.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "font_cmd_keep",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_cmd_pending.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "font_cmd_pending",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_font_cmd_last.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "font_cmd_last",
         "mutation_refused": true
       }
     ],
     "3": []
   },
   "scope": "Committed session turn vectors and seeded mutations only",
-  "vectors_sha256": "e67614c30acbd82d36583c170fe5508083c7c7cd930fe9c795edc1186e2ecb93",
-  "implementation_sha256": "287dfc7d07e8632d09680cd1345849dd38aacf40986d7d72fb96a1c424ce2298"
+  "vectors_sha256": "3ad01e8fbbb3161b106a56b4fadc95b47f84b187e2f8d0171fd87c784a49fa6d",
+  "implementation_sha256": "2caa61da414ce5bf95a086c3c35ce1de7795ed4b3ad70a48f3fb19799f2030f4"
 }

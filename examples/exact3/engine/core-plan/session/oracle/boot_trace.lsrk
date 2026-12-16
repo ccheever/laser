@@ -194,3 +194,66 @@ pub fn test_cp_font_cmd_invalid() -> bool:
 	a[1]=1
 	a[4]=16<<32
 	return cp_font_cmd_trace(key: b"setRootFontSize", args: a.as_slice().take(5), edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_pane_bank_edges() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var w: Arena[u64]=arena_new(0)
+	var short: FixedArray[u64,6]=fixed_new()
+	var m: FixedArray[u64,7]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	if cp_table_panes(edit s:, edit walk: w, op: 198, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	s.ready=true
+	s.mounted=true
+	if cp_table_panes(edit s:, edit walk: w, op: 198, args: a.as_slice(), edit msg: short.as_mut_slice())!=8: return false
+	m[1]=7
+	m[2]=9
+	if cp_table_panes(edit s:, edit walk: w, op: 198, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if m[1]!=0 or m[2]!=9: return false
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	m[1]=1
+	m[2]=1
+	m[3]=0x41000000
+	m[4]=0x41000000
+	m[6]=12
+	if cp_table_panes(edit s:, edit walk: w, op: 199, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if m[5]!=1 or m[6]!=0: return false
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if not w.push(2) or not w.push(81) or not w.push(3) or not w.push(82): return false
+	s.pane_live=6
+	a[0]=1
+	a[1]=2
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if cp_table_panes(edit s:, edit walk: w, op: 201, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if s.pane_trial!=4 or w.len!=10: return false
+	if w.at(6)!=2 or w.at(7)!=81 or w.at(8)!=3 or w.at(9)!=82: return false
+	a[0]=0xfffffffd
+	if not cp_bank_active(groups: a.as_slice(), group: 0xfffffffe): return false
+	a[0]=0xfffffffe
+	if cp_bank_active(groups: a.as_slice(), group: 0xfffffffe): return false
+	a[0]=0xffffffff
+	if cp_bank_active(groups: a.as_slice(), group: 1): return false
+	return cp_bank_active(groups: a.as_slice(), group: 0xffffffff)
+
+pub fn test_cp_pane_bank_truncated() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var w: Arena[u64]=arena_new(0)
+	var m: FixedArray[u64,7]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	s.ready=true
+	s.mounted=true
+	s.anchor_end=1
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: a.as_slice(), edit msg: m.as_mut_slice())!=6: return false
+	s.anchor_end=0
+	s.pane_live=2
+	s.pane_trial=0
+	m[0]=1
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	if s.pane_live!=2 or s.pane_trial!=0: return false
+	s.pane_live=0
+	s.pane_trial=2
+	if not w.push(17): return false
+	if cp_table_panes(edit s:, edit walk: w, op: 201, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	return s.pane_trial==2 and w.len==1 and w.at(0)==17

@@ -2511,3 +2511,15 @@ The combined stock harvest contains 46,773 default and 90 AppKit
 observations.
 Combined native and wasm32 replay passed 866/866 each. LEAN
 approved 10,391/14,508 wasm32 sites. The integrated run is pending.
+
+## Modal storage checks and focused replay through 3cd1fbd4c8
+
+The first pane_bank sweep refused 238/271 mutations. The new
+private checks cover six and seven word messages, unready reads,
+suffix compaction with two retained groups, saturated group ids,
+and truncated storage. The next sweep refused 257/271 with no
+timeouts. Fourteen survivors are under review. The nineteen
+focused units passed 179/179 tests on each target over 18,381
+observations and refused 156/156 selected edits. The upstream
+merge check still resolves to 31a620780c. Compiler notes and
+the provider byte comparisons remain unchanged.
