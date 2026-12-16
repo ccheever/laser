@@ -1,6 +1,6 @@
 from "types.lsrk" import KsRelativeEntry, KsLineHeight, KsStyleValue
 from "records.lsrk" import KsPreparedLength, KsComparisonPool
-from "api.lsrk" import ks_relative_unit_px, ks_comparison_insert, ks_calc_expression_lookup, ks_calc_parsed_dimension, ks_style_value_new, ks_style_value_store, ks_style_value_read, ks_style_props_pixels
+from "api.lsrk" import ks_relative_copy, ks_relative_equal, ks_relative_unit_px, ks_comparison_insert, ks_calc_expression_lookup, ks_calc_parsed_dimension, ks_style_value_new, ks_style_value_store, ks_style_value_read, ks_style_props_pixels
 
 fn ks_len_trim(s: Slice[u8]) -> ScSpan:
 	var a: u32=0
@@ -220,3 +220,78 @@ fn ks_len_height(id,column: u32,root: f32) -> KsLineHeight:
 	var v: FixedArray[f32,1]=fixed_new()
 	if not ks_len_leading(id:,column:,root:,edit dst: v.as_mut_slice()): return KsLineHeight(tag: 0,valueBits: 0)
 	return KsLineHeight(tag: 1,valueBits: f32_to_bits(v[0]))
+
+// The retained table uses declaration ordinals, not the compact wire tags.
+// A comparison argument indexes that table's strong-reference loans.
+@export_abi
+fn ks_len_position(rows: Slice[KsRelativeEntry],id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=rows[mid].row
+		if key==id: return mid
+		if key<id: lo=mid+1
+		else: hi=mid
+	return SC_NONE
+
+fn ks_len_keys(rows: Slice[KsRelativeEntry],edit dst: Slice[u32]) -> bool:
+	requires rows.len<=dst.len
+	var used: u32=0
+	for i in 0..<rows.len:
+		let entry=rows[i]
+		if entry.unit>7: return false
+		if entry.unit==7:
+			if entry.argument!=used: return false
+			used+=1
+		dst[i]=entry.row
+	return true
+
+// Full preflight. Preexisting loans are 0..255 and source loans
+// 256..511. The returned high half counts entries and the low half
+// counts holds to acquire before replacing the old table.
+@export_abi
+fn ks_len_transfer(old,source: Slice[KsRelativeEntry],mask: Slice[u64],edit dst: Slice[KsRelativeEntry],edit loans: Slice[u32]) -> u64:
+	facets fuel
+	if old.len>256 or source.len>256: return ~as_u64(0)
+	var a: FixedArray[u32,256]=fixed_new()
+	var b: FixedArray[u32,256]=fixed_new()
+	var plan: FixedArray[u32,256]=fixed_new()
+	if not ks_len_keys(rows: old,edit dst: a.as_mut_slice()): return ~as_u64(0)
+	if not ks_len_keys(rows: source,edit dst: b.as_mut_slice()): return ~as_u64(0)
+	let n=ks_relative_copy(old: a.as_slice().take(old.len),source: b.as_slice().take(source.len),mask:,edit plan: plan.as_mut_slice())
+	if n>256 or n>dst.len: return ~as_u64(0)
+	var held: u32=0
+	for i in 0..<n:
+		let slot=plan[i]
+		if slot<256:
+			if old[slot].unit==7: held+=1
+		else if source[slot-256].unit==7: held+=1
+	if held>loans.len: return ~as_u64(0)
+	var next: u32=0
+	for i in 0..<n:
+		let slot=plan[i]
+		var row=KsRelativeEntry(row: 0,unit: 0,argument: 0,valueBits: 0)
+		if slot<256: row=old[slot]
+		else: row=source[slot-256]
+		if row.unit==7:
+			loans[next]=(slot&256)+row.argument
+			row.argument=next
+			next+=1
+		dst[i]=row
+	return (as_u64(n)<<32)|as_u64(next)
+
+@export_abi
+fn ks_len_same(a,b: Slice[KsRelativeEntry],left,right: Slice[u64]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		let x=a[i]
+		let y=b[i]
+		var same=false
+		if x.unit==7 and y.unit==7:
+			if x.argument>=left.len or y.argument>=right.len: return false
+			same=left[x.argument]==right[y.argument]
+		if not ks_relative_equal(left: x,right: y,sameExpression: same): return false
+	return true

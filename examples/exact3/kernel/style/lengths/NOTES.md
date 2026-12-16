@@ -161,3 +161,14 @@ Please publish a segmented text view and a result with an independent
 presence bit for ranges ending at u32::MAX, including the final family
 or leading in KsTypeParts. This is a separate R12 limit for the five
 text-facing modules. Wire uses bounded prefix windows.
+
+Update 7 lets the focused adapter store KsRelativeEntry rows directly
+and retain just the strong Comparison loans selected by ks_len_transfer.
+The aggregate writer in oracle/writers.py still installs the tuple
+version of Relative::copy unconditionally. Please use the retained.inc
+implementation for the Relative struct and its methods in that join,
+and install only the adapter suffix from k_relative_same onward.
+Remove the old lookup and update conversions in map.inc when that
+change lands. The tuple paths remain available only for the existing
+aggregate writer. The K table uses declaration ordinals per EXPORTS.md.
+The storage group's wire-tag validator has a different order.

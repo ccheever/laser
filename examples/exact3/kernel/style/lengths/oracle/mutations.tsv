@@ -164,3 +164,11 @@ probe	if choice==2: return ks_role(b"-exact-separator")	if choice==2: return SC_
 probeTag	rows[0]=ks_paint_row(tag: 2,id: role	rows[0]=ks_paint_row(tag: 0,id: role
 typedWeight	value.bits=part[0]	value.bits=0
 keyInput	ks_typeface_key(text: s,edit dst:)	ks_typeface_key(text: b"",edit dst:)
+retainedMiddle	if key==id: return mid	if key==id: return SC_NONE
+retainedSlot	(slot&256)+row.argument	row.argument
+retainedKind	if entry.unit>7:	if entry.unit>=7:
+retainedOrder	if entry.argument!=used:	if entry.argument==used:
+retainedCount	if n>256 or n>dst.len:	if n>=256 or n>dst.len:
+retainedShort	if held>loans.len:	if held>=loans.len:
+retainedSame	same=left[x.argument]==right[y.argument]	same=left[x.argument]!=right[y.argument]
+retainedMask	if not ks_relative_has(mask:,id: a):	if ks_relative_has(mask:,id: a):

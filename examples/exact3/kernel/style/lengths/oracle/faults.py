@@ -16,7 +16,8 @@ def suite(body,fixture):
     assert fixture.startswith(replay)
     chunks=re.findall(r'return ks_replay_lengths\(b"([^"]+)"\)',fixture)
     assert chunks
-    return body+'\n'+replay+'\n', 'const KS_LEN_CORPUS: Slice[u8]=b"'+''.join(chunks)+'"\n'
+    import sample
+    return body+'\n'+replay+sample.extra()+'\n', 'const KS_LEN_CORPUS: Slice[u8]=b"'+''.join(chunks)+'"\n'
 
 def independent(text,fault,production):
     # Duplicate only the changed function and its transitive callers.
