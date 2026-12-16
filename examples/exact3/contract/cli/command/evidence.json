@@ -1,0 +1,92 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "rustc",
+        "cwd": "$WORK",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "verify_options",
+        "cwd": "$WORK",
+        "command": "$LASER verify options.lsrk --lean",
+        "exit": 0,
+        "approved": 33,
+        "residual": 19
+      },
+      {
+        "name": "build_options",
+        "cwd": "$WORK",
+        "command": "$LASER build options.lsrk --release --lean --static-lib liboptions.a --emit-abi abi",
+        "exit": 0,
+        "approved": 96,
+        "residual": 60
+      },
+      {
+        "name": "build_options_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build options_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_options_0 --wasm-export laser_test_cli_options_1 --wasm-export laser_test_cli_options_2 --wasm-export laser_test_cli_options_3 --wasm-export laser_test_cli_options_4 --wasm-export laser_test_cli_options_5 --wasm-export laser_test_cli_options_6 --wasm-export laser_test_cli_options_7 --wasm-export laser_test_cli_options_8 --wasm-export laser_test_cli_options_9 --wasm-export laser_test_cli_options_10 --wasm-export laser_test_cli_options_11 --wasm-export laser_test_cli_options_12 --wasm-export laser_test_cli_options_13 --wasm-export laser_test_cli_options_14 --wasm-export laser_test_cli_options_15 --wasm-export laser_test_cli_options_16 --wasm-export laser_test_cli_options_17 --wasm-export laser_test_cli_options_18 --wasm-export laser_test_cli_options_19 --wasm-export laser_test_cli_options_20 --wasm-export laser_test_cli_options_21 --wasm-export laser_test_cli_options_22 --wasm-export laser_test_cli_options_23 --wasm-export laser_test_cli_options_24 --wasm-export laser_test_cli_options_25 --wasm-export laser_test_cli_options_26 --wasm-export laser_test_cli_options_27 --wasm-export laser_test_cli_options_28 --wasm-export laser_test_cli_options_29 --wasm-export laser_test_cli_options_30 --wasm-export laser_test_cli_options_31 --wasm-export laser_test_cli_options_32 --wasm-export laser_test_cli_options_33 --wasm-export laser_test_cli_options_34 --wasm-export laser_test_cli_options_35 --wasm-export laser_test_cli_options_36 --wasm-export laser_test_cli_options_37 --wasm-export laser_test_cli_options_38 --wasm-export laser_test_cli_options_39 --wasm-export laser_test_cli_options_40 --wasm-export laser_test_cli_options_41 --wasm-export laser_test_cli_options_42 --wasm-export laser_test_cli_options_43 --wasm-export laser_test_cli_options_44 --wasm-export laser_test_cli_options_45 --wasm-export laser_test_cli_options_46 --wasm-export laser_test_cli_options_47 --wasm-export laser_test_cli_options_48 --wasm-export laser_test_cli_options_49 --wasm-export laser_test_cli_options_50 --wasm-export laser_test_cli_options_51 --wasm-export laser_test_cli_options_52 --wasm-export laser_test_cli_options_53 --wasm-export laser_test_cli_options_54 --wasm-export laser_test_cli_options_55 --wasm-export laser_test_cli_options_56 --wasm-export laser_test_cli_options_57 --wasm-export laser_test_cli_options_58 --wasm-export laser_test_cli_options_59 --wasm-export laser_test_cli_options_60 --wasm-export laser_test_cli_options_61 --wasm-export laser_test_cli_options_62 --wasm-export laser_test_cli_options_63 --wasm-export laser_test_cli_options_64 --wasm-export laser_test_cli_options_bounds -o options_wasm.wasm",
+        "exit": 0,
+        "approved": 621,
+        "residual": 60
+      }
+    ],
+    "2": [
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --bin contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_options",
+        "cwd": "$WORK",
+        "command": "rustc @options.args",
+        "exit": 0
+      },
+      {
+        "name": "options_vectors",
+        "cwd": "$WORK",
+        "command": "./options",
+        "exit": 0,
+        "cases": 65
+      },
+      {
+        "name": "test_options",
+        "cwd": "$WORK",
+        "command": "$LASER test options_test.lsrk",
+        "exit": 0,
+        "passed": 66,
+        "tests": 66
+      },
+      {
+        "name": "wasm_options_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js options_wasm.wasm test_cli_options_0 test_cli_options_1 test_cli_options_2 test_cli_options_3 test_cli_options_4 test_cli_options_5 test_cli_options_6 test_cli_options_7 test_cli_options_8 test_cli_options_9 test_cli_options_10 test_cli_options_11 test_cli_options_12 test_cli_options_13 test_cli_options_14 test_cli_options_15 test_cli_options_16 test_cli_options_17 test_cli_options_18 test_cli_options_19 test_cli_options_20 test_cli_options_21 test_cli_options_22 test_cli_options_23 test_cli_options_24 test_cli_options_25 test_cli_options_26 test_cli_options_27 test_cli_options_28 test_cli_options_29 test_cli_options_30 test_cli_options_31 test_cli_options_32 test_cli_options_33 test_cli_options_34 test_cli_options_35 test_cli_options_36 test_cli_options_37 test_cli_options_38 test_cli_options_39 test_cli_options_40 test_cli_options_41 test_cli_options_42 test_cli_options_43 test_cli_options_44 test_cli_options_45 test_cli_options_46 test_cli_options_47 test_cli_options_48 test_cli_options_49 test_cli_options_50 test_cli_options_51 test_cli_options_52 test_cli_options_53 test_cli_options_54 test_cli_options_55 test_cli_options_56 test_cli_options_57 test_cli_options_58 test_cli_options_59 test_cli_options_60 test_cli_options_61 test_cli_options_62 test_cli_options_63 test_cli_options_64 test_cli_options_bounds",
+        "exit": 0,
+        "passed": 66,
+        "tests": 66,
+        "target": "wasm32"
+      },
+      {
+        "name": "generated",
+        "cwd": "$WORK",
+        "command": "./options generated",
+        "exit": 0,
+        "cases": 1000000,
+        "accepted": 101307
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": []
+}

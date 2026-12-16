@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/build.rs,636,build,untouched,0,,command
+contract/cli/src/build.rs,636,build,partial,1,options.lsrk,Build options only. Rust owns execution and reports.
 contract/cli/src/build/ts.rs,196,src,untouched,0,,command
 contract/cli/src/main.rs,950,src,untouched,0,,command
 contract/cli/src/verify.rs,118,src,untouched,0,,command
