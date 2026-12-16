@@ -1,0 +1,16 @@
+// Value with the f64 carried as its u64 bit pattern, the spelling the trial accepts.
+sum Value:
+	Number(bits: u64)
+	Bool(b: bool)
+	Unit
+fn truthy(v: Value) -> bool:
+	match v:
+		Value.Number(x): return (x & 0x7fffffffffffffff) != 0
+		Value.Bool(b): return b
+		Value.Unit: return false
+@export_abi
+pub fn number_truthy(bits: u64) -> bool:
+	return truthy(Value.Number(bits:))
+pub fn test_value_bits() -> bool:
+	if number_truthy(0x8000000000000000): return false
+	return number_truthy(0x3ff0000000000000)
