@@ -515,6 +515,14 @@ def summarize(name,samples,count=65536):
 
 if __name__=="__main__":
     if sys.argv[1:]==["build"]: build_only()
+    elif sys.argv[1:]==["build-inputs"]:
+        import expand_check
+        providers=True
+        assembly.join(sys.modules[__name__])
+        for path in expand_check.PROVIDER.glob("*.lsrk"): shutil.copy(path,work)
+        shutil.copy("inputs/expansion.lsrk",work)
+        for options in ([],["--target=wasm32"]):
+            print("Expansion API",options,verify("expansion.lsrk",*options))
     elif not os.environ.get("RUST_TREE"): raise SystemExit("set RUST_TREE for differential and integrated tests")
     elif sys.argv[1:]==["bench"]: bench()
     elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
@@ -533,4 +541,4 @@ if __name__=="__main__":
         providers.prepare(sys.modules[__name__])
     elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [joined|providers|inputs|expansion|bench|bench-providers|bench-joined [facts|holes]|build]")
+    else: raise SystemExit("usage: ./check.sh [joined|providers|inputs|expansion|bench|bench-providers|bench-joined [facts|holes]|build|build-inputs]")

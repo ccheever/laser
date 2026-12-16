@@ -1608,3 +1608,42 @@ assembled source, native archive, Wasm image and Rust declarations
 generated from the K ABI all had the same digests as the full run.
 This check covers source independence. It cannot demonstrate that
 K has replaced the remaining recursive Rust driver services.
+
+### Borrowing the route table and Plan signatures
+
+The [paired samples](oracle/bench-route-plan-update7.txt) use the
+same checker and publication workloads as the prior driver trial.
+The table was already validated before record construction. Keeping
+the checked region lets the adapter read parameter names without
+rebuilding a table. Each Plan signature still becomes Rust strings
+and a vector. Both are temporary costs worth isolating.
+
+| Workload | Rust ns | Rust repeat ns | Joined ns | Paired change, 95% interval | Rust requests and bytes | Joined requests and bytes |
+|---|---:|---:|---:|---|---:|---:|
+| 32 states, 16 actions | 42,091 | 40,376 | 182,410 | +325.17% [+288.48%, +350.27%] | 1,732 / 166,300 | 7,662 / 687,559 |
+| 13 published expressions | 20,711 | 20,876 | 66,908 | +221.46% [+220.05%, +223.95%] | 709 / 44,230 | 2,558 / 208,505 |
+
+These are medians per check over 21 rotating triples. The paired
+changes use the within-triple ratio to shipping Rust. The Rust
+repeat intervals included zero. Other lane work on this machine
+and the lack of a dedicated route-heavy case limit attribution.
+The timing includes the adapter and all previously installed
+groups. The allocation counts measure requests through the Rust
+allocator. A direct K consumer of checked table and signature
+loans could avoid more of these allocations. Keep Rust for both
+workloads. The provider gate is also missing full syntax recovery
+and hygiene. The reviewer seats remain open under the lane brief.
+
+#### Proposed experiment on call stack budgets
+
+Wasm rejected a 76,256-byte test frame. Transferring a fixed array
+to the caller brought the individual frames below the target limit
+but still trapped when running the chain. A caller-provided slice
+in linear memory passed all 15 tests. A language or tooling change
+could report the largest static call chain as well as the largest
+frame and distinguish recursive or indirect paths whose depth is
+unknown. Compare the predicted cost to the generated Wasm stack
+pointer at entry and after growth. Include a short loan, repeated
+children and nested component uses. Reject a diagnostic that
+claims bounded depth through an unknown call. Keep checked indexing,
+exclusive loans and the existing runtime guard.

@@ -420,6 +420,11 @@ It keeps the checked K region alive in Shapes and gets the Params
 fields directly from that region. The host still constructs the
 initial Rust table and materializes recursive checker objects.
 
+The provider overlay also installs an iterative K stack for
+`infer_recording_ternaries`. The Rust adapter borrows expressions
+and holds recursive types, scopes and the public pointer map.
+The default check runs the supplemental gates first.
+
 The [expansion test](oracle/expand_check.py) uses parsed source
 and the new syntax lease in isolation. It exercises ambiguity and
 expansion on that lease. General expansion, error recovery and
@@ -450,11 +455,12 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
+| `./check.sh build-inputs` | Build the provider archive and Wasm module and verify the syntax API with no Rust tree. |
 | `./check.sh inputs` | Reharvest all Plan signatures and three route table loans, then exercise short, exact and invalid loans on native and Wasm. |
 | `./check.sh providers` | Run the joined checker with route and Plan providers through Rust comparisons, suppression and the three Cargo suites. |
 | `./check.sh expansion` | Compare normalized K source and Rust expansion, including explicit unpublished cases, retry and stale leases. |
-| `./check.sh bench-providers` | Repeat the joined action and published-expression comparisons with Plan and route reads installed. |
-| `python3 oracle/input_audit.py` | Run kmutate on all three supplemental K files using the committed Rust vectors. |
+| `./check.sh bench-providers` | Measure actions, 128-level ternary recording and publication with all checker inputs installed. |
+| `python3 oracle/input_audit.py` | Run kmutate on all four supplemental K files using the committed Rust vectors. |
 | `./check.sh joined` | Run both joined builds, direct Wasm, shared tests, generated inputs, suppression and the three joined Cargo suites. Write joined-evidence.json only in scratch. The default gate also requires every independent group. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
@@ -491,10 +497,10 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 3468 |
+| Rust harvesters | 3694 |
 | Rust adapter including 37 lines for constant extraction | 1863 |
-| Rust benchmarks and allocator meter | 907 |
+| Rust benchmarks and allocator meter | 967 |
 | Rust producer and live checker fixtures | 915 |
-| Python runners | 2685 |
-| K replay helpers and private state tests | 1179 |
+| Python runners | 2705 |
+| K replay helpers and private state tests | 1238 |
 | Shell entry and Node Wasm runners | 23 + 158 |

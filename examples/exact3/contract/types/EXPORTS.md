@@ -464,3 +464,15 @@ a nonempty slice of closed component IDs. Consume the view only
 on status zero. Rebuild with larger scratch on 2. A 3 means an
 invalid request and 4 means the syntax provider cannot expand this
 view. The caller must keep Rust for the cases in [NEEDS.md](NEEDS.md).
+
+## Recording nested ternaries
+
+[branches.lsrk](inputs/branches.lsrk) owns one continuation word
+per active parent. Begin `ct_branch_step` with two zero words and
+the root tag. Lend the same stack back on each service reply.
+When the reply is u32 maximum, grow the stack preserving its words
+and retry the same request. Zero rejects the reply. Release the
+outer stack after 20 or the first failing service. Discard open
+borrows on failure. Only 14, 15 and 17 write a memo entry. The
+[adapter](oracle/branch_services.rs) holds the corresponding Rust
+object loans and the public pointer-keyed result map.

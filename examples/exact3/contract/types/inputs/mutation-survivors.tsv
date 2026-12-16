@@ -1,0 +1,5 @@
+file	line	was	became	reason
+route_loan.lsrk	14	position>=decl.params	false	route_table_param_at independently refuses any position outside the same keys list and any missing route.
+route_loan.lsrk	14	>=	>	At equality route_table_param_at returns RT_NONE from its own position >= rtLen(keys) check.
+route_loan.lsrk	28	<	<=	At exactly four remaining bytes the length check also refuses. rtPatternValid rejects a bare colon, so every checked parameter name needs at least one byte after the length.
+route_loan.lsrk	36	size!=n	false	route_table_text reads the same immutable text length. The capacity pass has already reserved that many bytes in the destination, so the copy returns n.
