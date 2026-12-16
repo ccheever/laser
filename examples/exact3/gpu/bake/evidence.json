@@ -5,8 +5,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
-    "approved": 18,
-    "residual": 18,
+    "approved": 295,
+    "residual": 141,
     "wasm": "laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate"
   },
   "rung2": {
@@ -20,8 +20,8 @@
       "node oracle/wasm.js",
       "python3 oracle/seeds.py"
     ],
-    "vectors": 35,
-    "tests": 37,
+    "vectors": 42,
+    "tests": 47,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -31,7 +31,23 @@
     "wasm": 35,
     "refused": [
       "one=fresh -> one=uint",
-      "one=b -> one=a"
+      "one=b -> one=a",
+      "ranges[p]=used-(next-start) -> ranges[p]=used",
+      "if job[2]!=0: next=6 -> if job[2]!=0: next=5"
     ]
+  },
+  "integration": {
+    "command": "bash oracle/adapter/run.sh",
+    "mixed": true,
+    "tests": {
+      "exact-gpu-bake": {
+        "passed": 28,
+        "ignored": 7
+      },
+      "exact-gpu-painter": {
+        "passed": 60,
+        "ignored": 7
+      }
+    }
   }
 }

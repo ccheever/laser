@@ -4,6 +4,11 @@ cd "$(dirname "$0")"
 export S="${CARGO_TARGET_DIR:?}/gpu-bake" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$S"
 export TMPDIR="$S"
+for file in vendor/base/006/*.lsrk; do
+    cmp "$file" "../../base/snapshot/006/${file##*/}"
+    echo "$file matches snapshot 006"
+done
+for file in vendor/{device,manifest}/*.lsrk; do cmp "$file" "../${file#vendor/}"; done
 while read -r part; do cat "$part.lsrk"; echo; done <order > "$S/bake.lsrk"
 "$LASER" build "$S/bake.lsrk" --target=native64 --release --lean --emit-abi "$S/abi" --static-lib "$S/libbake.a" >"$S/build.log"
 head -3 "$S/build.log"
@@ -29,4 +34,5 @@ python3 oracle/replay.py
 (cd "$S" && "$LASER" build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate)
 node oracle/wasm.js | tee "$S/wasm-count"
 python3 oracle/seeds.py | tee "$S/seeds"
+bash oracle/adapter/run.sh
 python3 oracle/evidence.py

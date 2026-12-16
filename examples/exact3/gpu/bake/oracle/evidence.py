@@ -17,5 +17,7 @@ out['rung2']=dict(commands=['cargo build --offline --locked --release -p exact-g
    vectors=len(Path('oracle/vectors').read_text().splitlines()), tests=tests['passed'],arms=tests['arms'],
    native_generated=int((s/'scale').read_text()), wasm=int((s/'wasm-count').read_text()),
    refused=(s/'seeds').read_text().splitlines())
+from adapter.count import results
+out['integration']=results()
 Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')
 print(json.dumps(out))

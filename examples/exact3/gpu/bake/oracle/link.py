@@ -6,7 +6,7 @@ deps={}
 for line in (s/'artifacts').read_text().splitlines():
     obj=json.loads(line)
     for name in obj.get('filenames',[]):
-        if name.endswith('.rlib'):
+        if name.endswith(('.rlib','.dylib','.so')):
             deps[obj['target']['name']]=Path(name)
 fixtures=(src/'coordinate_one_tests.rs').read_text().split('#[test]')[0]
 fixtures=fixtures.replace('use super::match_coordinate_type;', '')

@@ -40,3 +40,20 @@ coordinate 100000 Rust_ns=8851167 K_ns=7790875 words=4457097
 rust ru_maxrss 2359296
 k ru_maxrss 2408448
 ~~~
+
+## Recording
+
+[observed] K sorts command range indices, copies only live bytes and
+rewrites offsets in the original order. The failed-prefix test passes
+through the K writer. A three-word job retains the outstanding operation,
+suffix and first failed write or sync across close and cleanup. Host code
+retains the OS error object. The Rust overlay still traverses Frame values
+and selects ranges. Source reflection and variant planning remain separate.
+The insertion sort is quadratic on reverse ordered ranges. The oracle
+covers the aliased shader input in tests/bake.rs, empty and invalid ranges.
+
+[observed] The last coordinate sweep refused 40/40 after adding invalid
+bound checks. See oracle/coordinate.tsv. The mixed overlay passed all
+enabled bake and painter tests on macOS. The painter suite does not
+exercise the optional SPIR-V path. The coordinate unit tests execute
+the replacement directly.

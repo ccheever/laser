@@ -1,1 +1,10 @@
+vendor/base/006/text
+vendor/device/shader
+vendor/manifest/types
+vendor/manifest/bytes
+vendor/manifest/reader
+vendor/manifest/device
+vendor/manifest/records
+vendor/manifest/hash
 coordinate_one
+rewrite

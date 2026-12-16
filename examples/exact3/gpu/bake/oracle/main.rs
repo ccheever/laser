@@ -1,3 +1,13 @@
+mod recording;
+fn hex(bytes: &[u8]) -> String {
+    if bytes.is_empty() {
+        return "-".into();
+    }
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+fn list(w: &[u32]) -> String {
+    if w.is_empty() { "-".into() } else { words(w) }
+}
 use original::match_coordinate_type;
 use std::{hint::black_box, time::Instant};
 include!(concat!(env!("S"), "/abi/bake.rs"));
@@ -121,6 +131,7 @@ fn main() {
             println!("{n}");
         }
         _ => {
+            recording::vectors();
             for input in cases {
                 let mut rust = input.clone();
                 match_coordinate_type(&mut rust);

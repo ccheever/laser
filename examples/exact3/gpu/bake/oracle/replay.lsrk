@@ -23,7 +23,7 @@ pub fn test_coordinate_refusals() -> bool:
 
 pub fn test_coordinate_no_space() -> bool:
 	facets no_gc, fuel
-	var w: FixedArray[u32, 26]=fixed_new()
+	var w: FixedArray[u32, 30]=fixed_new()
 	w[3]=6
 	w[5]=262165
 	w[6]=1
@@ -45,4 +45,65 @@ pub fn test_coordinate_no_space() -> bool:
 	w[23]=5
 	w[24]=4
 	w[25]=4
+	if gb_coordinate(edit words: w.as_mut_slice().take_mut(29), count: 26)!=0: return false
+	w[3]=4294967295
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 26)!=0: return false
+	w[3]=0
 	return gb_coordinate(edit words: w.as_mut_slice(), count: 26)==0
+
+fn gb_unpack(bytes: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=bytes.len/4
+	for i in 0..<n:
+		dst[i]=bytes.read_u32_le(i*4)
+	return n
+
+fn gb_same(words: Slice[u32], expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if words.len*4!=expected.len: return false
+	for i in 0..<words.len:
+		if words[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gb_ranges(src, pairs: Slice[u8], code: u64, expected, bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ranges: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=gb_unpack(bytes: pairs, edit dst: ranges.as_mut_slice())
+	let used=gb_compact(src:, edit ranges: ranges.as_mut_slice().take_mut(n), edit dst: dst.as_mut_slice())
+	if used!=code: return false
+	if used>=GM_BAD: return true
+	return used==as_u64(bytes.len) and dst.as_slice().eq_at(0,bytes) and gb_same(words: ranges.as_slice().take(n), expected:)
+
+fn gb_trace(completions, expected: Slice[u8], suffix: u32) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<completions.len:
+		let op=gb_publish(edit job: job.as_mut_slice(), completion: as_u32(completions[i]))
+		if op!=as_u32(expected[i]): return false
+	return job[1]==suffix
+
+pub fn test_publish() -> bool:
+	facets no_gc, fuel
+	if not gb_trace(completions: b"\x00\x02\x03\x00\x00\x00\x00\x00", expected: b"\x01\x01\x01\x02\x03\x04\x05\x07", suffix: 2): return false
+	if not gb_trace(completions: b"\x00\x01", expected: b"\x01\x08", suffix: 0): return false
+	if not gb_trace(completions: b"\x00\x00\x01\x00\x01", expected: b"\x01\x02\x04\x06\x08", suffix: 0): return false
+	if not gb_trace(completions: b"\x00\x00\x00\x01\x00\x00", expected: b"\x01\x02\x03\x04\x06\x08", suffix: 0): return false
+	return gb_trace(completions: b"\x00\x00\x00\x00\x00\x01\x00", expected: b"\x01\x02\x03\x04\x05\x06\x08", suffix: 0)
+
+pub fn test_temp_names() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let x=gb_temp(pid: 123, suffix: 0, metal: true, edit dst: dst.as_mut_slice())
+	if x!=20 or not dst.as_slice().eq_at(0,b"exact-gpu-bake-123-0"): return false
+	let y=gb_temp(pid: 1, suffix: 4294967295, metal: false, edit dst: dst.as_mut_slice())
+	return y==28 and dst.as_slice().eq_at(0,b".metal-manifest-1-4294967295")
+
+pub fn test_publish_closed() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 3]=fixed_new()
+	if gb_publish(edit job: job.as_mut_slice().take_mut(2), completion: 0)!=9: return false
+	job[0]=1
+	job[1]=4294967295
+	if gb_publish(edit job: job.as_mut_slice(), completion: 2)!=8: return false
+	return gb_publish(edit job: job.as_mut_slice(), completion: 0)==9
