@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owned/required.lsrk	7	1	or	and	refused	1	if key.len!=64 or keys.len%64!=0 or fields.len%4!=0 or stage>3: return 2
+owned/required.lsrk	7	1	key.len!=64 or keys.len%64!=0 or fields.len%4!=0 or stage>3	true	refused	1	if key.len!=64 or keys.len%64!=0 or fields.len%4!=0 or stage>3: return 2
+owned/required.lsrk	7	1	!=	==	refused	1	if key.len!=64 or keys.len%64!=0 or fields.len%4!=0 or stage>3: return 2
+owned/required.lsrk	7	1	or	and	refused	1	if key.len!=64 or keys.len%64!=0 or fields.len%4!=0 or stage>3: return 2
+owned/required.lsrk	7	1	or	and	refused	1	if key.len!=64 or keys.len%64!=0 or fields.len%4!=0 or stage>3: return 2
+owned/required.lsrk	7	1	>	>=	refused	1	if key.len!=64 or keys.len%64!=0 or fields.len%4!=0 or stage>3: return 2
+owned/required.lsrk	9	1	<	<=	refused	0	for i in 0..<keys.len/64:
+owned/required.lsrk	10	1	keys.eq_at(64*i,key)	false	refused	1	if keys.eq_at(64*i,key):
+owned/required.lsrk	13	1	variant==keys.len/64	true	refused	1	if variant==keys.len/64: return 2
+owned/required.lsrk	13	1	variant==keys.len/64	false	refused	1	if variant==keys.len/64: return 2
+owned/required.lsrk	13	1	==	!=	refused	1	if variant==keys.len/64: return 2
+owned/required.lsrk	14	1	false	true	refused	1	var library=false
+owned/required.lsrk	18	1	fields[p]!=variant	true	refused	1	if fields[p]!=variant: continue
+owned/required.lsrk	20	1	tag!=stage and tag!=stage+4	false	refused	1	if tag!=stage and tag!=stage+4: continue
+owned/required.lsrk	20	1	!=	==	refused	1	if tag!=stage and tag!=stage+4: continue
+owned/required.lsrk	20	1	tag!=stage and tag!=stage+4	true	refused	1	if tag!=stage and tag!=stage+4: continue
+owned/required.lsrk	20	1	!=	==	refused	1	if tag!=stage and tag!=stage+4: continue
+owned/required.lsrk	20	1	and	or	refused	1	if tag!=stage and tag!=stage+4: continue
+owned/required.lsrk	23	1	>	>=	refused	1	if start>names.len or n>names.len-start: return 2
+owned/required.lsrk	23	1	or	and	refused	1	if start>names.len or n>names.len-start: return 2
+owned/required.lsrk	23	1	start>names.len or n>names.len-start	true	refused	1	if start>names.len or n>names.len-start: return 2
+owned/required.lsrk	23	1	start>names.len or n>names.len-start	false	refused	1	if start>names.len or n>names.len-start: return 2
+owned/required.lsrk	24	1	!=	==	refused	1	if n!=name.len or not names.eq_at(start,name): continue
+owned/required.lsrk	24	1	or	and	refused	1	if n!=name.len or not names.eq_at(start,name): continue
+owned/required.lsrk	24	1	n!=name.len or not names.eq_at(start,name)	false	refused	1	if n!=name.len or not names.eq_at(start,name): continue
+owned/required.lsrk	25	1	true	false	refused	1	if tag==stage: library=true
+owned/required.lsrk	25	1	tag==stage	true	refused	1	if tag==stage: library=true
+owned/required.lsrk	25	1	tag==stage	false	refused	1	if tag==stage: library=true
+owned/required.lsrk	25	1	==	!=	SURVIVED	1	if tag==stage: library=true
+owned/required.lsrk	26	1	true	false	refused	1	else: reflected=true
+owned/required.lsrk	27	1	and	or	refused	1	if library and reflected: return 0
+owned/required.lsrk	27	1	library and reflected	true	refused	1	if library and reflected: return 0
+owned/required.lsrk	27	1	library and reflected	false	refused	1	if library and reflected: return 0
+owned/required.lsrk	34	1	==	!=	refused	1	if stage==0: n=gm_add(edit dst:, at: n, text: b"Vertex")
+owned/required.lsrk	34	1	stage==0	true	refused	1	if stage==0: n=gm_add(edit dst:, at: n, text: b"Vertex")
+owned/required.lsrk	35	1	stage==1	true	refused	1	else if stage==1: n=gm_add(edit dst:, at: n, text: b"Fragment")
+owned/required.lsrk	35	1	==	!=	refused	1	else if stage==1: n=gm_add(edit dst:, at: n, text: b"Fragment")
+owned/required.lsrk	35	1	stage==1	false	refused	1	else if stage==1: n=gm_add(edit dst:, at: n, text: b"Fragment")
+owned/required.lsrk	36	1	stage==3	false	refused	1	else if stage==3: n=gm_add(edit dst:, at: n, text: b"Compute")
+owned/required.lsrk	36	1	stage==3	true	refused	1	else if stage==3: n=gm_add(edit dst:, at: n, text: b"Compute")

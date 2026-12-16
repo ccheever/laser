@@ -3,3 +3,32 @@ h^as_u64(b)	h+%as_u64(b)
 if has_graph:	if not has_graph:
 value=value>>8	value=value>>7
 return rows[count-1]	return rows[0]
+turns>0xffffffffffffffff	turns>=0xffffffffffffffff
+if b.generation==0xffffffffffffffff	if b.generation==12
+if b.kept!=0: next=8	if b.kept==0: next=8
+if action==26:	if action==25:
+if kinds[i]!=0: return i+1	if kinds[i]==0: return i+1
+if action==1:	if action==2:
+and node.number!=0:	and node.number==0:
+if found!=0: return -1	if found==0: return -1
+if not changed and plan	if changed and plan
+if places[i]==wanted:	if places[i]!=wanted:
+return both and saved.len	return not both and saved.len
+if after[mid]<=serial:	if after[mid]<serial:
+return expected==presented	return expected!=presented
+if query==0: return 1	if query==0: return 0
+if action==2 and found: return 3	if action==2 and found: return 4
+if not component: return 1	if not component: return 2
+if source>=files: return 1	if source>files: return 1
+if not app: return 3	if not app: return 2
+dst[n]=239	dst[n]=238
+if not text.eq_at(start,was):	if text.eq_at(start,was):
+if entries[i]!=0: return i+1	if entries[i]==0: return i+1
+if tags[i]==4: return false	if tags[i]!=4: return false
+if step==2: return 8	if step==3: return 8
+if tracked==0: return 0	if tracked==0: return 1
+if argument: return 2	if argument: return 1
+return captured and original.len	return not captured and original.len
+if action==22: return 6	if action==22: return 2
+dst[n+1]=34	dst[n+1]=35
+dst[as_u32(n)+5]=41	dst[as_u32(n)+5]=40

@@ -1,0 +1,30 @@
+// Low bits hold provider responses. The upper bits record the path of
+// the pinned Engine method as a decimal sequence of requested operations.
+fn ce_check_turn(row: u32) -> bool:
+	let expected=row>>9
+	var prior: u32=0
+	var path: u32=0
+	if (row&1)!=0:
+		for i in 0..<4:
+			let answer=(prior==2 and (row&64)!=0) or (prior==4 and (row&128)!=0)
+			prior=ce_post_step(prior:,clock:true,captured:(row&2)!=0,shown:(row&4)!=0,native_submit:(row&8)!=0,submit:(row&16)!=0,nested_submit:(row&32)!=0,answer:)
+			path=path*10+prior
+			if prior==3 or prior>=5: return path==expected
+		return false
+	// A Rust delta or freeze failure ends the provider exchange early.
+	let ended=expected%10
+	for i in 0..<6:
+		prior=ce_engine_revision(prior:,reveals:(row&2)!=0,held:(row&4)!=0,opened:(row&8)!=0,ready:(row&16)!=0,dialog:(row&32)!=0,blocked_walk:(row&64)!=0,routes:(row&128)!=0,native:(row&256)!=0)
+		if prior==0: return path==expected
+		path=path*10+prior
+		if prior==3 or prior==5 or prior==8: return path==expected
+		if (prior==6 or prior==7) and prior==ended: return path==expected
+	return false
+
+fn ce_check_campaign(rows, order: Slice[u8]) -> bool:
+	if order.len==0: return false
+	for i in 0..<order.len:
+		let offset=as_u32(order[i])*4
+		if offset>=rows.len: return false
+		if not ce_check_turn(rows.read_u32_le(offset)): return false
+	return true

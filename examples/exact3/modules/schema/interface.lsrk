@@ -97,14 +97,23 @@ fn ms_pack_local(s, id: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
 fn ms_read_local(id, text: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let prefix=ms_prefix_check(s: text, edit dst:)
-	if prefix!=0: return prefix
+	if prefix<0: return prefix
+	var scan_line: u32=0
+	let scan=ms_contract_scan(s: text.take(as_u32(prefix)), free: 0, prefix: true, edit line: scan_line, edit dst: work)
+	if scan == -1: return -1
 	var n: u32=0
 	var line: u32=0
-	let head=ms_head(s: text, edit line:, edit dst: work, edit n:)
+	let head=ms_head(s: text.take(as_u32(prefix)), edit line:, edit dst: work, edit n:)
+	if head == -1: return -1
+	if scan<0 and (head>=0 or scan_line<=line):
+		let lex=ms_contract_scan(s: text.take(as_u32(prefix)), free: 0, prefix: true, edit line: scan_line, edit dst: work)
+		return ms_line_fail(msg: work, code: lex, line: scan_line, edit dst:)
 	if head<0: return ms_line_fail(msg: work, code: head, line:, edit dst:)
 	// The reference slices id[6..] only after parsing the header.
 	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192): return -2
-	let body=ms_body(s: text, offset: as_u32(head), edit line:, edit dst: work, edit n:)
+	var pos=ms_char(s: text, i: as_u32(prefix), c: 10)
+	if pos<text.len: pos+=1
+	let body=ms_body(s: text, offset: pos, edit line:, edit dst: work, edit n:)
 	if body<0: return ms_line_fail(msg: work, code: body, line:, edit dst:)
 	var size: u32=0
 	if not ms_pack_local(s: work.take(n), id:, edit dst:, edit n: size): return -1

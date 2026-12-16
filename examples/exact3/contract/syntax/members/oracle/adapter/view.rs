@@ -26,7 +26,10 @@ pub(crate) fn project(view: &[Node]) -> View<'_> {
             Node::Element { attrs, span, .. } => {
                 for a in attrs {
                     v.attrs.push(u32::try_from(v.text.len()).unwrap());
-                    v.text.extend(a.name.as_bytes());
+                    // Only the fixed vocabulary PART is queried. A prefix
+                    // longer than every token preserves all possible matches.
+                    let end = a.name.floor_char_boundary(a.name.len().min(64));
+                    v.text.extend(&a.name.as_bytes()[..end]);
                     v.attrs.push(u32::try_from(v.text.len()).unwrap());
                     v.attrs.push(match a.value {
                         Expr::Str(..) => u32::try_from(v.original.len()).unwrap(),

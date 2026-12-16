@@ -93,6 +93,8 @@ fn cam_load(w: Slice[u32]) -> CamState:
 	return CamState(kind: v_kind, fault: v_fault, phase: v_phase, slot: v_slot, has: v_has, last: v_last, pending: v_pending, empty: v_empty, lens: v_lens, rot: v_rot, offset: v_offset, half_life: v_half_life, lo: v_lo, hi: v_hi, bounded: v_bounded, bounds: v_bounds, zone: v_zone, lead: v_lead, lead_hl: v_lead_hl, requested: v_requested, shorten: v_shorten, recover: v_recover, clearance: v_clearance, margin: v_margin, reads: v_reads, outside: v_outside, seed: v_seed, freq: v_freq, mt: v_mt, mr: v_mr, maximum: v_maximum, steps: v_steps, count: v_count, duration: v_duration, curve: v_curve, ready: v_ready, focus: v_focus, prev: v_prev, vel: v_vel, tracking: v_tracking, yaw: v_yaw, pitch: v_pitch, dist: v_dist, sampled: v_sampled, sample_tick: v_sample_tick, rev: v_rev, start: v_start, end: v_end, reach: v_reach, arm: v_arm, goal: v_goal, height: v_height, projected: v_projected, shown: v_shown, shown_h: v_shown_h, want: v_want, want_h: v_want_h, trauma: v_trauma, live: v_live, mixing: v_mixing, source: v_source, fixed: v_fixed, frozen: v_frozen, old_shift: v_old_shift, shift: v_shift, elapsed: v_elapsed, span: v_span, easing: v_easing, sticky: v_sticky, nodes: v_nodes, choice: v_choice, cursor: v_cursor, first: v_first, second: v_second, tmp: v_tmp, desired: v_desired, limit: v_limit, reply: v_reply)
 
 const CAM_WORDS: u32=200
+// Refusal fields are written over the reply, from this word.
+const CAM_REPLY: u32=183
 fn cam_save(edit w: Slice[u32], s: CamState) -> bool:
 	w[0]=s.kind
 	w[1]=s.fault

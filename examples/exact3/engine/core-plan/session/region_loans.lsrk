@@ -34,5 +34,19 @@ fn cp_session_send_regions(edit region: CpMountedRegion, edit s: CpSessionMeta, 
 	facets no_gc, fuel
 	if op>=138:
 		if not s.mounted: return 8
+		if op>=173 and op<=176: return cp_table_declarations(edit s:, edit walk:, op:, args:, edit msg:)
+		if op>=166 and op<=169: return cp_table_derived(edit s:, edit walk:, op:, edit msg:)
+		if op>=160 and op<=165: return cp_table_guard(edit s:, edit walk:, op:, edit msg:)
 		return cp_session_region_loan(edit region:, op:, edit msg:)
 	return cp_session_send_tables(edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)
+
+// Use the standard per-operation rows from the links group.
+pub fn cp_session_kept_target(op: u32, forest: bool) -> u64:
+	facets no_gc
+	return cp_kept_target(links: cp_links_kept(), render: 0, op:, forest:)
+
+// Admission borrows the sole bound-edge table of the active product.
+pub fn cp_session_edge(selection, id: u32, linked, width, style: bool, edges: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let product=CpProduct(flex: 0, grid: 0, buttons: 0, bound_edges: 0)
+	return cp_edge_missing(product:, table: 0, selection:, id:, linked:, width:, style:, edges:)

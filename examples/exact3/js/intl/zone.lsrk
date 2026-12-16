@@ -31,69 +31,125 @@ fn intl_transition(db, name: Slice[u8], seconds: i64) -> u32:
 			low=mid+1
 	return 0
 
-// ASCII ZeroTrie. Values and branch counts have different latent bits.
-// Branch offsets are column-major with the most significant column first.
-fn intl_trie(data, key: Slice[u8], fold: bool) -> u32:
+// zerotrie's varint: the lead byte keeps the bits below `low` (32
+// for branches, 16 for values) and `low` itself continues in 7-bit
+// groups. A varint cut off by the end keeps its value so far and
+// Rust's release build wraps on overflow.
+fn intl_zt_var(data: Slice[u8], lead, low: u32, stop: u32, edit c: IntlCursor) -> u64:
 	facets no_gc, fuel
-	var at: u32=0
+	var v=as_u64(lead&(low-1))
+	if (lead&low)==0: return v
+	while c.at<stop:
+		let next=as_u64(data[c.at])
+		c.at+=1
+		v=(v<<7)+%((next&127)+as_u64(low))
+		if next<128: break
+	return v
+
+const INTL_TRIE_NONE: u64=18446744073709551615
+
+// Rust's slice binary search: halve, keep the midpoint unless it is
+// greater, then test the survivor. Unsorted edges in a damaged trie
+// answer as Rust's probes do. ICU compares lowercased bytes when it
+// ignores case.
+fn intl_zt_search(data: Slice[u8], at, n: u32, ch: u8, fold: bool) -> u32:
+	facets no_gc, fuel
+	if n==0: return INTL_NONE
+	var key=ch
+	if fold: key=intl_lower(ch)
+	var base: u32=0
+	var size=n
+	while size>1:
+		let half=size/2
+		var e=data[at+base+half]
+		if fold: e=intl_lower(e)
+		if e<=key: base=base+half
+		size-=half
+	var e=data[at+base]
+	if fold: e=intl_lower(e)
+	if e==key: return base
+	return INTL_NONE
+
+// Follow edge i of a branch with n edges and w+1 offset columns,
+// most significant first. The child is packed start | stop << 32;
+// 0 is the empty trie, from which no lookup succeeds.
+fn intl_zt_child(data: Slice[u8], at, stop, i, n, w: u32) -> u64:
+	facets no_gc, fuel
+	var t=at
+	var p: u64=0
+	var q: u64=0
+	for j in 0..<w+1:
+		var size=n-1
+		if size>stop-t: size=stop-t
+		let start=t
+		t+=size
+		if n-1>size: t=stop
+		var before: u64=0
+		if i>0 and i-1<size: before=as_u64(data[start+i-1])
+		p=(p<<8)+before
+		if i<size:
+			q=(q<<8)+as_u64(data[start+i])
+		else:
+			q=as_u64(stop-t)
+	if p>=q or q>as_u64(stop-t): return 0
+	return (as_u64(t)+p)|((as_u64(t)+q)<<32)
+
+// ASCII ZeroTrie lookup, binary search only. Without fold this is
+// ZeroTrieSimpleAscii::get. With fold it is ICU's IanaParser: a
+// case-insensitive cursor stepped through "_" first when the id has
+// no "/", then the value at the cursor. The cursor differs from get
+// on a damaged trie: a span byte stops that step but the next step
+// resumes after it. Values are Rust usize; INTL_TRIE_NONE is a miss.
+fn intl_trie(data, key: Slice[u8], fold: bool) -> u64:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
 	var stop=data.len
 	var k: u32=0
 	var prefix=fold and base_find(s: key, needle: b"/", start: 0)<0
-	while at<stop:
-		let b=as_u32(data[at])
-		at+=1
-		let leaf=b>=128 and b<160
-		var mask: u32=32
-		if leaf: mask=16
-		var v=b&(mask-1)
-		if b>=128 and (b&mask)!=0:
-			while true:
-				if at>=stop or v>65535: return INTL_NONE
-				let next=as_u32(data[at])
-				at+=1
-				v=(v<<7)+(next&127)+mask
-				if next<128: break
-		if leaf:
-			if k==key.len and not prefix: return v
-			continue
-		if k==key.len: return INTL_NONE
-		var ch=key[k]
+	while true:
+		if k==key.len and not prefix:
+			if c.at>=stop: return INTL_TRIE_NONE
+			let b=as_u32(data[c.at])
+			if b<128 or b>=160: return INTL_TRIE_NONE
+			c.at+=1
+			return intl_zt_var(data:, lead: b, low: 16, stop:, edit c:)
+		var ch: u8=95
 		if prefix:
 			prefix=false
-			ch=95
 		else:
+			ch=key[k]
 			k+=1
-		if b<128:
-			var lit=as_u8(b)
-			if fold:
-				lit=intl_upper(lit)
-				ch=intl_upper(ch)
-			if ch!=lit: return INTL_NONE
-			continue
-		if b<192: return INTL_NONE
-		let n=v&255
-		let width=1+(v>>8)
-		if n==0 or width>4 or n>stop-at: return INTL_NONE
-		var i: u32=0
-		while i<n:
-			let edge=data[at+i]
-			if edge==ch or (fold and intl_upper(edge)==intl_upper(ch)): break
-			i+=1
-		if i==n: return INTL_NONE
-		at+=n
-		if (n-1)*width>stop-at: return INTL_NONE
-		var lo: u32=0
-		var hi: u32=0
-		for j in 0..<width:
-			if i!=0: lo=(lo<<8)|as_u32(data[at+i-1])
-			if i+1<n: hi=(hi<<8)|as_u32(data[at+i])
-			at+=n-1
-		if i+1<n:
-			if hi>stop-at: return INTL_NONE
-			stop=at+hi
-		if lo>stop-at: return INTL_NONE
-		at+=lo
-	return INTL_NONE
+		var stepped=false
+		while not stepped:
+			if c.at>=stop: return INTL_TRIE_NONE
+			let b=as_u32(data[c.at])
+			c.at+=1
+			if b<128:
+				var hit=as_u8(b)==ch
+				if fold: hit=intl_lower(as_u8(b))==intl_lower(ch)
+				if not hit: return INTL_TRIE_NONE
+				stepped=true
+			else if b<160:
+				let skip=intl_zt_var(data:, lead: b, low: 16, stop:, edit c:)
+			else if b<192:
+				// The cursor misses this step and stays past the byte.
+				if not fold: return INTL_TRIE_NONE
+				stepped=true
+			else:
+				let v=intl_zt_var(data:, lead: b, low: 32, stop:, edit c:)
+				var n=as_u32(v&255)
+				let w=as_u32((v>>8)&3)
+				if v<256: n=as_u32(v)
+				if n==0: n=256
+				if n>stop-c.at: return INTL_TRIE_NONE
+				let i=intl_zt_search(data:, at: c.at, n:, ch:, fold:)
+				if i==INTL_NONE: return INTL_TRIE_NONE
+				let child=intl_zt_child(data:, at: c.at+n, stop:, i:, n:, w:)
+				if child==0: return INTL_TRIE_NONE
+				c.at=as_u32(child)
+				stop=as_u32(child>>32)
+				stepped=true
+	return INTL_TRIE_NONE
 
 fn intl_bcp(iana, name: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -103,8 +159,8 @@ fn intl_bcp(iana, name: Slice[u8]) -> u32:
 	if c.err!=0: return 0
 	let id=intl_trie(data: iana.tail(start).take(c.at-start), key: name, fold: true)
 	let ids=intl_span(src: iana, edit c:, text: false)
-	if c.err!=0 or (id>>1)>=(c.at-ids)/8: return 0
-	return ids+8*(id>>1)
+	if c.err!=0 or (id>>1)>=as_u64((c.at-ids)/8): return 0
+	return ids+8*as_u32(id>>1)
 
 // Zone name timestamps use quarter hours. The provider reserves
 // otherwise unused slots for transitions inside a quarter hour.
@@ -131,22 +187,37 @@ fn intl_metazone(periods, key: Slice[u8], seconds: i64) -> u32:
 	let id=intl_trie(data: periods.tail(start).take(c.at-start), key:, fold: false)
 	let table=intl_span(src: periods, edit c:, text: false)
 	if c.err!=0: return 0
-	let row=intl_row(data: periods.tail(table).take(c.at-table), i: id)
+	if id>=as_u64(INTL_NONE): return 0
+	let row=intl_row(data: periods.tail(table).take(c.at-table), i: as_u32(id))
 	let p=table+as_u32(row)
 	let end=table+as_u32(row>>32)
 	if end-p<2: return 0
 	let instant=intl_zone_time(seconds)
+	// find_period: Rust's binary search over the transition starts,
+	// so a damaged order answers as Rust's probes do.
+	let n=(end-p-2)/5
 	var pos=p
-	var i=p+2
-	while end-i>=5:
-		let q=as_u32(periods.read_u16_le(i))|(as_u32(periods[i+2])<<16)
-		if instant<as_i64(q)*900: break
-		pos=i+3
-		i+=5
+	if n>0:
+		var base: u32=0
+		var size=n
+		while size>1:
+			let half=size/2
+			if not intl_period_after(periods:, at: p+2+5*(base+half), instant:): base+=half
+			size-=half
+		if not intl_period_after(periods:, at: p+2+5*base, instant:):
+			pos=p+5+5*base
+		else if base>0:
+			pos=p+5*base
 	return ((as_u32(periods[pos])+1)<<8)|as_u32(periods[pos+1])
+
+fn intl_period_after(periods: Slice[u8], at: u32, instant: i64) -> bool:
+	facets no_gc, fuel
+	let q=as_u32(periods.read_u16_le(at))|(as_u32(periods[at+2])<<16)
+	return instant<as_i64(q)*900
 
 // Specific names apply only if the wall offset agrees with the
 // provider's period. A matching daylight variant takes precedence.
+// 1 standard, 2 daylight, plus 16 for CustomVariants membership.
 fn intl_zone_variant(periods: Slice[u8], slot: u32, offset: i64) -> u32:
 	facets no_gc, fuel
 	if slot==0: return 0
@@ -159,52 +230,112 @@ fn intl_zone_variant(periods: Slice[u8], slot: u32, offset: i64) -> u32:
 	var raw=as_i64(periods[at])
 	if raw>=128: raw-=256
 	let code=as_i64(periods[at+1]&63)
+	var custom: u32=0
+	if (periods[at+1]>>6)==1: custom=16
 	var standard=raw*450
 	if code>=1 and code<=6:
 		var delta=(code-1)*1800
 		if code==6: delta= -3600
-		if offset==standard+delta: return 2
+		if offset==standard+delta: return 2|custom
 	let part=raw%8
 	if part==1 or part==5 or part== -3 or part== -7: standard+=150
 	if part==3 or part==7 or part== -1 or part== -5: standard-=150
 	if raw==127: standard= -2670
-	if offset==standard: return 1
+	if offset==standard: return 1|custom
 	return 0
 
+// A VarZeroVec element, empty or not: start | end << 32, with bit
+// 63 set when it exists.
+fn intl_vzv_item(data: Slice[u8], i: u32) -> u64:
+	facets no_gc, fuel
+	if data.len<2: return 0
+	let n=as_u32(data.read_u16_le(0))
+	let base=n*2
+	if i>=n or base>data.len: return 0
+	var start=base
+	if i>0: start+=as_u32(data.read_u16_le(i*2))
+	var end=data.len
+	if i+1<n: end=base+as_u32(data.read_u16_le(i*2+2))
+	if end<start or end>data.len: return 0
+	return as_u64(start)|(as_u64(end)<<32)|(as_u64(1)<<63)
+
+// ZeroMap::get over fixed-width byte keys with Rust's probes.
+fn intl_key_search(src: Slice[u8], start, count, width: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if count==0: return INTL_NONE
+	var low: u32=0
+	var size=count
+	while size>1:
+		let half=size/2
+		if base_compare(a: src.tail(start+(low+half)*width).take(width), b: key)<=0: low+=half
+		size-=half
+	if base_compare(a: src.tail(start+low*width).take(width), b: key)==0: return low
+	return INTL_NONE
+
+// TimeZone::with_offset: a fixed zone (utc, gmt, utce01..utce14,
+// utcw01..utcw12) given another offset becomes unknown with no offset.
+fn intl_fixed_mismatch(id: Slice[u8], offset: i64) -> bool:
+	facets no_gc, fuel
+	if id.len==3 and (id.eq_at(0, b"utc") or id.eq_at(0, b"gmt")): return offset!=0
+	if id.len!=6 or not id.eq_at(0, b"utc"): return false
+	if id[4]<48 or id[4]>57 or id[5]<48 or id[5]>57: return false
+	let h=as_i64(id[4]-48)*10+as_i64(id[5]-48)
+	if id[3]==101 and h>=1 and h<=14: return offset!=h*3600
+	if id[3]==119 and h>=1 and h<=12: return offset!=0-h*3600
+	return false
+
+// SpecificNonLocationFormat: the zone's override, else the metazone
+// default unless the zone keeps custom daylight variants. An id the
+// parser does not know is "unk". 0 falls back to the offset format;
+// a name answers its length plus one; -4 means the offset is unknown.
 fn intl_zone_name(names, periods, iana, zone: Slice[u8], seconds, offset: i64, edit result: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	var key: FixedArray[u8, 9]=fixed_new()
 	let pos=intl_bcp(iana:, name: zone)
-	if pos==0: return 0
+	if pos==0:
+		key[0]=117
+		key[1]=110
+		key[2]=107
+	else:
+		for i in 0..<8:
+			key[i]=iana[pos+i]
 	var len: u32=0
-	while len<8 and iana[pos+len]!=0:
+	while len<8 and key[len]!=0:
 		len+=1
-	let id=iana.tail(pos).take(len)
-	let period=intl_metazone(periods:, key: id, seconds:)
+	if pos!=0 and intl_fixed_mismatch(id: key.as_slice().take(len), offset:): return -4
+	let period=intl_metazone(periods:, key: key.as_slice().take(len), seconds:)
 	let variant=intl_zone_variant(periods:, slot: period>>8, offset:)
-	if variant==0: return 0
-	let dst=variant==2
+	if (variant&3)==0: return 0
+	var daylight: u8=0
+	if (variant&3)==2: daylight=1
 	let mz=period&255
 	var c=IntlCursor(at: 0, err: 0)
+	let defaults=intl_span(src: names, edit c:, text: false)
+	let defaults_end=c.at
+	let default_values=intl_span(src: names, edit c:, text: false)
+	let default_values_end=c.at
+	let overrides=intl_span(src: names, edit c:, text: false)
+	let overrides_end=c.at
+	let override_values=intl_span(src: names, edit c:, text: false)
+	let override_values_end=c.at
+	if c.err!=0: return 0
+	key[8]=daylight
+	var values=override_values
+	var values_end=override_values_end
+	var i=intl_key_search(src: names, start: overrides, count: (overrides_end-overrides)/9, width: 9, key: key.as_slice())
+	if i==INTL_NONE:
+		if mz==0: return 0
+		if (variant&16)!=0 and daylight==1: return 0
+		key[0]=as_u8(mz)
+		key[1]=daylight
+		i=intl_key_search(src: names, start: defaults, count: (defaults_end-defaults)/2, width: 2, key: key.as_slice().take(2))
+		if i==INTL_NONE: return 0
+		values=default_values
+		values_end=default_values_end
+	let item=intl_vzv_item(data: names.tail(values).take(values_end-values), i:)
+	if item==0: return 0
+	let begin=values+as_u32(item)
+	let stop=values+(as_u32(item>>32)&2147483647)
 	var w=IntlCursor(at: 0, err: 0)
-	var selected: u64=0
-	for group in 0..<2:
-		var width: u32=2
-		if group==1: width=9
-		let p=intl_span(src: names, edit c:, text: false)
-		if c.err!=0: return 0
-		let count=(c.at-p)/width
-		let strings=intl_span(src: names, edit c:, text: false)
-		if c.err!=0: return 0
-		for j in 0..<count:
-			let at=p+j*width
-			if (names[at+width-1]!=0)!=dst: continue
-			if group==0:
-				if mz==0 or as_u32(names[at])!=mz: continue
-			else:
-				if base_compare(a: iana.tail(pos).take(8), b: names.tail(at).take(8))!=0: continue
-			let row=intl_row(data: names.tail(strings).take(c.at-strings), i: j)
-			if row!=0: selected=row+as_u64(strings)+(as_u64(strings)<<32)
-	if selected==0: return 0
-	let begin=as_u32(selected)
-	if not intl_copy(edit dst: result, edit w:, data: names.tail(begin).take(as_u32(selected>>32)-begin)): return -1
-	return as_i64(w.at)
+	if not intl_copy(edit dst: result, edit w:, data: names.tail(begin).take(stop-begin)): return -1
+	return as_i64(w.at)+1

@@ -1,0 +1,8 @@
+owner CpWindowsZeroes:
+	roots: Arena[CpRowsRoot]=arena_new(0)
+	nodes: Arena[CoreOrderedNode]=arena_new(0)
+	store: CoreOrderedStore=CoreOrderedStore(free: 0, available: 0)
+
+	fn send(op, rank: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		return cp_windows_zero(edit roots:, edit store:, edit nodes:, op:, rank:, key:, edit dst:)

@@ -6,6 +6,7 @@ def stage(dest,report):
     snapshot=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
     for path in Path("vendor/base").glob("*.lsrk"):
         assert path.read_bytes()==(snapshot/path.name).read_bytes(),path
+        print(path,"matches base",snapshot.name,flush=True)
         shutil.copyfile(path,dest/path.name)
     report["base"]=snapshot.name
     host=Path("vendor/host/build.lsrk")

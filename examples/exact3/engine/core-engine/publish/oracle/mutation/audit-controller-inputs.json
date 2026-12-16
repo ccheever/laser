@@ -1,0 +1,24 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "sha256": "d8fd05cbf708329c739b8164eaeae665048350e77e72f847cb362e95c3e11a88",
+  "program": "4fdba48344156549c77ce186d8ed1ebc59e07a0b48aeec78dd5100c2e46eae04",
+  "files": {
+    "oracle/deltas.txt": "40f563d5144465174c51ac7fecf4749c21d9b85c1fba2e5da07acc3a91136d8a",
+    "oracle/geometry.txt": "5a88fe4a7fd691ba749bb46c3de94e3c83338b8cfa6be3fd395a50dd098aa5cb",
+    "oracle/inspect.lsrk": "757d6d17fc5d3773dc9d5554e4a36a1907e883393f76cd1cb85f95a14e8c4f86",
+    "oracle/limits.lsrk": "bbe393164111e4c87ff077f60968c0f01ccae5204a4c15e64088f08f0761b62c",
+    "oracle/matcher.lsrk": "1376361adb3220f9ead485b41d58840101c9267f640923eb0b79e800a9c69e50",
+    "oracle/pairs.txt": "0f74702c764e31c7bb5c7024b535974ec0246fdb3603d44358606419bffadae1",
+    "oracle/receipts.txt": "352e80c71cfacc84d17d28a22b5124814b458aa866b8a79fe3d6a9b150d39b00",
+    "oracle/standalone.list": "27c8e6a1c5f18052cdf40fc6b0184f95088c9964b8f70443aacc425d97bf93e0",
+    "publish.lsrk": "408432fb5c47946ec1395b0c33b60cf30ceacd5201dbcbdd3f1b214cd177e94b",
+    "publisher.lsrk": "6cd66d3abb71972c57ff7cc0fe80df1e416672d65701c311879de8506b622417",
+    "rows.lsrk": "6fc39109dd40e0ecbb09c259973d0703e365280be838e4cf92004e27c444b67b",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/engine/pairs.lsrk": "99e2792e46d6acbae924734a002fae9e0f6e9d8dde211e01ce378f809264238d",
+    "vendor/scene/revision.lsrk": "fd90df14496a3b144aa972ff9fd565790b11235404febce43c350297ae08c77b",
+    "vendor/scene/row_pairs.lsrk": "5293a6529209372633a5e60a0639f1853eb2278ebc4f28aa5e85dc9f942b53f9",
+    "vendor/scene/types.lsrk": "c14dcb49de2d4b34af145678c557b494ab1f7ecc60d120e55988732c568d832e"
+  },
+  "key": "04b12c9b7815d32e4085a1b78685f9a88e97758098d4b5ed239f7d0ebcf1d251"
+}

@@ -1,23 +1,21 @@
 ## For the lead
 
-No shared declaration changes. The term group supplies its production
-order in sources.txt. Use the shared declarations once and the four Plan
+No shared declaration changes. The term group lists its production
+order in sources.txt. It now starts with two vendored base files,
+vendor/base/libm/integral.lsrk and vendor/base/libm/remainder.lsrk.
+Both equal base snapshot 007 byte for byte, and check.sh verifies this
+on every run. Use the shared declarations once, plus the four Plan
 modules listed for term in oracle/groups.py (types, reader, code/layout
-and code/decode). I removed the former relative paths in term/base.txt
-because the lead supplies this prefix. Standalone order stays in
-term/oracle/join.py. At 9a723f226 the default assembly includes all 13
-term files once. The earlier missing symbols and Plan duplication are
-resolved.
+and code/decode). The standalone order is in term/oracle/join.py.
 
-Please remove the nine rows in the lead's coverage.csv whose first
-columns match term/coverage.csv. They are the eight paths at
-src/termination.rs and src/termination/*.rs plus
-tests/llp1254_termination_remedy.rs. The lead table still has older
-statuses and counts the trailing newline as an extra segment. The group
-table uses wc -l, totalling 3,689 lines. WORKAROUNDS R6 requires one
-row per Rust path. The group owns its table only.
+The duplicate coverage rows reported earlier are gone. After merging
+origin/port/exact3, the lead's coverage.csv lists no termination path,
+so term/coverage.csv holds the only row for each of the nine files (R6).
 
 Use the projection and frame protocol in README.md. Only an admitted
 plan may supply bytecode. Use seed zero. Scratch offsets are local to
-one successful synchronous analysis. For the group's independent results
-see evidence.json, copied from CARGO_TARGET_DIR/lower_term after review.
+one successful synchronous analysis. A capacity refusal (status 2)
+leaves the frame unusable: retry with more scratch from the start, or,
+for warnings, from a copy of the published analysis. The group's
+independent results are in evidence.json, copied from
+CARGO_TARGET_DIR/lower_term after review.

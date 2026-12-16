@@ -9,3 +9,4 @@ path = "main.rs"
 [dependencies]
 exact-toolchain = { path = "reference/toolchain" }
 serde_json = "1"
+libc = "0.2"

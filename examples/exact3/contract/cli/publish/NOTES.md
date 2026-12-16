@@ -13,6 +13,32 @@ transaction a private cursor and non-escaping channel. Request opcodes
 
 ## For the lead
 
+For src/publication.rs the three imports are in publish_store.lsrk.
+Stage publication_steps with shared/oracle/stage_publish.py and link
+artifacts, publication_slots and transaction as siblings. The native
+prefix is cli_pub_store_. The adapter lends the twelve driver words
+and a separate ten-word CliTransaction checkpoint, the admitted
+artifact images, slot images and private path and descriptor dictionaries.
+A directory open that returns NotFound supplies two absent handle IDs.
+A missing ownership marker bypasses opening and records no lease.
+The K slot image survives until the final stage removal. Native owner
+builds on 3214567e accept only record-only sibling imports, so K
+reconstitutes its typed arenas between requests from those images.
+
+Three details still prevent a complete publication row. The shared
+artifact constructor accepts decoded flags and a slot name. It carries
+no streaming decoder state, typed field error, source position or
+read-error ordering. cli_publish_decode returns only -2 for a malformed
+record. To remove serde, expose the failing field or ordinal, expected
+and observed value kinds, duplicate or missing key and byte line and
+column at the first failure. To move the remaining stage checks, expose
+the journal header and marker metadata as requests with the precise
+foreign-name and ownership refusal. The current slot API stores open
+handles. It does not issue the header reads, directory enumeration,
+marker kind or required old/new identity requests. A persistent native
+owner that imports executable K modules would avoid reconstructing
+the tables at each filesystem boundary.
+
 The new module publish_seams.lsrk imports the lead's shared records,
 diagnostics, source_table, source_map and declarations by reference.
 Stage them as siblings as in oracle/seams.py. Use prefix cli_pub_seam_.

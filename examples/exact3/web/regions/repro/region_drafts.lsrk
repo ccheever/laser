@@ -1,6 +1,8 @@
-// Only the route-pattern provider knows which document is a sample.
-// Assuming unmatched silently assigns it to the fallback instead.
+// After matching the URL, a missing scalar result is different from
+// an empty script. Only an empty script can yield the query shell.
 pub fn test_web_regions_repro_drafts() -> bool:
+	if web_region_draft(stack: false, dynamic: false, query: true, needs: false, literal: false, own: false, press: false, exact: true, scalar: 0)!=3: return false
+	if web_region_draft(stack: false, dynamic: false, query: true, needs: false, literal: false, own: false, press: false, exact: true, scalar: 1)!=4: return false
 	var routes: FixedArray[u32,1]=fixed_new()
 	var dst: FixedArray[u32,2]=fixed_new()
 	if web_regions_samples(matches: routes.as_slice(), fallback: 1, edit samples: dst.as_mut_slice())!=2 or dst[0]!=1: return false

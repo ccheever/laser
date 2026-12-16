@@ -1,0 +1,67 @@
+{
+  "result": {
+    "refused": {
+      "width<=maximum -> width<maximum": 6,
+      "enabled and w!=0 -> enabled or w!=0": 3,
+      "source==0 -> source==1": 6,
+      "misses[0]>4 -> misses[0]>=4": 1,
+      "if not console -> if console": 4,
+      "host and main -> host or main": 2,
+      "if host: state[1]=1 -> if host: state[1]=2": 1,
+      "session and not exclusive -> session or not exclusive": 4,
+      "return main -> return not main": 1,
+      "device!=other_device -> device==other_device": 3,
+      "if exists: return 1 -> if exists: return 2": 4,
+      "tag!=6 -> tag!=7": 8,
+      "return layer==other -> return layer!=other": 1,
+      "if width==0 or height==0: return 0 -> if width==0 and height==0: return 0": 1,
+      "source==1 and supplied -> source==1 or supplied": 1,
+      "return pacing==0 -> return pacing!=0": 1,
+      "observed!=expected -> observed==expected": 1,
+      "if pacing==1: return 1 -> if pacing==1: return 0": 1,
+      "if not orphaned: return 2 -> if not orphaned: return 0": 1,
+      "if result==1: return 2 -> if result==1: return 1": 1,
+      "ticket or log -> ticket and log": 1,
+      "count==600 -> count==599": 1,
+      "enabled and probe -> enabled or probe": 3,
+      "generation=generation+1 -> generation=generation+0": 2,
+      "request.ticket!=reply.ticket -> request.ticket==reply.ticket": 29,
+      "op==11 and not ok -> op==11 and ok": 2,
+      "op==23 and not ok -> op==23 and ok": 2,
+      "if value==1: return 0 -> if value==0: return 0": 1,
+      "op==41 and not ok -> op==41 and ok": 2,
+      "if first!=1: return 0 -> if first==1: return 0": 3,
+      "if (second&1)!=0 -> if (second&1)==0": 7,
+      "if second!=0: return 63 -> if second!=0: return 64": 2,
+      "restore_ok: ok -> restore_ok: true": 1,
+      "hosted and source==2 -> hosted or source==2": 1,
+      "return 3\n\n@export -> return 4\n\n@export": 1,
+      "view or format -> view and format": 1,
+      "batch.len<6 -> batch.len<=6": 4,
+      "1639+i -> 1638+i": 4,
+      "if window: -> if not window:": 1,
+      "w==width -> w!=width": 1,
+      "raw and not enabled -> raw or not enabled": 1,
+      "if held: -> if not held:": 1,
+      "if not upgraded -> if upgraded": 1,
+      "not preexisting -> preexisting": 1
+    },
+    "slot_controls": {
+      "probes": [
+        "loan 0 0 Ok(0)",
+        "loan 600 599 Ok(1)",
+        "loan 1 600 Err(ContractViolation)",
+        "loan 601 0 Err(ContractViolation)",
+        "loan 4294967295 1 Err(ContractViolation)"
+      ],
+      "refused": [
+        "<",
+        "and"
+      ],
+      "equivalent": [
+        "if gm_surfaces_window(upgraded:,completed: false,failed: true)!=1: return false"
+      ]
+    }
+  },
+  "sha256": "f6364b0177e1dfdaa47826b97e3a58bd0fa269f61864a3fd001985917d252af3"
+}

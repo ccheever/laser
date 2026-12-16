@@ -1,0 +1,121 @@
+// The live prefix is enums followed by shapes in declaration order.
+// '2' means a shape awaiting expansion. Each such bit is consumed once.
+fn ms_mark(s: Slice[u8], ty, enums, shapes: u32, edit bits: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var t=ty
+	while t<s.len:
+		let k=ms_variant(s:, p: t)
+		if k==6 or k==7:
+			t=ms_at(s:, p: t, i: 1)
+			continue
+		if k!=9: return
+		let name=ms_at(s:, p: t, i: 1)
+		var slot: u32=0
+		for j in 0..<2:
+			var list=enums
+			if j==1: list=shapes
+			let end=ms_next(s:, p: list)
+			var p=list+5
+			while p<end:
+				if bits[slot]==48 and ms_equal(s:, a: p+5, b: name):
+					bits[slot]=as_u8(49+j)
+				p=ms_next(s:, p:)
+				slot+=1
+		return
+	return
+
+fn ms_mark_list(s: Slice[u8], list, enums, shapes: u32, edit bits: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	while p<end:
+		let used=ms_mark(s:, ty: ms_at(s:, p:, i: 1), enums:, shapes:, edit bits:)
+		p=ms_next(s:, p:)
+	return
+
+fn ms_seeds(s: Slice[u8], schema, slices, shapes, enums: u32, edit bits: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for column in 10..<14:
+		let list=ms_at(s:, p: schema, i: column)
+		let end=ms_next(s:, p: list)
+		var cursor=list+5
+		while cursor<end:
+			let p=cursor
+			cursor=ms_next(s:, p:)
+			let slice=ms_at(s:, p:, i: 1)
+			if s[slices+4]==1:
+				if not ms_equal(s:, a: slice, b: slices): continue
+			else:
+				if ms_find(s:, list: slices, key: slice, field: MS_NONE)==MS_NONE: continue
+			if column==11 or column==12:
+				let item=ms_mark(s:, ty: ms_at(s:, p:, i: 2), enums:, shapes:, edit bits:)
+				continue
+			var children: u32=0
+			if column==10:
+				let args=ms_mark_list(s:, list: ms_at(s:, p:, i: 4), enums:, shapes:, edit bits:)
+				let result=ms_mark(s:, ty: ms_at(s:, p:, i: 5), enums:, shapes:, edit bits:)
+				children=ms_at(s:, p:, i: 11)
+			else:
+				let props=ms_mark_list(s:, list: ms_at(s:, p:, i: 2), enums:, shapes:, edit bits:)
+				let events=ms_mark_list(s:, list: ms_at(s:, p:, i: 4), enums:, shapes:, edit bits:)
+				children=ms_at(s:, p:, i: 3)
+			var child=children+5
+			let limit=ms_next(s:, p: children)
+			while child<limit:
+				let args=ms_mark_list(s:, list: ms_at(s:, p: child, i: 1), enums:, shapes:, edit bits:)
+				if column==10:
+					let result=ms_mark(s:, ty: ms_at(s:, p: child, i: 2), enums:, shapes:, edit bits:)
+				child=ms_next(s:, p: child)
+	return
+
+fn ms_expand(s: Slice[u8], shapes, enums, first, n: u32, edit bits: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var pending=true
+	while pending:
+		pending=false
+		var p=shapes+5
+		for slot in first..<n:
+			let next=ms_next(s:, p:)
+			if bits[slot]==50:
+				bits[slot]=49
+				// BTreeMap construction retains the last duplicate shape.
+				var q=next
+				var shadow=false
+				while q<enums:
+					if ms_equal(s:, a: p+5, b: q+5):
+						shadow=true
+						break
+					q=ms_next(s:, p: q)
+				if not shadow:
+					let expand=ms_mark_list(s:, list: ms_at(s:, p:, i: 1), enums:, shapes:, edit bits:)
+					pending=true
+			p=next
+	return
+
+fn ms_reach(s: Slice[u8], schema, slices: u32, edit bits: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let shapes=ms_at(s:, p: schema, i: 6)
+	let enums=ms_next(s:, p: shapes)
+	var n: u32=0
+	var first: u32=0
+	for j in 0..<2:
+		var list=enums
+		if j==1:
+			list=shapes
+			first=n
+		var p=list+5
+		let end=ms_next(s:, p: list)
+		while p<end:
+			if n>=bits.len: return -1
+			bits[n]=48
+			n+=1
+			p=ms_next(s:, p:)
+	let seed=ms_seeds(s:, schema:, slices:, shapes:, enums:, edit bits:)
+	let expand=ms_expand(s:, shapes:, enums:, first:, n:, edit bits:)
+	return as_i64(n)
+
+@export_abi
+pub fn ms_reachable_types(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	return ms_reach(s:, schema: 5, slices: ms_next(s:, p: 5), edit bits: dst)

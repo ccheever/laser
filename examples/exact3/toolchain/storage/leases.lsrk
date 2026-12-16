@@ -1,0 +1,50 @@
+from "lease.lsrk" import XtcFileLease, xtc_lease_new, xtc_lease_acquire, xtc_lease_find, xtc_lease_release
+
+// Each open can overlap at most one previous descriptor. Keep both
+// leases live through a parent replacement, close or terminal transfer.
+// Words 28 and 29 contain the host tokens. Words 30 and 31 retain the
+// generation in the low half and role in the high half (even on reuse).
+fn xtc_storage_acquire(edit j: Slice[u64], token: u64, role: u32) -> bool:
+	if token==0 or role==0 or j[28]==token or j[29]==token: return false
+	var i: u32=0
+	if j[28]!=0: i=1
+	if j[28+i]!=0: return false
+	var lease=xtc_lease_new(slot: i+1)
+	lease.generation=as_u32(j[30+i]&0xffffffff)
+	let gen=xtc_lease_acquire(edit lease:,role:)
+	if gen==0: return false
+	j[28+i]=token
+	j[30+i]=(as_u64(role)<<32)|as_u64(gen)
+	return true
+
+fn xtc_storage_live(edit j: Slice[u64], token: u64, generation: u64, release: bool) -> bool:
+	if token==0: return generation==0 and not release
+	var i: u32=0
+	if j[28]!=token: i=1
+	if j[28+i]!=token: return false
+	let id=i+1
+	let state=j[30+i]
+	let gen=as_u32(state&0xffffffff)
+	let role=as_u32(state>>32)
+	if role==0 or generation!=as_u64(gen): return false
+	var lease=XtcFileLease(slot: id,generation: gen,role:)
+	if not xtc_lease_find(lease:,slot: id,generation: gen,role:): return false
+	if release:
+		if not xtc_lease_release(edit lease:,slot: id,generation: gen,role:): return false
+		j[28+i]=0
+		j[30+i]=as_u64(lease.generation)
+	return true
+
+fn xtc_storage_generation(j: Slice[u64], token: u64) -> u64:
+	if token==0: return 0
+	if token==j[28]: return j[30]&0xffffffff
+	if token==j[29]: return j[31]&0xffffffff
+	return 0
+
+// Host descriptors occupy two untyped cells. K chooses the cell to
+// populate, borrow, release or transfer. Zero always borrows the root.
+fn xtc_storage_slot(j: Slice[u64], token: u64) -> u64:
+	if token==0: return 0
+	if token==j[28]: return 1
+	if token==j[29]: return 2
+	return 0xffffffff

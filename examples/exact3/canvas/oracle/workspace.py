@@ -9,7 +9,13 @@ work = Path(os.environ['work'])
 dest = work / sys.argv[1]
 # Avoid rewriting the entire workspace on repeat runs on a shared disk.
 # Prune stale files and links first, including previous overlay artifacts.
-# Never link back to the reference or trust timestamps as content checks.
+# Only these trees are edited by the math substitution and adapter.
+# Keep them private. Dependencies stay at their pinned paths through
+# directory links, with Cargo locked and all builds outside the tree.
+private = {Path(__file__).resolve().parents[1].name}
+if sys.argv[1] == 'reference':
+    private.add('svg-parse')
+
 def mirror(src, dst):
     dst.mkdir(exist_ok=True)
     inputs = {p.name: p for p in src.iterdir() if p.name not in ('.git', 'target')}
@@ -25,7 +31,11 @@ def mirror(src, dst):
             old.unlink()
     for name, source in inputs.items():
         target = dst / name
-        if source.is_symlink():
+        if dst == dest and source.is_dir() and name not in private:
+            if target.is_dir():
+                shutil.rmtree(target)
+            target.symlink_to(source, target_is_directory=True)
+        elif source.is_symlink():
             target.symlink_to(os.readlink(source))
         elif source.is_dir():
             mirror(source, target)

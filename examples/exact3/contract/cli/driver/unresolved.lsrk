@@ -1,0 +1,24 @@
+from "cursor.lsrk" import base_append
+from "text.lsrk" import base_validate
+
+@export_abi
+pub fn cli_driver_unresolved(names: Slice[u8], ends: Slice[u32], path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return -2
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: b"`use ", edit dst:, edit state: pos.as_mut_slice()): return -1
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>names.len: return -2
+		let name=names.take(end).tail(at)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if i!=0:
+			if not base_append(s: b", ", edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: name, edit dst:, edit state: pos.as_mut_slice()): return -1
+		at=end
+	if at!=names.len: return -2
+	if not base_append(s: b" from \"", edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: path, edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b"\"` needs this file's own path to resolve: compile it with `contract build <file>` (`compile_path`)", edit dst:, edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

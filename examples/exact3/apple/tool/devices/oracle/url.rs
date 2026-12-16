@@ -29,6 +29,20 @@ pub fn run() {
                 rows[i][key]=v;
                 cases.push(rows);
             }
+            // Neither an empty array nor a non-array may borrow the next
+            // event, even when that event looks exactly like the wanted session.
+            for empty in [json!([]), json!({}), json!(null)] {
+                let mut rows=input.clone();
+                let wanted=rows[end]["sessions"][0].clone();
+                rows[end]["sessions"]=empty;
+                rows.insert(end+1,wanted);
+                cases.push(rows);
+            }
+            if url==UNKNOWN {
+                let mut rows=input.clone();
+                rows[end]["sessions"][0]["refusal"]=json!(format!("{url}, open exact3:///"));
+                cases.push(rows);
+            }
             if live {
                 let mut rows=input.clone();
                 rows[6]["opened"]=json!(false);

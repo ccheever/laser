@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-frame.lsrk	13	1	<	<=	refused	117	if dst.len<4: return false
-frame.lsrk	38	1	>=	>	refused	296	return n>= -2147483648 and n<=2147483647
-frame.lsrk	54	1	not lx_fits_edge(end) or not lx_fits_edge(other)	false	refused	70	if not lx_fits_edge(end) or not lx_fits_edge(other): return false
-frame.lsrk	69	1	false	true	refused	138	if not lx_inset_fits(origin: a.x,size: a.w,near: s[7],far: s[5]): return false
-frame.lsrk	69	1	not lx_inset_fits(origin: a.x,size: a.w,near: s[7],far: s[5])	false	refused	54	if not lx_inset_fits(origin: a.x,size: a.w,near: s[7],far: s[5]): return false
-frame.lsrk	72	1	false	true	refused	130	if not lx_intersect_fits(a: a.x,b: a.w,x: s[4],y: s[6]): return false
-frame.lsrk	84	1	not lx_fits_edge(as_i64(l)+as_i64(w))	false	refused	67	if not lx_fits_edge(as_i64(l)+as_i64(w)): return 2
-frame.lsrk	91	1	>=	>	refused	198	return x>=l and x<l+%w and y>=t and y<t+%h
-frame.lsrk	125	1	sum>side and as_i64(side)*as_i64(f.y)<as_i64(f.x)*as_i64(sum)	false	refused	113	if sum>side and as_i64(side)*as_i64(f.y)<as_i64(f.x)*as_i64(sum):
-frame.lsrk	130	1	<=	<	SURVIVED	149	if f.y<=0 or f.x<=0: return LxCorner(x: 0,y: 0)
-frame.lsrk	155	1	false	true	refused	69	if not shape.valid: return false
-frame.lsrk	160	1	not lx_less_fits(c: shape.tl,x: l,y: t) or not lx_less_fits(c: shape.tr,x: r,y: t)	true	refused	240	if not lx_less_fits(c: shape.tl,x: l,y: t) or not lx_less_fits(c: shape.tr,x: r,y: t): return false
-frame.lsrk	160	1	false	true	refused	127	if not lx_less_fits(c: shape.tl,x: l,y: t) or not lx_less_fits(c: shape.tr,x: r,y: t): return false
-frame.lsrk	185	1	>	>=	SURVIVED	80	if x*y>1518500249: return -1
-frame.lsrk	194	1	<	<=	timeout	900	while left<right:
-frame.lsrk	202	1	false	true	refused	60	return LxSpan(valid: false,left: 0,right: 0)
-frame.lsrk	231	1	valid	false	refused	45	if valid: rect=lx_intersection(a: region,b: bounds)
-frame.lsrk	240	1	clip.rounded	false	refused	121	if clip.rounded:
-frame.lsrk	250	1	not cols.valid	false	refused	73	if not cols.valid: return false
-frame.lsrk	256	1	x<cols.right	false	refused	39	while x<cols.right:
-frame.lsrk	259	1	invert	false	refused	47	if invert: pixels[at]=old^0x00ffffff
-frame.lsrk	265	1	==	!=	refused	48	return as_u64(w)*%as_u64(h)==as_u64(n)
-frame.lsrk	269	1	not lx_valid(w:,h:,n: pixels.len)	true	refused	149	if not lx_valid(w:,h:,n: pixels.len): return false
-frame.lsrk	294	1	seen.h==0 and op!=1	true	refused	59	if seen.h==0 and op!=1: return true
-frame.lsrk	299	1	false	true	refused	71	if not lx_inner(s:, edit dst: tmp.as_mut_slice()): return false
-frame.lsrk	307	1	false	true	SURVIVED	173	if not lx_fits_edge(as_i64(r.y)+as_i64(r.h)-as_i64(s[14])): return false
-frame.lsrk	314	1	not middle.valid	true	refused	45	if not middle.valid: return false
-frame.lsrk	322	1	not left	true	refused	54	if not left: return false
-frame.lsrk	331	1	true	false	refused	98	return true
-frame.lsrk	341	1	not	(removed)	refused	247	if not lx_seen_fits(r:,clip: region,bounds:): return false
-frame.lsrk	342	1	or	and	refused	101	if image.len==0 or not lx_valid(w: pw,h: ph,n: image.len): return true
-frame.lsrk	345	1	true	false	SURVIVED	149	if lx_empty(w: seen.w,h: seen.h): return true
-frame.lsrk	366	1	s.len<33 or base_validate(text)!=as_u64(text.len)	false	refused	126	if s.len<33 or base_validate(text)!=as_u64(text.len): return false
-frame.lsrk	377	1	line<LX_LINE	false	refused	47	while line<LX_LINE:
-frame.lsrk	381	1	not	(removed)	refused	117	if not lx_fits_edge(offset) or not lx_fits_edge(as_i64(s[1])+offset): return false
-frame.lsrk	384	1	col<16	false	refused	28	while col<16:
-frame.lsrk	384	1	<	<=	SURVIVED	120	while col<16:
-frame.lsrk	404	1	true	false	refused	40	return true
-frame.lsrk	419	1	>	>=	SURVIVED	157	if n!=0 and k*k>4294967295/as_u64(n): return 4294967296
-frame.lsrk	425	1	lx_scaled_count(n: src.len,scale:)!=as_u64(dst.len)	false	refused	198	if lx_scaled_count(n: src.len,scale:)!=as_u64(dst.len): return false
+frame.lsrk	13	1	<	<=	refused	29	if dst.len<4: return false
+frame.lsrk	38	1	>=	>	refused	41	return n>= -2147483648 and n<=2147483647
+frame.lsrk	54	1	not lx_fits_edge(end) or not lx_fits_edge(other)	false	refused	51	if not lx_fits_edge(end) or not lx_fits_edge(other): return false
+frame.lsrk	69	1	false	true	refused	40	if not lx_inset_fits(origin: a.x,size: a.w,near: s[7],far: s[5]): return false
+frame.lsrk	69	1	not lx_inset_fits(origin: a.x,size: a.w,near: s[7],far: s[5])	false	refused	43	if not lx_inset_fits(origin: a.x,size: a.w,near: s[7],far: s[5]): return false
+frame.lsrk	72	1	false	true	refused	40	if not lx_intersect_fits(a: a.x,b: a.w,x: s[4],y: s[6]): return false
+frame.lsrk	84	1	not lx_fits_edge(as_i64(l)+as_i64(w))	false	refused	33	if not lx_fits_edge(as_i64(l)+as_i64(w)): return 2
+frame.lsrk	91	1	>=	>	refused	159	return x>=l and x<l+%w and y>=t and y<t+%h
+frame.lsrk	125	1	sum>side and as_i64(side)*as_i64(f.y)<as_i64(f.x)*as_i64(sum)	false	refused	34	if sum>side and as_i64(side)*as_i64(f.y)<as_i64(f.x)*as_i64(sum):
+frame.lsrk	130	1	<=	<	SURVIVED	60	if f.y<=0 or f.x<=0: return LxCorner(x: 0,y: 0)
+frame.lsrk	155	1	false	true	refused	45	if not shape.valid: return false
+frame.lsrk	160	1	not lx_less_fits(c: shape.tl,x: l,y: t) or not lx_less_fits(c: shape.tr,x: r,y: t)	true	refused	37	if not lx_less_fits(c: shape.tl,x: l,y: t) or not lx_less_fits(c: shape.tr,x: r,y: t): return false
+frame.lsrk	160	1	false	true	refused	90	if not lx_less_fits(c: shape.tl,x: l,y: t) or not lx_less_fits(c: shape.tr,x: r,y: t): return false
+frame.lsrk	187	1	>	>=	refused	50	if x>1518500249 or x*y>1518500249: return -1
+frame.lsrk	196	1	<	<=	refused	389	while left<right:
+frame.lsrk	204	1	false	true	refused	40	return LxSpan(valid: false,left: 0,right: 0)
+frame.lsrk	235	1	valid	false	refused	137	if valid: rect=lx_intersection(a: region,b: bounds)
+frame.lsrk	244	1	clip.rounded	false	refused	30	if clip.rounded:
+frame.lsrk	254	1	not cols.valid	false	refused	35	if not cols.valid: return false
+frame.lsrk	260	1	x<cols.right	false	refused	35	while x<cols.right:
+frame.lsrk	263	1	invert	false	refused	24	if invert: pixels[at]=old^0x00ffffff
+frame.lsrk	269	1	==	!=	refused	124	return as_u64(w)*%as_u64(h)==as_u64(n)
+frame.lsrk	273	1	not lx_valid(w:,h:,n: pixels.len)	true	refused	176	if not lx_valid(w:,h:,n: pixels.len): return false
+frame.lsrk	290	1	or	and	refused	45	if s.len<33 or colours.len<4 or op>2: return false
+frame.lsrk	298	1	seen.h==0 and op!=1	true	refused	37	if seen.h==0 and op!=1: return true
+frame.lsrk	303	1	false	true	refused	32	if not lx_inner(s:, edit dst: tmp.as_mut_slice()): return false
+frame.lsrk	311	1	false	true	refused	37	if not lx_fits_edge(as_i64(r.y)+as_i64(r.h)-as_i64(s[14])): return false
+frame.lsrk	318	1	not middle.valid	true	refused	38	if not middle.valid: return false
+frame.lsrk	326	1	not left	true	refused	77	if not left: return false
+frame.lsrk	335	1	true	false	refused	29	return true
+frame.lsrk	345	1	not	(removed)	refused	30	if not lx_seen_fits(r:,clip: region,bounds:): return false
+frame.lsrk	349	1	true	false	refused	80	if lx_empty(w: seen.w,h: seen.h): return true
+frame.lsrk	370	1	s.len<33 or base_validate(text)!=as_u64(text.len)	false	refused	191	if s.len<33 or base_validate(text)!=as_u64(text.len): return false
+frame.lsrk	381	1	line<LX_LINE	false	refused	188	while line<LX_LINE:
+frame.lsrk	385	1	not	(removed)	refused	31	if not lx_fits_edge(offset) or not lx_fits_edge(as_i64(s[1])+offset): return false
+frame.lsrk	388	1	col<16	false	refused	39	while col<16:
+frame.lsrk	388	1	<	<=	SURVIVED	51	while col<16:
+frame.lsrk	408	1	true	false	refused	42	return true
+frame.lsrk	422	1	>	>=	SURVIVED	175	if k*k>0xffffffff: return 4294967296
+frame.lsrk	429	1	lx_scaled_count(n: src.len,scale:)!=as_u64(dst.len)	false	refused	137	if lx_scaled_count(n: src.len,scale:)!=as_u64(dst.len): return false

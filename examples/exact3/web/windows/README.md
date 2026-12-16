@@ -37,7 +37,7 @@ process peak RSS, with no speed threshold.
 
 ## Running the checks
 
-Keep the sibling facts group and types file beside windows.
+Keep the sibling facts and shared directories and the web types file beside windows.
 Use the environment in the web README. Set RUST_TREE to the Exact3
 checkout, CARGO_TARGET_DIR to a disposable build directory, LASER and
 LASER_LEAN_CHECK to the pinned tools and LASER_CACHE_DIR to scratch.
@@ -47,7 +47,7 @@ The evidence uses K_PIN, EXACT3_PIN and the selected rustc. Run here.
 | Command | Work |
 |---|---|
 | `./check.sh` | Stock fixture controls and accepted height publications, K checks, per-file kmutate sample, isolated linked web and dependent suites. Writes evidence.json and exits nonzero for failed tests. |
-| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 82 early returns and hand seeds. Reads the recorded per-file mutation sample. |
+| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 95 early returns and hand seeds. Reads the recorded per-file mutation sample. |
 | `./check.sh replay` | Just the three-engine replay with the checked-in data and shared types. Does not need an Exact3 checkout. |
 | `./check.sh controls` | Stock grouped and height publications, keyed-stack construction, browser parser, three list declaration controls, the route split measurement and the painted pixel test. Captures the stock failures. |
 | `./check.sh record` | Regenerate the vectors from Rust, including the grouped publisher. Review diffs before adopting them. |
@@ -66,31 +66,27 @@ slow on a shared host. The focused tests overlap with the full run.
 * Reach uses the plan's wire IDs. The adapter borrows text and converts
   the two edge units, IEEE payloads and option tag. K parses, admits
   and generates the helper. Static JS fragments are in K source.
-* Window and lazy code consumes normalized topology, slot-owner,
-  handler and binding tables. Rust still discovers the relevant plan
-  lists, decodes style dimensions, reports captures and page-view facts,
-  and owns plan buffer lifetimes. K builds a sorted
-  child index with facts, selects the root, publishes ordered window rows,
-  follows ancestors through nodes and region arms, checks page key
-  bytecode and visits events and binding properties. K
-  decodes two-instruction literal bindings with the plan reader and decides
-  eligibility, pinning, retention, classification, selection, margins,
-  row field order and script contents. See NOTES.md for the companion
-  records and their handle lifetimes.
-* Grouped code indexes shared style bodies, decodes instructions,
-  computes operand marks, interns strings, compacts ranges, orders
-  guarded sites and remaps targets in K. The
-  adapter installs the changed code, strings and ranges and
-  collects visibility, media, direction, length and adjacency inputs.
-  K owns the adjacency stack, the CSS writer and the refusal decisions.
-  Census diagnostics and scoped visibility still use Rust.
-* Height code orders words, selects handles, schedules targets, parses
-  CSS through the motion source, deduplicates numeric choices, checks
-  properties and springs and emits JS, curves and CSS. Rust enumerates
-  finite expression values, converts numeric payloads, supplies
-  projection names and easing text and constructs the
-  source-ranged diagnostic. The shared motion and numeric implementations
-  and their color and libm dependencies are unchanged vendor copies.
+* The four plan consumers import the lead's shared/plan_view.lsrk.
+  The overlay links shared/adapter/plan_view.rs by path. Each query
+  borrows columns for the duration of the call. The plan retains window
+  and drag results. No Rust reference is stored in a K row.
+* view.lsrk constructs the window links and child index, decodes
+  literal and derived bindings, classifies style tags, remaps route
+  events and looks up action parameters. lazy_view.lsrk reads the same
+  columns for arm ancestry, event and property checks. Rust supplies
+  CSS point conversions, scoped active reads, slot owners, page view,
+  route selection and form, drawing and world admission.
+* cards.lsrk resolves grouped ownership, literal sources, card guards
+  and list styles, orders children, selects arms and emits a program
+  for the K adjacency check. K also interns strings, compacts ranges,
+  remaps bindings and writes the sheet. The adapter supplies scoped
+  expression values and projection results, installs plan changes
+  and sends refusals to census.
+* drag_view.lsrk checks baked paths and handler and property rows.
+  It resolves ancestor names by UTF-8 rank and schedules each target.
+  K parses motion, compares choices, checks properties and springs
+  and emits JS, curves and CSS. Rust supplies finite expression
+  values, projection names, easing text and ranged diagnostics.
 * No structure passed to K contains a Rust pointer. The owner discards
   drafts on failure. Byte writers return -1 for a short buffer. Other
   negative statuses are specific to the API, including malformed spans
@@ -104,8 +100,8 @@ measures the emitted helper with Node Brotli. The original cost test
 uses the Rust Brotli crate on the linked web publication.
 
 The adapter and harness are excluded from coverage. At this revision
-oracle/adapter contains 1,459 lines including the staging script.
-The other Rust, Python, JS and shell files under oracle total 2,069
+oracle/adapter contains 1,467 lines including the staging script.
+The other Rust, Python, JS and shell files under oracle total 2,350
 lines, excluding K tests, captured output, vectors and generated bindings.
 The overlay is deliberately partial. No file claims rung 3.
 

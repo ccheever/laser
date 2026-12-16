@@ -67,7 +67,7 @@ pub fn layout_diagram(spec: &DiagramSpec) -> Result<DiagramLowering, String> {
     )
     .unwrap();
     if v as u32 != 0 {
-        let mut msg = vec![0; 128 + raw.len()];
+        let mut msg = vec![0; ss_bindings::extent(128 + raw.len())];
         let n = ffi::ss_diagram_message(v, spec.nodes.len() as u32, &raw, &mut msg).unwrap();
         assert_ne!(n, 0);
         msg.truncate(n as usize);

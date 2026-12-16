@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -20,10 +20,10 @@
         "command": "bash oracle/build.sh",
         "exit": 0,
         "log": "check-build.log",
-        "approved": 1859,
-        "residual": 675,
-        "compiler_git": "335a4d4504ee",
-        "lsri_hash": "788d6f2ccbd697d618bb8fcf5198aa26e6fa1813c206ccac4de1901451c9fa17"
+        "approved": 2100,
+        "residual": 729,
+        "compiler_git": "3214567e49a7",
+        "lsri_hash": "0c16179a999b3161cc5be51c24cde04b6ab3b1c49e2da25553ae452622c64a2f"
       },
       {
         "name": "lean",
@@ -31,7 +31,7 @@
         "command": "$LASER verify $TMPDIR/fs.lsrk --target=native64 --lean",
         "exit": 0,
         "log": "check-lean.log",
-        "verified_sites": 1859
+        "verified_sites": 2100
       },
       {
         "name": "wasm",
@@ -39,10 +39,10 @@
         "command": "bash oracle/wasm.sh",
         "exit": 0,
         "log": "check-wasm.log",
-        "wasm_tests": 53,
+        "wasm_tests": 63,
         "wasm_receipts": 178,
-        "wasm_approved": 1873,
-        "wasm_sites": 2580
+        "wasm_approved": 2114,
+        "wasm_sites": 2875
       },
       {
         "name": "shared",
@@ -98,6 +98,17 @@
         "live_batches": 39
       },
       {
+        "name": "pins",
+        "cwd": ".",
+        "command": "bash oracle/pins.sh",
+        "exit": 0,
+        "log": "check-pins.log",
+        "pin_tests": 5,
+        "ordered_completions": 514,
+        "pins_approved": 119,
+        "pins_sites": 169
+      },
+      {
         "name": "decoder",
         "cwd": ".",
         "command": "bash oracle/decoder.sh",
@@ -129,128 +140,128 @@
           {
             "op": "names",
             "size": 500,
-            "rust_s": 0.0091,
-            "k_s": 0.0121
+            "rust_s": 0.0097,
+            "k_s": 0.0175
           },
           {
             "op": "inventory",
             "size": 500,
-            "rust_s": 0.0222,
-            "k_s": 0.0311
+            "rust_s": 0.0167,
+            "k_s": 0.0424
           },
           {
             "op": "names",
             "size": 1000,
-            "rust_s": 0.01,
-            "k_s": 0.0132
+            "rust_s": 0.0173,
+            "k_s": 0.0219
           },
           {
             "op": "inventory",
             "size": 1000,
-            "rust_s": 0.0412,
-            "k_s": 0.0423
+            "rust_s": 0.0369,
+            "k_s": 0.0662
           },
           {
             "op": "names",
             "size": 2000,
-            "rust_s": 0.0115,
-            "k_s": 0.0172
+            "rust_s": 0.0314,
+            "k_s": 0.0358
           },
           {
             "op": "inventory",
             "size": 2000,
-            "rust_s": 0.0472,
-            "k_s": 0.0817
+            "rust_s": 0.0438,
+            "k_s": 0.0994
           },
           {
             "op": "names",
             "size": 4000,
-            "rust_s": 0.0229,
-            "k_s": 0.0339
+            "rust_s": 0.0289,
+            "k_s": 0.0647
           },
           {
             "op": "inventory",
             "size": 4000,
-            "rust_s": 0.1401,
-            "k_s": 0.1364
+            "rust_s": 0.1469,
+            "k_s": 0.2888
           },
           {
             "op": "tree",
             "size": 4000,
-            "rust_s": 0.074,
-            "k_s": 0.1395
+            "rust_s": 0.1184,
+            "k_s": 0.2885
           },
           {
             "op": "list",
             "size": 7,
-            "rust_s": 0.0046,
-            "k_s": 0.0054
+            "rust_s": 0.0091,
+            "k_s": 0.0058
           },
           {
             "op": "names",
             "size": 4007,
-            "rust_s": 0.0383,
-            "k_s": 0.0745
+            "rust_s": 0.0338,
+            "k_s": 0.0725
           },
           {
             "op": "tree",
             "size": 4007,
-            "rust_s": 0.04,
-            "k_s": 0.0741
+            "rust_s": 0.043,
+            "k_s": 0.0652
           },
           {
             "op": "get",
             "size": 65535,
-            "rust_s": 0.0049,
-            "k_s": 0.0025
+            "rust_s": 0.0099,
+            "k_s": 0.0111
           },
           {
             "op": "inventory",
             "size": 65535,
-            "rust_s": 0.004,
+            "rust_s": 0.0038,
+            "k_s": 0.006
+          },
+          {
+            "op": "get",
+            "size": 65536,
+            "rust_s": 0.0058,
             "k_s": 0.0038
           },
           {
-            "op": "get",
-            "size": 65536,
-            "rust_s": 0.0059,
-            "k_s": 0.0064
-          },
-          {
             "op": "inventory",
             "size": 65536,
-            "rust_s": 0.0025,
-            "k_s": 0.0035
+            "rust_s": 0.0044,
+            "k_s": 0.0081
           },
           {
             "op": "get",
             "size": 65537,
-            "rust_s": 0.004,
-            "k_s": 0.0076
+            "rust_s": 0.0124,
+            "k_s": 0.0044
           },
           {
             "op": "inventory",
             "size": 65537,
             "rust_s": 0.0041,
-            "k_s": 0.0045
+            "k_s": 0.0082
           },
           {
             "op": "get",
             "size": 16777216,
-            "rust_s": 0.1464,
-            "k_s": 0.1529
+            "rust_s": 0.3367,
+            "k_s": 0.2761
           },
           {
             "op": "inventory",
             "size": 16777216,
-            "rust_s": 0.0203,
-            "k_s": 0.1549
+            "rust_s": 0.0493,
+            "k_s": 0.3674
           },
           {
             "op": "inventory",
             "size": 4294967297,
-            "rust_s": 5.4616,
-            "k_s": 43.3735
+            "rust_s": 10.9019,
+            "k_s": 74.4107
           }
         ]
       },
@@ -260,6 +271,7 @@
         "command": "python3 oracle/vectors.py",
         "exit": 0,
         "log": "check-vectors.log",
+        "stock_requests": 173,
         "vectors": 178,
         "stable_race_inputs": 5,
         "fatal_cases": 5
@@ -267,10 +279,10 @@
       {
         "name": "replay",
         "cwd": ".",
-        "command": "$LASER test $TMPDIR/vectors.lsrk",
+        "command": "$LASER test $TMPDIR/vectors.lsrk --json --native-timeout-ms 3600000",
         "exit": 0,
         "log": "check-replay.log",
-        "tests": 231
+        "tests": 241
       },
       {
         "name": "kmutate",
@@ -278,16 +290,16 @@
         "command": "python3 -u oracle/km.py",
         "exit": 0,
         "log": "check-kmutate.log",
-        "seeded": 83,
-        "refused": 82,
-        "survived": 1,
-        "extra_equivalences": 2,
+        "seeded": 120,
+        "refused": 118,
+        "survived": 2,
+        "extra_equivalences": 1,
         "retained": {
           "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
           "commit": "a13882479",
           "command": "python3 -u oracle/km.py",
-          "extra_equivalences": 4,
+          "extra_equivalences": 5,
           "inputs": {
             "tests.lsrk": "e5b27179d67d6243c64ba0e06639f4d669f0fd7e2c03488f817cc6df69dc1b43",
             "api_tests.lsrk": "e5c00a5e8e6ac2dc0d5f567ceb710d1a5dfefa33beafa8fc8eaa5eee5f6d3528",
@@ -299,7 +311,13 @@
             "oracle/replay.lsrk": "2d5243f352642d80442cc1b4541eda778e15c3d8e5219cffbc0edef3b28b4c06",
             "oracle/receipts.gz": "44265b7ef5263f2a97f481c18b01a3842a417504c87eacd6ef6e0c5183623c19",
             "oracle/cases.jsonl": "1c4c656ff95fdfedb7374c301a349fc9cae614c699e8a6be73b0a27f80d8cd9e",
-            "oracle/fatal.jsonl": "d6aee38acbdfdb778bd3a12b9c84677a473e09a6315a4caedee9d008376ed559"
+            "oracle/fatal.jsonl": "d6aee38acbdfdb778bd3a12b9c84677a473e09a6315a4caedee9d008376ed559",
+            "directory_walk_tests.lsrk": "8caf471157c1c14655b211842bd601a129cef12c864eb5a344ece44cc0b32a8f",
+            "terminal_tests.lsrk": "30da6cfab957fdba097c40ff50ee2f2c1d189d6f710b636c45233a4bb1a4da17",
+            "completion_tests.lsrk": "1eb620338714b698b245bcae09476913068b4b815ea2fa86709e1a079af3793c",
+            "oracle/shared.sh": "5fd19e9460fc839e820110453fac66528554e427103e4e7e162537138e5d7f9a",
+            "oracle/row_probe.lsrk": "2f3841b8449be27fa9a99fa975d80e389ad3cc758bd91dee666a83f41b44b775",
+            "pin_tests.lsrk": "6b4fd554cac49af838b97408f297320f82a4d211837ba264c45e92e168078c7e"
           },
           "files": {
             "types.lsrk": {
@@ -337,13 +355,6 @@
               "timed_out": 0,
               "survived": 1
             },
-            "directory.lsrk": {
-              "sha256": "568bc0271ab3aa31008ede5038565e1e25ce3e5cb5391cdc928e6700d2203b53",
-              "seeded": 40,
-              "refused": 40,
-              "timed_out": 0,
-              "survived": 0
-            },
             "publish.lsrk": {
               "sha256": "47db170c1ca7fd0a679d9949a7e2c120110194aafd9e7584cbaf13ae96de32e7",
               "seeded": 40,
@@ -357,20 +368,6 @@
               "refused": 40,
               "timed_out": 0,
               "survived": 0
-            },
-            "inventory.lsrk": {
-              "sha256": "8813bd3e4cddbbb7fcf8a0fa84c0e9480c84053a095aa73717760be83eb86a70",
-              "seeded": 40,
-              "refused": 39,
-              "timed_out": 0,
-              "survived": 1
-            },
-            "visit.lsrk": {
-              "sha256": "8b946c84a23ea74cbd46686aa95da038b41f65836bc2f88d3f3d4a1d12e2a935",
-              "seeded": 40,
-              "refused": 39,
-              "timed_out": 0,
-              "survived": 1
             },
             "retain.lsrk": {
               "sha256": "4d1be81c66e62697368bd8ae99c6565112b181852762a36906c5985063de7f87",
@@ -392,13 +389,46 @@
               "refused": 40,
               "timed_out": 0,
               "survived": 0
+            },
+            "shared/fs_directory.lsrk": {
+              "sha256": "5fee99f17a5e14e81e1242149f896a9860f9463588054a54a8e891258bdf1049",
+              "seeded": 40,
+              "refused": 40,
+              "timed_out": 0,
+              "survived": 0,
+              "commit": "da104568c7"
+            },
+            "terminal.lsrk": {
+              "sha256": "aa9b1217b036414c283b534502d3f5a6ce371ce73cd09808d18687186ed888b1",
+              "seeded": 29,
+              "refused": 28,
+              "timed_out": 0,
+              "survived": 1,
+              "commit": "da104568c7"
+            },
+            "completion.lsrk": {
+              "sha256": "9eeab8222f2c30193e0ba9acf78e2ae210d1734582f38aec3adb28cafb2795ff",
+              "seeded": 14,
+              "refused": 14,
+              "timed_out": 0,
+              "survived": 0,
+              "commit": "da104568c7"
+            },
+            "shared/fs_pins.lsrk": {
+              "sha256": "64b24669913ef60be5b09fbc7e8f7b147f97d8ab727a3ef6b3dae4759c2f8e3e",
+              "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "commit": "6c405ff2b5",
+              "timed_out": 0,
+              "seeded": 40,
+              "refused": 39,
+              "survived": 1
             }
           }
         },
         "files": [
-          "kmutate: shared/fs_directory.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED",
-          "kmutate: terminal.lsrk: 29 seeded, 28 refused, 0 timed out, 1 SURVIVED",
-          "kmutate: completion.lsrk: 14 seeded, 14 refused, 0 timed out, 0 SURVIVED"
+          "kmutate: directory.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED",
+          "kmutate: inventory.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED",
+          "kmutate: visit.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED"
         ]
       },
       {
@@ -407,7 +437,7 @@
         "command": "python3 oracle/mutate.py",
         "exit": 0,
         "log": "check-mutations.log",
-        "mutations_refused": 36
+        "mutations_refused": 46
       }
     ],
     "3": [
@@ -420,6 +450,7 @@
         "passed": 19,
         "failed": 0,
         "ignored": 0,
+        "visitor_outputs": 2,
         "entries_observed": 26,
         "original_tests": 18,
         "extra_api_tests": 1,
@@ -431,10 +462,10 @@
         "command": "python3 -u oracle/bypass.py",
         "exit": 0,
         "log": "check-bypass.log",
-        "passed": 38,
+        "passed": 57,
         "failed": 0,
         "ignored": 0,
-        "bypasses_rejected": 27
+        "bypasses_rejected": 28
       },
       {
         "name": "contract",
@@ -564,7 +595,7 @@
           "when::opening_asks_and_its_answer_is_current",
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
-        "output_tail": "     text(\\\"Check out\\\", font-size=16, font-weight=600, color=\\\"#FFFFFF\\\")\\n\"\n\n---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (973189) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n\nfailures:\n    llp1223_001::llp1223_first_class_typed_ast\n    llp1223_001::llp1223_zero_silent_drop_styles_and_media\n    llp1223_003::llp1223_real_app_vnext_dogfooding\n    style_chrome_a11y_api_query\n\ntest result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s\n\nerror: test failed, to rerun pass `-p contract --test vnext`\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
+        "output_tail": "      text(\\\"Check out\\\", font-size=16, font-weight=600, color=\\\"#FFFFFF\\\")\\n\"\n\n---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (70797) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n\nfailures:\n    llp1223_001::llp1223_first_class_typed_ast\n    llp1223_001::llp1223_zero_silent_drop_styles_and_media\n    llp1223_003::llp1223_real_app_vnext_dogfooding\n    style_chrome_a11y_api_query\n\ntest result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s\n\nerror: test failed, to rerun pass `-p contract --test vnext`\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
       },
       {
         "name": "stock",
@@ -694,10 +725,11 @@
           "when::opening_asks_and_its_answer_is_current",
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
-        "output_tail": "    text(\\\"Check out\\\", font-size=16, font-weight=600, color=\\\"#FFFFFF\\\")\\n\"\n\n---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (1122738) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n\nfailures:\n    llp1223_001::llp1223_first_class_typed_ast\n    llp1223_001::llp1223_zero_silent_drop_styles_and_media\n    llp1223_003::llp1223_real_app_vnext_dogfooding\n    style_chrome_a11y_api_query\n\ntest result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s\n\nerror: test failed, to rerun pass `-p contract --test vnext`\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
+        "output_tail": "     text(\\\"Check out\\\", font-size=16, font-weight=600, color=\\\"#FFFFFF\\\")\\n\"\n\n---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (389597) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n\nfailures:\n    llp1223_001::llp1223_first_class_typed_ast\n    llp1223_001::llp1223_zero_silent_drop_styles_and_media\n    llp1223_003::llp1223_real_app_vnext_dogfooding\n    style_chrome_a11y_api_query\n\ntest result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s\n\nerror: test failed, to rerun pass `-p contract --test vnext`\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
       }
     ]
   },
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "dependent_delta": {
     "only_in_adapter": [],
     "only_in_stock": []

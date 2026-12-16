@@ -82,3 +82,37 @@ pub fn cl_select_measure(kind: u32, minimum: i32, reply: u32, widest: i32, edit 
 fn cl_select_size(total: u64) -> u64:
 	if total>4294967295: return 4294967297
 	return total
+
+// Wide labels. Rows arrive in synchronised byte windows of already valid
+// host strings. Bit 0 remembers any complete match. Bit 1 remembers a
+// difference within the current row. Only K selects, compares and emits.
+@export_abi
+pub fn cl_label_chunk(finish, last, has_title, has_reservation: bool, title, reserved, current: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if state.len!=1: return 4294967295
+	if finish:
+		if (state[0]&1)!=0: return 0
+		if current.len>dst.len: return 4294967295
+		for i in 0..<current.len: dst[i]=current[i]
+		return current.len
+	var count=reserved.len
+	if has_title: count=title.len
+	let newline=last and (has_title or has_reservation)
+	if count>dst.len or (newline and count==dst.len): return 4294967295
+	var matched=state[0]
+	if has_reservation:
+		if reserved.len!=current.len or not reserved.eq_at(0,current): matched=matched|2
+	else:
+		if title.len!=current.len or not title.eq_at(0,current): matched=matched|2
+	if last:
+		if (matched&2)==0: matched=1
+		else: matched=matched&1
+	state[0]=matched
+	if has_title:
+		for i in 0..<count: dst[i]=title[i]
+	else:
+		for i in 0..<count: dst[i]=reserved[i]
+	if newline:
+		dst[count]=10
+		return count+1
+	return count

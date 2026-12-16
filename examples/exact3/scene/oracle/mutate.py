@@ -142,6 +142,9 @@ audit_seeds = [
     ("presented_stack","slots[i]>slots[last]","slots[i]<slots[last]"),
     ("presented_stack","as_u64(old)<<32","as_u64(route)<<32"),
     ("presented_stack","visits[slots[mid]-1]<=visit","visits[slots[mid]-1]<visit"),
+    ("pixel_grid","if keys[0]==0:\n\t\t\tlet raw","if false:\n\t\t\tlet raw"),
+    ("pixel_grid","if key<id:","if key>id:"),
+    ("pixel_grid","if child<size and","if child>size and"),
 ]
 start_audit=len(seeds)
 seeds.extend((old,new) for _,old,new in audit_seeds)

@@ -413,11 +413,10 @@ the clamp. The sample supplements the deterministic faults checked on
 every run. It is not exhaustive. Two staffed groups maintain separate
 mutation suites.
 
-Run kmutate from the grid directory with --root . --max 4 --jobs 1
---seed 1 and --run set to the command in this table. Each command uses
-the working copy supplied by kmutate. The documented lane environment
-precedes each invocation. The owner command under names also runs the
-Rust probes, stress checks and lifecycle cases.
+This historical sample used four edits per file and one worker with
+seed 1. The commands below ran in disposable copies. The owner command
+also ran the Rust probes, stress checks and lifecycle cases. For changed
+inputs use the [current driver](README.md#mutation-checks).
 
 | File | Command |
 |---|---|
@@ -2196,3 +2195,175 @@ The audit matched 4,205 tests per native, sanitized and Pilot build,
 other 40 edits have individual equivalence arguments. The 466 group
 files in the clean archive and the source checkout retained their
 original bytes and modification times through the checks.
+
+## Caller-visible arithmetic on 3214567e
+
+[observed] The [additional comparison](oracle/arithmetic.json) builds
+the original grid source and the published adapters side by side.
+The [probe](oracle/arithmetic.rs) fixes seed 6a09e667f3bcc909 and
+retains the caller's two slices across catch_unwind. The driver sets
+overflow checks and debug assertions independently at -O. It keeps
+the layout Budget shape consistent with the debug flag and uses
+unwinding on both builds. The initial release link failed on LLVM
+bitcode from a different toolchain. Disabling LTO for these probe
+dependencies allowed the same binaries to link. Stable rustc rejected
+`cfg!(overflow_checks)` with E0658. The first scripted retry supplied
+0 to -Cdebug-assertions and rustc rejected the spelling. The recorded
+run uses true and false. No compilation failure counts as a case.
+
+[observed] With just one flag set, 2,295 of 4,096 replies differed.
+Case 0 returned LayoutUnit(233) on the wrapping side and panicked
+on the checked side. The track share returned −2 when wrapping.
+Subtracting 10 from i64::MIN while positioning a line returned an
+absent edge when wrapping. Both operations panic with checks enabled.
+The adapters followed the debug flag in all three comparisons.
+
+[observed] With both flags set, the published adapter matched every
+panic decision and still lost the changes to 2,165 caller slices.
+The [scratch builder](oracle/arithmetic.py) first selected the
+overflow flag explicitly and copied back the owner rows before
+raising the arithmetic panic. That left three differences per
+checked run. At input 1,188 Rust had already frozen track 2 before
+negating the minimum weight. Moving the K guard below that write
+gave equal replies and rows in all four runs. The published build
+still exits 1 in this comparison. The [handoff](LEAD-NOTES.md)
+records what each group must change.
+
+[inferred] The mode belongs to the build recipe. The existing K
+boolean argument suffices. Changing the record layout or introducing
+a language primitive would leave the timing of the state writes
+unaddressed. These high-weight cases exercise the arithmetic contract.
+They do not estimate the frequency of panics in an ordinary layout.
+
+## Public named-line responses
+
+[observed] The [adapter](oracle/adapter/named_lines.rs) and the pinned
+Rust source each define 13 public functions. The [probe](oracle/name_controls.rs)
+constructs fresh receivers before the comparison. It checks the scalar
+reply, returned owner or post-call state against the stock implementation.
+For each entry it repeats the call while the generated session binding
+withholds a write or changes a K reply. All 13 observations changed.
+Each check also requires a visit to the selected binding.
+
+[observed] In a separate build for each entry the [control](oracle/name_controls.py)
+lets the adapter run and substitutes the answer from unmodified Rust.
+Only these seeded builds can carry an extra Rust owner for formatting
+an opaque return value. The first attempt at the setter also changed
+with_explicit_tracks, which calls the setter. Its failure named the
+outer operation and was excluded. Scoping the substitution to the
+current public call produced [13 specific refusals](oracle/name-controls.json).
+The tests require the exact entry in the assertion diagnostic. Compiler
+errors, traps and missing calls do not earn credit for that diagnostic.
+
+[inferred] The response must depend on K even when a real K invocation
+can be counted. One witness per function demonstrates that dependency
+on the selected path. The replay and stock tests still supply broader
+inputs and the owner checks still cover retirement and poisoned drafts.
+
+## Job interface check after aa4e82d684
+
+[observed] The API published all seven requested operations across six
+modules. The [join](oracle/job_loans.py) tests its originals with the
+frozen layout schema and the grid schema. The [capture](oracle/job-loans.json)
+records every file hash. The producer's current shared file appends
+LaAcceptedRoot. None of these operations needs that record. The
+existing vendored files stayed unchanged. All 29 new vendor files
+match their source bytes. Three have an extra blank line at EOF.
+
+[observed] The first child selector call supplied the edited walk
+before its index and generation. The compiler required the edit at
+the declared argument position. Starting the producer's two-page
+walk with gd_child_begin then passed. Switching it to the measured
+walk broke the expected text scan. Withholding a child replacement,
+truncating a checkpoint, omitting a cancellation or retirement,
+discarding an option flag and reusing a stale version each failed
+its own control.
+
+[observed] Both the list and frame code define la_child_empty. The
+first join failed with LSR0102 and mismatched LaPlacedChild and
+LaChildResult values. Following the API's own scratch rename fixes
+the collision. The first frame loop also reported LSR1005. One
+helper per mode kept both arenas local. A budget of one byte made
+the first push fail for both factories on every arm. Using the same
+arena_new(0) as the API frame tests allowed both to run. Wasm first
+refused a public la_frame_push because the arena would cross the
+call boundary. The temporary join now keeps frame and solver helpers
+private. Each Wasm test creates and retires its own state.
+
+[observed] The [provider case](oracle/provider_turns.lsrk) checks the
+API stack with both factory modes. It exercises cold eligibility and
+denial, exhaustion without a debit, a new ticket with one credit and
+a reply refused after unwind. Forcing the opt-in to false failed the
+case. All 16 tests passed on native, sanitized native, Pilot and Wasm.
+All eight controls returned false on the three test arms. The
+[separate arithmetic finding](oracle/arithmetic.json) remains open.
+
+[inferred] The layout API can own the ticket and the provider can
+own an indexed continuation. These tests establish that interface
+through the first charged action. A live solver still needs to apply
+the action to the same tree, interner, child store and graph queue as
+its caller. The current integration keeps those calls on the Rust
+job. The checks added no production work to the measured solver.
+The previous timing and memory comparisons still describe that build.
+
+## Checking saved fault results on 3214567e
+
+[observed] The run at 3893bac253 exercised 585 deterministic faults
+across 12 groups. Recomputing the [input and outcome hashes](oracle/fixed-inputs.json)
+from that run and from the later grid checkout gave identical results.
+The [combined driver](oracle/check.py) now checks the fixed replay's
+K dependencies, private tests, vectors, scripts, compiler, Rust pin,
+rustc and host. It checks the freshly harvested replay again before
+publication. The lead stages the changes to each runner in scratch.
+
+[observed] With two workers the full run took 43 minutes 9 seconds.
+The later run reused the 585 refusals and took 18 minutes 5 seconds,
+including the additional layout job checks. Both passed 4,205 tests
+per arm, 65 grid tests and 192 enabled block tests. Each preserved
+466 group files. The placement audit initially stopped on the changed
+name of the compiler pin variable. Checking the recorded revision
+and accepting both known command spellings resolved it. Nine edits
+that changed a revision, removed a command or used an unknown variable
+still failed.
+
+[inferred] Shared machine load and the added job checks prevent
+attributing the whole elapsed difference to the skipped loops. The
+runs measure the cost of checking the port. Solver timing and adoption
+decisions still use the paired comparisons above.
+
+[observed] Each of 14 unaffected lead files passed its fast command.
+The seven distinct full commands passed in a separate copy. The
+[driver](oracle/sweep.py) skipped all 14 sample requests on those
+unchanged inputs. Only a measured result enters the index with a
+compiler, command, dependency hashes and raw outcome table. The
+earlier 1,444 sampled edits remain historical. The original samples
+had 1,404 refusals and 40 documented equivalents.
+
+## Changed fixed cases after 3ac7c20ba1
+
+[observed] Losing a hash match used to send the whole provider to
+its fixed loop. A different compiler alone would have selected all
+585 edits. The [eligibility check](oracle/fixed.py) now associates
+each edit with its target and corpus. The first count found four
+extra occurrences in helpers or a separate owner. Excluding all
+helpers then missed gd_geo_error in the geometry Wasm entry.
+The check now follows the provider's actual source set. It counts
+three placement boundaries in repeat.lsrk and one in lines.lsrk.
+Each of the 585 edits has one target. There are 68 files, with a
+maximum of 27 edits in sizing/groups.lsrk. The cross-provider count
+includes edits to shared math.
+
+[observed] All 11 disposable group runners compiled after staging
+the [native probe](oracle/seed_probe.py). Unchanged witnesses ran
+through Laser for names, frame, sizing, place and tracks. These
+included boolean cases and a sizing case that returns a u32 error
+code. The [eight driver tests](oracle/test_sweeps.py) checked the
+replay plan, separate corpora, bounds, invalidation and full fallback.
+The synthetic mismatch test used controlled subprocess replies. It
+earned no K refusal credit. No production K or vector changed.
+
+[observed] Staging the matched results with the previous and revised
+drivers produced identical hashes for 287 provider source and runner
+files and the same named-line results. This comparison used the
+combined check's ordinary path. It did not exercise a new fixed pass
+or the coordinator's full freeze.
