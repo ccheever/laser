@@ -591,6 +591,11 @@ pub record PlanFace:
 pub record PlanLabel:
 	index: u32
 
+pub record PlanStdlibDefault:
+	is_text: bool
+	bits: u64
+	text: PlanText
+
 // Group records named by the public functions of plan.lsrk, builder.lsrk
 // and values.lsrk, from their groups' sources.
 pub record PlanCodePatch:

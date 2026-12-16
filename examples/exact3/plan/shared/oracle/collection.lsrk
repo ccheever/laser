@@ -163,3 +163,46 @@ fn plan_fixture_room(source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWri
 	e=plan_fixture_try(source:, d:, sites:, parts:, texts:, body_len: ordinary, scratch_len: words, map_len: map, edit dst: again, edit opened: fresh)
 	if e.tag!=0 or fresh.projected!=PLAN_NONE: return false
 	return plan_fixture_same(a: again, skip: 1, b: want)
+
+// One instruction against entry i of want: 40 bytes each (pc, op as
+// u32, the three arguments and the number bits as u64), as
+// code_fixture.rs writes them. An entry with op 255 is Rust's
+// DecodeError, which has only its pc.
+fn plan_fixture_ins(ins: PlanInstruction, want: Slice[u8], i: u32) -> bool:
+	facets no_gc
+	let at=i*40
+	if at>want.len or want.len-at<40: return false
+	if ins.pc!=want.read_u32_le(at) or as_u32(ins.op)!=want.read_u32_le(at+4): return false
+	if ins.op==255: return true
+	if ins.arg0!=want.read_u64_le(at+8) or ins.arg1!=want.read_u64_le(at+16): return false
+	return ins.arg2==want.read_u64_le(at+24) and ins.number==want.read_u64_le(at+32)
+
+// bytecode::instructions over body: Rust's decoded prefix (want), then
+// done, or failed at pc at with every later step done.
+fn plan_fixture_walk(body, want: Slice[u8], failed: bool, at: u32) -> bool:
+	facets no_gc, fuel
+	var r=plan_code_cursor()
+	var n: u32=0
+	while n<=body.len:
+		let ins=plan_code_next(edit r:, body:)
+		if plan_code_failed(r):
+			if not failed or ins.pc!=at or n*40!=want.len: return false
+			return plan_code_next(edit r:, body:).op==255 and plan_code_failed(r)
+		if ins.op==255: return not failed and n*40==want.len
+		if not plan_fixture_ins(ins:, want:, i: n): return false
+		n+=1
+	return false
+
+// transitive_instructions over body (its DecodeErrors included as op
+// 255 entries): want when ok, else a refusal that leaves result as it
+// was.
+fn plan_fixture_deps(rows: Slice[u32], code, body, want: Slice[u8], ok: bool) -> bool:
+	facets no_gc, fuel
+	var result: Arena[PlanInstruction]=arena_new(0)
+	if not result.push(PlanInstruction(pc: 7, op: 7, arg0: 7, arg1: 7, arg2: 7, number: 7)): return false
+	let status=plan_code_dependencies(rows:, code:, body:, edit result:)
+	if not ok: return status!=0 and result.len==1
+	if status!=0 or (result.len-1)*40!=want.len: return false
+	for i in 1..<result.len:
+		if not plan_fixture_ins(ins: result.at(i), want:, i: i-1): return false
+	return true

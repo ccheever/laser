@@ -2084,6 +2084,11 @@ fn plan_asm_call(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
 	return plan_code_one(state:, edit dst:, op: 33, kind: 6, bits: as_u64(value))
 
 
+const PLAN_CODE_BAD_ROW: u32=4294967294
+
+// Synchronous projections, five u32s per derive in the order
+// offset, len, owner, unsettled, ty. No slice survives the call.
+
 fn plan_unsettled_body(rows: Slice[u32], index: u32) -> u32:
 	facets no_gc
 	if index<rows.len/5 and rows[index*5+3]!=0: return index
@@ -2095,6 +2100,36 @@ fn plan_code_derive(rows: Slice[u32], index: u32) -> PlanCode:
 	let at=index*5
 	return PlanCode(offset: rows[at], len: rows[at+1])
 
+
+fn plan_code_alias(rows: Slice[u32], body: Slice[u8]) -> u32:
+	facets no_gc
+	if body.len!=6 or body[0]!=7 or body[5]!=40: return PLAN_NONE
+	return plan_unsettled_body(rows:, index: body.read_u32_le(1))
+
+
+fn plan_code_next_alias(rows: Slice[u32], pool, body: Slice[u8], current: u32) -> u32:
+	facets no_gc
+	if current==PLAN_NONE: return plan_code_alias(rows:, body:)
+	let span=plan_code_derive(rows:, index: current)
+	let tail=pool.tail(span.offset)
+	return plan_code_alias(rows:, body: tail.take(span.len))
+
+// The last derive index distinguishes no alias from an alias owned by root.
+
+fn plan_read_code(rows: Slice[u32], pool, body: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var current=PLAN_NONE
+	for i in 0..<64:
+		let next=plan_code_next_alias(rows:, pool:, body:, current:)
+		if next==PLAN_NONE: break
+		if not plan_code_fit(span: plan_code_derive(rows:, index: next), limit: pool.len): return PLAN_CODE_BAD_ROW
+		current=next
+	return current
+
+// A host callback can observe its call order. The cursor requests exactly
+// one region at a time, from the back of the remaining prefix. State words
+// are derive, frame count, call depth, pending callback, requested index.
+// Return 0 for done, 1 for another region, 2 for an inaccessible owner.
 
 fn plan_validate_unsettled(rows: Slice[u32], pool: Slice[u8]) -> PlanError:
 	facets no_gc, fuel
@@ -2138,6 +2173,59 @@ fn plan_code_visit(edit seen: Arena[u64], index: u32) -> u32:
 	if (old&mask)!=0: return 0
 	seen[word]=old|mask
 	return 1
+
+
+fn plan_code_walk_body(pool_size: u32, rows: Slice[u32], data: Slice[u8], literal: bool, edit seen: Arena[u64], edit stack: Arena[u32], edit result: Arena[PlanInstruction]) -> u32:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		var ins=plan_bytecode_instructions(edit r:, data:)
+		if plan_sticky_failed(r):
+			if literal: return PLAN_BAD_CODE
+			ins.op=255
+			if not result.push(ins): return PLAN_CAPACITY
+			break
+		if ins.op==7:
+			let index=plan_unsettled_body(rows:, index: as_u32(ins.arg0))
+			if index==PLAN_NONE:
+				if literal: return PLAN_BAD_CODE
+			else:
+				let visit=plan_code_visit(edit seen:, index:)
+				if visit==2: return PLAN_CAPACITY
+				if visit==1:
+					if not plan_code_fit(span: plan_code_derive(rows:, index: index), limit: pool_size): return PLAN_INVALID
+					if not stack.push(index): return PLAN_CAPACITY
+		else:
+			if literal and ins.op>5 and ins.op!=40: return PLAN_BAD_CODE
+		if not literal and not result.push(ins): return PLAN_CAPACITY
+	return PLAN_OK
+
+
+fn plan_code_walk(rows: Slice[u32], pool, body: Slice[u8], literal: bool, edit result: Arena[PlanInstruction]) -> u32:
+	facets no_gc, fuel
+	var stack: Arena[u32]=arena_new(0)
+	var seen: Arena[u64]=arena_new(0)
+	let initial=plan_code_walk_body(pool_size: pool.len, rows:, data: body, literal:, edit seen:, edit stack:, edit result:)
+	if initial!=0: return initial
+	while stack.len>0:
+		let n=stack.len
+		let index=stack.at(n-1)
+		stack.pop()
+		let span=plan_code_derive(rows:, index:)
+		let tail=pool.tail(span.offset)
+		let status=plan_code_walk_body(pool_size: pool.len, rows:, data: tail.take(span.len), literal:, edit seen:, edit stack:, edit result:)
+		if status!=0: return status
+	return PLAN_OK
+
+
+fn plan_bytecode_transitive_instructions(rows: Slice[u32], pool, body: Slice[u8], edit result: Arena[PlanInstruction]) -> u32:
+	facets no_gc, fuel
+	let mark=result.len
+	let status=plan_code_walk(rows:, pool:, body:, literal: false, edit result:)
+	if status!=PLAN_OK:
+		while result.len>mark:
+			result.pop()
+	return status
 
 
 fn plan_code_page_call(f: u32, direct: bool) -> bool:
@@ -5971,6 +6059,82 @@ fn plan_shared_gather(spans: Arena[PlanText], owned: Arena[u8], data: Slice[u8],
 	if not plan_shared_append(edit dst: text, src: data): return false
 	if not plan_shared_append_owned(edit dst: text, src: owned): return false
 	return plan_shared_flatten(spans:, base: data.len, edit flat:)
+
+// Plan::code's range check: span lies inside code, the plan's code pool
+// (data.tail(view.code.offset).take(view.code.len)). The body is then
+// code.tail(span.offset).take(span.len). Rust panics where K says false.
+
+pub fn plan_code_checked(code: Slice[u8], span: PlanCode) -> bool:
+	facets no_gc
+	return plan_code_fit(span:, limit: code.len)
+
+// A cursor at the start of a body, for plan_code_next: plan_reader_new,
+// pos 0, not sticky, error PLAN_OK naming no table, row or field
+// (each PLAN_NONE).
+
+pub fn plan_code_cursor() -> PlanReader:
+	facets no_gc
+	return plan_reader_new()
+
+// bytecode::instructions: the instruction of body at r, r moved past it.
+// op 255 means the body is done. After a malformed instruction
+// plan_code_failed(r) is true and this answer's pc is DecodeError's pc;
+// every later answer is op 255.
+
+pub fn plan_code_next(edit r: PlanReader, body: Slice[u8]) -> PlanInstruction:
+	facets no_gc, fuel
+	return plan_bytecode_instructions(edit r:, data: body)
+
+
+pub fn plan_code_failed(r: PlanReader) -> bool:
+	facets no_gc
+	return plan_sticky_failed(r)
+
+// The derive projection plan_code_read and plan_code_dependencies read:
+// five words per derive of the opened plan in ID order (body offset,
+// body len, owner, unsettled 0 or 1, type). Returns the words needed;
+// they are written to rows only when rows holds them all, so pass
+// rows.take(answer) on. PLAN_NONE for an invalid derives table.
+// (Arena[u32] lends no slice, so rows is caller workspace; BLOCKERS.md.)
+
+pub fn plan_code_derives(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if PLAN_TABLE_DERIVES>=tables.len: return PLAN_NONE
+	let t=tables.at(PLAN_TABLE_DERIVES)
+	if not plan_rows_fits(t:, cells:, data:, layout: PLAN_LAYOUT_DERIVES): return PLAN_NONE
+	if t.rows>PLAN_NONE/5: return PLAN_NONE
+	let need=t.rows*5
+	if rows.len<need: return need
+	for i in 0..<t.rows:
+		let row=plan_derives_read(t:, cells:, data:, id: i)
+		let at=i*5
+		rows[at]=row.body.offset
+		rows[at+1]=row.body.len
+		rows[at+2]=row.owner
+		rows[at+3]=as_u32(row.unsettled)
+		rows[at+4]=row.ty
+	return need
+
+// Plan::read_code: the derive an executable alias resolves to (a body
+// that is LoadDerive of an unsettled derive, then Return), followed
+// through up to 64 aliases; read that derive's body instead of body.
+// PLAN_NONE when body is no alias, 4294967294 for a derive body outside
+// code.
+
+pub fn plan_code_read(rows: Slice[u32], code, body: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return plan_read_code(rows:, pool: code, body:)
+
+// bytecode::transitive_instructions: body's instructions, then those of
+// each unsettled derive it loads (each scanned once), appended to
+// result in Rust's order. Where Rust yields Err(DecodeError { pc }) the
+// entry has op 255 at that pc (its other fields are unspecified) and
+// that body ends, as in Rust. PLAN_OK (0); PLAN_INVALID for a derive
+// body outside code or PLAN_CAPACITY, each with result as it was.
+
+pub fn plan_code_dependencies(rows: Slice[u32], code, body: Slice[u8], edit result: Arena[PlanInstruction]) -> u32:
+	facets no_gc, fuel
+	return plan_bytecode_transitive_instructions(rows:, pool: code, body:, edit result:)
 
 // Plan::validate of an opened or edited plan. bytes and code are the
 // pools view names in data.

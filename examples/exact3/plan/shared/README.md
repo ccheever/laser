@@ -159,6 +159,30 @@ without it, with a field outside the projection, with a fetch from
 declaration and an empty name. Each must also leave pagings and opened
 as Rust's answer implies.
 
+## Code
+
+contract/cli reads bytecode for cached derives and dependency walks.
+plan.lsrk reads it from an opened plan's code pool,
+`code=data.tail(view.code.offset).take(view.code.len)`:
+
+| Rust | K |
+|---|---|
+| `plan.code(c)` | `plan_code_checked(code, c)` then `code.tail(c.offset).take(c.len)`; false where Rust panics |
+| `bytecode::instructions(body)` | `var r=plan_code_cursor()`, then `plan_code_next(edit r, body)` until op 255; `plan_code_failed(r)` is an Err item, whose pc that last answer carries |
+| (derives for the two below) | `plan_code_derives(tables, cells, data, edit rows) -> words`, five per derive; pass `rows.take(words)` |
+| `plan.read_code(body)` | `plan_code_read(rows, code, body)`: the derive to read, PLAN_NONE for no alias |
+| `transitive_instructions(&plan, body)` | `plan_code_dependencies(rows, code, body, edit result)`; an Err item is an op 255 entry at its pc |
+
+oracle/code_fixture.rs builds a plan with a settled derive, an
+unsettled one, an unsettled alias of it, a derive loading both and an
+action whose body is the alias. For every code range the plan names
+(Plan::each_code) the test must give Rust's instructions, read_code
+target and owner, and transitive instructions. Ranges outside the pool
+must be refused, a projection whose alias target lies outside the pool
+gives 4294967294 and a refused walk, and five malformed bodies (cut,
+unknown opcode, empty, a LoadDerive missing its operand, one byte) must
+stop at Rust's DecodeError pc in both walks.
+
 ## Building a plan
 
 contract/lower assembles code and builds plans. builder.lsrk publishes
@@ -241,9 +265,9 @@ combined check skips every tenth table (SHARED_SKIPS=sample). Run
 
 The check then verifies plan.lsrk and builder.lsrk with Lean on both
 targets, builds the Rust oracles against the release exact-plan, and
-runs plan_test.lsrk (54 tests), builder_test.lsrk (5) and
+runs plan_test.lsrk (55 tests), builder_test.lsrk (5) and
 values_test.lsrk (15) on the three native arms and on wasm32. It skips
-each public function of plan.lsrk (14 functions, 21 skips), builder.lsrk
+each public function of plan.lsrk (21 functions, 33 skips), builder.lsrk
 (149, 276) and values.lsrk (53, 76) by every constant answer;
 each skip must fail the wasm32 run of its module's tests. A constructor
 whose whole body returns the skipped answer (plan_asm_new and

@@ -70,7 +70,8 @@ def zero(name, types):
 def skips(text, types=None):
     """(function, answer, offset) for each early return a skipped call could give."""
     out = []
-    for m in re.finditer(r'(?m)^pub fn (\w+)\(.*\) -> (\w+):\n\tfacets [^\n]*\n', text):
+    # After the facets line and any certify clauses, which must precede statements.
+    for m in re.finditer(r'(?m)^pub fn (\w+)\(.*\) -> (\w+):\n\tfacets [^\n]*\n(?:\tcertify [^\n]*\n)*', text):
         name, kind = m[1], m[2]
         answers = {'bool': ['true', 'false'], 'u32': ['0', 'PLAN_NONE'], 'u64': ['0'], 'u8': ['0'], 'i32': ['0'],
                    'f64': ['0.0'],
@@ -93,7 +94,7 @@ def suite(work):
 
 
 # Each generated module and the number of tests its oracle prints.
-API_TESTS = (('plan', 54), ('builder', 5), ('values', 15))
+API_TESTS = (('plan', 55), ('builder', 5), ('values', 15), ('stdlib', 2))
 
 
 def oracle(work, name, release, deps, source):
@@ -105,7 +106,7 @@ def oracle(work, name, release, deps, source):
 
 
 def fixtures(work):
-    """Write plan_test.lsrk and builder_test.lsrk into work from the Rust oracles."""
+    """Write each API module's test (API_TESTS) into work from the Rust oracles."""
     subprocess.run(['cargo', 'build', '--release', '--offline', '--locked', '-p', 'exact-plan'],
                    cwd=os.environ['RUST_TREE'], check=True, stdout=subprocess.DEVNULL)
     release = Path(os.environ['CARGO_TARGET_DIR'])/'release'
@@ -116,7 +117,8 @@ def fixtures(work):
     def write(name, text, modules):
         mods = {m: (here/m).read_text() for m in modules}
         (work/name).write_text(publish.importing(text, mods) + text)
-    collection = body('collection_fixture') + '\n' + (here/'oracle'/'collection.lsrk').read_text()
+    collection = (body('collection_fixture') + '\n' + body('code_fixture') + '\n'
+                  + (here/'oracle'/'collection.lsrk').read_text())
     write('plan_test.lsrk', body('plan_fixture') + '\n' + collection, ('records.lsrk', 'tables.lsrk', 'plan.lsrk'))
     scenario = here.parent/'builder/oracle'
     subprocess.run([str(oracle(work, 'scenario', release, deps, scenario/'scenario.rs'))], cwd=work, check=True)
@@ -125,6 +127,7 @@ def fixtures(work):
             + (scenario/'scenario.lsrk').read_text() + '\n' + (scenario/'finish.lsrk').read_text())
     write('builder_test.lsrk', text, ('records.lsrk', 'tables.lsrk', 'builder.lsrk'))
     write('values_test.lsrk', body('value_fixture'), ('records.lsrk', 'values.lsrk'))
+    write('stdlib_test.lsrk', body('stdlib_fixture'), ('records.lsrk', 'stdlib.lsrk'))
 
 
 def wasm_run(work, module):
@@ -183,9 +186,9 @@ def main():
         work = Path(tmp)
         for name in ('records.lsrk', 'rows.lsrk', 'rows_test.lsrk'):
             shutil.copy(here/name, work)
-        for name in ('tables.lsrk', 'tables_test.lsrk', 'plan.lsrk', 'builder.lsrk', 'values.lsrk'):
+        for name in ('tables.lsrk', 'tables_test.lsrk', 'plan.lsrk', 'builder.lsrk', 'values.lsrk', 'stdlib.lsrk'):
             shutil.copy(here/name, work)
-        for module in ('rows', 'rows_test', 'tables', 'tables_test', 'plan', 'builder', 'values'):
+        for module in ('rows', 'rows_test', 'tables', 'tables_test', 'plan', 'builder', 'values', 'stdlib'):
             for target in ('native64', 'wasm32'):
                 code, log = run(laser, 'verify', module+'.lsrk', '--target='+target, '--lean', '--json', cwd=work)
                 assert code == 0, log[-2000:]

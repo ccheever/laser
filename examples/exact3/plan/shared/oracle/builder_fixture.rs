@@ -278,7 +278,12 @@ fn build_test(k: &mut String) {
     let again = resumed.str("lookup");
     let fresh = resumed.str("brand new");
     let number = resumed.primitive(TypeKind::Number);
+    // Bool is a new type row, so resuming must have restored each
+    // table's capacity for the append.
+    let boolean = resumed.primitive(TypeKind::Bool);
+    assert!(boolean.0 > number.0 && boolean.0 > s.string.0);
     let (tnum, tstr) = (TypeKind::Number as u8, TypeKind::String as u8);
+    let tbool = TypeKind::Bool as u8;
     let (mul, add, gt) = (Opcode::Mul as u8, Opcode::Add as u8, Opcode::Gt as u8);
     let call = Stdlib::ToString as u8;
     let (prop, press, when) = (BindingKind::Prop as u8, EventKind::Press as u8, RegionKind::When as u8);
@@ -442,7 +447,8 @@ pub fn test_plan_shared_build() -> bool:
 \tif not plan_builder_from_plan(edit b: again, tables:, cells:, edit capacity: capacity2, pool:, spans:, text:, edit index: index2, bodies: bodies2, links: links2): return false
 \tif plan_builder_str(edit pool:, edit spans:, edit text:, edit index: index2, s: b\"lookup\")!={again_id}: return false
 \tif plan_builder_str(edit pool:, edit spans:, edit text:, edit index: index2, s: b\"brand new\")!={fresh_id}: return false
-\treturn plan_builder_primitive(edit b: again, edit tables:, edit cells:, edit capacity: capacity2, edit keys: keys2, edit pool:, edit spans:, edit text:, edit index: index2, kind: {tnum})=={resumed_number}
+\tif plan_builder_primitive(edit b: again, edit tables:, edit cells:, edit capacity: capacity2, edit keys: keys2, edit pool:, edit spans:, edit text:, edit index: index2, kind: {tnum})!={resumed_number}: return false
+\treturn plan_builder_primitive(edit b: again, edit tables:, edit cells:, edit capacity: capacity2, edit keys: keys2, edit pool:, edit spans:, edit text:, edit index: index2, kind: {tbool})=={resumed_bool}
 
 ",
         kernel = 0xdead_beefu64,
@@ -488,6 +494,7 @@ pub fn test_plan_shared_build() -> bool:
         again_id = again.0,
         fresh_id = fresh.0,
         resumed_number = number.0,
+        resumed_bool = boolean.0,
     )
     .unwrap();
 }
