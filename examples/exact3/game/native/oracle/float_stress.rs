@@ -15,7 +15,7 @@ fn main(){
             let (x,y)=if pixels{(a,b)}else{(f64::from(lx),f64::from(ly))};
             let Capture::Wheel([dx,dy],step)=wheel(delta,scale) else{unreachable!()};
             let mut actual=[0;3];
-            assert!(native::gn_wheel(x.to_bits(),y.to_bits(),pixels,scale,&mut actual).unwrap());
+            assert!(native::gn_wheel(x.to_bits(),y.to_bits(),pixels,scale.to_bits(),&mut actual).unwrap());
             for (expect,bits) in [dx,dy,step].into_iter().zip(actual) {
                 assert!(expect.to_bits()==bits,"wheel {case} {a:?} {b:?} {scale:?}");
             }
