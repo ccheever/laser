@@ -1,0 +1,68 @@
+from "read_ops.lsrk" import GcReadRecorder, GcRead, GcReadState, gc_read_begin
+from "recording.lsrk" import gc_recording_step
+from "read_ops.lsrk" import GcPresent, GcFramesScopes, GcPresentReport, GcHandle, gc_frames_begin, gc_frames_new
+from "attempt.lsrk" import gc_frames_enter, gc_frames_stop, gc_frames_external, gc_frames_seal
+from "read_ops.lsrk" import GcEntity
+from "breaks.lsrk" import GcPresentBreaks, GcBreakPair, gc_breaks_push, gc_breaks_empty
+
+// read_scene has three owners and a resource read before the first
+// scope. Both an escaping unwind and a caught unwind latch aborted.
+fn gc_frames_attempt(failure: u32) -> bool:
+	facets fuel
+	var s=gc_frames_new()
+	var old: FixedArray[u64, 16]=fixed_new()
+	var next: FixedArray[u64, 16]=fixed_new()
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var active: FixedArray[u64, 3]=fixed_new()
+	var outside: FixedArray[u64, 3]=fixed_new()
+	var state=gc_breaks_empty()
+	var links: Arena[u32]=arena_new(0)
+	var pairs: Arena[GcBreakPair]=arena_new(0)
+	var rows: Arena[GcEntity]=arena_new(0)
+	var proof: FixedArray[u64, 1]=fixed_new()
+	var output: FixedArray[u64, 1]=fixed_new()
+	for pass in 0..<3:
+		let interrupted=pass==1
+		var p=gc_frames_begin(edit s:, old: old.as_slice(), marks: old.as_slice().take(0), now: 1, revision: as_u64(pass), reset: 0, settings: 0)
+		var r=gc_read_begin(recording: true, wake: false, faults: 0)
+		if gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 4, x: 7, y: 0, z: 0, step: 0)!=0: return false
+		for i in 0..<3:
+			if not gc_frames_enter(edit recorder: r, owned: true, index: i, generation: 0): return false
+			if gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 4, x: 7, y: 0, z: 0, step: 0)!=0: return false
+			let unwind=interrupted and i==2 and (failure==1 or failure==4)
+			if gc_frames_stop(edit recorder: r, panicking: unwind, edit pending: p, edit next: next.as_mut_slice(), spill: spill.as_slice(), active: active.as_slice(), scope: as_u64(i))==unwind: return false
+			if r.context.active or r.aborted!=unwind: return false
+		if interrupted:
+			if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: GcEntity(index: 0, generation: 1)): return false
+		let ready=gc_frames_external(recorder: r, edit pending: p, edit next: next.as_mut_slice(), outside: outside.as_slice())
+		if ready==r.aborted: return false
+		// 2 panics outside, 3 refuses the second declarer in judgment.
+		let returned=not interrupted or (failure!=1 and failure!=2)
+		let unique=not interrupted or failure!=3
+		if interrupted:
+			if gc_frames_seal(recorder: r, pending: p, returned:, unique:, proof: false, edit state:, edit rows:, edit dst: output.as_mut_slice())!=18446744073709551615: return false
+			if state.count!=1 or s.entries!=4 or s.since!=0: return false
+			if output[0]!=0: return false
+			continue
+		if not ready or p.entries!=4: return false
+		for i in 0..<4:
+			let at=i*4
+			if i==3:
+				if next[at]!=18446744073709551615: return false
+			else if next[at]!=as_u64(i): return false
+			if next[at+1]!=2 or next[at+2]!=7 or next[at+3]!=0: return false
+		let state_count=state.count
+		if pass==2:
+			if gc_frames_seal(recorder: r, pending: p, returned:, unique:, proof: true, edit state:, edit rows:, edit dst: proof.as_mut_slice())!=1: return false
+			if gc_frames_seal(recorder: r, pending: p, returned:, unique:, proof: false, edit state:, edit rows:, edit dst: output.as_mut_slice().take_mut(0))!=18446744073709551615: return false
+		if gc_frames_seal(recorder: r, pending: p, returned:, unique:, proof: false, edit state:, edit rows:, edit dst: output.as_mut_slice())!=as_u64(state_count): return false
+		s.entries=p.entries
+		s.since=p.revision
+		for i in 0..<16: old[i]=next[i]
+	return s.since==2 and state.count==0 and output[0]==4294967296 and output[0]==proof[0]
+
+pub fn test_gc_frames_interrupted() -> bool:
+	facets fuel
+	for i in 1..<5:
+		if not gc_frames_attempt(failure: i): return false
+	return true

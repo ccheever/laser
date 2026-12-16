@@ -26,6 +26,17 @@ The remaining integrated paths need these shared interfaces.
   and reader indexes. The closed graphs use the new bank primitives
   with their fixed projections.
 
+### Frame recorder and publication
+
+For src/tests/present_prepare.rs the detached attempt now stops each
+owner through gc_read_leave and walks the Reads banks in the order of
+the cursor. A caught panic prevents the frame from consuming breaks.
+Outside panic and duplicate refusal are inputs at the call boundary.
+Please provide the actual read_scene callback run with the captured
+World and the Looks judgment, plus the retained capacities for the
+nested allocations. The recorder cannot determine whether a foreign
+closure returned or committed a conflicting declaration.
+
 ### Joined provider check
 
 At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.

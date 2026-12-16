@@ -1,0 +1,40 @@
+from "breaks.lsrk" import GcPresentBreaks, gc_breaks_copy
+from "read_ops.lsrk" import GcEntity, GcRead, GcReadRecorder, GcReadState, gc_read_enter, gc_read_leave
+from "recording.lsrk" import GcRecordingCursor, gc_recording_start, gc_recording_next
+from "read_ops.lsrk" import GcPresent, GcHandle, GcPresentReport, gc_frames_record
+
+// The caller lends a fresh mask for each scope and keeps outside for
+// the whole attempt. Scope keys belong to the detached frame.
+pub fn gc_frames_enter(edit recorder: GcReadRecorder, owned: bool, index, generation: u32) -> bool:
+	return gc_read_enter(edit recorder:, owned:, owner: GcEntity(index:, generation:))
+
+// Pin a stopped bank for the duration of this walk. A short frame is
+// discarded, never installed with a truncated dependency relation.
+pub fn gc_frames_capture(edit pending: GcPresent, edit next: Slice[u64], bank: GcReadState, spill, entries: Slice[u64], scope: u64, owner: u32) -> bool:
+	facets fuel
+	var cur=gc_recording_start()
+	while true:
+		let code=gc_recording_next(edit cursor: cur, bank:, spill:, entries:, owner:)
+		if code!=1: return code==0
+		if not gc_frames_record(edit p: pending, edit next:, scope:, tag: cur.tag, a: cur.a, b: cur.b): return false
+	return false
+
+pub fn gc_frames_stop(edit recorder: GcReadRecorder, panicking: bool, edit pending: GcPresent, edit next: Slice[u64], spill, active: Slice[u64], scope: u64) -> bool:
+	facets fuel
+	if not recorder.context.active: return false
+	let owner=recorder.context.owner.index
+	if not gc_read_leave(edit recorder:, panicking:): return false
+	return gc_frames_capture(edit pending:, edit next:, bank: recorder.reads, spill:, entries: active, scope:, owner:)
+
+pub fn gc_frames_external(recorder: GcReadRecorder, edit pending: GcPresent, edit next: Slice[u64], outside: Slice[u64]) -> bool:
+	facets fuel
+	if recorder.aborted or recorder.context.active or pending.status!=0: return false
+	return gc_frames_capture(edit pending:, edit next:, bank: recorder.outside, spill: outside.take(0), entries: outside, scope: 18446744073709551615, owner: 0)
+
+// The proof owns its output. Only a successful live pass consumes
+// World breaks. No reads in the private candidate escape a refusal.
+pub fn gc_frames_seal(recorder: GcReadRecorder, pending: GcPresent, returned, unique, proof: bool, edit state: GcPresentBreaks, edit rows: Arena[GcEntity], edit dst: Slice[u64]) -> u64:
+	facets fuel
+	if not returned or not unique or recorder.aborted or recorder.context.active or pending.status!=0: return 18446744073709551615
+	if state.count>rows.len: return 18446744073709551615
+	return gc_breaks_copy(edit state:, edit rows:, take: not proof, edit dst:)

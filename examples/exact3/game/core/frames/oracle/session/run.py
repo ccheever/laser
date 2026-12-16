@@ -1,0 +1,42 @@
+"""Stage the lead's providers in scratch and drive the Frames session tests."""
+from pathlib import Path
+import os, re, subprocess as sp, sys
+
+here=Path(__file__).resolve().parent
+home=here.parents[1]
+core=Path(os.environ.get('FRAMES_CORE',home.parent))
+base=core/'oracle/base'
+laser=os.environ['LASER']
+
+def stage(name):
+    for part in ('recording','breaks'):
+        sp.run([sys.executable,'-B',base/(part+'_provider.py'),core],check=True)
+        Path(part+'.lsrk').write_bytes((core/'shared'/(part+'.lsrk')).read_bytes())
+    # Export Frames' private helpers only inside this separate test graph.
+    types=(core/'types.lsrk').read_text()
+    records=[re.search('^record '+n+r':\n(?:\t.*\n)+',types,re.M).group() for n in ('GcHandle','GcSettings','GcPresentReport')]
+    parts=records+[(home/'driver.lsrk').read_text(),(home/'scopes.lsrk').read_text()]
+    body='\n'.join(parts).replace('@export_abi\n','')
+    body=re.sub('^(record |fn gc_frames_(?:begin|new|record)\\()',r'pub \1',body,flags=re.M)
+    # Both generators expose GcEntity. Use one canonical definition
+    # and keep the original Frames slot helper in that provider.
+    common=Path('read_ops.lsrk')
+    entity,slot=Path('break_ops.lsrk').read_text().split('pub fn gc_frames_break_slot')
+    assert common.read_text().startswith(entity)
+    common.write_text(common.read_text()+'\npub fn gc_frames_break_slot'+slot+'\n'+body)
+    breaks=Path('breaks.lsrk')
+    breaks.write_text(breaks.read_text().replace('"break_ops.lsrk"','"read_ops.lsrk"'))
+    Path(name+'.lsrk').write_bytes((home/(name+'.lsrk')).read_bytes())
+    return (here/(name+'.lsrk')).read_text()
+
+def replay(src,fast):
+    n=src.count('pub fn test_gc_frames_')
+    Path('tests.lsrk').write_text(src)
+    if not fast:
+        sp.run([laser,'test','tests.lsrk'],check=True)
+    Path('wasm.lsrk').write_text(src.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_'))
+    sp.run([laser,'build','wasm.lsrk','--target=wasm32','--dev' if fast else '--release','--lean','-o','tests.wasm'],check=True)
+    sp.run(['node',here.parent/'wasm.mjs',str(n)],check=True)
+
+if __name__=='__main__':
+    replay(stage(sys.argv[1]),bool(os.environ.get('KMUTATE_ROOT')))
