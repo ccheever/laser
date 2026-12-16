@@ -103,9 +103,10 @@ public path oracle and `./check.sh replay` needs no Rust checkout
 content beyond pin discovery. `./check.sh harvest` intentionally
 regenerates `oracle/calls.tsv` from an existing scratch tree.
 `./check.sh install` reuses a built library and stock result.
+Run `./check.sh compare` to recheck the trace without updating it.
 Stage results stay in scratch. Only a full check writes group evidence.
 
-The scaffolding includes 344 lines of Rust oracle and benchmark code,
+The scaffolding includes 345 lines of Rust oracle and benchmark code,
 587 lines of Rust adapter and probe fragments and 390 lines in the
 Python overlay installer. The K replay helpers have 189 lines. These
 counts exclude vectors, generated bindings, the lead's compiler wrapper

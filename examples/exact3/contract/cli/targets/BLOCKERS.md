@@ -25,6 +25,26 @@ are outside this group's assignment. The check compares failure names
 with multiplicity, so a change cannot hide behind an equal total.
 Rung 3 remains open.
 
+## Watcher resource limit
+
+The expanded adapter run passed 2,274 Contract tests, failed 117 and
+ignored four. The extra failure was in a different preflight group.
+All 22 assigned and 19 dependent tests passed. The two-thread log is
+in `scratch/threaded-integration.log`. Repeating all preflight tests
+with one test thread produced 76 passes and the same error.
+
+```text
+regressions::interrupted_publication_recovers_before_retrying
+contract/cli/tests/preflight/regressions.rs:766:9
+Too many open files (os error 24)
+```
+
+That line checks the return from Linux inotify_init1. A separate
+Python process calling just libc.inotify_init1 with O_CLOEXEC and
+O_NONBLOCK returned -1 with errno 24 as well. This reproduces the
+resource failure outside Contract. No host limits or test assertions
+were changed. The full comparison correctly rejected the extra failure.
+
 ## Missing owners
 
 At integration commit `aa4e82d684`, the packages, manifest, imports

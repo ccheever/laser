@@ -65,3 +65,85 @@ same 116 failed test names as stock. A first mutation sweep missed
 overflow, invalid tags, refusal prefixes and three propagation paths
 on short output. Direct helper inputs, private-state tests and more
 Rust examples now exercise those paths.
+## Final differential corpus
+
+The two assigned modules supplied 1,500 observations across 16 call
+sites. They include 143 provider turns, 127 source operation collections,
+125 package checks and 54 plan checks. Deduplication preserves a complete
+input and output pair. Two calls with the same input but different
+answers would both have to pass. The original cases and supplemental
+Rust tests produce 570 pairs. The separate public path oracle supplies
+39, for 609 comparisons. Five K tests cover private state, malformed
+loans, interrupted publication and short storage. The optimized native,
+sanitizer, Pilot and wasm32 builds agreed on all 614.
+
+The joined library had 1,785 approved Lean sites and 758 residual
+sites. The wasm32 replay build had 2,483 approved and 809 residual.
+Totals include the imported modules. The single replay file has no
+test selection or tier filter. Direct record imports kept the lead's
+`CliModuleRequirements`, `CliPackageUse`, `CliPreflightDiagnostic`
+and `CliCompileError` declarations in one place. Helpers with shared
+arena state stay in the join.
+
+## Ownership and limitations
+
+The implementation borrows the decoded package rows in authored order.
+Map entries preserve Rust iteration order. K traverses those frames
+without building a second value tree, except for sorted key and reach
+tables. The interface pass uses absent versus explicit null to decide
+inheritance. A malformed wildcard command or an explicit empty grant
+does not fall back to the interface. For operations with undeclared
+slices, K serializes the offending values with base 007 quoting, integer
+and JSON float formatting. It uses an explicit stack for nested values.
+The comparison covers arrays, strings with control characters, objects,
+null, signed and unsigned numbers, a fraction and both booleans.
+
+The web provider call consumes the recorded answers to earlier requests.
+A second direct provider ends the search immediately. Membership must
+precede reading a named installation. The installed declaration's
+eligibility is another K call. The trace substitutes `<package.json>`
+for the temporary manifest path in both input and Rust's expected
+error. The adapter passes the real path. Replaying a history on every
+turn can cost quadratic time in the number of dependencies. No timing
+claim is made for this algorithm. The handwritten numeric range reader
+checks component overflow and supports alternatives, partial and
+wildcard components, comparisons, tilde, caret and hyphen bounds.
+Unsupported syntax and parse errors return 2 for Rust handling. The
+parser is incomplete.
+
+For diagnostic ordering the adapter lends path components instead of a
+lossy display string. A kind digit and hexadecimal bytes preserve their
+order on the Linux reference host. K sorts by code, path, pointer,
+remedy and optional name, keeping one representative per equal row.
+The comparison uses equivalent path spellings. Equal rows with different
+spellings are a residual risk because Rust uses an unstable sort.
+Locations in a target error still require the caller's map.
+
+The adapter converts a Rust component tree to use edges and projects
+call and component maps separately. This isolates reachability and
+package operation selection. It leaves the tree walk, load order and
+scope creation in Rust. Replaying these inputs cannot establish parity
+for unopened files, restored sidecars, recovery after cancellation or
+an independent compiler session. [BLOCKERS.md](BLOCKERS.md) lists the
+remaining owners.
+
+## Faults and harness corrections
+
+An early audit let a missing-file guard survive a change from disjunction
+to conjunction. Another accepted both conjunction substitutions in the
+module operation shape guard. The new private tests supply a null file
+or a null declared operation while keeping adjacent fields valid. The
+same mutations now fail. The wasm32 mutation runner recompiles the
+joined program in isolation and executes the committed vectors. Sampled
+faults may also be refused by build checks. The targeted fault runner
+requires a failed test assertion, including separate omitted diagnostic
+appends and changed IDs for each shared diagnostic producer.
+
+The first version of the Cargo summary read only the dependent's
+zero-test library section. The revised parser totals every dependent
+suite. A stale variable in the first revision caused a Python NameError
+after Cargo completed. Reprocessing the saved logs recovered the
+previous comparison. The first ordering probe tried to clone a
+diagnostic without Clone and got E0599. The corrected probe sorts
+references and compares original indices. No change was made to the
+Rust test files or their expected results.
