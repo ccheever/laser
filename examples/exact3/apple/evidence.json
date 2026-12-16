@@ -230,9 +230,10 @@
     },
     {
       "rung": 2,
-      "command": "APPLE_TRACE=1 APPLE_BYPASS=<each> $CARGO_TARGET_DIR/debug/examples/apple_vectors",
+      "command": "APPLE_TRACE=1 APPLE_BYPASS|APPLE_ALTER|APPLE_ALTER+APPLE_DISCARD=<each> $CARGO_TARGET_DIR/debug/examples/apple_vectors",
       "stock_rows_matched": 351,
-      "bypasses_refused": 26
+      "bypasses_refused": 26,
+      "discarded_answers_refused": 26
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin",
@@ -285,7 +286,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 19713.428,
+    "elapsed_ms": 6191.383,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -1565,7 +1566,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 62049.495,
+    "elapsed_ms": 16018.105,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -2075,6 +2076,10 @@
     "epoch": 37,
     "incarnation": 37
   },
+  "host_effects": {
+    "drop_revision": 2,
+    "set_row_pairs": 1
+  },
   "bypass": {
     "apple_registry_read": "vectors",
     "apple_registry_write": "exit",
@@ -2082,13 +2087,13 @@
     "apple_accessibility": "vectors",
     "apple_revision_header": "exit",
     "apple_revision_rows": "exit",
-    "apple_revision_release": "call trace",
+    "apple_revision_release": "host effects",
     "apple_revision_loan": "exit",
     "apple_links_create": "vectors",
     "apple_links_transfer": "vectors",
     "apple_links_select": "vectors",
     "apple_links_grid": "vectors",
-    "apple_links_configure": "call trace",
+    "apple_links_configure": "host effects",
     "apple_links_session": "vectors",
     "apple_links_origin": "vectors",
     "apple_links_diagnostic": "vectors",
@@ -2102,6 +2107,112 @@
     "finish": "vectors",
     "epoch": "vectors",
     "incarnation": "vectors"
+  },
+  "result_controls": {
+    "apple_registry_read": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_registry_write": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_registry_hook": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_accessibility": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_revision_header": {
+      "altered": "exit",
+      "discard_refused": true
+    },
+    "apple_revision_rows": {
+      "altered": "exit",
+      "discard_refused": true
+    },
+    "apple_revision_release": {
+      "altered": "host effects",
+      "discard_refused": true
+    },
+    "apple_revision_loan": {
+      "altered": "exit",
+      "discard_refused": true
+    },
+    "apple_links_create": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_links_transfer": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_links_select": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_links_grid": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_links_configure": {
+      "altered": "host effects",
+      "discard_refused": true
+    },
+    "apple_links_session": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_links_origin": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_links_diagnostic": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_links_install": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_links_scan": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_admit": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_rejection": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_cursor_request": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "apple_cursor_since": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "visit": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "finish": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "epoch": {
+      "altered": "vectors",
+      "discard_refused": true
+    },
+    "incarnation": {
+      "altered": "vectors",
+      "discard_refused": true
+    }
   },
   "differential": "passed",
   "adapted": {
