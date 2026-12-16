@@ -130,3 +130,20 @@ each rejected 40. Faults rejected all 37 and mirroring rejected all 17.
 Refusals rejected 39 with the single equivalence above. The 29 directed
 mutations are additional. The default sample is bounded, so a clean
 sample does not establish exhaustive mutation coverage.
+
+## Final integration
+
+The final [evidence](evidence.json) records an isolated joined archive
+and a fresh Cargo target. The 38 test programs passed 500 render-core
+and 236 exact-game-2d tests. The suites ignored eight and two respectively.
+The adapter preserved the four test files byte for byte and kept the
+embedded view tests unchanged. All 22 cases in those files and the eight
+view cases ran. A second, serial fallback run passed all 17 cases with
+ten device opens and no skipped readbacks.
+
+The joined probe matched 89 development and 89 delivery results and
+25 sink outcomes. Each of the 11 runtime calls was observed, then
+tested with an early return and a corrupted result. The probe detected
+all 22 changes. The probes cover this group's calls only. The Rust
+facade still supplies the types, static references, error transport
+and callbacks described in the [interface](README.md).
