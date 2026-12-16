@@ -6,6 +6,49 @@ The [gate record](evidence.json) identifies the compiler, Rust toolchain,
 host, replay results and runtime calls. The coordinator assigns any
 independent review credit.
 
+## Independent audit on 3214567e49
+
+### R3-1. A10 and the equivalent extent substitution
+
+Both adapters could execute K and return the Rust computation. Both
+edits passed the old public check. The new check changes the two validity
+flags in both directions. A separate successful derive changes all nine
+destination words. The caller must observe the changed flag and exact
+words. A10 now fails with `derive discarded the changed K flag` and
+the extent substitution fails with `valid_extent discarded the changed K
+result`. Each entry also has a million comparisons against the pin.
+
+The public probe builds thirteen stock-answer substitutions separately,
+including A3, A10, extent, clock reads with deterministic host replies
+and registration. Every control must compile and reach its intended
+assertion. The JNI probe likewise checks changed, insets and report_to
+individually. The view_reports row now names the retained insets_entry!
+argument packing. N1 remains covered by the signed Debug comparison.
+
+### R3-2. An installed Metal launcher can lack its compiler
+
+The check now compiles a temporary kernel and links the resulting
+library before starting the dependent build. Both tools must exit
+successfully and produce nonempty outputs. A test launcher that
+satisfied --find failed this preflight with the missing-toolchain
+diagnostic. The real tools compiled and linked the same probe.
+F5 remains unverified on Linux. Darwin host fixtures exercise the
+clock and thermal protocols but cannot establish ALSA or fd behavior.
+
+### R3-3. Old compiler and missing sweep inputs
+
+Renewed all 35 implementation samples with the current compiler and
+replay driver, including all 21 previously reused from 335a4d45.
+The gate checks the compiler pin and SHA-256 of all vendored files,
+schema, scripts used to run the replay, individual sources, selected
+transitive programs and the complete ledger. In isolated copies, an
+old pin and single-file changes to vendor, schema, each driver or the
+ledger invalidated all modules. Edits to a clock vector, a clock test
+and clock.lsrk each invalidated just clock. The normal check reads
+the ledger. Explicit renewal runs only the invalidated modules with
+two jobs and a 40-fault ceiling. The fast stage checks actual vector
+results in WebAssembly before native replay of possible survivors.
+
 ## Update 7 on 3214567e49
 
 Five sources are complete. Twelve have partial K implementations and
