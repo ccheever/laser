@@ -1,6 +1,6 @@
 """Skip each native forwarding call individually, after a passing control."""
 from pathlib import Path
-import os,re,subprocess
+import os,re,subprocess,dispatch
 
 work=Path(os.environ['TMPDIR'])
 src=Path(os.environ['RUST_TREE'])/'web/src'
@@ -17,6 +17,9 @@ lib=(src/'lib.rs').read_text()
 a=lib.index('format!("The full route session')
 private('WARNING',lib[a:lib.index(',\n',a)])
 entry=(src/'build_entry.rs').read_text()
+stock=work/'stock_dispatch.rs'
+stock.write_text(dispatch.split(entry)[0])
+env.update(STOCK_DISPATCH=str(stock),MIXED_DISPATCH=str(dispatch.adapter))
 a=entry.index('format!(',entry.index('let layout_warnings = lowered_warnings'))
 private('LAYOUT',entry[a:entry.index('\n        })',a)])
 for name in ['POLICY','TAG','SCRIPT','HISTORY','BUNDLE']:
@@ -33,6 +36,7 @@ units={
     'refusal':['order'],
     'identity':['identity'],
     'compare':['web_valid_custom_element_tag'],
+    'dispatch':['web_'+name for name in dispatch.names],
 }
 names={x if x.startswith('web_') else 'web_publication_'+x for group in units.values() for x in group}
 active=set()
@@ -50,6 +54,7 @@ for name in sorted(names):
         'web_publication_accept':'out_ret = !out_ret',
         'web_valid_custom_element_tag':'out_ret = !out_ret',
     }.get(name,'out_ret ^= 1')
+    if name in units['dispatch']: change='out_ret.measure ^= 1'
     if name.removeprefix('web_publication_') in units['file_compare']:
         change='dst[4] ^= 1'
     code=code[:b]+f'''
@@ -98,7 +103,10 @@ for unit,entries in units.items():
     alternate=work/('rust_answer_'+unit)
     subprocess.run(['rustc','--edition=2021','-Awarnings','--cfg','rust_answer',path,*flags,
                     '-L',work,'-lstatic=publication','-o',alternate],env=env,check=True)
-    subprocess.run([exe],env=env,check=True,stdout=subprocess.DEVNULL)
+    output=subprocess.check_output([exe],env=env,text=True)
+    if unit=='dispatch':
+        assert int(output)==44
+        print('dispatch comparisons',int(output))
     for suffix in entries:
         name=suffix if suffix.startswith('web_') else 'web_publication_'+suffix
         r=subprocess.run([exe],env=dict(env,SKIP_PUBLICATION=name),capture_output=True,text=True)

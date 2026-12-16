@@ -49,7 +49,16 @@ A K entry point owning all those loans, including the prepared receipt,
 would avoid flattening after each operation. Settled roots and compiled
 plan ownership remain prerequisites, as described above.
 
-The shared map shifts rows on insertion and copies a complete body on
-splice. Please consider a bulk load for unsorted producers and a suffix
-append for document and script endings. These are performance requests.
-The current map produced the expected results.
+### Bulk input and suffixes at aa4e82d684
+
+Publication now borrows the flat input. Its stable merge sort moves
+WebFile descriptors and keeps the last equal key. The sorted script
+names still use the shared insertion and store functions. For a whole
+document, write its framed body once into the result, call web_tab_emit
+on the free tail, append the ending, then backfill the length. Splicing
+into an append-only arena failed on the audit's 700 MiB document.
+
+Please consider shared exports for indexing borrowed frames and
+merging sorted spans when another group needs them. These need a
+read-only Slice[u8] plus an editable Arena[WebFile], with no spare
+body arena. No shared file change is required by this group.

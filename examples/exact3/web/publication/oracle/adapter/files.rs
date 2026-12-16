@@ -12,7 +12,7 @@ pub fn frame(dst: &mut Vec<u8>, key: &str, value: &[u8]) {
 }
 
 fn transfer(size: usize, mut call: impl FnMut(&mut [u8]) -> i64) -> Vec<u8> {
-    let mut bytes = vec![0; size.max(256)];
+    let mut bytes = vec![0; size.clamp(256, u32::MAX as usize)];
     loop {
         let n = call(&mut bytes);
         if n == -5 {
@@ -60,7 +60,7 @@ pub fn seal(files: &Files, documents: &BTreeSet<String>, tabs: &BTreeMap<String,
         frame(&mut keys, path, &[u8::from(*authored)]);
     }
     let mut cut = [0];
-    let bytes = transfer(input.len() + 256, |dst|
+    let bytes = transfer(input.len() + 4096, |dst|
         publication::web_publication_seal(&input, &names, &keys, root.unwrap_or_default().as_bytes(),
             root.is_some(), &mut cut, dst).unwrap());
     pair(&bytes, cut[0])

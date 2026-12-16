@@ -186,9 +186,24 @@ fn large(mib: usize) {
     assert!(input == dst[..input.len()]);
 }
 
+fn large_adapter(mib: usize) {
+    let mut files = Files::from([("a".into(), vec![0x5a; mib << 20])]);
+    let docs = BTreeSet::from(["a".into()]);
+    let tabs = BTreeMap::from([("a".into(), true)]);
+    let got = publication_files::seal(&files, &docs, &tabs, None);
+    let body = files.get_mut("a").unwrap();
+    tab_keys::emit(body, None, true);
+    body.extend(output::DOCUMENT_END.as_bytes());
+    assert!(got.0 == files && got.1 == docs);
+}
+
 fn main() {
     if let Some(mib) = std::env::args().nth(1) {
-        large(mib.parse().unwrap());
+        if std::env::args().nth(2).as_deref() == Some("adapter") {
+            large_adapter(mib.parse().unwrap());
+        } else {
+            large(mib.parse().unwrap());
+        }
         return;
     }
     large(700);
