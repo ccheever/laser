@@ -1,0 +1,48 @@
+fn cli_fw_key_matches(text: Slice[u8], stream: Slice[u8], expected: Slice[u8]) -> bool:
+	facets fuel
+	var fields: FixedArray[CliFwField,64]=fixed_new()
+	var slots: FixedArray[u32,6]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var refs: FixedArray[u32,96]=fixed_new()
+	var bytes: FixedArray[u8,512]=fixed_new()
+	ends[0]=3
+	if cli_fw_index(data: b"Ink",ends: ends.as_slice(),edit slots: slots.as_mut_slice())!=3: return false
+	let count=stream.len/2
+	var end: u32=0
+	for i in 0..<count:
+		end+=as_u32(stream[2*i+1])
+		fields[i]=CliFwField(tag: as_u32(stream[2*i]),end:)
+	let result=cli_fw_fields(names: b"Ink",slots: slots.as_slice(),text:,fields: fields.as_slice(),count: count,edit refs: refs.as_mut_slice(),edit dest: bytes.as_mut_slice())
+	if result!=as_i64(expected.len) or not bytes.as_slice().eq_at(0,expected): return false
+	if expected.len==0: return true
+	return cli_fw_fields(names: b"Ink",slots: slots.as_slice(),text:,fields: fields.as_slice(),count: count,edit refs: refs.as_mut_slice(),edit dest: bytes.as_mut_slice().take_mut(expected.len-1))== -1
+
+pub fn test_cli_fw_structured_key() -> bool:
+	if not cli_fw_key_matches(text: b"",stream: b"",expected: b""): return false
+	if not cli_fw_key_matches(text: b"",stream: b"\x00\x00",expected: b"whole e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"): return false
+	if not cli_fw_key_matches(text: b"tinkcolor#123paira",stream: b"\x01\x01\x02\x03\x05\x05\x06\x04\x0b\x04\x0c\x01\x1a\x00",expected: b"design t\ntoken \"ink\" Some(\"color\") colour \"pair\"=\"a\"\n"): return false
+	if not cli_fw_key_matches(text: b"imInk",stream: b"\x03\x02\x04\x00\x06\x03\x1a\x00",expected: b"icon \"im\" None =\"Ink\" [Ink]\n"): return false
+	if not cli_fw_key_matches(text: b"p0axby1px",stream: b"\x0d\x01\x1c\x01\x07\x00\x08\x01\x09\x01\x08\x01\x09\x01\x0a\x00\x1c\x03\x1a\x00",expected: b"param \"p\" = \"0\" when [(\"a\", \"x\"), (\"b\", \"y\")] \"1px\"\n"): return false
+	return cli_fw_key_matches(text: b"Aznum001",stream: b"\x1b\x01\x0e\x01\x0f\x03\x0c\x01\x10\x01\x11\x01\x1a\x00",expected: b"component \"A\" \"z\":\"num\"=\"0\" Some((\"0\", \"1\"))\n")
+
+pub fn test_cli_fw_axes_key() -> bool:
+	if not cli_fw_key_matches(text: b"axbyzdex",stream: b"\x12\x00\x13\x01\x14\x01\x15\x00\x13\x01\x14\x01\x14\x01\x15\x00\x16\x00\x14\x01\x18\x00\x14\x01\x14\x01\x19\x00",expected: b"axes [(\"a\", [\"x\"]), (\"b\", [\"y\", \"z\"])] dials [\"d\"] exports Some([\"e\", \"x\"])\n"): return false
+	if not cli_fw_key_matches(text: b"",stream: b"\x12\x00\x16\x00\x17\x00",expected: b"axes [] dials [] exports None\n"): return false
+	if not cli_fw_key_matches(text: b"Ink INK",stream: b"\x1d\x07",expected: b"=\"Ink INK\" [Ink INK]"): return false
+	if not cli_fw_key_matches(text: b"1",stream: b"\x1d\x01",expected: b"number"): return false
+	if not cli_fw_key_matches(text: b"1px",stream: b"\x1d\x03",expected: b"length"): return false
+	return cli_fw_key_matches(text: b"ok",stream: b"\x1d\x02",expected: b"other")
+
+pub fn test_cli_fw_key_rejects() -> bool:
+	var fields: FixedArray[CliFwField,2]=fixed_new()
+	var refs: FixedArray[u32,4]=fixed_new()
+	var dst_words: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	fields[0]=CliFwField(tag: 30,end: 0)
+	if cli_fw_render(names: b"",slots: refs.as_slice(),text: b"",fields: fields.as_slice(),edit refs: dst_words.as_mut_slice(),edit dest: dst.as_mut_slice())!= -2: return false
+	fields[0]=CliFwField(tag: 29,end: 1)
+	if cli_fw_render(names: b"",slots: refs.as_slice(),text: b"",fields: fields.as_slice(),edit refs: dst_words.as_mut_slice(),edit dest: dst.as_mut_slice())!= -2: return false
+	if cli_fw_render(names: b"",slots: refs.as_slice(),text: b"\xff",fields: fields.as_slice(),edit refs: dst_words.as_mut_slice(),edit dest: dst.as_mut_slice())!= -2: return false
+	if cli_fw_fields(names: b"",slots: refs.as_slice(),text: b"0",fields: fields.as_slice(),count: 0,edit refs: dst_words.as_mut_slice(),edit dest: dst.as_mut_slice())!= -2: return false
+	if cli_fw_fields(names: b"",slots: refs.as_slice(),text: b"0",fields: fields.as_slice(),count: 1,edit refs: dst_words.as_mut_slice().take_mut(2),edit dest: dst.as_mut_slice())!= -1: return false
+	return cli_fw_render(names: b"",slots: refs.as_slice(),text: b"0",fields: fields.as_slice(),edit refs: dst_words.as_mut_slice(),edit dest: dst.as_mut_slice())== -2

@@ -152,11 +152,7 @@ def scrub_port(s):
     return s+'\n'+(adapter/'scrub.rs').read_text()
 
 def retention_port(s):
-    s=splice(s,'    let fold = |name: &str|', '    let mut key = String::new();', '''    let names=Names::new(parsed.iter().flatten().flat_map(|d| {
-        d.tokens.iter().chain(&d.icons).map(|t|t.name.value.as_str())
-            .chain(d.dials.iter().map(|x| x.name.value.as_str()))
-    }));
-    let value=|s:&str| names.key(s);''')
+    s=splice(s,'    let fold = |name: &str|','\n}',(adapter/'fields.rs').read_text())
     return s+'\n'+(adapter/'retention.rs').read_text()
 
 def binding_source():

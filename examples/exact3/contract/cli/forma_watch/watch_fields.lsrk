@@ -1,0 +1,13 @@
+pub record CliFwField:
+	tag: u32
+	end: u32
+
+pub record CliFwAtom:
+	first: u32
+	size: u32
+	mark: u32
+
+pub record CliFwStore:
+	count: u32
+	used: u32
+	indexed: u32

@@ -1,3 +1,31 @@
+#[derive(Default)]
+struct Fields {
+    text: Vec<u8>,
+    rows: Vec<fw::CliFwField>,
+    largest: usize,
+}
+impl Fields {
+    fn add(&mut self, tag:u32, s:&str) {
+        self.text.extend_from_slice(s.as_bytes());
+        self.rows.push(fw::CliFwField{tag,end:self.text.len().try_into().unwrap()});
+        self.largest=self.largest.max(s.len());
+    }
+    fn write(&self, index:&Names)->String {
+        let limit=u32::MAX as usize;
+        let mut refs=vec![0;self.largest.saturating_add(4).min(limit)];
+        let mut out=vec![0;self.text.len().saturating_add(self.rows.len().saturating_mul(10)).max(64).min(limit)];
+        loop {
+            let n=fw::cli_fw_render(&index.bytes,&index.slots,&self.text,&self.rows,&mut refs,&mut out).unwrap();
+            if n== -1 && out.len()<limit {
+                out.resize(out.len().saturating_mul(2).min(limit),0);
+                continue;
+            }
+            out.truncate(n.try_into().unwrap());
+            return String::from_utf8(out).unwrap()
+        }
+    }
+}
+
 struct Names {
     bytes: Vec<u8>,
     slots: Vec<u32>,
@@ -10,21 +38,9 @@ impl Names {
             bytes.extend_from_slice(name.as_bytes());
             ends.push(bytes.len().try_into().unwrap());
         }
-        let mut slots=vec![0;4*ends.len()+2];
+        let cap=ends.len().saturating_mul(4).saturating_add(2).min(u32::MAX as usize-1);
+        let mut slots=vec![0;cap];
         assert!(fw::cli_fw_index(&bytes,&ends,&mut slots).unwrap()>0);
         Self{bytes,slots}
-    }
-    fn key(&self, text:&str)->String {
-        let mut dst=vec![0;text.len()+4];
-        let n=usize::try_from(fw::cli_retention_key(&self.bytes,&self.slots,text.as_bytes(),&mut dst).unwrap()).unwrap();
-        match dst[2] {
-            1=>"colour".into(),2=>"number".into(),3=>"length".into(),4=>"other".into(),
-            5=>{
-                let quoted=&text[dst[0] as usize..dst[1] as usize];
-                let refs=dst[3..n].chunks_exact(2).map(|x|&text[x[0] as usize..x[1] as usize]).collect::<Vec<_>>().join(" ");
-                format!("={quoted:?} [{refs}]")
-            }
-            _=>unreachable!()
-        }
     }
 }

@@ -1,5 +1,12 @@
 mod fw {include!("abi/watch.rs");}
 include!("adapter.rs");
+impl Names {
+    fn key(&self,text:&str)->String {
+        let mut fields=Fields::default();
+        fields.add(29,text);
+        fields.write(self)
+    }
+}
 include!("value.rs");
 
 const NAMES:&[&str]=&["Ink","-EXACT-Canvas","foo_bar","a.b","tok-1","a","-exact-orange","D","d","name","B","aa","abc","ff","i","K"];
