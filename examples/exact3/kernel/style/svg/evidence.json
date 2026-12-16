@@ -364,7 +364,32 @@
       "$LASER test $CARGO_TARGET_DIR/svg-faults/fault_radius_substitution.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/svg-faults/fault_geometry_query.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/svg-faults/fault_shape_slot.lsrk --json"
-    ]
+    ],
+    "kmutate": {
+      "current": true,
+      "files": {
+        "origin_value": {
+          "tried": 37,
+          "refused": 35,
+          "equivalent": 2
+        },
+        "filter_text": {
+          "tried": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "paint_value": {
+          "tried": 40,
+          "refused": 38,
+          "equivalent": 2
+        },
+        "geometry": {
+          "tried": 40,
+          "refused": 39,
+          "equivalent": 1
+        }
+      }
+    }
   },
   "rung3": {
     "commands": [
