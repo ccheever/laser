@@ -195,7 +195,7 @@ mod jobs_audit {
             node: n,
             ..Default::default()
         });
-        work.cold_obs.bookmarks.extend([(n,id,1),(n,id,2)]);
+
         j.state.bookmarks.keep(&j.state.arena, n, id, 1);
         j.state.bookmarks.get_mut(&n).unwrap().changed(9,3);
         for child in [usize::MAX,7,3,7,0] {j.state.bookmarks.overlay(&n,child);}
@@ -212,6 +212,10 @@ mod jobs_audit {
             Some(&j.state.bookmarks),
             Some(&mut work.cold_obs),
         );
+        cold.record_bookmark(n,id,1);
+        cold.record_bookmark(n,id,2);
+        cold.record_bookmark(n,id,0);
+        assert_eq!(cold.obs_mark(),(0,2));
         assert!(!cold.has_builtin_leaf());
         assert!(!cold.has_patched(n));
         assert!(cold.has_builtin(Solver::Block));
@@ -295,7 +299,11 @@ mod jobs_audit {
         let mut work = Work::default();
         work.cold_obs.last_serial = 2;
         work.cold_obs.pass_serial = 2;
-        work.cold_obs.records.push(ColdObs {
+        let mut cold = ColdContext::new(
+            &mut j.state.leaf_memos, None, &mut work.cold_declined, &mut work.frame_pool,
+            &mut work.builtin_solvers, &j.registry, None, None, false, None, Some(&mut work.cold_obs),
+        );
+        cold.record_obs(ColdObs {
             parent,
             parent_solver: Solver::Block,
             parent_run: 2,
@@ -527,5 +535,19 @@ mod jobs_audit {
         slot.with_or_init(|| Table::<4>(count.clone()), |_| ());
         slot.close(&state.arena);
         assert_eq!(count.get(), 7);
+    }
+
+    #[test]
+    fn sink_pass() {
+        let mut sink=ColdObsSink::default();
+        sink.pass_serial=u64::MAX;
+        sink.drained_questions=8;
+        sink.last_serial=9;
+        sink.clear();
+        assert_eq!((sink.pass_serial,sink.last_serial),(u64::MAX,0));
+        sink.reset(45);
+        assert_eq!((sink.pass_serial,sink.last_serial),(45,0));
+        assert_eq!(sink.take_counts(),(8,0));
+        assert_eq!(sink.take_counts(),(0,0));
     }
 }

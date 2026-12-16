@@ -34,6 +34,14 @@
     "seeded": 40,
     "sha256": "2a5312b919390d998ab206329bd0e269ee11195e477002d63d7dfa93688202a7"
   },
+  "sink.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": 6,
+    "inputs_sha256": "9a3623b69ac80fe8afbfd226568016a6f12d6f9fe22a7618434a6fbda0908671",
+    "refused": 34,
+    "seeded": 40,
+    "sha256": "69d90107d55411d738cbb4d66aa08e15a9001df1bc9050c1d62d98a00cfbf2f2"
+  },
   "storage.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "equivalent": 0,

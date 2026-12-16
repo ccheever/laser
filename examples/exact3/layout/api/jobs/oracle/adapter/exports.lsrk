@@ -367,3 +367,15 @@ pub fn la_jobs_inline_slot(session,generation,kind: u64, initialize,close: bool,
 pub fn la_jobs_settle(t,key: Slice[u64], length,index,glyphs,code: u64, valid: bool) -> u32:
 	facets fuel
 	return la_job_settle(ticket: la_jobs_unpack_ticket(t), key:, length:, index:, glyphs:, code:, valid:)
+
+pub fn la_jobs_sink(edit row: Slice[u64], command: u32, serial: u64, debug: bool) -> u32:
+	return la_job_sink(edit row:, command:, serial:, debug:)
+
+pub fn la_jobs_scope(edit state: Slice[u64], edit saved: Slice[u64], enter,accepted,recording: bool, child: u64) -> bool:
+	return la_job_scope(edit state:, edit saved:, enter:, accepted:, recording:, child:)
+
+pub fn la_jobs_stage(v: Slice[u64], edit row: Slice[u64]) -> bool:
+	return la_job_stage(v:, edit row:)
+
+pub fn la_jobs_stage_mark(index,generation,fragment: u32, serial: u64, edit row: Slice[u64]) -> u32:
+	return la_job_stage_mark(index:, generation:, fragment:, serial:, edit row:)

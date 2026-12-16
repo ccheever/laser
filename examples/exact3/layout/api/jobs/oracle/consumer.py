@@ -22,6 +22,8 @@ def load(api, out, files):
     if "services.lsrk" in files:
         for path in ["writes","inline_cache"]:
             body.append((api/"shared"/(path+".lsrk")).read_text())
+    if "sink.lsrk" in files:
+        body.append((api/"shared/cold_context.lsrk").read_text())
     selected=[]
     if "view.lsrk" in files:
         body.append((api/"observe/index.lsrk").read_text().split("const LA_OBS_MAX")[0])

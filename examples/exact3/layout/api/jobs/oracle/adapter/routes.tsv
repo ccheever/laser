@@ -74,13 +74,17 @@ la_jobs_root_mode	adapter	job::cold::jobs_audit::cold_root_and_cancellation	1	0	
 la_jobs_root_prev	exact-layout-columns	a_container_removed_10_000_times_leaves_no_record_behind	2	0	1
 la_jobs_root_ready	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	1	false
 la_jobs_route	adapter	job::cold::jobs_audit::bounded_directories	1	5	0
+la_jobs_scope	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	true
 la_jobs_seed_solver	adapter	job::cold::jobs_audit::seed_and_drain	1	1	0
 la_jobs_service	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	1	0
 la_jobs_set_shaper	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	true
 la_jobs_settle	adapter	job::cold::jobs_audit::reuse_equal_allocations	1	0	1
 la_jobs_shape_release	fixtures	a_large_reply_is_checked_across_slices_before_it_can_be_reused	1	0	5
 la_jobs_shape_stage	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	2
+la_jobs_sink	adapter	job::cold::jobs_audit::sink_pass	1	0	1
 la_jobs_stack_room	adapter	job::cold::jobs_audit::bounded_directories	1	0	1
+la_jobs_stage	adapter	job::cold::jobs_audit::seed_and_drain	1	0	true
+la_jobs_stage_mark	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	2	1
 la_jobs_standing	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_start_post	adapter	job::cold::jobs_audit::standing_text_boundary	1	0	[2, 0]
 la_jobs_take_capture	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
