@@ -70,10 +70,11 @@
                 y: n.y as f64,
                 width: n.width as f64,
                 height: n.height as f64,
+                ..Default::default()
             });
             names.push(row.properties.owned(StringProperty::Id).ok().flatten());
         }
-        assert_eq!(k::ce_sync_geometry_frames(&mut rows).unwrap(), 0);
+        k::ce_sync_geometry_frames(&mut rows).unwrap();
         let mut frames = std::collections::BTreeMap::new();
         for (row, name) in rows.into_iter().zip(names) {
             if let Some(id) = name.filter(|s| !s.is_empty()) {

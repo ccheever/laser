@@ -24,34 +24,46 @@ fn ce_origin_find(rows:Slice[CeOriginMount], key:u64) -> u32:
 			hi=mid
 	return rows.len
 
-fn ce_origin_extend(edit stack:Arena[u64], batch:Slice[u64], capacity:u32) -> bool:
+fn ce_origin_extend(edit stack:Arena[u64], batch:Slice[u64], capacity:u64) -> bool:
 	for i in 0..<batch.len:
-		if stack.len>=capacity or not stack.push(batch[batch.len-1-i]): return false
+		if as_u64(stack.len)>=capacity or not stack.push(batch[batch.len-1-i]): return false
 	return true
 
 fn ce_origin_visit(rows:Slice[CeOriginMount], roots,edges:Slice[u64], accept:fn(u32) -> bool, edit dst:Slice[u32]) -> u64:
 	facets fuel
 	var stack:Arena[u64]=arena_new(0)
-	var visited:Arena[u8]=arena_new(0)
+	// Each reachable row contributes its child order at most once to
+	// the pending frontier. Stale roots and children still take slots.
+	let capacity=as_u64(roots.len)+as_u64(edges.len)
+	// Path links store the parent and the stack watermark plus one.
+	// Zero means off-path. Siblings may reuse a whole subtree.
+	var visited:Arena[u64]=arena_new(0)
+	var parent=rows.len
 	for i in 0..<rows.len:
 		if i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key): return 8589934592
-		if not visited.push(0): return 4294967296
-	if not ce_origin_extend(edit stack:,batch:roots,capacity:rows.len): return 4294967296
+		if not visited.push(0): return 12884901888
+	if not ce_origin_extend(edit stack:,batch:roots,capacity:): return 12884901888
 	var n:u32=0
 	while stack.len!=0:
+		while parent!=rows.len:
+			let link=visited.at(parent)
+			if stack.len>=as_u32(link): break
+			visited[parent]=0
+			parent=as_u32(link>>32)
 		let key=stack.at(stack.len-1)
 		stack.pop()
 		let pos=ce_origin_find(rows:,key:)
 		if pos==rows.len: continue
 		if visited.at(pos)!=0: return 8589934592
-		visited[pos]=1
+		visited[pos]=(as_u64(parent)<<32)|as_u64(stack.len+1)
+		parent=pos
 		let row=rows[pos]
 		if accept(row.kind):
 			if n==dst.len: return 4294967296
 			dst[n]=row.number
 			n+=1
 		if row.first>edges.len or row.count>edges.len-row.first: return 8589934592
-		if not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:rows.len): return 4294967296
+		if not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:): return 12884901888
 	return as_u64(n)
 
 fn ce_origin_is_image(kind:u32) -> bool:
@@ -60,7 +72,8 @@ fn ce_origin_is_image(kind:u32) -> bool:
 fn ce_origin_is_scroll(kind:u32) -> bool:
 	return ce_scrollable(declared:true,kind:)
 
-// High word is 1 on capacity refusal, 2 on a malformed reader. Only
+// High word is 1 on short output, 2 on a malformed reader, 3 on
+// scratch exhaustion. Only
 // publish the low word's prefix when the high word is zero.
 @export_abi
 pub fn ce_origin_preorder(rows:Slice[CeOriginMount], roots,edges:Slice[u64], images:bool, edit dst:Slice[u32]) -> u64:

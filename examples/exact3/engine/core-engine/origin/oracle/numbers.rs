@@ -14,6 +14,19 @@ fn same(n: usize, actual: f64, expected: f64) {
 }
 
 fn main() {
+    assert_eq!(ce_origin_preorder(&[], &[9], &[], false, &mut []).unwrap(), 0);
+    let depth = 100_000u32;
+    let mounts: Vec<_> = (0..depth).map(|i| CeOriginMount {
+        key: i as u64,
+        first: i,
+        count: u32::from(i + 1 < depth),
+        kind: 4,
+        number: i,
+    }).collect();
+    let edges: Vec<_> = (1..u64::from(depth)).collect();
+    let mut ids = vec![0; depth as usize];
+    assert_eq!(ce_origin_preorder(&mounts, &[0], &edges, false, &mut ids).unwrap(), u64::from(depth));
+    assert!(ids.into_iter().eq(0..depth));
     let edge = [
         -0.,
         0.,
