@@ -56,8 +56,8 @@ unchanged Contract CLI publish source in vendor/contract_surface.
 The macOS K provider has no watch_inputs implementation yet. Use
 the real Rust provider as the local dependency until that lands.
 The current key codec targets Unix paths. The Windows path
-representation and probing of file names with trailing separators
-are open. The watch row therefore stays partial.
+representation is still open. The spelling changes below address
+metadata probes through trailing directory components. The watch row therefore stays partial.
 
 The first extraction selected the wrong end of the test module
 and failed Rust name resolution. A live invalid-byte filename
@@ -313,3 +313,40 @@ continues to request a real build from the Rust DevSession. Its
 cache is private to web. Do not claim the comparison as an end-to-end
 replacement or use the u32 provider generation as the CLI's u64 count.
 See web/publication/NOTES.md in the upstream port.
+
+## Retaining the watch path
+
+The original sets compare paths by component. A metadata probe still
+receives the first path spelling, so opening a regular file via
+.input/ can fail when .input succeeds. Dropping the separator to
+compute a map key lost this information. The key now determines
+equality only. A target can retain a separate original byte string.
+The K compactor moves those strings with their rows and reclaims
+spellings as the corresponding memberships retire. A complete
+observation replaces just one set. Nine new real filesystem steps
+exercise overlapping targets and different spellings of one path.
+
+A test that tried to bound the edit loan with take(n) failed LSR0105
+and produced follow-on LSR1003 alias errors. The retry used an
+eight-byte array for the short case and a separate full loan.
+The release sweep rejected 35 of 40 changes. Seven additional Wasm
+checks caught all five survivors, including the exact header boundary
+and release through a short destination. That control passed 3,317
+calls. The K tests also rejected four directed spelling changes.
+
+The [repeat watch benchmark](oracle/watch-spelling-cost.json) uses
+the earlier 150 captures over 64 files. The Rust, K and control
+medians were 1315, 1405 and 1421 µs. Paired K change was -3.58%
+[-8.47, 44.03] and control change was +9.98% [-26.12, 141.10].
+Peak RSS was 3080192, 3260416 and 3080192 bytes. These wide intervals
+leave the timing unresolved. The mix measures ordinary captures and
+does not isolate the cost of a divergent path spelling.
+
+## Sub-RFC for a mutable prefix
+
+Can a bounded prefix of an exclusive loan keep its exclusivity through
+one call and release it immediately afterwards? Reject overlapping
+views, use of the parent during the call and return of the subloan.
+Check empty, exact and short destinations against the current fixed
+arrays on both targets. Count repeated bounds checks before extending
+the syntax.

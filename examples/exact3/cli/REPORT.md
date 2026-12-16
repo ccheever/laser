@@ -2,6 +2,24 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 23:53 Pacific
+
+The dev suite passed 1,140 tests per backend, 3,310 Wasm calls
+and 193 directed mutations. The subsequent seven ABI probes raised
+the Wasm count to 3,317 on the all-group replay. The 50 nonzero
+laser test exits in dev/evidence.json are expected mutant rejections.
+All 618 runner cases, 1,010 commands, 877 simulator comparisons,
+four Apple provider tests and the other dev host comparisons matched.
+All seven embedded dev tests and six publication tests passed in
+the joined adapter. The new watch benchmark is inconclusive.
+
+The three partial dev files depend on the upstream web compiler and
+asset cache, package graph and native builders. Windows path behavior
+is unverified. See NEEDS.md and dev/research.md. The standalone
+repository checks passed seven budget categories, 22 cap tests, issue
+format and 337 LLP documents with 2,475 references in 74,642 files.
+The original combined timeout remains a failure.
+
 ## December 15, 23:44 Pacific
 
 All 249 selected sources joined on the pinned compiler. Neither

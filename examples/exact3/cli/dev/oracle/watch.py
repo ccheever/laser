@@ -20,7 +20,7 @@ def compare(run,w,oracle):
     stage(run.tree,w,oracle)
     run.link(w/'watch_cases.rs','watch_cases','-L','.','-lstatic=manual',crates=['contract','exact_macos','tempfile','serde','exact_location','exact_apple_tool'])
     assert run.run(w/'watch_cases')==(oracle/'watch.jsonl').read_text()
-    return dict(embedded=2,sequences=18,steps=247)
+    return dict(embedded=2,sequences=18,steps=247,spellings=9)
 
 
 def replay(oracle):
@@ -34,6 +34,8 @@ def replay(oracle):
     for i,(key,keep) in enumerate([('app',True),('target',False),('node_modules',False),('.parts',False),(b'\xff',False),('',False),('Target',True),('target2',True),('✓',True)]):
         tests+=f'pub fn test_xcli_watch_entry{i}() -> bool:\n\treturn xdw_visit(name: {lit(key)})=={str(keep).lower()}\n'
     tests+='pub fn test_xcli_watch_order() -> bool:\n\treturn xdw_ordered()\n'
+    tests+='pub fn test_xcli_watch_spell() -> bool:\n\treturn xdw_spell(n: 9)\n'
+    tests+='pub fn test_xcli_watch_shorter() -> bool:\n\treturn xdw_spell(n: 8)\n'
     # A negative request follows a failed host observation.
     # A pair supplies the directory event kind and expected request.
     for i,(task,n,armed,ops) in enumerate([
@@ -72,6 +74,10 @@ def mutations(run,batch,body,tests):
         ('retirement','if (src[p+2]&3)!=0','if (src[p+2]&1)!=0','seq1'),
         ('missing','(rows[p]&4)!=0','(rows[p]&4)==0','seq1'),
         ('walked','return i==as_u32(rows[0]) or not','return i==as_u32(rows[0]) or','seq0'),
+        ('prefer web','(rows[p+2]&3)==2','(rows[p+2]&3)!=2','spell'),
+        ('preserve','if has and target!=0','if has and target==0','spell'),
+        ('release spelling','rows[p-3+target]=as_u64(as_u32(rows[p-3+target]))','rows[p-3+target]=rows[p-3+target]','spell'),
+        ('budget','required>as_u64(names.len): return -2','required>as_u64(names.len): return -3','shorter'),
         ('dot','end!=a+1','end!=a+2','seq1'),
     ]
     return batch.refuse(run,body,tests,['watch_store','watch'],[(a,b,c,'watch_'+d) for a,b,c,d in seeds],3,'dev')
