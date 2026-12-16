@@ -8,7 +8,7 @@
 
 The harness restores the pinned sources before applying the adapter. A missing patch cannot inherit a previous run's K-backed file. Each original case needs the entries recorded for its full test name in `oracle/adapter/calls.json`. A thread reaching another K service cannot satisfy that requirement.
 
-Each test binary runs its cases serially so a concurrent panic hook cannot split an entry record. The cached type name is required at suite scope because Rust initializes it once per process. Scratch runs omitting the refusal patch and discarding the walkability result both failed their intended controls.
+Each test binary runs its cases serially so a concurrent panic hook cannot split an entry record. The static type name is checked against K on every dispatch. The refreshed contract requires all 115 name calls by test, plus the newly observed hit and pair-count calls. Scratch runs omitting the refusal patch and discarding the walkability result both failed their intended controls.
 
 The named trigger-limit panic must include the original text. Its control runs the test normally and then changes the return length from `kin_sentence` to zero. The grounded stair and ramp walk must also pass normally and fail with `kin_walkable` inverted. In an exploratory run, the slope-limit case alone still passed with that inversion. The stair walk checks the affected ground decision. These controls require both the actual entry trace and an assertion failure on the poisoned run. See `integration.result_controls`. The compile-fail doctest remains a compile check and has no runtime entry.
 
@@ -51,3 +51,9 @@ The direct payload check verifies the two E0320 layouts, every raw argument, the
 ### F3. Benchmark status
 
 Section 11 now agrees with the complete example row. The original wording predated K timing and formatting.
+
+### Return paths
+
+The harness checks the generated consumers against the reviewed sources in `oracle/adapter/consumers.json`. The source checks rejected both restoring the stock body and retaining the K call before returning the stock body in 55 changed methods with matching Rust names and occurrence counts. These variants stop before Rust typechecking. Extra helpers and methods with changed multiplicity have no individual stock substitution. The complete generated modules are still checked.
+
+In a fresh test process for each of 115 local bindings reached by the original tests, supplemental tests and examples, the wrapper calls K, traces success and replaces the returned value with an error. Each run must fail the selected test or example with that error. The separate value controls alter successful results and check specific Rust assertions. The evidence lists these three checks separately.

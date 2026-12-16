@@ -120,9 +120,8 @@ for f in [base/'src/character/placement.rs',*sorted((base/'tests').rglob('*.rs')
     if cases:
         tests[str(f.relative_to(base))]=dict(cases=len(cases),unobserved=[c for c in cases if not any(n.split('::')[-1]==c for n in names)])
 assert not any(row['unobserved'] for row in tests.values()), tests
-# The type name is initialized once per process, by whichever
-# test first requests it. Require the call independently of test order.
-assert 'kin_name' in results[pkg]['k_bodies']
+# The static type label is checked against K on every dispatch.
+assert all('kin_name' in primary[t] for t in completed.intersection(primary))
 results['test_files']=tests
 # A check on the result, independent of the presence of a trace.
 # Run the same Rust assertion first normally and then with ONE actual
@@ -215,4 +214,17 @@ results['exports']={'total':len(exports),'original':len(exports.intersection(res
                     'examples':sorted(exports & example_calls)}
 from returns import challenge_returns
 results['missing_returns']=challenge_returns(game,[(s/(pkg+'.log')).read_text(),extra],exports)
+# Five bindings are exercised only by the examples. Require the same
+# post-call failure there, including the actual timing and digest writers.
+missing=results['missing_returns']
+for entry in sorted(exports-set(missing['cases'])):
+    example='kinematic_digest' if f'][{entry}]' in native else 'kinematic_bench'
+    command=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example',example]
+    dropped=subprocess.run(command,cwd=game,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                           env={**os.environ,'K_DROP_RETURN':entry})
+    assert dropped.returncode and f'K_DROP[{entry}]' in dropped.stdout and 'OverflowTrap' in dropped.stdout,(entry,dropped.stdout[-1200:])
+    missing['cases'][entry]='example/'+example
+    missing['entries']+=1
+    missing['refused']+=1
+assert set(missing['cases'])==exports
 print(json.dumps(results))
