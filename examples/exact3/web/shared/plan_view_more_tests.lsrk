@@ -278,6 +278,9 @@ pub fn test_web_view_route_named() -> bool:
 	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"about")!=2: return false
 	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"hom")!=none: return false
 	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"")!=none: return false
+	// Same length, other bytes.
+	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"abort")!=none: return false
+	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"hm")!=none: return false
 	// A string id or span outside its table matches nothing.
 	if web_view_route_named(routes: r, strs: strs.as_slice(), text: b"homeabou", name: b"about")!=none: return false
 	return web_view_route_named(routes: r.take(16), strs: strs.as_slice(), text:, name: b"about")==none and web_view_route_named(routes: r.take(23), strs: strs.as_slice(), text:, name: b"ho")==0
