@@ -1,20 +1,27 @@
-del_path(b"")==false
-del_path(b"/")==false
-del_path(b"a//b")==false
-del_path(b"p")==true
-del_path(b"./q")==false
-del_path(b"ok/..")==false
-del_path(b"ok/.")==false
-del_path(b"../abc")==false
-del_path(b"a:b")==false
-del_path(b"a\x5cb")==false
-del_path(b"a\x00b")==false
-del_path(b"a\xc2\x85")==false
-del_path(b"a\x7f")==false
-del_path(b"ok/\xe7\x8c\xab")==true
-del_path(b"\xc2\x9e")==false
-del_path(b"\xc2\x9f")==false
-del_path(b"\xc2\xa0")==true
+del_expect_path(name: b"",expected: false)
+del_expect_path(name: b"/",expected: false)
+del_expect_path(name: b"a//b",expected: false)
+del_expect_path(name: b"p",expected: true)
+del_expect_path(name: b"./q",expected: false)
+del_expect_path(name: b"ok/..",expected: false)
+del_expect_path(name: b"ok/.",expected: false)
+del_expect_path(name: b"../abc",expected: false)
+del_expect_path(name: b"a:b",expected: false)
+del_expect_path(name: b"a\x5cb",expected: false)
+del_expect_path(name: b"a\x00b",expected: false)
+del_expect_path(name: b"a\xc2\x85",expected: false)
+del_expect_path(name: b"a\x7f",expected: false)
+del_expect_path(name: b"ok/\xe7\x8c\xab",expected: true)
+del_expect_path(name: b"\xc2\x9e",expected: false)
+del_expect_path(name: b"\xc2\x9f",expected: false)
+del_expect_path(name: b"\xc2\xa0",expected: true)
+del_expect_path(name: b"...",expected: true)
+del_expect_path(name: b"..a",expected: true)
+del_expect_path(name: b"a/../b",expected: false)
+del_expect_path(name: b"./.",expected: false)
+del_expect_path(name: b"\xe7\x8c\xab/\xc3\xa9/..x",expected: true)
+del_expect_path(name: b"a/\xc2\x80",expected: false)
+del_expect_path(name: b"a/\xc2\xa0",expected: true)
 del_expect_name(pid: 0,attempt: 0,seconds: 0,nanos: 0,expected: b"0-0-0")
 del_expect_name(pid: 123,attempt: 63,seconds: 0,nanos: 7,expected: b"123-7-63")
 del_expect_name(pid: 8,attempt: 1,seconds: 1,nanos: 0,expected: b"8-1000000000-1")

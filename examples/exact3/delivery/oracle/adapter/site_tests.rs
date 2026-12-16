@@ -134,3 +134,17 @@ fn audit_reply_rendering() {
     rec.fault=FaultKind::ContractPlanSite{site_id:43,refusal_code:"E".into()};
     assert!(matches!(symbolicate(&rec,&a),Err(SymbolicationError::UnknownSite(s)) if s=="plan site 43"));
 }
+
+// module lib
+#[test]
+fn audit_reply_large_path() {
+    let mut name="x".repeat(16*1024*1024-1);
+    name.push('\u{a0}');
+    assert!(check_asset_path(&name).is_ok());
+    name.pop();
+    name.push('\u{9f}');
+    assert!(matches!(check_asset_path(&name),Err(Error::AssetPath(s)) if s==name));
+    name.pop();
+    name.push_str("/..");
+    assert!(matches!(check_asset_path(&name),Err(Error::AssetPath(s)) if s==name));
+}
