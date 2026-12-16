@@ -19,3 +19,11 @@ receives the host's measured text, prepared lines and resolved engine at
 the existing call points. It creates no duplicate session or revision
 table. The adapter uses the real Apple provider for the callback pointer
 and the shaper. The typed provider gaps in ../NEEDS.md still apply.
+
+The lead can use the shared hook and label providers without changes.
+The remaining gaps are a typed measurement loan for style and atom
+comparisons, live engine and registry access during boot, retained
+CTFont and prepared jobs through reflow, and a generation-bound wire
+loan. The owner ABI refuses a returned Slice[u8]. The current adapter
+copies into caller storage. The K-linked origin tests reached no text
+binding. Keep all five rows at rung 2.

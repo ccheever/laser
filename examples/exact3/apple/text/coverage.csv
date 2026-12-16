@@ -2,5 +2,5 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/src/text.rs,253,src,partial,2,measure.lsrk lib/styled.lsrk lib/callback.lsrk,K owns offers and run and strut slabs including CSS and hook lifetime. Rust retains boot and canvas and pointer loans
 apple/src/mac_text.rs,213,src,partial,2,measure.lsrk lib/cache.lsrk lib/bucket.lsrk,K owns bucket keys equality answers rotation and admission. Rust supplies typed guard facts and RandomState
 apple/src/tier2_text.rs,864,src,partial,2,measure.lsrk lib/tier2.lsrk lib/corpus.lsrk,K owns stress samples and budgets and geometry and EXST and EXGL. Rust keeps fonts and prepared jobs and session storage and device benchmark
-apple/tests/ascii_measure.rs,254,test,partial,1,lib/ascii.lsrk,AppKit supplies advances. K replays slice widths and Swift source predicates
+apple/tests/ascii_measure.rs,254,test,replayed,2,lib/ascii.lsrk,AppKit supplies advances. K replays slice widths and Swift source predicates
 apple/tests/styled.rs,125,test,replayed,2,measure.lsrk lib/styled.lsrk lib/callback.lsrk,Full captured callback arrays and initial metrics for both tests

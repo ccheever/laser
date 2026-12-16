@@ -77,7 +77,14 @@ def audit():
         summary=report['integrated'][scope]
         assert failed==summary['failed']
         summary['passed']=sum(r['passed'] for r in report['cargo_by_target'].values())
+    base=[]
+    for item in report['commands']:
+        if item['command'].startswith('rustc --edition=2021 --cfg bypass='):break
+        item['command']=item['command'].replace(str(root.parent),'$APPLE')
+        base.append(item)
+    report['commands']=base
     report['negative_controls']=controls.controls()
+    report['cargo_binding_trace']=controls.live_trace()
     report["glyph_mutants"]=ascii.challenge()
     report['link']=link()
     report['commands']+=commands

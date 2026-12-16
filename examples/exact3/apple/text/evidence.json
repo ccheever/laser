@@ -75,6 +75,344 @@
     {
       "command": "$LASER test faults.lsrk --json",
       "exit": 1
+    },
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build tier.lsrk --release --lean --symbol-prefix appletexttier_ --emit-abi tierabi --static-lib libappletexttier.a --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build bucket.lsrk --owner AppleBucket --release --lean --emit-abi bucketabi --static-lib libbucket.a --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build styled.lsrk --owner AppleStyled --release --lean --emit-abi styledabi --static-lib libstyled.a --json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 owner.rs -Lnative=. -lstatic=styled -lstatic=bucket -o owner",
+      "exit": 0
+    },
+    {
+      "command": "./owner",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin",
+      "exit": 101,
+      "workspace": "stock"
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-apple-session --example trace_wire",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test wire.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build wire.lsrk --target=wasm32 --release --lean -o wire.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $APPLE/oracle/wasm.js wire.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-apple-session --features tier2-stress-lab --example tier_probe",
+      "rustflags": "--cfg exact_core_product --cfg exact_core_dynamic --cfg exact_tier2_text --cfg exact_host_appkit",
+      "workspace": "stock",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test compare.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build compare.lsrk --target=wasm32 --release --lean -o compare.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $APPLE/oracle/wasm.js compare.wasm",
+      "exit": 0
+    },
+    {
+      "command": "xcrun swiftc -module-cache-path $WORK/swift-cache Table.swift main.swift -o glyphs",
+      "exit": 0
+    },
+    {
+      "command": "./glyphs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test ascii_test.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build ascii_test.lsrk --target=wasm32 --release --lean -o ascii_test.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $APPLE/oracle/wasm.js ascii_test.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build ascii.lsrk --release --lean --emit-abi asciiabi --symbol-prefix appleascii_ --static-lib libappleascii.a --json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O million.rs -Lnative=. -lstatic=appleascii -o million",
+      "exit": 0
+    },
+    {
+      "command": "./million",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin",
+      "exit": 101,
+      "workspace": "adapted"
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-apple-session --features tier2-stress-lab --example tier_probe",
+      "rustflags": "--cfg exact_core_product --cfg exact_core_dynamic --cfg exact_tier2_text --cfg exact_host_appkit",
+      "workspace": "adapted",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"append\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_stress_prepare\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_stress_reflow\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_tier2_benchmark\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_session_tier2_invalidate_env\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_budget\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_create_styled\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_for_plan\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_intersects\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_label\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_offer\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_place\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_record\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_reflow_width\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_span\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_store\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_sweep\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_visible\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_text_weight\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"apple_tier2_benchmark_into\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"commit\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"finish\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"hit\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"publish\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass=\"size\" control.rs -Lnative=. -lstatic=apple_text -lstatic=styled -lstatic=bucket -lstatic=appletexttier -o control",
+      "exit": 0
+    },
+    {
+      "command": "./control",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-session --test styled -- --nocapture --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-session --lib mac_text::tests -- --nocapture --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-origin --lib -- --nocapture --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test glyph_seeds.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "cc -ffp-contract=off link.c -Wl,-force_load,libapple_text.a -Wl,-force_load,libappletexttier.a -Wl,-force_load,libbucket.a -Wl,-force_load,libstyled.a -o joined",
+      "exit": 0
+    },
+    {
+      "command": "./joined",
+      "exit": 0
     }
   ],
   "lean": {
@@ -95,7 +433,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2826.04,
+    "elapsed_ms": 2815.963,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -1496,5 +1834,268 @@
   "seeds": {
     "refused": 8,
     "failed_cases": 36
+  },
+  "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "base": "007",
+  "owners": {
+    "tier": {
+      "approved": 146,
+      "residual": 62
+    },
+    "bucket": {
+      "approved": 139,
+      "residual": 119
+    },
+    "styled": {
+      "approved": 144,
+      "residual": 111
+    }
+  },
+  "styled_vectors": 55,
+  "cache_observations": 210,
+  "wire": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 24,
+    "wasm": 24
+  },
+  "portable": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 65,
+    "wasm": 65
+  },
+  "swift": "AppKit",
+  "ascii_observations": 2599,
+  "ascii": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 58,
+    "wasm": 58
+  },
+  "generated": {
+    "per_entry": 1000000,
+    "entries": [
+      "apple_text_ascii",
+      "apple_text_swift"
+    ],
+    "approved": 13,
+    "residual": 9
+  },
+  "integrated": {
+    "stock": {
+      "passed": 102,
+      "failed": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "source_limits_and_session_ownership_hold"
+      ],
+      "diagnostics": [
+        "$TREE/apple/native-views/ModuleCarrier.swift contains process state: static var",
+        "Swift has 23066 lines, ceiling 23000"
+      ],
+      "exit": 101
+    },
+    "adapted": {
+      "passed": 102,
+      "failed": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "source_limits_and_session_ownership_hold"
+      ],
+      "diagnostics": [
+        "$TREE/apple/native-views/ModuleCarrier.swift contains process state: static var",
+        "Swift has 23066 lines, ceiling 23000"
+      ],
+      "exit": 101
+    }
+  },
+  "tier": {
+    "reflows": 16,
+    "revisions": 3,
+    "preparations": 2,
+    "normalized_sha256": "c4944d4f318e02846615080b620b73c8ee7bf671d14f5a6c536dec9efdb0ad0c"
+  },
+  "cargo_by_target": {
+    "exact_apple_origin": {
+      "passed": 28,
+      "failed": []
+    },
+    "exact_apple_session": {
+      "passed": 42,
+      "failed": []
+    },
+    "tests/ascii_measure.rs": {
+      "passed": 2,
+      "failed": []
+    },
+    "tests/core_product.rs": {
+      "passed": 0,
+      "failed": []
+    },
+    "tests/ibex_carrier.rs": {
+      "passed": 0,
+      "failed": []
+    },
+    "tests/layout_env_abi_1245.rs": {
+      "passed": 3,
+      "failed": []
+    },
+    "tests/native.rs": {
+      "passed": 0,
+      "failed": []
+    },
+    "tests/roles.rs": {
+      "passed": 3,
+      "failed": []
+    },
+    "tests/source_contract.rs": {
+      "passed": 18,
+      "failed": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "source_limits_and_session_ownership_hold"
+      ]
+    },
+    "tests/styled.rs": {
+      "passed": 2,
+      "failed": []
+    },
+    "tests/swift_reader.rs": {
+      "passed": 1,
+      "failed": []
+    },
+    "tests/window_abi_1212.rs": {
+      "passed": 2,
+      "failed": []
+    },
+    "exact_apple_origin.doc": {
+      "passed": 1,
+      "failed": []
+    },
+    "exact_apple_session.doc": {
+      "passed": 0,
+      "failed": []
+    }
+  },
+  "negative_controls": {
+    "entries": 25,
+    "refused": 25,
+    "skipped": [
+      "append",
+      "apple_session_stress_prepare",
+      "apple_session_stress_reflow",
+      "apple_session_tier2_benchmark",
+      "apple_session_tier2_invalidate_env",
+      "apple_text_budget",
+      "apple_text_create_styled",
+      "apple_text_for_plan",
+      "apple_text_intersects",
+      "apple_text_label",
+      "apple_text_offer",
+      "apple_text_place",
+      "apple_text_record",
+      "apple_text_reflow_width",
+      "apple_text_span",
+      "apple_text_store",
+      "apple_text_sweep",
+      "apple_text_visible",
+      "apple_text_weight",
+      "apple_tier2_benchmark_into",
+      "commit",
+      "finish",
+      "hit",
+      "publish",
+      "size"
+    ]
+  },
+  "glyph_mutants": [
+    "test_apple_advance",
+    "test_apple_kerning"
+  ],
+  "link": [
+    "libapple_text.a",
+    "libappletexttier.a",
+    "libbucket.a",
+    "libstyled.a"
+  ],
+  "mutation_workflow": "./check.sh mutate",
+  "recorded_mutation_samples": {
+    "measure.lsrk": {
+      "seeded": 12,
+      "refused": 9
+    },
+    "ascii.lsrk": {
+      "seeded": 12,
+      "refused": 12
+    },
+    "bucket.lsrk": {
+      "seeded": 4,
+      "refused": 4
+    },
+    "cache.lsrk": {
+      "seeded": 12,
+      "refused": 11
+    },
+    "callback.lsrk": {
+      "seeded": 12,
+      "refused": 12
+    },
+    "corpus.lsrk": {
+      "seeded": 12,
+      "refused": 12
+    },
+    "styled.lsrk": {
+      "seeded": 12,
+      "refused": 12
+    },
+    "tier2.lsrk": {
+      "seeded": 12,
+      "refused": 11
+    }
+  },
+  "sources_and_vectors_sha256": "20986a66221d39ea168a23e5a5b64b4d208c1457bc5673d332a61bde5af6c8b4",
+  "scaffold_lines": {
+    "input.rs": 28,
+    "mac.rs": 37,
+    "styled.rs": 38,
+    "tier.rs": 41,
+    "bench.rs": 26,
+    "cache.rs": 34,
+    "capture.rs": 70,
+    "million.rs": 53,
+    "owner.rs": 46,
+    "wire.rs": 47
+  },
+  "cargo_binding_trace": {
+    "styled": {
+      "passed": 2,
+      "calls": {
+        "append": 31,
+        "size": 15,
+        "publish": 15,
+        "apple_text_offer": 15,
+        "finish": 15
+      }
+    },
+    "cache": {
+      "passed": 3,
+      "calls": {
+        "apple_text_for_plan": 1,
+        "apple_text_label": 26,
+        "hit": 22,
+        "commit": 19
+      }
+    },
+    "dependent": {
+      "passed": 28,
+      "calls": {}
+    }
   }
 }

@@ -74,3 +74,31 @@ def controls():
         else:assert not missing,missing
     return dict(entries=len(entries),refused=len(refused),skipped=refused)
 if __name__=='__main__':print(controls())
+
+def live_trace():
+    """Rerun selected untouched tests with only the generated bindings traced."""
+    from collections import Counter
+    tree=work/'ref'
+    target=tree/'apple/src/lib.rs'
+    original=target.read_text()
+    staged=original
+    for name,p in [('unit','abi/unit.rs'),('styled','styledabi/styled.rs'),('bucket','bucketabi/bucket.rs'),('tier','tierabi/tier.rs')]:
+        assert str(work/p) in staged
+        staged=staged.replace(str(work/p),str(work/(name+'_probe.rs')))
+    traces={}
+    try:
+        target.write_text(staged)
+        for scope,package,args,required in [
+            ('styled','session',['--test','styled'],{'append','publish','finish','size','apple_text_offer'}),
+            ('cache','session',['--lib','mac_text::tests'],{'hit','commit','apple_text_label','apple_text_for_plan'}),
+            ('dependent','origin',['--lib'],set())]:
+            log=run(['cargo','test','--offline','--locked','-p','exact-apple-'+package,*args,
+                     '--','--nocapture','--test-threads=1'],cwd=tree)
+            entries=Counter(re.findall(r'entered (\w+)',log))
+            assert required<=set(entries),(scope,entries)
+            passed=int(re.search(r'test result: ok\. (\d+) passed',log)[1])
+            assert passed>0
+            traces[scope]=dict(passed=passed,calls=dict(entries))
+    finally:
+        target.write_text(original)
+    return traces

@@ -58,8 +58,12 @@ are listed in NOTES.md and the lane blocker report.
 The binding challenge substitutes a correct answer while skipping a call.
 A trace inside each generated binding detects the omission. This technique
 tests the harness. It provides no proof that every Cargo path calls K.
-The real dependent supplies its own styled platform. The stock and adapted
-Cargo results both include two failures outside the group's files.
+The follow-up Cargo run instruments only the generated binding layer.
+The two original styled tests reached 15 publications and completions.
+The three cache tests issued 22 lookups and 19 commits. The 28 origin
+unit tests entered none of these bindings. Origin supplies its own styled
+platform. The stock and adapted Cargo results both include two failures
+outside the group's files.
 
 ```
 Swift has 23066 lines, ceiling 23000
@@ -81,3 +85,8 @@ six optimized Rust and K pairs. Checksum equality precedes the time and
 peak process RSS comparison. The loop includes dispatch and the K ABI.
 Neither scalar implementation allocates. Process RSS includes startup.
 The measurements do not estimate application or shaper performance.
+
+
+The medians in bench.json were 2.253 ms for Rust and 2.219 ms for K.
+Both median process peaks were 2 MiB. The small difference on a busy
+shared host does not justify a speed ranking.

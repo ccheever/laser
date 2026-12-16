@@ -59,5 +59,6 @@ JSON or the session's output buffer.
 The ASCII test replays raw slices and the three Swift files through K.
 AppKit still generates advances. The tests run in their original languages.
 The local scaffold includes 317 Rust oracle lines and 134 Rust adapter
-lines. Python drives generation, builds, installation and comparison.
+lines. The 980 lines of Python include 40 for Tier-2 installation.
+They drive generation, builds, installation and comparison.
 Generated bindings, scaffolding and vendored providers earn no port credit.
