@@ -12,3 +12,15 @@ record GaFacts:
 	right: f32
 	bottom: f32
 	left: f32
+
+record GaAudio:
+	reconnects: u64
+	failures: u64
+	backoff: u32
+	retry: u32
+	foreground: bool
+	started: bool
+	opened: bool
+	stopped: bool
+	disabled: bool
+	request: u32

@@ -30,3 +30,14 @@ The one-ULP adjustment can matter for an infinite quotient near overflow.
 The key test initially expected 53 rows. All arms returned false and
 inspection of the actual public table established 51. The order and
 every byte of every name now come from the reference comparison.
+
+## Mobile audio
+
+The controller has one pending operation. An unpublished stream that
+fails to configure or start must stop and drop before charging the next
+retry. A failed resume closes without that charge. Separate continuations
+keep the order visible. The oracle records configure, pause bit, start,
+pause, stop, drop, disconnect and open in order, and checks externally
+visible flags, delays and counts after every event. The ABI lends an
+opaque Instant to the host for comparison and duration arithmetic.
+The native tests also switch rates and render real PCM in the fixture.

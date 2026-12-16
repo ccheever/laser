@@ -10,8 +10,9 @@
     "$LASER test test.lsrk --json",
     "$LASER verify api.lsrk --target=native64 --lean --json",
     "$LASER verify api.lsrk --target=wasm32 --lean --json",
-    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment -o test.wasm",
+    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio -o test.wasm",
     "node ./oracle/run.mjs",
+    "$LASER test test.lsrk --json",
     "$LASER test test.lsrk --json",
     "$LASER test test.lsrk --json",
     "$LASER test test.lsrk --json"
@@ -25,23 +26,25 @@
   "vectors": {
     "pressure": 545,
     "keys": 167,
-    "facts": 199
+    "facts": 199,
+    "audio": 436
   },
-  "three_arm_tests": 4,
+  "three_arm_tests": 5,
   "native64": {
-    "approved": 21,
-    "residual": 4,
-    "functions": 14
+    "approved": 26,
+    "residual": 6,
+    "functions": 18
   },
   "wasm32": {
-    "approved": 21,
-    "residual": 4,
-    "functions": 14
+    "approved": 26,
+    "residual": 6,
+    "functions": 18
   },
-  "wasm_tests": 4,
+  "wasm_tests": 5,
   "mutants_refused": [
     "pressure",
     "keys",
-    "facts"
+    "facts",
+    "audio"
   ]
 }

@@ -48,10 +48,12 @@ fn pressure() {
     }
 }
 
+mod audio;
 fn main() {
     pressure();
     keys();
     facts();
+    audio::answers();
 }
 
 mod k {

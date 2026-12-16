@@ -18,8 +18,8 @@ evidence = {'host': platform.platform(), 'commands': []}
 dependencies = {'facts':['vendor/game/host/types','vendor/game/host/view']}
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['facts']+['types','pressure','facts','keys']
-vectors = {'pressure':13,'keys':17,'facts':60}
+modules = dependencies['facts']+['types','pressure','facts','keys','audio']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -87,7 +87,7 @@ api=join(modules)
 evidence['laser']=run(laser,'--version').strip()
 assert env['LASER_PIN'] in evidence['laser']
 run(laser,'build','api.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libga.a')
-if mode!='k':
+if mode not in ['k','integrate']:
     evidence.update(exact3=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
     rust()
     if mode=='bench': sys.exit()
@@ -108,7 +108,11 @@ run(laser,'build','test.lsrk','--target=wasm32','--release','--lean','--wasm-ld-
 evidence['wasm_tests']=int(run('node',oracle/'run.mjs'))
 assert evidence['wasm_tests']==evidence['three_arm_tests']
 if mode=='k': sys.exit()
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192')}
+if mode in ['integrate','all']:
+    from integrate import integrated
+    integrated(work,evidence)
+    if mode=='integrate': sys.exit()
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1

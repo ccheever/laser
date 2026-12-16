@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/android/examples/bake_shaders.rs,145,example,untouched,0,,Pending
-game/android/src/audio.rs,217,src,untouched,0,,Pending
+game/android/src/audio.rs,217,src,complete,2,audio.lsrk types.lsrk,Host supplies Instant and stream effects under K requests
 game/android/src/facts.rs,49,src,complete,2,facts.lsrk types.lsrk,Host pixel check vendored unchanged and refusal tags mapped to Rust messages
 game/android/src/host.rs,207,src,untouched,0,,Pending
 game/android/src/hosted.rs,365,src,untouched,0,,Pending
