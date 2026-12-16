@@ -35,10 +35,24 @@ fn project(src:&str,dst:&str,marks:&[(usize,usize)],line:u32,col:u32,end:u32){
 }
 fn main(){
     fixtures::collect();
+    for s in include_str!("slate.txt").split("===\n"){rewrite(s)}
+    rewrite("");rewrite("\u{feff}source x as shape y\r\n");rewrite("a `unterminated ${and");
     for (a,b) in [("",""),("x and y","x && y"),("x😃z\r\ny","xéz\ny"),("prefixABC\n","prefixXYZ\n"),("ab","a!b"),("a\rb","a\rb")]{
         for (l,c,e) in [(0,0,0),(1,1,1),(1,1,2),(1,2,3),(1,2,8),(1,3,4),(1,4,4),(1,5,6),(1,6,80),(2,1,4),(3,1,1)]{
             project(a,b,&[(0,0),(b.len(),a.len())],l,c,e)
         }
     }
     for i in 1..=8{project("abcde","ab-Xe",&[(0,0),(2,2),(2,3),(4,4),(5,5)],1,i,i+1)}
+}
+fn rewrite(s:&str){
+    let mut a=vec![];
+    let t=rewrite_tokens_slate(s,|x,y|a.extend([x,y]));
+    a.extend([t.len(),s.len()]);
+    let mut b=vec![];
+    let lines=std::iter::once(0).chain(t.match_indices('\n').map(|(i,_)|i+1)).collect::<Vec<_>>();
+    let u=rewrite_declarations_and_blocks_slate(&t,|x,y,z|b.extend([x,lines[y]+z]));
+    b.extend([u.len(),t.len()]);
+    let ids=|v:Vec<usize>|v.iter().map(usize::to_string).collect::<Vec<_>>().join(",");
+    println!("tokens\t{}\t{}\t{}",hex(s),hex(&t),ids(a));
+    println!("blocks\t{}\t{}\t{}",hex(&t),hex(&u),ids(b));
 }

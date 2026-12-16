@@ -14,3 +14,12 @@ The printer needs no direct exact-motion operation.
 for the baseline. Alternate order, compare exact results first and report
 raw elapsed samples per batch plus peak process memory. Include conversion
 costs for each language. No timing threshold for this experiment.
+
+[observed] The next join passed 96 cases including byte and boundary
+comparisons of both conversion stages. The first bench build failed with
+`E0425: cannot find function rewrite_legacy in this scope`. The extraction
+now begins one function earlier. On the 1,112-byte workload, nine batches
+of 200 calls had medians of 5.15 ms Rust and 7.04 ms K, including the K
+adapter's buffer allocation. The combined process peaked at 2,392,064
+bytes on macOS. These noisy samples do not isolate memory by language.
+See oracle/bench.txt. Proceed with layout and comparison.

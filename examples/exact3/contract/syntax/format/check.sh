@@ -22,6 +22,8 @@ if [[ ${1:-} == build ]]; then exit 0; fi
 (cd "$RUST_TREE" && cargo build --release --offline --locked -p contract-syntax --message-format=json) >stock.json
 python3 "$group/oracle/harvest.py"
 cmp vectors.tsv "$group/oracle/vectors.tsv"
+rustc --edition 2024 --crate-name format_ffi --crate-type rlib abi/joined.rs -O -L "$TMPDIR" -l static=fmt -o libformat_ffi.rlib
+if [[ ${1:-} == bench ]]; then source "$group/oracle/bench.sh"; exit; fi
 python3 "$group/oracle/replay.py" >vectors.lsrk
 cat joined.lsrk vectors.lsrk >cases.lsrk
 "$LASER" test cases.lsrk --json --pilot-fuel 200000000 >test.json
