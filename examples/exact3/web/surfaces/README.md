@@ -78,39 +78,51 @@ to the three static strings required by the Rust return type.
 
 ### Checks and scaffolding
 
-Run from the group directory with the lane environment sourced, or
-supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 RUST_TREE, K_PIN and EXACT3_PIN. Use Rust 1.100.1. Cargo runs offline
 and locked. Keep the reference and test builds in separate directories
 under CARGO_TARGET_DIR to avoid a path dependency being replaced while
-the Rust oracle links. Outside a lane, the command also accepts the
+the Rust oracle links. The command also accepts the
 shared environment with EXACT3_BASE as the read-only Rust source and
 creates missing output and cache directories in temporary storage.
 
-The probes under repro are intentionally unresolved until the output
-and publication providers land. They are excluded from the source join.
+The probes under repro request operations still missing from the group
+join. They are excluded from the source join. The similarly named output
+function returns a compression policy. The publication group starts a job.
+Neither returns the result that the probe requests.
 Use `$LASER check repro/brotli.lsrk` and `$LASER check repro/p2.lsrk` to
 see the missing names. The desired signatures are provisional.
 
 | Command | Scope |
 |---|---|
-| ./check.sh | Rebuild vectors in scratch, compare with the committed answers, run differential checks and unmodified integrated suites, write evidence.json and exit nonzero on suite failure |
+| ./check.sh | Rebuild vectors in scratch, compare with the committed answers, run differential checks and unmodified integrated suites, write evidence.json in scratch and exit nonzero on suite failure |
 | ./check.sh replay | Replay committed vectors and K refusal cases without a Rust tree |
 | ./check.sh portable | Also build native and Wasm with Lean, run Wasm in Node and check the combined mutation |
-| ./check.sh differential | Include the pinned Rust reference, eight generated comparisons and batched publication, the adapter bypass probe and the lead join. Write differential.json in scratch |
+| ./check.sh differential | Include the pinned Rust reference, eight generated comparisons and batched publication, the adapter bypass probe, a 1 GiB publication, a forced retry and the lead join. Write differential.json in scratch |
 | ./check.sh mutate | Sample five changes per production K file |
-| ./check.sh audit | Apply kmutate’s default budget to each K file listed by a complete row, compare committed vectors in the copy and check the survivor ledger |
+| ./check.sh audit | Apply kmutate’s default budget to each K file listed by a complete row, require the full differential on each candidate that survives the initial replay, then check the survivor ledger |
 | ./check.sh bench | Rebuild the archive and print the paired samples and RSS |
 
-The last full run is in [evidence.json](evidence.json). The earlier
-replay after the chunks merge is in [merged-evidence.json](merged-evidence.json).
-The initial mutation outcomes and the individual retests are in
-[audit-initial.json](audit-initial.json). See [audit.json](audit.json)
-for the latest default campaign.
+The check writes under `$CARGO_TARGET_DIR/surfaces`. Each mutation gets
+a private subdirectory. The caller can set `SURFACES_WEB` to the parent web
+directory when testing a separate copy of this group. The campaign does
+this automatically. When an environment script is needed for each child
+shell, set `SURFACES_TEST_ENV` to its path. A copied program must pass the
+same differential check as the original, including the seeded comparison,
+the million-input generator, the adapter and the joined web build.
+The integrated Cargo suites run separately under the default command.
+A failure there leaves a nonzero exit status in place.
 
-The 1,011 top-level K lines are the implementation. The nine vendored
-modules match snapshot 006 unchanged. The group check compares them
-byte for byte. The harness has 1,439 top-level source lines under
-oracle plus the 76-line bypass probe. The adapter has 214 lines including
-the asset extractor and compiler wrapper. Generated bindings, committed
-vectors, the harness and the adapter earn no implementation credit.
+See [evidence.json](evidence.json) for the current result and
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the changed vectors and
+mutation results. Reports are copied into the repository explicitly.
+The original campaigns remain in [audit.json](audit.json) and
+[mutations.json](mutations.json). Pass file names after `audit` to limit
+a repeat to changed files.
+
+Nine vendored modules match snapshot 007 byte for byte. Each join checks
+against the newest snapshot. The adapter starts with at most 1 MiB per
+byte workspace and reserves the input size plus three workspaces for the
+heap. On capacity refusal, growth saturates at u32::MAX per slice. Both
+the packed input and the append-only draft must fit the ABI. A 1 GiB
+binary asset fits. A 4 GiB byte slice cannot cross that ABI.

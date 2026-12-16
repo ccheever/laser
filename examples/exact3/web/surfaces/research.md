@@ -377,3 +377,42 @@ spawnSync python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.`
 All four parts passed independently, including seven budget categories,
 22 caps tests, issue format and the reference check with 328 documents,
 2,169 references, 49,098 files and no errors or unchecked references.
+
+## Independent audit and compiler update 7
+
+[observed] On 3214567e the fixed replay grew from 408 to 425 tests.
+The native release build approved 1,174 sites and kept 1,043 runtime
+checks. The lead join approved 1,748 and kept 1,371. The 173,536-byte
+Wasm library exported 20 functions. The 565,076-byte test module passed
+425 in Node. All three Laser test arms passed those same cases.
+The nine combined edits caused 164 failures. Each of the eight runtime
+adapter entries matched Rust and each early return was detected.
+
+[observed] The four new mutation checks and the 1 GiB failure and repair
+are detailed in [the audit response](AUDIT-RESPONSE.md). The length of
+each borrowed ABI slice limits representable drafts. The last doubling
+saturates independently for each buffer. A separate timed run of
+`probe_adapter large` reported 5,390,254,080 bytes maximum RSS on
+macOS for both implementations in one process. This includes the
+reference map, input and scratch. The adapter-only reproduction used
+4,297,998,336 bytes after the fix. The old reproduction trapped and
+cannot serve as a successful memory baseline.
+
+[observed] [Seven paired samples](baseline-update7.txt) per workload
+on the shared host used the pinned Rust bodies compiled with rustc -O
+and the Lean release K archive. The benchmark process reached 3,096,576
+bytes RSS. Rust and K result capacities in bytes were respectively
+160 and 92 for the template and 534 and 585 for CSSOM.
+
+| Workload | Median K elapsed change | Paired range | Median absolute Rust control change |
+|---|---:|---:|---:|
+| Safe island | +510.32% | −90.11% to +1,764.31% | 56.79% |
+| Unicode module | −33.46% | −61.04% to +218.05% | 23.96% |
+| CSSOM write | −73.74% | −89.20% to +22.57% | 50.63% |
+
+[inferred] All three ranges cross zero. Scheduling variation dominates
+several samples. None establishes parity. An integrated profile would
+also have to attribute the cost of packing and rebuilding the file map,
+append-only region revisions and the linear search per unique style
+declaration. Keep shipping Rust. The compiler's new borrowing forms
+do not implement a quality 11 encoder or complete the site builder.

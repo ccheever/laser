@@ -16,10 +16,14 @@ implements the quality 11, window 22 stream used by brotlic.
 
 ## Provider requests
 
-Output lists web_brotli_bytes in its interface. The three SDUI size
-queries need a K count on an arbitrary emitted byte slice at quality
-11 and window 22. No new shared declaration is needed here. The first
-reproducer uses the intended provider name with one illustrative input.
-The P2 case at line 398 needs the publication group's web_build. Other
-P2 cases need the active, transaction, embed and routing groups to supply
-the emitted scripts. The second reproducer marks the absent build entry.
+Output now has web_brotli_bytes(policy), which returns the packed quality
+and window or a sentinel. Its scheduler consumes lengths. The three SDUI
+queries need a K encoder that consumes emitted bytes at quality 11 and
+window 22. No new shared declaration is needed here.
+
+Publication now has web_build(options), which starts a job. P2 needs
+settled plan outputs, the emitted file tree and embed dispatch. Active
+and transaction have K implementations of auth and wake logic, but the
+unmodified P2 tests also read auth.js and tx_wake.rs directly. Neither
+that source read nor an entire build is supplied by surfaces. The probes
+name the missing operations by their provisional signatures.
