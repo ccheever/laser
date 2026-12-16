@@ -95,4 +95,7 @@ let presented=|_|present;
         (work/(file+'_stride.rs')).write_text(line)
     (work/'zero_reference.rs').write_bytes((Path(__file__).with_name('zero_reference.rs')).read_bytes())
     original+='mod zero_trace { include!(concat!(env!("OUT_DIR"),"/zero_reference.rs")); }\n'
+    (work/'emission_body.rs').write_text(e[e.index('impl Gpu {'):].replace('Handle<BindGroup>', 'u32'))
+    (work/'emission_reference.rs').write_bytes(Path(__file__).with_name('emission_reference.rs').read_bytes())
+    original+='mod emission_trace { include!(concat!(env!("OUT_DIR"),"/emission_reference.rs")); }\n'
     (work/'original.rs').write_text(original)

@@ -282,3 +282,43 @@ device/zero_resources.lsrk	101	row.offset>state.capacity or row.size>state.capac
 device/zero_resources.lsrk	105	now==1	true	refused
 device/zero_resources.lsrk	105	now==1	false	refused
 device/zero_resources.lsrk	115	true	false	refused
+device/emission.lsrk	5	and	or	refused
+device/emission.lsrk	11	mask>=8	true	refused
+device/emission.lsrk	11	>=	>	refused
+device/emission.lsrk	13	(mask&4)!=0	false	refused
+device/emission.lsrk	13	(mask&4)!=0	true	refused
+device/emission.lsrk	14	indices	true	refused
+device/emission.lsrk	16	!=	==	refused
+device/emission.lsrk	16	(mask&2)!=0	true	refused
+device/emission.lsrk	17	not fixed and inputs	false	refused
+device/emission.lsrk	17	not	(removed)	refused
+device/emission.lsrk	19	(mask&1)!=0	true	refused
+device/emission.lsrk	19	(mask&1)!=0	false	refused
+device/emission.lsrk	20	extra	true	refused
+device/emission.lsrk	36	clips<limit	false	refused
+device/emission.lsrk	36	clips<limit	true	refused
+device/emission.lsrk	38	spans!=0	true	refused
+device/emission.lsrk	38	spans!=0	false	refused
+device/emission.lsrk	40	ignore	false	refused
+device/emission.lsrk	46	>=	>	refused
+device/emission.lsrk	46	batch.at>=batch.limit	false	refused
+device/emission.lsrk	46	batch.at>=batch.limit	true	refused
+device/emission.lsrk	53	and	or	refused
+device/emission.lsrk	53	==	!=	refused
+device/emission.lsrk	59	false	true	refused
+device/emission.lsrk	59	or	and	refused
+device/emission.lsrk	59	or	and	refused
+device/emission.lsrk	59	>=	>	refused
+device/emission.lsrk	59	action==0 or action>3 or batch.draws>=batch.at	true	refused
+device/emission.lsrk	59	>	>=	refused
+device/emission.lsrk	59	action==0 or action>3 or batch.draws>=batch.at	false	refused
+device/emission.lsrk	59	==	!=	refused
+device/emission.lsrk	60	==	!=	refused
+device/emission.lsrk	61	action==3	false	refused
+device/emission.lsrk	61	==	!=	refused
+device/emission.lsrk	61	action==3	true	refused
+device/emission.lsrk	63	true	false	refused
+device/emission.lsrk	70	indexed	false	refused
+device/emission.lsrk	71	first!=0	false	refused
+device/emission.lsrk	71	!=	==	refused
+device/emission.lsrk	71	first!=0	true	refused

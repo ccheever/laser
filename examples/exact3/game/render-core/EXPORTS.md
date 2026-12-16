@@ -340,3 +340,12 @@ Integration credit requires retiring the consumer's prior code.
 * Register the Place type with gs_listed_register using the actual
   schema identity and list bases. Resolve the exact same declaration
   with gs_listed_query. A failed lookup leaves the previous loan live.
+
+### Device emitter
+
+Link device/emit.lsrk and device/emission.lsrk together. The pass
+owns the current clip and bind state. Consume the low nibble of
+rc_emit_queue first, stopping at zero. rc_emit_batch initializes
+the cursor. For each rc_emit_pull result, resolve only requested
+scissors, apply rc_emit_clip and commit with rc_emit_submit. A
+successful request may require a temporary zero-base group.

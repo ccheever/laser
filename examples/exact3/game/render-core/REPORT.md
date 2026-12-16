@@ -819,3 +819,15 @@ The first GPU harness returned LSR0202 for unused command imports.
 The provider's own driver generates wrappers for all commands. Its
 consumer passed unchanged. The separate snapshot has no effect on
 integrated coverage until those loans cross each consumer boundary.
+
+## Batch emitter experiment
+
+The pinned emitter supplied 256 additional command traces. The device
+group passed 31 tests per target and rejected 49 directed faults.
+The first test command passed an unsupported `--lean` to `laser test`.
+Verification and builds now take that option separately. The first
+sample caught 39 of 40 changes. A checked invalid-mask sentinel and
+a direct test of it raised that to 40 of 40. A focused run of the
+unmodified zero-base test rejected each of three substituted batch,
+cursor and draw decisions. The integrated result awaits the final
+combined checks.

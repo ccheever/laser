@@ -1,0 +1,58 @@
+pub fn test_rc_emit_queue() -> bool:
+	if rc_emit_queue(mask: 8,fixed: false,extra: false,inputs: false,indices: false)!=0xffffffff: return false
+	for i in 0..<128:
+		let mask=i%8
+		let fixed=(i&8)!=0
+		let extra=(i&16)!=0
+		let inputs=(i&32)!=0
+		let indices=(i&64)!=0
+		var q=rc_emit_queue(mask:,fixed:,extra:,inputs:,indices:)
+		if extra:
+			if (q&15)!=1: return false
+			q=q>>4
+		if (mask&1)!=0:
+			if (q&255)!=0x32: return false
+			q=q>>8
+		if (mask&2)!=0:
+			if (q&15)!=4: return false
+			q=q>>4
+			if inputs and not fixed:
+				if (q&15)!=5: return false
+				q=q>>4
+		if (mask&4)!=0:
+			if (q&15)!=6: return false
+			q=q>>4
+			if indices:
+				if (q&15)!=7: return false
+				q=q>>4
+		if q!=0: return false
+		if rc_emit_variant(requested: inputs,available: indices)!=((i&96)==96): return false
+		if rc_emit_request(first: i/64,indexed: inputs)!=2+i/32%2+i/64*4: return false
+	return true
+
+pub fn test_rc_emit_cursor() -> bool:
+	let stop: u64=0xffffffffffffffff
+	var batch=rc_emit_batch(spans: 0,clips: 1,current: 13,ignore: false)
+	if batch.bind!=0 or rc_emit_pull(edit batch:)!=stop: return false
+	batch=rc_emit_batch(spans: 1,clips: 0,current: 13,ignore: true)
+	if batch.bind!=1 or rc_emit_pull(edit batch:)!=stop or batch.current!=13: return false
+	if rc_emit_scissor(batch:,clip: 12): return false
+	batch=rc_emit_batch(spans: 6,clips: 4,current: 13,ignore: false)
+	if batch.bind!=1 or batch.limit!=4 or batch.at!=0 or batch.draws!=0: return false
+	if not rc_emit_scissor(batch:,clip: 13) or rc_emit_scissor(batch:,clip: 0): return false
+	if rc_emit_submit(edit batch:,action: 1,clip: 0): return false
+	for i in 0..<4:
+		if rc_emit_pull(edit batch:)!=as_u64(i): return false
+		if rc_emit_submit(edit batch:,action: 4,clip: 1): return false
+		if rc_emit_submit(edit batch:,action: i,clip: 17)!=(i!=0): return false
+		if i<2 and batch.current!=13: return false
+		if i==2 and batch.current!=0: return false
+	if batch.current!=17 or batch.draws!=3 or rc_emit_pull(edit batch:)!=stop: return false
+	batch=rc_emit_batch(spans: stop-1,clips: stop,current: 123,ignore: false)
+	if batch.limit!=stop-1: return false
+	batch.limit=stop
+	batch.at=stop-1
+	batch.draws=stop-1
+	if rc_emit_pull(edit batch:)!=stop-1 or rc_emit_pull(edit batch:)!=stop: return false
+	if not rc_emit_submit(edit batch:,action: 1,clip: 22) or batch.draws!=stop: return false
+	return not rc_emit_submit(edit batch:,action: 1,clip: 22)

@@ -13,6 +13,10 @@ def section(name,work):
     harness=Path(__file__).parent/(name+'.rs')
     command=['rustc','--edition=2021','-O','-C','codegen-units=1','-C','overflow-checks=yes',
              harness.resolve(),'-Lnative='+str(work),'-lstatic=joined','-o',work/name]
+    if name=='emit_section':
+        src=(game/'render-core/src/gpu/emit.rs').read_text()
+        body=src[src.index('    #[inline(never)]\n    pub fn batch_clipped'):]
+        (work/'stock_clipped.rs').write_text('impl Emit {\n'+body)
     if name=='zero_section':
         src=(game/'render-core/src/zero_base.rs').read_text()
         find=src[src.index('    pub(crate) fn find('):src.index('    pub(crate) fn release_groups(')]

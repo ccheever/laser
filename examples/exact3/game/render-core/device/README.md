@@ -1,6 +1,6 @@
 # Device and command decisions
 
-The 1,440 rows use the pinned renderer functions with an isolated
+The 1,696 rows use the pinned renderer functions with an isolated
 writer for draw commands. Harness-only checks additionally cover
 invalid loans, exhaustion, binding masks, clip restoration and
 invalid ranges. The host stages the native archive in a copy of
@@ -28,3 +28,13 @@ writes the five buffer bindings and makes a group visible to lookup.
 The Rust sink issues typed commands and returns handles to K. The
 12 traces from the pinned module compare repeated preparations,
 scratch reuse and growth, pose rotation and the final disabled drain.
+
+## Batch emission
+
+The ordered command codes and RcEmitCursor in emission.lsrk extend
+the mask, clip and draw decisions in emit.lsrk. A batch never reads
+past the shorter clipped prefix. rc_emit_pull returns u64::MAX at
+exhaustion. A missing scissor can consume a span without producing a
+draw. rc_emit_submit updates the active clip only on a committed draw.
+The adapter issues each requested command using typed handles. The
+recording emitter covers 256 cases in addition to the fallback traces.

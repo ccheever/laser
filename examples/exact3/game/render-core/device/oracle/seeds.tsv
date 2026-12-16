@@ -36,3 +36,14 @@ zero_publish	state.capacity=wanted	state.capacity=0
 zero_previous	before=inputs.pose0	before=inputs.pose1
 zero_records	as_u64(inputs.record_count)*20	as_u64(inputs.record_count)*16
 zero_scratch	offset: row.offset,size: row.size	offset: 0,size: row.size
+emit_pipeline	return requested and available	return requested or available
+emit_inputs	if not fixed and inputs: q=q*16+5	if inputs: q=q*16+5
+emit_groups	q=q*256+50	q=q*256+35
+emit_pick	if extra: q=q*16+1	if not extra: q=q*16+1
+emit_empty	if spans!=0: bind=1	if clips!=0: bind=1
+emit_zip	if clips<limit: limit=clips	if clips>limit: limit=clips
+emit_next	batch.at+=1	batch.at+=2
+emit_scissor	return batch.ignore==0 and clip!=0	return batch.ignore==0 or clip!=0
+emit_current	if action==3: batch.current=clip	if action==3: batch.current=0
+emit_count	batch.draws+=1	batch.draws+=2
+emit_token	if first!=0: tag+=4	if first==0: tag+=4

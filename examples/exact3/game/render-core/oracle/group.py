@@ -153,7 +153,7 @@ def main(mode):
         tables[name].append(b''.join(int(i).to_bytes(4,'little') for i in data))
     suite='\n'+(oracle/'replay.lsrk').read_text()
     if group.name=='device':
-        suite+='\n'+(oracle/'zero_test.lsrk').read_text()
+        suite+='\n'+(oracle/'zero_test.lsrk').read_text()+'\n'+(oracle/'emission_test.lsrk').read_text()
     for name,rows in tables.items():
         assert re.fullmatch('[a-z0-9_]+',name)
         if group.name!='values':

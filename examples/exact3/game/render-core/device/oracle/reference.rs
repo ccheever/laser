@@ -8,6 +8,10 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 fn main() {
+    for i in 0..256 {
+        row("emission", if i%2==0 { emission_trace::trace::<false>(i) }
+                        else { emission_trace::trace::<true>(i) });
+    }
     for n in [1,2,63,64,65,127] {
         for now in 0..2 { row("zero_trace", zero_trace::trace(n,now)); }
     }

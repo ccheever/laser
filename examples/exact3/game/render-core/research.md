@@ -1076,3 +1076,64 @@ per-call number would lose generation identity when the pool reuses a
 slot. Issue handles in a device transaction and test abort after partial
 command writes before migrating the whole frame. No file or benchmark
 claim follows from the upstream imports.
+
+## Clipped emission on 3214567e
+
+[observed] The command sink first lends the availability of the requested
+variant and each optional binding. K orders the commands and decides
+when to restore the core group. It advances the clip and draw cursors
+and requests rectangle lookup only on the clips needing one.
+The unchanged Rust emitter ran against recording handles in 256
+cases. Traces include the command order, scissor callbacks, final
+clip, draw counts and zero-base lookups. No command or callback was
+dropped from the comparison.
+
+The [loop comparison](oracle/integrated/seam14/emit_section.csv)
+visits 4,096 batches with 64 spans and zero to 64 clips. Every
+seventh ignores clipping. Clip 3 has no rectangle. The three arms
+share the same command sink and final state digest. Relative to
+optimized pinned Rust the paired K median was +239.64% (95% interval
++211.60% to +417.53%). Relative to Rust implementing the same cursor
+it was +234.33% (+216.96% to +472.97%). K and the equivalent control
+each use a 40-byte cursor. Current clip and draw count sum to ten
+bytes in the pinned version, excluding its iterators and padding.
+These are value sizes, not stack high-water measurements.
+
+[observed] The [integrated samples](oracle/integrated/seam14/) use
+the previous section's 21 rotated triples and 10,000 paired bootstrap
+medians after three warmups. The second run reused the executables.
+Percentages are increases over shipping Rust. RSS columns are median
+peak bytes for the initial comparison.
+
+| Scene | Integrated change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +45.95% [+33.12, +58.16] | +83.74% [+58.42, +91.43] | 3,522,560 | 3,620,864 |
+| timed | +52.03% [+30.21, +100.46] | +46.38% [+25.67, +58.28] | 3,538,944 | 3,653,632 |
+| deadline | +32.60% [+14.32, +72.68] | +46.55% [+30.98, +73.62] | 3,522,560 | 3,620,864 |
+| payload | -26.48% [-38.22, -17.06] | -26.80% [-37.23, -13.56] | 4,685,824 | 4,669,440 |
+| device | +31.25% [+14.88, +37.44] | +34.48% [+28.79, +46.76] | 2,686,976 | 2,719,744 |
+| zero | +34.28% [+1.93, +56.56] | +41.46% [+27.31, +51.33] | 3,686,400 | 3,751,936 |
+
+The [ordinary frame profile](oracle/integrated/seam14/profile.csv)
+reached 70 of 322 functions in 190,226 calls over setup and 1,011
+frames. This scene made zero emitter calls. It provides a control
+for timing drift, not an estimate of emitter cost. The fallback
+scene issues draws. The section test isolates the clipped loop.
+Concurrent machine load and the second Rust process's variance
+limit conclusions about small differences. Keep shipping Rust.
+
+[inferred] The repeated calls per span are a plausible cost to test.
+Have K fill a bounded command buffer and stop at each unresolved
+scissor or full buffer. Resume at the same span after the callback.
+A bulk test needs to check visible callback order and branch on
+zero capacity without consuming the next command.
+
+### RFC candidate for resumable command writes
+
+Allow a borrowed output prefix and consumed input count to be
+returned together with a typed stop reason. A caller may consume
+only the initialized prefix. Prove that resumption cannot repeat a
+successful write or skip a failed one. Compare with the same protocol
+expressed using today's records before proposing new syntax. The
+ABI call count, generated copies and residual guards all matter.
+Astra 6.3, Fable and Neon remain unavailable under the lane rules.

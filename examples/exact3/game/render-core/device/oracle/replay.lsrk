@@ -205,3 +205,109 @@ fn rc_case_zero_trace(v: Slice[u8]) -> bool:
 	if rc_zero_enable(edit state:,enabled: false)!=0: return false
 	if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 0,first: 1,end: n+1)!=0: return false
 	return rc_zero_begin(edit state:)==1 and state.live==0 and v.len-at==4 and rows[0].token==as_u64(v.read_u32_le(at))
+
+fn rc_case_emission(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let bits=v.read_u32_le(0)
+	let fixed=(bits&1)!=0
+	let extra=(bits&2)!=0
+	let mesh=(bits&4)!=0
+	let scratch=(bits&8)!=0
+	let alternate=rc_emit_variant(requested: (bits&32)!=0,available: (bits&16)!=0)
+	var table=20
+	if alternate: table=30
+	let count=4+2*((bits>>6)&1)
+	let ignore=(bits&128)!=0
+	var state: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	var at: u32=20
+	var picks=0
+	var calls=0
+	for b in 0..<4:
+		var n: u64=1
+		var limit: u64=1
+		if b==0:
+			n=6
+			limit=as_u64(count)
+		if b==1:
+			n=0
+			limit=0
+		var cursor=rc_emit_batch(spans: n,clips: limit,current: 2,ignore:)
+		if cursor.bind==0: continue
+		var pipeline: u32=0
+		var geometry: u32=0
+		var indexed=mesh
+		if b==2:
+			pipeline=1
+			geometry=0xffffffff
+			indexed=false
+		let mask=rc_emit_bind(edit state: state.as_mut_slice(),pipeline:,geometry:)
+		var q=rc_emit_queue(mask:,fixed:,extra:,inputs: pipeline==0,indices: mesh)
+		var own=12
+		while q!=0:
+			let step=q&15
+			q=q>>4
+			if step==1:
+				picks+=1
+				own=13
+				continue
+			var word=0
+			if step==2: word=210+bits%2
+			if step==3: word=300+own
+			if step==4: word=500+table+pipeline
+			if step==5: word=415
+			if step==6: word=600
+			if step==7: word=700
+			if word==0 or v.read_u32_le(at)!=word: return false
+			at+=4
+		while cursor.at<cursor.limit:
+			let j=rc_emit_pull(edit batch: cursor)
+			var start=0
+			var end=3
+			var first=2
+			var base=1
+			if b==3:
+				start=2
+				end=6
+			if b==0:
+				first=5
+				base=0xfffffffe
+				var clip=0
+				if j==0 or j==1: clip=1
+				if j==2: clip=3
+				if j==5: clip=2
+				let resolve=rc_emit_scissor(batch: cursor,clip:)
+				if resolve: calls+=1
+				let action=rc_emit_clip(current: cursor.current,clip:,ignore: cursor.ignore!=0,visible: resolve and clip!=3)
+				if not rc_emit_submit(edit batch: cursor,action:,clip:): continue
+				if action>1:
+					if v.read_u32_le(at)!=100+cursor.current: return false
+					at+=4
+				if j==0:
+					start=4
+					end=7
+				if j==1:
+					start=5
+					end=9
+				if j==2: end=1
+				if j==3: end=2
+				if j==4:
+					start=7
+					end=11
+			let request=rc_emit_request(first: start,indexed:)
+			let change=rc_emit_draw(edit state: state.as_mut_slice(),indexed:,first:,count: 4,base:,start:,end:,scratch: (request&4)!=0 and scratch,edit dst: dst.as_mut_slice())
+			if change!=0:
+				var binding=219
+				if change==2: binding=210+bits%2
+				if v.read_u32_le(at)!=binding: return false
+				at+=4
+			var tag=800
+			if (request&3)==3: tag=900
+			if not indexed: base=0
+			if v.read_u32_le(at)!=tag or v.read_u32_le(at+12)!=base: return false
+			if v.read_u32_le(at+4)!=dst[0] or v.read_u32_le(at+8)!=dst[1]: return false
+			if v.read_u32_le(at+16)!=dst[2] or v.read_u32_le(at+20)!=dst[3]: return false
+			at+=24
+		if rc_emit_pull(edit batch: cursor)!=0xffffffffffffffff: return false
+		if b==0 and (cursor.draws!=as_u64(v.read_u32_le(4)) or cursor.current!=v.read_u32_le(8)): return false
+	return at==v.len and calls==v.read_u32_le(12) and picks==v.read_u32_le(16)

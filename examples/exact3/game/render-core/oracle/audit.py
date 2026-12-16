@@ -88,6 +88,11 @@ def audit_seams(rows, combined, joined):
     assert len(calls)==11 and calls<=combined['refused_bypasses'].keys()
     assert {'rc_zero_enable','rc_zero_lookup','rc_zero_begin','rc_zero_publish'} <= combined['diagnostics'].keys()
     assert 'zero_base.rs' in combined['files']
+    calls={name for file in Path('device').glob('emi*.lsrk')
+           for name in re.findall(r'@export_abi\npub fn (rc_emit_\w+)',file.read_text())}
+    assert len(calls)==10 and calls<=combined['refused_bypasses'].keys()
+    assert {'rc_emit_batch','rc_emit_pull','rc_emit_request'} <= combined['diagnostics'].keys()
+    assert 'gpu/emit.rs' in combined['files']
     print('Seams',dict(Counter(e['state'] for e in entries)))
 
 

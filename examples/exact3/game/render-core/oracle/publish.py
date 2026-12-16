@@ -53,6 +53,9 @@ def publish(work):
         expected[name]='the producer deadline includes tick five only'
     for name in ('rc_zero_enable','rc_zero_lookup','rc_zero_begin'):
         expected[name]='zero_base must emit first_instance == 0'
+    for name in ('rc_emit_pull','rc_emit_batch'):
+        expected[name]='seeded baseline without zero_base must emit a nonzero first_instance span'
+    expected['rc_emit_request']='zero_base must emit first_instance == 0'
     expected['rc_zero_publish']='scratch offset must be 256-byte aligned'
     expected['rc_device_retarget']='generation 3 is no later than 2'
     expected['rc_slot_find']='producer was not synced'
@@ -81,7 +84,7 @@ def publish(work):
             def owner(k):
                 if k.startswith('rc_slot_'): return 'sync'
                 if k.startswith('rc_payload_'): return 'records'
-                if k.startswith(('rc_device_', 'rc_zero_')): return 'device'
+                if k.startswith(('rc_device_', 'rc_zero_', 'rc_emit_')): return 'device'
                 return 'producer'
             affected={k:v for k,v in expected.items() if owner(k)==group}
             proof['diagnostics'] = affected

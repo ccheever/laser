@@ -51,30 +51,13 @@ fn pack<'a>(rows:&[(u32,u64,Stages)],words:&'a mut [u64;30])->&'a [u64]{
 def emit(s):
     s=s.replace('bound: (false, None, None),\n            bound_zero: false,','bound: [0;4],')
     s=s.replace('bound: (bool, Option<u32>, Option<u32>),\n    bound_zero: bool,','bound: [u32;4],')
-    s=s.replace('if !self.bound.0 {','''let actions=k::rc_emit_bind(&mut self.bound,pipeline,geometry).unwrap();
-        assert!(actions<8);
-        if actions&1!=0 {''').replace('if self.bound.1 != Some(pipeline) {','if actions&2!=0 {')
-    s=s.replace('if geometry != u32::MAX && self.bound.2 != Some(geometry) {','if actions&4!=0 {')
-    s=splice(s,'        self.bound = (','        core\n','')
-    s=splice(s,'        let instances = if span_start','    /// Draws `range`','''        let scratch=if span_start!=0 {self.zero_base.find(self.producer,span_start,span_end)}else{None};
-        let mut dst=[0;4];
-        match k::rc_emit_draw(&mut self.bound,indexed,first,count,base as u32,span_start,span_end,scratch.is_some(),&mut dst).unwrap(){
-            0=>(),1=>self.w.push(Command::SetBindGroup(0,scratch.unwrap())),
-            2=>self.w.push(Command::SetBindGroup(0,core[self.now])),_=>unreachable!()
-        }
-        let elements=Span{start:dst[0],end:dst[1]};
-        let instances=Span{start:dst[2],end:dst[3]};
-        self.w.commands.push(if indexed{Command::DrawIndexed(elements,base,instances)}else{Command::Draw(elements,instances)});
-    }
-
+    from pathlib import Path
+    s=splice(s,'        let pipelines = variant','        Emit {','''        let table = variant.and_then(|t| self.variant(i)?.tables[t].as_deref());
+        let pipelines = if k::rc_emit_variant(variant.is_some(), table.is_some()).unwrap() {
+            table.unwrap()
+        } else { &made.pipelines };
 ''')
-    return splice(s,'            if !ignore_clip {','            self.draw_span(core, indexed, range, span);','''            let rect=if !ignore_clip && clip!=0{scissor(clip)}else{None};
-            match k::rc_emit_clip(*current_clip as u32,clip as u32,ignore_clip,rect.is_some()).unwrap(){
-                0=>continue,1=>(),2=>{self.w.push(Command::SetScissor(full.clone()));*current_clip=0;}
-                3=>{self.w.push(Command::SetScissor(rect.unwrap()));*current_clip=clip;}
-                _=>unreachable!()
-            }
-''')
+    return s[:s.index("impl Emit<'_> {")]+Path(__file__).with_name('emission.rs').read_text()
 
 def zero(s):
     from pathlib import Path
