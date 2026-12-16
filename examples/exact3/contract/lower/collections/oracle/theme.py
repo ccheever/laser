@@ -38,7 +38,7 @@ def compare(work, tree):
     stats = subprocess.check_output(['./theme'],cwd=work,env=env,text=True)
     print(stats,flush=True)
     data = dict(item.split('=') for item in stats.split())
-    for key in ['theme','alias','normalize']:
+    for key in ['theme','alias','normalize','scale','style']:
         data[key] = int(data[key])
         assert data[key] >= 1_000_000
     data['source_sha256'] = hashlib.sha256((work/'joined.lsrk').read_bytes()).hexdigest()

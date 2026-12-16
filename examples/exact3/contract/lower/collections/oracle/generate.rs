@@ -453,7 +453,14 @@ fn collection_bodies(random: &mut Stream) -> u32 {
         let len = k::cl_col_body(&rows, &edges, 1, i, v + 1, 1, &mut dst, &mut receipt).unwrap();
         assert_eq!(len as usize, expected.len(), "body {SEED:x} {i}");
         assert_eq!(&dst[..len as usize], expected, "body {SEED:x} {i}");
-        assert_eq!(k::cl_col_commit(&mut receipt, 1, i, v, len), Ok(1));
+        let indexed = [0, len];
+        let parts = if i & 1 == 0 { &indexed[..] } else { &[] };
+        assert_eq!(
+            k::cl_col_commit(&mut receipt, 1, i, &expected, &expected, parts),
+            Ok(1)
+        );
+        assert_eq!(receipt[5], if parts.is_empty() { len } else { 0 });
+        assert_eq!(receipt[6], u32::MAX);
     }
     CASES
 }

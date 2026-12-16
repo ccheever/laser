@@ -11,6 +11,7 @@ cl_col_binding
 cl_col_body
 cl_col_class
 cl_col_coerce
+cl_col_column
 cl_col_commit
 cl_col_descriptor_bound
 cl_col_document
@@ -19,7 +20,9 @@ cl_col_filter_visits
 cl_col_finalize
 cl_col_fixture
 cl_col_flow
+cl_col_fold
 cl_col_function
+cl_col_group
 cl_col_held
 cl_col_input
 cl_col_inset
@@ -49,14 +52,17 @@ cl_col_read_index
 cl_col_refusal
 cl_col_rescan
 cl_col_row_field
+cl_col_scale
 cl_col_schema
 cl_col_served
 cl_col_shape
 cl_col_slot
 cl_col_slot_owner
 cl_col_string
+cl_col_style
 cl_col_symbols
 cl_col_template
+cl_col_token
 cl_col_trial
 cl_col_virtual
 cl_col_visits

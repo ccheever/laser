@@ -75,7 +75,12 @@ Function selection uses the body's node in the file projection. K reads
 lexical bindings under the active scope, follows optional and bounded
 item types, finds fields in declaration order, and chooses the directed
 ID conversion for each write. K validates the builder's pending body,
-generation and completion before returning its type.
+generation and completion before returning its type. K interns code
+against the live index, checks a binding batch against the byte pool,
+and reads the admitted range through Plan's table codec. The linked
+kernel style module supplies host names, scale values, the math
+evaluator and the StyleValue point codec. K selects whole scale names,
+groups substituted products and rejects unresolved names.
 
 The adapter interns each attribute name and its query together. The
 K selector finds the first matching attribute for collection checks
@@ -85,10 +90,11 @@ a final nonliteral estimate both leave the window without a pitch.
 
 The hosted adapter allocates typed Rust storage, projects syntax, lexical
 frames and type facts, partitions inherited attributes, pairs conditional
-arms, performs composite inference and folding, executes kernel style calls,
+arms, performs composite inference and folding, supplies theme callbacks and unresolved style codecs,
 prints type names and the remaining reveal, margin and origin errors,
 and uses the expression visitor for unprojected AST constructors.
-The builder owns interning and typed Plan rows. It also executes the existing account callback. The Plan
+The Rust builder applies K offsets, holds the typed Plan rows and
+executes the existing account callback. The Plan
 dependency admits and serializes the final candidate. K does not yet
 publish an entire lower result. The Plan, types and theme producers are
 discussed in [research.md](research.md).

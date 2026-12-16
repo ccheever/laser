@@ -46,3 +46,9 @@ cl_col_lookup	a_set_draft_puts_the_key_first_when_the_row_does_not
 cl_col_shape	a_set_draft_puts_the_key_first_when_the_row_does_not
 cl_col_coerce	a_set_draft_puts_the_key_first_when_the_row_does_not
 cl_col_attribute	a_set_draft_puts_the_key_first_when_the_row_does_not
+cl_col_column	origin::abi_edges::theme_and_flow
+cl_col_scale	origin::abi_edges::theme_and_flow
+cl_col_token	origin::abi_edges::theme_and_flow
+cl_col_group	origin::abi_edges::theme_and_flow
+cl_col_fold	origin::abi_edges::theme_and_flow
+cl_col_style	origin::abi_edges::theme_and_flow

@@ -129,16 +129,22 @@ impl Lowerer<'_> {
         .unwrap();
         assert!(n > 0 && n as usize <= bytes.len());
         bytes.truncate(n as usize);
-        let code = self.b.collection_body(bytes);
+        let parts = self.b.collection_ranges();
         let checked = k::cl_col_commit(
             &mut receipt,
             self.collection_generation,
             0,
-            code.offset,
-            code.len,
+            &bytes,
+            self.b.collection_pool(),
+            &parts,
         )
         .unwrap();
         assert_eq!(checked, id);
+        let code = exact_plan::Code {
+            offset: receipt[5],
+            len: n,
+        };
+        self.b.collection_install(code, bytes);
         let tag = k::cl_col_key(&loan.rows, self.collection_generation, checked, true).unwrap();
         assert!((1..=6).contains(&tag));
         (code, ty, tag - 1)

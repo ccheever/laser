@@ -46,6 +46,9 @@ def stage(work):
         loaders = runpy.run_path(str(lower/'oracle/shared.py'))
         loaders['stage_bindings'](lower,work)
         loaders['stage_expressions'](lower,work)
+        for key in ('records','builder','rows','tables'):
+            shutil.copyfile(lower/'vendor/plan/shared'/(key+'.lsrk'),work/(key+'.lsrk'))
+        loaders['stage_admission'](work)
         loaders['stage_inherit'](lower,work)
         inherit = work/'inherit_ops.lsrk'
         inherit.write_text(re.sub(r'(?m)^pub fn (?!cl_theme_inherit_partition\()', 'fn ', inherit.read_text().replace('@export_abi\n','')))
@@ -56,12 +59,14 @@ def stage(work):
                 sys.modules.pop(name, None)
             else:
                 sys.modules[name] = module
+    from linked import style
+    style(work)
     expression_closure(work/'expressions.lsrk')
     for key in loaders['CHECKED_MODULES']:
         module=lower/'vendor'/(key+'.lsrk')
         shutil.copyfile(module,work/module.name)
     for name in ('occurrences','typed','classes','theme','functions','locals','filters',
-                 'facts','syntax_index','scope_walk','checked_job'):
+                 'facts','syntax_index','scope_walk','checked_job','admission'):
         shutil.copyfile(lower/'shared'/(name+'.lsrk'),work/(name+'.lsrk'))
     shutil.copyfile(lower/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(lower/'vendor/forma/types.lsrk',work/'forma_types.lsrk')

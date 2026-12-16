@@ -3,7 +3,7 @@
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
-`--body` it writes just this group's seventeen production files. The flow
+`--body` it writes just this group's production files. The flow
 reader uses cl_intersect_margin and cl_locales_space from locales.
 It does not use a private copy of ClStore or change the shared schema.
 
@@ -67,19 +67,42 @@ It does not use a private copy of ClStore or change the shared schema.
   folding. A frame index cannot infer an expression by itself.
 * cl_col_class now delegates the explicit override filter to
   cl_filter_class. The inherited partition still needs the active
-  theme dial set and style descriptors. For margins we need bound
-  kernel style tables, the Column, math and scale substitution and
-  StyleValue resolution. Diagnostics still need checked type display
-  and original authored locations.
+  theme dial set and style descriptors. The kernel sibling now resolves
+  StyleValue points, host selection, scale lookup, named operands,
+  grouping and evaluation. Supply the bound theme table and math
+  callbacks for recursive substitution, relative and mixed dimensions,
+  hairlines and status 9 codec requests with the original authored
+  value and span. The kernel lookup labels the four terminal radius
+  cells as px. Rust renders all four as 0ch. metrics.lsrk selects ch
+  for every successful terminal lookup. A depth-limited name left in
+  a substituted expression must fail before ks_scale_evaluate can
+  look it up again.
+* In the parent, run
+  `runpy.run_path(str(src/'collections/oracle/linked.py'))['parent'](source,work)`
+  on the result of groups.assemble before import_records and use the
+  returned source. The current flat join removes imports and selects
+  only the builder roots from shared/admission. The helper adds the
+  Plan initialization and table reader closure after checking the
+  shared declarations. It stages the style API beside the root, keeping
+  its other exports private and separating two decimal record names.
+  The original bundle under vendor/kernel/style comes from
+  `shared/vendor.py DEST value resolve scale shadows` in kernel/style.
 * cl_col_body opens a checked region, calls cl_checked_emit and lends
-  the pending ID and region to a single builder completion. After
-  interning, cl_col_commit uses cl_checked_admit and cl_checked_leave.
-  Keep the same generation until the builder returns. The standalone
-  receipt carries eight words for scope, occurrence, type, length,
-  generation, work, pending and locals. The entry owner must keep the
-  actual job and its arenas alive across the complete lowering pass,
-  including fallback, diagnostics and site publication. The synchronous
-  projection uses a private region per body and cannot publish a Plan.
+  the pending ID and region to a single builder completion. Supply
+  cl_col_commit with the emitted bytes, the builder's pool and the
+  (offset, length) pairs from its live body index. Equal bytes in a
+  resumed prefix need not be indexed. cl_admit_pending interns once,
+  then cl_checked_leave closes the loan. The eight receipt words are
+  scope, occurrence, type, length, generation, work, pending and locals.
+  On success the offset replaces work and pending becomes CL_NONE.
+  Keep the actual job and its arenas alive across the complete pass.
+* cl_col_publish uses the original binding cells and generation and
+  calls cl_admit_bindings once with the builder's code. The private
+  PlanRange identifies the row projected back into the parent node's
+  bindings. Final attachment needs the live plan tables, cells and
+  capacity shared by every sibling of this node. The scratch projection
+  only owns the private batch. Do not append the same batch a second
+  time when attaching its range in the live builder.
 
 * origin.rs reads the checked field position, type, optional carrier
   and entity from the shape loan. Each emitted instruction and each
