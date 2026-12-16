@@ -31,7 +31,7 @@ def check(run, commands, staged, flags):
         raise AssertionError(symbol)
     import runpy
     compiled=runpy.run_path(str(Path(__file__).with_name("controls.py")))["controls"](run,staged)
-    return dict(early_returns=compiled,receipts=receipt_trace(run,staged,flags),missing_return_refused=sorted(extra),transactions=len(traces[0]),sha256=hashlib.sha256("\n".join(traces[0]).encode()).hexdigest())
+    return dict(generated=generated(run,staged,flags),adapter_controls=compiled,receipts=receipt_trace(run,staged,flags),missing_return_refused=sorted(extra),transactions=len(traces[0]),sha256=hashlib.sha256("\n".join(traces[0]).encode()).hexdigest())
 
 def receipt_trace(run,staged,flags):
     from collections import Counter
@@ -62,3 +62,20 @@ def receipt_trace(run,staged,flags):
     (scratch/recorded.name).write_bytes(gzip.compress(result[0],mtime=0))
     assert gzip.decompress(recorded.read_bytes())==result[0]
     return dict(cases=dict(cases),total=sum(cases.values()),sha256=hashlib.sha256(result[0]).hexdigest())
+
+def generated(run,staged,flags):
+    # The stock implementation and the staged adapter share the same
+    # caller's Items and layout types in this test-only module.
+    from workspace import prepare
+    stock=prepare("generated")
+    p=stock/"text/engine/src/edit/source.rs"
+    body=(staged/"text/engine/src/edit/source.rs").read_text()
+    p.write_text(p.read_text()+"\n#[cfg(test)] mod generated_k {\n"+body+"\n}\n"+
+                 Path(__file__).with_name("generated.rs").read_text())
+    (stock/"text/engine/build.rs").write_bytes((staged/"text/engine/build.rs").read_bytes())
+    log=run("cargo","test","--locked","--offline","--release","-p","exact-text",
+            "--lib","te_generated_edits","--","--nocapture",env=dict(os.environ,**flags),cwd=stock)
+    row,=re.findall(r"EDIT_GENERATED (\d+) (\d+) (\d+) (\d+)",log)
+    n,rejected,windows,invalid=map(int,row)
+    assert n>=1000000 and rejected>0 and windows==2*n and invalid==128
+    return dict(seed=29,cases=n,refusals=rejected,windows=windows,invalid_single_byte_str=invalid)

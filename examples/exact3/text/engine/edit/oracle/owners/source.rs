@@ -9,7 +9,51 @@ fn main() {
             0
         );
     }
+    assert_eq!(
+        s.collect(1, b"", b"", 0, 0, 9, 3, &[0; 8], 0, 0).unwrap(),
+        0
+    );
+    assert_eq!(
+        s.collect(1, b"", b"", 0, 0, 9, 1, &[0; 8], 13, 5).unwrap(),
+        3
+    );
+    assert_eq!(
+        s.collect(1, b"", b"", 0, 0, 9, 4, &[0; 8], 14, 0).unwrap(),
+        3
+    );
+    assert_eq!(
+        s.collect(1, b"", b"", 0, 0, 9, 4, &[0; 7], 0, 0).unwrap(),
+        3
+    );
+    assert_eq!(
+        s.collect(1, b"", b"", 0, 1, 9, 1, &[0; 8], 0, 0).unwrap(),
+        1
+    );
+    assert_eq!(
+        s.collect(1, b"", b"x", 0, 0, 9, 0, &[0; 8], 0, 0).unwrap(),
+        2
+    );
+    assert_eq!(
+        s.collect(
+            1,
+            b"",
+            b"",
+            0,
+            0,
+            9,
+            4,
+            &[13, 14, 15, 16, 17, 18, 1, 0],
+            10,
+            52
+        )
+        .unwrap(),
+        0
+    );
     let mut dst = [0; 16];
+    assert_eq!(s.window(1, 3, 0, 0, 0, &mut dst).unwrap(), 4);
+    assert_eq!(&dst[5..12], &[13, 14, 15, 16, 17, 18, 1]);
+    assert_eq!(&dst[13..15], &[10, 52]);
+    assert_eq!(s.window(1, 4, 0, 0, 0, &mut dst).unwrap(), 0);
     assert_eq!(s.window(1, 0, 0, 0, 0, &mut dst).unwrap(), 1);
     assert_eq!(dst[3], 1);
     assert_eq!(s.window(1, 1, 0, 0, 0, &mut dst).unwrap(), 2);

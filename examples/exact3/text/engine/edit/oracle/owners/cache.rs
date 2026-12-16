@@ -7,6 +7,28 @@ fn main() {
     let mut where_at = [0; 3];
     let key = [1; 11];
     let none = u32::MAX;
+    let mut frame = [0; 7];
+    assert_eq!(s.request(0).unwrap(), none);
+    assert!(!s.seed(0, &mut [0; 11]).unwrap());
+    assert_eq!(s.frame(0, 0, 1, 2, 3, 4, 0, 1).unwrap(), none);
+    assert_eq!(s.frame(0, none, 1, 2, 3, 4, 2, 1).unwrap(), none);
+    assert_eq!(s.frame(0, none, 1, 2, 3, 4, 1, 2).unwrap(), none);
+    assert_eq!(s.frame(0, none, 1, 2, 3, 4, 0, 1).unwrap(), 0);
+    assert_eq!(s.frame(0, none, 1, 2, 3, 4, 0, 1).unwrap(), 0);
+    assert_eq!(s.frame(0, 0, 1, 2, 3, 4, 0, 1).unwrap(), 1);
+    assert!(!s.read_frame(0, 1, &mut [0; 6]).unwrap());
+    assert!(!s.read_frame(0, 2, &mut frame).unwrap());
+    assert!(s.read_frame(0, 1, &mut frame).unwrap());
+    assert_eq!(frame, [0, 1, 2, 3, 4, 0, 1]);
+    for i in 1..7 {
+        let mut f = frame;
+        f[i] ^= 1;
+        assert_eq!(
+            s.frame(0, f[0], f[1], f[2], f[3], f[4], f[5], f[6])
+                .unwrap(),
+            1 + i as u32
+        );
+    }
     assert!(!s.locate(0, 0, &mut where_at).unwrap());
     assert!(!s.policy(0, true).unwrap());
     assert_eq!(s.settle(0).unwrap(), -1);
@@ -56,6 +78,16 @@ fn main() {
             [0, 0, 0, 0, if local { 7 } else { 12 }, 0, (!local) as u32]
         );
         assert!(!s.window(0, changed, &mut window).unwrap());
+        let mut loaded = [0; 11];
+        assert!(s.seed(0, &mut loaded).unwrap());
+        assert_eq!(loaded, key);
+        assert!(!s.seed(0, &mut [0; 10]).unwrap());
+        let ticket = s.request(0).unwrap();
+        assert_ne!(ticket, none);
+        assert_eq!(s.request(0).unwrap(), none);
+        assert!(!s.reply(0, ticket + 1, true).unwrap());
+        assert!(s.reply(0, ticket, false).unwrap());
+        assert!(!s.reply(0, ticket, true).unwrap());
         if !local {
             assert!(s.refuse(0, changed).unwrap());
             assert_eq!(s.length(0).unwrap(), 10);
@@ -76,7 +108,9 @@ fn main() {
         }
         for _ in 0..5 {
             let id = s.request(0).unwrap();
+            assert_eq!(s.settle(0).unwrap(), -1);
             assert!(s.reply(0, id, true).unwrap());
+            assert!(!s.reply(0, id, true).unwrap());
         }
         assert_eq!(s.candidate(0, 0, 4).unwrap(), 2);
         assert!(!s.accept(0, 2, 4, 3, &[]).unwrap());

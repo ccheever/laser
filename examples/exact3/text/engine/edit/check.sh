@@ -7,6 +7,7 @@ if [[ -n "${LANE_ROOT:-}" ]]; then
 else
     export TMPDIR="$CARGO_TARGET_DIR/exact-text-edit"
 fi
+if [[ "${1:-}" == bench ]]; then export TMPDIR="$TMPDIR-bench"; fi
 mkdir -p "$TMPDIR"
 export CARGO_TARGET_DIR="$TMPDIR/target" CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export RUST_TEST_THREADS=4 PYTHONDONTWRITEBYTECODE=1

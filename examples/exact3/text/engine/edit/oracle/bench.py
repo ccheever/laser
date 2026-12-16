@@ -23,14 +23,19 @@ def executable(name):
 
 def sample(exe):
     start = time.perf_counter_ns()
-    child = subprocess.Popen([exe,"--exact","stream_at_two_sizes","--nocapture"],
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    log = child.stdout.read()
-    _, status, usage = os.wait4(child.pid, 0)
-    child.returncode = os.waitstatus_to_exitcode(status)
+    if sys.platform=="darwin":
+        measure=["/usr/bin/time","-l"]
+    else:
+        measure=["/usr/bin/time","-f","peak_kib=%M"]
+    log = subprocess.check_output([*measure,exe,"--exact","stream_at_two_sizes","--nocapture"],
+                             stderr=subprocess.STDOUT, text=True)
     elapsed = time.perf_counter_ns() - start
-    assert status == 0 and "1 passed" in log, log
-    return dict(ns=elapsed, peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024),
+    assert "1 passed" in log, log
+    if sys.platform=="darwin":
+        rss=int(next(s.split()[0] for s in log.splitlines() if "maximum resident set size" in s))
+    else:
+        rss=1024*int(next(s.split("=")[1] for s in log.splitlines() if s.startswith("peak_kib=")))
+    return dict(ns=elapsed, peak_rss_bytes=rss,
                 output=next(s for s in log.splitlines() if s.startswith("500 and 4000 appends:")))
 
 def bench():
@@ -49,3 +54,21 @@ def bench():
 
 if __name__=="__main__":
     bench()
+
+def prepare_benchmark():
+    """Build fresh release libraries. Skip test-only fault dispatch and vectors."""
+    import runpy
+    from groups import fragment, members
+    from run import run, here, laser
+    from workspace import prepare
+    plan=runpy.run_path(str(Path(__file__).with_name("stage.py")))
+    prepare("stock")
+    staged=prepare("integrated")
+    paths=[here/p for p in plan["support"]]+members("edit")
+    (scratch/"engine.lsrk").write_text("\n".join(fragment(p) for p in paths)+"\n")
+    run(laser,"build","engine.lsrk","--release","--lean","--target=native64","--emit-abi","native")
+    run("clang","-std=c11","-O3","-ffp-contract=off","-c","native/engine.c","-o","engine.o")
+    run("ar","rcs","libengine.a","engine.o")
+    run("rustc","--crate-type=rlib","--crate-name","engine_k","--edition=2021","-O",
+        "-L","native=.","-l","static=engine","native/engine.rs","-o","libengine_k.rlib")
+    plan["stage"](staged/"text/engine/src")

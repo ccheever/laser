@@ -79,3 +79,98 @@ Prepared and LineJob requests and holds typed projections, shape and
 exclusion callbacks, line arrays and stack handles. This is a partial
 port of edit.rs. All four inline cases also run one at a time through
 the combined engine, since only one case calls ParagraphState.
+
+## Adopting the shared owners
+
+At integration commit 2eb275736a the exact-text join requires native.txt
+to include every owner. The three edit bindings still build separately.
+The joined manifest now includes the published helpers without redeclaring
+their records. The stock and staged builds use the same Rust input types.
+
+The profile imports TeRunSafety and TeSafetyWord. It stores all four
+representations of safety and uses the run's logical cluster order.
+The adapter no longer calls CachedRun::safe_at. A box can close between
+two disjoint children. Keeping the parent links with te_box_enter and
+te_box_exit handles that case and supplies IDs for the common ancestor.
+
+A restart needs both sides of a break lookahead and the exact stack of
+active decorations. Keeping the whole Vec<Option<Restart>> in Rust made
+the adapter a second cache. The K session now stores both packed break
+triples, the bidi fields used for compatibility, neighboring levels and
+the canonical TeInlineBox prefix. The adapter reconstructs one boundary
+when a window starts, rebasing its checkpoint byte to zero for the new
+slice. The Prepared API requires typed BreakState and Checkpoint values.
+K handles matching, invalidation and ownership. VerticalAlign equality
+includes floats and private decimal words. The adapter still identifies
+equal alignment payloads for the stack. It only stores an opaque decimal
+handle for the styled source. All other source alignments use the flow
+codec's tag and raw word. The style table stores u64 values, including
+usize::MAX, with a reserved local entry for the default style.
+
+K drives the synchronous shape count through TeShapeWait. A second
+request while busy, a stale ticket, a second reply and an unmatched
+cancellation are refused. The shaper still runs in the caller. The line
+adapter supplies ranges for te_edit_place. K seals a TePlacementSpan
+and maps the line, selection extension, discretionary, text ranges,
+atomics and glyph clusters. The adapter copies results to the Rust
+Line projection. Signed block placement uses layout's lu_add.
+
+Selection controls the pair and band loops. No candidate pair, force
+counts or tab probe cross into edit at the current Rust API. Importing
+a helper without its caller would give no runtime evidence. See
+[the handoff](NOTES.md) for the exact producer changes. No local
+layout, Unicode or math fork is used. The base, layout and table inputs
+are the lead's unchanged vendor sources. Local K code supplies checked
+signed shifts, UTF-8 edge and scalar operations on validated str loans,
+and the two-bank source splice.
+
+## Differential boundaries
+
+The harness records probes in a disposable copy using observation
+hooks. UTF-8 admission, splice classifications and computed answers
+come from pinned Rust. The private span and inside probes reuse the
+corresponding stock expressions. A separate comparison records the
+receipts, pre-edit sizes, complete result or error, accepted epochs,
+post-edit sizes and line counts for the original streaming and inline
+tests. The three inline fixtures with no receipt use the lead's combined
+providers. The extra transaction suite compares the actual public line
+payloads in addition to the counts.
+
+Seed 29 produces a million valid UTF-8 documents plus invalid receipt
+ranges, stale epochs, empty edits, marker runs, CSS alignments, bidi
+controls and high style values. The deepest input has 512 nested boxes.
+The generated Rust test compares both the complete paragraph and a
+clipped window with stock StyledSource after every splice. It checks
+admission with str::get and replacement with String::replace_range.
+The source constructor accepts str. Invalid byte strings cannot enter
+that interface. The generator enumerates single bytes at the Rust str
+boundary. The 128 rejected bytes give no K UTF-8 decoder coverage.
+
+The signed length guard was found in the generated owner binding. Full
+native offsets do survive the scalar shift checks. That evidence does
+not extend to multi-gigabyte text. The initial source status was reduced
+to partial when the merged lead's length probe confirmed this limit.
+A separate limitation is that no release build of a single generated
+Rust wrapper proves native pointer lifetimes. Those are tested through
+the integrated calls and refusals.
+
+## Fault observations
+
+The instrumented releases record successful native returns. A separate
+test build selects one entry and a test that actually called it, then
+runs that test twice. One control returns an error before K runs and
+one replaces the answer with an error after K succeeds. Each must fail
+at the selected entry. These controls check that Rust consumes the
+Result. They cannot establish that every field of a successful result
+matters. Seeded K faults and the stock result comparisons test the data.
+
+The first exploratory profile sweep produced a nonterminating search
+after changing a loop comparison. Its Node process was stopped by PID.
+The recorded sweep runs Node with a timeout. The first index sweep
+tried to join the same declaration twice and refused the unchanged copy.
+index.lsrk only declares TeEditIndex. The check verifies the declaration
+directly and includes it in the users' hashes. It contributes no faults.
+An early supplemental fixture generator truncated a function at a blank
+line. Taking the entire function resolved LSR0105. The next run missed
+the left-hand invalid parent and passed 16 of 17 fault checks. Testing
+both orders rejects all 17. The raw sweep rows stay unchanged.

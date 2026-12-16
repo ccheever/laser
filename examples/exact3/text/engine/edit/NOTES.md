@@ -53,3 +53,9 @@ The K session owns raw tags, payloads and u64 style IDs. Only private
 AuthoredPercentage values need an opaque layout handle. The shared
 TeItem and TeSourcePiece store a local style ID. Zero remains the
 default for a replacement into empty text.
+
+The signed length guard is in both generated native owner bindings,
+including collect(text, flat). Like the lead's scan rows, both source
+files remain partial for R12. Please expose u64 source positions or
+a page index plus offset in TeSourcePiece, TeEditReceipt and the
+source columns before accepting larger paragraphs.
