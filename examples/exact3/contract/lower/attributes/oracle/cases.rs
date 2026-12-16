@@ -736,6 +736,12 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         let err = l
             .handler(tag, event, Some(control), &a, scope, 0, &mut Vec::new())
             .unwrap_err();
+        let mut selected=a.clone();
+        selected.name=event.into();
+        let selected_err=l.attr(tag,Some(control),&selected,scope,0,&mut Vec::new(),&mut Vec::new(),&mut None,None,&[]).unwrap_err();
+        answer("attr_event",format!(
+            "cl_attributes_attr_event(tag:{},event:{},control:{},msg:{})",
+            lit(tag),lit(event),lit(control),diag(Some(selected_err))));
         let msg = if err.id == "lower-handler" {
             diag(None)
         } else {

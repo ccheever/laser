@@ -27,26 +27,17 @@ miss still requires a scoped checker. The published lookup reads
 checked rows but cannot produce the check or its diagnostic. Supply
 the live CtFileLease, shapes, checker and the original occurrence and
 scope IDs to share a cache across visits. Retain gate, offset, variant
-and field handles. Supply one assembler
-for the whole body. Allocate fresh labels per request, and keep source
+and field handles. Supply one assembler for the whole body.
+Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
-With 9103dc16d5 merged, the parent assembles 636 files. Include
-shared/route_lower.lsrk and the route_sources selection in oracle/shared.py.
-The standalone route_ops sibling needs only the scalar schedule and ledger
-operations. The caller validates PlanCode before handing it to cl_guard_code.
-
-The 636-file combined.lsrk fails verification with eight LSR0102
-errors in collections. Please include plan_builder_empty and
-plan_builder_new from vendor/plan/shared/builder.lsrk and
-plan_bindings_of from tables.lsrk for collections/session.lsrk
-lines 87, 89 and 92. For collections/metrics.lsrk lines 17, 40
-and 80–83 include ks_scale_lookup, ks_style_value_new,
-ks_style_value_set and ks_style_validate with their dependencies
-from vendor/kernel/style/linked.lsrk. The flat builder selector
-and collections are outside the attributes group. See research.md
-for the control run and cutpoint diagnostics.
+Include shared/route_lower.lsrk and the route_sources and syntax_guards
+selections. Use groups.production_source after groups.assemble to
+link the kernel API. The old 636-file raw join predates those steps.
+For standalone staging the write-only syntax adapter uses the same
+schema as syntax/normalize, from lower/vendor/contract/syntax.
+The caller validates PlanCode before handing it to cl_guard_code.
 
 For routes the checked path and guard operations are now in use. Keep the
 original expression array, Shapes, Scope, string pool, assembler and locals
@@ -100,7 +91,8 @@ owner's arm ID, region site and assembler. cl_walk_step op 68 installs
 Ref::Local. It cannot replace a Ref::Derive load. cl_locals_push
 assigns VM slots, whereas these bindings must leave locals unchanged.
 Please lend the active ClCheckedJob and ClCheckedRegion plus
-a derive-aware scope operation, and return a branch ClViewRow root
+the derive indices assigned by the active job. ct_component_child
+can install them as kind 1. Return a branch ClViewRow root
 associated with that exact job and arm. Neither a Rust Scope clone
 nor a site index alone supplies those IDs. Then cl_checked_enter,
 cl_checked_active and cl_checked_leave can bracket the child call. Supply
@@ -139,7 +131,14 @@ Rust keeps the private Span expression extent on the original span
 handle. Forward its source-local ID from cs_ast_span when installing
 the document index.
 
-For handlers K maps raw Ty and option child tags to parameter classes.
+For handlers cl_handlers_dispatch checks catalogue events through
+cl_target_handler and the active control before looking up an action.
+A direct event call has no catalogue ordinal. The handler retains the
+direct guards for that case. Its arity diagnostic now calls the same
+cl_attributes_scope as match subjects, with a checked reply on a miss.
+The active action IDs and lifted action-prop mappings are lowerer
+state, separate from the lexical declaration index. They still need
+the live component visitor to lend them. K maps raw Ty and option child tags to parameter classes.
 K records each inferred display range or failure in occurrence order.
 A closed scalar outside inline accounting can use a private one-body
 ClCheckedJob and ClValueScope after the sharing lookup. K emits
@@ -159,14 +158,13 @@ and lifted pairs in ascending action order. The loader owns the
 checked component and signature handles for the duration of a call.
 K now stages PlanArgsRow entries and a PlanHandlersRow for zero or
 more completed arguments. cl_bind_push only stores property or style
-bindings. Select plan_builder_node_attached from the published
-vendor/plan/shared/builder.lsrk along with its transitive dependencies.
-It accepts typed event and argument arenas plus the element's admitted
-binding range and avoids appending the same bindings twice. The current
-flat join omits this function. cl_handlers_kind now resolves the wire ID
-from the declared event name. The active sharing and inline budget
-decisions still belong to the enclosing visitor. Use distinct Cargo targets for stock
-and joined Plan. The adapter reuses expressions_append when installed.
+bindings. The parent now selects plan_builder_node_attached. Supply
+the live typed event and argument arenas plus the element's admitted
+binding range for attachment without admitting the bindings twice.
+cl_handlers_kind now resolves the wire ID from the declared event
+name. The active sharing and inline budget decisions still belong to
+the enclosing visitor. Use distinct Cargo targets for stock and
+joined Plan. The adapter reuses expressions_append when installed.
 
 The shared typed service accepts a checked occurrence with its
 type and builder identity. The missing producer is the live scoped
@@ -180,5 +178,5 @@ display ranges do not identify checked entries. The arity failure
 path may infer arguments solely to render the error. Keep it
 separate from coercion of a successfully resolved argument.
 Provide the current ClScopeWalk frame including action depth on
-element, handler and path callbacks. Passing only the final Rust
-Scope lookup loses the sequence of pushes and pops.
+element, handler and path callbacks. The current projection captures
+the stack at one instant and cannot replay earlier pushes and pops.

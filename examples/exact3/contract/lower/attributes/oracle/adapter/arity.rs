@@ -15,7 +15,7 @@
                 action_param_tys.iter().enumerate().map(|(i,ty)|(argument_name(i),ty.clone())).collect()
             };
             let (mut rows,facts,pool)=crate::message_input::pack(args,&params,|arg|
-                contract_types::infer(arg,scope,&self.types.shapes).ok());
+                crate::attribute_scope::infer(arg,scope,&self.types.shapes).ok());
             loop {
                 let r=cl_ffi::cl_handlers_message(&mut rows,&facts,event.as_bytes(),control,name.as_bytes(),pool.as_bytes(),&mut dst).unwrap();
                 if r<=dst.len() as u64{return Err(crate::attribute_projection::error(&dst[..r as usize],a.span))}

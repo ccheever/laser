@@ -1,3 +1,6 @@
+from "element_scope.lsrk" import ClElementScope, ClTargetFrame, ClTargetChoice, cl_target_begin, cl_target_select, cl_target_handler, cl_target_leave
+from "pool.lsrk" import ClPool, cl_pool_begin
+// cl_attributes_enter is private to the flat attributes module.
 from "records.lsrk" import PlanCode, PlanText, PlanTable, PlanRange, PlanArgsRow, PlanHandlersRow, PlanEventKind
 from "admission.lsrk" import cl_admit_pending
 from "rows.lsrk" import plan_rows_new
@@ -186,11 +189,41 @@ fn cl_attributes_prop(props: Slice[u32],ai: u32) -> u32:
     else: hi=mid
   return CL_NONE
 
-@export_abi
+// Direct event calls have no catalogue ordinal. An attribute call
+// must reselect the same target before consulting the action table.
+fn cl_handlers_selected(tag,event,control: Slice[u8],present: bool,ordinal: u32,attr,text: Slice[u8],nodes: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if ordinal==CL_NONE: return cl_handlers(tag:,event:,control:,edit dst:)
+  var scope=cl_target_begin(generation:1,builder:0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  var pool=cl_pool_begin(generation:1)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  let id=cl_attributes_enter(edit scope:,edit frames:,edit pool:,edit bytes:,edit spans:,tag:,control:,present:,instance:CL_NONE,fonts:CL_NONE,count:0)
+  if id==CL_NONE: return CL_TAGS_BAD
+  var descriptor: FixedArray[u8,256]=fixed_new()
+  let choice=cl_target_select(scope:,frames:,builder:0,id:,pool:,bytes:,spans:,tag:,control:,name:attr,text:,nodes:,edit descriptor:descriptor.as_mut_slice())
+  if choice.frame!=id or choice.target.payload!=ordinal: return CL_TAGS_BAD
+  let n=cl_tags_entry(ordinal:,edit dst:descriptor.as_mut_slice())
+  if n==CL_NONE or n<2 or not cl_same(a:event,b:descriptor.as_slice().take(n).tail(1)): return CL_TAGS_BAD
+  let r=cl_target_handler(scope:,frames:,choice:,pool:,bytes:,spans:,tag:,control:,edit event:descriptor.as_mut_slice(),edit dst:)
+  if not cl_target_leave(edit scope:,frames:,generation:1,builder:0,id:): return CL_TAGS_BAD
+  return r
+
 pub fn cl_handlers_lookup(tag,event,control,name: Slice[u8],form,actions,root: u32,names: Slice[u8],ids,props: Slice[u32],types: Slice[u8],edit table: Slice[u32],edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
   facets fuel
-  let guard=cl_handlers(tag:,event:,control:,edit dst:)
+  var empty: FixedArray[u32,1]=fixed_new()
+  return cl_handlers_dispatch(tag:,event:,control:,present:control.len>0,ordinal:CL_NONE,attr:b"",text:b"",nodes:empty.as_slice().take(0),name:,form:,actions:,root:,names:,ids:,props:,types:,edit table:,edit reply:,edit dst:)
+
+@export_abi
+pub fn cl_handlers_dispatch(tag,event,control: Slice[u8],present: bool,ordinal: u32,attr,text: Slice[u8],nodes: Slice[u32],name: Slice[u8],form,actions,root: u32,names: Slice[u8],ids,props: Slice[u32],types: Slice[u8],edit table: Slice[u32],edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let guard=cl_handlers_selected(tag:,event:,control:,present:,ordinal:,attr:,text:,nodes:,edit dst:)
   if guard!=0: return guard
+  return cl_attributes_actions(name:,form:,actions:,root:,names:,ids:,props:,types:,edit table:,edit reply:,edit dst:)
+
+fn cl_attributes_actions(name: Slice[u8],form,actions,root: u32,names: Slice[u8],ids,props: Slice[u32],types: Slice[u8],edit table: Slice[u32],edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
   let size=table.len/2
   if reply.len<4 or size<=ids.len or props.len%2!=0 or not cl_tags_valid(names): return CL_TAGS_BAD
   for i in 0..<size: table[i]=0

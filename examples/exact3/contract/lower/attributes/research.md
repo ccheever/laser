@@ -714,3 +714,89 @@ checks retained the final 166 ledger entries, including 164 refusals
 and two equivalents. All 85 files in the read-only group were unchanged.
 I checked the compiler, source, test, vector and mutation hashes and the
 per-entry logs against evidence.json.
+
+## Shared services at 06c1a64c79
+
+The four revised paths are still partial at rung 3. See NOTES.md for
+the outstanding inputs. The parent now selects the Plan constructors
+and route, region and attached-node writers. The remaining limitation
+is passing one live job across providers and through general expression
+compilation. The Rust host still carries state across scalar calls.
+
+### Runtime changes
+
+* In phase 2 of guard compilation the adapter projects the immutable
+  File in postorder. The condition ID comes from identity during this
+  borrow. Equal spans need not designate the same expression. K opens
+  and publishes the file and uses the syntax traversal in cl_guard_names.
+  The successful prefix flows directly to cl_routes_guards. Only a
+  capacity refusal retries with larger loans. Cyclic derives, duplicate
+  roots, two distinct resources and an unresolved identifier exercise
+  the new boundary. Rebuilding the document per query trades time and
+  scratch memory for preserving private host identities. A persistent
+  document would remove that cost.
+* For subjects and diagnostic arguments, raw typed declarations are
+  borrowed outermost first. K interns spellings and postorder types,
+  builds the component directory, handles synthetic slots, and installs
+  region frames in lexical order. The returned ordinal materializes an
+  input Ty. The option child has its own ordinal. A single query owns
+  occurrence zero on a private file. A missing check requests the
+  checker before sealing, with separate missing, failed and invalid
+  results. A collection occurrence still requires placement checking
+  and the caller applies the shape bounds to resolved identifiers.
+* The element frame owns early routing, catalogue selection and empty
+  reset. Placeholder checks preserve the difference between absent and
+  present empty control. Attribute handlers reselect the same ordinal
+  and validate its catalogue event on the active control. Direct
+  handler calls have an event but no selection. Testing both paths
+  caught an earlier diagnostic for selectionchange on a view. This is
+  why the attribute refusal must precede the direct handler guard.
+* The raw frame and document projections live in the scratch copies of
+  contract-types and contract-syntax. The original workspace is untouched.
+  The syntax encoder adapts the write side of walk/oracle/adapter/project.py
+  and normalize/oracle/adapter/marshal_ast.py to the exact vendored schema.
+  The parent stage omits the sibling syntax tree. A staged harvest
+  matched all 1,722 pinned observations without it.
+
+### Development checks
+
+A missing cs_file_publish left the root absent after cs_ast_open.
+The new guard test first trapped on the undersized range fixture and
+then exposed this absent root. A separate range buffer and explicit
+file publication fixed both issues. The initial Rust projection also
+needed documentation lint scoping inside the scratch syntax adapter.
+A malformed newline in the temporary reference lookup and a missing
+geometry path in a manual reference run were corrected before harvest.
+Scope loading, handler dispatch and the guard test needed loop splits
+for Lean cutpoint checking. Direct malformed stream, UTF-8, tiny buffer,
+synthetic declaration, shadowing and type-boundary checks were added
+after the first mutation samples. The route sweep rejected its own
+control before the guard test was split. No sample from that failure
+enters the ledger.
+
+### Verification of the shared interfaces
+
+The parent selected 719 files in groups.assemble and added the
+linked kernel API in groups.production_source. The 720-file
+combined.lsrk reported PROVED and 43,318 of 70,725 sites certified
+on the pinned compiler. The remaining 27,407 sites retain checks.
+This replaces the obsolete missing Plan and kernel function finding
+from the raw 636-file build.
+
+The sweep retains the old three samples from a299825354 for
+shared, tables and scroll_bounds. I regenerated the old input hashes
+from a clean archive, checked their ledger digests and compared
+the current source, case hashes and focused programs byte for byte.
+The full reachable table and scroll programs are unchanged. Shared
+also has new callers in the edited files. The retained_from entries
+keep both the original hash set and the matching focused program
+hash alongside the new dependency context. No new sample was drawn
+for those files.
+
+The first read-only archive at b0dab640dc passed 307 three-arm tests,
+native verification and the negative suites. Both the K-only and full
+runs then stopped with “portable.cl_attributes_enter: Wasm Arena, Pool
+and Handle values must stay inside a call.” The helper is private in
+the flat module now. Its public callers exchange slices and scalars.
+The targeted portable rebuild passed all 307 tests. I repeated the
+attribute and handler sweeps after this visibility change.

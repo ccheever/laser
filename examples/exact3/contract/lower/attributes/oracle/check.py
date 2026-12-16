@@ -121,6 +121,10 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 publication_faults=[
+    ('revision:lease.revision,cond:,','revision:lease.revision,cond:root,','guard_names'),
+    ('result[0]=resolved.kind','result[0]=CL_NONE','scope_0'),
+    ('as_u64(choice.action)<<32','as_u64(0)<<32','targets'),
+    ('  return r\n\npub fn cl_handlers_lookup', '  return 0\n\npub fn cl_handlers_lookup', 'handler_0'),
     ('id_string:tag==3)','id_string:tag==4)','path_loans'),
     ('loan[0]!=generation or row!=loan[1]','loan[0]==0 or row!=loan[1]','guard_replies'),
     ('heap[2+3*i]=part.input','heap[2+3*i]=part.length','expanded'),
