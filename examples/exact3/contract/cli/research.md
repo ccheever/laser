@@ -938,3 +938,22 @@ files the group rejected 388 of 400 with 12 recorded equivalents and
 no timeouts. The source row remains partial while schema conversion
 retains Rust storage. The first run crossed the compiler pin change,
 so the group ran again on 3214567e with the unchanged mutation samples.
+
+### Shared clients on 3214567e
+
+The missing-path branch in resolve.rs now takes the complete ordered
+key bytes and end offsets. Unix path equality and policy membership
+are decided by paths/overlay_lookup.lsrk and the shared overlay,
+context and resolver stores. The adapter lends the input map keys
+and consumes K's reply. The group run at 953aed81e0 passed 1,803
+native cases, two wasm32 probes, all 43 bypass controls and one
+million generated resolutions (seed 187ef92a, 934,337 refusals and
+334,256 IO requests). It rejected all 40 overlay mutations, with
+428 rejected and 12 explained over the 440 samples in the group.
+
+The kernel style tree consumer is generated with the owner's
+shared/vendor.py tree selector. It supplies both the actual operation
+layout and the transaction used by the joined test. The CLI builder
+checks child ranges, stages the batch and hands the written prefix to
+the kernel. The bake group owns integration with resource lifetimes
+and patch application. No coverage row is promoted by that example.
