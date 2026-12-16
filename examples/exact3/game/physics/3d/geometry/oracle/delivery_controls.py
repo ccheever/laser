@@ -22,10 +22,10 @@ def controls():
     faults={
         "read":(module,"let request=kg::p3_geo_read","let request=0;"),
         "cast_shape":(query,"valid(kg::p3_cast_shape",'return Err(StepError::Invalid("convex query shape"));'),
-        "query_leaves":(query,"index.tree.query(bounds,visit)","return;"),
+        "query_leaves":(query,"index.tree.geometry_leaves(bounds,visit)","return;"),
         "next_packet":(query,"let packet=kg::p3_geo_packet","return Ok(None);"),
         "query_checked":(query,"let part=self.next_packet",'return Err(StepError::Invalid("query shape bounds"));'),
-        "query_parts":(query,"while let Some((next,part))=","return;"),
+        "query_parts":(query,"let batch=kg::p3_geo_visits","return;"),
     }
     assert set(active)==set(faults) and len(active)==len(faults),active
     try:
@@ -34,7 +34,7 @@ def controls():
             text=path.read_text()
             assert text.count(marker)==1
             begin=text.index(marker)
-            at=begin if key=="query_leaves" else text.index("{" if key=="query_parts" else ";",begin)+1
+            at=begin if key=="query_leaves" else text.index(";",begin)+1
             test='std::env::var("P3_DELIVERY").as_deref()==Ok("'+key+'")'
             if key=="read":
                 hook="let request=if "+test+"{0}else{request};"

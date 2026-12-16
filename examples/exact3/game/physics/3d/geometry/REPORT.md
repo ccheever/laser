@@ -41,7 +41,7 @@ stock comparison. Its stored rung3_passed value is false.
   NaNs. The check counts those under the R4 NaN exception. Every
   other word agreed, including the signs of zero. The six additional
   delivery controls each failed at least two original query tests.
-  Lean approved 3,880 sites and left 1,752 residual on each target
+  Lean approved 3,928 sites and left 1,781 residual on each target
   for the exact integrated source linked into Cargo.
 * With ignored cases included, the 15 library cases, four query cases
   and five physics-hulls dependent cases passed. The library cases
@@ -52,6 +52,12 @@ stock comparison. Its stored rung3_passed value is false.
   changed the observer output or exit. The first mutation sweep
   missed two edits. Generation and empty-rank checks brought the
   refusal count to eight of eight for seams/accepted.lsrk.
+* The query visitor replay matched 1,696 Wasm cases and 1,372
+  three-arm cases. A full first packet with space for additional
+  end offsets and an ordinary visit with a nonfinite coordinate
+  caught the two survivors. All eight sampled changes to
+  seams/visits.lsrk were refused on the rerun. The placement
+  and visit replays share observations with the base suite.
 * The earlier 14-group build-joined gate passed on native and Wasm.
   Those earlier results predate the new imports. The lead's
   shared checks passed 71 tests in 23 modules, five import tests and
@@ -84,15 +90,19 @@ growth. The caller still supplies the grant and witness closures.
 P3ProxyRow lacks relative pose and collider offset. Source ghost
 triangles need the transient layout. Patch keys are local to a pair.
 
-The 109-line query_shapes.rs now builds complete packed convex results
-in K in the Cargo projection. It still requires authored World lookups, access
-to the private physics-core Convex fields and capturing Rust visitors.
+The 109-line query_shapes.rs now resolves accepted poses, walks the
+tree, orders visits and builds complete packed convex results in K.
+A selected store has a local ordinal of zero. There is no persistent
+link from this borrow back to its containing World table. The adapter
+still requires authored World lookups, access to the private physics-core
+Convex fields and capturing Rust visitors.
 The separate stock-core observer still uses intermediate loans and
 the original mesh absolute value helper. The integrated projection
 clears the sign of negative zero in the query extent calculation.
-LSR0105 rejects an exported function parameter. K selects parts and returns the next position.
+LSR0105 rejects an exported function parameter. K returns batches and
+the next position. Rust holds the closure and drains the results.
 The standard geometry join omits the retained placement and directory
-providers listed in NOTES.md. A separate K consumer tested them.
+providers listed in NOTES.md. The extended Cargo check links them.
 Full scenes ran through the native projection. The three-arm vectors
 cover geometry operations within those scenes, which limits the
 test file claims to rung 1.
@@ -104,9 +114,9 @@ timings and interrupted or failed experiments.
 ## Repository gate
 
 The npm run check gate exceeded the 60-second budget on the latest
-run (60.04 seconds) and three earlier attempts (65.72, 60.63 and
-60.14 seconds). Each component passed separately
+run (60.05 seconds) and four earlier attempts (65.72, 60.63, 60.14
+and 60.04 seconds). Each component passed separately
 without altering the gate. All seven budget categories were within
 limits, all 22 budget tests passed, issue format passed and ref-check
-reported 337 LLP docs, 2,371 references, zero errors and zero unchecked.
+reported 337 LLP docs, 2,475 references, zero errors and zero unchecked.
 See repository-checks.txt for the command output.

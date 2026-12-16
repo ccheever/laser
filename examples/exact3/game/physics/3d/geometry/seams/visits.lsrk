@@ -1,0 +1,139 @@
+from "visitors.lsrk" import P3PartVisit, p3_visit_triangle, p3_visit_core, p3_visit_part, p3_visit_corner
+from "tree_nodes.lsrk" import P3TreeNodeRow, p3_node_load
+from "body.lsrk" import P3BodyRow, p3_body_find
+from "proxy.lsrk" import P3ProxyRow, p3_proxy_find
+from "geometry.lsrk" import P3GeometryRow, p3_geometry_store, p3_geometry_find
+from "shape_spans.lsrk" import P3ShapeSpan, p3_shape_span, p3_shape_find
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_lookup, p3_mesh_cluster_root
+
+// The directory has already narrowed the sealed table to one immutable
+// store. Its local ordinal is zero, without the table's three-word header.
+// Terrain loans can have extra support triangles outside the visible tree.
+fn p3_geo_store_size(row: P3GeometryRow, s: Slice[u32]) -> u32:
+	facets fuel
+	requires row.kind==3 or row.kind==4
+	let mesh=row.kind==4
+	let width=p3_shapes_item(s:, mesh:)
+	if width==0 or width>as_u64(s.len): return 0
+	let kind=row.kind-2
+	let span=p3_shape_span(kind:, ordinal: 0, start: 0, length: as_u32(width))
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	if not rows.push(span): return 0
+	var hulls: u32=1
+	if mesh: hulls=0
+	let i=p3_shape_find(rows:, hulls:, kind:, ordinal: as_u64(row.ordinal))
+	if i==rows.len: return 0
+	let selected=rows.at(i)
+	if not mesh: return selected.length
+	if s[3]!=2*s[1]-s[2]:
+		let transient=p3_mesh_view(s)
+		return transient.nodes.start+8*transient.nodes.count
+	var views: Arena[P3MeshView]=arena_new(0)
+	if not p3_mesh_register(edit rows: views, words: s, ordinal: selected.ordinal, start: selected.start, length: selected.length): return 0
+	let view=views.at(p3_mesh_lookup(meshes: views, ordinal: row.ordinal))
+	return view.length
+
+fn p3_geo_emit_sheet(part: P3PartVisit, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	var vertices: FixedArray[u64, 9]=fixed_new()
+	vertices[0]=f64_to_bits(part.ax)
+	vertices[1]=f64_to_bits(part.ay)
+	vertices[2]=f64_to_bits(part.az)
+	vertices[3]=f64_to_bits(part.bx)
+	vertices[4]=f64_to_bits(part.by)
+	vertices[5]=f64_to_bits(part.bz)
+	vertices[6]=f64_to_bits(part.cx)
+	vertices[7]=f64_to_bits(part.cy)
+	vertices[8]=f64_to_bits(part.cz)
+	var ids: FixedArray[u32, 10]=fixed_new()
+	ids[6]=3
+	for i in 0..<3:
+		ids[2*i]=p3_visit_corner(edge: i, end: false)
+		ids[2*i+1]=p3_visit_corner(edge: i, end: true)
+		ids[7+i]=ids[2*i]
+	return pc_convex(kind: 2, vertices: vertices.as_slice(), radius: 0.0, edges: 3, topology: ids.as_slice(), solid: false, edit dst:)
+
+record P3GeoBatch:
+	status: u32
+	next: u32
+	count: u32
+	needed: u32
+
+// An end offset is published for each complete convex. Resume only
+// after the caller has drained this batch in the order K supplied.
+fn p3_geo_drain(row: P3GeometryRow, s: Slice[u32], pose: GMPose, slot: u32, area: P3Box, start: u32, edit dst: Slice[u64], edit ends: Slice[u32]) -> P3GeoBatch:
+	facets fuel
+	requires row.kind<=4 and slot<0xffffffff and ends.len>0
+	let frame=p3_geo_resolved(row)
+	var visits: Arena[P3PartVisit]=arena_new(0)
+	var r=P3GeoBatch(status: 9, next: start, count: 0, needed: 0)
+	var cursor=start
+	let size=as_u32(pc_hull_size(kind: 2, vertices: 3, topology: 10))
+	for i in 0..<ends.len:
+		let v=p3_query_parts(frame:, s:, pose:, area:, start: cursor)
+		if v.mode==0:
+			cursor=0xffffffff
+			break
+		var part=p3_visit_core(slot)
+		if v.mode==2:
+			if i>=dst.len/size:
+				if i>0: break
+				r.status=8
+				r.needed=size
+				return r
+			part=p3_visit_triangle(slot:, ax: v.a.x, ay: v.a.y, az: v.a.z, bx: v.b.x, by: v.b.y, bz: v.b.z, cx: v.c.x, cy: v.c.y, cz: v.c.z)
+		if not p3_visit_part(edit rows: visits, part:): return r
+		cursor=v.next
+		if not part.triangle:
+			cursor=0xffffffff
+			break
+	var used: u32=0
+	for i in 0..<visits.len:
+		let part=visits.at(i)
+		if part.triangle:
+			let n=p3_geo_emit_sheet(part:, edit dst: dst.tail_mut(used))
+			if n==0: return r
+			used=used+n
+		else:
+			let core=p3_geo_packet(frame:, s:, pose:, area:, start:, cast: false, edit dst:)
+			if core.status!=0:
+				r.status=core.status
+				r.needed=core.needed
+				return r
+			used=core.used
+		ends[i]=used
+	r.status=0
+	r.count=visits.len
+	r.next=cursor
+	return r
+
+@export_abi
+fn p3_geo_visits(child: P3ProxyRow, body: P3BodyRow, frame: P3ConvexFrame, s: Slice[u32], area: P3Box, start: u32, edit dst: Slice[u64], edit ends: Slice[u32]) -> P3GeoBatch:
+	facets fuel
+	requires child.present<=1 and frame.tag<=4 and ends.len>0
+	let refused=P3GeoBatch(status: 9, next: start, count: 0, needed: 0)
+	let proxy=p3_geo_child_row(child)
+	if proxy.root!=body.id: return refused
+	let pose=p3_geo_accepted_pose(p3_geo_root(body:, id: proxy.root))
+	var locals: Arena[P3GeometryRow]=arena_new(0)
+	let local=p3_walk_placed(key: proxy.key, frame:, store: s)
+	if not p3_geometry_store(edit rows: locals, frame: local, clusters: local.parts): return refused
+	let slot=p3_geometry_find(rows: locals, key: proxy.key)
+	let row=locals.at(slot)
+	var width=s.len
+	if row.kind>=3:
+		width=p3_geo_store_size(row:, s:)
+		if width==0 or width>s.len: return refused
+	return p3_geo_drain(row:, s: s.take(width), pose:, slot:, area:, start:, edit dst:, edit ends:)
+
+// A tree with N physical slots emits at most N ids. The broad phase
+// owns both the left-first walk and the p3_hit_id sink.
+@export_abi
+fn p3_geo_leaves(tree: P3Tree, words: Slice[u32], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+	facets fuel
+	var walk=p3_tree_begin(tree)
+	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
+	if ids.len<tree.nodes or not p3_node_load(edit nodes:, words:, count: tree.nodes):
+		walk.count=0xffffffff
+		return walk
+	return p3_node_query(nodes:, walk:, bound:, edit ids:)

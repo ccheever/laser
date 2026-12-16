@@ -320,3 +320,41 @@ run. Those run in the original three-arm suite. Eight live result
 overrides in the observer each changed the answer or stopped execution.
 The search caller still computes per-axis grants and owns trajectory
 state. The rank and bound records alone cannot supply that operation.
+
+## Query delivery with the common visitor
+
+The integrated path imports the visitor, body, proxy, geometry, shape,
+mesh and tree modules. The broad provider supplies p3_hit_id. Each
+leaf call loads a snapshot and lends one id per physical slot, so
+draining the id list needs no Rust traversal cursor. This adds an
+O(nodes) result loan. The empty tree, free slots and live parent links
+remain the broad provider's responsibility. The private check exercises
+a left child at a larger physical index than the right child, a short
+loan, a truncated snapshot and the exact visit count.
+
+The test compares batches of one through four parts with the individual
+packets already checked against Rust. It observes every word, including
+both windings, repeated triangles, the terminal cursor, mismatched root
+generations and short-buffer retries. Two of the first eight mutations
+survived. Filling one packet while multiple end slots are available
+distinguishes a partial delivery from a retry. An infinite translation
+distinguishes a visit from a cast. The second run refused all eight.
+The original stock-core observer remains independent of the packed
+constructor. Only the Cargo workspace exposes the private projection.
+
+The 32-slot delivery array is a batch size. An exclusive next position
+resumes a long mesh query, and a large hull requests its exact packed
+capacity. The u32 span boundary on a single immutable store or packed
+convex remains unproved for larger native inputs. No claim covers
+arbitrary captures across the native ABI or an evolving World lookup.
+
+The integrated placement build had 3,880 Lean approvals and 1,752
+residual sites per target. With the visitor path the counts were
+3,928 and 1,781. The query check ran in an isolated copy of the group
+while the placement check finished. The assembled K input matched the
+live checkout byte for byte. All 202 test file hashes and 46 adapter
+input hashes matched at publication. Both runs had the same two
+failures as the original pin. All four query tests passed cleanly.
+The final six delivery faults caused 3, 2, 2, 2, 2 and 3 failures in
+entry order. The cast still exercises next_packet. The visitor now
+reads an ordered batch directly. The two controls reach separate calls.

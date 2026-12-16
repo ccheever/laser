@@ -5,7 +5,7 @@
 The group join still requires only rotation, convex, mesh and the three
 shared modules already supplied to geometry. The extended native test
 also links bodies, broad and terrain in plan order. It uses the K tree
-adapter with p3_tree_node_batch, p3_hit_id, rigid pose validation and
+adapter with p3_node_query, p3_hit_id, rigid pose validation and
 source geometry. The regular provider path remains usable without those
 later groups.
 
@@ -53,11 +53,18 @@ ShapeRef and RigidBody3D.motion_kind plus game/data's field cursor
 plan with the per-slot defaults, skip operations and reader position.
 A plain current-version byte slice cannot represent an evolving read.
 
+For query_shapes.rs include shared/visitors.lsrk after the broad tree
+providers. P3PartVisit owns winding and slot identity. The original
+query_leaves and query_parts clients accept capturing FnMut closures.
+Neither the id sink nor the visit row carries those captures or the
+private physics-core Convex destination. For a fully K caller, expose
+the consumer's query state and accept packed hulls and leaf ids there.
+For cast_shape expose authored::shape_geometry's validated World table
+lookup and its failure order. The current query takes a selected store,
+so the original table identity and ordinal are lost before that call.
+
 The extended geometry projection consumes the existing query constructor
-with Arena arguments. The common query caller needs a borrowed visitor
-context for leaves and parts, or K operations for all of the caller's
-captured search state. Please expose that state and the authored
-ShapeSource lookup from the World owner. The shared mesh reach helper
+with Arena arguments. The shared mesh reach helper
 uses pc_abs64, which preserves -0.0. The integrated geometry extent
 entry clears the sign bit as the Rust array map does. Please provide
 that behavior in shared wide geometry for the common join.

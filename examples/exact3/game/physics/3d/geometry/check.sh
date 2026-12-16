@@ -30,6 +30,7 @@ case "${1:-integrated}" in
         python3 -B geometry/oracle/packet.py verify
         cd "$live"
         python3 -B geometry/oracle/seam_check.py accepted verify
+        python3 -B geometry/oracle/seam_check.py visits verify
         if [[ "${1:-integrated}" == integrated ]]; then
             export P3_BUILD="$P3_BUILD/native"
             mkdir -p "$P3_BUILD"
@@ -46,6 +47,7 @@ case "${1:-integrated}" in
         python3 -B geometry/oracle/retained_sweep.py run
         python3 -B geometry/oracle/packet.py mutate
         cd "$live"
-        exec python3 -B geometry/oracle/seam_check.py accepted mutate ;;
+        python3 -B geometry/oracle/seam_check.py accepted mutate
+        exec python3 -B geometry/oracle/seam_check.py visits mutate ;;
     *) exec python3 -B oracle/group.py "$name" "$@" ;;
 esac

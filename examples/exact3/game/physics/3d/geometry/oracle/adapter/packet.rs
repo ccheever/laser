@@ -11,7 +11,7 @@ impl Geometry {
                 0 if packet.used==0=>return Ok(None),
                 0=>{
                     raw.truncate(packet.used as usize);
-                    return Ok(Some((packet.next,Convex::from_geometry_words(raw))));
+                    return Ok(Some((packet.next,Convex::from_geometry_words(&raw))));
                 }
                 1=>return Err(StepError::Invalid("query shape bounds")),
                 8=>{
@@ -29,9 +29,26 @@ impl Geometry {
 }
 pub(crate) fn query_parts(p:&Proxy,bounds:Aabb,mut visit:impl FnMut(Convex)){
     let area=kg::P3Box{lo:kv(bounds.min),hi:kv(bounds.max)};
+    let frame=k_frame(&p.parts);
+    let child=geo_child(p);
+    let body=geo_body(&p.body);
+    let store=k_store(&p.parts);
+    let mut raw=vec![0;1728];
+    let mut ends=[0;32];
     let mut start=0;
-    while let Some((next,part))=p.parts.next_packet(p.body.pose,area,start,false).unwrap(){
-        visit(part);
-        start=next;
+    while start!=u32::MAX {
+        let batch=kg::p3_geo_visits(&child,&body,&frame,store,&area,start,&mut raw,&mut ends).unwrap();
+        if batch.status==8 {
+            assert!(batch.needed as usize>raw.len());
+            raw.resize(batch.needed as usize,0);
+            continue;
+        }
+        assert_eq!(batch.status,0);
+        let mut at=0;
+        for &end in &ends[..batch.count as usize] {
+            visit(Convex::from_geometry_words(&raw[at..end as usize]));
+            at=end as usize;
+        }
+        start=batch.next;
     }
 }

@@ -65,7 +65,7 @@ the query delivery source have independent checks in retained-sweep.json
 and packet-sweep.json. oracle/isolated.py reconstructs the earlier
 four-group manifest in scratch and checks its join digest. This omits
 the new mesh access exports and broad-only imports in that replay.
-The integrated run and accepted-sweep.json use the live providers.
+The integrated run, accepted-sweep.json and visits-sweep.json use the live providers.
 
 The native check verifies the test files against the pin. It runs the
 assigned cases and the dependent with ignored tests enabled, then runs
@@ -93,8 +93,13 @@ The shared mesh snapshot records the pair before nearest-point lookup.
 
 ### Query delivery
 
-The Cargo projection calls p3_geo_packet with a frame, pose, area
-and exclusive cursor. K places vertices in a u64 arena and emits
+The Cargo projection calls p3_geo_visits with the proxy, root, frame,
+store, bounds and an exclusive cursor. K resolves the accepted pose
+independently of the working rotation. A p3_geo_leaves call loads the
+physical tree once. The broad provider records the ordered ids with
+p3_hit_id. Each query batch has its own P3PartVisit arena. A triangle
+retains winding and gets three edge pairs from p3_visit_corner. A
+core goes through p3_geo_packet, also used for a validated cast. K places vertices in a u64 arena and emits
 edge pairs and length-prefixed faces into a u32 arena. The constructor
 is the vendored physics-core pc_convex body specialized to those
 two arena types. The generated version changes the input types,
@@ -117,9 +122,9 @@ with zero. Its ordinary finite vectors do not exercise that distinction.
 ### Line counts
 
 The 18 production sources in join have 1,501 lines. The retained
-owner, directory and query delivery add 207 K lines. Shared placement adds 117. The local oracle
-has 552 lines of Rust adapters, 949 lines of other Rust including
-the benchmark, 950 lines of K probes and 1,356 lines of Python. These counts exclude generated bindings, lead scripts and
+owner, directory and query delivery add 207 K lines. Shared placement adds 117 and the query implementation adds 139. The local oracle
+has 569 lines of Rust adapters, 959 lines of other Rust including
+the benchmark, 1,033 lines of K probes and 1,378 lines of Python. These counts exclude generated bindings, lead scripts and
 other groups' providers. No scaffolding contributes to coverage.
 
 ## Swept regions
@@ -193,5 +198,5 @@ that implementation. The coverage table records the tested subset.
 | VolumeMoment, volume_moment | p3_volume_moment, p3_geo_mass | Optional result owns volume, centre and six inertia components |
 | PLANAR_QUERY, cast_shape | p3_query_planar, p3_cast_shape, p3_query_finite | Query caller retains validated pose and owns output loans |
 | Frame new, place, reach, Geometry query_core | P3MeshFrame, p3_query_frame, p3_query_place, p3_geo_query_extent, p3_query_core, p3_query_fill, p3_geo_packet, physics-core pc_convex | Binary64 values, topology and coordinates loaned for conversion to Convex |
-| query_parts | p3_query_parts, p3_query_node, p3_query_corner | Caller owns resumable cursor and visit closure |
-| query_leaves, query_node_visits | broad p3_tree_begin, p3_tree_query, P3TreeWalk.visits | Derived owns tree, visitor consumes ordered ids |
+| query_parts | p3_geo_visits, p3_query_parts, p3_query_node, p3_query_corner | K orders the visit arena and returns the next cursor. Rust invokes the closure |
+| query_leaves, query_node_visits | p3_geo_leaves, broad p3_node_query, p3_hit_id, P3TreeWalk.visits | Derived owns tree, visitor consumes ordered ids |

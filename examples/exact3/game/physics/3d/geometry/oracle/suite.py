@@ -13,7 +13,8 @@ def install(src):
     tree=src/"tree.rs"
     text=tree.read_text()
     tests=text[text.index('#[cfg(test)]\n#[path = "../tests/unit/overlaps.rs"]'):]
-    tree.write_text(Path("broad/oracle/adapter/tree.rs").read_text()+"\n"+tests)
+    leaves=Path("geometry/oracle/seams/leaves.rs").read_text()
+    tree.write_text(Path("broad/oracle/adapter/tree.rs").read_text()+"\n"+leaves+"\n"+tests)
     d=src/"geometry"
     # Only the projected physics-core exposes a packed hull constructor.
     # Save the regular client for the separate stock-core fault controls.
@@ -23,6 +24,7 @@ def install(src):
     frame=normal[normal.index("pub(crate) struct Frame("):normal.index("impl Geometry {")]
     frame=frame.replace("kg::p3_query_reach(","kg::p3_geo_query_extent(")
     packet=Path("geometry/oracle/adapter/packet.rs").read_text()
+    normal=normal.replace("index.tree.query(bounds,visit)","index.tree.geometry_leaves(bounds,visit)")
     query.write_text(normal[:normal.index("pub(crate) fn query_parts(")]+frame+packet+
                      normal[normal.index("#[cfg(all(test, debug_assertions))]"):])
     seam_adapter.apply(src)

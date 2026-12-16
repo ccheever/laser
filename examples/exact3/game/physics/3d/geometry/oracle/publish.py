@@ -27,13 +27,22 @@ def integration_proof(expected):
 
 def publish(integrated):
     report=read("evidence.json")
+    # The narrow replay resolves the vector symlink before its command
+    # logger substitutes $CRATE. Store the same portable path everywhere.
+    def relative(data):
+        for command in data["commands"]:
+            command["command"]=command["command"].replace(str(group.resolve())+"/","$CRATE/geometry/")
+    relative(report)
+    exchange=read("exchange.json")
+    relative(exchange)
+    write("exchange.json",exchange)
     verification={k:report[k] for k in ("exact3","compiler","rustc","host","vectors","sha256",
                   "vectors_sha256","wasm_vectors","three_arm_tests","native64","wasm32")}
     commands=report["commands"]
     end=next(i for i,c in enumerate(commands) if c["command"].startswith("$LASER verify geometry.lsrk --target=wasm32"))
     verification.update(mode="verify",commands=commands[:end+1])
     write("verification.json",verification)
-    for key in ["exchange","packet","accepted"]+(["integration","query-controls"] if integrated else []):
+    for key in ["exchange","packet","accepted","visits"]+(["integration","query-controls"] if integrated else []):
         path=key+".json"
         data=read(path)
         assert all(data[k]==report[k] for k in ("exact3","compiler","rustc","host"))

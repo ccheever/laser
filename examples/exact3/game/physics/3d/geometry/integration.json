@@ -557,15 +557,15 @@
     "game/physics/3d/tests/unit/corpus/scenes.rs": "e7690a422c80cebd436d357b8d4729670a700f99012e6b6566d31ba972b414d4",
     "game/physics/hulls/tests/world_sources.rs": "0e61e2e6868575ee65140ad1e36435baf86c2ec26d09d946248cde70f533c074"
   },
-  "source": "29ab2a74c7c7b0a0fbed929ee98195d6de2a647d31120b13daa15ebf0a689147",
-  "bindings": "5df61ed86108871018a950d1b5b8ca58ef3a7139bd9769adc98b25c1fb445eb9",
-  "object": "1cf95aba99accdec77ae1e2a4a293093cc82dc7a5016e3f6725251e9c6589ab9",
+  "source": "e3b1c72d2b29822fd252be82e88f7ce24b348a2cc0a1646fe133277331e663a1",
+  "bindings": "ace2d4597d2b7c15ad114884ed09c19548a2e09b8c783709388841d73eaa21ff",
+  "object": "35604c55091aca001caf9fe39b7363d23b59de1d760df9d3f697840b5e035f9e",
   "adapter": {
-    "geometry/oracle/adapter/convex.rs": "509bdcc32c9347766873660dca546ebde4eb9685e0c094136fed32f928ed4468",
+    "geometry/oracle/adapter/convex.rs": "ad64873229083dfab96068cba385074ad28ac2a29296ba720c3ae5666b5ac452",
     "geometry/oracle/adapter/frame.rs": "9d2fc2e80d2750d49d6c907a1ff636e487e517d85c6c605aa02a268fa363435f",
     "geometry/oracle/adapter/mass.rs": "21ab08db2009005beb161bd029eee6580fe6b479b95a654a6b34d766a9060792",
     "geometry/oracle/adapter/mesh_contact.rs": "62f4a5da8a4d80e98cf608e1837bea355faeaffa35659adcad032ce779afeea9",
-    "geometry/oracle/adapter/packet.rs": "d2145537f4b04d7b35800acb735cba20acdcab3837e4645c2c325b601c804823",
+    "geometry/oracle/adapter/packet.rs": "66773abcc02b88f0ef872d0d8cf7fd9acb94216954e09a68162a30c19a9b6e39",
     "geometry/oracle/adapter/parts.rs": "5d3333a2217fdc5e29b66db979f8760307b7d5de33e9a0c5989f6fd0d188d3f8",
     "geometry/oracle/adapter/query.rs": "b57c8ff61f33b55b07ebe2d7c229b5f9cf7e2b0324fb7e4114d51a0cba822d17",
     "geometry/oracle/adapter/read.rs": "c27900b9f6363dc727c327b6eafc33e7e209368a8bc4f66d4be1b16602d6f76a",
@@ -605,6 +605,7 @@
     "convex/oracle/adapter/seal.rs": "b4a93ad6889868887b1034a307995e665e872ddff387c181c0319db461305a76",
     "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1",
     "geometry/oracle/seam_adapter.py": "2731c645909c5b37e78a4df93c0b1569b7c77955c50d4af7697bfc8a2f0d5871",
+    "geometry/oracle/seams/leaves.rs": "ffefec8d7bb9ff105ba8d1de04a7229e8cec8e5a7e543594d74904dd4925e938",
     "geometry/oracle/seams/loans.rs": "06aefab4e5890f217f68d4334b9fc365a750d2824285922d19795d8b62af19bb"
   },
   "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
