@@ -1,0 +1,104 @@
+fn ks_gt_step(s: Slice[u8],tag: u32,edit v: Slice[u32],edit args: Slice[u64],edit words: Slice[u64],edit text: Slice[u8],edit req: Slice[u64],edit points: Slice[u64],edit tags: Slice[u32],edit payloads: Slice[u64]) -> u32:
+	var response: FixedArray[KsColorValue,1]=fixed_new()
+	response[0]=KsColorValue(tag:,a: 31,b: 0,c: 0,d: 0)
+	return ks_gradient_step(s:,response: response.as_slice(),edit v:,edit args:,edit words:,edit text:,edit req:,edit points:,edit tags:,edit payloads:)
+
+fn ks_gt_reader(s,t,trace: Slice[u8],failed: bool,edit offsets: Slice[u32]) -> u32:
+	facets fuel
+	var v: FixedArray[u32,18]=fixed_new()
+	var args: FixedArray[u64,321]=fixed_new()
+	var words: FixedArray[u64,321]=fixed_new()
+	var text: FixedArray[u8,320]=fixed_new()
+	var req: FixedArray[u64,4]=fixed_new()
+	var points: FixedArray[u64,66]=fixed_new()
+	var tags: FixedArray[u32,66]=fixed_new()
+	var payloads: FixedArray[u64,66]=fixed_new()
+	var tag: u32=7
+	var stage: u32=0
+	for turn in 0..<trace.len+1:
+		let action=ks_gt_step(s:,tag:,edit v: v.as_mut_slice(),edit args: args.as_mut_slice(),edit words: words.as_mut_slice(),edit text: text.as_mut_slice(),edit req: req.as_mut_slice(),edit points: points.as_mut_slice(),edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice())
+		if action==0: return 255
+		if action>256: return action-256
+		if action==4: return ks_gt_readback(t:,failed:,edit offsets:,v: v.as_slice(),points: points.as_slice(),tags: tags.as_slice(),payloads: payloads.as_slice())
+		if action!=stage+1: return 255
+		stage=action
+		if stage!=3:
+			tag=7
+			continue
+		stage=0
+		let at=offsets[0]
+		if at+8>trace.len: return 255
+		let n=trace.read_u32_le(at)
+		if as_u64(n)!=req[0] or not trace.eq_at(at+8,text.as_slice().take(n)): return 255
+		let answer=trace.read_u32_le(at+4)
+		tag=7
+		if answer==1: tag=0
+		if answer==2: tag=6
+		offsets[0]=at+8+n
+	return 255
+
+fn ks_gt_readback(t: Slice[u8],failed: bool,edit offsets: Slice[u32],v: Slice[u32],points: Slice[u64],tags: Slice[u32],payloads: Slice[u64]) -> u32:
+	if failed: return 0
+	let start=offsets[1]
+	if start+44+v[15]*8>t.len: return 255
+	for i in 0..<8:
+		if v[i]!=t.read_u32_le(start+i*4): return 255
+	if ks_gt_mix(v[8])!=t.read_u32_le(start+32) or v[9]!=t.read_u32_le(start+36) or v[15]!=t.read_u32_le(start+40): return 255
+	for j in 0..<v[15]:
+		if points[j]!=t.read_u64_le(start+44+j*8) or tags[j]!=0 or payloads[j]!=31: return 255
+	offsets[1]=start+44+v[15]*8
+	return 0
+
+fn ks_gt_workspace(slot: u32) -> u32:
+	let s=b"linear-gradient(red,blue)"
+	var v: FixedArray[u32,18]=fixed_new()
+	var args: FixedArray[u64,26]=fixed_new()
+	var words: FixedArray[u64,26]=fixed_new()
+	var text: FixedArray[u8,25]=fixed_new()
+	var req: FixedArray[u64,4]=fixed_new()
+	var points: FixedArray[u64,66]=fixed_new()
+	var tags: FixedArray[u32,66]=fixed_new()
+	var payloads: FixedArray[u64,66]=fixed_new()
+	var cap: FixedArray[u32,8]=fixed_new()
+	cap[0]=18
+	cap[1]=26
+	cap[2]=26
+	cap[3]=25
+	cap[4]=4
+	cap[5]=66
+	cap[6]=66
+	cap[7]=66
+	if slot<8: cap[slot]=cap[slot]-1
+	if slot>=9:
+		v[16]=1
+		v[13]=2
+		req[0]=3
+		req[1]=1
+		if slot==9: v[16]=4
+		if slot==10: v[14]=2
+		if slot==11: v[15]=67
+		if slot==12: v[17]=30
+		if slot==13: v[10]=26
+		if slot==14: args[1]=26
+		if slot==15: args[1]=0x1a00000000
+		if slot==16: req[1]=0
+		if slot==17: v[17]=29
+		if slot==18:
+			v[15]=66
+			v[13]=1
+		if slot==19:
+			v[15]=64
+			v[13]=1
+		if slot==20:
+			v[15]=63
+			v[13]=1
+	return ks_gt_step(s:,tag: 0,edit v: v.as_mut_slice().take_mut(cap[0]),edit args: args.as_mut_slice().take_mut(cap[1]),edit words: words.as_mut_slice().take_mut(cap[2]),edit text: text.as_mut_slice().take_mut(cap[3]),edit req: req.as_mut_slice().take_mut(cap[4]),edit points: points.as_mut_slice().take_mut(cap[5]),edit tags: tags.as_mut_slice().take_mut(cap[6]),edit payloads: payloads.as_mut_slice().take_mut(cap[7]))
+
+@export_abi
+fn test_ks_grad_reader_workspace() -> bool:
+	for i in 0..<17:
+		if i==8:
+			if ks_gt_workspace(i)!=1: return false
+		else if ks_gt_workspace(i)!=0: return false
+	if ks_gt_workspace(17)!=285 or ks_gt_workspace(18)!=284: return false
+	return ks_gt_workspace(19)==284 and ks_gt_workspace(20)==4

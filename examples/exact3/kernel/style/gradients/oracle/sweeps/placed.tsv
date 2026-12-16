@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gradients/placed.lsrk	4	1	<	<=	refused	0	for i in 0..<stops.len:
+gradients/placed.lsrk	5	1	(stops[i]>>32)!=0	true	refused	5	if (stops[i]>>32)!=0: return true
+gradients/placed.lsrk	5	1	true	false	refused	5	if (stops[i]>>32)!=0: return true
+gradients/placed.lsrk	5	1	(stops[i]>>32)!=0	false	refused	5	if (stops[i]>>32)!=0: return true
+gradients/placed.lsrk	9	1	geometry[0]==1	true	refused	6	if geometry[0]==1: return 1.0
+gradients/placed.lsrk	18	1	<	<=	refused	0	for i in 0..<stops.len:
+gradients/placed.lsrk	31	1	g[0]==2	false	refused	5	if g[0]==2:
+gradients/placed.lsrk	31	1	g[0]==2	true	refused	5	if g[0]==2:
+gradients/placed.lsrk	35	1	true	false	refused	5	return true
+gradients/placed.lsrk	41	1	false	true	refused	6	if not (start<=end): return false
+gradients/placed.lsrk	47	1	at>end	true	refused	6	if at>end: at=end
+gradients/placed.lsrk	49	1	true	false	refused	5	return true
+gradients/placed.lsrk	54	1	end<begin	true	refused	5	if end<begin: return 0
+gradients/placed.lsrk	58	1	<	<=	refused	0	for j in 0..<as_u32(cycles):
+gradients/placed.lsrk	60	1	not	(removed)	refused	6	if not ks_grad_cycle(stops:,first:,period:,cycle:,offset: j*stops.len,edit dst:): return 0
+gradients/placed.lsrk	60	1	not ks_grad_cycle(stops:,first:,period:,cycle:,offset: j*stops.len,edit dst:)	false	refused	6	if not ks_grad_cycle(stops:,first:,period:,cycle:,offset: j*stops.len,edit dst:): return 0
+gradients/placed.lsrk	71	1	>	>=	refused	5	if count>as_u64(dst.len): return count
+gradients/placed.lsrk	73	1	not needed	true	refused	5	if not needed:
+gradients/placed.lsrk	73	1	not needed	false	refused	6	if not needed:
+gradients/placed.lsrk	73	1	not	(removed)	refused	6	if not needed:
+gradients/placed.lsrk	78	1	<	<=	refused	0	for i in 0..<stops.len:
+gradients/placed.lsrk	79	1	==	!=	refused	5	if (stops[i]>>32)==1:
+gradients/placed.lsrk	79	1	(stops[i]>>32)==1	false	refused	5	if (stops[i]>>32)==1:
+gradients/placed.lsrk	82	1	not	(removed)	refused	5	if not ks_grad_fix(edit stops:):
+gradients/placed.lsrk	82	1	not ks_grad_fix(edit stops:)	true	refused	6	if not ks_grad_fix(edit stops:):
+gradients/placed.lsrk	87	1	repeating	false	refused	5	if repeating:
+gradients/placed.lsrk	89	1	period<=0.0	true	refused	5	if period<=0.0:
+gradients/placed.lsrk	90	1	<	<=	refused	6	if dst.len<2: return 2
+gradients/placed.lsrk	90	1	dst.len<2	true	refused	4	if dst.len<2: return 2
+gradients/placed.lsrk	94	1	>	>=	refused	5	if period*length/100.0<0.01 or 100.0/period>8192.0:
+gradients/placed.lsrk	100	1	count==0	true	refused	4	if count==0:
+gradients/placed.lsrk	100	1	==	!=	refused	5	if count==0:
+gradients/placed.lsrk	105	1	<	<=	refused	0	for i in 0..<stops.len:
+gradients/placed.lsrk	109	1	not	(removed)	refused	5	if not ks_grad_normalize(low:,high:,edit stops: dst.take_mut(as_u32(count))): return 0
+gradients/placed.lsrk	109	1	not ks_grad_normalize(low:,high:,edit stops: dst.take_mut(as_u32(count)))	true	refused	5	if not ks_grad_normalize(low:,high:,edit stops: dst.take_mut(as_u32(count))): return 0
+gradients/placed.lsrk	110	1	not ks_grad_resize(low:,high:,edit g:)	true	refused	6	if not ks_grad_resize(low:,high:,edit g:): return 0
+gradients/placed.lsrk	116	1	<	<=	refused	0	for i in 1..<ramp.len:
+gradients/placed.lsrk	118	1	<	<=	refused	0	for j in i-1..<i+1:
+gradients/placed.lsrk	126	1	>	>=	refused	5	if sums[3]>0.0:
+gradients/placed.lsrk	126	1	sums[3]>0.0	false	refused	5	if sums[3]>0.0:

@@ -76,3 +76,99 @@ one equivalent change. The shared color sweep also refused 37 of
 contract checks. Native and Wasm report status 4 on all three
 invalid calls. Pilot reports precondition violations. The first
 combined run was interrupted while running calc.
+
+## Timing plan for the gradient group
+
+Measure ordered gradient parsing and canonical CSS through the Rust
+interface. A batch contains a corner, repeating lengths, two layers,
+none, and a refusal. Compare the five outputs and the byte total.
+Use release Cargo and release K with 100 warmup batches and 3,000
+timed batches. Rotate and reverse order across nine trials with a
+second Rust invocation as a noise control. Report the paired median
+time ratio and process high-water RSS. This includes ABI copying,
+allocation and dispatch. No replacement decision follows.
+
+[observed] The isolated group check on compiler 3214567e now runs
+the original style and SVG suites without depending on the shared
+ledger. Both builds passed 153 and 30 tests respectively. The
+first slice matched 1,718 records, 82 tests and 50 seeded changes.
+The rendering pass compared 3,264 records including 203 complete
+sample sequences and 337 image spellings. No arithmetic tolerance
+was needed. An early benchmark using wait4 after a Python fork
+reported identical RSS for every invocation because it included
+the Python parent. The replacement uses the system time tool.
+
+[observed] The first layer transaction replay passed all 151 tests,
+then the generated comparison aborted at gradients_candidate.inc
+with “invalid K layer transaction”. The Rust binding accepted only
+diagnostics 1 through 29. The header parser also returns 30 and 31
+for invalid positions. The adapter now transports both.
+
+[observed] The adapter range repair passed the full generated comparison.
+The replay then failed the Wasm Lean gate in ks_gt_reader and its caller
+with “Lean cutpoint check failed” (1,703 of 2,555 sites approved).
+The provider loop can run at most three times for each trace record
+of at least eight bytes plus one final step. Bounding it by trace
+length plus one and separating the readback produced a certified Wasm
+replay with 1,728 of 2,557 sites approved. Node passed all 152 tests.
+
+## Reader and benchmark
+
+[observed] The callback binding used to own a per-argument loop and
+resize three vectors for up to twice the number of arguments. The
+K reader now keeps the cursor, pending provider, delayed error and
+staged count in a caller-lent frame. It reuses 66 slots, including
+the maximum possible two-stop overflow. The external lookup for
+each color is still observable in order, even after overflow.
+The caller supplies scratch proportional to the layer byte length
+for the two span lists and the token. On failure it drops all three
+and discards the frame. The adapter returns only committed layers.
+
+[observed] On the [nine paired trials](baseline.json) the medians
+were 48.51 ms Rust, 48.24 ms Rust control and 106.14 ms through the
+K overlay. The median of paired K/Rust ratios was 2.13. All three
+peak process RSS values were 2,359,296 bytes. This coarse process
+measure cannot isolate live heap or callback costs. Shared-machine
+noise was substantial. There is no evidence for replacing shipping
+Rust on performance grounds.
+
+[observed] Providers came from the parent vendor snapshot, colors,
+roles and shared/color.lsrk. No external helper was ported locally.
+The whole joined style source passed the compiler check (107 landed
+module paths, zero diagnostics). The parent check stopped before
+that point in oracle/shared.py waiting() with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+The group check builds its own isolated overlay. It cannot certify
+the full crate. The group still uses a flat join because it consumes
+private provider functions and shared definitions together. No new
+record declaration or duplicate provider is required.
+
+[observed] The standalone build with RUST_TREE, LANE_ROOT and
+EXACT3_BASE unset produced the same production K SHA-256 as the
+benchmark (50674ea6f57854e040033ec1ec46694e1d27d1cedfd6e27b53a2698788c7dd25).
+The image sweep initially accepted three mutations and the text
+sweep one. A three-position request in a three-slot destination
+and a short header with empty columns exposed the two real gaps.
+The ten final sweeps rejected 392 of 400 edits. The eight equivalent
+edits have [individual explanations](mutation-survivors.tsv).
+The reader replay uses the same fixed image and mask records as the
+component replay. It exercises provider retries by returning the
+recorded aggregate answer to the third request. The integrated
+example also takes early success paths through the actual providers.
+
+[observed] After the reader change the overlay forwarded the whole
+argument list through ks_gradient_step. The two suites again passed
+153 and 30 tests and both the stock oracle and the integrated example
+matched 3,264 records. The style tests reached 18 gradient bindings.
+The dependent reached none of the gradient bindings, so this is
+integration compatibility evidence only for that suite. The example
+distinguished 22 skipped bindings. Standalone K uses the owner-sized
+caller buffers in NOTES.md. The Rust shell provides their physical
+backing and retains its own public Vec and String representations.
+
+[observed] A negative row test tried taking a one-element window from
+a two-record slice and reusing that source. It failed with LSR0107
+for take and LSR1003 for conflicting loans. Separate fixed arrays
+sufficed. An early attempt to isolate the reader tests included two
+copies of ks_gt_record and ks_replay_gradients (LSR0102). Selecting
+only the replay helpers before the original dispatcher resolved it.
