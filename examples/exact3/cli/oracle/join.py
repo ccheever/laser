@@ -23,6 +23,10 @@ def groups(root=root):
         if name in seen or missing:
             raise ValueError(f'Invalid GROUPS.tsv order for {name}, already read {sorted(seen)}')
         seen.add(name)
+    # A leaf such as process can disappear without breaking any dependency.
+    landed = {p.parent.name for p in root.glob('*/join.list')} - {'op', 'governs'}
+    if landed - seen:
+        raise ValueError(f'CLI groups missing from GROUPS.tsv: {sorted(landed - seen)}')
     return rows
 
 
@@ -145,6 +149,47 @@ def stitch(work, rows, root=root):
     return [str(p.relative_to(root)) for p in paths],pending
 
 
+def native_exports(work):
+    # The archive includes imported modules and implicit exports as well
+    # as @export_abi declarations in joined.lsrk. Use the compiler's ABI.
+    abi = work / 'abi'
+    declarations = re.compile(r'^uint32_t (laser_\w+)\(', re.M)
+    headers = {h.name: declarations.findall(h.read_text())
+               for h in abi.glob('*.h') if h.name != 'laser_rt.h'}
+    if not headers.get('joined.h'):
+        raise RuntimeError('missing joined native ABI')
+    return sorted({name for names in headers.values() for name in names})
+
+
+def verify_wasm_exports(artifact, expected):
+    # Inspect the linked module without instantiating it or running any K.
+    inspect = """
+        const mod = new WebAssembly.Module(require('fs').readFileSync(process.argv[1]))
+        const functions = WebAssembly.Module.exports(mod).filter(e => e.kind === 'function')
+        console.log(JSON.stringify(functions.map(e => e.name)))
+    """
+    actual = json.loads(subprocess.check_output(['node', '-e', inspect, artifact], text=True))
+    missing = set(expected) - set(actual)
+    if missing:
+        raise RuntimeError(f'joined wasm32 missing {len(missing)} exports: {sorted(missing)[:5]}')
+
+
+def build_target(work, target, flags):
+    command=[os.environ['LASER'],'build','joined.lsrk','--release','--lean',*flags,'--json']
+    run=subprocess.run(command,cwd=work,text=True,capture_output=True)
+    if run.returncode:
+        print(run.stdout[:3000],run.stderr[:1500],file=sys.stderr)
+        raise RuntimeError('joined '+target+' build failed')
+    data=json.loads(run.stdout)
+    if not data['ok'] or data['verification_mode']!='lean4' or data.get('omitted'):
+        raise RuntimeError('incomplete joined '+target+' Lean build')
+    artifact = work / ('libjoined.a' if target == 'native' else 'joined.wasm')
+    if not artifact.is_file() or not artifact.stat().st_size:
+        raise RuntimeError('missing joined '+target+' output: '+artifact.name)
+    return dict(approved=data['lean_approved'], residual=data['lean_total']-data['lean_approved'],
+                command=['$LASER', *command[1:]])
+
+
 def build(work,rows,source=root):
     files, pending = stitch(work,rows,source)
     if pending or not files:
@@ -157,24 +202,16 @@ def build(work,rows,source=root):
             relative = str(path.relative_to(source))
             if relative not in included and re.search(r'^@export_abi\b', path.read_text(), re.M):
                 raise RuntimeError('CLI export missing from join: ' + relative)
-    result = dict(sources=files, pending=pending)
-    for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
-                          ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
-                                     '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152'])]:
-        command=[os.environ['LASER'],'build','joined.lsrk','--release','--lean',*flags,'--json']
-        run=subprocess.run(command,cwd=work,text=True,capture_output=True)
-        if run.returncode:
-            print(run.stdout[:3000],run.stderr[:1500],file=sys.stderr)
-            raise RuntimeError('joined '+target+' build failed')
-        data=json.loads(run.stdout)
-        if not data['ok'] or data['verification_mode']!='lean4' or data.get('omitted'):
-            raise RuntimeError('incomplete joined '+target+' Lean build')
-        artifact = work / ('libjoined.a' if target == 'native' else 'joined.wasm')
-        if not artifact.is_file() or not artifact.stat().st_size:
-            raise RuntimeError('missing joined '+target+' output: '+artifact.name)
-        result[target]=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
-                            command=['$LASER',*command[1:]])
-    return result
+    native = build_target(work, 'native', ['--emit-abi', 'abi', '--static-lib', 'libjoined.a'])
+    exports = native_exports(work)
+    # An unreferenced host entry point is dead code to the Wasm linker.
+    flags = ['--target=wasm32']
+    for name in exports:
+        flags.extend(['--wasm-export', name])
+    flags.extend(['--wasm-ld-arg', '-z', '--wasm-ld-arg', 'stack-size=2097152'])
+    wasm = build_target(work, 'wasm32', flags)
+    verify_wasm_exports(work / 'joined.wasm', exports)
+    return dict(sources=files, pending=pending, exports=len(exports), native=native, wasm32=wasm)
 
 
 def inputs(folder):
@@ -225,7 +262,7 @@ def main(mode):
     if mode=='build':
         with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR'],prefix='joined_') as tmp:
             joined=build(Path(tmp),rows)
-        print('Joined',len(rows),'groups,',len(joined['sources']),'sources')
+        print('Joined',len(rows),'groups,',len(joined['sources']),'sources,', joined['exports'], 'ABI exports')
         for target in ('native','wasm32'):
             result=joined[target]
             print(target,'Lean approved',result['approved'],'residual',result['residual'])
