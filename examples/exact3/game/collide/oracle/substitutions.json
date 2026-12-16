@@ -1,6 +1,6 @@
 {
-  "targets": 54,
-  "refused": 62,
+  "targets": 59,
+  "refused": 67,
   "cases": [
     [
       "src/contact.rs",
@@ -145,12 +145,32 @@
     [
       "src/placed.rs",
       3,
-      "co_place"
+      "co_collider_payload"
     ],
     [
       "src/placed.rs",
       4,
+      "co_place"
+    ],
+    [
+      "src/placed.rs",
+      5,
       "co_extent"
+    ],
+    [
+      "src/placed.rs",
+      6,
+      "co_sphere"
+    ],
+    [
+      "src/placed.rs",
+      7,
+      "co_capsule"
+    ],
+    [
+      "src/placed.rs",
+      8,
+      "co_box"
     ],
     [
       "src/refusal.rs",
@@ -290,26 +310,31 @@
     [
       "src/world.rs",
       3,
-      "co_allows"
+      "co_collider_read"
     ],
     [
       "src/world.rs",
       4,
-      "co_prepare"
+      "co_allows"
     ],
     [
       "src/world.rs",
       5,
-      "co_sort_hits"
+      "co_prepare"
     ],
     [
       "src/world.rs",
       6,
-      "co_box_query"
+      "co_sort_hits"
     ],
     [
       "src/world.rs",
       7,
+      "co_box_query"
+    ],
+    [
+      "src/world.rs",
+      8,
       "co_batch"
     ]
   ]

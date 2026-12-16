@@ -1,0 +1,12 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "fast": "./check.sh wasm-replay",
+  "run": "./check.sh replay",
+  "samples": 40,
+  "inputs": {
+    "collider.lsrk": "146dc5eabe276df9b013037a500de37fcad3c402ebe6ecbb12814fac3e87919d",
+    "check_collider.lsrk": "f14ea2a0a1c6904bc9c8c0f1f14d2134d3c2a8968e218ffc178e4b292f2fefd5",
+    "check.sh": "fefeda469aadfbe9467b16d728de2276a3b2f3768a90732f924d494c67e67ce8",
+    "kmutate.tsv": "d451c24ee301e4d52f24c1943443355a417e9247e2d4cd498797088eeac426a2"
+  }
+}

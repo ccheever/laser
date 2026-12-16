@@ -206,6 +206,11 @@ if wasm:
     run('node','oracle/wasm.mjs')
     e['wasm_passed']=len(vectors)
     e['wasm_total_passed']=r['passed']
+run('bash','shared/check.sh')
+client=json.loads((s/'column/client.json').read_text())
+e['column_client']=dict(arms=client['arms'],passed=client['passed'],wasm=wasm)
+rust('registered',True)
+e['column_reads']=int(run(s/'registered').strip())
 rust('contact_order',True)
 e['contact_rows']=int(run(s/'contact_order').strip())
 # Stop at the first mismatch. Only a successfully compiled suite with a

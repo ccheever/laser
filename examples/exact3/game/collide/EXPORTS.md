@@ -28,6 +28,8 @@ bits to row zero. Supply `first`, the absolute index of row zero, and a u64
 | Public operation | Contract |
 |---|---|
 | `co_collider_find(rows, generations, present, first, id)` | Returns a zero-based slot or `rows.len` for a missing bit, stale generation, different generation column length, missing word or out-of-window index. Read `rows[slot]` only on success. |
+| `co_collider_read(rows, generations, present, first, id, edit dst)` | Finds and copies one descriptor. A miss or malformed input returns false without changing the destination. |
+| `co_collider_payload(rows, slot, edit dst)` | Copies an already admitted row by slot. Both copy operations require exactly ten u32 words and reject invalid tags and sensor values. |
 | `co_collider_store(edit rows, generations, edit present, first, id, value)` | Creates or replaces a row and sets its bit. A bad address, tag or sensor returns false with both loans unchanged. |
 | `co_collider_remove(generations, edit present, first, id)` | Clears only the matching presence bit. Returns false for a miss. Payload bytes in an absent slot are unspecified. |
 | `co_sphere(radius)`, `co_capsule(radius, half_height)`, `co_box(half_x, half_y, half_z)` | Construct the corresponding shape from raw words. |
@@ -42,3 +44,11 @@ and retains no borrow. A reader may branch on `c.shape.tag` and read
 `c.shape.radius`, `c.shape.half_height` or the three half extents, in addition
 to the offset, layer and sensor fields. World registration, open game types
 and the physics consumer's adoption stay with their respective owners.
+
+## Compact read result
+
+Words 0 through 3 are the shape tag and three dimension words. A sphere
+has radius and two zeros, a capsule has radius, half height and zero, and
+a box has half extents x, y and z. Words 4 through 6 hold the offset.
+Words 7 through 9 hold `on`, `touches` and `sensor`. A K caller can use
+`co_collider_find` and read the nested record directly to avoid copying.

@@ -1,4 +1,4 @@
-from "collider.lsrk" import CoShape, CoCollider, co_sphere, co_capsule, co_box, co_collider_new, co_collider_sensor, co_collider_at, co_collider_on, co_collider_touches, co_collider_find, co_collider_store, co_collider_remove, co_collider_allows, co_collider_trigger
+from "collider.lsrk" import CoShape, CoCollider, co_sphere, co_capsule, co_box, co_collider_new, co_collider_sensor, co_collider_at, co_collider_on, co_collider_touches, co_collider_find, co_collider_store, co_collider_remove, co_collider_allows, co_collider_trigger, co_collider_payload, co_collider_read
 
 pub fn test_column() -> bool:
 	var rows: FixedArray[CoCollider,2]=fixed_new()
@@ -59,8 +59,12 @@ pub fn test_page_edges() -> bool:
 	if co_collider_find(rows: rows.as_slice(),generations: g.take(64),present: present.as_slice(),first:,id: 0xffffffbf)!=65: return false
 	if co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first:,id: 0xffffffff)!=65: return false
 	if co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first:,id: 0xffffffff,value: alt): return false
+	// Padding following the loan can belong to another window. A miss
+	// must never be used as a slot, even when that bit happens to be set.
+	present[1]=3
 	if co_collider_remove(generations: g,edit present: present.as_mut_slice(),first:,id: 0xffffffff): return false
-	if rows[64].shape.radius!=7 or present[1]!=1: return false
+	if rows[64].shape.radius!=7 or present[1]!=3: return false
+	present[1]=1
 	if not co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first:,id:,value: alt): return false
 	if rows[64].shape.half_x!=42 or rows[64].sensor!=1: return false
 	if not co_collider_remove(generations: g,edit present: present.as_mut_slice(),first:,id: 0xfffffffe): return false
@@ -84,10 +88,47 @@ pub fn test_invalid_write() -> bool:
 	if present[0]!=0 or rows[0].on!=0: return false
 	return co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first: 0,id: 1)==1
 
+pub fn test_payload() -> bool:
+	var rows: FixedArray[CoCollider,2]=fixed_new()
+	var g: FixedArray[u32,2]=fixed_new()
+	var p: FixedArray[u64,1]=fixed_new()
+	var a: FixedArray[u32,10]=fixed_new()
+	g[1]=3
+	p[0]=2
+	let id: u64=0x300000101
+	let c=co_collider_sensor(co_box(half_x: 8,half_y: 9,half_z: 10))
+	let shifted=co_collider_at(c:,x: 11,y: 12,z: 13)
+	rows[1]=co_collider_on(c: co_collider_touches(c: shifted,mask: 15),mask: 14)
+	if not co_collider_read(rows: rows.as_slice(),generations: g.as_slice(),present: p.as_slice(),first: 256,id:,edit dst: a.as_mut_slice()): return false
+	if a[0]!=2 or a[9]!=1: return false
+	for i in 1..<9:
+		if a[i]!=i+7: return false
+	if co_collider_read(rows: rows.as_slice(),generations: g.as_slice(),present: p.as_slice(),first: 256,id: 257,edit dst: a.as_mut_slice()): return false
+	var short: FixedArray[u32,9]=fixed_new()
+	if co_collider_payload(rows: rows.as_slice(),slot: 0,edit dst: short.as_mut_slice()): return false
+	if a[0]!=2 or a[9]!=1: return false
+	rows[0]=co_collider_new(co_capsule(radius: 22,half_height: 33))
+	if not co_collider_payload(rows: rows.as_slice(),slot: 0,edit dst: a.as_mut_slice()): return false
+	if a[0]!=1 or a[1]!=22 or a[2]!=33 or a[3]!=0 or a[9]!=0: return false
+	var s=co_sphere(44)
+	s.half_height=66
+	var invalid=co_collider_new(s)
+	rows[1]=invalid
+	if not co_collider_payload(rows: rows.as_slice(),slot: 1,edit dst: a.as_mut_slice()): return false
+	if a[0]!=0 or a[1]!=44 or a[2]!=0 or a[3]!=0: return false
+	invalid.sensor=2
+	rows[0]=invalid
+	if co_collider_payload(rows: rows.as_slice(),slot: 0,edit dst: a.as_mut_slice()): return false
+	s.tag=3
+	rows[0]=co_collider_new(s)
+	if co_collider_payload(rows: rows.as_slice(),slot: 0,edit dst: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==44 and a[9]==0
+
 @export_abi
 pub fn run_column_tests() -> u32:
 	if not test_column(): return 1
 	if not test_shapes(): return 2
 	if not test_page_edges(): return 3
 	if not test_invalid_write(): return 4
+	if not test_payload(): return 5
 	return 0

@@ -93,3 +93,34 @@ pub fn co_collider_allows(a,b: CoCollider) -> bool:
 
 pub fn co_collider_trigger(a,b: CoCollider) -> bool:
 	return (a.sensor!=0 or b.sensor!=0) and ((a.on&b.touches)!=0 or (b.on&a.touches)!=0)
+
+// Compact descriptor shared by placement and column readers. A malformed
+// loan or row leaves the destination untouched.
+@export_abi
+pub fn co_collider_payload(rows: Slice[CoCollider],slot: u32,edit dst: MutSlice[u32]) -> bool:
+	if slot>=rows.len or dst.len!=10: return false
+	let c=rows[slot]
+	let s=c.shape
+	if s.tag>2 or c.sensor>1: return false
+	dst[0]=s.tag
+	if s.tag==2:
+		dst[1]=s.half_x
+		dst[2]=s.half_y
+		dst[3]=s.half_z
+	else:
+		dst[1]=s.radius
+		dst[2]=0
+		if s.tag==1: dst[2]=s.half_height
+		dst[3]=0
+	dst[4]=c.offset_x
+	dst[5]=c.offset_y
+	dst[6]=c.offset_z
+	dst[7]=c.on
+	dst[8]=c.touches
+	dst[9]=c.sensor
+	return true
+
+@export_abi
+pub fn co_collider_read(rows: Slice[CoCollider],generations: Slice[u32],present: Slice[u64],first: u32,id: u64,edit dst: MutSlice[u32]) -> bool:
+	let slot=co_collider_find(rows:,generations:,present:,first:,id:)
+	return co_collider_payload(rows:,slot:,edit dst:)

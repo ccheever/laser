@@ -68,7 +68,11 @@ match port_ffi::co_order(self.distance.to_bits(),other.distance.to_bits(),key(se
 }''')
 a=t.index('        let sensors = always')
 b=t.index('        self.work.bump',a)
-t=t[:a]+'''        let seen=port_ffi::co_allows(false,filter.layers,collider.on,collider.sensor,always||filter.sensors,filter.unlayered,self.seeds()).unwrap();
+t=t[:a]+'''        let loan=crate::placed::column(&collider);
+        let id=(u64::from(e.generation)<<32)|u64::from(e.index);
+        let mut words=[0;10];
+        if !port_ffi::co_collider_read(&[loan],&[e.generation],&[1],e.index,id,&mut words).unwrap() { return None; }
+        let seen=port_ffi::co_allows(false,filter.layers,words[7],words[9]!=0,always||filter.sensors,filter.unlayered,self.seeds()).unwrap();
 '''+t[b:]
 p.write_text(t.replace('if requests != results','if port_ffi::co_batch(requests as u64,results as u64).unwrap()!=0'))
 p=src/'pair.rs'
@@ -369,3 +373,6 @@ t=t[:a]+'''        #[cfg(debug_assertions)]
         for list in &found[..n] { self.work.bump(3,list.len() as u64); }'''+t[b:]
 assert 'bump(|' not in t
 p.write_text(t)
+
+p=src/'placed.rs'
+p.write_text(p.read_text()+Path('oracle/adapter/column.rs').read_text())

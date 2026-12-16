@@ -37,6 +37,24 @@ def verify():
     cache = json.loads(Path('oracle/sweeps.json').read_text())
     pin = os.environ.get('K_PIN') or os.environ['LASER_PIN']
     assert cache['compiler'] == pin, 'mutation samples belong to another compiler'
+    # The public importer is compiled in isolation. Its mutation run does
+    # not consume the joined game's vectors or its vendor tree.
+    client = json.loads(Path('shared/sweeps.json').read_text())
+    assert client['compiler'] == pin
+    files = ['collider.lsrk', 'check_collider.lsrk', 'check.sh', 'kmutate.tsv']
+    assert client['inputs'] == {f: digest(Path('shared')/f) for f in files}
+    trials = records('shared/kmutate.tsv')
+    assert len(trials) == client['samples'] == 40
+    # kmutate records line numbers but no column. Distinct operators on
+    # one source line can therefore have the same printed key.
+    from collections import Counter
+    counts = Counter(key(r) for r in trials)
+    lines = Path('shared/collider.lsrk').read_text().splitlines()
+    for row in trials:
+        assert row['file'] == 'collider.lsrk' and row['result'] == 'refused', row
+        assert row['source'] == lines[int(row['line'])-1].strip(), row
+        assert counts[key(row)] <= row['source'].count(row['was']), row
+    print('shared/collider.lsrk', len(trials), 'refused')
     actual = inputs()
     assert actual == cache['inputs'], sorted(
         p for p in actual.keys() | cache['inputs'].keys()

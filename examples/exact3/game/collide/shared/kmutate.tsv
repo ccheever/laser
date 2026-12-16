@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+collider.lsrk	59	1	or	and	refused	4	if index<first or generations.len!=n: return n
+collider.lsrk	59	1	<	<=	refused	3	if index<first or generations.len!=n: return n
+collider.lsrk	59	1	index<first or generations.len!=n	false	refused	4	if index<first or generations.len!=n: return n
+collider.lsrk	59	1	index<first or generations.len!=n	true	refused	5	if index<first or generations.len!=n: return n
+collider.lsrk	61	1	slot>=n or slot/64>=words	false	refused	2	if slot>=n or slot/64>=words: return n
+collider.lsrk	61	1	>=	>	refused	5	if slot>=n or slot/64>=words: return n
+collider.lsrk	62	1	generations[slot]!=as_u32(id>>32)	true	refused	4	if generations[slot]!=as_u32(id>>32): return n
+collider.lsrk	62	1	generations[slot]!=as_u32(id>>32)	false	refused	5	if generations[slot]!=as_u32(id>>32): return n
+collider.lsrk	67	1	slot==rows.len	false	refused	3	if slot==rows.len: return slot
+collider.lsrk	68	1	((present[slot/64]>>(slot&63))&1)==0	false	refused	4	if ((present[slot/64]>>(slot&63))&1)==0: return rows.len
+collider.lsrk	75	1	slot==rows.len or value.shape.tag>2 or value.sensor>1	true	refused	4	if slot==rows.len or value.shape.tag>2 or value.sensor>1: return false
+collider.lsrk	75	1	==	!=	refused	4	if slot==rows.len or value.shape.tag>2 or value.sensor>1: return false
+collider.lsrk	75	1	>	>=	refused	4	if slot==rows.len or value.shape.tag>2 or value.sensor>1: return false
+collider.lsrk	75	1	or	and	refused	3	if slot==rows.len or value.shape.tag>2 or value.sensor>1: return false
+collider.lsrk	78	1	true	false	refused	5	return true
+collider.lsrk	82	1	==	!=	refused	4	if slot==generations.len: return false
+collider.lsrk	82	1	slot==generations.len	true	refused	3	if slot==generations.len: return false
+collider.lsrk	82	1	slot==generations.len	false	refused	4	if slot==generations.len: return false
+collider.lsrk	85	1	(old&bit)==0	false	refused	6	if (old&bit)==0: return false
+collider.lsrk	85	1	==	!=	refused	4	if (old&bit)==0: return false
+collider.lsrk	85	1	false	true	refused	3	if (old&bit)==0: return false
+collider.lsrk	87	1	true	false	refused	5	return true
+collider.lsrk	92	1	!=	==	refused	3	return (a.on&b.touches)!=0 and (b.on&a.touches)!=0
+collider.lsrk	92	1	!=	==	refused	5	return (a.on&b.touches)!=0 and (b.on&a.touches)!=0
+collider.lsrk	95	1	and	or	refused	3	return (a.sensor!=0 or b.sensor!=0) and ((a.on&b.touches)!=0 or (b.on&a.touches)!=0)
+collider.lsrk	95	1	!=	==	refused	5	return (a.sensor!=0 or b.sensor!=0) and ((a.on&b.touches)!=0 or (b.on&a.touches)!=0)
+collider.lsrk	95	1	!=	==	refused	2	return (a.sensor!=0 or b.sensor!=0) and ((a.on&b.touches)!=0 or (b.on&a.touches)!=0)
+collider.lsrk	101	1	false	true	refused	3	if slot>=rows.len or dst.len!=10: return false
+collider.lsrk	101	1	slot>=rows.len or dst.len!=10	true	refused	3	if slot>=rows.len or dst.len!=10: return false
+collider.lsrk	101	1	>=	>	refused	4	if slot>=rows.len or dst.len!=10: return false
+collider.lsrk	101	1	!=	==	refused	5	if slot>=rows.len or dst.len!=10: return false
+collider.lsrk	104	1	>	>=	refused	3	if s.tag>2 or c.sensor>1: return false
+collider.lsrk	104	1	or	and	refused	4	if s.tag>2 or c.sensor>1: return false
+collider.lsrk	104	1	>	>=	refused	4	if s.tag>2 or c.sensor>1: return false
+collider.lsrk	104	1	s.tag>2 or c.sensor>1	true	refused	4	if s.tag>2 or c.sensor>1: return false
+collider.lsrk	106	1	==	!=	refused	5	if s.tag==2:
+collider.lsrk	106	1	s.tag==2	false	refused	4	if s.tag==2:
+collider.lsrk	106	1	s.tag==2	true	refused	3	if s.tag==2:
+collider.lsrk	113	1	s.tag==1	true	refused	5	if s.tag==1: dst[2]=s.half_height
+collider.lsrk	121	1	true	false	refused	3	return true
