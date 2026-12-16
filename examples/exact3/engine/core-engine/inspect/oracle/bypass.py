@@ -31,4 +31,3 @@ def controls(tree,work,run,stage):
         assert capture(tree,work,challenge)==Path("oracle/capture.tsv").read_text()
     finally:
         write(bindings,code)
-
