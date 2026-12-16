@@ -1160,3 +1160,15 @@ frame does not reserve an extent of its own.
 cs_source_publish_type walks the parser's circular action parameter
 list in source order. The completed type's temporary depth and parent
 slots are reused only after cs_p_type_expr returns.
+
+### view
+
+cs_source_api resumes cs_p_parse_api_decl with source type and line
+results and writes the lowered rows to File. The source reader now
+supports chrome declarations, including last-field replacement.
+The Shop app comparison includes all API lines and both ordered maps.
+
+### parse_cases
+
+The extended reader exercises all 1143 pinned .contract inputs. Keep
+the independent replay and status 4 checks for unsupported productions.

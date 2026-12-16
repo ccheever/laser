@@ -198,6 +198,30 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
             }
         }
     }
+    if let Some(v) = file.vnext() {
+        for (name, chrome) in &v.chrome {
+            add(93);
+            word(add, name);
+            add(chrome.span.line);
+            for e in [&chrome.title, &chrome.tab_bar, &chrome.bar] {
+                optional_expr(add, e.as_ref());
+            }
+            add(u32::from(chrome.scroll_edge_primary));
+        }
+        for ((group, endpoint), lowered) in &v.api_aliases {
+            add(192);
+            for s in [group, endpoint, lowered] {
+                word(add, s);
+            }
+        }
+        if !v.api_aliases.is_empty() {
+            for (name, ty) in &v.source_shapes {
+                add(193);
+                word(add, name);
+                add(tag(ty));
+            }
+        }
+    }
     for test in file.asserts() {
         add(94);
         add(test.span.line);

@@ -1168,6 +1168,7 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
         h=h*%257+%ty.tag
   if payload[names.start+6]==4294967295: return h
   let v=right.at(as_u32(payload[names.start+6]))
+  h=cs_probe_maps(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   let checks=as_u32(payload[v.start+6])
   for i in spans[2*checks]..<spans[2*checks+1]:
     let test=right.at(items[i])
@@ -1261,3 +1262,37 @@ fn test_cs_guard_derived_resource() -> bool:
   let src=b"routes nav:\n  home \x22/\x22 Home\n    when active else redirect login\n  login \x22/login\x22\ncomponent App:\n  resource r = fetch() as shape Item\n  derive active = r\n  view:\n    div\n"
   let status=cs_probe_small(src:, mode: 31, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==47 and s[0]==1 and s[1]==1 and sink[0]==114
+
+fn cs_probe_maps(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let chromes=as_u32(payload[v.start+5])
+  for i in spans[2*chromes]..<spans[2*chromes+1]:
+    let pair=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%93, id: as_u32(payload[pair.start]), spans:, bytes:)
+    let chrome=right.at(as_u32(payload[pair.start+1]))
+    let site=right.at(as_u32(payload[chrome.start+4]))
+    h=h*%257+%as_u32(payload[site.start])
+    for j in 0..<3:
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[chrome.start+j]), edit right:, payload:)
+    h=h*%257+%as_u32(payload[chrome.start+3])
+  let aliases=as_u32(payload[v.start+11])
+  for i in spans[2*aliases]..<spans[2*aliases+1]:
+    let pair=right.at(items[i])
+    let key=right.at(as_u32(payload[pair.start]))
+    h=cs_probe_word(hash: h*%257+%192, id: as_u32(payload[key.start]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[key.start+1]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[pair.start+1]), spans:, bytes:)
+  if spans[2*aliases]!=spans[2*aliases+1]:
+    let shapes=as_u32(payload[v.start+12])
+    for i in spans[2*shapes]..<spans[2*shapes+1]:
+      let pair=right.at(items[i])
+      let ty=right.at(as_u32(payload[pair.start+1]))
+      h=cs_probe_word(hash: h*%257+%193, id: as_u32(payload[pair.start]), spans:, bytes:)
+      h=h*%257+%ty.tag
+  return h
+
+fn test_cs_read_api() -> bool:
+  return cs_probe_view_fields(src: b"api shop:\n  url \x22base\x22\n  source fetch() -> Item:\n    get \x22lookup\x22\n", digest: 4267854923)
+
+fn test_cs_read_chrome() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  chrome:\n    title = \x22Title\x22\n  view:\n    div\n", digest: 3937156433)

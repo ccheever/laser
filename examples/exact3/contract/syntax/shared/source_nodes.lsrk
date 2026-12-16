@@ -371,7 +371,7 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
     p.view_depth=depth
   return CS_NONE
 
-fn cs_source_component(edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
+fn cs_source_component(edit chrome: u32, edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
   let at=p.pos
   let head=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
@@ -401,6 +401,17 @@ fn cs_source_component(edit decl, edit q: Slice[u32], edit p: CsParser, tokens: 
     if discard and (cs_p_at_ident(p:, tokens:, text:, word: b"view") or cs_p_at_ident(p:, tokens:, text:, word: b"slot") or cs_p_at_ident(p:, tokens:, text:, word: b"provide")):
       let start=p.pos
       let skipped=cs_p_skip_member(edit p:, tokens:, start:)
+      continue
+    if cs_p_at_ident(p:, tokens:, text:, word: b"chrome"):
+      let pair=cs_source_chrome(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, name:)
+      if pair==CS_NONE: return CS_NONE
+      if discard:
+        let pos=p.pos
+        p=saved
+        p.pos=pos
+        x=before
+      else:
+        chrome=pair
       continue
     var field: u32=0
     if cs_p_at_ident(p:, tokens:, text:, word: b"props"): field=1

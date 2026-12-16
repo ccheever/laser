@@ -352,7 +352,7 @@ shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
 shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
 shared/source_matches.lsrk, shared/source_headings.lsrk, shared/source_routes.lsrk,
-shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_tasks.lsrk,
+shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_api.lsrk, shared/source_tasks.lsrk,
 shared/source_writes.lsrk, shared/source_collections.lsrk,
 shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk,
 shared/source_properties.lsrk, shared/source_colours.lsrk, shared/source_vnext.lsrk and
@@ -455,6 +455,9 @@ adapter, fixture or host parsing callback enters the module.
   Action types distinguish no signature, an empty argument list and
   ordered nested arguments. Previews in VNextSyntax field 8 carry the
   name, options, provider bindings, view body and declaration span.
+  An API group contributes ordinary SourceDecl rows to File field 21
+  in declaration order. VNextSyntax fields 11 and 12 provide the sorted
+  alias and source shape maps. Field 5 stores component chrome by name.
   The lexical style frame has Node tag 10 until normalization.
   NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and

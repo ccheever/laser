@@ -2697,3 +2697,24 @@ All 34 three-arm tests and 1870 byte-for-byte native comparisons
 passed. The native source probe certified 10002 of 16125 sites.
 The guard adapter passed a standalone Lean check with two of 13 sites
 certified and the remaining checks retained.
+
+## Endpoint groups and component chrome
+
+The API continuation stores parameter lists and shapes until all
+header tokens have been read. It can therefore lower a verb using a
+base URL from a later line, and merge inherited headers without
+reordering local lines. Alias pairs and inferred shapes are separate
+sorted maps. Chrome records retain the last value for each field.
+The first cutpoint check rejected the larger projection in
+cs_probe_extensions. Splitting the map comparison into cs_probe_maps
+passed without compiler flags. The comparison covers generated lines,
+spelling, shape tags, ordered aliases, chrome sites and field expressions.
+
+All 210 Contract and 933 additional pinned files now enter the Rust
+comparison. Together with 655 focused inputs they matched 1798 Wasm
+projections. This tests selected fields and first diagnostics. It does
+not prove arbitrary grammar coverage, complete diagnostic lists or
+full AST equality. The four former gaps must still be Rust successes.
+The source check passed 36 three-arm comparisons and 1893 native
+responses matched Wasm byte for byte. The Wasm probe certified
+10278 of 16621 sites and retained its other runtime checks.

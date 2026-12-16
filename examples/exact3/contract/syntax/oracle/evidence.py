@@ -138,8 +138,8 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",34,{
-            "parsed":(1774,r"(\d+) Wasm source projections matched pinned Rust"),
+        ("source",36,{
+            "parsed":(1798,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(17,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
@@ -164,12 +164,11 @@ def shared_consumers():
     assert files>=210
     result["source"]["pinned_files"]=files
     extra,=numbers("source.log",r"(\d+) additional pinned files in Rust comparison")
-    unfinished,=numbers("source.log",r"(\d+) unfinished files stopped at the expected declaration")
-    assert extra>=932 and extra+unfinished>=933 and unfinished<=1
+    assert extra>=933
     result["source"]["additional_files"]=extra
-    result["source"]["unfinished_files"]=unfinished
+    result["source"]["unfinished_files"]=0
     native,=numbers("source.log",r"(\d+) native source and expansion results matched Wasm byte for byte")
-    assert native==sum(result["source"]["wasm"].values())+unfinished
+    assert native==sum(result["source"]["wasm"].values())
     result["source"]["native"]=native
     return result
 

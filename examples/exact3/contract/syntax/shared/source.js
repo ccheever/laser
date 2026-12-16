@@ -2,6 +2,29 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  "component App:\n  chrome:\n    title = \"Title\"\n  view:\n    div\n",
+  "component App:\n  chrome:\n    tab-bar = false\n  view:\n    div\n",
+  "component App:\n  chrome:\n    bar = \"none\"\n  view:\n    div\n",
+  "component App:\n  chrome:\n    scroll-edge = primary\n  view:\n    div\n",
+  "component App:\n  chrome:\n    title = x\n    title = y\n  view:\n    div\n",
+  "component App:\n  chrome:\n    title = \"Title\"\n    tab-bar = true\n    scroll-edge = primary\n  view:\n    div\n",
+  "component App:\n  chrome:\n    scroll-edge = other\n  view:\n    div\n",
+  "component App:\n  chrome:\n    unknown = x\n  view:\n    div\n",
+  "component App:\n  chrome:\n    title = \"Title\"\n    /- title = \"Other\"\n  view:\n    div\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    get \"/shop\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    post \"add\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    patch \"https://override.example/path\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    put \"info\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    delete \"item\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    pointer \"/items\"\n    retry 3\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    url \"https://local.example\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    method \"PATCH\"\n    header \"B\" \"3\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    post name\n",
+  "api store:\n  source z() -> Item:\n    get \"lookup\"\n  url \"base\"\n  source a() as shape string:\n    pointer \"/a\"\n",
+  "api simple:\n  url \"http://example.test/\"\n  source fetch() -> Item\n",
+  "api Group:\n  source empty() -> Item\n",
+  "api Group:\n  source fetch() -> Item:\n    url \"x\"\ncomponent App:\n  resource r = Group.fetch()\n  view:\n    div\n",
+  "routes nav:\n  home \"/\" Home\n    when + else redirect login\n  login \"/login\"\n",
   "component C(p: action):\n  view:\n    div\n",
   "component C(p: action()):\n  view:\n    div\n",
   "component C(p: action(string)):\n  view:\n    div\n",
@@ -544,11 +567,6 @@ const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".
 assert.ok(fixtures.length>=210)
 for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
 console.log(fixtures.length,"pinned Contract files in source suite")
-// The outside corpus has one known gap. Check each stopping point
-// separately and keep those inputs out of the Rust parity total.
-const unfinished=new Map([
-  ["apps/shop/app.contract","4 339 7"],
-])
 const outside=[]
 for(const dir of ["android","apple","apps","diag","engine","explore-engine","host","js",
                   "loader","painted","semantics","session","trials","vector","web"]) {
@@ -558,14 +576,9 @@ for(const dir of ["android","apple","apps","diag","engine","explore-engine","hos
   }
 }
 assert.ok(outside.length>=933)
-const pending=[]
-for(const name of outside.sort()) {
-  const input=fs.readFileSync(path.join(process.env.RUST_TREE,name),"utf8")
-  if(unfinished.has(name)) pending.push([name,input])
-  else cases.push(input)
-}
-assert.equal(pending.length,unfinished.size)
-console.log(outside.length-pending.length,"additional pinned files in Rust comparison")
+const consumerStart=cases.length
+for(const name of outside.sort()) cases.push(fs.readFileSync(path.join(process.env.RUST_TREE,name),"utf8"))
+console.log(outside.length,"additional pinned files in Rust comparison")
 const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
@@ -624,15 +637,11 @@ for(const [i,input] of cases.entries()) {
   const actual=run(input)
   assert.equal(actual,expected[i],input)
 }
-if(pending.length) {
-  const stock=execFileSync("./oracle", {input:pending.map(x=>x[1]).join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
-  assert.equal(stock.length,pending.length)
-  for(const [i,[name,input]] of pending.entries()) {
-    assert.match(stock[i],/^0 /,name)
-    assert.equal(run(input),unfinished.get(name),name)
-  }
+for(const name of ["apps/shop/app.contract","apps/shop/parts.contract","apps/shop/product.contract","apps/caltrain/widget.contract"]) {
+  const i=outside.indexOf(name)
+  assert.ok(i>=0)
+  assert.match(expected[consumerStart+i],/^0 /,name)
 }
-console.log(pending.length,"unfinished files stopped at the expected declaration")
 assert.match(run(Buffer.from([0xff])),/^3 /)
 assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 0 1 0 0 0 0 - 0 0 -")
 assert.equal(run('component Foo:\n  view:\n    match state:\n      div\n'), "1 4 7 10 47 syntax-expected a `match` case is `some(x)` or `none`, found `div`: `match` takes an option; to choose by a value, compare it: `if x == \"a\"` in a view or an action, `x == \"a\" ? a : b` in an expression")
