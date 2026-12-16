@@ -107,6 +107,10 @@ def install(tree, work, rust):
             seen.append(&transition);""")
     s+=(adapter/'choices.rs').read_text()
     (src/'height_drag.rs').write_text(s)
+    library(work)
+
+def library(work):
+    adapter=Path(__file__).resolve().parent
     os.environ.update(WINDOWS_LIB=str(work),BINDINGS=str(work/'windows.rs'))
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','windows_k','-O',
         '-L','native='+str(work),'-lstatic=windows',adapter/'lib.rs','-o',work/'libwindows_k.rlib'],check=True)

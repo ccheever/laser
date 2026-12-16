@@ -28,6 +28,8 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         summary=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data,re.M)
         stats={k:sum(map(int,v)) for k,v in zip(('passed','failed','ignored'),zip(*summary))}
         stats['exit']=code
+        stats['summaries']=len(summary)
+        stats['failed_tests']=sorted(re.findall(r'^test (.+) \.\.\. FAILED$',data,re.M))
         stage[name]=dict(stats,command=shlex.join(cmd).replace(str(work),'$TMPDIR'))
         rows=[line.rsplit('\t',1) for line in trace.read_text().splitlines()]
         calls=Counter(row[-1] for row in rows)
@@ -71,9 +73,8 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
     if full:
         from batches import execute
         execute(work,tree,env,runner,stage)
-    observed=stage['web']['observed']
-    stage['missing_dispatch']=sorted(set(['pitch','classify','window','height','height_scan','sheet','runs','cards','program','reach','walk','links','view_events','publish_window','parse','validate','neutral','bodies','compact','media'])-set(observed))
-    stage['missing_dispatch']+=sorted({'target','choice','height_style','height_script'}-set(stage['drag']['observed']))
+    from gate import check_dispatch
+    check_dispatch(stage)
     stage['status']='partial'
     (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
 

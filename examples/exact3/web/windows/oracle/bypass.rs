@@ -20,8 +20,9 @@ fn main() {
     let body=[2,3,0,0,0,40];
     let mut owner=[0;10];
     owner[2]=x;
+    assert_eq!(web_window_scope(&[10,0,0,40],4,0,&[],&[],&[],&mut [0;1],&mut [0;12]).unwrap(),2);
     let lazy=[6,x,0,0,0,0,0,1];
-    assert_eq!(web_window_view_lazy(&lazy,&owner,&[0],&[],&event,&[0],&[],&[],&[0],&[],&[0;4],
+    assert_eq!(web_window_view_lazy(&lazy,&owner,&[0],&[],&event,&[0],&[],&[],&[],0,
         0,0,32768,true,&[10,0,0,40],&mut [0],&mut [0]).unwrap(),7);
     let list=[0,225,0,6,1];
     assert!(web_grouped_view_selected(&list).unwrap());
@@ -113,6 +114,7 @@ fn main() {
     assert_eq!(web_window_lazy_node(1,0,&[0],&[170]).unwrap(),257);
     assert_eq!(web_window_lazy_policy(1,0,0,&[],&[0],&[],&[0],true,b"\x0a\0\0(",&[0;4],32768).unwrap(),7);
     assert!(web_window_lazy_parent(true, false, false, true).unwrap());
+    assert_eq!(web_margin_part(b"1%", true, &mut [WebWindowsDecimal::default()], &mut [0;806]).unwrap(), 7);
     assert_eq!(web_margin_default().unwrap().tag, 7);
     assert_eq!(web_margin_start_only(7).unwrap(), 15);
     assert_eq!(web_margin_uniform(15).unwrap(), 7);

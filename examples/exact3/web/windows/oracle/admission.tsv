@@ -1,0 +1,105 @@
+4	[]	[]	false	
+4	[]	[36]	false	
+4	[]	[37]	true	
+4	[]	[38]	false	
+4	[]	[65573]	false	
+4	[]	[37, 65573]	true	
+4	[]	[65573, 37]	true	
+4	[0]	[]	false	
+4	[0]	[36]	false	
+4	[0]	[37]	true	
+4	[0]	[38]	false	
+4	[0]	[65573]	false	
+4	[0]	[37, 65573]	true	
+4	[0]	[65573, 37]	true	
+4	[19]	[]	false	reachend needs list virtualized=true and its keyed rows
+4	[19]	[36]	false	reachend needs list virtualized=true and its keyed rows
+4	[19]	[37]	true	
+4	[19]	[38]	false	reachend needs list virtualized=true and its keyed rows
+4	[19]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+4	[19]	[37, 65573]	true	
+4	[19]	[65573, 37]	true	
+4	[19, 0]	[]	false	reachend needs list virtualized=true and its keyed rows
+4	[19, 0]	[36]	false	reachend needs list virtualized=true and its keyed rows
+4	[19, 0]	[37]	true	
+4	[19, 0]	[38]	false	reachend needs list virtualized=true and its keyed rows
+4	[19, 0]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+4	[19, 0]	[37, 65573]	true	
+4	[19, 0]	[65573, 37]	true	
+4	[0, 19]	[]	false	reachend needs list virtualized=true and its keyed rows
+4	[0, 19]	[36]	false	reachend needs list virtualized=true and its keyed rows
+4	[0, 19]	[37]	true	
+4	[0, 19]	[38]	false	reachend needs list virtualized=true and its keyed rows
+4	[0, 19]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+4	[0, 19]	[37, 65573]	true	
+4	[0, 19]	[65573, 37]	true	
+5	[]	[]	false	
+5	[]	[36]	false	
+5	[]	[37]	true	
+5	[]	[38]	false	
+5	[]	[65573]	false	
+5	[]	[37, 65573]	true	
+5	[]	[65573, 37]	true	
+5	[0]	[]	false	
+5	[0]	[36]	false	
+5	[0]	[37]	true	
+5	[0]	[38]	false	
+5	[0]	[65573]	false	
+5	[0]	[37, 65573]	true	
+5	[0]	[65573, 37]	true	
+5	[19]	[]	false	reachend needs list virtualized=true and its keyed rows
+5	[19]	[36]	false	reachend needs list virtualized=true and its keyed rows
+5	[19]	[37]	true	reachend needs list virtualized=true and its keyed rows
+5	[19]	[38]	false	reachend needs list virtualized=true and its keyed rows
+5	[19]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+5	[19]	[37, 65573]	true	reachend needs list virtualized=true and its keyed rows
+5	[19]	[65573, 37]	true	reachend needs list virtualized=true and its keyed rows
+5	[19, 0]	[]	false	reachend needs list virtualized=true and its keyed rows
+5	[19, 0]	[36]	false	reachend needs list virtualized=true and its keyed rows
+5	[19, 0]	[37]	true	reachend needs list virtualized=true and its keyed rows
+5	[19, 0]	[38]	false	reachend needs list virtualized=true and its keyed rows
+5	[19, 0]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+5	[19, 0]	[37, 65573]	true	reachend needs list virtualized=true and its keyed rows
+5	[19, 0]	[65573, 37]	true	reachend needs list virtualized=true and its keyed rows
+5	[0, 19]	[]	false	reachend needs list virtualized=true and its keyed rows
+5	[0, 19]	[36]	false	reachend needs list virtualized=true and its keyed rows
+5	[0, 19]	[37]	true	reachend needs list virtualized=true and its keyed rows
+5	[0, 19]	[38]	false	reachend needs list virtualized=true and its keyed rows
+5	[0, 19]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+5	[0, 19]	[37, 65573]	true	reachend needs list virtualized=true and its keyed rows
+5	[0, 19]	[65573, 37]	true	reachend needs list virtualized=true and its keyed rows
+3	[]	[]	false	
+3	[]	[36]	false	
+3	[]	[37]	true	
+3	[]	[38]	false	
+3	[]	[65573]	false	
+3	[]	[37, 65573]	true	
+3	[]	[65573, 37]	true	
+3	[0]	[]	false	
+3	[0]	[36]	false	
+3	[0]	[37]	true	
+3	[0]	[38]	false	
+3	[0]	[65573]	false	
+3	[0]	[37, 65573]	true	
+3	[0]	[65573, 37]	true	
+3	[19]	[]	false	reachend needs list virtualized=true and its keyed rows
+3	[19]	[36]	false	reachend needs list virtualized=true and its keyed rows
+3	[19]	[37]	true	reachend needs list virtualized=true and its keyed rows
+3	[19]	[38]	false	reachend needs list virtualized=true and its keyed rows
+3	[19]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+3	[19]	[37, 65573]	true	reachend needs list virtualized=true and its keyed rows
+3	[19]	[65573, 37]	true	reachend needs list virtualized=true and its keyed rows
+3	[19, 0]	[]	false	reachend needs list virtualized=true and its keyed rows
+3	[19, 0]	[36]	false	reachend needs list virtualized=true and its keyed rows
+3	[19, 0]	[37]	true	reachend needs list virtualized=true and its keyed rows
+3	[19, 0]	[38]	false	reachend needs list virtualized=true and its keyed rows
+3	[19, 0]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+3	[19, 0]	[37, 65573]	true	reachend needs list virtualized=true and its keyed rows
+3	[19, 0]	[65573, 37]	true	reachend needs list virtualized=true and its keyed rows
+3	[0, 19]	[]	false	reachend needs list virtualized=true and its keyed rows
+3	[0, 19]	[36]	false	reachend needs list virtualized=true and its keyed rows
+3	[0, 19]	[37]	true	reachend needs list virtualized=true and its keyed rows
+3	[0, 19]	[38]	false	reachend needs list virtualized=true and its keyed rows
+3	[0, 19]	[65573]	false	reachend needs list virtualized=true and its keyed rows
+3	[0, 19]	[37, 65573]	true	reachend needs list virtualized=true and its keyed rows
+3	[0, 19]	[65573, 37]	true	reachend needs list virtualized=true and its keyed rows
