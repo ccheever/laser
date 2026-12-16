@@ -36,7 +36,7 @@ def exercise(tree, config, flags, adapted, expected):
     label = ('adapted-' if adapted else 'original-') + config
     command = ['cargo', 'test', '--offline', '--locked', '-p', 'exact-core-engine',
                '--features', 'development', '--test', 'layout_env_1245']
-    log = work / (label + '.log')
+    log = work / (label + '-target.log')
     print(label, *command, flush=True)
     with log.open('w') as stream:
         run = subprocess.run(command, cwd=tree, env=select(flags), stdout=stream, stderr=subprocess.STDOUT)

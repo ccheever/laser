@@ -1714,3 +1714,25 @@ census lines, rung 1 covers 1,325 and rung 2 covers 34,068. Rungs 3
 and 4 have zero. The 24 partial rows account for 18,121 group-ledger
 lines. See SEAMS.tsv and NEEDS.md. Published means available for use.
 No partial row advanced on a declaration or scratch compile alone.
+
+## Geometry in progress after e8e8008207
+
+An unchanged coordinator tip at 00:05 UTC still had the same production
+inputs. The repeated shared check including the additional drawer refusal
+test passed. On that 195-input graph the newer facts update bridge also
+matched the 551-row trace and all 41 worker tests. It passed 89 original
+library tests and both probes, with four ignored. E0063 remains the
+sole compiler error in the original contract build.
+
+The geometry observer initially hit E0277 because the fully qualified
+EnvViewport call requires its explicit receiver to implement Engine.
+The added inherent forwarder reaches the same resize operation. The
+first successful 68-case portable capture then stopped at its roster
+assertion. Six tests use only dependencies. They are listed by name
+and dependency in geometry/oracle/collect.py. The independent stock
+target passed 79 portable tests and 83 with the native flags. Eleven
+in each run belong to viewport. The assigned tests produced 430 and
+445 observations respectively. The 1,750 sample comparisons cover
+20 distinct input and result tuples. Repetition checks the operation
+history against a fresh adapted capture. None of these counts by
+themselves establish coverage of the six dependency-only cases.

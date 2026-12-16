@@ -381,8 +381,8 @@ sampled mutation audit.
 
 The lead oracle contains 4,771 lines of scaffolding, excluding the
 3,295 lines in oracle/adapter. The engine oracle has 4,990 lines.
-Shared drivers, tests and mutation tooling account for another 2,152
-lines. Geometry adds 300 lines under geometry/oracle. These totals count Rust, K, Python, JavaScript and shell code.
+Shared drivers, tests and mutation tooling account for another 2,177
+lines. Geometry adds 788 lines under geometry/oracle. These totals count Rust, K, Python, JavaScript and shell code.
 They exclude generated bindings and data files. The lead and engine
 check.sh scripts add 14 and 10 lines respectively.
 
