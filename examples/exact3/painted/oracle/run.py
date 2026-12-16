@@ -34,13 +34,15 @@ os.environ.pop("EXACT_WEB_EDIT_TIMING", None)
 os.environ.pop("LANE_SKIP_K", None)
 bench = sys.argv[1:] == ["bench"]
 evidence = dest / ("bench.json" if bench else "evidence.json")
+from cross import Target
+execution = Target(report)
 phase = "setup"
 
 
 def run(*args, check=True, cwd=root, **kwargs):
     group = report.setdefault(phase, {})
-    group.setdefault("commands", []).append(shlex.join(map(str, args)).replace(laser, "$LASER")
-        .replace(str(target_dir), "$CARGO_TARGET_DIR").replace(str(root.parents[len(Path(crate).parts)-1]), "$EXACT3"))
+    group.setdefault("commands", []).append(execution.redact(shlex.join(map(str, args)).replace(laser, "$LASER")
+        .replace(str(target_dir), "$CARGO_TARGET_DIR").replace(str(root.parents[len(Path(crate).parts)-1]), "$EXACT3")))
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.PIPE, **kwargs)
     if check and p.returncode:
@@ -84,8 +86,8 @@ def audit(text):
 
 def zero_probe():
     exe = dest / "zeros"
-    run("rustc", "--edition=2021", "-O", "oracle/zeros.rs", "-o", exe)
-    pairs = run(exe).stdout.splitlines()
+    run("rustc", *execution.rustc, "--edition=2021", "-O", "oracle/zeros.rs", "-o", exe)
+    pairs = run(*execution.runner, exe).stdout.splitlines()
     assert len(pairs) == 4
     probe = dest / "zeros.lsrk"
     checks = []
@@ -107,7 +109,7 @@ def generated():
     cargo("rustc", "--release", "-p", package, "--example", name, "--",
           "-Lnative="+str(dest), "-lstatic="+module)
     example.unlink(missing_ok=True)
-    result = run(target_dir / "release/examples" / name)
+    result = run(*execution.runner, target_dir / execution.triple / "release/examples" / name)
     wide = [dict(children=int(n), rust_ns=int(r), k_ns=int(k))
             for n,r,k in re.findall(r"^wide (\d+) (\d+) (\d+)$", result.stderr, re.M)]
     assert [row["children"] for row in wide] == [1000, 4000, 16000]
@@ -133,6 +135,7 @@ def checked_tests(path, cases, mutant=False):
     assert (p.returncode, v["ok"]) == ((1, False) if v["failed"] else (0, True))
     if not mutant:
         assert v["ok"], v["failures"]
+        execution.tests(run, path, cases)
     return v
 
 
@@ -169,9 +172,10 @@ def main():
             "--wasm-ld-arg", "-zstack-size=1048576", "-o", dest/"standalone.wasm")
         print(module, report["sha256"], "native and Wasm built without Rust")
         return
+    execution.library(run, dest)
     table = dest/"unicode"
-    run("rustc", "--edition=2021", "-O", "oracle/unicode.rs", "-o", table)
-    current = run(table).stdout
+    run("rustc", *execution.rustc, "--edition=2021", "-O", "oracle/unicode.rs", "-o", table)
+    current = run(*execution.runner, table).stdout
     assert re.search(r'NONPRINT: Slice\[u8\]=b"([^"]+)"',raw)[1] == current
     report["debug_table_sha256"] = digest(current)
     tree = Path(os.environ["RUST_TREE"]).resolve(strict=True)
@@ -191,6 +195,7 @@ def main():
                 (Path(directory)/n).resolve() == target_dir}
     shutil.copytree(tree,workspace,dirs_exist_ok=True,ignore=omit)
     if bench:
+        assert not execution.cc, "run the RSS benchmark on its build host"
         phase = "bench"
         example = workspace / crate / "examples"
         example.mkdir(exist_ok=True)
@@ -230,9 +235,9 @@ def main():
     phase = "generated_inputs"
     generated()
     loans = dest / "loans"
-    run("rustc", "--edition=2021", "-O", "oracle/loans.rs", "-Lnative="+str(dest),
+    run("rustc", *execution.rustc, "--edition=2021", "-O", "oracle/loans.rs", "-Lnative="+str(dest),
         "-lstatic="+module, "-o", loans)
-    report[phase]["field_bytes"] = int(run(loans).stdout)
+    report[phase]["field_bytes"] = int(run(*execution.runner, loans).stdout)
     assert report[phase]["field_bytes"] > 2 * 65536
     phase = "integration"
     from adapter.integrate import integrate
