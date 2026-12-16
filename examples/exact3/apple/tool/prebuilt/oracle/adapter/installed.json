@@ -1,5 +1,6 @@
 {
-  "prebuilt.rs": "74f9461a83f68ee69c06f82f29b2c20fa3f49efb3adbff38a9c70f2918c87992",
+  "prebuilt.rs": "79741337da9e5593f7e7713bd467e6362f25a29f687055741e660abf099cf89a",
   "prebuilt_local.rs": "1d5cfc961ea8a96a2af7bfd90406816588eaf9f6b57a005fa22d700b093e357a",
-  "dev_host.rs": "3e47dae5fad9d20d651ef9c52d25cc8c619eaa6ff35fe77d7eaa84f5b7856e4b"
+  "dev_host.rs": "3e47dae5fad9d20d651ef9c52d25cc8c619eaa6ff35fe77d7eaa84f5b7856e4b",
+  "publication.rs": "461c7e32e36db1a1e6640ef8e2cb955cc3debc61e61181c3aaee5131a9128cda"
 }

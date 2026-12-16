@@ -1,0 +1,63 @@
+from "shared/output_stamp.lsrk" import AtOutputStamp, at_output_stamp, at_output_reply, at_output_publish, at_output_release
+
+// One private frame per Output. The ABI carries handles, never a file
+// descriptor. Only a terminal release can transfer slot 9 to the host.
+fn at_pb_save_output(row: AtOutputStamp, file: u32, edit frame: Slice[u64]) -> u32:
+	requires frame.len==10
+	frame[0]=row.generation
+	frame[1]=as_u64(row.path)
+	frame[2]=as_u64(row.file)
+	frame[3]=as_u64(row.product)
+	frame[4]=as_u64(row.build_record)
+	frame[5]=as_u64(row.data_app)
+	frame[6]=as_u64(row.manifest)
+	frame[7]=as_u64(row.failure)
+	frame[8]=as_u64(row.op)
+	frame[9]=as_u64(file)
+	return row.op
+
+fn at_pb_output_row(frame: Slice[u64]) -> AtOutputStamp:
+	requires frame.len==10
+	return AtOutputStamp(generation: frame[0],path: as_u32(frame[1]),file: as_u32(frame[2]),product: as_u32(frame[3]),build_record: as_u32(frame[4]),data_app: as_u32(frame[5]),manifest: as_u32(frame[6]),failure: as_u32(frame[7]),op: as_u32(frame[8]))
+
+// 0 starts a fresh claim. 1..4 acknowledge mkdir, open, lock, stamp.
+// 7 drops a publication or aborts an uncommitted claim on any exit.
+// 8 refuses a stale or malformed completion without changing the frame.
+@export_abi
+pub fn at_prebuilt_output(edit frame: Slice[u64], generation: u64, op, handle, failure, product, build_record, data_app, manifest: u32) -> u32:
+	facets no_gc, fuel
+	if frame.len!=10 or generation==0: return 8
+	if op==0:
+		if frame[0]!=0 or handle==0xffffffff or failure!=0xffffffff: return 8
+		let claim=at_output_stamp(generation:,path: handle)
+		return at_pb_save_output(row: claim,file: 0xffffffff,edit frame:)
+	if frame[0]!=generation: return 8
+	var row=at_pb_output_row(frame:)
+	var close: u32=0xffffffff
+	if op==7:
+		if row.op<=4:
+			if failure==0xffffffff: return 8
+			if not at_output_reply(edit row:,generation:,op: as_u32(frame[8]),file: 0xffffffff,failure:): return 8
+		if row.op!=5 and row.op!=6: return 8
+		close=at_output_release(edit row:,generation:)
+	else if op==4 and failure==0xffffffff:
+		if not at_output_publish(edit row:,generation:,product:,build_record:,data_app:,manifest:): return 8
+	else:
+		if not at_output_reply(edit row:,generation:,op:,file: handle,failure:): return 8
+	return at_pb_save_output(row:,file: close,edit frame:)
+
+@export_abi
+pub fn at_prebuilt_output_error(path, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=b"resident output "
+	let b=b" is unavailable: "
+	let c=b"; wait for its owning session or use another output directory"
+	let n=as_i64(a.len)+as_i64(path.len)+as_i64(b.len)+as_i64(reason.len)+as_i64(c.len)
+	if n>as_i64(dst.len): return 0-n
+	var pos=AtCiCursor(n: 0,write: true)
+	at_ci_add(edit c: pos,edit dst:,s: a)
+	at_ci_add(edit c: pos,edit dst:,s: path)
+	at_ci_add(edit c: pos,edit dst:,s: b)
+	at_ci_add(edit c: pos,edit dst:,s: reason)
+	at_ci_add(edit c: pos,edit dst:,s: c)
+	return n

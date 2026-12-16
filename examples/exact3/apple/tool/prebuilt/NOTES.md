@@ -51,3 +51,13 @@ the symlink and self-containment result and the exact refusal.
 The test calls resident::copy and images::copy_assets independently.
 The launch fixture also needs a simulator owned by a test lane and
 a completion channel for the interactive session and launch record.
+
+The output claim now imports shared/output_stamp.lsrk. In the scratch
+bridge publication::Output and Publication move one OutputLoan. A
+preclaimed output and a deferred claim share the same K release rule.
+The provider still needs to supply the Product, BuildRecord, data-app
+and Manifest stores addressed by the four handles. AtOutputStamp has
+no delivery or authorization fields. Keep those loans in their provider
+through staging and expose the owning job with its active generation
+if those loans are to cross this boundary. Previous publications keep
+their own file. Neither claim failure nor replacement closes it.

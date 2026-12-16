@@ -10,7 +10,7 @@ from pathlib import Path
 import workspace
 
 manifest=Path('oracle/adapter/installed.json')
-files=['prebuilt.rs','prebuilt_local.rs','dev_host.rs']
+files=['prebuilt.rs','prebuilt_local.rs','dev_host.rs','publication.rs']
 
 def installed():
     return {name:(workspace.tool/'src/build'/name).read_bytes() for name in files}

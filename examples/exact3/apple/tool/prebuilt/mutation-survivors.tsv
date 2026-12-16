@@ -3,3 +3,4 @@ manifest.lsrk	49	split==xc.len	false	at_prebuilt_xcode returns a positive count 
 oracle/stages.lsrk	31	false	true	The fixture always passes ten state words and 64 pending bytes. These lengths are the only two refusal conditions in at_prebuilt_hash.
 oracle/stages.lsrk	32	false	true	The fixture always passes ten state words and 64 bytes each for pending and output. These lengths satisfy all three guards in at_prebuilt_key.
 metadata.lsrk	63	<	<=	At the additional iteration the first path has ended. Its empty component sorts before the nonempty remaining component of the second relative path. Both paths through the comparator return -1.
+output.lsrk	39	failure==0xffffffff	false	A drop with no failure in phases 1 through 4 cannot release. The shared reply either refuses it or advances to phase 2 or 4. Neither is terminal. The following guard still returns 8 before saving any state.
