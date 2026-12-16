@@ -33,8 +33,7 @@ owner. The engine supplies the settled input snapshot. The Rust test
 adapter converts loans and materializes Rust return values. The session
 retires the banks when it closes. No reader retains a caller slice.
 
-The three
-tail writers consume a snapshot loan, node masks, changed IDs, removed
+The three tail writers consume a snapshot loan, node masks, changed IDs, removed
 keys and the prior live IDs. K selects the records to retire or send,
 orders them by node and publishes a new live set with the tail bytes.
 The caller discards an undersized draft and retries with larger loans.
@@ -48,7 +47,11 @@ allow the next tail to follow.
 
 The symbol entry borrows the name and writes the resolved Material
 or inline icon into caller storage. The href entry sequences the
-session fence, dialog guard, engine lookup and fallback press.
+session fence, epoch comparison, dialog guard, engine lookup and fallback
+press. A private six-word bank holds one outstanding request. Session,
+revision, generation, node and operation must match on completion. The
+session supplies a fresh bank for each synchronous call. The action
+numbers and growth request tags are listed in [NOTES.md](NOTES.md).
 
 ## Publication and refusal
 
@@ -85,14 +88,22 @@ by K. The symbols adapter lends growable storage and returns a String.
 
 ## Checks
 
-Run `./media/check.sh` from the crate root. Capture observes the
-original Rust entries and their results and retains distinct calls in
-a deterministic order. Each encoder vector carries the incoming live
+From the hybrid directory, run `./media/check.sh` with the environment
+in [PORTING.md](../../../PORTING.md). The harness writes
+[evidence.json](evidence.json) and uses the configured Cargo output tree
+for disposable packages and generated bindings. The release manifest
+is [join.txt](join.txt). Use `./media/check.sh build` for the two Lean
+builds without the Exact3 Rust tree and `./media/check.sh replay` for
+the committed wire corpus alone.
+
+Capture records distinct inputs and results at the original Rust entries
+in deterministic order. Each encoder vector carries the incoming live
 IDs and the expected outgoing set and bytes. A separate generated
 comparison exercises the four readers on a million inputs each.
 `./media/check.sh bench` prints Rust and K nanoseconds and input bytes
-for 100,000 vector decodes in each of nine pairs. Both paths materialize the same owned Rust result. The sample
-columns are pair index, Rust ns, K ns and a second Rust control in ns.
+for 100,000 vector decodes in each of nine pairs. Both paths materialize
+the same owned Rust result. The sample columns give the pair index,
+Rust ns, K ns and a second Rust control in ns.
 The first two runs alternate order. The header records the output
 collection capacities in bytes plus the K adapter's temporary draft.
 These are live payload capacities, excluding allocator metadata and
@@ -109,10 +120,41 @@ from num and svg-parse are named num_text.lsrk and svg_text.lsrk here
 to keep the base text import unambiguous. All provider copies are
 unchanged.
 
+The default command reruns the directed faults, checks the mechanical
+results against their source lines and verifies the hashes in
+[mutations.json](oracle/mutations.json). Use `audit` for an actual new
+mechanical sweep. The sampled edits use a development Wasm build with
+Lean. The main Wasm replay uses a release build.
+
+The default check also runs two separable stages.
+
+* `./media/check.sh paired` runs the full crate and then all five
+  assigned test targets with video, vectors, vector images and hrefs
+  omitted. For each configuration it compares test names and results
+  with the original implementation. The K run joins media, delta and
+  session. The generated bridge logs successful calls by test name.
+  This includes the session gate for missing features and delta's paint
+  projection for image backgrounds. No test source is edited here.
+* `./media/check.sh contracts` runs an extra scratch target observing
+  five cases. Its 101 observations cover the source searches, line
+  counts, a directory entry and nine plan projections. The harness
+  checks the reconstructed corpus against [its digest, offsets and
+  answers](oracle/contracts/observations.jsonl). K checks the original
+  bytes and plan expressions on all three builds and Wasm. Six edited
+  Wasm functions must return false. This checks source contracts.
+  It does not execute Kotlin or claim a general plan inspector.
+
+The `assigned` map records every test case against these two stages.
+The `queries` label identifies the extra replay. The `full` and
+`omitted` labels identify calls observed in unchanged tests. The
+pinned workspace has no dependent package for rung 3.
+
 ## Size
 
-The implementation has 441 lines of K. Rust adapters use 325 lines plus the shared 34-line binding.
-The Rust comparison and boundary modules use 400 lines. The group
-driver adds 162 lines of Python and ten shell lines. The 293-line K replay is
-counted separately from the implementation. All counts exclude
-generated bindings, provider copies and the shared crate driver.
+The five implementation files have 497 lines of K. Rust adapters use
+349 lines plus the shared 34-line binding. The Rust oracle uses 495
+lines in the main directory plus 123 in the extra observation target.
+The local drivers use 612 lines of Python, 16 of JavaScript and 20 of
+shell. K replay uses 416 lines for media and 56 for contract queries.
+These scaffolding counts exclude generated code, provider copies and
+shared drivers. Only implementation files count as the port.
