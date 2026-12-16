@@ -71,6 +71,18 @@
       46
     ]
   },
+  "lazy_files": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "16cea8a11db51bc5cf421ae5590cdebe0f0c290d6bb824ec65f7a5bbcccc6ba3",
+    "refused": 4,
+    "seeded": 4,
+    "sites": [
+      16,
+      42,
+      54,
+      62
+    ]
+  },
   "literal": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "inputs": "e409f954db9f0884a03767f619e21bea81625777571c1665235ac04aa677f2d4",

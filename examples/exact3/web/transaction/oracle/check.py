@@ -37,7 +37,9 @@ def oracle():
         published=Path("oracle/region_files.rs").read_text().replace('// DEFER',defer).replace('// SPLICE',insert)
         parts.extend(['mod tx_opt {pub const TX_COLD_NAV_MARK:&str=super::TX_COLD_NAV_MARK;}',
                       'mod publication_test {',published,'}'])
-        parts.append(lazy_compare.source(src))
+        lazy=lazy_compare.source(src)
+        assert lazy.rstrip().endswith('}')
+        parts.extend([lazy.rstrip()[:-1],Path('oracle/lazy_files.rs').read_text(),'}'])
         parts.append(lazy_compare.timers(src))
         body=re.search(r'(?ms)^fn js_value\(.*?^}',(src/'region_tx.rs').read_text())[0]
         parts+=['mod literals {',Path('oracle/literal_fuzz.rs').read_text(),body,'}']
@@ -232,6 +234,7 @@ stage['region_publication']=json.loads(run(work/'oracle','region-files'))
 stage['writer_comparisons']=json.loads(run(work/'oracle','writer-fuzz'))
 stage['literal_comparisons']=json.loads(run(work/'oracle','literal-fuzz'))
 stage['lazy_comparisons']=json.loads(run(work/'oracle','lazy-fuzz'))
+stage['lazy_publication']=json.loads(run(work/'oracle','lazy-files'))
 stage["timer_comparisons"]=json.loads(run(work/"oracle","timer-fuzz"))
 stage['route_comparisons']=json.loads(run(work/'oracle','route-fuzz'))
 stage['graph_comparisons']=json.loads(run(work/'oracle','graph-fuzz'))

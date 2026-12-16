@@ -76,6 +76,8 @@ fn main() {
     #[cfg(linked)]
     if mode=="literal-fuzz" {literals::compare();return;}
     #[cfg(linked)]
+    if mode=="lazy-files" {lazy::compare_publication();return;}
+    #[cfg(linked)]
     if mode=="lazy-fuzz" {lazy::compare();return;}
     #[cfg(linked)]
     if mode=="timer-fuzz" {timer_cases::compare();return;}

@@ -92,50 +92,25 @@
         crate::tx_opt::has_virtualized_list(plan),crate::resource::sources::platforms(plan)).unwrap()
 // tx_lazy maybe_wrap_documents
     if !eligible_plan(plan,options,census){return}
-    let mut keys=Vec::new();
-    let mut bounds=Vec::new();
-    for name in document_files.iter().chain(files.keys()){
-        keys.extend_from_slice(name.as_bytes());
-        bounds.push(u32::try_from(keys.len()).unwrap());
-    }
-    let mut ids=vec![0;document_files.len()];
-    let length=transaction_k::web_transaction_documents(&keys,&bounds,
-        document_files.len().try_into().unwrap(),&mut ids).unwrap();
-    ids.truncate(length.try_into().unwrap());
-    let entries=files.iter().collect::<Vec<_>>();
-    let mut names=Vec::new();
-    let mut input=Vec::new();
+    let mut paths=Vec::new();
     let mut ends=Vec::new();
-    for id in ids{
-        let (file,bytes)=entries[id as usize];
-        names.push(file.clone());
-        input.extend_from_slice(bytes);
-        ends.push(u32::try_from(input.len()).unwrap());
+    for file in document_files{
+        paths.extend_from_slice(file.as_bytes());
+        ends.push(u32::try_from(paths.len()).unwrap());
     }
     let keep=TxKeepInput::keep(plan,census);
     let encoded=match transaction_k::web_transaction_keep_requested(&keep.m,&keep.data).unwrap(){
         0=>Vec::new(),1=>plan.encode(),other=>panic!("keep indices {other}")
     };
-    let mut rows=vec![0;4*names.len()];
-    let mut info=vec![0;3*names.len()];
-    let mut leaders=vec![0;names.len()];
-    let mut size=input.len()+4096;
-    loop{
-        let (mut dst,mut tmp)=(vec![0;size],vec![0;size]);
-        let count=transaction_k::web_transaction_lazy_batch(&input,&ends,!plan.resources.is_empty(),
-            plan.router.is_some(),&encoded,&mut info,&mut leaders,&mut rows,&mut dst,&mut tmp).unwrap();
-        if count==-1{size=size.checked_mul(2).unwrap();continue}
-        for row in rows.chunks_exact(4).take(usize::try_from(count).unwrap()){
-            let a=row[1] as usize;
-            let b=a+row[2] as usize;
-            files.insert(names[row[0] as usize].clone(),dst[a..b].to_vec());
-            if row[3]!=0{
-                let path=String::from_utf8(dst[b..b+54].to_vec()).unwrap();
-                files.insert(path,dst[b+54..b+54+row[3] as usize].to_vec());
-            }
-        }
-        return
-    }
+    let n=ends.len();
+    crate::tx_patch::with_tx_files(files,|flat|{
+        *flat=crate::tx_patch::file_output(flat.len()+4096,|dst|{
+            let size=dst.len();
+            transaction_k::web_transaction_files_lazy(flat,&paths,&ends,!plan.resources.is_empty(),
+                plan.router.is_some(),&encoded,&mut vec![0;n],&mut vec![0;n],&mut vec![0;n*3],
+                &mut vec![0;n],&mut vec![0;n*4],&mut vec![0;size],&mut vec![0;size],dst)
+        }).unwrap();
+    });
 // tx_lazy wrap_document
     let mut size=html.len()+4096;
     loop {

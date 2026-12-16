@@ -7,6 +7,10 @@ web_files_splice and web_files_store. The map can return full bytes
 through the imported row's body and body_len. No change to that
 record is needed. Host settlement, Oxc template closure, import-map
 markup and the publication census still require their own providers.
+tx_lazy now gathers selected files and applies the pending batch in a
+single K invocation. No path lookup, sort or file insertion is needed
+from the host. The remaining input is the frozen plan encoding and its
+keep-resource view. The publication map cannot supply either.
 A future native and Wasm interface that can keep this index alive over
 a host call would avoid reloading every file for each document read.
 
