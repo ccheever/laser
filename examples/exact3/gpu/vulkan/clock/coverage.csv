@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/pacing.rs,755,src,partial,2,clock.lsrk sink.lsrk source.lsrk executor.lsrk mode.lsrk recovery.lsrk,Phase and observation at rung 2. New transition and deadline loans at rung 1. Live generation resources and error formatting still Rust.
 gpu/vulkan/src/pacing/worker.rs,88,src,partial,2,clock.lsrk worker.lsrk,Poll result at rung 2. K decides readiness and close retention. Host owns channel operations and error formatting.
-gpu/vulkan/src/presentation_mode.rs,112,src,partial,1,mode.lsrk,Visibility warmth and timing transitions. Host retains atomic storage and chain registry.
+gpu/vulkan/src/presentation_mode.rs,112,src,partial,1,mode.lsrk registry.lsrk,Visibility warmth and sorted chain storage. Live device retains its own atomic storage and map.
 gpu/vulkan/src/ffi/clock.rs,54,src,partial,1,worker.lsrk,K converts raw Windows and Unix samples and refuses a failed read. Host supplies layout and clock call.
 gpu/vulkan/src/ffi/pacing.rs,389,src,partial,1,android.lsrk sink.lsrk worker.lsrk,Scripted loader and looper transitions only. NDK dispatch and native handles require Android.
 gpu/vulkan/tests/support/pacing.rs,1499,test,untouched,0,,Adapter exercises portable cases. Two ignored recovery cases and Linux clock case need a supported platform.

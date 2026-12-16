@@ -1,58 +1,69 @@
 // Feed the test driver's presents, release and native reports into one
 // retained FIFO per chain. Use the original driver for every native read.
 #[test]
-fn replay_clock_inputs(){
+fn replay_clock_inputs() {
     use ash::vk::Handle;
-    let [a,b]=[1,2].map(vk::SwapchainKHR::from_raw);
-    for reuse in [true,false] {
-        let mut script=TimingScript::default();
-        let mut loans=[0_u64;69];
-        let mut reply=[0;11];
-        let mut feed=|chain:vk::SwapchainKHR,op:u64,id:u32,at:u64| {
-            let mut q=[0,chain.as_raw(),op,id as u64,id as u64,at,0,0];
-            if op==4 {
-                assert_eq!(crate::clock_bridge::gv_clock_chain(&mut loans,&mut q,&mut reply).unwrap(),0);
+    let [a, b] = [1, 2].map(vk::SwapchainKHR::from_raw);
+    for reuse in [true, false] {
+        let mut script = TimingScript::default();
+        let mut loans = [0_u64; 69];
+        let mut reply = [0; 11];
+        let mut feed = |chain: vk::SwapchainKHR, op: u64, id: u32, at: u64| {
+            let mut q = [0, chain.as_raw(), op, id as u64, id as u64, at, 0, 0];
+            if op == 4 {
+                assert_eq!(
+                    crate::clock_bridge::gv_clock_chain(&mut loans, &mut q, &mut reply).unwrap(),
+                    0
+                );
             }
-            q[0]=if op==9 {2}else{1};
-            let code=crate::clock_bridge::gv_clock_chain(&mut loans,&mut q,&mut reply).unwrap();
+            q[0] = if op == 9 { 2 } else { 1 };
+            let code = crate::clock_bridge::gv_clock_chain(&mut loans, &mut q, &mut reply).unwrap();
             match op {
-                4=>assert_eq!((code,q[7]),(0,1)),
-                8 if id==1 && code==2=>assert_eq!((reply[1],reply[2]),(1,TimingScript::actual(1))),
-                8=>assert_eq!(code,0),
-                9=>{
-                    assert_eq!((code,reply[0],reply[1],q[7]),(1,1,1,0));
-
+                4 => assert_eq!((code, q[7]), (0, 1)),
+                8 if id == 1 && code == 2 => {
+                    assert_eq!((reply[1], reply[2]), (1, TimingScript::actual(1)))
                 }
-                _=>unreachable!()
+                8 => assert_eq!(code, 0),
+                9 => {
+                    assert_eq!((code, reply[0], reply[1], q[7]), (1, 1, 1, 0));
+                }
+                _ => unreachable!(),
             }
             code
         };
-        let mut tags=vec![(a,1),(b,1)];
-        if reuse {tags.push((a,1))} else {
-            tags.extend((2..=5).map(|id|(b,id)));
-            tags.extend((100..=104).map(|id|(a,id)));
+        let mut tags = vec![(a, 1), (b, 1)];
+        if reuse {
+            tags.push((a, 1))
+        } else {
+            tags.extend((2..=5).map(|id| (b, id)));
+            tags.extend((100..=104).map(|id| (a, id)));
         }
-        let mut presented=0;
-        for (i,(chain,id)) in tags.into_iter().enumerate(){
-            if reuse && i==2 {
+        let mut presented = 0;
+        for (i, (chain, id)) in tags.into_iter().enumerate() {
+            if reuse && i == 2 {
                 script.release(a);
-                feed(a,9,0,0);
+                feed(a, 9, 0, 0);
             }
-            script.tag(chain,vk::PresentTimeGOOGLE::default().present_id(id));
-            feed(chain,4,id,0);
-            if (reuse && i==1) || (!reuse && matches!(i,5|6|10)){
-                let mut reports=[vk::PastPresentationTimingGOOGLE::default();10];
-                let count=script.read(a,&mut 10,&mut reports);
-                for r in &reports[..count]{
-                    if feed(a,8,r.present_id,r.actual_present_time)==2 {presented+=1}
+            script.tag(chain, vk::PresentTimeGOOGLE::default().present_id(id));
+            feed(chain, 4, id, 0);
+            if (reuse && i == 1) || (!reuse && matches!(i, 5 | 6 | 10)) {
+                let mut reports = [vk::PastPresentationTimingGOOGLE::default(); 10];
+                let count = script.read(a, &mut 10, &mut reports);
+                for r in &reports[..count] {
+                    if feed(a, 8, r.present_id, r.actual_present_time) == 2 {
+                        presented += 1
+                    }
                 }
             }
         }
-        assert_eq!(presented,usize::from(!reuse));
-        for chain in [a,b] {
-            let mut q=[1,chain.as_raw(),10,0,0,0,0,0];
-            assert_eq!(crate::clock_bridge::gv_clock_chain(&mut loans,&mut q,&mut reply).unwrap(),1);
-            assert_eq!(reply[1],script.chains[&chain].tags.len() as u64);
+        assert_eq!(presented, usize::from(!reuse));
+        for chain in [a, b] {
+            let mut q = [1, chain.as_raw(), 10, 0, 0, 0, 0, 0];
+            assert_eq!(
+                crate::clock_bridge::gv_clock_chain(&mut loans, &mut q, &mut reply).unwrap(),
+                1
+            );
+            assert_eq!(reply[1], script.chains[&chain].tags.len() as u64);
         }
     }
 }

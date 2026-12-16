@@ -30,8 +30,11 @@ pinned checkout. `./check.sh bench` measures target phase over matched
 timestamps with alternating optimized runs, comparing checksums and
 reporting raw nanoseconds and fixed storage. Timing is descriptive.
 
-The starting harness contains 65 lines of Rust and 9 lines of staging.
-Generated bindings and the shared group runner are excluded.
+The Rust oracle has 184 lines including the phase benchmark. The adapter
+directory has 528 lines of Rust fragments and 175 lines of Python staging,
+including the timing input harness. Other local Python runners have 213
+lines. These counts exclude generated bindings, the shared group runner
+and the unchanged workers adapter. None count as ported code.
 
 ## Loan conventions
 

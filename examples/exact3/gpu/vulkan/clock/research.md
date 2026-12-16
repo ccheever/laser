@@ -74,3 +74,20 @@ The two generation survivors showed that stale fields outside an option
 and an older end-generation call could overwrite the maximum. The new
 tests give absent old devices a nonzero stale payload and end a generation
 below the high-water mark. The second sweep rejected all 40 changes.
+
+## Combined group check
+
+The 29 extended checks include a fixed 141-vector Rust handoff replay,
+private cursor and misuse checks, stale replies, signal and join ordering,
+generation recovery and timing storage. The original group replay remains
+separate so its 416 vectors and mutation history stay reproducible.
+The new replay passed native optimized, forced-check sanitizer, Pilot and
+release Wasm. At this revision Lean approved 527/681 production sites in
+the group graph including the core and worker providers. The 154 residual
+sites are still checked. The larger Wasm replay including tests reported
+1144/1317. Native and Wasm totals cover different roots.
+
+The full group suite includes host-only Rust controls. Passing one of
+those controls does not establish execution of K. The differential compares
+all loan words and return codes. Core receipt and workers join logic are
+consumed unchanged and do not earn additional source rows here.
