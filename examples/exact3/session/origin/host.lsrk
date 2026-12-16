@@ -1,0 +1,48 @@
+from "origin_rows.lsrk" import SesOriginHost
+
+// A Value is already owned by the API. The host visits it by reference.
+// 0 absent, 1 string, 2 null, 3 object, 4 array, 5 other.
+// Only a struct variant with one object payload can write a source.
+@export_abi
+pub fn ses_origin_record(variants: u64, key: Slice[u8], kind: u32) -> SesOriginHost:
+	var tag: u32=0
+	if variants==1 and kind==3 and key.len==9:
+		if key.eq_at(0,b"set_token"): tag=20
+		else if key.eq_at(0,b"set_style"): tag=21
+	return SesOriginHost(variant: tag, name: 0, value: 0, test_id: 0, property: 0, range: 0, bounds: 0, step: 0)
+
+// Return true to request the immediate children of the range. The
+// nested struct accepts a sequence, unlike the external enum above.
+@export_abi
+pub fn ses_origin_field(edit row: SesOriginHost, key: Slice[u8], kind: u32, width: u64) -> bool:
+	if key.len==5 and key.eq_at(0,b"value"): row.value=kind
+	if row.variant==20:
+		if key.len==4 and key.eq_at(0,b"name"): row.name=kind
+		if key.len==5 and key.eq_at(0,b"range"):
+			row.range=kind
+			if kind==4 and width!=2: row.range=5
+			return row.range==3 or row.range==4
+	else if row.variant==21:
+		if key.len==7 and key.eq_at(0,b"test_id"): row.test_id=kind
+		if key.len==8 and key.eq_at(0,b"property"): row.property=kind
+	return false
+
+@export_abi
+pub fn ses_origin_range(edit row: SesOriginHost, key: Slice[u8], index: u64, kind: u32) -> bool:
+	if row.range==3:
+		if key.len==6 and key.eq_at(0,b"bounds"): row.bounds=kind
+		else if key.len==4 and key.eq_at(0,b"step"): row.step=kind
+		return true
+	if row.range!=4 or index>1: return false
+	if index==0: row.bounds=kind
+	else: row.step=kind
+	return true
+
+@export_abi
+pub fn ses_origin_host(row: SesOriginHost) -> u32:
+	if row.variant==21:
+		if row.test_id==1 and row.property==1 and (row.value==1 or row.value==2): return 21
+	if row.variant==20 and row.name==1 and row.value==1:
+		if row.range==0 or row.range==2: return 20
+		if (row.range==3 or row.range==4) and row.bounds==1 and row.step<=2: return 20
+	return 4294967295
