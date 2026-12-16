@@ -387,3 +387,26 @@ including callback conversion, table reservation and file remapping in
 a separate integrated pass. The existing closure and arena workarounds
 cover this experiment. No language change is proposed. The lane fence
 kept all review seats open.
+
+### Rechecking ownership
+
+[observed] The [implementation table](oracle/failures/mutations.tsv)
+and [additional samples](oracle/failures/ownership-mutations.tsv)
+now contain one final outcome per sampled fault. The retained sample
+appears once. Of 619 entries, 600 were refused and 19 preserved the
+tested results. No sample timed out. Update 7 accounts for 339 entries,
+including 324 refusals. Earlier samples cover unchanged implementations.
+The original combined update 5 and 6 file did not record a per-row pin,
+so its historical compiler field gives both possibilities.
+
+[observed] The reruns rejected 12 file-load, six lease, two context and
+one overlay fault that originally survived. New tests exercise malformed
+bulk offsets, mixed validity of the two snapshot row spans, live-key
+priority, private spill retirement, refusal and exact transfer limits.
+The [remaining cases](mutation-survivors.tsv) include shortcuts whose
+removal changes runtime but leaves the output intact. Two branches concern
+the first insertion into a fresh arena. They do not establish handling of
+allocator exhaustion. The native callback check pins all four rendered
+sources and compiles the extracted graph method. Reinstating the early
+Rust return left the name counts unchanged and suppressed both expected
+stub failures. The new source digest refused the change.

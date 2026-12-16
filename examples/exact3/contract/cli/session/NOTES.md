@@ -82,27 +82,31 @@ join test independently checks cli_missing from the paths group.
 
 Keep one private 7-word stats block and three zeroed u64 tables per
 session. Reserve 9 + 6 × 2048 words for files, 9 + 6 × 1024 each for
-designs and data. Only one file traversal is live. A pending miss
-(0xffffffff) requires cli_session_cache_complete, including on parse
-failure. 0xfffffffe means invalid UTF-8 and 0xfffffffd means a conflict
+designs and data. Traversals may overlap. A pending miss
+(0xffffffff) requires cli_file_complete for files or
+cli_session_cache_complete for designs, even on parse failure. 0xfffffffe means invalid UTF-8 and 0xfffffffd means a conflict
 or short loan. Other results select the destination in bits 0–11, a
 one-based swap index in bits 12–23 and spill release in bit 24. Retire
 all remaining spill holds when the traversal ends.
 
-Use cli_cache_start for the file traversal. Pass this state to
-cli_cache_acquire for the combined path and content lookup. Data
-publication is immediate. Pass a completed action to cli_cache_transfer
+Use cli_cache_start for each file traversal. Lend cli_file_probe a
+private zeroed array of 6,146 words and byte storage alongside this
+load's own spill leases. Keep these loans alive even across cache clear.
+Each probe needs saved[1] plus the live path pool length in bytes for
+worst-case eviction. Bind the matching loans at cli_file_complete.
+Pass data to cli_cache_acquire for immediate publication. Pass a completed action to cli_cache_transfer
 to decode its slot, swap, retirement and fresh data flags. The low-level
 ID operations remain available for paths interned by a caller.
 Lend one packed pool per table and zeroed offsets for each possible
 row plus a pending ID and an endpoint (2,050 for files, 1,026 for
-data). On 0xfffffffb grow just the byte loan and retry. No borrowed
-path survives the call. Recycle the pool and offsets together on
+data). On 0xfffffffb grow just the byte loan and retry. Eviction copies a path into load-private bytes.
+No borrow escapes the call. Recycle the pool and offsets together on
 clear. While a key is pending the table refuses a second allocation.
 
 Stage overlay_rows.lsrk unchanged beside shared.lsrk. The entry imports
 cli_overlay_open_pair. Each overlay is a path/text pair of CliRanges in
 one packed byte loan. Keep store, row and byte loans private together.
 On status 2, value is the requested row capacity and remaining the byte
-capacity. Neither prefix has changed. Observation frames must close in
+capacity. Neither live prefix has changed. Discard partial bulk staging
+and retry the entire batch on fresh storage. Observation frames must close in
 reverse order. Copy returned paths before reusing the outermost loan.

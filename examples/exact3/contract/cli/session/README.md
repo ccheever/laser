@@ -100,7 +100,8 @@ distinguish direct replay from the subset invoked by the Rust adapter.
 | cx | held_contract_text, contract_text, design_text, has_design_overlay, advance_design_text | cli_cx_ plus method name | Compilation |
 | cx | try_parse_cached, intern_cached_data_bytes | cli_cx_ plus method name | Borrowed session |
 | cx | contract_key, missing_file_key, design_key | cli_cx_key_step and cli_ plus function name | Workspace lookup |
-| retained | RetentionState, new, reuse, keep, verify, refused_fresh, keep_paths | CliRetentionState and cli_retention_ plus method name | Compilation |
+| retained | RetentionState, new, reuse, keep | CliRetentionState, cli_retention_new, cli_retention_reuse, cli_save_loan | Compilation |
+| retained | verify, refused_fresh, keep_paths | cli_retention_verify_bytes, cli_retention_refused_fresh, cli_capture_paths | Compilation |
 | retained | retention_build_in, check_path_reusing_in, verifying | cli_ plus function name | Compilation |
 | session | with_cx | cli_scope_open, cli_scope_finish | Session |
 
@@ -134,7 +135,7 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
 * `./oracle/mutate.sh cache cache_paths callbacks cx observe path_order retained session`
   samples 40 faults per implementation with kmutate and replays the
   committed cases in Wasm. Repeat for `overlays overlay_rows watch
-  cache_loan cx_keys scope file_load leases`. The import list has no executable statements.
+  cache_loan cx_keys scope file_load leases storage`. The import list has no executable statements.
 * `./check.sh bench` prints raw nanoseconds for alternating pairs of
   10,000 nested observation turns and separate one-turn allocation counts.
   It also checks descending and mixed 20k, 40k and 80k path sets.
