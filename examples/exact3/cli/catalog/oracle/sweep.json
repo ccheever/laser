@@ -1,0 +1,86 @@
+{
+  "sha256": "e7a3cbd9f2bea7d9b263a0fef7c794b9b89360ee8dfc28f5dc7c3281e88d37cb",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "catalog/types.lsrk": {
+      "command": [
+        "kmutate",
+        "catalog/types.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "./catalog/check.sh sample",
+        "--seed",
+        "7171",
+        "--jobs",
+        "1",
+        "--max",
+        "2",
+        "--timeout",
+        "3600"
+      ],
+      "rows": [
+        {
+          "file": "catalog/types.lsrk",
+          "line": "51",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "110",
+          "source": "while (c>>shift)==0 and shift!=0: shift-=4"
+        },
+        {
+          "file": "catalog/types.lsrk",
+          "line": "82",
+          "class": "1",
+          "was": "optional",
+          "became": "false",
+          "result": "refused",
+          "seconds": "124",
+          "source": "if optional: i+=1"
+        }
+      ]
+    },
+    "catalog/failures.lsrk": {
+      "command": [
+        "kmutate",
+        "catalog/failures.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "./catalog/check.sh sample",
+        "--seed",
+        "7171",
+        "--jobs",
+        "1",
+        "--max",
+        "2",
+        "--timeout",
+        "3600"
+      ],
+      "rows": [
+        {
+          "file": "catalog/failures.lsrk",
+          "line": "34",
+          "class": "1",
+          "was": "tag==26",
+          "became": "true",
+          "result": "refused",
+          "seconds": "114",
+          "source": "if tag==26: xcli_p_b(edit d:, edit p:, s: b\"invalid number\")"
+        },
+        {
+          "file": "catalog/failures.lsrk",
+          "line": "102",
+          "class": "1",
+          "was": "base_accept(s: refused)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "169",
+          "source": "if base_accept(s: refused): return -2"
+        }
+      ]
+    }
+  }
+}
