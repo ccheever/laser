@@ -26,6 +26,9 @@ def required(adapter):
 
 
 altered={
+    "cl_params_checked":"out_ret = 0;",
+    "cl_params_pick":"out_ret = u32::MAX;",
+    "cl_params_material":"out_ret = 0;",
     "cl_motion_rows":"out_ret = 0;",
     "cl_params_parts":"out_ret = 0;",
     "cl_params_publish":"if !bodies.is_empty() { bodies[0]=u32::MAX; }",

@@ -585,6 +585,8 @@ fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
     v.into_iter().map(|e| (e.id, e.message, e.span)).collect()
 }
 fn witnesses() {
+    probes::material();
+    probes::checked();
     for value in [
         ParamValue::Number(f64::MAX.next_down()),
         ParamValue::Number(f64::MAX),
@@ -896,8 +898,24 @@ mod storage {
     }
 }
 mod probes {
+    include!(concat!(env!("CL_ADAPTER"), "/checked.rs"));
+    pub fn checked() {
+        let mut f=exact_forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&exact_forma::Vocab::default()).unwrap();
+        f.tokens.push(f.tokens[0].clone());
+        let index=Folded::new(&f);
+        assert_eq!(index.pick("app.fast",false),Some(0));
+        assert_eq!(index.pick("app.slow",false),Some(1));
+        assert_eq!(index.pick("app.slow",true),None);
+    }
     use crate::cl_ffi;
     include!(concat!(env!("CL_ADAPTER"), "/probe.rs"));
+    pub fn material() {
+        let design=exact_forma::parse("forma app\nparams\n  Tile.gap = 1px\n").unwrap();
+        let v=exact_forma::At{line:22,col:7,value:"18px".to_owned()};
+        let probe=probe_tables(&design,&[(0,&v)],"exact.probe0");
+        assert_eq!(probe.params[0].value,v);
+        assert_eq!(design.params[0].value.value,"1px");
+    }
     pub fn compare(s:&str,i:usize) {
         let candidate=format!("exact.probe{}{}",i%8,s);
         let names=["exact.probe0","exact.probe1.dial2","exact.probe03",s,&candidate];

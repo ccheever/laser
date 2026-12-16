@@ -27,3 +27,5 @@ scan.lsrk
 publish.lsrk
 parts.lsrk
 motion_rows.lsrk
+material.lsrk
+checked_values.lsrk

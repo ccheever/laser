@@ -39,6 +39,11 @@ def install(lower,tree,overlay,log=None):
     path.write_text(text)
     replaced.extend("params::Resolver::"+name for name in ["new","resolve","names_a_param","lines"])
     text=path.read_text()
+    a=text.index("pub struct Folded<'f>")
+    b=text.index("/// [`folded`] over",a)
+    text=text[:a]+(adapter/'checked.rs').read_text()+'\n'+text[b:]
+    text=text.replace('folding.tokens.get(t.token.as_str()).copied()', 'folding.token(t.token.as_str())').replace('folding.icons.contains(name)','folding.pick(name,true).is_some()').replace('folding.tokens.get(name)','folding.token(name)')
+    replaced.append('params::Folded and folded_in lookups')
     a=text.index('    let taken = |stem:',text.index('pub fn written_ranges('))
     b=text.index('        probe = exact_forma::params::laid',a)
     text=text[:a]+"""

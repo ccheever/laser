@@ -65,3 +65,6 @@ live.rs	cl_var_tokens_scan	contract-lower	exact-core-eval
 live.rs	cl_params_publish	contract-lower	exact-core-eval
 live.rs	cl_params_parts
 live.rs	cl_motion_rows
+probe.rs	cl_params_material	contract-lower
+checked.rs	cl_params_checked
+checked.rs	cl_params_pick

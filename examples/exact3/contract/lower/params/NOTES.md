@@ -8,7 +8,20 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
-### Live documents at 03cc742837
+### Materialized designs after aa4e82d684
+
+* params.rs uses the published Forma book and materializer for
+  parameter edits and dial readers. K seals checked values with
+  forma_probe_fold and indexes the first token or icon of each name.
+  Supply a checker over materialized rows including params::laid,
+  profile stand-ins, vocab, alias resolution, tuple computation and
+  diagnostics. The book accepts checker responses. It cannot produce
+  them. The adapter still lends parsed rows, converts selected At
+  fields, calls the checker and evaluates range and option errors
+  on its typed values. The unchanged numeric records now include
+  NumAction from the integrated num snapshot.
+
+### Earlier live documents at 03cc742837
 
 * params.rs now consumes the published File, Component and Params
   rows through document.lsrk. The file operations here are reads.
