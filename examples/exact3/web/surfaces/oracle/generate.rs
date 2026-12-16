@@ -99,10 +99,15 @@ fn main() {
                    "module windows {i} {src:?}");
         assert_eq!(adapted::brotli_size(&src), sdui::brotli_size(&src), "brotli {i} {src:?}");
         let id = ids[next(&mut seed) % ids.len()];
+        assert_eq!(adapted::stream::template_windows(id, &src, 1 + i % 9),
+                   sdui::stream::emit_deferred_slot_template(id, &src), "template pieces {i} {src:?}");
         let mut bytes = src.as_bytes().to_vec();
         if i % 23 == 0 {
             bytes.push(128 + (i % 128) as u8);
         }
+        let data = bytes.repeat(1 + i % 7);
+        assert_eq!(adapted::stream::hash_windows(&data, 64),
+                   sdui::stream::sha256_b64(&data), "hash pieces {i} {data:?}");
         let module = surfaces::web_emit_module_js(&bytes, &mut dst).unwrap();
         if let Ok(s) = std::str::from_utf8(&bytes) {
             let answer = sdui::emit_module_js(s);

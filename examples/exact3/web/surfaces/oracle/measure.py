@@ -5,6 +5,8 @@ def tests(lit):
         tag,src,expected=row.split('\t')
         size=len(expected)//2
         calls=[('size',f'web_surfaces_brotli_size(source: {lit(src)}, ')]
+        if tag=='7':
+            calls.append(('stream','web_exact_stream_brotli_bytes('))
         for kind,call in calls:
             yield f'''pub fn test_web_surfaces_compression_{kind}_{i}() -> bool:
 \tvar options: FixedArray[u8,2]=fixed_new()

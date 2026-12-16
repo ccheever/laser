@@ -33,13 +33,13 @@ def generated(d,laser,src,tree,libs):
     path.write_text(src.replace('fn web_surfaces_hoist(', '@export_abi\npub fn web_surfaces_hoist('))
     sp.run([laser,'build',path,'--lean','--release','--static-lib',d/'libgenerator.a','--emit-abi',d/'genabi'],check=True)
     src=publish.reference(tree).replace('fn main(){plans();','fn fixed_vectors(){plans();')
-    src+='\nmod surfaces {include!("genabi/generator.rs");}\nmod adapted {\n'+adapter_source().replace('fn emit_windows(', 'pub fn emit_windows(').replace('surfaces::','crate::surfaces::')+'\n}\n'
+    src+='\nmod surfaces {include!("genabi/generator.rs");}\nmod adapted {\n'+adapter_source().replace('fn emit_windows(', 'pub fn emit_windows(').replace('fn hash_windows(', 'pub fn hash_windows(').replace('fn template_windows(', 'pub fn template_windows(').replace('surfaces::','crate::surfaces::')+'\n}\n'
     src+=P('oracle/combined.rs').read_text()+P('oracle/generate.rs').read_text()
     exe=link.compile_rs(d,libs+['-L',d,'-lstatic=generator'],'generated',src)
     n,documents,batches=map(int,sp.check_output([exe]).split())
     assert n>=1000000 and documents==n and batches>0
     return dict(command='laser build generator.lsrk --lean --release --static-lib libgenerator.a --emit-abi genabi + rustc -O generated.rs + ./generated',
-        seed=1184,per_entry=n,publication_documents=documents,publication_batches=batches,entries=['brotli_size','emit_windows','sha256_b64','emit_streaming_document_head','emit_module_js','emit_deferred_slot_template','rewrite_dynamic_styles_to_cssom','hoist_inline_styles','push_surface_attr','plan_uses_sdui'])
+        seed=1184,per_entry=n,publication_documents=documents,publication_batches=batches,entries=['hash_windows','template_windows','brotli_size','emit_windows','sha256_b64','emit_streaming_document_head','emit_module_js','emit_deferred_slot_template','rewrite_dynamic_styles_to_cssom','hoist_inline_styles','push_surface_attr','plan_uses_sdui'])
 
 def adapter_probe(d,tree,libs):
     import ownership

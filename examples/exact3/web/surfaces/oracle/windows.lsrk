@@ -23,3 +23,42 @@ pub fn test_web_surfaces_module_pieces() -> bool:
 	if web_surfaces_module_part(s: b"' .'", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=-1: return false
 	if web_surfaces_module_part(s: b"' .'", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
 	return dst.as_slice().eq_at(0,b"' .'\n")
+
+pub fn test_web_surfaces_digest_pieces() -> bool:
+	var state: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,44]=fixed_new()
+	var want: FixedArray[u8,44]=fixed_new()
+	var bytes: FixedArray[u8,129]=fixed_new()
+	for i in 0..<129: bytes[i]=as_u8(i)
+	if web_surfaces_sha_part(data: b"", before: 0, last: 1, edit state: state.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_surfaces_sha_part(data: b"", before: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(43))!=-1: return false
+	if web_surfaces_sha_part(data: b"", before: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_sha_part(data: b"x", before: 0, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_sha_part(data: bytes.as_slice().take(64), before: 0xffffffffffffffc0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_sha_part(data: bytes.as_slice().take(63), before: 0xffffffffffffffc0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=44: return false
+	for n in 64..<130:
+		if web_surfaces_sha_part(data: bytes.as_slice().take(64), before: 0, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=0: return false
+		if web_surfaces_sha_part(data: bytes.as_slice().take(n).tail(64), before: 64, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=44: return false
+		if web_sha256_b64(bytes: bytes.as_slice().take(n), edit dst: want.as_mut_slice())!=44: return false
+		if not want.as_slice().eq_at(0,dst.as_slice()): return false
+	return true
+
+pub fn test_web_surfaces_template_pieces() -> bool:
+	var state: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,42]=fixed_new()
+	if web_surfaces_template_part(data: b"a", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_surfaces_template_part(data: b"", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	if web_surfaces_template_part(data: b".", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	for i in 0..<30:
+		if web_surfaces_template_part(data: b"a", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if web_surfaces_template_part(data: b"a", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=30: return false
+	if not dst.as_slice().eq_at(0,b"<template data-exact-swap=\"a\">"): return false
+	if web_surfaces_template_part(data: b"-_", slot: 1, first: 0, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	for i in 0..<12:
+		if web_surfaces_template_part(data: b"x", slot: 0, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if web_surfaces_template_part(data: b"x", slot: 0, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"x</template>"): return false
+	if web_surfaces_template_part(data: b"</TeM", slot: 0, first: 1, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if web_surfaces_template_part(data: b"Plate", slot: 0, first: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-8: return false
+	if web_surfaces_template_part(data: b"Plate<Scr", slot: 0, first: 0, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
+	return web_surfaces_template_part(data: b"ipt", slot: 0, first: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==-7

@@ -18,9 +18,9 @@ def install(d,tree):
     mod=(ref/'sdui.rs').read_text()
     mod=mod[:mod.index('pub fn emit_module_js')]+(adapter/'module.rs').read_text()+(adapter/'brotli.rs').read_text()+mod[mod.index('#[cfg(test)]'):]
     stream=(ref/'sdui/stream.rs').read_text()
-    stream=stream[:stream.index('/// Compute canonical')]+stream[stream.index('/// Build-closed'):stream.index('/// Emit the build')]+(adapter/'stream.rs').read_text()+stream[stream.index('/// Verify'): ]
+    stream=stream[:stream.index('/// Compute canonical')]+stream[stream.index('/// Build-closed'):stream.index('/// Emit the build')]+(adapter/'stream.rs').read_text()+stream[stream.index('#[cfg(test)]'): ]
     stream=stream.replace('build_document_csp_v2, ChunkCapabilities, CspError, DocumentCspPolicy','CspError')
-    stream=stream.replace('use crate::sdui::{brotli_size, emit_module_js};','use crate::sdui::brotli_size;\n#[cfg(test)]\nuse crate::sdui::emit_module_js;')
+    stream=stream.replace('use crate::sdui::{brotli_size, emit_module_js};','#[cfg(test)]\nuse crate::sdui::emit_module_js;')
     stream=re.sub('^use (?:base64|sha2).*\n','',stream,flags=re.M)
     bridge=(ref/'sdui/webview.rs').read_text()
     paths=re.findall(r'include_str!\("sdui/(.*?\.mjs)"\)',mod)+['webview-bridge.mjs','exact-stream.mjs']
