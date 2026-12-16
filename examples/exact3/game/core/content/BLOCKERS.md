@@ -2,6 +2,16 @@
 
 ## Friction
 
+* In decoding.lsrk, switching between two field-name byte literals
+  with `var names=...` and `if named: names=...` gives LSR1013.
+  I select the offset and length in one static label bank and use
+  a single immutable slice. Selecting one of two static literals
+  without an extra offset would express the binding directly.
+* In the builder and decoder tests a zero-length slice of a bank
+  kept the bank borrowed through the whole call. LSR1003 correctly
+  caught the overlapping edit. A separate one-element bank supplies
+  the empty view. A typed empty slice literal would avoid that bank.
+
 * Rust command_value.rs recurses over user shapes. The documented Lean
   recursion limit (workaround 26) calls for an explicit stack. K uses six
   words per frame and two traversal modes. I wanted a depth-checked recursive
@@ -223,11 +233,16 @@ vendor/base files to the latest snapshot independently. I made no
 changes to the lead's files or provider contracts.
 
 
-## Integration through 9103dc16d5
+## Integration through 6af607bf61
 
-The records comparison now passes. The wider provider check currently
-stops at `shared/lerp.lsrk differs from its provider`. This comparison
-is between the lead's copy and game/math. Content's projection does
-not include lerp. The five new direct import consumers use the published
-sibling modules and the lead's generators. The native owner still uses
-the lead's source projection for its executable shared dependencies.
+The lead's records and lerp comparisons both pass. The four remaining
+ranges above describe open game operations. For the supplied lifecycle
+Blob the published capture, prepare and install operations now suffice
+for checkpoint restore. Other resource layouts and persistent World
+loans still need their game bindings. Authoring now uses the shared
+builder, checked listing and published Core description shape. It needs
+game-specific Shape and About bodies to replace the open visitor.
+The two bound Style records decode through the checked listing. Arbitrary
+Data effects and retained Clone implementations still require typed
+bindings. The session carries the scope selected by shared/bake. The
+mixed recorder and host failure bridge remain open.
