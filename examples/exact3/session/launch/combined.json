@@ -16,22 +16,23 @@
       "sources",
       "waits",
       "carriers",
+      "transport",
       "jobs",
       "editing",
       "launch"
     ],
-    "sha256": "745b1cf3508ac320e4f74c105c35a3afc95377bfcee69e9dc937dd4438186227",
+    "sha256": "bffd46262427e9d7e0d26ef9f20adfd2fcfaebcfe3d29aaf003dc2511fa53e70",
     "native64": {
-      "approved": 3464,
-      "residual": 2317
+      "approved": 4095,
+      "residual": 2727
     },
     "wasm32": {
-      "approved": 3464,
-      "residual": 2317
+      "approved": 4095,
+      "residual": 2727
     },
     "bytes": {
-      "libsession.a": 459048,
-      "session.wasm": 404935
+      "libsession.a": 551968,
+      "session.wasm": 485774
     }
   }
 }

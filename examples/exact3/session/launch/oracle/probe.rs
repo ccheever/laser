@@ -3,12 +3,16 @@ include!("probe_bindings.rs");
 
 fn main() {
     let mut text = [0; 128];
+    assert_eq!(ses_launch_extend(0, b"\x01").unwrap(), 0x100000001b3);
+    assert_eq!(ses_launch_finish_id(8).unwrap(), 5);
+    assert_eq!(ses_launch_mint(0, 1, false, 2, 3).unwrap() & 1, 1);
+    assert_eq!(ses_launch_extension(1, 2, &mut text).unwrap(), 3);
     let left = SesLaunchEnd {
         unsaved: 1,
         ..Default::default()
     };
     assert_eq!(
-        ses_after_close(true, true, &left, b"", &mut text)
+        ses_after_close(true, true, true, &left, b"", &mut text)
             .unwrap()
             .tag,
         3
@@ -75,4 +79,18 @@ fn main() {
     assert_eq!(ses_launch_soonest(q, &rows).unwrap(), 1);
     assert_eq!(ses_launch_scan(&mut rows[0], false, false, 3).unwrap(), 1);
     assert!(ses_launch_take(&mut q, &mut rows, 1).unwrap());
+    let mut links = SesLaunchStreams::default();
+    let mut pool = [SesLaunchStream::default(); 1];
+    assert_eq!(ses_launch_stream(&mut links, &mut pool, 0, 0).unwrap(), 1);
+    let mut walk = SesLaunchWalk {
+        op: 1,
+        ..Default::default()
+    };
+    assert!(ses_launch_walk(&mut walk, 0).unwrap());
+    assert_eq!(walk.op, 2);
+    let mut view = SesLaunchView::default();
+    assert_eq!(
+        ses_launch_view(&mut view, b"row_gap", false, 0, 0, 0, &mut text).unwrap(),
+        1
+    );
 }

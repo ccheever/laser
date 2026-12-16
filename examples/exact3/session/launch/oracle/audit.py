@@ -1,13 +1,17 @@
 """Keep sampled sweeps distinct from the targeted regressions rerun each time."""
 import csv
+import json
+from fingerprint import key, manifest
 from pathlib import Path
 
 
 def sweeps():
     results={}
+    recorded=json.loads(manifest.read_text())
     for name in Path('sources.order').read_text().splitlines():
         if name.startswith('vendor/'):
             continue
+        assert recorded[name]==key(name), 'stale sweep for '+name
         tsv=Path('oracle')/(Path(name).stem+'.tsv')
         with tsv.open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
@@ -20,7 +24,7 @@ def sweeps():
                 survived.append(dict(line=int(r['line']),was=r['was'],change=r['became']))
             else:
                 assert r['result']=='refused',r
-        results[name]=dict(sampled=len(rows),initially_refused=len(rows)-len(survived),
+        results[name]=dict(**recorded[name],sampled=len(rows),initially_refused=len(rows)-len(survived),
                            initial_survivors=survived)
         updated=tsv.parent/'retested'/tsv.name
         if updated.exists():

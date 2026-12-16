@@ -12,6 +12,7 @@ pub fn ses_launch_line(next, seq: u64, parsed, closing: bool) -> SesLaunchLine:
 	if not parsed: return SesLaunchLine(next:,seq:0,action:1)
 	if seq!=next: return SesLaunchLine(next:,seq:,action:2)
 	if closing: return SesLaunchLine(next:,seq:,action:3)
+	if next==18446744073709551615: return SesLaunchLine(next:0,seq:,action:4)
 	return SesLaunchLine(next:next+1,seq:,action:0)
 
 @export_abi

@@ -1,5 +1,9 @@
 pub fn test_ses_launch_connection() -> bool:
-	var line=ses_launch_line(next:1,seq:2,parsed:true,closing:true)
+	var line=ses_launch_line(next:18446744073709551615,seq:18446744073709551615,parsed:true,closing:false)
+	if line.action!=4 or line.next!=0: return false
+	line=ses_launch_line(next:18446744073709551614,seq:18446744073709551614,parsed:true,closing:false)
+	if line.action!=0 or line.next!=18446744073709551615: return false
+	line=ses_launch_line(next:1,seq:2,parsed:true,closing:true)
 	if line.action!=2 or line.next!=1 or line.seq!=2: return false
 	line=ses_launch_line(next:1,seq:7,parsed:false,closing:false)
 	if line.action!=1 or line.next!=1 or line.seq!=0: return false

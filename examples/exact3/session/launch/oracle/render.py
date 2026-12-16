@@ -31,7 +31,7 @@ def digest_case(data, seed, digest, identity, session):
 
 def replay():
     source = Path('oracle/replay.lsrk').read_text()
-    for feature in ('startup','actor','scene','queue'):
+    for feature in ('startup','actor','scene','queue','streams','walk','identity'):
         source += '\n'+Path('oracle/'+feature+'-tests.lsrk').read_text()
     for i, line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
         kind, *args = json.loads(line)

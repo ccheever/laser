@@ -52,6 +52,13 @@ def hashes():
 
 def integration(run,clean,dest,report):
     guarded = guard(dest)
+    # copytree preserves pin mtimes. Previous supplemental binaries have the
+    # same source paths but a different fixture root. Invalidate those first.
+    support=tree/'session/tests/support/mod.rs'
+    pin=Path(os.environ['RUST_TREE'])/'session/tests/support/mod.rs'
+    assert support.read_bytes()==pin.read_bytes()
+    support.touch()
+    report['support_sha256']=hashlib.sha256(support.read_bytes()).hexdigest()
     report.update(tests=hashes(),browser=browser(tree),tools=configure(dest),guarded=guarded)
     def invoke(key,action,*args):
         cmd=['cargo',action,'--offline','--locked',*args]
@@ -78,7 +85,6 @@ def integration(run,clean,dest,report):
     for name in ('exact-session','exact-session-host-engine'):
         invoke(name,'test','--no-fail-fast','-p',name,'--','--test-threads=1')
     if guarded:
-        support=tree/'session/tests/support/mod.rs'
         original=support.read_text()
         anchor='PathBuf::from(format!("/tmp/exs-'
         assert original.count(anchor)==1
@@ -88,19 +94,37 @@ def integration(run,clean,dest,report):
             invoke('lane_fixture','test','--no-fail-fast','-p','exact-session',*args,'--','--test-threads=1')
         finally:
             support.write_text(original)
-    assert hashes()==report['tests']
+    assert hashes()==report['tests'] and support.read_bytes()==pin.read_bytes()
     report['assignment']=assignment(report)
     return all(not v['exit'] and (k=='cli' or v.get('passed',0)>0)
                for k,v in report.items() if isinstance(v,dict) and 'exit' in v)
 
 
 def compare(stock,adapted):
+    assert stock['tests']==adapted['tests']
+    assert stock['support_sha256']==adapted['support_sha256']
+    ok=stock['cli']['exit']==adapted['cli']['exit']==0
     for key in ('exact-session','exact-session-host-engine','lane_fixture'):
         if key not in stock: continue
         a=Counter(stock[key].get('cases_failed',[]))
         b=Counter(adapted[key].get('cases_failed',[]))
         adapted[key]['only_with_k']=sorted((b-a).elements())
         adapted[key]['only_in_stock']=sorted((a-b).elements())
+        for entry in (stock[key],adapted[key]):
+            if entry.get('passed',0)==0 or 'count_error' in entry:
+                ok=False
+            if entry['exit'] != (101 if entry.get('failed') else 0):
+                ok=False
+            if 'could not compile' in entry.get('output',''):
+                ok=False
+        if any(stock[key].get(k)!=adapted[key].get(k) for k in
+               ('passed','failed','ignored','nested','assigned_passes')) or a!=b:
+            ok=False
+    for result in (stock,adapted):
+        if any(row.get('missing') for file in result['assignment'].values()
+               for row in file.values() if isinstance(row,dict)):
+            ok=False
+    return ok
 
 
 def assignment(report):

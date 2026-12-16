@@ -52,6 +52,7 @@ def stage():
                 snap = sorted(Path('../../base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
                 assert f.read_bytes() == (snap/f.name).read_bytes()
                 report.setdefault('base',{})[f.name] = snap.name
+                print(f.name,'matches base',snap.name,flush=True)
             shutil.copyfile(f,dest/f.name)
             continue
         for line in f.read_text().splitlines():
@@ -132,14 +133,20 @@ def main():
     report[phase]={}
     report[phase]['ok']=integration(run,clean,dest,report[phase])
     save()
+    from gates import control,gates
+    answers=control(run)
     install(tree,dest)
     phase='rung3'
     report[phase]={}
     report[phase]['matches']=oracle()==frozen.read_text()
     report[phase]['ok']=integration(run,clean,dest,report[phase]) and report[phase]['matches']
-    compare(report['stock'], report[phase])
+    report['parity']=compare(report['stock'],report[phase]) and report[phase]['matches']
     save()
-    if not report[phase]['ok'] or not report['stock']['ok']:
+    phase='controls'
+    report[phase]={}
+    report[phase].update(gates(run,answers))
+    save()
+    if not (report['parity'] and report['stock']['ok'] and report['rung3']['ok']):
         raise SystemExit(1)
 
 
@@ -171,7 +178,9 @@ def portable(source):
 
 def seeds(source):
     from probe import probes
-    from workspace import queue
+    from workspace import queue, native_cases, overflow
+    report['rung2'].update(native_cases(run,dest))
+    report['rung2']['overflow']=overflow(run,dest)
     report['rung2']['queue']=queue(run,dest)
     report['rung2']['binding_skips']=probes(run,dest)
     mutations(source)
@@ -186,12 +195,16 @@ def mutations(source):
         old,new=pair.split('\t')
         assert old in source,old
         # Isolate the targeted operation. The full unmodified suite ran above.
-        if 'seed==' in old:
+        if old in Path('identity.lsrk').read_text():
             stem='digest_'
-        elif 'seq!=' in old:
+        elif 'seq!=' in old or 'if next==' in old:
             stem='connection'
         elif 'sent:' in old:
             stem='closing'
+        elif old in Path('walk.lsrk').read_text():
+            stem='walk'
+        elif old in Path('streams.lsrk').read_text():
+            stem='streams'
         elif old in Path('queue.lsrk').read_text():
             stem='queue'
         elif old in Path('resolved.lsrk').read_text():

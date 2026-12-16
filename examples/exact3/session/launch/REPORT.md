@@ -1,63 +1,62 @@
 # Session launch group
 
-The launch group has 8 assigned files and 4,359 physical lines.
-Coverage credits evidence for a file, without treating every line in
-a partial file as implemented. No rung 3 claim is made.
+The full check fails on the pinned session tests. The source rows
+remain partial. No row qualifies for rung 3.
 
 | Highest rung | Files | Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 1 | 803 | origin_module.rs stops before its final assertion |
+| 0 | 1 | 803 | origin_module.rs stops at its wait |
 | 1 | 0 | 0 | |
-| 2 | 7 | 3,556 | 2 partial sources (1,518 lines) and 5 replayed test files (2,038 lines) |
+| 2 | 7 | 3,556 | 2 partial sources and 5 replayed test files |
 | 3 or 4 | 0 | 0 | |
 
-The implementation and evidence are under examples/exact3/session/launch.
-All six K files, the adapter and the group checks are on the lane branch.
-The pinned Rust workspace is unchanged. The full check was run in
-stages sharing a Cargo target. evidence.json contains command outputs
-for failed integrations, hashes and the separate fixture results.
+The assignment totals 8 files and 4,359 physical lines. The partial
+files account for 1,518 lines. File counts do not imply every line
+runs in K. The Rust workspace remains unchanged.
 
-## Checks
+## Ownership
 
-* The standalone portable check passed 112 cases on native O3, ASan
-  with UBSan, Pilot and wasm32. The 93 frozen observations matched.
-  Lean approved 77 sites and left 43 residual on each target.
-* The eight-group build approved 3,464 and left 2,317 residual per
-  target. Both the native archive and Wasm module built.
-* All 1,000,000 generated scene comparisons matched. All 100,000
-  queue updates matched the vector model. All 32 ABI skip probes
-  and 19 targeted faults were detected. Sweeps initially rejected
-  217 of 223 faults. After the additional tests, 222 were rejected.
-  mutation-survivors.tsv explains the equivalent formatter comparison.
-* Stock and linked exact-session both passed 248, failed 195 and
-  ignored 76. No failure names differed. All 6 close tests passed.
-  Both exact-session-host-engine runs passed all 14 tests.
-* With the shared temporary directory redirected inside the lane,
-  both configurations passed 43, failed 1 and ignored 1. Repeating
-  the affected target gave the same 17 passes and one failure.
-* The first repository gate ran out of time. The separate checks
-  passed and the full npm run check retry passed in 30.02 seconds.
-* bench.json records 12 paired rounds of the 994-byte origin-notes
-  digest and a combined peak of 1,654,784 bytes. The timing noise
-  precludes a conclusion on speed.
+In lib.rs K took over the sorted attachment map, slot reuse, directory
+traversal and unwind, the scene cursor, raw gap arithmetic and Unix time
+and socket extension formatting. The host lends stream and directory
+handles. The close formatter and sequence admission now follow Rust's
+overflow setting. No coverage rung changed.
 
-## Blockers and next integration
+## Checks on 3214567e
 
-1. The origin, resident and hosting groups lack joined implementations.
-   The complete typed Contract, Plan, CoreEngine and carrier interfaces
-   needed for native launch are unavailable. Rust retains the typed
-   plans, suite cell, engine traits, native resources, payloads,
-   decoding and some dispatch and traversal logic. The adapter is
-   larger than a forwarding shim. The two source files remain partial.
-2. The stock shared fixture writes a literal /tmp/exs- path outside
-   the allowed lane. The guarded suite also has existing failures in
-   other groups. The separate fixture run provides replay evidence
-   only. The unchanged package suite still fails.
-3. The origin_module test verifying_accepts_a_concrete_launcher_in_an_arc
-   expects a refused process launcher. Its app.ts fixture selects the
-   inline carrier at startup.rs line 170. Stock and linked time out at
-   origin_module.rs line 68 before the Calls check. The test is intact.
+* The four builds passed 119 cases each on Pilot, native O3, ASan with
+  UBSan and wasm32. All 93 frozen observations matched. Lean approved
+  115 sites and left 67 residual on each target. The nine-group builds
+  approved 4,095 sites with 2,727 residual each.
+* One million scene comparisons included 125,189 raw gap comparisons.
+  One million close reports, one million operations on the ordered
+  stream table, 100,000 queue changes and one million generated cases
+  per byte entry matched. The two independent overflow settings matched.
+* All 39 ABI skips and 25 targeted faults were rejected. The eight
+  changed public functions each rejected a skip and a post-call stock
+  substitution. Samples rejected 306 of 313 mutations initially and
+  310 after retests. The three equivalent changes have explanations
+  in mutation-survivors.tsv.
+* Both unmodified session runs passed 248, failed 195 and ignored 76.
+  All six close cases passed. The real dependent exact-session-host-engine
+  passed all 14 cases in each configuration. The lane fixture runs
+  passed 43, failed one and ignored one each.
+* The pre-edit check and failed command output are preserved in
+  oracle/baseline/before.json. The latest full evidence is in
+  evidence.json. The original paired digest baseline is in bench.json.
 
-The lead can add launch to the suite renderer as described in NOTES.md.
-Full integration requires the missing provider operations and resolution
-of the stock suite failures. BLOCKERS.md records compiler friction.
+## Blockers
+
+* lib.rs needs lifecycle support for captured foreign operations and
+  providers for resident, hosting and origin. Rust still handles
+  engine traits, typed payloads, serde Request and Reply, threads,
+  native channels, file and socket effects and part of dispatch.
+* startup.rs still relies on the typed Contract plan and source map,
+  suite storage, prepared collection, CoreEngine and carrier providers.
+* origin_module.rs expects a process refusal but the fixture's app.ts
+  selects inline Ibex. Both runs time out before the Calls assertion.
+  The unmodified fixture helper also writes outside the allowed lane.
+  The supplemental run redirects only that helper in scratch.
+
+BLOCKERS.md gives reproducers and exact compiler diagnostics.
+NOTES.md lists the interfaces needed from the lead.

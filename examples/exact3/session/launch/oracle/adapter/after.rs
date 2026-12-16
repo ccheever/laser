@@ -13,13 +13,28 @@ pub fn after_close<T>(
         store: left.store_close.is_some() as u32,
     };
     let why = left.store_close.as_deref().unwrap_or("").as_bytes();
-    let render = |dst: &mut [u8]| {
-        k::ses_after_close(run.is_ok(), closed.is_ok(), &input, why, dst).unwrap()
+    // Borrow one short hole for a large field. K supplies both the
+    // insertion point and the suffix. No oversized slice crosses FFI.
+    let wide = why.len() > u32::MAX as usize - 1024;
+    let text = if wide { &[][..] } else { why };
+    let render = |checked, dst: &mut [u8]| {
+        k::ses_after_close(run.is_ok(), closed.is_ok(), checked, &input, text, dst).unwrap()
     };
-    let size = render(&mut []);
+    let mut size = render(true, &mut []);
+    let checked = size.tag != 4;
+    if !checked {
+        // K detected underflow. Use the caller's actual overflow policy,
+        // including rustc builds with debug assertions and checks split.
+        let _ = std::hint::black_box(0usize) - 1;
+        size = render(false, &mut []);
+    }
     let mut bytes = vec![0; usize::try_from(size.size).unwrap()];
-    let answer = render(&mut bytes);
+    let answer = render(checked, &mut bytes);
     assert_eq!(answer, size);
+    if wide && answer.insert != 0 {
+        let pos = answer.insert as usize;
+        bytes.splice(pos..pos, why.iter().copied());
+    }
     match answer.tag {
         1 => Err(run.err().unwrap()),
         2 => Err(closed.err().unwrap()),

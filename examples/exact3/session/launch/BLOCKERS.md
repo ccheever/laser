@@ -55,16 +55,40 @@ keep the short-buffer test and adapter closer to the original.
 
 ## Remaining source paths
 
+### session/src/lib.rs, 1,325 lines held at partial
+
+The missing capability is ownership and invocation of a retained
+foreign environment across actor messages. Run
+`$LASER check repro/launch-callback.lsrk`. Compiler 3214567e reports
+`K line 3: expected one typed field per line`. A named operation passed
+to a synchronous K function covers a closed visitor. Verifier at
+lib.rs line 66 is an arbitrary Arc with captured state that must live
+until the session releases it. Rust still owns the registration.
+A session-scoped provider registry with typed effects could also
+supply this capability. Merely accepting the field would leave the
+provider implementations to be ported.
+
+
 For lib.rs, K needs the resident actor's owned engine and operation
 dispatch, running host and journal operations, and origin admission
 and shutdown. The group table assigns these to resident, hosting and
 origin. None has a published implementation in the joined session.
 The typed CoreEngine traits, callback captures and native stream
-and inbox table still execute in Rust. K controls admission, pending
+handles and inbox operations still execute in Rust. K controls admission, pending
 reply allocation and retirement, wake policy and close ordering.
 Rust retains message decoding, native payloads, dispatch effects and
-file traversal. A production adapter would also need session-scoped
+ReadDir and filesystem calls. K owns traversal and the stream index. A production adapter would also need session-scoped
 registration for all opaque borrows.
+
+### session/src/startup.rs, 193 lines held at partial
+
+The missing capability is a provider-owned typed compiled plan and
+source map that can be borrowed across launches. Run
+`$LASER check repro/launch-plan.lsrk`. The diagnostic for a minimal
+variable-length field is `K line 3: public record fields require a
+fixed-width integer, float, bool or shared record`. An arena index
+works for the descriptor. Plan and SourceMap must still come from a
+provider with a complete schema and lifetime contract.
 
 For startup.rs, the Contract mapped compile, complete typed Plan and
 source map, prepared origin collection, mapped engine construction

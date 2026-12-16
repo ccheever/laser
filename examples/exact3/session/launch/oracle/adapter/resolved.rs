@@ -1,47 +1,33 @@
 pub fn resolved(scene: &Tables, node: u32, property: &str) -> Result<Option<String>, String> {
-    let mut children = Vec::new();
-    let items: Vec<_> = scene
-        .items
-        .iter()
-        .map(|item| {
-            let first = u32::try_from(children.len()).unwrap();
-            children.extend_from_slice(&item.children);
-            k::SesLaunchItem {
-                node: item.node.node,
-                y: item.node.y.to_bits(),
-                height: item.node.height.to_bits(),
-                first,
-                count: u32::try_from(item.children.len()).unwrap(),
-            }
-        })
-        .collect();
-    let rows: Vec<_> = TextColour::of(&scene.sides)
-        .iter()
-        .map(|(&key, (c, _))| k::SesLaunchColour {
-            key,
-            light: c.light,
-        })
-        .collect();
-    let mut text = vec![0; property.len() + 352];
-    let n = k::ses_launch_resolved(
-        node,
-        property.as_bytes(),
-        &items,
-        &children,
-        &rows,
-        &mut text,
-    )
-    .unwrap();
-    match n {
-        0 => Ok(None),
-        -1 | -2 => panic!("malformed or short scene projection"),
-        _ => {
-            text.truncate(n.unsigned_abs() as usize);
-            let value = String::from_utf8(text).unwrap();
-            if n < 0 {
-                Err(value)
-            } else {
-                Ok(Some(value))
+    let mut view = k::SesLaunchView { node, ..Default::default() };
+    let mut out = [0; 352];
+    let mut colours = TextColour::of(&scene.sides).iter();
+    // The only known names fit in ten bytes. A longer string is lent
+    // by prefix and inserted in full at the diagnostic's K-owned hole.
+    let name = &property.as_bytes()[..property.len().min(11)];
+    loop {
+        let row = match view.op {
+            0 => None,
+            1 | 3 => scene.items.get(view.at as usize).map(|i| {
+                (u64::from(i.node.node), i.node.y.to_bits(), i.node.height.to_bits())
+            }),
+            2 => scene.items[view.parent as usize].children.get(view.child as usize)
+                .map(|id| (u64::from(*id), 0, 0)),
+            4 => colours.next().map(|(&key, (c, _))| (key, c.light, 0)),
+            _ => unreachable!(),
+        };
+        let (key, y, height) = row.unwrap_or_default();
+        let n = k::ses_launch_view(&mut view, name, row.is_some(), key, y, height, &mut out).unwrap();
+        match n {
+            1 => continue,
+            0 => return Ok(None),
+            -1 | -2 => unreachable!(),
+            _ => {
+                let mut bytes = out[..n.unsigned_abs() as usize].to_vec();
+                if n > 0 { return Ok(Some(String::from_utf8(bytes).unwrap())); }
+                let pos = view.at as usize;
+                bytes.splice(pos..pos, property.bytes());
+                return Err(String::from_utf8(bytes).unwrap());
             }
         }
     }

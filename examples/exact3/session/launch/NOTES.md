@@ -26,3 +26,14 @@ deadline, asked flag, occupied flag and both links live in K. The
 adapter retains the native tell and the typed condition or answer.
 Keep jobs' deadline in the inbox wake comparison. No concurrent
 admission is valid while either queue is being scanned.
+
+The stored Verifier and carrier launch closures are open to arbitrary
+Rust implementations. Provide a session-scoped registration with an
+operation, environment, consume or borrow mode and release action.
+SesVerifyCall describes a single invocation. It does not own an Arc
+or keep a FnOnce environment alive. Resident must expose take and
+release for typed Op, Answer, Until and Refused payloads, including
+checkpoint identity. Transport needs a lossless Request and Reply
+codec before launch can retire serde at the connection boundary.
+The attachment map now needs only a native UnixStream slot per live
+connection. A K cursor requests scene items without a flattened copy.

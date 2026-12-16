@@ -12,4 +12,5 @@ for file in "$@"; do
     feature=${file%.lsrk}
     kmutate "$feature.lsrk" --root . --out "oracle/retested/$feature.tsv" \
       --run 'if test -n "$LANE_ROOT"; then source "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/sweep.py '"$feature"
+    python3 -B oracle/fingerprint.py "$feature"
 done

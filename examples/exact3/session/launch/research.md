@@ -155,3 +155,53 @@ repeat. The assigned rows therefore credit the six close cases and
 four fully exercised integration files. The origin_module row stays
 uncredited because of the unreachable tail of the failing case.
 A failure shared with stock still prevents an integration claim.
+
+## Update 7 follow-up on lib.rs
+
+The full pre-edit run is in oracle/baseline/before.json. Stock had
+288 passes and 155 failures while the linked build had 248 and 195.
+The helper from a previous supplemental run was newer than the source
+staged with preserved mtimes. Touching the byte-checked stock helper
+before each unmodified run restored the original counts. The harness
+compares every failure name with multiplicity and saves both logs.
+Any unfiltered Cargo failure still fails the command.
+
+The actor lends storage for sorted numeric stream rows. K finds keys,
+moves the occupied prefix and recycles slots. The stream itself stays
+in Rust. A first binary search used an open-ended loop. The mutation
+of its strict loop bound ran forever. A search over a u32 domain needs
+at most 32 splits, so the implementation now uses a bounded loop.
+The reference BTreeMap and K agreed on 333,291 insertions, 333,173
+removals and 333,536 indexed reads. Copy traversal has explicit open,
+read, copy and unwind actions. ReadDir and the filesystem are host calls.
+
+The live scene reader now asks for one borrowed row and never flattens
+children into a u32-sized buffer. Both representations matched 389,126
+absent values, 210,898 strings and 399,976 errors. Case 26 in the first
+reduced comparison produced 0x7fc00000 for Rust's 0x7fc00001. Conversion
+through f32 canonicalized the payload. K now selects and quiets the
+original arm64 operand bits before conversion. All 125,189 computed
+gaps agreed bitwise. The 60 deliberate inputs vary every coordinate
+and height across both zeros, both infinities, two NaNs, positive and
+negative subnormals and finite extrema. This run covers the local arm64
+target. There is no independent x86 NaN tie result.
+
+The byte generator checks the pinned digest and identity bodies, real
+Unix SystemTime Debug output, private socket extensions, file selection
+and the collection diagnostic. Each received a million cases. A
+zero hash inside an oversized loan is distinct from a fresh digest.
+Unknown property and store text can be inserted at a K-supplied
+position. The tests cover the hole protocol. They do not allocate a
+4 GiB string. The FFI still limits each arena to u32 rows.
+The close generator matched one million public Rust results.
+With overflow checks on and debug assertions off, three inconsistent
+counts and one exhausted sequence panicked before publication.
+The opposite flags wrapped all four, preserving the reference result.
+
+The public controls compile a separate instrumented library for each
+changed public entry. A result perturbation immediately after K must
+propagate across the real adapter. A skip or a discarded result that
+returns the stock observation must lose that dependency. The ABI probe
+also tests every export for early default returns. Sweep fingerprints
+cover the K, rendered tests, vectors, types, compiler and vendor bytes.
+The queue and startup samples retained their original 3214567e pin.

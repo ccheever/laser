@@ -30,9 +30,7 @@
                 let _=h.tell.send(reply(state.checkpoint(),seq,h.result));
             },
             7=>drop(carried.take()),
-            8=>for stream in streams.values() {
-                let _=stream.shutdown(std::net::Shutdown::Read);
-            },
+            8=>streams.shutdown(),
             9=>drop(inbox.take()),
             10=>drop(handles.take()),
             11=>{

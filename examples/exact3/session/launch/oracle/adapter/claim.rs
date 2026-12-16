@@ -2,7 +2,9 @@ fn claim(path: &Path) -> io::Result<Option<UnixListener>> {
     let nanos = SystemTime::UNIX_EPOCH
         .elapsed()
         .map_or(0, |d| d.subsec_nanos());
-    let own = path.with_extension(format!("{}.{nanos}", std::process::id()));
+    let mut name = [0; 21];
+    let n = k::ses_launch_extension(std::process::id(), nanos, &mut name).unwrap();
+    let own = path.with_extension(std::str::from_utf8(&name[..n as usize]).unwrap());
     let listener = UnixListener::bind(&own)?;
     let ino = || std::fs::symlink_metadata(path).map(|m| m.ino()).ok();
     let mut step = 1;

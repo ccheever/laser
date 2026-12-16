@@ -11,18 +11,17 @@ def overlay(s,splice):
         return Path('oracle/adapter/'+name+'.rs').read_text()
 
     s=splice(s,'pub fn resolved(scene:', '/// FNV-1a',part('resolved'))
-    s=splice(s,'    const BASIS:', '\n}\n\npub enum Started','    k::ses_launch_digest(from,bytes).unwrap()')
-    s=splice(s,'    let dir = digest(0, dir.as_os_str()', '\n}\n\n/// An engine maker','''    let now = format!("{:?}", (std::process::id(), SystemTime::now()));
-    k::ses_launch_session_identity(dir.as_os_str().as_encoded_bytes(),now.as_bytes()).unwrap()''')
+    s=splice(s,'    const BASIS:', '\n}\n\npub enum Started',"""    let mut parts = bytes.chunks(u32::MAX as usize);
+    let start = k::ses_launch_digest(from, parts.next().unwrap_or_default()).unwrap();
+    parts.fold(start, |h, chunk| k::ses_launch_extend(h, chunk).unwrap())""")
+    s=splice(s,'    let dir = digest(0, dir.as_os_str()', '\n}\n\n/// An engine maker','''    let hash = digest(0,dir.as_os_str().as_encoded_bytes());
+    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+    let negative = now.is_err();
+    let d = now.unwrap_or_else(|e| e.duration());
+    k::ses_launch_mint(hash,std::process::id(),negative,d.as_secs(),d.subsec_nanos()).unwrap()''')
     s=replace(s,'(digest(0, app.as_os_str().as_encoded_bytes()) >> 1) | 1',
-              'k::ses_launch_identity(app.as_os_str().as_encoded_bytes()).unwrap()')
-    s=splice(s,'        match path.is_dir()', '\n    }\n    Ok(())','''        let name=path.file_name().unwrap_or_default().as_encoded_bytes();
-        match k::ses_launch_copy(path.is_dir(),name).unwrap() {
-            0=>{},
-            1=>copy_app(&path,&to)?,
-            2=>drop(std::fs::copy(&path,&to)?),
-            _=>unreachable!(),
-        }''')
+              'k::ses_launch_finish_id(digest(0,app.as_os_str().as_encoded_bytes())).unwrap()')
+    s=splice(s,'pub fn copy_app(', "/// An engine's resolved scene",part('walk'))
     s=splice(s,'    let at = |e| format!("{}: {e}", dir.display());','    let (calls, inbox)',part('begin'))
     s=splice(s,'fn claim(path:', '/// The actor\'s end',part('claim'))
     s=splice(s,'        let (seq, op) = match serde_json::', '        let op = op.map_err',part('line'))
