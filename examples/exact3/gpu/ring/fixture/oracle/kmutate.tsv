@@ -1,0 +1,121 @@
+file	line	class	was	became	result	seconds	source
+case.lsrk	19	1	==	!=	refused	16	if kind==17:
+case.lsrk	19	1	kind==17	true	refused	11	if kind==17:
+case.lsrk	23	1	need>4294967295	false	refused	2	if need>4294967295: return 0xffffffffffffffff
+case.lsrk	23	1	>	>=	SURVIVED	1	if need>4294967295: return 0xffffffffffffffff
+case.lsrk	24	1	need>as_u64(dst.len)	false	refused	6	if need>as_u64(dst.len): return need
+case.lsrk	26	1	kind==17	false	refused	4	if kind==17: p=rf_write(edit d: dst, p:, g:, size:)
+case.lsrk	26	1	kind==17	true	refused	6	if kind==17: p=rf_write(edit d: dst, p:, g:, size:)
+case.lsrk	29	1	<	<=	refused	2	for i in 0..<k:
+case.lsrk	41	1	kind<10	true	refused	21	if kind<10: return wf_case(g:, kind:, k:, edit dst:)
+case.lsrk	41	1	kind<10	false	refused	19	if kind<10: return wf_case(g:, kind:, k:, edit dst:)
+case.lsrk	41	1	<	<=	refused	7	if kind<10: return wf_case(g:, kind:, k:, edit dst:)
+case.lsrk	42	1	kind>17	true	refused	1	if kind>17: return 0
+case.lsrk	43	1	kind>=16	false	refused	7	if kind>=16: return rf_repeated(g:, kind:, k:, edit dst:)
+case.lsrk	43	1	>=	>	refused	1	if kind>=16: return rf_repeated(g:, kind:, k:, edit dst:)
+case.lsrk	44	1	kind>=12 and kind<15	true	refused	17	if kind>=12 and kind<15: return rf_indexed(g:, kind:, edit dst:)
+case.lsrk	44	1	kind>=12 and kind<15	false	refused	2	if kind>=12 and kind<15: return rf_indexed(g:, kind:, edit dst:)
+case.lsrk	44	1	<	<=	refused	7	if kind>=12 and kind<15: return rf_indexed(g:, kind:, edit dst:)
+case.lsrk	44	1	>=	>	refused	7	if kind>=12 and kind<15: return rf_indexed(g:, kind:, edit dst:)
+case.lsrk	44	1	and	or	refused	2	if kind>=12 and kind<15: return rf_indexed(g:, kind:, edit dst:)
+case.lsrk	48	1	true	true	SURVIVED	2	if true:
+case.lsrk	48	1	true	false	refused	6	if true:
+case.lsrk	48	1	true	false	refused	8	if true:
+case.lsrk	51	1	kind==15	true	refused	14	if kind==15:
+case.lsrk	51	1	kind==15	false	refused	7	if kind==15:
+case.lsrk	51	1	==	!=	refused	6	if kind==15:
+case.lsrk	55	1	kind==15	false	refused	19	if kind==15: p=wf_resources(edit d:, start: p, g:, h: 0, width: 256, height: 256)
+case.lsrk	55	1	==	!=	refused	2	if kind==15: p=wf_resources(edit d:, start: p, g:, h: 0, width: 256, height: 256)
+case.lsrk	58	1	kind!=15	true	refused	8	if kind!=15:
+case.lsrk	64	1	need>dst.len	false	refused	16	if need>dst.len: return as_u64(need)
+case.lsrk	64	1	need>dst.len	true	refused	2	if need>dst.len: return as_u64(need)
+case.lsrk	65	1	<	<=	refused	0	for i in 0..<p:
+case.lsrk	67	1	kind==15	false	refused	15	if kind==15: p=wf_payload(edit d: dst, start: p)
+case.lsrk	67	1	==	!=	refused	6	if kind==15: p=wf_payload(edit d: dst, start: p)
+case.lsrk	68	1	==	!=	refused	2	if kind==10: p=gd_append(edit dst:, pos: p, text: b"oops")
+case.lsrk	68	1	kind==10	true	refused	2	if kind==10: p=gd_append(edit dst:, pos: p, text: b"oops")
+case.lsrk	69	1	kind==11	false	refused	2	if kind==11: p=gd_append(edit dst:, pos: p, text: b"//ok")
+case.lsrk	69	1	kind==11	true	refused	6	if kind==11: p=gd_append(edit dst:, pos: p, text: b"//ok")
+case.lsrk	69	1	==	!=	refused	7	if kind==11: p=gd_append(edit dst:, pos: p, text: b"//ok")
+case.lsrk	73	1	kind<10	false	refused	7	if kind<10: return gd_append(edit dst:, pos: 0, text: b"unknown acceptance case")
+case.lsrk	73	1	kind<10	true	refused	2	if kind<10: return gd_append(edit dst:, pos: 0, text: b"unknown acceptance case")
+indexed.lsrk	70	1	<	<=	refused	0	for i in 0..<start:
+indexed.lsrk	72	1	<	<=	refused	0	for i in 0..<rf_source.len:
+indexed.lsrk	85	1	==	!=	refused	6	if tag==gd_Command_Present: continue
+indexed.lsrk	85	1	tag==gd_Command_Present	true	refused	6	if tag==gd_Command_Present: continue
+indexed.lsrk	86	1	tag==gd_Command_CreateTexture	false	refused	2	if tag==gd_Command_CreateTexture:
+indexed.lsrk	86	1	==	!=	refused	6	if tag==gd_Command_CreateTexture:
+indexed.lsrk	90	1	==	!=	refused	8	if kind==13:
+indexed.lsrk	90	1	kind==13	false	refused	4	if kind==13:
+indexed.lsrk	91	1	w[w[c+1]]==0	true	refused	6	if w[w[c+1]]==0:
+indexed.lsrk	95	1	tag==gd_Command_CreateShaderModule	false	refused	7	if tag==gd_Command_CreateShaderModule:
+indexed.lsrk	95	1	==	!=	refused	7	if tag==gd_Command_CreateShaderModule:
+indexed.lsrk	99	1	==	!=	refused	2	if tag==gd_Command_CreateBuffer and w[w[c+1]]==0:
+indexed.lsrk	99	1	and	or	refused	7	if tag==gd_Command_CreateBuffer and w[w[c+1]]==0:
+indexed.lsrk	99	1	==	!=	refused	7	if tag==gd_Command_CreateBuffer and w[w[c+1]]==0:
+indexed.lsrk	103	1	and	or	refused	8	if tag==gd_Command_WriteBuffer and w[w[c+1]]==0:
+indexed.lsrk	103	1	tag==gd_Command_WriteBuffer and w[w[c+1]]==0	true	refused	3	if tag==gd_Command_WriteBuffer and w[w[c+1]]==0:
+indexed.lsrk	103	1	==	!=	refused	9	if tag==gd_Command_WriteBuffer and w[w[c+1]]==0:
+indexed.lsrk	113	1	==	!=	refused	4	if kind==13: w[d+9]=gd_SampleCount_Four
+indexed.lsrk	114	1	kind==14	true	SURVIVED	1	if kind==14:
+indexed.lsrk	114	1	==	!=	refused	7	if kind==14:
+indexed.lsrk	122	1	tag==gd_Command_BeginRenderPass	true	refused	6	if tag==gd_Command_BeginRenderPass:
+indexed.lsrk	122	1	tag==gd_Command_BeginRenderPass	false	refused	6	if tag==gd_Command_BeginRenderPass:
+indexed.lsrk	126	1	kind==13	true	refused	5	if kind==13:
+indexed.lsrk	126	1	kind==13	false	refused	6	if kind==13:
+indexed.lsrk	133	1	kind==14	false	refused	3	if kind==14:
+indexed.lsrk	133	1	kind==14	true	refused	6	if kind==14:
+indexed.lsrk	135	1	tag==gd_Command_SetVertexBuffer	true	refused	3	if tag==gd_Command_SetVertexBuffer:
+indexed.lsrk	135	1	==	!=	refused	2	if tag==gd_Command_SetVertexBuffer:
+indexed.lsrk	141	1	tag==gd_Command_Draw	true	refused	6	if tag==gd_Command_Draw:
+indexed.lsrk	150	1	==	!=	refused	7	if tag==gd_Command_ReadTexture and kind==13: w[c+1]=resolve
+indexed.lsrk	150	1	==	!=	refused	6	if tag==gd_Command_ReadTexture and kind==13: w[c+1]=resolve
+indexed.lsrk	150	1	and	or	refused	7	if tag==gd_Command_ReadTexture and kind==13: w[c+1]=resolve
+indexed.lsrk	152	1	true	false	SURVIVED	7	return true
+indexed.lsrk	158	1	gd_decode(edit w: w.as_mut_slice(), src: d.as_slice().take(as_u32(n)), mode: 0, web: false)!=0	false	refused	2	if gd_decode(edit w: w.as_mut_slice(), src: d.as_slice().take(as_u32(n)), mode: 0, web: false)!=0: return 0
+indexed.lsrk	158	1	gd_decode(edit w: w.as_mut_slice(), src: d.as_slice().take(as_u32(n)), mode: 0, web: false)!=0	true	refused	2	if gd_decode(edit w: w.as_mut_slice(), src: d.as_slice().take(as_u32(n)), mode: 0, web: false)!=0: return 0
+indexed.lsrk	158	1	!=	==	refused	6	if gd_decode(edit w: w.as_mut_slice(), src: d.as_slice().take(as_u32(n)), mode: 0, web: false)!=0: return 0
+indexed.lsrk	160	1	gd_encode(edit w: w.as_mut_slice(), edit dst: d.as_mut_slice(), mode: 0, web: false)!=0	false	refused	7	if gd_encode(edit w: w.as_mut_slice(), edit dst: d.as_mut_slice(), mode: 0, web: false)!=0: return 0
+indexed.lsrk	162	1	size<=dst.len	false	refused	6	if size<=dst.len:
+indexed.lsrk	162	1	size<=dst.len	true	refused	6	if size<=dst.len:
+indexed.lsrk	163	1	<	<=	refused	0	for i in 0..<size:
+session.lsrk	4	1	not gd_init(edit w:, generation: g, caps: 0)	true	refused	13	if not gd_init(edit w:, generation: g, caps: 0): return false
+session.lsrk	4	1	false	true	refused	14	if not gd_init(edit w:, generation: g, caps: 0): return false
+session.lsrk	9	1	==	!=	refused	12	if w[60]==0: return false
+session.lsrk	12	1	true	false	refused	8	return true
+session.lsrk	15	1	>	>=	refused	13	if n>data.len: return false
+session.lsrk	15	1	false	true	refused	17	if n>data.len: return false
+session.lsrk	17	1	old<n	false	refused	13	if old<n:
+session.lsrk	17	1	old<n	true	SURVIVED	8	if old<n:
+session.lsrk	41	1	!=	==	refused	7	let ok=gd_surface(edit w:, id:, attach: attached!=0)
+session.lsrk	42	1	!=	==	SURVIVED	13	if phase!=0 and w[0]!=before:
+session.lsrk	42	1	phase!=0 and w[0]!=before	false	SURVIVED	6	if phase!=0 and w[0]!=before:
+session.lsrk	49	1	commit==0	true	refused	18	if commit==0: return gd_cancel(edit w:)
+session.lsrk	49	1	commit==0	false	refused	11	if commit==0: return gd_cancel(edit w:)
+session.lsrk	53	1	or	and	refused	7	if n==0 or n>as_u64(capacity): return n
+session.lsrk	53	1	==	!=	refused	7	if n==0 or n>as_u64(capacity): return n
+session.lsrk	57	1	==	!=	refused	9	if kind==1 or kind==3 or kind==6 or kind==7 or kind>=16: w[64]=0
+session.lsrk	57	1	or	and	refused	21	if kind==1 or kind==3 or kind==6 or kind==7 or kind>=16: w[64]=0
+session.lsrk	57	1	kind==1 or kind==3 or kind==6 or kind==7 or kind>=16	false	refused	17	if kind==1 or kind==3 or kind==6 or kind==7 or kind>=16: w[64]=0
+session.lsrk	58	1	kind==2 or kind==16	true	refused	16	if kind==2 or kind==16: w[63]=0
+session.lsrk	58	1	==	!=	refused	5	if kind==2 or kind==16: w[63]=0
+session.lsrk	59	1	kind==3	false	refused	9	if kind==3: w[63]=k
+session.lsrk	60	1	or	and	refused	15	if kind==6 or kind==7: w[63]=16
+session.lsrk	60	1	kind==6 or kind==7	false	refused	7	if kind==6 or kind==7: w[63]=16
+session.lsrk	60	1	==	!=	refused	7	if kind==6 or kind==7: w[63]=16
+session.lsrk	60	1	==	!=	refused	13	if kind==6 or kind==7: w[63]=16
+session.lsrk	61	1	==	!=	refused	9	if kind==10 or kind==11: w[63]=4
+session.lsrk	61	1	==	!=	refused	13	if kind==10 or kind==11: w[63]=4
+session.lsrk	61	1	kind==10 or kind==11	false	refused	15	if kind==10 or kind==11: w[63]=4
+session.lsrk	62	1	kind>=12 and kind<=14	false	refused	11	if kind>=12 and kind<=14: w[63]=((w[63]+rf_source.len+7)/4)*4+8
+session.lsrk	62	1	kind>=12 and kind<=14	true	refused	12	if kind>=12 and kind<=14: w[63]=((w[63]+rf_source.len+7)/4)*4+8
+session.lsrk	63	1	kind==17	false	refused	16	if kind==17: w[63]=4096
+session.lsrk	79	1	true	false	SURVIVED	7	let code=gd_validate(edit w:, src: src.take(len), native: false, runs: true, web:)
+session.lsrk	80	1	code==0	true	refused	11	if code==0: return 1
+session.lsrk	80	1	code==0	false	refused	12	if code==0: return 1
+session.lsrk	81	1	code==112 or code==1010	false	SURVIVED	7	if code==112 or code==1010: return 2
+session.lsrk	81	1	==	!=	refused	16	if code==112 or code==1010: return 2
+session.lsrk	81	1	or	and	SURVIVED	15	if code==112 or code==1010: return 2
+session.lsrk	84	1	>=	>	SURVIVED	14	if code>=1000:
+session.lsrk	84	1	code>=1000	true	refused	14	if code>=1000:
+session.lsrk	89	1	<	<=	SURVIVED	11	if dst.len<52+n: return 3

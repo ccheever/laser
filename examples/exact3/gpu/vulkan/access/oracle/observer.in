@@ -1,0 +1,26 @@
+#[path="../tests/support/trace.rs"] mod trace;
+#[derive(Default)]
+struct Counters{calls:u64,images:u64,buffers:u64,allocations:u64}
+impl Counters{
+    fn barrier_calls(&mut self,n:u64){self.calls+=n}
+    fn image_barriers(&mut self,n:u64){self.images+=n}
+    fn buffer_barriers(&mut self,n:u64){self.buffers+=n}
+    fn staging_allocations(&mut self,n:u64){self.allocations+=n}
+}
+mod present{
+    use super::*;
+    pub const BOUND:std::time::Duration=std::time::Duration::from_secs(1);
+    pub struct Picture {pub index:u32,pub image:vk::Image}
+}
+mod resources{
+    use super::*;
+    use exact_gpu_device::{TextureUsage,Format};
+    pub struct Texture{pub levels:u32,pub desc:Desc,pub raw:Raw}
+    pub struct Desc{pub usage:TextureUsage,pub format:Format,pub layers:u32}
+    pub struct Raw(pub vk::Image);
+    impl Raw{
+        pub fn raw(&self)->vk::Image{self.0}
+        pub fn allocated(&self)->&vk::Image{&self.0}
+    }
+    include!("../src/gv_range.rs");
+}

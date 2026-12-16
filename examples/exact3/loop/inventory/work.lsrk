@@ -1,0 +1,77 @@
+// Fixed order follows LoCounts, then LoSelectionCounts. The host loan
+// is exclusive for the duration of a call, even on a shared test owner.
+@export_abi
+pub fn lo_inventory_count(edit words: Slice[u64], slot: u32, amount: u64, debug: bool) -> bool:
+	if slot>=18 or slot>=words.len: return false
+	if slot>=12: words[slot]=words[slot]+%amount
+	else if debug:
+		if amount>0xffffffffffffffff-words[slot]: return false
+		words[slot]+=amount
+	return true
+
+@export_abi
+pub fn lo_inventory_capture(first: Slice[u8], edit words: Slice[u64], debug: bool) -> bool:
+	if first.len!=3 or not first.eq_at(0,b"git"): return true
+	return lo_inventory_count(edit words:,slot:3,amount:1,debug:)
+
+// Rows point into the work owner's append-only byte store. Misses never
+// reserve a row. A failed capture therefore remains a miss on retry.
+@export_abi
+pub fn lo_inventory_listing(tree: Slice[u8], rows: Slice[u64], data: Slice[u8], edit words: Slice[u64], debug: bool, edit args: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if rows.len%2!=0 or base_validate(tree)!=as_u64(tree.len): return 0xfffffffffffffffe
+	var low: u32=0
+	var high=rows.len/2
+	while low<high:
+		let i=low+(high-low)/2
+		let key=rows[2*i]
+		let value=rows[2*i+1]
+		if not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:value,size:data.len): return 0xfffffffffffffffe
+		let cmp=lo_inventory_compare_tree(rows:,data:,tree:,i:)
+		if cmp==0: return value
+		if cmp<0: low=i+1
+		else: high=i
+	let prefix=b"git\x00ls-tree\x00-r\x00-z\x00"
+	if as_u64(args.len)<as_u64(prefix.len)+as_u64(tree.len): return 0xfffffffffffffffe
+	let pos=lo_inventory_put(edit dst:args,pos:0,s:prefix)
+	let _=lo_inventory_put(edit dst:args,pos:,s:tree)
+	if not lo_inventory_count(edit words:,slot:2,amount:1,debug:): return 0xfffffffffffffffe
+	return 0xffffffffffffffff
+
+@export_abi
+pub fn lo_inventory_store(tree, listing: Slice[u8], edit rows: Slice[u64], edit data: Slice[u8], used, count: u32) -> bool:
+	facets no_gc, fuel
+	if count>=rows.len/2 or as_u64(used)+as_u64(tree.len)+as_u64(listing.len)>as_u64(data.len): return false
+	if base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len): return false
+	var index=count
+	while index>0:
+		let cmp=lo_inventory_compare_tree(rows:,data:data.take(used),tree:,i:index-1)
+		if cmp==2 or cmp==0: return false
+		if cmp<0: break
+		index-=1
+	var j=count
+	while j>index:
+		rows[j*2]=rows[(j-1)*2]
+		rows[j*2+1]=rows[(j-1)*2+1]
+		j-=1
+	let at=lo_inventory_put(edit dst:data,pos:as_u64(used),s:tree)
+	let _=lo_inventory_put(edit dst:data,pos:at,s:listing)
+	rows[index*2]=(as_u64(used)<<32)|as_u64(tree.len)
+	rows[index*2+1]=(at<<32)|as_u64(listing.len)
+	return true
+
+// Caller selects the build's addition policy independently of whether
+// debug instrumentation is enabled. A checked overflow publishes nothing.
+@export_abi
+pub fn lo_inventory_tally(edit words: Slice[u64], slot: u32, amount: u64, enabled, checked: bool) -> bool:
+	facets no_gc, fuel
+	if slot>=12 or words.len<12: return false
+	if not enabled: return true
+	if checked: return lo_inventory_count(edit words:,slot:,amount:,debug:true)
+	words[slot]=words[slot]+%amount
+	return true
+
+fn lo_inventory_compare_tree(rows: Slice[u64], data, tree: Slice[u8], i: u32) -> i32:
+	let span=rows[2*i]
+	if not lo_inventory_fits(span:,size:data.len): return 2
+	return base_compare(a:data.tail(as_u32(span>>32)).take(as_u32(span)),b:tree)

@@ -1,0 +1,95 @@
+from "types.lsrk" import KsEnv, KsDimension, KsEnvTerm
+from "dimension.lsrk" import ks_dimension_new, ks_dimension_valid
+
+// Output one wide sample or one point word. Status 1 requests Auto,
+// 2 preserves an unrelated input and 3 rejects an invalid projection.
+@export_abi
+fn ks_env_measure(e: KsEnv,words: Slice[u32],d: KsDimension,linked,wide: bool,edit dst: Slice[u64]) -> u32:
+	if dst.len==0: return 3
+	var base: u64=0
+	if d.tag==7:
+		if not linked: return 1
+		if d.kind>=6 or e.segments>words.len: return 3
+		let count=(words.len-e.segments)/4
+		let selected=ks_env_segment(cols: e.cols,rows: e.rows,count:,x: d.x,y: d.y)
+		if selected==KS_ENV_MISSING: return 1
+		let i=e.segments+4*selected
+		let rect=ks_rect_new(x: words[i],y: words[i+1],w: words[i+2],h: words[i+3])
+		base=ks_env_resolve_wide(v: d.kind,r: rect)
+	else if d.tag==5 or d.tag==6:
+		var kind: u32=0
+		if d.tag==6:
+			if d.kind>=5: return 3
+			kind=3+d.kind
+		let bits=ks_env_read(e:,words:,kind:,edge: d.edge)
+		if bits>0xffffffff: return 3
+		base=f64_to_bits(f32_to_f64(f32_from_bits(as_u32(bits))))
+	else: return 2
+	if wide: dst[0]=base
+	else: dst[0]=as_u64(ks_env_points(base:,plus: d.aBits))
+	return 0
+
+// Each font owns its family bytes. The remaining fields in the
+// output are family ID, weight, style ordinal and raw size bits.
+// The size and presence come from the same snapshot used for validity.
+// Zero is invalid, one is absent, success needs 2 + family.len.
+@export_abi
+fn ks_env_copy_font(e: KsEnv,words: Slice[u32],slot,id,weight,style: u32,family: Slice[u8],edit dst: Slice[u8],edit fields: Slice[u32]) -> u64:
+	if slot>=7 or words.len<KS_ENV_HEAD or fields.len<4: return 0
+	var at=e.controlTextStyles
+	var index=slot
+	if slot>=3:
+		at=e.buttonFonts
+		index=slot-3
+		if (words[42]&(1<<index))==0: return 1
+	if at==KS_ENV_MISSING: return 1
+	if at>words.len or index>=words.len-at: return 0
+	if id>65535 or weight>65535 or style>1 or not num_utf8(family): return 0
+	let required=as_u64(family.len)+2
+	if dst.len<family.len: return required
+	for i in 0..<family.len:
+		dst[i]=family[i]
+	fields[0]=id
+	fields[1]=weight
+	fields[2]=style
+	fields[3]=words[at+index]
+	return required
+
+// A reply tag above the four environment variants carries a refusal
+// ordinal in the region field. A zero code represents the optional miss.
+@export_abi
+fn ks_env_term(value: u32,required: bool) -> KsEnvTerm:
+	var term=KsEnvTerm(tag: 0xffffffff,region: 4,edge: 0,variable: 0,x: 0,y: 0)
+	if value<=5:
+		if value!=0 or not required: term.region=value
+		return term
+	let kind=(value>>16)&255
+	let edge=(value>>8)&255
+	let tag=value>>24
+	if tag==9:
+		if kind>=4: return term
+		term.tag=3
+		term.variable=kind
+		return term
+	var d=ks_dimension_new()
+	d.tag=tag
+	if tag==5 or tag==6:
+		d.edge=edge
+		d.kind=kind
+	else if tag==7:
+		d.kind=kind
+		d.x=value&255
+		d.y=edge
+	else: return term
+	if not ks_dimension_valid(d): return term
+	if d.tag==7:
+		term.tag=1
+		term.variable=d.kind
+		term.x=d.x
+		term.y=d.y
+	else:
+		term.tag=0
+		if d.tag==6: term.tag=2
+		term.region=d.kind
+		term.edge=d.edge
+	return term

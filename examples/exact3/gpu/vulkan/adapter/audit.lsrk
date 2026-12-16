@@ -1,0 +1,134 @@
+// A boundary call borrows one immutable payload and spare words for the
+// ordered violations. Publish the count only if every output fits.
+fn gv_audit_fail(edit q: Slice[u64], tag: u64, index: u32) -> bool:
+	if q[3]>=as_u64(q.len)-q[2]: return false
+	q[as_u32(q[2]+q[3])]=(as_u64(index)<<32)|tag
+	q[3]+=1
+	return true
+
+fn gv_audit_has(m, f, wanted: u64, vertex: bool) -> bool:
+	var row: FixedArray[u64,6]=fixed_new()
+	row[2]=f
+	row[3]=4294967295
+	row[4]=4294967295
+	let checked=gv_rules_format(edit q: row.as_mut_slice(), m:)
+	if checked!=90: return false
+	if vertex: return (row[4]&wanted)==wanted
+	return (row[3]&wanted)==wanted
+
+fn gv_audit_samples(m, samples: u64) -> bool:
+	return m>=2 or (samples&5)==samples
+
+fn gv_audit_image(edit q: Slice[u64], m: u64) -> bool:
+	var row: FixedArray[u64,4]=fixed_new()
+	row[0]=m
+	row[1]=q[5]
+	if gv_adapter_model(edit q: row.as_mut_slice())!=0: return false
+	if not gv_audit_has(m:, f: q[4], wanted: row[2], vertex: false):
+		if not gv_audit_fail(edit q:, tag: 2, index: 0): return false
+	if (row[3]&q[6])!=q[6]:
+		if not gv_audit_fail(edit q:, tag: 3, index: 0): return false
+	var texel: u64=4
+	if q[4]==9: texel=1
+	else if q[4]==97: texel=8
+	let bytes=q[7]*%q[8]*%texel*%q[10]*%q[6]
+	q[11]=bytes
+	if m<2 and (bytes>2147483648 or q[7]>4096 or q[8]>4096):
+		if not gv_audit_fail(edit q:, tag: 4, index: 0): return false
+	return true
+
+fn gv_audit_pass(edit q: Slice[u64], m: u64) -> bool:
+	facets fuel
+	if q[4]!=0 and m==2:
+		if not gv_audit_fail(edit q:, tag: 5, index: 0): return false
+	for i in 0..<as_u32((q[2]-5)/3):
+		let j=5+3*i
+		var wanted: u64=128
+		if q[j+2]==3: wanted=512
+		if not gv_audit_has(m:, f: q[j], wanted:, vertex: false) or not gv_audit_samples(m:, samples: q[j+1]):
+			if not gv_audit_fail(edit q:, tag: 6, index: i): return false
+	return true
+
+fn gv_audit_pipeline(edit q: Slice[u64], m: u64) -> bool:
+	facets fuel
+	// The target and blend arrays can have different lengths. Compare
+	// adjacent blends over all attachments and zip formats separately.
+	let samples=q[4]
+	if q[6]>(q[2]-10)/4: return false
+	let formats=10+4*as_u32(q[6])
+	if q[7]>q[2]-as_u64(formats): return false
+	let bindings=formats+as_u32(q[7])
+	if q[8]>(q[2]-as_u64(bindings))/2: return false
+	let attrs=bindings+2*as_u32(q[8])
+	if q[9]>(q[2]-as_u64(attrs))/3 or as_u64(attrs)+3*q[9]!=q[2]: return false
+	var uneven=false
+	for i in 0..<as_u32(q[6]):
+		let j=10+4*i
+		if i!=0:
+			for k in 0..<4:
+				if q[j+k]!=q[j+k-4]: uneven=true
+		if as_u64(i)>=q[7]: continue
+		var needs: u64=128
+		if q[j]!=0: needs=384
+		if not gv_audit_has(m:, f: q[formats+i], wanted: needs, vertex: false):
+			if not gv_audit_fail(edit q:, tag: 7, index: i): return false
+		if not gv_audit_samples(m:, samples:):
+			if not gv_audit_fail(edit q:, tag: 8, index: i): return false
+	if m==1 and uneven:
+		if not gv_audit_fail(edit q:, tag: 9, index: 0): return false
+	if q[5]!=4294967296 and (not gv_audit_has(m:, f: q[5], wanted: 512, vertex: false) or not gv_audit_samples(m:, samples:)):
+		if not gv_audit_fail(edit q:, tag: 10, index: 0): return false
+	if m<2 and (q[9]>gv_rules_limit(8) or q[8]>gv_rules_limit(9)):
+		if not gv_audit_fail(edit q:, tag: 11, index: 0): return false
+	for i in 0..<as_u32(q[9]):
+		let j=attrs+3*i
+		var stride: u64=0
+		for k in 0..<as_u32(q[8]):
+			let pos=bindings+2*k
+			if q[pos]==q[j]:
+				stride=q[pos+1]
+				break
+		let f=q[j+1]
+		let offset=q[j+2]
+		let off_grid=f!=37 and ((offset|stride)&3)!=0
+		let large=m<2 and (offset>gv_rules_limit(10) or stride>gv_rules_limit(11))
+		if off_grid or large or not gv_audit_has(m:, f:, wanted: 64, vertex: true):
+			if not gv_audit_fail(edit q:, tag: 12, index: i): return false
+	return true
+
+fn gv_audit_boundary(edit q: Slice[u64]) -> bool:
+	facets fuel
+	let op=q[0]
+	let m=q[1]
+	if m==4: return op>=1 and op<=6
+	if op==1 and q[2]==5:
+		for i in 0..<55:
+			if m>=2 or i==0 or (m==0 and (i==1 or i==3 or i==10)): continue
+			if ((q[4]>>as_u64(i))&1)!=0:
+				if not gv_audit_fail(edit q:, tag: 1, index: i): return false
+	else if op==2 and q[2]==12: return gv_audit_image(edit q:, m:)
+	else if op==3 and q[2]>=5 and (q[2]-5)%3==0: return gv_audit_pass(edit q:, m:)
+	else if op==4 and q[2]>=10: return gv_audit_pipeline(edit q:, m:)
+	else if op==5 and q[2]==5:
+		if m==1 and q[4]==1: return gv_audit_fail(edit q:, tag: 13, index: 0)
+	else if op==6 and (q[2]-4)%2==0:
+		var linear=false
+		var last: u32=0
+		for i in 0..<as_u32((q[2]-4)/2):
+			let j=4+2*i
+			if q[j]!=0: linear=true
+			if q[j+1]!=4294967296 and not gv_audit_has(m:, f: q[j+1], wanted: 4096, vertex: false): last=i+1
+		if linear and last!=0: return gv_audit_fail(edit q:, tag: 14, index: last-1)
+	else: return false
+	return true
+
+@export_abi
+pub fn gv_audit_next(edit q: Slice[u64], status: u32, code: i32) -> u32:
+	facets fuel
+	if q.len<4 or q[1]>4 or q[2]<4 or q[2]>as_u64(q.len): return 0
+	q[3]=0
+	if not gv_audit_boundary(edit q:):
+		q[3]=0
+		return 0
+	q[0]=90
+	return 90

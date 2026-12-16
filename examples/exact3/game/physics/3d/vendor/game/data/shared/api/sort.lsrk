@@ -1,0 +1,102 @@
+from "records.lsrk" import GdsSort, GdsOrder
+
+// SortScratch: the engine's stable sort over one packed u64 key or a
+// caller's comparison, giving a destination permutation (old index ->
+// new index) that the caller applies to its own values. Equal keys keep
+// their original order, as shared_sort_by_key_with and
+// shared_sort_by_with order them; fault 1 is SortFault::ReverseEqual,
+// which reverses that tie order for acceptance checks.
+//
+// K allocates nothing here. The caller lends the scratch: two u64 slices
+// of 2n words and a destination of n slots, reused from call to call.
+// A short slice gets code 8 with the sizes to lend, and nothing changes;
+// a warmed caller that lends its largest sizes never sees a request.
+// The scratch carries nothing between calls.
+
+fn gdss_status(code, n, pairs, slots: u32) -> GdsSort:
+	return GdsSort(code:, n:, pairs:, slots:)
+
+fn gdss_fill(keys: Slice[u64], edit pairs: Slice[u64]) -> bool:
+	for i in 0..<keys.len:
+		pairs[2*i]=keys[i]
+		pairs[2*i+1]=as_u64(i)
+	return true
+
+fn gdss_destination(pairs: Slice[u64], edit destination: Slice[u32], n: u32) -> bool:
+	for i in 0..<n:
+		destination[as_u32(pairs[2*i+1])]=i
+	return true
+
+// Sort by keys[i]. destination[i] receives item i's place.
+pub fn gds_sort_by_key(keys: Slice[u64], edit pairs, edit merge: Slice[u64], edit destination: Slice[u32], fault: u32) -> GdsSort:
+	let n=keys.len
+	if fault>1 or n>1073741823: return gdss_status(code: 9, n:, pairs: 0, slots: 0)
+	if n<2:
+		// As in Rust, fewer than two items need no pairs.
+		if destination.len<n: return gdss_status(code: 8, n:, pairs: 0, slots: n)
+		if n==1: destination[0]=0
+		return gdss_status(code: 0, n:, pairs: 0, slots: 0)
+	if pairs.len<2*n or merge.len<2*n or destination.len<n: return gdss_status(code: 8, n:, pairs: 2*n, slots: n)
+	let used=pairs.take_mut(2*n)
+	let fill=gdss_fill(keys:, edit pairs: used)
+	if not gd_sort(edit values: used, edit scratch: merge.take_mut(2*n), reverse_equal: fault==1): return gdss_status(code: 9, n:, pairs: 0, slots: 0)
+	let done=gdss_destination(pairs: used, edit destination:, n:)
+	return gdss_status(code: 0, n:, pairs: 0, slots: 0)
+
+pub fn gds_order_begin() -> GdsOrder:
+	return GdsOrder(width: 0, start: 0, a: 0, b: 0, at: 0, left: 0, right: 0, request: 0)
+
+// One step of a comparison sort over n items. Call with answer 0 at
+// first. On request 1, compare item left with item right and call again
+// with answer 0 (less), 1 (equal) or 2 (greater). On request 2, work[i]
+// is item i's place and order lists the items in sorted order. order
+// and work hold at least n slots each.
+pub fn gds_order_step(state: GdsOrder, edit order, edit work: Slice[u32], n, answer, fault: u32) -> GdsOrder:
+	var s=state
+	if fault>1:
+		s.request=3
+		return s
+	let t=gd_sort_step(state: GDOrder(width: s.width, start: s.start, a: s.a, b: s.b, at: s.at, left: s.left, right: s.right, request: s.request), edit order:, edit work:, n:, answer:, reverse: fault==1)
+	return GdsOrder(width: t.width, start: t.start, a: t.a, b: t.b, at: t.at, left: t.left, right: t.right, request: t.request)
+
+// The next swap that applies a destination permutation, as the Rust
+// driver applies it: (at << 32) | to, or u64::MAX when done. Swap the
+// caller's items at and to, then call again with start at. The
+// destination ends as the identity.
+pub fn gds_permute_next(edit destination: Slice[u32], n, start: u32) -> u64:
+	return gd_swap_next(edit dest: destination, n:, start:)
+
+// Apply a destination permutation to u64 or u32 values directly. False
+// leaves the values partly moved when the destination is not a
+// permutation of 0..n.
+pub fn gds_permute_u64(edit values: Slice[u64], edit destination: Slice[u32]) -> bool:
+	let n=values.len
+	if destination.len<n: return false
+	for i in 0..<n:
+		if destination[i]>=n: return false
+	var start: u32=0
+	for i in 0..<n:
+		let swap=gd_swap_next(edit dest: destination, n:, start:)
+		if swap==18446744073709551615: return true
+		start=as_u32(swap>>32)
+		let to=as_u32(swap)
+		let x=values[start]
+		values[start]=values[to]
+		values[to]=x
+	return gd_swap_next(edit dest: destination, n:, start:)==18446744073709551615
+
+pub fn gds_permute_u32(edit values: Slice[u32], edit destination: Slice[u32]) -> bool:
+	let n=values.len
+	if destination.len<n: return false
+	for i in 0..<n:
+		if destination[i]>=n: return false
+	var start: u32=0
+	for i in 0..<n:
+		let swap=gd_swap_next(edit dest: destination, n:, start:)
+		if swap==18446744073709551615: return true
+		start=as_u32(swap>>32)
+		let to=as_u32(swap)
+		let x=values[start]
+		values[start]=values[to]
+		values[to]=x
+	return gd_swap_next(edit dest: destination, n:, start:)==18446744073709551615

@@ -54,15 +54,22 @@ pub fn la_txn_release_record(tag: u64, observed,held: bool) -> u32:
 // A bookmark covers a half-open range. Moving between different
 // parents invalidates both tails. All-ones denotes the end of the list.
 @export_abi
-pub fn la_txn_changed_range(old,index: u64, same: bool, edit range: Slice[u64]) -> bool:
-	if range.len<2 or (same and (old==LA_TXN_NONE or index==LA_TXN_NONE)): return false
-	range[0]=old
-	range[1]=LA_TXN_NONE
-	if not same: return true
-	var last=old
-	if index<old: range[0]=index
-	else: last=index
-	range[1]=last+1
+pub fn la_txn_changed_range(old,index: u64, same,checked: bool, edit range: Slice[u64]) -> bool:
+	if range.len<2: return false
+	if not same:
+		range[0]=old
+		range[1]=LA_TXN_NONE
+		return true
+	var first=old
+	var last=index
+	if index<old:
+		first=index
+		last=old
+	if last==LA_TXN_NONE:
+		if checked: return false
+		range[1]=0
+	else: range[1]=last+1
+	range[0]=first
 	return true
 
 // 1 invalidate destination and forget parent run, 2 retire old root,

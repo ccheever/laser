@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 import shutil
 import sys
-from plan import admission, plan
+from plan import admission, plan, evolution
 from report import report, slots
 from routes import adopt, replace, routes
 
@@ -73,7 +73,7 @@ s=replace(s,'        pending.delivery_checked()?;','        let resources = matc
 ''')
 s=replace(s,'        p.args_shape.evolved(&(calls.args_shape)()', '        #[cfg(debug_assertions)]', '''
         let shape=active_shape(calls,&schema);
-        p.args_shape.evolved(&shape,0,&mut wire)?;
+        saved_wire(&p.args_shape,&shape,0,&mut wire)?;
         let mut words=[0;16];
         let (current,setup)=saved_words(&shape,p.args,p.content_args,&mut words);
         let args=(calls.args)(current,&wire)?;
@@ -95,7 +95,8 @@ s=replace(s,'        let (mut pending, moves, anchors) = Pending::read(p.input, 
         }
         let (mut pending,moves,anchors)=Pending::read(&candidate[..n as usize],p.version)?;
 ''')
-s+=(here/'staging.rs').read_text()+(here/'providers.rs').read_text()
+s=s.replace('sim.world.boundary();','saved_boundary(&mut sim.world);')
+s+=(here/'shared.rs').read_text()+(here/'staging.rs').read_text()+(here/'providers.rs').read_text()
 install(src/'save.rs',slots(s+(here/'input.rs').read_text()).replace('// WIDE_INPUT_VALIDATION',gate))
 migration=report(plan(routes((stock/'save/migration.rs').read_text())))
 # Only the destination uses the current registration. The source remains
@@ -104,5 +105,5 @@ migration=migration.replace('Calls::of::<G>()','saved_calls::<G>()')
 migration=migration.replace('.check_layouts((calls.args_shape)())','.check_layouts(active_shape(calls,&schema))')
 migration=migration.replace('args.finish::<REPORT>((calls.args_shape)())','args.finish::<REPORT>(active_shape(calls,schema))')
 assert '(calls.args_shape)()' not in migration
-install(src/'save/migration.rs',migration)
+install(src/'save/migration.rs',evolution(migration))
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

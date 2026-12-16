@@ -7,10 +7,12 @@ name=$1
 shift
 export TMPDIR="$CARGO_TARGET_DIR/layout-corpus-audit/$name"
 mkdir -p "$TMPDIR"
-status=0
+env='source "$LANE_ROOT/lane-env.sh"'
+limit=${LC_SAMPLE:-8}
+[[ $limit =~ ^[1-9][0-9]?$ ]] && (( limit <= 40 )) || { echo 'LC_SAMPLE must be 1..40' >&2; exit 2; }
 for m in "$@"; do
-    kmutate "$name/$m.lsrk" --root . --max "${LC_SAMPLE:-8}" --jobs 1 --seed 1186 \
-        --run "source \"\$LANE_ROOT/lane-env.sh\" && PYTHONPATH=oracle RUST_TREE=\"\$LANE_ROOT/rust\" python3 -B $name/oracle/run.py replay" \
-        --out "$TMPDIR/$m.tsv" || status=$?
+    kmutate "$name/$m.lsrk" --root . --max "$limit" --jobs 1 --seed 1186 \
+        --fast "$env && LC_SAMPLE_MODULE=$m LC_GATE_SLOT=audit-$m ./$name/check.sh replay" \
+        --run "$env && LC_GATE_SLOT=audit-$m ./$name/check.sh audit" \
+        --out "$TMPDIR/$m.tsv"
 done
-exit "$status"

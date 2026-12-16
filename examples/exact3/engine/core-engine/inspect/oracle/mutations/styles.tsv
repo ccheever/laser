@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+styles.lsrk	8	1	not	(removed)	refused	4	if engine.session==0 or engine.plan==0 or not applied: return 0
+styles.lsrk	8	1	engine.session==0 or engine.plan==0 or not applied	true	refused	6	if engine.session==0 or engine.plan==0 or not applied: return 0
+styles.lsrk	8	1	or	and	refused	3	if engine.session==0 or engine.plan==0 or not applied: return 0
+styles.lsrk	8	1	==	!=	refused	3	if engine.session==0 or engine.plan==0 or not applied: return 0
+styles.lsrk	8	1	engine.session==0 or engine.plan==0 or not applied	false	refused	4	if engine.session==0 or engine.plan==0 or not applied: return 0
+styles.lsrk	8	1	==	!=	refused	3	if engine.session==0 or engine.plan==0 or not applied: return 0
+styles.lsrk	19	1	span.first>pool.len or span.count>pool.len-span.first	false	refused	6	if span.first>pool.len or span.count>pool.len-span.first: return false
+styles.lsrk	19	1	>	>=	refused	6	if span.first>pool.len or span.count>pool.len-span.first: return false
+styles.lsrk	19	1	or	and	refused	3	if span.first>pool.len or span.count>pool.len-span.first: return false
+styles.lsrk	19	1	false	true	refused	5	if span.first>pool.len or span.count>pool.len-span.first: return false
+styles.lsrk	19	1	>	>=	refused	4	if span.first>pool.len or span.count>pool.len-span.first: return false
+styles.lsrk	20	1	==	!=	refused	5	return base_validate(pool.tail(span.first).take(span.count))==as_u64(span.count)
+styles.lsrk	33	1	handle==0	true	refused	5	if handle==0: return 0
+styles.lsrk	33	1	handle==0	false	refused	3	if handle==0: return 0
+styles.lsrk	33	1	==	!=	refused	5	if handle==0: return 0
+styles.lsrk	35	1	==	!=	refused	6	if owner.pairs==0 or owner.image.tokens==0: return 0
+styles.lsrk	35	1	owner.pairs==0 or owner.image.tokens==0	true	refused	8	if owner.pairs==0 or owner.image.tokens==0: return 0
+styles.lsrk	35	1	or	and	SURVIVED	5	if owner.pairs==0 or owner.image.tokens==0: return 0
+styles.lsrk	35	1	owner.pairs==0 or owner.image.tokens==0	false	SURVIVED	4	if owner.pairs==0 or owner.image.tokens==0: return 0
+styles.lsrk	37	1	<	<=	refused	1	for i in 0..<pairs.len:
+styles.lsrk	38	1	not	(removed)	refused	7	if not ce_snapshot_pair(edit pairs:map,node:pairs[i].node,view:i+1): return -1
+styles.lsrk	38	1	not ce_snapshot_pair(edit pairs:map,node:pairs[i].node,view:i+1)	false	refused	5	if not ce_snapshot_pair(edit pairs:map,node:pairs[i].node,view:i+1): return -1
+styles.lsrk	40	1	found==0	false	refused	5	if found==0: return 0
+styles.lsrk	40	1	found==0	true	refused	3	if found==0: return 0
+styles.lsrk	40	1	==	!=	refused	4	if found==0: return 0
+styles.lsrk	43	1	<	<=	refused	1	for i in 0..<tokens.len:
+styles.lsrk	45	1	!=	==	refused	4	if token.view!=view: continue
+styles.lsrk	45	1	token.view!=view	false	refused	3	if token.view!=view: continue
+styles.lsrk	45	1	token.view!=view	true	refused	3	if token.view!=view: continue
+styles.lsrk	46	1	n==order.len	true	refused	3	if n==order.len: return -1
+styles.lsrk	46	1	n==order.len	false	refused	4	if n==order.len: return -1
+styles.lsrk	47	1	not ce_inspect_utf8(pool:,span:token.name) or not ce_inspect_utf8(pool:,span:token.value)	false	refused	6	if not ce_inspect_utf8(pool:,span:token.name) or not ce_inspect_utf8(pool:,span:token.value): return -2
+styles.lsrk	47	1	or	and	refused	4	if not ce_inspect_utf8(pool:,span:token.name) or not ce_inspect_utf8(pool:,span:token.value): return -2
+styles.lsrk	47	1	not ce_inspect_utf8(pool:,span:token.name) or not ce_inspect_utf8(pool:,span:token.value)	true	refused	4	if not ce_inspect_utf8(pool:,span:token.name) or not ce_inspect_utf8(pool:,span:token.value): return -2
+styles.lsrk	47	1	not	(removed)	refused	4	if not ce_inspect_utf8(pool:,span:token.name) or not ce_inspect_utf8(pool:,span:token.value): return -2
+styles.lsrk	49	1	>	>=	refused	6	while j>0:
+styles.lsrk	49	1	j>0	false	refused	4	while j>0:
+styles.lsrk	51	1	ce_inspect_token_order(pool:,a:tokens[before],b:token)<=0	true	refused	4	if ce_inspect_token_order(pool:,a:tokens[before],b:token)<=0: break
+styles.lsrk	51	1	ce_inspect_token_order(pool:,a:tokens[before],b:token)<=0	false	refused	7	if ce_inspect_token_order(pool:,a:tokens[before],b:token)<=0: break
+styles.lsrk	51	1	<=	<	refused	5	if ce_inspect_token_order(pool:,a:tokens[before],b:token)<=0: break

@@ -1,0 +1,101 @@
+{
+  "signature": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "inputs": "40a0cbbd496b26a05a308d91c33a466808bd7e03e763404ec62dd9bb970abfbc"
+  },
+  "directed": [
+    "availability",
+    "runtime",
+    "seed",
+    "flags",
+    "boot",
+    "release",
+    "probe",
+    "readonly"
+  ],
+  "command": "kmutate s2.lsrk --root . --jobs 1 --timeout 120 --max 8 --seed 1 --out $AT_WORK/s2-sweep.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py s2",
+  "sample": [
+    {
+      "file": "s2.lsrk",
+      "line": "124",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if as_u32(ch)==0xffffffff: return false"
+    },
+    {
+      "file": "s2.lsrk",
+      "line": "146",
+      "class": "1",
+      "was": "not at_controls_add(edit buf:, s: b\"/Field.swift\\x00\")",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not at_controls_add(edit buf:, s: b\"/Field.swift\\x00\"): return false"
+    },
+    {
+      "file": "s2.lsrk",
+      "line": "166",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if n==18: return at_controls_add(edit buf:, s: b\"simctl\\x00shutdown\\x00\") and at_controls_add(edit buf:, s: device)"
+    },
+    {
+      "file": "s2.lsrk",
+      "line": "167",
+      "class": "1",
+      "was": "not at_controls_add(edit buf:, s: b\"simctl\\x00spawn\\x00\") or not at_controls_add(edit buf:, s: device) or not buf.push(0)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not at_controls_add(edit buf:, s: b\"simctl\\x00spawn\\x00\") or not at_controls_add(edit buf:, s: device) or not buf.push(0): return false"
+    },
+    {
+      "file": "s2.lsrk",
+      "line": "185",
+      "class": "1",
+      "was": "n<10",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if n<10:"
+    },
+    {
+      "file": "s2.lsrk",
+      "line": "197",
+      "class": "1",
+      "was": "n==12",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "else if n==12:"
+    },
+    {
+      "file": "s2.lsrk",
+      "line": "200",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "job.owned=true"
+    },
+    {
+      "file": "s2.lsrk",
+      "line": "216",
+      "class": "1",
+      "was": "mode==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "else if mode==1:"
+    }
+  ]
+}

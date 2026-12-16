@@ -62,6 +62,49 @@ and eleven second-round edits then failed their named tests. These
 controls use the ordinary tests alone. No compiler failure, timeout or
 signal counted as an observation.
 
+### Mutation sampling and ownership
+
+On 3214567e the sweeps for certify, tables, cmap, fonts and session
+refused 193 of 200 sampled edits. Seven unchanged files retain their
+original [hashes and compiler pins](oracle/mutation/pins.tsv). The
+declaration file had no candidate edits. In all, 428 of 440 edits
+were refused with no timeouts. The twelve surviving rows have
+[equivalence explanations](mutation-survivors.tsv). The ledger also
+keeps prior explanations from earlier samples.
+
+Additional witnesses check empty glyph ranges, adjacent bitmap banks,
+cache replacement, short output slices, independent text allocation
+failure and exhaustion of a reduced offset domain. Font tests check
+candidate limits, exact buffer lengths, suffixes, masks and a zero
+key. The sampling driver also tests slot 0x80000002, which can alias
+a valid slot when a mutated guard allows doubling it.
+
+The partial fonts row now gives storage of resolved face indices to
+CtSession. Its lookup, replacement and invalidation run through the
+generated native owner. The overlay still calls Apple APIs, handles
+CF ownership and supplies native references. No source or test was
+promoted on the strength of a sampled result.
+
+
+### Update 7 verification
+
+A clean export of 751da5b679 on macOS passed the peer and base
+checks. All 142 tests passed on optimized native, sanitized native,
+Pilot and Wasm. The Apple comparison matched 4,325,376 proof queries,
+8,000,000 generated table observations, 2,097,152 CF replies and
+1,000,000 UTF-8 inputs. The [evidence](evidence.json) also records
+the 47 named replay cases and 107 refused bypasses. The same checks
+without a Rust tree reported no live comparison and exited 2.
+
+The full check exited 1. Stock and mixed each passed 57 Core Text
+and 73 Apple cases. Both exceeded the unsafe-block limit (55 versus
+53) and Swift line ceiling (23,066 versus 23,000). Both reported a
+static variable in ModuleCarrier.swift. The six separately run
+measurements and product checks passed. The generic dynamic driver
+failed both window tests on each backend. Both boot builds lacked
+on_interim. The two plan-specific window tests passed on each backend.
+These results block rung 3.
+
 ## First audit, historical results
 
 The independent review confirmed both complete source rows at rung 2.

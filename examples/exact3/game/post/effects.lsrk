@@ -1,0 +1,111 @@
+// Low nibble field count. Bits 4, 5 and 6 request depth, globals and steps.
+@export_abi
+pub fn gp_effect(id: u32) -> u32:
+	if id==0: return 4
+	if id==1: return 5
+	if id==2: return 1
+	if id==3: return 19
+	if id==4: return 55
+	if id==5: return 3
+	if id==6: return 116
+	if id==7: return 67
+	if id==8: return 119
+	return 0
+
+@export_abi
+pub fn gp_field(id, field: u32) -> u32:
+	if field>=(gp_effect(id)&15): return 5
+	if id==0 and field==3: return 2
+	if id==2: return 3
+	if id==3 and field==1: return 2
+	if id==4:
+		if field==6: return 3
+		return 4
+	if id==6 and field==3: return 3
+	if id==8:
+		if field==0: return 1
+		if field==6: return 3
+	return 0
+
+fn gp_width(kind: u32) -> u32:
+	if kind==1: return 3
+	if kind==4: return 4
+	return 1
+
+@export_abi
+pub fn gp_encode(id: u32, words: Slice[u32], edit slots: Slice[u32]) -> u32:
+	let n=gp_effect(id)&15
+	if n==0 or slots.len<n*4: return 0
+	var count: u32=0
+	for i in 0..<n: count+=gp_width(gp_field(id:,field: i))
+	if words.len!=count: return 0
+	var p: u32=0
+	for i in 0..<n:
+		let kind=gp_field(id:,field: i)
+		let size=gp_width(kind)
+		var b: u32=0
+		var c: u32=0
+		var d: u32=0
+		if size>=3:
+			b=words[p+1]
+			c=words[p+2]
+		if size==4: d=words[p+3]
+		let ok=gp_parameter(kind:,a: words[p],b:,c:,d:,edit slot: slots.tail_mut(i*4))
+		p+=size
+	return n
+
+@export_abi
+pub fn gp_draw(source: u32, target_linear, scene_linear, producer_depth, separate: bool) -> u32:
+	var variant=source*2
+	if target_linear: variant+=1
+	if separate and (scene_linear or producer_depth): variant+=6
+	return variant
+
+@export_abi
+pub fn gp_register(multi, lit, timed, seed, copied: bool, edit r: Slice[u32]) -> bool:
+	if r.len<5: return false
+	r[0]=0
+	if lit: r[0]=1
+	if multi: r[0]+=2
+	r[1]=0
+	if timed: r[1]=1
+	r[2]=272
+	r[3]=12
+	r[4]=0
+	if seed: r[4]=1
+	if copied: r[4]+=2
+	return true
+
+@export_abi
+pub fn gp_expand(source, width, height, level, shift: u32, linear, scratch: bool, edit plan: Slice[u32]) -> u32:
+	if not gp_fits(width:,height:,level:): return 0
+	if plan.len<3 or source>2: return 3
+	plan[0]=source*2
+	if linear: plan[0]+=1
+	if not scratch: return 1
+	if shift>=32: return 4
+	plan[1]=width>>shift
+	plan[2]=height>>shift
+	return 2
+
+// Lit wasm example framing. A zero result publishes nothing.
+@export_abi
+pub fn gp_frames(lengths: Slice[u32], packets: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let total=as_u64(packets.len)+(as_u64(lengths.len)*4)+4
+	if total>as_u64(dst.len): return 0
+	var consumed: u32=0
+	for i in 0..<lengths.len:
+		if lengths[i]>packets.len-consumed: return 0
+		consumed+=lengths[i]
+	if consumed!=packets.len: return 0
+	for j in 0..<4: dst[j]=as_u8(((as_u32(total)-4)>>(j*8))&255)
+	var p: u32=4
+	var at: u32=0
+	for i in 0..<lengths.len:
+		let n=lengths[i]
+		for j in 0..<4: dst[p+j]=as_u8((n>>(j*8))&255)
+		p+=4
+		for j in 0..<n: dst[p+j]=packets[at+j]
+		p+=n
+		at+=n
+	return p

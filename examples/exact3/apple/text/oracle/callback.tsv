@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+callback.lsrk	15	1	false	true	refused	1	if not apple_measure(edit request:, edit spans:, edit data:, edit words:, text:, row:, strut:): return false
+callback.lsrk	16	1	strut	false	refused	1	if strut: phase=1
+callback.lsrk	17	1	true	false	refused	2	return true
+callback.lsrk	24	1	phase!=1 or kind>2 or loan.len<29	false	refused	1	if phase!=1 or kind>2 or loan.len<29: return 0
+callback.lsrk	24	1	or	and	refused	2	if phase!=1 or kind>2 or loan.len<29: return 0
+callback.lsrk	24	1	<	<=	refused	2	if phase!=1 or kind>2 or loan.len<29: return 0
+callback.lsrk	28	1	not apple_shared_hook_begin(edit pending:, request: job, capacity: bytes.len)	true	refused	1	if not apple_shared_hook_begin(edit pending:, request: job, capacity: bytes.len): return 0
+callback.lsrk	28	1	not apple_shared_hook_begin(edit pending:, request: job, capacity: bytes.len)	false	refused	1	if not apple_shared_hook_begin(edit pending:, request: job, capacity: bytes.len): return 0
+callback.lsrk	38	1	==	!=	refused	1	if canvas and kind==1:
+callback.lsrk	38	1	and	or	refused	4	if canvas and kind==1:
+callback.lsrk	44	1	canvas and (loan[0]&0x7fffffff)>0x7f800000	false	refused	2	if canvas and (loan[0]&0x7fffffff)>0x7f800000: return 3
+callback.lsrk	49	1	not apple_shared_hook_finish(edit pending:, reply:)	true	refused	2	if not apple_shared_hook_finish(edit pending:, reply:): return false

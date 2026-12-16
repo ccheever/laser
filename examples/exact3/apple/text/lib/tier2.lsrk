@@ -1,0 +1,135 @@
+// The session owns one revision. Reset succeeds before the new number
+// becomes visible to a layout driver. Zero is a valid wrapped revision.
+@export_abi
+pub fn apple_session_tier2_invalidate_env(revision: u64) -> u64:
+	return revision+%1
+
+@export_abi
+pub fn apple_text_reflow_width(width: u32) -> u32:
+	let x=f32_from_bits(width)
+	if x<80.0: return 0x42a00000
+	if x>2000.0: return 0x44fa0000
+	return width
+
+// Full emission compares both ends positively. It differs from the
+// short-circuit second pass when the viewport contains a NaN.
+@export_abi
+pub fn apple_text_intersects(y, height, scroll, viewport: u32) -> bool:
+	let top=f32_from_bits(y)
+	let delta=f32_from_bits(scroll)
+	var low=delta-100.0
+	if not (low>0.0): low=0.0
+	var view=f32_from_bits(viewport)
+	if viewport<=0x43480000 or viewport>0x7f800000: view=200.0
+	return top+f32_from_bits(height)>=low and top<=delta+view+100.0
+
+// The three carried words are cursor_y, total_lines and visible_count.
+// The caller lends the two per-paragraph output words y and height.
+@export_abi
+pub fn apple_text_place(edit progress: Slice[u32], block, height: i32, lines: u32) -> bool:
+	if progress.len<5: return false
+	let y=f32_from_bits(progress[0])
+	let h=f64_to_f32(lu_pixels(lu_add(a: block, b: height)))
+	progress[3]=progress[0]
+	progress[4]=f32_to_bits(h)
+	progress[0]=f32_to_bits(y+(h+10.0))
+	if lines>4294967295-progress[1]: progress[1]=4294967295
+	else: progress[1]+=lines
+	return true
+
+@export_abi
+pub fn apple_session_stress_reflow(progress: Slice[u32], count: u32, nanos: u64, edit wire: Slice[u8]) -> bool:
+	if wire.len<28 or progress.len<3: return false
+	var height=f32_from_bits(progress[0])-10.0
+	if count==0 or not (height>0.0): height=0.0
+	scene_put32(edit dst: wire, i: 0, v: 0x54535845)
+	scene_put32(edit dst: wire, i: 4, v: as_u32(nanos))
+	scene_put32(edit dst: wire, i: 8, v: as_u32(nanos>>32))
+	scene_put32(edit dst: wire, i: 12, v: f32_to_bits(height))
+	scene_put32(edit dst: wire, i: 16, v: progress[1])
+	scene_put32(edit dst: wire, i: 20, v: count)
+	scene_put32(edit dst: wire, i: 24, v: progress[2])
+	return true
+
+fn apple_text_put(edit doc: Arena[u8], bits: u32) -> bool:
+	for i in 0..<4:
+		if not doc.push(as_u8(bits>>(i*8))): return false
+	return true
+
+fn apple_text_units(raw: u32) -> f32:
+	return f64_to_f32(lu_pixels(as_i32(raw)))
+
+// LayoutUnit always converts to a finite value. With a NaN offset the
+// arithmetic quiets the input payload. A second float conversion loses it.
+fn apple_offset_bits(offset: u32, value: f32) -> u32:
+	if (offset&0x7fffffff)>0x7f800000: return offset|0x00400000
+	return f32_to_bits(value)
+
+// Each glyph loan is face, glyph ID, inline, baseline and two offsets.
+// Group only adjacent equal faces. Repeated faces after a fallback form
+// a new run. A glyph outside the u16 range maps to the missing glyph.
+fn apple_text_line(edit doc: Arena[u8], line, glyphs: Slice[u32]) -> bool:
+	facets fuel
+	for j in 0..<5:
+		if not apple_text_put(edit doc:, bits: f32_to_bits(apple_text_units(line[j]))): return false
+	let at=doc.len
+	if not apple_text_put(edit doc:, bits: 0): return false
+	var runs: u32=0
+	var i: u32=0
+	while i<glyphs.len:
+		let face=glyphs[i]
+		var end=i+6
+		while end<glyphs.len:
+			if glyphs[end]!=face: break
+			end+=6
+		runs+=1
+		if not apple_text_put(edit doc:, bits: face): return false
+		if not apple_text_put(edit doc:, bits: 0x41700000): return false
+		if not apple_text_put(edit doc:, bits: 0): return false
+		if not apple_text_put(edit doc:, bits: 0): return false
+		if not apple_text_put(edit doc:, bits: (end-i)/6): return false
+		while i<end:
+			var gid=glyphs[i+1]
+			if gid>65535: gid=0
+			let x=apple_text_units(glyphs[i+2])+f32_from_bits(glyphs[i+4])
+			let block=lu_add(a: as_i32(line[1]), b: as_i32(glyphs[i+3]))
+			let y=f64_to_f32(lu_pixels(block))-f32_from_bits(glyphs[i+5])
+			if not apple_text_put(edit doc:, bits: gid): return false
+			if not apple_text_put(edit doc:, bits: apple_offset_bits(offset: glyphs[i+4], value: x)): return false
+			if not apple_text_put(edit doc:, bits: apple_offset_bits(offset: glyphs[i+5], value: y)): return false
+			for k in 0..<12:
+				if not doc.push(0): return false
+			i+=6
+	for j in 0..<4:
+		doc[at+j]=as_u8(runs>>(j*8))
+	return true
+
+// Private workspace on refusal. Only a positive return publishes a prefix.
+// Each line has origin, block, baseline, used, height and glyph count.
+@export_abi
+pub fn apple_text_record(index, y, height: u32, lines, glyphs: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if lines.len%6!=0: return -2
+	if dst.len<32: return -1
+	var doc: Arena[u8]=arena_new(0)
+	let count=lines.len/6
+	if not apple_text_put(edit doc:, bits: 1): return -3
+	if not apple_text_put(edit doc:, bits: 0): return -3
+	if not apple_text_put(edit doc:, bits: 0): return -3
+	if not apple_text_put(edit doc:, bits: count): return -3
+	var pos: u32=0
+	for i in 0..<count:
+		let line=lines.tail(i*6).take(6)
+		let n=line[5]
+		if n>(glyphs.len-pos)/6: return -2
+		if not apple_text_line(edit doc:, line:, glyphs: glyphs.tail(pos).take(n*6)): return -3
+		pos+=n*6
+	if pos!=glyphs.len: return -2
+	let size=scene_encode_exgl(doc: doc.as_slice(), edit dst: dst.tail_mut(20))
+	if size<0: return size
+	scene_put32(edit dst:, i: 0, v: index)
+	scene_put32(edit dst:, i: 4, v: y)
+	scene_put32(edit dst:, i: 8, v: height)
+	scene_put32(edit dst:, i: 12, v: count)
+	scene_put32(edit dst:, i: 16, v: as_u32(size))
+	return size+20

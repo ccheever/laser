@@ -111,3 +111,497 @@ pub fn test_lc_ledger_row_limits() -> bool:
 	if lc_representatives_fields(line: b"\xff", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	if lc_representatives_verify(engine: b"1", frames: b"2", difference: b"", text: b"", found: false, key: b"", recomputed: b"", edit dst: dst.as_mut_slice())!= -1: return false
 	return lc_representatives_verify(engine: b"1", frames: b"1", difference: b"x", text: b"x", found: true, key: b"old", recomputed: b"new", edit dst: dst.as_mut_slice())== -1
+
+fn lc_ledger_test_label(i: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=lc_ledger_stratum(i:, edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n:, expected: s)
+
+fn lc_ledger_test_strata(nodes, props, extra: Slice[u8], bits: u32) -> bool:
+	facets fuel
+	var n: FixedArray[i32, 1024]=fixed_new()
+	var p: FixedArray[i32, 2048]=fixed_new()
+	var x: FixedArray[i32, 1024]=fixed_new()
+	for i in 0..<nodes.len/4: n[i]=as_i32(nodes.read_u32_le(i*4))
+	for i in 0..<props.len/4: p[i]=as_i32(props.read_u32_le(i*4))
+	for i in 0..<extra.len/4: x[i]=as_i32(extra.read_u32_le(i*4))
+	return lc_ledger_strata(nodes: n.as_slice().take(nodes.len/4), p: p.as_slice().take(props.len/4), x: x.as_slice().take(extra.len/4))==bits
+
+fn lc_ledger_unpack(s: Slice[u8], edit dst: Slice[i32]) -> bool:
+	facets fuel
+	if s.len/4>dst.len: return false
+	for i in 0..<s.len/4: dst[i]=as_i32(s.read_u32_le(i*4))
+	return true
+
+fn lc_ledger_test_score(tag, node, count: u32, orig, key, got, reason: Slice[u8], index: u32, row, err: Slice[u8]) -> bool:
+	facets fuel
+	var want: FixedArray[i32, 96]=fixed_new()
+	var actual: FixedArray[i32, 96]=fixed_new()
+	var result: FixedArray[i32, 8]=fixed_new()
+	var buf: FixedArray[u8, 512]=fixed_new()
+	var scratch: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if not lc_ledger_unpack(s: orig, edit dst: want.as_mut_slice()): return false
+	if not lc_ledger_unpack(s: got, edit dst: actual.as_mut_slice()): return false
+	let w=want.as_slice().take(orig.len/4)
+	let g=actual.as_slice().take(got.len/4)
+	let code=lc_ledger_from_reading(corpus: 2, tag:, node:, count:, held: key.len!=0, want: w, got: g, document: b"a", digest: key, reason:, edit result: result.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if tag>1 and as_u32(result[7])!=reason.len: return false
+	if code<0 or lc_ledger_index(as_u32(code))!=index: return false
+	let n=lc_ledger_row(tag: as_u32(code), result: result.as_slice(), reason:, edit dst: dst.as_mut_slice())
+	if not lcl_equal(dst: dst.as_slice(), n:, expected: row): return false
+	if key.len!=0 or tag!=0: return true
+	let e=lc_ledger_scored(corpus: 2, tag: as_u32(code), result: result.as_slice(), want: w, got: g, document: b"a", a: b"", b: b"", edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n: e, expected: err)
+
+pub fn test_lc_command_trace() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<15:
+		if lc_run(action: 7, payload: 0xffffffffffffffff, sequence: as_u64(i), value: 0, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		if i<14 and (state[1]!=as_u64(i) or state[3]!=7): return false
+	if state[3]!=10: return false
+	state[0]=0
+	if lc_run(action: 1, payload: 13, sequence: 0, value: 0, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if state[1]!=13 or state[2]!=1: return false
+	if lc_run(action: 1, payload: 13, sequence: 0, value: 0, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_run(action: 1, payload: 13, sequence: 1, value: 0, failed: true, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or state[3]!=11: return false
+	state[0]=0
+	for i in 0..<4:
+		let n=lc_run(action: 2, payload: 0, sequence: as_u64(i), value: 33, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<0: return false
+		if i==1 and (state[3]!=8 or state[1]!=33): return false
+		if i==2 and (state[3]!=9 or not lcl_equal(dst: dst.as_slice(), n:, expected: b"Recaptured 33 documents\n")): return false
+	return state[3]==10
+
+fn lc_ledger_test_summary(corpus, set_id: u32, rows, data, output, error: Slice[u8]) -> bool:
+	facets fuel
+	var r: FixedArray[u32, 64]=fixed_new()
+	var slots: FixedArray[u64, 32]=fixed_new()
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	for i in 0..<rows.len/4: r[i]=rows.read_u32_le(i*4)
+	let n=lc_ledger_summary(corpus:, set_id:, rows: r.as_slice(), data:, admission: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if not lcl_equal(dst: dst.as_slice(), n:, expected: output): return false
+	let m=lc_ledger_summary(corpus:, set_id:, rows: r.as_slice(), data:, admission: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n: m, expected: error)
+
+fn lc_reduce_test_cluster(ledger, file, binding, expected: Slice[u8]) -> bool:
+	facets fuel
+	var slots: FixedArray[u64, 16]=fixed_new()
+	var work: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=lc_reduce_verify_clusters(file:, ledger:, binding:, edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n:, expected:)
+
+fn lc_reduce_test_binding(expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=lc_reduce_binding(ledger: b"a", reducer: b"b", rules: b"c", captures: b"# abc; generation abcd; tail\r\nbody", edit dst: dst.as_mut_slice())
+	if not lcl_equal(dst: dst.as_slice(), n:, expected:): return false
+	return lc_reduce_binding(ledger: b"", reducer: b"", rules: b"", captures: b"# none\ngeneration a", edit dst: dst.as_mut_slice())== -2
+
+fn lc_representatives_words(values: Slice[i32], expected: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<expected.len/4:
+		if i>=values.len or as_u32(values[i])!=expected.read_u32_le(i*4): return false
+	return true
+
+fn lc_representatives_test_html(s, err, n, p, text: Slice[u8]) -> bool:
+	facets fuel
+	var nodes: FixedArray[i32, 48]=fixed_new()
+	var props: FixedArray[i32, 24]=fixed_new()
+	var bytes: FixedArray[u8, 512]=fixed_new()
+	var stack: FixedArray[i32, 6]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var values: FixedArray[i32, 6]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=9
+	values[0]=5
+	values[1]=1
+	values[2]=4
+	var path: FixedArray[u32,6]=fixed_new()
+	var parents: FixedArray[u32,6]=fixed_new()
+	let result=lc_representatives_parse(s:, keys: b"width:4px", ends: ends.as_slice(), values: values.as_slice(), extra: values.as_slice().take(0), edit nodes: nodes.as_mut_slice(), edit props: props.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice(), edit path: path.as_mut_slice(), edit parents: parents.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if err.len!=0: return lcl_equal(dst: dst.as_slice(), n: -3-result, expected: err)
+	if result!=as_i64(n.len/32) or not bytes.as_slice().eq_at(0,text): return false
+	return lc_representatives_words(values: nodes.as_slice(), expected: n) and lc_representatives_words(values: props.as_slice(), expected: p)
+
+pub fn test_lc_command_range() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return lc_run(action: 4, payload: 14, sequence: 0, value: 0, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())== -2 and state[0]==0
+
+pub fn test_lc_strata_one() -> bool:
+	facets fuel
+	var node: FixedArray[i32, 8]=fixed_new()
+	let empty=node.as_slice().take(0)
+	return lc_ledger_strata(nodes: node.as_slice(), p: empty, x: empty)==5
+
+pub fn test_lc_disagreement() -> bool:
+	facets fuel
+	var result: FixedArray[i32, 8]=fixed_new()
+	result[1]=8
+	result[2]=3
+	result[3]=3
+	result[4]=4
+	var got: FixedArray[i32, 18]=fixed_new()
+	got[0]=1
+	got[1]=1
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var work: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=lc_ledger_scored(corpus: 2, tag: 2, result: result.as_slice(), want: got.as_slice(), got: got.as_slice(), document: b"a", a: b"same", b: b"same", edit buf: buf.as_mut_slice(), edit scratch: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n:, expected: b"the held-out comparison reads matched where the development comparison reads differs\t0 width 3 4")
+
+pub fn test_lc_summary_missing() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 8]=fixed_new()
+	var counts: Arena[LcCounts]=arena_new(2240)
+	for i in 0..<35:
+		if not counts.push(lc_counts_new()): return false
+	var reasons: FixedArray[u32, 3]=fixed_new()
+	var used: u32=0
+	r[0]=2
+	if not lc_ledger_count(start: 6000, rows: r.as_slice(), data: b"", edit counts:, edit reasons: reasons.as_mut_slice(), edit used:): return false
+	let total=counts.at(34)
+	return total.differing_unpublished==0 and total.differs==1
+
+fn lc_ledger_trace(actions: Slice[u8], count, failure, expected: u32) -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<actions.len:
+		var code: u32=0
+		if i==failure: code=42
+		if state[1]==12: code=71
+		let op=lc_ledger_refresh(edit state: state.as_mut_slice(), count:, sequence: i, error: code)
+		if op!=as_i32(actions[i])-48: return false
+		if lc_ledger_refresh(edit state: state.as_mut_slice(), count:, sequence: i, error: 0)!= -2: return false
+	return state[5]==expected and state[1]==9
+
+pub fn test_lc_refresh() -> bool:
+	facets fuel
+	// ':' writes, ';' renames, '<' removes the temporary, '>' locks.
+	if not lc_ledger_trace(actions: b"8>9", count: 0, failure: 99, expected: 0): return false
+	if not lc_ledger_trace(actions: b"118>23232323:;:;:;:;9", count: 2, failure: 99, expected: 0): return false
+	if not lc_ledger_trace(actions: b"18>23239", count: 1, failure: 7, expected: 42): return false
+	if not lc_ledger_trace(actions: b"18>2323:<9", count: 1, failure: 8, expected: 42): return false
+	if not lc_ledger_trace(actions: b"18>2323:;<9", count: 1, failure: 9, expected: 42): return false
+	return lc_ledger_trace(actions: b"18>9", count: 1, failure: 3, expected: 42)
+
+pub fn test_lc_verify() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	let actions=b"123456723412342341111111111119"
+	for i in 0..<actions.len:
+		let failed=i==3 or i==14 or i>=18
+		let op=lc_ledger_verify(edit state: state.as_mut_slice(), sequence: i, failed:)
+		if op!=as_i32(actions[i])-48: return false
+	return state[4]==1 and state[2]==14
+
+pub fn test_lc_reduce_single_x() -> bool:
+	facets fuel
+	var output: FixedArray[u32, 6]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let v=empty.as_slice().take(0)
+	let n=lc_reduce_edits(children: v, simpler: v, target: 0, text: b"X", edit edits: output.as_mut_slice())
+	return n==6 and output[0]==6 and output[3]==7
+pub fn test_lc_reduce_promotion() -> bool:
+	facets fuel
+	var nodes: FixedArray[i32, 24]=fixed_new()
+	nodes[8]=1
+	nodes[16]=2
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[1]=1
+	ids[2]=2
+	var change: FixedArray[u32, 4]=fixed_new()
+	change[1]=2
+	var out_nodes: FixedArray[i32, 24]=fixed_new()
+	var kept: FixedArray[u32, 3]=fixed_new()
+	var props: FixedArray[i32, 6]=fixed_new()
+	var payload: FixedArray[i32, 5]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	var none: FixedArray[i32,1]=fixed_new()
+	let empty=none.as_slice().take(0)
+	nodes[5]=1
+	if lc_reduce_candidate(nodes: nodes.as_slice(), p: empty, x: empty, text: b"", ids: ids.as_slice(), change: change.as_slice(), edit out_nodes: out_nodes.as_mut_slice(), edit props: props.as_mut_slice(), edit payload: payload.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit kept: kept.as_mut_slice())!=-2: return false
+	nodes[5]=0
+	let n=lc_reduce_candidate(nodes: nodes.as_slice(), p: empty, x: empty, text: b"", ids: ids.as_slice(), change: change.as_slice(), edit out_nodes: out_nodes.as_mut_slice(), edit props: props.as_mut_slice(), edit payload: payload.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit kept: kept.as_mut_slice())
+	if n!=2 or out_nodes[8]!=1 or kept[1]!=2: return false
+	var score: FixedArray[u32, 4]=fixed_new()
+	var stack: FixedArray[i32, 4]=fixed_new()
+	var html: FixedArray[u8, 128]=fixed_new()
+	var witness: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<3: witness[i]=2
+	let ok=lc_reduce_assess(nodes: out_nodes.as_slice().take(16), p: empty, x: empty, text: b"", ids: kept.as_slice().take(2), witness: witness.as_slice(), edit stack: stack.as_mut_slice(), edit html: html.as_mut_slice(), edit score: score.as_mut_slice())
+	return ok==1 and score[0]==2 and score[1]==0 and score[2]==0 and score[3]==48
+
+pub fn test_lc_reduce_order() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var order: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		rows[6*i]=1
+		rows[6*i+4]=i
+		rows[6*i+5]=i+1
+	rows[0]=2
+	rows[18]=3
+	let n=lc_reduce_order(current: rows.as_slice().take(4), rows: rows.as_slice(), identity: b"abbc", edit order: order.as_mut_slice())
+	return n==2 and order[0]==1 and order[1]==0
+
+fn lc_ledger_test_recovery(corpus, count: u32, doc, digest, tape: Slice[u8], expected: i32) -> bool:
+	facets fuel
+	var frames: FixedArray[i32, 2048]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var buf: FixedArray[u8, 512]=fixed_new()
+	var work: FixedArray[u8, 1024]=fixed_new()
+	if not lc_ledger_unpack(s: tape, edit dst: frames.as_mut_slice()): return false
+	ends[0]=tape.len/4
+	var seeds: FixedArray[u64, 1]=fixed_new()
+	var held: FixedArray[u64, 1]=fixed_new()
+	var hits: FixedArray[u64, 1]=fixed_new()
+	var spans: FixedArray[u32, 3]=fixed_new()
+	var data: FixedArray[u8, 256]=fixed_new()
+	seeds[0]=lc_ranges_seeds(corpus:, set_id: 0)
+	held[0]=lc_ranges_seeds(corpus:, set_id: 1)
+	spans[0]=count
+	spans[1]=doc.len
+	spans[2]=doc.len+digest.len
+	for i in 0..<doc.len: data[i]=doc[i]
+	for i in 0..<digest.len: data[doc.len+i]=digest[i]
+	let n=lc_ledger_recoverable(corpus:, seeds: seeds.as_slice(), frames: frames.as_slice(), ends: ends.as_slice(), held: held.as_slice(), spans: spans.as_slice(), data: data.as_slice().take(spans[2]), edit buf: buf.as_mut_slice(), edit scratch: work.as_mut_slice(), edit hits: hits.as_mut_slice())
+	return n==as_i64(expected) and (n!=1 or hits[0]==held[0])
+
+pub fn test_lc_reduce_dev() -> bool:
+	return lc_reduce_inspect(seed: 3000)==-2 and lc_reduce_inspect(seed: 6001)==4294967297 and lc_reduce_inspect(seed: 6499)==4294967795 and lc_reduce_inspect(seed: 6500)==-2
+
+pub fn test_lc_reduce_batches() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var want: FixedArray[i64, 8]=fixed_new()
+	var got: FixedArray[i64, 8]=fixed_new()
+	for i in 0..<6:
+		want[4]=6
+		want[5]=3
+		got[4]=6
+		got[5]=3
+		got[7]=0
+		if i==2: got[7]=1
+		let op=lc_reduce_one(count: 3, batch: 2, want: want.as_slice(), got: got.as_slice(), edit state: state.as_mut_slice())
+		if i==0 and (op!=1 or state[2]!=2): return false
+		if i==1 and (op!=2 or state[3]!=2): return false
+		if i==2 and (op!=2 or state[1]!=1): return false
+		if i==3: return op==3 and state[1]==1 and state[3]==2
+	return false
+
+pub fn test_lc_reduce_exhausted() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var w: FixedArray[i64, 8]=fixed_new()
+	for i in 0..<6:
+		let op=lc_reduce_one(count: 3, batch: 2, want: w.as_slice(), got: w.as_slice().take(0), edit state: state.as_mut_slice())
+		if i==3 and (op!=1 or state[1]!=2 or state[2]!=3): return false
+	return state[0]==4 and state[3]==3
+
+pub fn test_lc_reduce_clusters() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 30]=fixed_new()
+	var order: FixedArray[u32, 5]=fixed_new()
+	var best: FixedArray[u32, 5]=fixed_new()
+	var counts: FixedArray[u32, 5]=fixed_new()
+	var slots: FixedArray[u64, 16]=fixed_new()
+	for i in 0..<5:
+		rows[6*i]=1
+		rows[6*i+4]=i
+		rows[6*i+5]=i+1
+	rows[0]=2
+	var seeds: FixedArray[u64,5]=fixed_new()
+	for i in 0..<5: seeds[i]=as_u64(i)
+	let n=lc_reduce_all(seeds: seeds.as_slice(), rows: rows.as_slice(), keys: b"cbabc", edit slots: slots.as_mut_slice(), edit best: best.as_mut_slice(), edit counts: counts.as_mut_slice(), edit order: order.as_mut_slice())
+	return n==3 and order[0]==1 and order[1]==0 and order[2]==2 and best[0]==4 and best[1]==1 and counts[1]==2 and counts[0]==2
+
+pub fn test_lc_ledger_bad_recovery() -> bool:
+	facets fuel
+	return lc_ledger_test_recovery(corpus: 14, count: 0, doc: b"", digest: b"", tape: b"abcd", expected: -2)
+
+pub fn test_lc_representatives_table() -> bool:
+	facets fuel
+	var index: FixedArray[u64,32]=fixed_new()
+	var p: FixedArray[i32, 18]=fixed_new()
+	p[0]=6
+	p[6]=5
+	p[12]=5
+	var lens: FixedArray[u32, 2]=fixed_new()
+	lens[0]=1
+	lens[1]=3
+	var x: FixedArray[i32, 5]=fixed_new()
+	var stack: FixedArray[i32, 32]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var keys: FixedArray[u8, 64]=fixed_new()
+	var ends: FixedArray[u32, 8]=fixed_new()
+	var v: FixedArray[i32, 48]=fixed_new()
+	let n=lc_representatives_declarations(props: p.as_slice(), boundaries: lens.as_slice(), edit x: x.as_mut_slice(), edit stack: stack.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit slots: index.as_mut_slice(), edit keys: keys.as_mut_slice(), edit ends: ends.as_mut_slice(), edit values: v.as_mut_slice())
+	return n==2 and ends[0]==11 and ends[1]==21 and keys.as_slice().eq_at(0,b"height:autowidth:auto") and v[0]==6 and v[6]==5
+
+pub fn test_lc_representatives_truncated_property() -> bool:
+	facets fuel
+	var index: FixedArray[u64,32]=fixed_new()
+	var p: FixedArray[i32, 5]=fixed_new()
+	var lens: FixedArray[u32, 1]=fixed_new()
+	var x: FixedArray[i32, 5]=fixed_new()
+	var stack: FixedArray[i32, 6]=fixed_new()
+	var tmp: FixedArray[u8, 8]=fixed_new()
+	var keys: FixedArray[u8, 8]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var v: FixedArray[i32, 6]=fixed_new()
+	return lc_representatives_declarations(props: p.as_slice(), boundaries: lens.as_slice(), edit x: x.as_mut_slice(), edit stack: stack.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit slots: index.as_mut_slice(), edit keys: keys.as_mut_slice(), edit ends: ends.as_mut_slice(), edit values: v.as_mut_slice())==-2
+
+pub fn test_lc_main_status() -> bool:
+	return lc_main_status(op: 11)==1 and lc_main_status(op: 10)==0 and lc_main_status(op: 1)==-2
+
+pub fn test_lc_ledger_accept() -> bool:
+	facets fuel
+	var hits: FixedArray[u64,1]=fixed_new()
+	hits[0]=6500
+	var d: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=lc_ledger_accept(seed: 17000, set_id: 0, tag: 3, recovered: hits.as_slice().take(0), row: b"refused\tbad", reason: b"bad", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let msg=b"seed 17000: expected refusal grid-line, got refused\tbad"
+	if d[0]!=3 or n!=as_i64(msg.len) or not dst.as_slice().eq_at(0,msg): return false
+	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 5, recovered: hits.as_slice(), row: b"", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if a!=0 or d[0]!=1: return false
+	let b=lc_ledger_accept(seed: 6000, set_id: 0, tag: 0, recovered: hits.as_slice().take(0), row: b"matched", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let line=b"6000\twrapping\tmatched\n"
+	return d[0]==2 and b==as_i64(line.len) and dst.as_slice().eq_at(0,line)
+
+pub fn test_lc_ledger_finish() -> bool:
+	facets fuel
+	var count: FixedArray[u32, 1]=fixed_new()
+	var matches: FixedArray[u64, 500]=fixed_new()
+	var rows: FixedArray[u32, 4000]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	rows[0]=5
+	rows[16]=1
+	rows[0]=6
+	if lc_ledger_finish(corpus: 1, set_id: 1, rows: rows.as_slice(), summary: b"summary\n", detail: b"secret", edit matches: matches.as_mut_slice(), edit count: count.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=5
+	let n=lc_ledger_finish(corpus: 1, set_id: 1, rows: rows.as_slice(), summary: b"summary\n", detail: b"secret", edit matches: matches.as_mut_slice(), edit count: count.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let expected=b"summary\n# matched seeds (first and last of each run)\n6501\t6501\n6503\t6999\n"
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected) and count[0]==498 and matches[1]==6503
+
+pub fn test_lc_representatives_reply() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 80]=fixed_new()
+	for i in 0..<3:
+		let n=lc_representatives_reply(seed: b"20", error: b"bad", failed: i!=1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<0 or (i==1 and n!=0): return false
+	return state[0]==1 and state[1]==1 and dst.as_slice().eq_at(0,b"\ncluster of seed 20: bad")
+
+pub fn test_lc_ledger_expected_reason() -> bool:
+	facets fuel
+	var hits: FixedArray[u64,1]=fixed_new()
+	hits[0]=6500
+	var d: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=lc_ledger_accept(seed: 17500, set_id: 1, tag: 3, recovered: hits.as_slice().take(0), row: b"refused\tgrid-line", reason: b"grid-line", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=0 or d[0]!=2: return false
+	let m=lc_ledger_accept(seed: 17500, set_id: 1, tag: 0, recovered: hits.as_slice().take(0), row: b"matched", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m!=0 or d[0]!=2: return false
+	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 3, recovered: hits.as_slice().take(0), row: b"refused\tother", reason: b"other", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return a==0 and d[0]==2
+
+pub fn test_lc_reduce_rule() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=lc_reduce_row(count: 2, seed: 1, shape: b"a", difference: b"first", rules: b"# comment\na\told\na\tnew\nb\tother\n", html: b"<div>", expected: b"0\t1", actual: b"1\t2", edit dst: dst.as_mut_slice())
+	let expected=b"2\ta\t1\tfirst\tnew\t<div>\t0 1\t1 2\n"
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	let m=lc_reduce_publish(binding: b"key", rows: expected, edit dst: dst.as_mut_slice())
+	if m<0: return false
+	var slots: FixedArray[u64, 8]=fixed_new()
+	var work: FixedArray[u8, 256]=fixed_new()
+	var error: FixedArray[u8, 256]=fixed_new()
+	return lc_reduce_verify_clusters(file: dst.as_slice().take(as_u32(m)), ledger: b"1\tx\tdiffers\n2\tx\tdiffers\n", binding: b"key", edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: error.as_mut_slice())==0
+
+pub fn test_lc_reduce_single() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let n=lc_reduce_row(count: 0, seed: 0, shape: b"", difference: b"d", rules: b"", html: b"html", expected: b"a\tb", actual: b"c", edit dst: dst.as_mut_slice())
+	let expected=b"d\n\nhtml\na b\nc"
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_lc_ledger_empty_capture_span() -> bool:
+	facets fuel
+	return lc_ledger_test_recovery(corpus: 1, count: 0, doc: b"", digest: b"", tape: b"", expected: -2)
+
+pub fn test_lc_recovery_bad_seed() -> bool:
+	facets fuel
+	var seeds: FixedArray[u64,1]=fixed_new()
+	seeds[0]=6500
+	var hits: FixedArray[u64,1]=fixed_new()
+	var f: FixedArray[i32,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	var buf: FixedArray[u8,64]=fixed_new()
+	var work: FixedArray[u8,64]=fixed_new()
+	return lc_ledger_recoverable(corpus: 1, seeds: seeds.as_slice(), frames: f.as_slice(), ends: ends.as_slice(), held: seeds.as_slice().take(0), spans: ends.as_slice().take(0), data: b"", edit buf: buf.as_mut_slice(), edit scratch: work.as_mut_slice(), edit hits: hits.as_mut_slice())==-2
+
+pub fn test_lc_reduce_plan() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[1]=7
+	ids[2]=9
+	var nodes: FixedArray[i32,24]=fixed_new()
+	nodes[8]=1
+	nodes[16]=2
+	nodes[23]=1
+	let empty=nodes.as_slice().take(0)
+	var info: FixedArray[u32,8]=fixed_new()
+	var tmp: FixedArray[u32,24]=fixed_new()
+	var changes: FixedArray[u32,32]=fixed_new()
+	let n=lc_reduce_plan(nodes: nodes.as_slice(), p: empty, x: empty, ids: ids.as_slice(), text: b"X", target: 9, edit info: info.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit changes: changes.as_mut_slice())
+	return n==5 and changes[1]==1 and changes[5]==2 and changes[8]==1 and changes[12]==2 and changes[13]==6 and changes[17]==7
+
+pub fn test_lc_reduce_session() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	if lc_reduce_session(job: 7, sequence: 0, op: 0, status: 0, count: 0, edit state: s.as_mut_slice())!=0: return false
+	if lc_reduce_session(job: 7, sequence: 0, op: 1, status: 0, count: 0, edit state: s.as_mut_slice())!=2: return false
+	if lc_reduce_session(job: 7, sequence: 2, op: 2, status: 0, count: 3, edit state: s.as_mut_slice())!=1: return false
+	if lc_reduce_session(job: 7, sequence: 1, op: 3, status: 0, count: 3, edit state: s.as_mut_slice())!=-2: return false
+	if lc_reduce_session(job: 7, sequence: 2, op: 3, status: 0, count: 2, edit state: s.as_mut_slice())!=-2: return false
+	if lc_reduce_session(job: 7, sequence: 2, op: 3, status: 1, count: 0, edit state: s.as_mut_slice())!=3: return false
+	if lc_reduce_session(job: 7, sequence: 3, op: 4, status: 0, count: 0, edit state: s.as_mut_slice())!=3: return false
+	return lc_reduce_session(job: 7, sequence: 3, op: 5, status: 0, count: 0, edit state: s.as_mut_slice())==8 and s[5]==3
+
+pub fn test_lc_reduce_clean_stop() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	if lc_reduce_session(job: 7, sequence: 0, op: 0, status: 0, count: 0, edit state: s.as_mut_slice())!=0: return false
+	if lc_reduce_session(job: 7, sequence: 0, op: 1, status: 0, count: 0, edit state: s.as_mut_slice())!=2: return false
+	if lc_reduce_session(job: 7, sequence: 2, op: 4, status: 0, count: 0, edit state: s.as_mut_slice())!=3: return false
+	return lc_reduce_session(job: 7, sequence: 2, op: 5, status: 0, count: 0, edit state: s.as_mut_slice())==8 and s[5]==4
+
+pub fn test_lc_digest_projection() -> bool:
+	facets fuel
+	var frames: FixedArray[i32, 22]=fixed_new()
+	frames[0]=1
+	frames[1]=9
+	frames[14]=18
+	frames[15]=1
+	frames[20]=64
+	var work: FixedArray[i32, 26]=fixed_new()
+	var short: FixedArray[i32, 25]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	var scratch: FixedArray[u8, 256]=fixed_new()
+	var original: FixedArray[u8, 32]=fixed_new()
+	var other: FixedArray[u8, 32]=fixed_new()
+	if lc_ledger_hook(corpus: 2, document: b"a", frames: frames.as_slice(), mask: false, edit projected: work.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit digest: original.as_mut_slice())!=0: return false
+	if lc_ledger_hook(corpus: 2, document: b"a", frames: frames.as_slice(), mask: true, edit projected: short.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit digest: other.as_mut_slice())!= -1: return false
+	if lc_ledger_hook(corpus: 2, document: b"a", frames: frames.as_slice(), mask: true, edit projected: work.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit digest: other.as_mut_slice())!=0: return false
+	if base_compare(a: original.as_slice(), b: other.as_slice())==0: return false
+	if work[14]!=22 or work[15]!=1 or frames[14]!=18: return false
+	frames[20]=0
+	if lc_ledger_hook(corpus: 2, document: b"a", frames: frames.as_slice(), mask: false, edit projected: work.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit digest: original.as_mut_slice())!=0: return false
+	return base_compare(a: original.as_slice(), b: other.as_slice())==0

@@ -133,10 +133,13 @@ words of the key. K reports the required backing capacity before an
 insertion. Rust provides the requested allocation, keeping the live
 prefix, and retries. The removed row moves beyond the live prefix
 so the adapter can deliver the original key. K compares the heap
-root with the ordinary source queue at each removal. Pending
-out-of-flow entries also use K source queues. A live queue stores
-slot indices in arrival order and a spare queue recycles the indices
-of consumed entries. The backing records are copyable API values.
+root with the ordinary source queue at each removal. For each
+pending out-of-flow entry the adapter converts the API record and
+lends [the K queue](../shared/pending.lsrk) a 17-word projection.
+K appends or compacts, requests growth and returns the next live
+entry. The two indices count entries. Sizes returned to the caller
+count words. The [target table](../shared/targets.lsrk) owns the
+live line, including late minima, until the reverse pass finishes.
 
 The shared block implementation now supplies PositionedBox. Flex
 translates physical edges, static entries, style and calculation rows

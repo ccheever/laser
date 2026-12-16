@@ -1,0 +1,110 @@
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_hex
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_append, cli_source_unit
+
+// The source entered through the parser's checked UTF-8 lease.
+// Hash the exact revision, including line endings and a possible BOM.
+@export_abi
+pub fn cli_graph_digest(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<64: return -1
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: text,edit dst: hash.as_mut_slice())!=32: return -2
+	return base_hex(s: hash.as_slice(), edit dst:)
+
+// The key can differ from the path shown in diagnostics for the entry.
+// Only a completed import can be a cache hit. Failed slots remain in
+// the source table so later diagnostics can still resolve them.
+pub record CliGraphEdge:
+	key: u32
+	parent: u32
+	step: u32
+	local: u32
+	state: u32
+
+@export_abi
+pub fn cli_graph_resolved_kind(active, cached, same, local, builtin, declaration, held: bool) -> u32:
+	if active: return 1
+	if cached:
+		if not same and local: return 2
+		return 3
+	if builtin: return 5
+	if declaration: return 4
+	if held: return 6
+	return 0
+
+pub fn cli_graph_load_resolved(units: Arena[CliSourceUnit], table: CliSourceTable, edges: Arena[CliGraphEdge], key, origin: u32, local, builtin, declaration, held: bool, edit found: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<edges.len:
+		let edge=edges.at(i)
+		if edge.key!=key or edge.state==0: continue
+		if edge.state==1: return 1
+		let source=cli_source_unit(units:, table:, id: i)
+		let kind=cli_graph_resolved_kind(active: false, cached: true, same: source.origin==origin, local: local or edge.local!=0, builtin:,declaration:,held:)
+		if kind==3: found=i
+		return kind
+	return cli_graph_resolved_kind(active: false,cached: false,same: false,local:,builtin:,declaration:,held:)
+
+pub fn cli_graph_enter(edit units: Arena[CliSourceUnit], edit table: CliSourceTable, edit edges: Arena[CliGraphEdge], edit active: Arena[u32], source: CliSourceUnit, key, parent, step, local: u32) -> bool:
+	facets no_gc
+	let id=table.count
+	if id!=edges.len: return false
+	if parent!=4294967295 and parent>=id: return false
+	if not active.push(id): return false
+	if not edges.push(CliGraphEdge(key:,parent:,step:,local:,state: 1)):
+		active.pop()
+		return false
+	if not cli_source_append(edit units:,edit table:,unit: source):
+		edges.pop()
+		active.pop()
+		return false
+	return true
+
+// Successful children stay cached even when the parent fails.
+pub fn cli_graph_unwind(edit edges: Arena[CliGraphEdge], edit active: Arena[u32], depth: u32, linked: bool) -> bool:
+	facets no_gc, fuel
+	if depth>=active.len: return false
+	if linked and active.len-depth!=1: return false
+	while active.len>depth:
+		let id=active.at(active.len-1)
+		var row=edges.at(id)
+		row.state=0
+		if linked: row.state=2
+		edges[id]=row
+		active.pop()
+	return true
+
+pub fn cli_graph_package_path(edges: Arena[CliGraphEdge], unit: u32, edit steps: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var at=unit
+	var n: u32=0
+	while at<edges.len:
+		let row=edges.at(at)
+		if row.parent==4294967295: break
+		if row.parent>=at: return -2
+		n+=1
+		at=row.parent
+	if n>steps.len: return -1
+	at=unit
+	for i in 0..<n:
+		let row=edges.at(at)
+		steps[n-1-i]=row.step
+		at=row.parent
+	return as_i64(n)
+
+@export_abi
+pub fn cli_graph_entry_name(pairs: Slice[u32], kind, name: u32) -> u32:
+	for i in 0..<pairs.len/3:
+		let p=i*3
+		if pairs[p]==kind and pairs[p+1]==name: return pairs[p+2]
+	return name
+
+// Component rows occupy consecutive ranges in file order. Lowering
+// starts at the first component of the selected primary unit.
+@export_abi
+pub fn cli_graph_take_components(first: u32, counts: Slice[u32]) -> u64:
+	var skip: u64=0
+	for i in 0..<counts.len:
+		if i==first: break
+		skip+=as_u64(counts[i])
+	return skip

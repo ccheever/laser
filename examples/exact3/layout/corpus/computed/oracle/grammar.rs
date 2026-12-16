@@ -108,6 +108,19 @@ pub fn lc_grammar() -> [usize; 9] {
         if i % 51011 == 0 {
             a.push_str(&"1".repeat(5000));
         }
+        let pa = crate::property::Property::Order(i as i32);
+        let pb = crate::property::Property::Order(-(i as i32));
+        let entries = [
+            (a.as_str(), &pa),
+            (b.as_str(), &pb),
+            ("Ω", &pa),
+            (a.as_str(), &pb),
+        ];
+        assert_eq!(
+            adapter::declarations(&entries),
+            crate::observe::original_index(&entries),
+            "declarations {i} {a:?} {b:?}"
+        );
         let ok = agree(&a, &b);
         assert_eq!(ok, adapter::agree(&a, &b), "agree {i} {a:?} {b:?}");
         stats[ok as usize] += 1;
@@ -156,6 +169,8 @@ pub fn lc_grammar() -> [usize; 9] {
         }
         let original = caught(|| browser(&values)[j].clone());
         let observed = caught(|| adapter::browser_value(&values, j));
+        let batch = caught(|| adapter::browser(&values)[j].clone());
+        assert_eq!(batch, original, "batch {i} row {j} {values:?}");
         assert_eq!(observed, original, "browser {i} row {j} {values:?}");
         stats[4 + original.is_ok() as usize] += 1;
         values[j] = None;
@@ -188,6 +203,62 @@ pub fn lc_grammar() -> [usize; 9] {
         } else {
             stats[8] += 1;
         }
+    }
+    stats
+}
+
+pub fn lc_style_numbers() -> [usize; 4] {
+    let mut random = 0x5ded38a90dbb903fu64;
+    let mut next = || {
+        random ^= random << 13;
+        random ^= random >> 7;
+        random ^= random << 17;
+        random
+    };
+    let mut stats = [0; 4];
+    let mut b = BoxStyle::default();
+    let t = TextStyle::default();
+    let mut dst = [0; 256];
+    for _ in 0..1_000_000 {
+        let w = f32::from_bits(next() as u32);
+        let h = f32::from_bits(next() as u32);
+        let r = AspectRatio::new(w, h);
+        let debug = format!("{r:?}");
+        b.aspect_ratio = Some(r);
+        let original = caught(|| ROWS[48].1(&b, &t));
+        let n = crate::lc::lc_computed_field(48, &[], debug.as_bytes(), &mut [], &mut dst).unwrap();
+        let actual = match n {
+            -8 => Err("index out of bounds: the len is 0 but the index is 0".to_owned()),
+            -9 => Err("index out of bounds: the len is 1 but the index is 1".to_owned()),
+            _ => Ok(std::str::from_utf8(&dst[..usize::try_from(n).unwrap()])
+                .unwrap()
+                .to_owned()),
+        };
+        assert_eq!(original, actual, "{debug}");
+        stats[original.is_ok() as usize] += 1;
+    }
+    for i in 0..20_000 {
+        let coeff = if i < 10000 {
+            next() as i32 as i64
+        } else {
+            next() as i64
+        };
+        let s = format!("{}e{}", coeff, (next() % 45) as i32 - 20);
+        let p = s.parse::<AuthoredPercentage>().unwrap();
+        let [lo, hi, e] = parts(p);
+        let original = caught(|| decimal(p)).ok();
+        let n = crate::lc::lc_computed_decimal(lo, hi, e as i32, &mut dst).unwrap();
+        let actual = if n == -7 {
+            None
+        } else {
+            Some(
+                std::str::from_utf8(&dst[..usize::try_from(n).unwrap()])
+                    .unwrap()
+                    .to_owned(),
+            )
+        };
+        assert_eq!(original, actual, "{s} {p:?}");
+        stats[2 + original.is_some() as usize] += 1;
     }
     stats
 }

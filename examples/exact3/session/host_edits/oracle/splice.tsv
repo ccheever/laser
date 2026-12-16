@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+splice.lsrk	11	1	true	false	refused	1	if p==s.len: return true
+splice.lsrk	19	1	left<before.len and left<after.len	false	refused	1	while left<before.len and left<after.len:
+splice.lsrk	19	1	and	or	refused	1	while left<before.len and left<after.len:
+splice.lsrk	20	1	!=	==	refused	1	if before[left]!=after[left]: break
+splice.lsrk	22	1	or	and	SURVIVED	1	while not ses_host_boundary(s: before, p: left) or not ses_host_boundary(s: after, p: left):
+splice.lsrk	26	1	>	>=	refused	1	while right>left and end>left:
+splice.lsrk	26	1	and	or	refused	1	while right>left and end>left:
+splice.lsrk	27	1	before[right-1]!=after[end-1]	false	refused	1	if before[right-1]!=after[end-1]: break
+splice.lsrk	27	1	!=	==	refused	1	if before[right-1]!=after[end-1]: break
+splice.lsrk	30	1	not ses_host_boundary(s: before, p: right)	false	refused	1	while not ses_host_boundary(s: before, p: right):
+splice.lsrk	35	1	n<10	true	refused	1	if n<10: return n+48
+splice.lsrk	40	1	false	true	refused	1	if dst.len<64: return false
+splice.lsrk	42	1	false	true	SURVIVED	1	if base_sha256(s: text,edit dst: bytes.as_mut_slice())!=32: return false
+splice.lsrk	46	1	true	false	refused	1	return true
+splice.lsrk	54	1	>	>=	refused	1	if start>end or end>before.len: return -2
+splice.lsrk	54	1	start>end or end>before.len	false	refused	1	if start>end or end>before.len: return -2
+splice.lsrk	56	1	>	>=	refused	1	if suffix>after.len or start>after.len-suffix: return -2
+splice.lsrk	56	1	>	>=	refused	1	if suffix>after.len or start>after.len-suffix: return -2
+splice.lsrk	57	1	or	and	refused	1	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return -2
+splice.lsrk	57	1	base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len)	true	refused	1	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return -2
+splice.lsrk	59	1	or	and	refused	1	if not ses_host_boundary(s: before,p: start) or not ses_host_boundary(s: before,p: end): return -2
+splice.lsrk	59	1	not	(removed)	refused	1	if not ses_host_boundary(s: before,p: start) or not ses_host_boundary(s: before,p: end): return -2
+splice.lsrk	59	1	not ses_host_boundary(s: before,p: start) or not ses_host_boundary(s: before,p: end)	false	refused	1	if not ses_host_boundary(s: before,p: start) or not ses_host_boundary(s: before,p: end): return -2
+splice.lsrk	59	1	not	(removed)	refused	1	if not ses_host_boundary(s: before,p: start) or not ses_host_boundary(s: before,p: end): return -2
+splice.lsrk	60	1	or	and	refused	1	if not ses_host_boundary(s: after,p: start) or not ses_host_boundary(s: after,p: stop): return -2
+splice.lsrk	60	1	not ses_host_boundary(s: after,p: start) or not ses_host_boundary(s: after,p: stop)	false	refused	1	if not ses_host_boundary(s: after,p: start) or not ses_host_boundary(s: after,p: stop): return -2
+splice.lsrk	60	1	not ses_host_boundary(s: after,p: start) or not ses_host_boundary(s: after,p: stop)	true	refused	1	if not ses_host_boundary(s: after,p: start) or not ses_host_boundary(s: after,p: stop): return -2
+splice.lsrk	60	1	not	(removed)	refused	1	if not ses_host_boundary(s: after,p: start) or not ses_host_boundary(s: after,p: stop): return -2
+splice.lsrk	63	1	!=	==	refused	1	if base_validate(captured)!=as_u64(captured.len): return -2
+splice.lsrk	63	1	base_validate(captured)!=as_u64(captured.len)	true	refused	1	if base_validate(captured)!=as_u64(captured.len): return -2
+splice.lsrk	67	1	or	and	refused	1	if old>was.len or written>replacement.len: return -1
+splice.lsrk	67	1	old>was.len or written>replacement.len	false	refused	1	if old>was.len or written>replacement.len: return -1
+splice.lsrk	69	1	use_capture	true	refused	1	if use_capture:
+splice.lsrk	69	1	use_capture	false	refused	1	if use_capture:
+splice.lsrk	70	1	<	<=	refused	0	for i in 0..<old: was[i]=captured[i]
+splice.lsrk	83	1	not ses_host_digest(text:,edit dst: hex.as_mut_slice())	true	refused	1	if not ses_host_digest(text:,edit dst: hex.as_mut_slice()): return -2
+splice.lsrk	84	1	!=	==	refused	1	if base_compare(a: digest,b: hex.as_slice())!=0: return -2
+splice.lsrk	84	1	base_compare(a: digest,b: hex.as_slice())!=0	true	refused	0	if base_compare(a: digest,b: hex.as_slice())!=0: return -2
+splice.lsrk	87	1	bytes<0	false	refused	1	if bytes<0: return -1
+splice.lsrk	87	1	<	<=	refused	1	if bytes<0: return -1

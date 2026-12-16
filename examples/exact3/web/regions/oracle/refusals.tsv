@@ -31,3 +31,7 @@ scalar.lsrk	68	scalar_modes
 scalar.lsrk	85	scalar_modes
 scalar.lsrk	86	scalar_modes
 scalar.lsrk	123	scalar_restricted_ops
+access.lsrk	96	short_field
+access.lsrk	118	publish_fallback
+manifest.lsrk	17	second_path_pair
+manifest.lsrk	41	bad_metric_count

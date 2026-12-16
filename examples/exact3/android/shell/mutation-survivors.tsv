@@ -15,3 +15,5 @@ activity.lsrk	58	<	<=	Only equality changes the kinds clamp. Reassigning the cur
 activity.lsrk	59	<	<=	Only equality changes the intensity clamp. Reassigning the current capacity to itself leaves the minimum unchanged.
 activity.lsrk	60	<	<=	Only equality changes the sharpness clamp. Reassigning the current capacity to itself leaves the minimum unchanged.
 storage.lsrk	111	>	>=	At 65536 the cast and the constant both return the same page size. No state changes.
+inbox.lsrk	28	3	4	Only cells 0 through 2 are read or edited. The extra private word cannot escape and no code tests the array length.
+descriptor.lsrk	6	false	true	A u32 descriptor widens to a nonnegative u64. The signed decimal routine prints the same digits for the entire range.

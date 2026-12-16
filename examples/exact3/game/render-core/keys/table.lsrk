@@ -1,0 +1,35 @@
+// Compare two wire rows. Both have already passed rc_bundle_end.
+// A selection ends just before its key. Numeric words are little-endian.
+fn rc_keys_compare(a,b: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	let x=a.read_u32_le(0)
+	let y=b.read_u32_le(0)
+	let names=base_compare(a: a.tail(4).take(x),b: b.tail(4).take(y))
+	if names!=0: return names
+	let p=a.tail(x+4)
+	let q=b.tail(y+4)
+	let m=p.read_u32_le(0)
+	let n=q.read_u32_le(0)
+	for i in 0..<m:
+		if i>=n: return 1
+		let l=p.read_u32_le(4+i*4)
+		let r=q.read_u32_le(4+i*4)
+		if l<r: return -1
+		if l>r: return 1
+	if m<n: return -1
+	return 0
+
+// A query is a one-row bundle. Return the offset of the key or zero.
+@export_abi
+pub fn rc_shader_keys_key(table,query: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=rc_bundle_end(table)
+	if end==0 or rc_bundle_end(query)==0 or query.read_u32_le(8)!=1: return 0
+	var pos: u32=12
+	while pos<end:
+		let order=rc_keys_compare(a: table.tail(pos),b: query.tail(12))
+		if order>0: return 0
+		let at=rc_key_offset(s: table,pos:)
+		if order==0: return at
+		pos=at+40
+	return 0

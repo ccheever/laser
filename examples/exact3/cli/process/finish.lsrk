@@ -1,0 +1,104 @@
+// Decode only constructor events from the exact-op provider. The loan
+// carries scalar bits and lengths. No JSON or enum parser runs in Rust.
+fn xp_values(src: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var p: u32=0
+	while true:
+		let tag=base_pull(s: src,edit state: st.as_mut_slice())
+		if tag==0: return as_i64(p)
+		if tag>=13 or tag==11: return -2
+		if dst.len-p<4: return -1
+		xcli_p_u(edit d: dst,edit p:,x: tag)
+		if tag==5 or tag==6:
+			if dst.len-p<4: return -1
+			let size=base_unquote(s: src,start: st[3],edit next: next.as_mut_slice(),edit dst: dst.tail_mut(p+4))
+			if size<0: return -1
+			xcli_p_u(edit d: dst,edit p:,x: as_u32(size))
+			p+=as_u32(size)
+		else if tag==9 or tag==10:
+			if dst.len-p<8: return -1
+			xcli_p_u(edit d: dst,edit p:,x: st[5])
+			xcli_p_u(edit d: dst,edit p:,x: st[6])
+	return -2
+
+// A Request crosses in the same tuple order used by exact-op. The CLI
+// parser produces UTF-8 path arguments. cwd never enters the receipt.
+@export_abi
+pub fn xcli_receipt_input(g: Slice[u8],edit tmp: Slice[u8],edit b: Slice[u8],edit t: Slice[u32],edit order: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=xcli_render_field(g:,schema: 30,edit stack: t,edit dst: tmp)
+	if n<0: return n
+	if op_parse(s: tmp.take(as_u32(n)),edit buf: b,edit t:)==0: return -1
+	let strict=op_lookup(b:,t:,mode: 2,key: b"strict",edit dst: tmp)
+	if strict==OP_BAD or dst.len<4: return -1
+	var selected: u32=0
+	if strict==4 and tmp.eq_at(0,b"true"): selected=1
+	xcli_p_set(edit dst:,i: 0,x: selected)
+	let length=op_input(b:,t:,edit order:,edit dst: tmp)
+	if length==OP_BAD: return -1
+	if length==0: return -2
+	let size=xp_values(src: tmp.take(length),edit dst: dst.tail_mut(4))
+	if size<0: return size
+	return 4+size
+
+fn xp_decoded(b: Slice[u8],t: Slice[u32],node: u32,edit dst: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	if node==0 or p>dst.len or dst.len-p<4: return false
+	var next: FixedArray[u32,1]=fixed_new()
+	let size=base_unquote(s: b,start: t[node],edit next: next.as_mut_slice(),edit dst: dst.tail_mut(p+4))
+	if size<0: return false
+	xcli_p_u(edit d: dst,edit p:,x: as_u32(size))
+	p+=as_u32(size)
+	return true
+
+fn xp_next_list(b: Slice[u8],t: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var cmd: u32=8
+	var p: u32=12
+	var count: u32=0
+	while cmd<t[6]:
+		let args=op_member(b:,t:,a: cmd,key: b"argv")
+		let why=op_member(b:,t:,a: cmd,key: b"why")
+		let level=op_member(b:,t:,a: cmd,key: b"applicability")
+		if args==0 or why==0 or level==0: return -2
+		xcli_p_u(edit d: dst,edit p:,x: op_level(b:,t:,a: level))
+		if not xp_decoded(b:,t:,node: why,edit dst:,edit p:): return -1
+		let at=p
+		p+=4
+		var n: u32=0
+		var arg=args+4
+		while arg<t[args+2]:
+			if not xp_decoded(b:,t:,node: arg,edit dst:,edit p:): return -1
+			n+=1
+			arg=t[arg+2]
+		xcli_p_set(edit dst:,i: at,x: n)
+		count+=1
+		cmd=t[cmd+2]
+	xcli_p_set(edit dst:,i: 8,x: count)
+	if p>dst.len: return -1
+	return as_i64(p)
+
+// The provider owns severity ranking, depth-first order, applicability
+// priority and duplicate elimination. Only findings and preexisting
+// commands are needed. Borrow the rest of the outcome without copying it.
+@export_abi
+pub fn xcli_finish(g: Slice[u8],strict: bool,edit tmp: Slice[u8],edit b: Slice[u8],edit t: Slice[u32],edit seen: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<12: return -1
+	let n=xp_body(g:,extra: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",edit stack: t,edit dst: tmp)
+	if n<0: return n
+	if op_parse(s: tmp.take(as_u32(n)),edit buf: b,edit t:)==0: return -1
+	let roots=op_member(b:,t:,a: 4,key: b"findings")
+	let next=op_member(b:,t:,a: 4,key: b"next")
+	if roots==0 or next==0: return -2
+	let rank=op_verdict(b:,t:,roots:,strict:)
+	if rank>4: return -2
+	xcli_p_set(edit dst:,i: 0,x: rank)
+	xcli_p_set(edit dst:,i: 4,x: as_u32(op_exit(rank:)))
+	let size=op_commands(b:,t:,roots:,next:,edit seen:,edit dst: tmp,at: 0)
+	if size==OP_BAD: return -1
+	if size==0: return -2
+	if op_parse(s: tmp.take(size),edit buf: b,edit t:)==0: return -1
+	return xp_next_list(b:,t:,edit dst:)

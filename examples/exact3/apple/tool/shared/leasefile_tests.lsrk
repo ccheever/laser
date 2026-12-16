@@ -1,0 +1,13 @@
+from "types.lsrk" import AtLease
+from "lease_file.lsrk" import at_lease_file_open, at_lease_file_close
+
+@export_abi
+pub fn test_at_lease_file() -> bool:
+	var lease=at_lease_file_open(generation: 4294967296, file: 0)
+	if lease.held!=1 or lease.slot!=0 or lease.generation!=4294967296: return false
+	if at_lease_file_close(edit lease:, generation: 0)!=4294967295: return false
+	if lease.held!=1 or at_lease_file_close(edit lease:, generation: 4294967296)!=0: return false
+	if lease.held!=0 or lease.slot!=4294967295: return false
+	if at_lease_file_close(edit lease:, generation: 4294967296)!=4294967295: return false
+	var other=at_lease_file_open(generation: 9, file: 4294967294)
+	return at_lease_file_close(edit lease: other, generation: 9)==4294967294

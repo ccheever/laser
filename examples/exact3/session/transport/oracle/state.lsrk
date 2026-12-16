@@ -18,6 +18,8 @@ pub fn test_ses_transport_prefix_retry() -> bool:
 	var dst: FixedArray[u8, 24]=fixed_new()
 	if ses_destination(absolute: path,prefix: q.payload,resolved: b"/real",edit dst: dst.as_mut_slice())!=9: return false
 	if not dst.as_slice().eq_at(0,b"/real/two"): return false
+	if ses_destination(absolute: b"/a/./b/.",prefix: 2,resolved: b"/x",edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"/x/b"): return false
 	if ses_destination(absolute: b"/a/../..",prefix: 1,resolved: b"/",edit dst: dst.as_mut_slice())!=1: return false
 	if ses_destination(absolute: b"/a",prefix: 3,resolved: b"/",edit dst: dst.as_mut_slice())!=-2: return false
 	if ses_destination(absolute: b"/a",prefix: 1,resolved: b"",edit dst: dst.as_mut_slice())!=-2: return false
@@ -40,13 +42,13 @@ pub fn test_ses_transport_ignore() -> bool:
 	return true
 
 pub fn test_ses_transport_component_boundaries() -> bool:
-	if not ses_transport_matches(root: b"//a/.//.exact/",dir: b"/a/.exact/x"): return false
-	if ses_transport_matches(root: b"./a",dir: b"a"): return false
-	if ses_transport_matches(root: b".exact",dir: b".exactly"): return false
-	if ses_transport_matches(root: b"/a",dir: b"/b"): return false
-	if not ses_transport_matches(root: b".",dir: b"./x"): return false
-	if ses_transport_matches(root: b"../a",dir: b"./a"): return false
-	if not ses_transport_matches(root: b"",dir: b"/"): return false
+	if not ses_under_root(root: b"//a/.//.exact/",dir: b"/a/.exact/x"): return false
+	if ses_under_root(root: b"./a",dir: b"a"): return false
+	if ses_under_root(root: b".exact",dir: b".exactly"): return false
+	if ses_under_root(root: b"/a",dir: b"/b"): return false
+	if not ses_under_root(root: b".",dir: b"./x"): return false
+	if ses_under_root(root: b"../a",dir: b"./a"): return false
+	if not ses_under_root(root: b"",dir: b"/"): return false
 	var dst: FixedArray[u8, 10]=fixed_new()
 	if ses_root(app: b"abc",edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
 	if ses_root(app: b"abc",edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
@@ -134,6 +136,14 @@ pub fn test_ses_transport_storage() -> bool:
 	if ses_client_record(edit line:,code: 1,text: b"",edit rows:,edit data:,max_rows: 2,max_bytes: 0)!=1: return false
 	if line.refusals!=1 or data.len!=1 or rows.len!=1: return false
 	if ses_client_record(edit line:,code: 1,text: b"yz",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=0: return false
+	// A snapshot can expose fewer rows than the physical storage.
+	var prefix=line
+	prefix.refusals=1
+	if ses_client_refusal(line: prefix,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	prefix.refusals=3
+	if ses_client_refusal(line: prefix,index: 2,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if ses_transport_copy(edit dst: dst.as_mut_slice(),at: 2,text: b"")!=2: return false
+	if ses_transport_copy(edit dst: dst.as_mut_slice(),at: 1,text: b"x")!=2: return false
 	if ses_client_refusal(line:,index: 0,rows:,data:,edit dst: dst.as_mut_slice())!=34359738369 or dst[0]!=120: return false
 	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=4294967298 or not dst.as_slice().eq_at(0,b"yz"): return false
 	if ses_client_refusal(line:,index: 2,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
@@ -294,38 +304,67 @@ fn ses_transport_failed_send(op: u32, sent: u64) -> bool:
 	if not ses_client_call(edit q:,edit line:,op:) or line.seq!=sent or q.payload!=op: return false
 	return ses_transport_ack(edit q:,edit line:,status: 1)==2 and line.seq==sent and q.op==0
 
-fn ses_transport_scan() -> SesTransportRoot:
-	return SesTransportRoot(left: ses_transport_cursor(),right: ses_transport_cursor(),pending: 0,retried: 0)
+fn ses_transport_choice() -> SesRootCheck:
+	return ses_root_begin(session: 1,epoch: 1,serial: 0,direct: false)
 
-fn ses_transport_matches(root, dir: Slice[u8]) -> bool:
-	var scan=ses_transport_scan()
-	return ses_under_root(edit scan:,root:,dir:,root_end: true,dir_end: true,available: true)==1
+fn ses_transport_match_step(edit scan: SesTransportRoot, edit choice: SesRootCheck, root, dir: Slice[u8]) -> u32:
+	let done=ses_transport_event(q: choice.request,status: 0)
+	return ses_transport_root_step(edit scan:,edit choice:,done:,root:,dir:,root_end: true,dir_end: true)
 
 pub fn test_ses_transport_root_retry() -> bool:
 	var scan=ses_transport_scan()
-	if ses_under_root(edit scan:,root: b"./a",dir: b"/a",root_end: true,dir_end: true,available: true)!=3: return false
-	if scan.retried!=1 or scan.left.at!=0 or scan.right.at!=0 or scan.pending!=0: return false
-	if ses_under_root(edit scan:,root: b"/a",dir: b"/a/x",root_end: true,dir_end: true,available: true)!=1: return false
-	scan=ses_transport_scan()
-	if ses_under_root(edit scan:,root: b"a",dir: b"ab",root_end: true,dir_end: true,available: true)!=3: return false
-	if ses_under_root(edit scan:,root: b"a",dir: b"ab",root_end: true,dir_end: true,available: true)!=0: return false
-	scan=ses_transport_scan()
-	if ses_under_root(edit scan:,root: b"a",dir: b"b",root_end: true,dir_end: true,available: true)!=3: return false
-	return ses_under_root(edit scan:,root: b"",dir: b"",root_end: true,dir_end: true,available: false)==0
+	var choice=ses_transport_choice()
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"./a",dir: b"/a")!=3: return false
+	if choice.request.op!=3 or choice.contained or choice.request.serial!=1: return false
+	if scan.left.at!=0 or scan.right.at!=0 or scan.pending!=0: return false
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"/a",dir: b"/a/x")!=1: return false
+	if choice.request.op!=0 or not choice.contained: return false
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"x",dir: b"/a/x")!=4 or not choice.contained: return false
+	choice=ses_transport_choice()
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"a",dir: b"ab")!=3: return false
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"a",dir: b"ab")!=0: return false
+	if choice.request.op!=0 or choice.contained: return false
+	choice=ses_transport_choice()
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"a",dir: b"b")!=3: return false
+	let failed=ses_transport_event(q: choice.request,status: 1)
+	if ses_transport_root_step(edit scan:,edit choice:,done: failed,root: b"",dir: b"",root_end: false,dir_end: false)!=0: return false
+	if choice.request.op!=0 or choice.contained: return false
+	choice=ses_transport_choice()
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"a",dir: b"a/b")!=1: return false
+	return choice.request.op==0 and choice.contained
+
+pub fn test_ses_transport_ticket() -> bool:
+	var scan=ses_transport_scan()
+	var choice=ses_transport_choice()
+	let init=ses_transport_event(q: choice.request,status: 0)
+	if ses_transport_root_step(edit scan:,edit choice:,done: init,root: b"a/",dir: b"a/",root_end: false,dir_end: false)!=2: return false
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"b",dir: b"c")!=3: return false
+	if scan.left.at!=0 or scan.right.at!=0 or scan.pending!=0: return false
+	let ticket=choice.request
+	if ticket.resource!=1 or ticket.op!=3 or ticket.session!=1 or ticket.epoch!=1: return false
+	var done=ses_transport_event(q: ticket,status: 0)
+	done.serial+=1
+	if ses_transport_root_step(edit scan:,edit choice:,done:,root: b"q",dir: b"q",root_end: false,dir_end: false)!=4: return false
+	if scan.left.at!=0 or scan.right.at!=0 or choice.request.op!=3: return false
+	done.serial=ticket.serial
+	if ses_transport_root_step(edit scan:,edit choice:,done:,root: b"x",dir: b"x",root_end: false,dir_end: false)!=2: return false
+	if choice.request.op!=3 or choice.contained: return false
+	if ses_transport_root_step(edit scan:,edit choice:,done:,root: b"y",dir: b"y/z",root_end: true,dir_end: true)!=1: return false
+	return choice.request.op==0 and choice.contained
 
 pub fn test_ses_transport_root_pages() -> bool:
 	var scan=ses_transport_scan()
-	if ses_under_root(edit scan:,root: b"a/.",dir: b"a/",root_end: false,dir_end: false,available: true)!=2: return false
+	if ses_transport_compare(edit scan:,root: b"a/.",dir: b"a/",root_end: false,dir_end: false)!=2: return false
 	if scan.left.at!=3 or scan.right.at!=2 or scan.left.phase!=2: return false
-	if ses_under_root(edit scan:,root: b"/.exact",dir: b".",root_end: true,dir_end: false,available: true)!=2: return false
+	if ses_transport_compare(edit scan:,root: b"/.exact",dir: b".",root_end: true,dir_end: false)!=2: return false
 	if scan.left.at!=5 or scan.right.at!=3 or scan.pending!=47: return false
-	if ses_under_root(edit scan:,root: b"exact",dir: b"exact/x",root_end: true,dir_end: true,available: true)!=1: return false
+	if ses_transport_compare(edit scan:,root: b"exact",dir: b"exact/x",root_end: true,dir_end: true)!=1: return false
 	scan=ses_transport_scan()
 	scan.left.at=4294967295
 	scan.right.at=4294967295
-	if ses_under_root(edit scan:,root: b"a",dir: b"a",root_end: false,dir_end: false,available: true)!=2: return false
+	if ses_transport_compare(edit scan:,root: b"a",dir: b"a",root_end: false,dir_end: false)!=2: return false
 	if scan.left.at!=4294967296 or scan.right.at!=4294967296: return false
-	return ses_under_root(edit scan:,root: b".",dir: b"./",root_end: true,dir_end: true,available: true)==1
+	return ses_transport_compare(edit scan:,root: b".",dir: b"./",root_end: true,dir_end: true)==1
 
 pub fn test_ses_transport_loans() -> bool:
 	var dst: FixedArray[u8, 3]=fixed_new()
@@ -390,3 +429,39 @@ pub fn test_ses_transport_root_leaf() -> bool:
 	var dst: FixedArray[u8, 2]=fixed_new()
 	if ses_destination(absolute: b"/x",prefix: 1,resolved: b"/",edit dst: dst.as_mut_slice())!=2: return false
 	return dst.as_slice().eq_at(0,b"/x")
+
+pub fn test_ses_transport_pages() -> bool:
+	var pages: FixedArray[SesClientPage,3]=fixed_new()
+	var first: FixedArray[SesClientPage,1]=fixed_new()
+	var log=ses_transport_log()
+	var store: SesTransportLine=SesTransportLine()
+	if not store.init_page() or store.init_page() or store.attach(supplied: true)!=0: return false
+	var live: SesTransportLine=SesTransportLine()
+	if live.attach(supplied: true)!=11 or live.init_page(): return false
+	if ses_transport_growth(n: 0)!=1 or ses_transport_growth(n: 0xffffffff)!=0: return false
+	if ses_transport_growth(n: 0x7fffffff)!=0xffffffff or ses_transport_growth(n: 0x80000000)!=0xffffffff: return false
+	if log.count!=0 or log.pages!=0: return false
+	for i in 0..<16:
+		let plan=ses_transport_reserve(log:,edit pages: first.as_mut_slice(),size: 1)
+		if plan.grow!=0 or plan.page!=1 or plan.row!=i or plan.create!=(i==0): return false
+		if plan.expected!=as_u64(i): return false
+		if store.record_error(code: 9,text: b"x") or store.error_count()!=i: return false
+		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: i): return false
+		if not store.record_error(code: 2,text: b"x"): return false
+		if not ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: store.error_count()): return false
+		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: i+1): return false
+	pages[0]=first[0]
+	if pages[0].bytes!=16 or log.count!=16: return false
+	let prefix=log
+	let need=ses_transport_reserve(log:,edit pages: first.as_mut_slice(),size: 1)
+	if need.grow!=3 or need.page!=0 or need.create: return false
+	let big=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 0xffffffff)
+	if big.page!=2 or big.row!=0 or not big.create: return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: big,size: 0xffffffff,written: 1): return false
+	let next=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 1)
+	if next.page!=3 or not next.create or next.expected!=17: return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: next,size: 1,written: 1): return false
+	if ses_transport_find(log: prefix,pages: pages.as_slice(),ordinal: 15)!=4294967311: return false
+	if ses_transport_find(log: prefix,pages: pages.as_slice(),ordinal: 16)!=0: return false
+	if ses_transport_find(log:,pages: pages.as_slice(),ordinal: 16)!=8589934592: return false
+	return ses_transport_find(log:,pages: pages.as_slice(),ordinal: 17)==12884901888

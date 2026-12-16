@@ -1,0 +1,108 @@
+pub fn test_lo_policy_revision_batch() -> bool:
+	facets no_gc, fuel
+	var selected: FixedArray[u32,4]=fixed_new()
+	var batch: FixedArray[u32,4]=fixed_new()
+	var state: FixedArray[u64,7]=fixed_new()
+	var files: FixedArray[u64,16]=fixed_new()
+	selected[0]=LO_POLICY_NONE
+	selected[1]=3
+	selected[2]=LO_POLICY_MISSING
+	selected[3]=3
+	if lo_policy_batch(selected: selected.as_slice(), edit batch: batch.as_mut_slice().take_mut(3))!=LO_POLICY_NONE: return false
+	if lo_policy_batch(selected: selected.as_slice(), edit batch: batch.as_mut_slice())!=3: return false
+	if batch[0]!=1 or batch[1]!=2 or batch[2]!=3: return false
+	files[4]=4
+	let list=batch.as_slice().take(3)
+	let first=lo_policy_read(action: 0, message: 0, value: b"", data: b"a.rs", selected: selected.as_slice(), batch: list, edit files: files.as_mut_slice(), edit state: state.as_mut_slice())
+	if first!=3: return false
+	let next=lo_policy_read(action: 1, message: 0, value: b"// x\na", data: b"a.rs", selected: selected.as_slice(), batch: list, edit files: files.as_mut_slice(), edit state: state.as_mut_slice())
+	if next!=LO_POLICY_NONE or files[6]!=1 or files[7]!=2 or state[0]!=1: return false
+	return files[15]==0
+
+fn lo_policy_test_window(action: u32, chunk: Slice[u8], edit state: Slice[u64], edit files: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var plan: FixedArray[u32,1]=fixed_new()
+	return lo_policy_read(action:, message: 4, value: chunk, data: b"a.rs", selected: plan.as_slice(), batch: plan.as_slice(), edit files:, edit state:)
+
+pub fn test_lo_policy_revision_split() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var files: FixedArray[u64,4]=fixed_new()
+	files[0]=4
+	if lo_policy_test_window(action: 3, chunk: b"// abcdefghijklmn", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=0: return false
+	if state[1]!=17 or state[4]!=3: return false
+	if lo_policy_test_window(action: 3, chunk: b"rest\n/*\nabc\npar", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=0: return false
+	if state[1]!=29 or state[2]!=0 or state[3]!=1: return false
+	if lo_policy_test_window(action: 1, chunk: b"part */\nlet c='a';\r\n", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=LO_POLICY_NONE: return false
+	return files[2]==1 and files[3]==2 and state[0]==1 and state[1]==0
+
+pub fn test_lo_policy_revision_large_offset() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var files: FixedArray[u64,4]=fixed_new()
+	files[0]=4
+	state[1]=4294967294
+	state[2]=4294967295
+	if lo_policy_test_window(action: 3, chunk: b"ab\n\xc3", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=0: return false
+	if state[1]!=4294967297 or state[2]!=4294967296: return false
+	if lo_policy_test_window(action: 1, chunk: b"\xc3\xa9", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=LO_POLICY_NONE: return false
+	return files[2]==4294967297 and files[3]==2
+
+pub fn test_lo_policy_revision_error() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var files: FixedArray[u64,4]=fixed_new()
+	files[0]=4
+	if lo_policy_test_window(action: 2, chunk: b"", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=LO_POLICY_NONE: return false
+	if files[2]!=4 or files[3]!=3: return false
+	if lo_policy_test_window(action: 3, chunk: b"\xff", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=LO_POLICY_NONE: return false
+	return files[2]==~as_u64(0) and files[3]==2
+
+pub fn test_lo_policy_revision_map() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var e: FixedArray[u32,512]=fixed_new()
+	var r: FixedArray[u8,512]=fixed_new()
+	var pairs: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let s=b"[[piece]]\npath='z'\nceiling=7\n[[piece]]\npath=\"a\\u0000\\u0002\"\nceiling=3"
+	for i in 0..<2:
+		let n=lo_policy_ceilings(s:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: e.as_mut_slice(), edit raw: r.as_mut_slice(), edit pairs: pairs.as_mut_slice().take_mut(3+i), edit dst: dst.as_mut_slice())
+		if i==0 and n!=~as_u64(0): return false
+		if i==1 and n!=2: return false
+	if pairs[1]!=3 or pairs[3]!=7 or as_u32(pairs[0])!=3: return false
+	if not b.as_slice().eq_at(as_u32(pairs[0]>>32),b"a\x00\x02"): return false
+	return b.as_slice().eq_at(as_u32(pairs[2]>>32),b"z")
+
+pub fn test_lo_policy_revision_two_failures() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,192]=fixed_new()
+	var w=pt_writer()
+	let first=pt_put(edit w:, edit dst: dst.as_mut_slice(), v: b"first")
+	if not lo_policy_excess(edit w:, edit dst: dst.as_mut_slice(), b: b"leaf", name: pt_span(lo: 0, hi: 4), lines: 2, limit: 1): return false
+	let want=b"first\npiece[leaf]: 2 source lines exceed ceiling 1; raise it to 2 or delete lines"
+	return w.pos==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_lo_policy_revision_split_word() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var files: FixedArray[u64,4]=fixed_new()
+	files[0]=4
+	if lo_policy_test_window(action: 3, chunk: b"continuation", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=0: return false
+	if state[1]!=12 or state[4]!=4 or state[6]!=1: return false
+	if lo_policy_test_window(action: 1, chunk: b"more\n\t", edit state: state.as_mut_slice(), edit files: files.as_mut_slice())!=LO_POLICY_NONE: return false
+	return files[2]==1 and files[3]==2
+
+pub fn test_lo_policy_revision_missing_reply() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var files: FixedArray[u64,4]=fixed_new()
+	var batch: FixedArray[u32,1]=fixed_new()
+	var selected: FixedArray[u32,1]=fixed_new()
+	selected[0]=LO_POLICY_MISSING
+	for i in 0..<2:
+		batch[0]=i
+		if lo_policy_read(action: 1, message: 0, value: b"a", data: b"", selected: selected.as_slice(), batch: batch.as_slice(), edit files: files.as_mut_slice(), edit state: state.as_mut_slice())!=LO_POLICY_NONE: return false
+		if state[0]!=0 or files[3]!=0: return false
+	return true

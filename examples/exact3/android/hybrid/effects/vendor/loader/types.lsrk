@@ -1,0 +1,14 @@
+record LoaderSpan:
+	a: u32
+	b: u32
+
+record LoaderDelta:
+	valid: bool
+	ms: u64
+
+record LoaderAuthority:
+	secure: bool
+	host: u32
+	end: u32
+	port: u32
+	path: u32

@@ -1,0 +1,52 @@
+from "links.lsrk" import P3JointLink
+from "known.lsrk" import p3_known_store, p3_known_drop, p3_known_find, p3_known_same
+
+fn sample(entity: u64, slot: u32) -> P3JointLink:
+	return P3JointLink(entity:, first: 0x100000005, second: 0x200000006, slot:)
+
+pub fn test_known_order() -> bool:
+	facets fuel
+	var rows: Arena[P3JointLink]=arena_new(0)
+	if p3_known_find(rows:, index: 2)!=0 or p3_known_drop(edit rows:, index: 2): return false
+	if not p3_known_store(edit rows:, link: sample(0x500000002, 0)): return false
+	if not p3_known_store(edit rows:, link: sample(0x100000002, 1)): return false
+	if not p3_known_store(edit rows:, link: sample(0x300000002, 2)): return false
+	if p3_known_find(rows:, index: 0)!=3 or p3_known_find(rows:, index: 2)!=3 or p3_known_find(rows:, index: 6)!=3: return false
+	if p3_known_find(rows:, index: 1)!=0 or p3_known_find(rows:, index: 3)!=1 or p3_known_find(rows:, index: 5)!=2: return false
+	if not p3_known_store(edit rows:, link: sample(0x300000003, 7)) or rows.len!=3: return false
+	if rows.at(1).slot!=7 or rows.at(1).entity!=0x300000003: return false
+	if not p3_known_drop(edit rows:, index: 3) or p3_known_drop(edit rows:, index: 3): return false
+	if rows.len!=2 or rows.at(0).slot!=1 or rows.at(1).slot!=0: return false
+	return p3_known_drop(edit rows:, index: 5) and p3_known_drop(edit rows:, index: 1) and rows.len==0
+
+pub fn test_known_match() -> bool:
+	facets fuel
+	var rows: Arena[P3JointLink]=arena_new(0)
+	let id: u64=0x600000004
+	if not p3_known_store(edit rows:, link: sample(id, 4)): return false
+	if p3_known_same(rows:, index: 6, current: false, present: true, entity: id, equal_value: true): return false
+	if p3_known_same(rows:, index: 6, current: true, present: false, entity: id, equal_value: true): return false
+	if p3_known_same(rows:, index: 6, current: true, present: true, entity: id, equal_value: false): return false
+	if p3_known_same(rows:, index: 6, current: true, present: true, entity: id+1, equal_value: true): return false
+	if p3_known_same(rows:, index: 7, current: true, present: true, entity: id, equal_value: true): return false
+	return p3_known_same(rows:, index: 6, current: true, present: true, entity: id, equal_value: true)
+
+pub fn test_known_refuse() -> bool:
+	facets fuel
+	var tiny: Arena[P3JointLink]=arena_new(1)
+	return not p3_known_store(edit rows: tiny, link: sample(0, 0)) and tiny.len==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_known_order(): return 1
+	if not test_known_match(): return 2
+	if not test_known_refuse(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_known_slot(n: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3JointLink]=arena_new(0)
+	if p3_known_store(edit rows:, link: sample(0, n)): return 0
+	return 1

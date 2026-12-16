@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-walk.lsrk	13	1	true	false	refused	1	return true
-walk.lsrk	22	1	or	and	refused	2	if slot>=slots.len or slots.at(slot)==0: return 5
-walk.lsrk	22	1	slot>=slots.len or slots.at(slot)==0	true	refused	3	if slot>=slots.len or slots.at(slot)==0: return 5
-walk.lsrk	24	1	nodes[at]!=id	true	refused	1	if nodes[at]!=id: return 5
-walk.lsrk	28	1	(id>>32)==0	false	refused	5	if (id>>32)==0: number=slot+1
-walk.lsrk	28	1	(id>>32)==0	true	refused	5	if (id>>32)==0: number=slot+1
-walk.lsrk	33	1	<	<=	refused	7	if parent<slots.len and slots.at(parent)!=0:
-walk.lsrk	35	1	nodes[p]==pid	true	refused	4	if nodes[p]==pid: outlet=as_u32(below.at(parent))
-walk.lsrk	35	1	nodes[p]==pid	false	refused	7	if nodes[p]==pid: outlet=as_u32(below.at(parent))
-walk.lsrk	41	1	navigation and nodes[at+5]!=0	false	refused	5	if navigation and nodes[at+5]!=0: next=number
-walk.lsrk	41	1	!=	==	refused	4	if navigation and nodes[at+5]!=0: next=number
-walk.lsrk	47	1	not	(removed)	refused	8	if not ce_projection_push(edit pending:, children:): return 1
-walk.lsrk	54	1	nodes.len%6!=0	true	refused	2	if nodes.len%6!=0: return 2
-walk.lsrk	65	1	not	(removed)	refused	4	if not slots.push(0): return 1
-walk.lsrk	66	1	not below.push(0)	true	refused	4	if not below.push(0): return 1
-walk.lsrk	67	1	!=	==	refused	11	if slots.at(slot)!=0: return 2
-walk.lsrk	67	1	slots.at(slot)!=0	true	refused	7	if slots.at(slot)!=0: return 2
-walk.lsrk	69	1	not ce_projection_push(edit pending:, children: roots)	true	refused	2	if not ce_projection_push(edit pending:, children: roots): return 1
-walk.lsrk	77	1	!=	==	refused	5	if visits.len%3!=0: return false
-walk.lsrk	81	1	visits[k+1]!=0	false	refused	1	if visits[k+1]!=0: continue
-walk.lsrk	81	1	!=	==	refused	1	if visits[k+1]!=0: continue
-walk.lsrk	82	1	key==9223372036854775808	true	refused	2	if key==9223372036854775808:
-walk.lsrk	82	1	key==9223372036854775808	false	refused	3	if key==9223372036854775808:
-walk.lsrk	85	1	visits[k]!=key	false	refused	3	if visits[k]!=key: continue
-walk.lsrk	85	1	!=	==	refused	3	if visits[k]!=key: continue
-walk.lsrk	93	1	mounted!=as_u64(node) or held!=mounted	true	refused	4	if mounted!=as_u64(node) or held!=mounted: return false
-walk.lsrk	93	1	!=	==	refused	2	if mounted!=as_u64(node) or held!=mounted: return false
-walk.lsrk	93	1	!=	==	refused	4	if mounted!=as_u64(node) or held!=mounted: return false
-walk.lsrk	94	1	or	and	refused	5	if navigation and (key or back): return false
-walk.lsrk	94	1	navigation and (key or back)	true	refused	5	if navigation and (key or back): return false
+walk.lsrk	13	1	true	false	refused	12	return true
+walk.lsrk	22	1	or	and	refused	4	if slot>=slots.len or slots.at(slot)==0: return 5
+walk.lsrk	22	1	slot>=slots.len or slots.at(slot)==0	true	refused	10	if slot>=slots.len or slots.at(slot)==0: return 5
+walk.lsrk	24	1	nodes[at]!=id	true	refused	2	if nodes[at]!=id: return 5
+walk.lsrk	28	1	(id>>32)==0	false	refused	6	if (id>>32)==0: number=slot+1
+walk.lsrk	28	1	(id>>32)==0	true	refused	2	if (id>>32)==0: number=slot+1
+walk.lsrk	33	1	<	<=	refused	4	if parent<slots.len and slots.at(parent)!=0:
+walk.lsrk	35	1	nodes[p]==pid	true	refused	2	if nodes[p]==pid: outlet=as_u32(below.at(parent))
+walk.lsrk	35	1	nodes[p]==pid	false	refused	3	if nodes[p]==pid: outlet=as_u32(below.at(parent))
+walk.lsrk	41	1	navigation and nodes[at+5]!=0	false	refused	9	if navigation and nodes[at+5]!=0: next=number
+walk.lsrk	41	1	!=	==	refused	6	if navigation and nodes[at+5]!=0: next=number
+walk.lsrk	47	1	not	(removed)	refused	4	if not ce_projection_push(edit pending:, children:): return 1
+walk.lsrk	54	1	nodes.len%6!=0	true	refused	7	if nodes.len%6!=0: return 2
+walk.lsrk	65	1	not	(removed)	refused	3	if not slots.push(0): return 1
+walk.lsrk	66	1	not below.push(0)	true	refused	5	if not below.push(0): return 1
+walk.lsrk	67	1	!=	==	refused	4	if slots.at(slot)!=0: return 2
+walk.lsrk	67	1	slots.at(slot)!=0	true	refused	2	if slots.at(slot)!=0: return 2
+walk.lsrk	69	1	not ce_projection_push(edit pending:, children: roots)	true	refused	6	if not ce_projection_push(edit pending:, children: roots): return 1
+walk.lsrk	77	1	!=	==	refused	7	if visits.len%3!=0: return false
+walk.lsrk	81	1	visits[k+1]!=0	false	refused	5	if visits[k+1]!=0: continue
+walk.lsrk	81	1	!=	==	refused	3	if visits[k+1]!=0: continue
+walk.lsrk	82	1	key==9223372036854775808	true	refused	4	if key==9223372036854775808:
+walk.lsrk	82	1	key==9223372036854775808	false	refused	4	if key==9223372036854775808:
+walk.lsrk	85	1	visits[k]!=key	false	refused	9	if visits[k]!=key: continue
+walk.lsrk	85	1	!=	==	refused	4	if visits[k]!=key: continue
+walk.lsrk	93	1	mounted!=as_u64(node) or held!=mounted	true	refused	2	if mounted!=as_u64(node) or held!=mounted: return false
+walk.lsrk	93	1	!=	==	refused	5	if mounted!=as_u64(node) or held!=mounted: return false
+walk.lsrk	93	1	!=	==	refused	8	if mounted!=as_u64(node) or held!=mounted: return false
+walk.lsrk	94	1	or	and	refused	3	if navigation and (key or back): return false
+walk.lsrk	94	1	navigation and (key or back)	true	refused	7	if navigation and (key or back): return false
 walk.lsrk	94	1	false	true	refused	2	if navigation and (key or back): return false
-walk.lsrk	96	1	entries[i]==node	true	refused	1	if entries[i]==node: return false
-walk.lsrk	103	1	not mounted	true	refused	4	if not mounted: return 0
-walk.lsrk	104	1	mode==0	true	refused	1	if mode==0: return 1
-walk.lsrk	105	1	mode==1	true	refused	3	if mode==1: return 3
-walk.lsrk	106	1	==	!=	refused	4	if mode==2: return 7
-walk.lsrk	117	1	kinds[i]==image	false	refused	1	if kinds[i]==image: return true
-walk.lsrk	117	1	==	!=	refused	2	if kinds[i]==image: return true
-walk.lsrk	122	1	not numbered or not mounted	false	refused	2	if not numbered or not mounted: return 0
-walk.lsrk	124	1	svg or part	true	refused	4	if svg or part: return 2
+walk.lsrk	96	1	entries[i]==node	true	refused	8	if entries[i]==node: return false
+walk.lsrk	103	1	not mounted	true	refused	5	if not mounted: return 0
+walk.lsrk	104	1	mode==0	true	refused	7	if mode==0: return 1
+walk.lsrk	105	1	mode==1	true	refused	5	if mode==1: return 3
+walk.lsrk	106	1	==	!=	refused	10	if mode==2: return 7
+walk.lsrk	117	1	kinds[i]==image	false	refused	4	if kinds[i]==image: return true
+walk.lsrk	117	1	==	!=	refused	7	if kinds[i]==image: return true
+walk.lsrk	122	1	not numbered or not mounted	false	refused	5	if not numbered or not mounted: return 0
+walk.lsrk	124	1	svg or part	true	refused	10	if svg or part: return 2

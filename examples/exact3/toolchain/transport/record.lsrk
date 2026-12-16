@@ -1,3 +1,5 @@
+from "xtc_parts.lsrk" import XtcPartIndex, xtc_part_index, xtc_part_put, xtc_part_find
+from "text.lsrk" import base_compare
 from "types.lsrk" import XtcCommit, XtcArchive
 from "xtc_archive.lsrk" import xtc_archive_new, xtc_archive_bind
 from "xtc_commit.lsrk" import xtc_commit_new, xtc_commit_bind, xtc_commit_part
@@ -65,18 +67,44 @@ fn xtc_record_archive(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8]
 			meta[at+4]=as_u64(st[5])|(as_u64(st[6])<<32)
 	return false
 
+// BTreeMap iterates by decoded key, independent of wire order or
+// component ordinal. Keep one offset per effective name. The 70-word
+// shared commit loan remains usable by callers that need no traversal.
+fn xtc_record_order(index: XtcPartIndex, slots: Slice[u32], buf: Slice[u8], edit meta: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if meta.len<82: return true
+	var count: u32=0
+	for id in 1..<12:
+		let at=xtc_part_find(row: index,slots:,component: id)
+		if at==0: continue
+		let name=buf.tail(as_u32(meta[at])).take(as_u32(meta[at+1]))
+		var rank=count
+		while rank>0:
+			let prev=as_u32(meta[70+rank])
+			let other=buf.tail(as_u32(meta[prev])).take(as_u32(meta[prev+1]))
+			if base_compare(a: other,b: name)<0: break
+			meta[71+rank]=as_u64(prev)
+			rank-=1
+		meta[71+rank]=as_u64(at)
+		count+=1
+	meta[70]=as_u64(index.count)
+	return count==index.count
+
 fn xtc_record_parts(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8], edit buf: Slice[u8], edit meta: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	var next: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u32,12]=fixed_new()
+	var index=xtc_part_index(edit slots: slots.as_mut_slice())
 	while true:
 		let event=base_pull(s:,edit state: st)
-		if event==4: return true
+		if event==4: return xtc_record_order(index:,slots: slots.as_slice(),buf:,edit meta:)
 		if event!=5: return false
 		let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: scratch)
 		if n<0 or next[0]!=st[4]: return false
 		let id=xtc_component_id(scratch.take(as_u32(n)))
 		if id==0 or id>=12: return false
 		let at=10+id*5
+		let _=xtc_part_put(edit row: index,edit slots: slots.as_mut_slice(),component: id,value: at)
 		if not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at): return false
 		if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return false
 	return false

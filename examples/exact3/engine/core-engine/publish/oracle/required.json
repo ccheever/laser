@@ -581,6 +581,10 @@
     "work_tests::dialog_commands_follow_action_order_across_closes_and_reopens": [
       "view_bind_dialog",
       "view_ack_dialog"
+    ],
+    "submit::publish_refusal_membership": [
+      "view_refuse",
+      "view_refused"
     ]
   },
   "work_default": {
@@ -595,6 +599,47 @@
       "view_hold",
       "view_lookup",
       "view_forget"
+    ],
+    "publication_guards::receipt_checks_session_before_generation": [
+      "ce_settle"
+    ],
+    "publication_guards::native_and_drawing_guards": [
+      "ce_take_revision",
+      "ce_publish_effect",
+      "ce_publish_delta"
+    ],
+    "publication_guards::repeated_receipt_does_not_consume_the_next_flight": [
+      "ce_publish_generation",
+      "ce_publish_reset",
+      "ce_publish_ack",
+      "ce_publish_empty"
+    ],
+    "publication_guards::zero_sign_alone_is_not_a_scene_change": [
+      "ce_publish_node_equal"
+    ],
+    "publication_guards::acknowledged_batch_is_delivered_once": [
+      "view_add",
+      "view_resolve",
+      "view_available",
+      "view_freeze",
+      "view_matches",
+      "view_take"
+    ]
+  },
+  "comparison": {
+    "repeated_receipt_does_not_consume_the_next_flight": [
+      "ce_publish_generation",
+      "ce_publish_reset",
+      "ce_publish_ack",
+      "ce_publish_empty"
+    ],
+    "zero_sign_alone_is_not_a_scene_change": [
+      "ce_publish_node_equal"
+    ],
+    "input_stamp_lifetime": [
+      "ce_publish_mark",
+      "ce_publish_forget",
+      "ce_publish_stamp"
     ]
   }
 }

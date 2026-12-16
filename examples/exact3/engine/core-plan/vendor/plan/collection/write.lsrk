@@ -68,5 +68,5 @@ fn plan_collection_plan_encode(header: PlanHeader, tables: Arena[PlanTable], cel
 fn plan_collection_plan_from_plan(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError:
 	facets no_gc, fuel
 	let e=plan_collection_plan_encode(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, source:, count: 1, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst:)
-	if e.tag==0: opened=plan_collection_opened(d:, source:)
+	if e.tag==0: let _=plan_collection_open(d:, source:, edit opened:)
 	return e

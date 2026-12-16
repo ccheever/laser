@@ -1,3 +1,17 @@
+fn del_expect_path(name: Slice[u8],expected: bool) -> bool:
+  facets no_gc, fuel
+  if del_path(name:)!=expected: return false
+  var state: FixedArray[u32,1]=fixed_new()
+  if del_path_window(edit state: state.as_mut_slice().take_mut(0),name:,last: false): return false
+  for i in 0..<name.len+1:
+    state[0]=0
+    let valid=del_path_window(edit state: state.as_mut_slice(),name: name.take(i),last: false)
+    var ok=false
+    if valid:
+      ok=del_path_window(edit state: state.as_mut_slice(),name: name.tail(i),last: true)
+    if ok!=expected: return false
+  return true
+
 fn del_expect_cursor(start: u64,mode: u32,distance: u64,negative,ok: bool,end: u64,expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var pos: FixedArray[u64,1]=fixed_new()
@@ -183,3 +197,20 @@ pub fn test_del_asset_limits() -> bool:
   if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: 3,left: b"aa",right: b"ab",more: false)!=1: return false
   if s[2]!=2: return false
   return del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: 3,left: b"ac",right: b"ab",more: false)==0
+
+@export_abi
+pub fn test_del_asset_completions() -> bool:
+  facets no_gc, fuel
+  if del_snapshot(op: 1,status: 0,length: 8,actual: 7)!=7: return false
+  if del_snapshot(op: 1,status: 0,length: 8,actual: 8)!=2: return false
+  if del_snapshot(op: 1,status: 0,length: 8,actual: 9)!=7: return false
+  if del_snapshot(op: 1,status: 2,length: 8,actual: 8)!=8: return false
+  var j: FixedArray[u32,2]=fixed_new()
+  j[0]=3
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 3,failed: false,value: false)!=13 or j[0]!=13: return false
+  j[0]=3
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 3,failed: false,value: true)!=4 or j[0]!=4: return false
+  j[0]=3
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 3,failed: true,value: false)!=16: return false
+  if del_receipt(kind: 0,done: 2,failed: false,present: true,length: 8)!=3: return false
+  return del_receipt(kind: 0,done: 3,failed: false,present: true,length: 8)==4
