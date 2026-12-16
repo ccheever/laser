@@ -52,15 +52,17 @@ fn report(file: &str, name: &str, json: bool) -> Result<String, String> {
     let writes = leaf.writes().iter().collect::<Vec<_>>();
     let scope = if leaf.block() { "block" } else { "leaf" };
     let pinned = leaf.pinned();
+    let reads_flags = leaf.reads_flags();
+    let writes_flags = leaf.writes_flags();
     let digest = laser_sunfish::blake3_hex(input.as_bytes());
     if json {
         Ok(format!(
-            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},"output":"x0:u64","register_writes":{writes:?},"read_bytes":{read},"write_bytes":0,"stack_bytes":0,"pinned":{pinned},"code":[{}]}}"#,
+            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},"output":"x0:u64","register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read},"write_bytes":0,"stack_bytes":0,"pinned":{pinned},"code":[{}]}}"#,
             code.join(",")
         ))
     } else {
         Ok(format!(
-            "{name} arm64 {scope}, source only, unverified, bridge excluded\n{inputs:?} -> x0:u64, writes {writes:?}, reads {read} bytes, expected {bytes} code bytes, pinned {pinned}\n{}",
+            "{name} arm64 {scope}, source only, unverified, bridge excluded\n{inputs:?} -> x0:u64, writes {writes:?}, NZCV read {reads_flags} written {writes_flags}, reads {read} bytes, expected {bytes} code bytes, pinned {pinned}\n{}",
             code.join("\n")
         ))
     }

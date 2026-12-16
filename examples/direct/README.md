@@ -14,6 +14,8 @@ target/release/laser query machine examples/direct/bits.lsrk population --json
 target/release/laser test examples/direct/bits.lsrk
 python3 examples/direct/compare.py
 python3 examples/direct/compare.py --block
+python3 examples/direct/compare.py --block --check-levels
+python3 -B examples/direct/domain.py
 ```
 
 The linked experiments require Darwin Arm64, Clang, LLVM objdump,
@@ -26,6 +28,19 @@ Inlining or batching in a real Rust program can change the cost.
 Add `--check-levels` to either Python command to also rebuild the
 emitted C with Clang at O0 and O2 and repeat the linked and Rust
 correctness checks. These extra builds are excluded from timing.
+This option also runs [four Lean proofs](../../lean/LaserCheck/LaserCheck/FixedFields.lean)
+and compares the modeled word lists with the requested sequences and
+the linked code. Use the Lean version pinned in `lean/LaserCheck`.
+The arithmetic proofs rely on the local model and a handwritten
+specification. They leave the compiler translation and ABI outside
+the proof.
+
+For complete coverage of supported immediates and condition pairs,
+`domain.py` adds `llvm-mc`. It generates temporary K and Rust cases,
+checks both forms in both native modes and compares every linked
+sequence before running the Rust checks. One intentionally incorrect
+case tests whether differential mode reports a mismatch before
+writing the output. All of this is separate from an ordinary K build.
 
 ## Storage
 
@@ -53,6 +68,16 @@ Use at most 64 instructions. `query machine` shows the expected words.
 - Scalar parameters are one to six u64s in x0 onward. Return u64 in x0.
   Use x0 through x15. The permitted operations are `rev`, `rbit`, `clz`,
   `add`, `sub`, `mul`, `and`, `orr` and `eor`.
+- Use `lsl`, `lsr` or `ror` with an immediate from `#0` to `#63`.
+  `ubfx x0, x1, #4, #4` extracts bits four through seven of x1.
+  Field widths start at one and cannot extend past bit 63.
+- `adds` and `subs` write the condition flags. `csel x0, x0, x1, lo`
+  takes x0 if carry is clear and x1 otherwise. After subtraction
+  `lo` means the first operand was smaller. After addition it means
+  the sum fit. Both writers support `eq` and `ne` on the result and
+  `hs` and `lo` on the carry. Only `subs` also permits `hi` and `ls`.
+  Use two initialized source registers. Flags must come from the
+  current body. `query machine` reports flag reads and writes.
 - A single immutable byte slice can supply a 16-byte read. Its base in
   x0 is only available to `ldr qN, [x0]`. The portable body must first
   read little-endian words at offsets 0 and 8. On short input the bridge
@@ -62,7 +87,9 @@ Use at most 64 instructions. `query machine` shows the expected words.
   equivalence remains the author's responsibility.
 - Keep portable operations total. Use wrapping arithmetic, bitwise
   expressions and constant u64 shifts. Simple literal counting loops
-  may run up to 64 iterations. No calls or contracts in the reference.
+  may run up to 64 iterations. Finish with one return or an unsigned
+  comparison with a single total return on each side. No calls or
+  contracts in the reference.
 
 Pilot and normal builds retain the portable implementation. Native
 selection is explicit. `--check-asm` compares on each call. `--asm`

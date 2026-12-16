@@ -43,6 +43,43 @@ pub fn ordered(a,b,c,d,e,f: u64) -> u64:
   facets no_gc
   return ((((a-%b)*%c)-%d)^e)-%f
 
+// @ref LLP 0046.013#revision — descriptor bits 4..7 in Ibex3.
+@export_abi
+pub fn shape(desc: u64) -> u64:
+  unsafe asm arm64 fixed "ubfx x0, x0, #4, #4" "ret"
+  facets no_gc
+  return (desc>>4)&15
+
+@export_abi
+pub fn rotate_mask(x: u64) -> u64:
+  unsafe asm arm64 fixed "ror x7, x0, #17" "lsl x3, x7, #7" "lsr x0, x3, #7" "ret"
+  facets no_gc
+  let rotated=(x>>17)|(x<<47)
+  return rotated&0x01ffffffffffffff
+
+// @ref LLP 0046.014#second-review — the last flag writer decides.
+@export_abi
+pub fn minimum(a,b: u64) -> u64:
+  unsafe asm arm64 fixed "subs x7, x0, x1" "csel x0, x0, x1, lo" "ret"
+  facets no_gc
+  if a<b:
+    return a
+  else:
+    return b
+
+@export_abi
+pub fn add_if_fits(a,b: u64) -> u64:
+  unsafe asm arm64 fixed "adds x2, x0, x1" "csel x0, x0, x2, hs" "ret"
+  facets no_gc
+  let sum=a+%b
+  if sum<a:
+    return a
+  else:
+    return sum
+
+pub fn test_fields() -> bool:
+  return shape(desc:0xaf31)==3 and minimum(a:9,b:5)==5 and add_if_fits(a:1,b:0xffffffffffffffff)==1 and rotate_mask(x:131072)==1
+
 pub fn test_bits() -> bool:
   let data=b"abcdefghabcdefgh"
   return reverse(x:1)==0x0100000000000000 and population(data:)==58 and last(data:)==104

@@ -93,7 +93,7 @@ fn machine_reports_source_evidence_and_refuses_unsupported_effects() {
         ("0xdac00c00", "0xdac00c01"),
         (" 0xd65f03c0", ""),
         ("rev x0, x0", "rev x0, x9"),
-        ("add x15", "adds x15"),
+        ("add x15", "adcs x15"),
         ("mul x14", "mul x18"),
         ("x0, x5", "x0, sp"),
         ("rev x0, x0", "rev x0, x0; ret"),
@@ -177,7 +177,17 @@ fn blocks_exclude_return_and_account_for_all_early_writes() {
         .c_source;
     assert!(code.contains(r#""+&r"(kr5) : : "x6""#));
     assert!(code.contains(r#""+&r"(kr0) : : "memory", "v5", "v6", "v7""#));
+    assert!(code.contains(r#""+&r"(kr1) : : "cc", "x7""#));
+    assert!(code.contains(r#""+&r"(kr1) : : "cc", "x2""#));
     assert!(!code.contains("naked, noinline"));
+    // A flag producer can have no scratch clobbers and no flag consumers.
+    let sum = "pub fn sum(a,b:u64) -> u64:\n  unsafe asm arm64 block \"adds x0, x0, x1\"\n  facets no_gc\n  return a+%b\n";
+    let (beam, variants) = compact::lower_with_asm(sum).unwrap();
+    let m = laser_ir::elaborate_source("sum", &beam);
+    let code = laser_emit_c::emit_assembly(&m, &variants, "arm64", true, Default::default())
+        .unwrap()
+        .c_source;
+    assert!(code.contains(r#""+&r"(kr1) : : "cc");"#), "{code}");
     for bad in [
         src.replace("rev x0, x0", "ret"),
         src.replace("0xdac00c00", "0xdac00c00 0xd65f03c0"),
@@ -187,6 +197,110 @@ fn blocks_exclude_return_and_account_for_all_early_writes() {
         t.write("bits.lsrk", &bad);
         t.run(LASER, &query, false);
     }
+}
+
+#[test]
+fn fixed_immediates_and_selects_are_typed_before_selection() {
+    let t = Trial::new("typed-select");
+    let query = ["query", "machine", "bits.lsrk", "minimum", "--json"];
+    t.write("bits.lsrk", BITS);
+    let log = t.run(LASER, &query, true);
+    assert!(log.contains(r#""reads_nzcv":true,"writes_nzcv":true"#));
+    for word in ["0xeb010007", "0x9a813000"] {
+        assert!(log.contains(word));
+    }
+    for (old, new, reason) in [
+        ("#4, #4", "#63, #2", "expected a number"),
+        ("#4, #4", "#1, #0", "positive field width"),
+        ("#4, #4", "#0, #65", "expected a number"),
+        ("#4, #4", "#0, #08", "expected a number"),
+        ("#17", "#-1", "expected a number"),
+        ("#17", "#64", "expected a number"),
+        ("#17", "17", "decimal immediate"),
+        ("#17", "#2; ret", "expected a number"),
+        ("#17", "#18446744073709551616", "expected a number"),
+        (
+            "x3, x7, #7",
+            "x3, x8, #7",
+            "x8 is not an initialized integer",
+        ),
+        (
+            "ldr q2, [x0]",
+            "lsl x2, x0, #0",
+            "x0 is not an initialized integer",
+        ),
+        ("subs x7", "sub x7", "needs an earlier"),
+        ("x1, lo", "x1, al", "expected eq"),
+        ("x1, lo", "x1, mi", "expected eq"),
+        ("x1, lo", "x9, lo", "x9 is not an initialized integer"),
+        (
+            "x0, x1, lo",
+            "x9, x1, lo",
+            "x9 is not an initialized integer",
+        ),
+        ("x2, hs", "x2, ls", "last flag writer"),
+        ("x2, hs", "x2, hi", "last flag writer"),
+        (
+            "subs x7, x0, x1\" \"csel x0, x0, x1, lo",
+            "subs x7, x0, x1\" \"adds x7, x0, x1\" \"lsr x7, x7, #1\" \"csel x0, x0, x1, hi",
+            "last flag writer",
+        ),
+        (
+            "subs x7, x0, x1\" \"csel x0, x0, x1, lo",
+            "subs x7, x0, x1\" \"adds x7, x0, x1\" \"lsr x7, x7, #1\" \"csel x0, x0, x1, ls",
+            "last flag writer",
+        ),
+        (
+            "if sum<a:",
+            "if sum<a+b:",
+            "fixed body needs total unsigned operations",
+        ),
+        (
+            "if sum<a:",
+            "if a+b<sum:",
+            "fixed body needs total unsigned operations",
+        ),
+        (
+            "if sum<a:",
+            "if b<a: return a\n  if sum<a:",
+            "fixed body needs total unsigned operations",
+        ),
+        (
+            "if sum<a:",
+            "if sum<a:\n    let extra=b",
+            "fixed body needs total unsigned operations",
+        ),
+        (
+            "return a\n  else:",
+            "return a+b\n  else:",
+            "fixed body needs total unsigned operations",
+        ),
+        (
+            "return sum",
+            "return a+b",
+            "fixed body needs total unsigned operations",
+        ),
+    ] {
+        assert!(BITS.contains(old));
+        t.write("bits.lsrk", &BITS.replacen(old, new, 1));
+        let log = t.run(LASER, &query, false);
+        assert!(
+            log.contains(reason) && !log.contains("expected_word"),
+            "{old} -> {new}: {log}"
+        );
+    }
+}
+
+#[test]
+fn machine_exit_must_be_exclusive_even_in_constructed_ir() {
+    // drops.rs stops at the first unconditional return. Insert one after
+    // elaboration to test the validator independently of that simplification.
+    let (beam, variants) = compact::lower_with_asm(BITS).unwrap();
+    let (mut m, _) = laser_ir::elaborate_k("bits", &beam, &[], None);
+    assert!(!m.has_errors());
+    let f = m.functions.iter_mut().find(|f| f.name == "shape").unwrap();
+    f.body.insert(0, f.body.last().unwrap().clone());
+    assert!(laser_emit_c::emit_assembly(&m, &variants, "arm64", true, Default::default()).is_err());
 }
 
 const SCRATCH: &str = include_str!("../../../../examples/direct/scratch.lsrk");

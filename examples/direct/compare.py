@@ -10,14 +10,38 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-NAMES = ("reverse", "mix", "population", "last", "ordered")
+NAMES = ("reverse", "mix", "population", "last", "ordered", "shape",
+         "rotate_mask", "minimum", "add_if_fits")
 
 
 def output(*args):
     return subprocess.check_output(args, text=True)
 
 
-def linked(exe, requests, trusted=False, reference=False):
+def model_samples(requests):
+    # @ref LLP 0046.013#second-review — ask the same Lean invocation
+    # which proved the examples for their exact lists of instruction words.
+    root = HERE.parents[1] / "lean/LaserCheck"
+    src = (root / "LaserCheck/FixedFields.lean").read_text()
+    names = ("shape", "rotate_mask", "minimum", "add_if_fits")
+    values = ", ".join("Laser.FixedFields." + n for n in names)
+    result = subprocess.run(["lean", "-DwarningAsError=true", "--stdin"], cwd=root,
+                            input=src + f"\n#eval [{values}]\n", text=True,
+                            stdout=subprocess.PIPE, check=True)
+    bodies = json.loads(result.stdout)
+    if len(bodies) != len(names):
+        raise ValueError("incomplete model results")
+    for name, body in zip(names, bodies):
+        request = requests[name]
+        words = [int(item["expected_word"], 16) for item in request["code"]]
+        if request["scope"] == "leaf":
+            body.append(0xd65f03c0)
+        if body != words:
+            raise ValueError(f"{name} differs from the Lean model")
+    print("matched Lean model inputs", *names)
+
+
+def linked(exe, requests, trusted=False, reference=False, verbose=True):
     # @ref LLP 0046.009#revision — check actual words, independent of the
     # disassembler's choice of mnemonic or alias. Never execute a failed build.
     labels = {f"{prefix}{name}" for name in requests
@@ -25,7 +49,7 @@ def linked(exe, requests, trusted=False, reference=False):
                              ("_laser_", "_laser___k_fixed_"))}
     if reference:
         labels.update("_laser___k_reference_" + name for name in requests)
-    listing = output("llvm-objdump", "--disassemble-symbols=" + ",".join(sorted(labels)), exe)
+    listing = output("llvm-objdump", "--disassemble-zeroes", "--disassemble-symbols=" + ",".join(sorted(labels)), exe)
     entries, rows, assembly = {}, {}, {}
     active = None
     for line in listing.splitlines():
@@ -39,7 +63,7 @@ def linked(exe, requests, trusted=False, reference=False):
         elif active and line.strip():
             m = re.match(r"\s*([0-9a-f]+):\s+([0-9a-f]{8})\s", line)
             if not m or int(m[1], 16) != entries[active] + 4 * len(rows[active]):
-                raise ValueError("missing contiguous instruction")
+                raise ValueError(f"missing contiguous instruction in {active} at {line!r}")
             rows[active].append(int(m[2], 16))
             assembly[active].append(line)
     if entries.keys() != labels or len(set(entries.values())) != len(labels):
@@ -56,8 +80,9 @@ def linked(exe, requests, trusted=False, reference=False):
             if trusted and any(re.search(r"\b(bl|blr|sp|fp|x29)\b", line)
                                for line in assembly[bridge]):
                 raise ValueError(f"{name} trusted bridge needs review")
-            print("block", name, len(words)*4, "bridge region", len(body)*4,
-                  "offset", matches[0]*4, *(f"{w:08x}" for w in words))
+            if verbose:
+                print("block", name, len(words)*4, "bridge region", len(body)*4,
+                      "offset", matches[0]*4, *(f"{w:08x}" for w in words))
             continue
         if rows[leaf][:len(words)] != words:
             raise ValueError(f"{name} linked words differ")
@@ -72,8 +97,9 @@ def linked(exe, requests, trusted=False, reference=False):
             expected.insert(0, entries["_laser___k_reference_" + name])
         if calls != expected:
             raise ValueError(f"{name} bridge call differs")
-        print("linked", name, len(words)*4, "bridge region", 4*len(rows[bridge]),
-              "bytes", *(f"{w:08x}" for w in words))
+        if verbose:
+            print("linked", name, len(words)*4, "bridge region", 4*len(rows[bridge]),
+                  "bytes", *(f"{w:08x}" for w in words))
 
 
 def expect_difference(exe, requests, message):
@@ -112,6 +138,8 @@ def run(laser, work, block, levels):
         source.write_text(body)
     requests = {name: json.loads(output(laser, "query", "machine", source, name, "--json"))
                 for name in NAMES}
+    if levels:
+        model_samples(requests)
     print("source", requests["population"]["source_blake3"])
     print(output("rustc", "-Vv").strip(), output("clang", "--version").splitlines()[0])
     print(output("llvm-objdump", "--version").splitlines()[0])
@@ -128,6 +156,7 @@ def run(laser, work, block, levels):
                                 '"rbit x0, x0" "ret"')
             body = body.replace('"rev x7, x0" "orr x0, x7, x7" words 0xdac00c07 0xaa0700e0',
                                 '"rbit x7, x0" "orr x0, x7, x7"')
+            body = body.replace('"csel x0, x0, x1, lo"', '"csel x0, x0, x1, hs"')
         src.write_text(body)
         print(mode, output(laser, "build", src, "--release", flag, "--emit-abi", d,
                            "--static-lib", d / "libbits.a", "--json").strip())
@@ -138,7 +167,10 @@ def run(laser, work, block, levels):
         if mode == "wrong":
             expect_difference(exe, requests, "reverse linked words differ")
             replacement = json.loads(output(laser, "query", "machine", src, "reverse", "--json"))
-            linked(exe, dict(requests, reverse=replacement))
+            corrected = dict(requests, reverse=replacement)
+            expect_difference(exe, corrected, "minimum linked words differ")
+            corrected["minimum"] = json.loads(output(laser, "query", "machine", src, "minimum", "--json"))
+            linked(exe, corrected)
             subprocess.run([exe, "mismatch"], check=True)
             continue
         if mode != "portable":

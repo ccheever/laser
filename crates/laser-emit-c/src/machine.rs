@@ -38,11 +38,7 @@ fn total(e: &PureExpr) -> bool {
 
 fn scalar(s: &IrStmt) -> bool {
     match s {
-        IrStmt::Let { value, .. }
-        | IrStmt::Assign { value, .. }
-        | IrStmt::Return {
-            value: Some(value), ..
-        } => total(value),
+        IrStmt::Let { value, .. } | IrStmt::Assign { value, .. } => total(value),
         IrStmt::ForCounted {
             start: PureExpr::Int(0, ..),
             end: PureExpr::Int(1..=64, ..),
@@ -56,6 +52,41 @@ fn scalar(s: &IrStmt) -> bool {
                     .all(|s| matches!(s, IrStmt::Let { .. } | IrStmt::Assign { .. }) && scalar(s))
         }
         _ => false,
+    }
+}
+
+fn result(stmt: &IrStmt) -> bool {
+    matches!(stmt, IrStmt::Return { value: Some(value), .. } if total(value))
+}
+
+// @ref LLP 0046.014#second-review — the prefix cannot return. A
+// selection has two total results and cannot guard a memory operation.
+fn has_total_exit(body: &[IrStmt]) -> bool {
+    let Some((last, prefix)) = body.split_last() else {
+        return false;
+    };
+    if !prefix.iter().all(scalar) {
+        return false;
+    }
+    match last {
+        IrStmt::If {
+            cond:
+                PureExpr::Binary {
+                    op: BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge,
+                    lhs,
+                    rhs,
+                    ..
+                },
+            then_body,
+            else_body,
+            ..
+        } => {
+            total(lhs)
+                && total(rhs)
+                && matches!(&then_body[..], [x] if result(x))
+                && matches!(&else_body[..], [y] if result(y))
+        }
+        _ => result(last),
     }
 }
 
@@ -126,11 +157,10 @@ pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Re
         || f.locals
             .iter()
             .any(|l| !(unsigned(l.ty) || view && l.id == f.params[0]))
-        || !matches!(body.last(), Some(IrStmt::Return { value: Some(_), .. }))
-        || !body.iter().all(scalar)
+        || !has_total_exit(body)
     {
         return Err(format!(
-            "K line {}: fixed body needs total unsigned operations, constant shifts and a final return, without contracts",
+            "K line {}: fixed body needs total unsigned operations, constant shifts and one final return or two-arm selection, without contracts",
             v.line()
         ));
     }
@@ -152,6 +182,9 @@ fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, actual: &st
         )
         .unwrap();
         bindings.push(format!(r#""+&r"(kr{i})"#));
+    }
+    if leaf.writes_flags() {
+        clobbers.insert("cc".into());
     }
     if leaf.read_bytes() != 0 {
         clobbers.insert("memory".into());

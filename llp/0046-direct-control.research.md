@@ -130,6 +130,8 @@ them. Pull one P2 check forward to make exactness falsifiable.
 - P0 [Choose which record function to inline](0046.010-inline-record.rfc.md)
 - P0 [Keep registers without a second call](0046.011-register-block.rfc.md)
 - P0 [Align private scratch](0046.012-aligned-scratch.rfc.md)
+- P1 [Extract fields and choose shifts](0046.013-bit-fields.rfc.md)
+- P1 [Use local flags for selection](0046.014-conditions.rfc.md)
 - P2 [Check exact words in the linked routine](0046.009-words.rfc.md)
 
 ## Decision rule
@@ -407,6 +409,78 @@ ratification status of this family.
 | .010 | Keep opt-in | The call disappeared and the full-row loop improved, at a code-size cost |
 | .011 | Keep experimental | The extra call disappeared. No measured advantage over matched Rust |
 | .012 | Keep private | Actual addresses met the requested alignment at both optimization levels |
+
+## Fields and conditions
+
+[observed] On 2026-12-16 the [operand driver](../examples/direct/domain.py)
+exercised every admitted immediate and flag producer and condition pair
+for the two new proposals. Both standalone leaves and blocks ran in both
+native modes. Each build matched 2,283 linked sequences to independently
+requested LLVM encodings. This includes one deliberately wrong selection.
+The [Rust oracle](../examples/direct/domain.rs) compared 149,952 scalar
+results and 360 condition results per build, plus the wrong result control.
+The driver creates one temporary build at a time and discards it.
+
+[observed] In the [sample driver](../examples/direct/compare.py) the
+[Lean model](../lean/LaserCheck/LaserCheck/FixedFields.lean) decodes the
+words used for four examples. The driver compares the lists returned
+by that same Lean invocation to the query, then matches those words in
+the linked executable. For a separate leaf the driver checks the terminal
+return outside the model. Each sample passed in both modes at O0, O2 and
+release settings on Darwin Arm64. The proof covers arithmetic for those
+words under the model. It assumes the stated inputs, ISA semantics and
+portable mathematical specification. It leaves K elaboration, selection,
+the bridge, execution of the linked path and the ABI trusted.
+
+[observed] The original proofs used `bv_decide`. Checking their
+axioms exposed a dependency on native evaluation in Lean 4.36.
+Replacing it with bit extensionality and arithmetic proofs left
+only `propext`, `Classical.choice` and `Quot.sound` in the four
+`#print axioms` reports. Reversing the condition in the word list
+caused the model comparison to reject it before execution.
+
+| Sample | Requested block bytes | Entire trusted release bridge including block | Separate leaf including return | Bridge calling that leaf |
+| --- | ---: | ---: | ---: | ---: |
+| Descriptor shape | 4 | 16 | 8 | 40 |
+| Rotate and clear high bits | 12 | 24 | 16 | 40 |
+| Unsigned minimum | 8 | 20 | 12 | 40 |
+| Add if it fits | 8 | 24 | 12 | 40 |
+
+[observed] Independent code reviews by [Astra](reviews/0046-fieldscode46.astra.md)
+and [Neon](reviews/0046-fieldscode46.neon.md) led to checking every linked
+case, using distinct registers for extraction, testing aliases for selection,
+overwriting flags before use, matching specific diagnostics and modeling
+undefined registers. The model rejects writes outside x0 through x15 and
+reads of undefined inputs. It tracks carry and zero. The existing population
+timings address a different operation.
+
+[observed] On the same development machine the release compiler grew
+from 4,983,904 to 4,984,432 bytes. In 60 alternating pairs of fresh
+processes after warmup, median elapsed time for `check` on the
+[Ibex decoder](../examples/ibex3/bytecode/decode.lsrk) was 9.16 ms
+before and 9.09 ms after. The median paired ratio was 0.993 with a 95%
+bootstrap interval of 0.971 to 1.010. For `query machine` on the
+unchanged population example at 8471621e the corresponding times
+were 5.21 and 5.33 ms and the ratio 1.004 (0.988 to 1.029). Both
+intervals used 10,000 paired resamples. Neither establishes a speed
+change. Full clean builds and disk growth across many edits remain open.
+
+[observed] Both pinned [Ibex revisions](0045-ibex3-port.research.md#instruction-contract)
+passed the typed Rust and disassembly comparisons with named inlining,
+both with Lean and with all checks forced. Across the two apps the older revision exercised
+7,180 instructions and the newer one exercised 6,941.
+The decoder continues to use ordinary K. This is a regression check.
+
+[inferred] Keep .013 and the revised .014 as explicit controls.
+Do not insert a per-descriptor call or claim runtime parity. To decide
+whether these controls help Ibex, measure them inside a loop with the
+same checked inputs, production compiler settings and real consumer.
+A multiple-result ABI and a proof from actual portable IR to selected
+machine semantics remain separate open problems.
+
+[observed] The complete workspace passed 572 tests and ignored seven
+after the two additions. The release compiler and ordinary K checker
+have no dependency on the offline model or operand generator.
 
 ## Remaining work
 

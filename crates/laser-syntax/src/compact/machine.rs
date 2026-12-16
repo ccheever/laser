@@ -8,6 +8,8 @@ pub struct MachineLeaf {
     code: Vec<(String, u32)>,
     writes: BTreeSet<String>,
     read_bytes: u8,
+    reads_flags: bool,
+    flags: Option<Producer>,
     pinned: bool,
     block: bool,
 }
@@ -17,6 +19,12 @@ enum Vector {
     Empty,
     Bytes,
     Low,
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+enum Producer {
+    Sum,
+    Difference,
 }
 
 struct State {
@@ -34,6 +42,14 @@ fn number(s: &str, limit: usize) -> Result<usize> {
         return Ok(i);
     }
     Err(format!("expected a number in 0..{limit}"))
+}
+
+fn immediate(arg: &str, limit: usize) -> Result<usize> {
+    number(
+        arg.strip_prefix('#')
+            .ok_or("expected # and a decimal immediate")?,
+        limit,
+    )
 }
 
 fn reg(arg: &str, class: char, suffix: &str) -> Result<usize> {
@@ -86,12 +102,53 @@ impl State {
                 };
                 Ok((format!("{name} x{d}, x{n}"), word(base, d, n, 0)))
             }
-            ("add" | "sub" | "mul" | "and" | "orr" | "eor", [d, n, m]) => {
+            // @ref LLP 0046.013#proposal — shifts and extraction are aliases
+            // of UBFM. In particular LSL #0 is the identity with immr=0.
+            ("lsl" | "lsr" | "ror", [d, n, shift]) => {
+                let d = reg(d, 'x', "")?;
+                let n = self.source(n)?;
+                let s = immediate(shift, 64)?;
+                let (base, r, last) = match op {
+                    "lsl" => (0xd3400000, (64 - s) % 64, 63 - s),
+                    "lsr" => (0xd3400000, s, 63),
+                    _ => (0x93c00000, n, s), // EXTR with both sources equal
+                };
+                self.write(d);
+                Ok((
+                    format!("{op} x{d}, x{n}, #{s}"),
+                    word(base, d, n, r) | (last as u32) << 10,
+                ))
+            }
+            ("ubfx", [d, n, start, width]) => {
+                let d = reg(d, 'x', "")?;
+                let n = self.source(n)?;
+                let start = immediate(start, 64)?;
+                let width = immediate(width, 65 - start)?;
+                if width == 0 {
+                    return Err("expected a positive field width".into());
+                }
+                let last = (start + width - 1) as u32;
+                self.write(d);
+                Ok((
+                    format!("ubfx x{d}, x{n}, #{start}, #{width}"),
+                    word(0xd3400000, d, n, start) | last << 10,
+                ))
+            }
+            ("add" | "sub" | "adds" | "subs" | "mul" | "and" | "orr" | "eor", [d, n, m]) => {
                 let d = reg(d, 'x', "")?;
                 let n = self.source(n)?;
                 let m = self.source(m)?;
                 self.write(d);
+                if matches!(op, "adds" | "subs") {
+                    self.leaf.flags = Some(if op == "adds" {
+                        Producer::Sum
+                    } else {
+                        Producer::Difference
+                    });
+                }
                 let (name, base) = match op {
+                    "adds" => ("adds", 0xab000000),
+                    "subs" => ("subs", 0xeb000000),
                     "add" => ("add", 0x8b000000),
                     "sub" => ("sub", 0xcb000000),
                     "mul" => ("mul", 0x9b007c00),
@@ -100,6 +157,34 @@ impl State {
                     _ => ("eor", 0xca000000),
                 };
                 Ok((format!("{name} x{d}, x{n}, x{m}"), word(base, d, n, m)))
+            }
+            // @ref LLP 0046.014#proposal — a flag writer defines all NZCV
+            // bits and both inputs must exist even if one is never selected.
+            ("csel", [d, n, m, cond]) => {
+                let d = reg(d, 'x', "")?;
+                let n = self.source(n)?;
+                let m = self.source(m)?;
+                if self.leaf.flags.is_none() {
+                    return Err("csel needs an earlier adds or subs".into());
+                }
+                let cc = match *cond {
+                    "eq" => 0,
+                    "ne" => 1,
+                    "hs" => 2,
+                    "lo" => 3,
+                    "hi" if self.leaf.flags == Some(Producer::Difference) => 8,
+                    "ls" if self.leaf.flags == Some(Producer::Difference) => 9,
+                    "hi" | "ls" => {
+                        return Err("hi and ls require subs as the last flag writer".into());
+                    }
+                    _ => return Err("expected eq, ne, hs, lo, hi or ls".into()),
+                };
+                self.leaf.reads_flags = true;
+                self.write(d);
+                Ok((
+                    format!("csel x{d}, x{n}, x{m}, {cond}"),
+                    word(0x9a800000, d, n, m) | cc << 12,
+                ))
             }
             ("ldr", [dst, "[x0]"]) if self.base && self.leaf.read_bytes == 0 => {
                 let d = reg(dst, 'q', "")?;
@@ -156,6 +241,12 @@ impl MachineLeaf {
     pub fn writes(&self) -> &BTreeSet<String> {
         &self.writes
     }
+    pub fn reads_flags(&self) -> bool {
+        self.reads_flags
+    }
+    pub fn writes_flags(&self) -> bool {
+        self.flags.is_some()
+    }
     pub fn read_bytes(&self) -> u8 {
         self.read_bytes
     }
@@ -179,6 +270,8 @@ impl MachineLeaf {
                 code: vec![],
                 writes: BTreeSet::new(),
                 read_bytes: 0,
+                reads_flags: false,
+                flags: None,
                 pinned: pins.is_some(),
                 block,
             },

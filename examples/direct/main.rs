@@ -23,8 +23,21 @@ unsafe extern "C" fn rust_population(view: LaserSlice<u8>, out: *mut u64) -> u32
     0
 }
 
+fn compare(a: u64, b: u64) {
+    let sum = u128::from(a) + u128::from(b);
+    let want = u64::try_from(sum).unwrap_or(a);
+    assert_eq!(bits::add_if_fits(a, b).unwrap(), want);
+    assert_eq!(bits::minimum(a, b).unwrap(), a.min(b));
+}
+
 fn check() {
+    for a in [0, 1, 2, 1 << 63, u64::MAX - 1, u64::MAX] {
+        for b in [0, 1, 2, 1 << 63, u64::MAX - 1, u64::MAX] {
+            compare(a, b);
+        }
+    }
     for i in 0..=65535u64 {
+        assert_eq!(bits::shape(i).unwrap(), (i / 16) % 16);
         assert_eq!(bits::reverse(i).unwrap(), i.swap_bytes());
     }
     let mut seed = 0x1020304050607080u64;
@@ -34,6 +47,12 @@ fn check() {
     };
     for _ in 0..16384 {
         let (a, b, c, d, e, f) = (next(), next(), next(), next(), next(), next());
+        compare(a, b);
+        assert_eq!(bits::shape(a).unwrap(), (a / 16) % 16);
+        assert_eq!(
+            bits::rotate_mask(a).unwrap(),
+            a.rotate_right(17) & ((1 << 57) - 1)
+        );
         assert_eq!(bits::reverse(a).unwrap(), a.swap_bytes());
         let want = ((b.wrapping_add(c) ^ d.wrapping_mul(e)) & (a | f)).wrapping_sub(c);
         assert_eq!(bits::mix(a, b, c, d, e, f).unwrap(), want);
@@ -108,6 +127,8 @@ fn main() {
     if action == "mismatch" {
         let mut out = 123;
         assert_eq!(unsafe { bits::ffi::laser_reverse(1, &mut out) }, 4);
+        assert_eq!(out, 123);
+        assert_eq!(unsafe { bits::ffi::laser_minimum(1, 9, &mut out) }, 4);
         assert_eq!(out, 123);
         return;
     }
