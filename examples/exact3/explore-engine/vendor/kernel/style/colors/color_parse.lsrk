@@ -1,0 +1,15 @@
+// Bit 32 distinguishes transparent black from rejection.
+@export_abi
+fn ks_color_parse(text: Slice[u8]) -> u64:
+	return svg_parse_srgb(text)
+
+@export_abi
+fn ks_color_parse_hex(text: Slice[u8]) -> u64:
+	return svg_parse_hex(text)
+
+@export_abi
+fn ks_color_from_linear_srgb(r,g,b,a: u64) -> u32:
+	let red=color_byte(color_linear_to_srgb(f64_from_bits(r))*255.0)
+	let green=color_byte(color_linear_to_srgb(f64_from_bits(g))*255.0)
+	let blue=color_byte(color_linear_to_srgb(f64_from_bits(b))*255.0)
+	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
