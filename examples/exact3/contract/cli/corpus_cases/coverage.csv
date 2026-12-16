@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/audit_regressions.rs,617,test,untouched,0,,corpus_cases
-contract/cli/tests/it/corpus.rs,1498,test,untouched,0,,corpus_cases
-contract/cli/tests/llp1245_wave2.rs,601,test,untouched,0,,corpus_cases
-contract/cli/tests/llp1248_wave1.rs,160,test,untouched,0,,corpus_cases
-contract/cli/tests/llp1249_record_updates.rs,471,test,untouched,0,,corpus_cases
+contract/cli/tests/audit_regressions.rs,617,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/boundary.in,"13 original cases, 50 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/corpus.rs,1498,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/boundary.in,"35 original cases, 394 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/llp1245_wave2.rs,601,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/boundary.in,"9 original cases, 46 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/llp1248_wave1.rs,160,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk ../corpus_cases/oracle/collection.lsrk oracle/boundary.in,"2 original cases, 33 source calls. 16 separate probes cover 140 calls. 1 stock failures retained. Shop refuses two module declarations before conversion completes. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/llp1249_record_updates.rs,471,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/boundary.in,"9 original cases, 41 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
