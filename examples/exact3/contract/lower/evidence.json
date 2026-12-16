@@ -54475,6 +54475,74 @@
       "initial_guard_sha256": "62048974484cb0530c0bfe01bc2bf5687e71ebd0684d1cdb6407f11046ab186c",
       "initial_service_faults_sha256": "d65e5c4eb6f6ca0cf36f161d1e83befaa30424aace2c381d2a913468029ff69e",
       "fast_refused": 30
+    },
+    "vocabulary_job": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "fd55f1d579f0eb0d7a34193dd82a88e3c31570eaad6f8f522107d8e6c2ff0273",
+      "tests_sha256": "54dd52195bb800d909da9aad15cdf6e939d5d5aeca503c0e4b91574d671fcaca",
+      "seeded": 40,
+      "refused": 36,
+      "extra_refused": 1,
+      "equivalent": 3,
+      "equivalent_sites": [
+        [
+          12,
+          "67",
+          "section!=4",
+          "true"
+        ],
+        [
+          16,
+          "82",
+          "section==4",
+          "false"
+        ],
+        [
+          18,
+          "84",
+          "size>value.len",
+          "false"
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate vocabulary_job.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py vocabulary_job for eight survivors. Four replays after adding a DEL byte to tag spelling. One additional refusal and three equivalents at the schema pin.",
+      "guard_refusals": [
+        [
+          0,
+          "11",
+          "or",
+          "and"
+        ]
+      ],
+      "guard_sha256": "ae4c00af4601eb1d6196b695bf290fd7e5cf7b10422738b5461e6c217758157e",
+      "results": [
+        "3-arm parity test vocabulary_job_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 7199.57 ms",
+        "built suite (wasm32 freestanding, -O3, 298247 bytes, 1696.79 ms, elided=135, emitted=111, LEAN 262/374)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "vocabulary_job 1 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/vocabulary_job.lsrk": "fd55f1d579f0eb0d7a34193dd82a88e3c31570eaad6f8f522107d8e6c2ff0273",
+        "shared/vocabulary_job_test.lsrk": "54dd52195bb800d909da9aad15cdf6e939d5d5aeca503c0e4b91574d671fcaca",
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "oracle/vocabulary_job_faults.lsrk": "ae4c00af4601eb1d6196b695bf290fd7e5cf7b10422738b5461e6c217758157e",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "7a0da21618b1dab8f670ebc0ef5f3c2ea4e2f552ca277f0ad46dc9cd0e094f0e",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "vocabulary_ops.lsrk": "c57db507f6d2aeaf47b9267720d3be8ff0b4558ca85a1b67195702b648ec74b0"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "0e129eea18c34e64eb438246b08112af13db4f61db6fa7feeeb0d4dd7d304662",
+      "initial_guard_sha256": "319e5b3de4de5f3f38323208e2aa2626cf01ca9c0c4343e9336d5da282348182",
+      "initial_service_faults_sha256": "7a0da21618b1dab8f670ebc0ef5f3c2ea4e2f552ca277f0ad46dc9cd0e094f0e",
+      "fast_refused": 32
     }
   },
   "foundation_3214567e": {
