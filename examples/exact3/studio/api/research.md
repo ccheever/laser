@@ -112,9 +112,9 @@ The [seed-17 sample](oracle/kmutate.tsv) seeded 450 changes. 12
 survive after the new tests, each with a reason in
 mutation-survivors.tsv.
 
-Eight [pairs of 50,000 refusals](oracle/bench.csv) gave medians of
-12.61 ms for Rust (8.04 to 17.94) and 28.30 ms for K (21.42 to 48.96).
-K won 0 of 8 pairs and the median ratio is 2.53. Rust stays the
-faster path on this workload. Peak RSS of the paired child was
-27,212 KiB including launch overhead. The row remains partial, so no
-replacement is proposed.
+Eight [pairs of 50,000 refusals](oracle/bench.csv) on 3214567e gave
+medians of 3.00 ms for Rust (1.96 to 5.40) and 9.51 ms for K (5.35 to
+21.98). K won 0 of 8 pairs and the median ratio is 3.15 (2.53 on
+91ed8193 under heavier load). Rust stays the faster path on this
+workload. Peak RSS of the paired child was 27,276 KiB including launch
+overhead. The row remains partial, so no replacement is proposed.

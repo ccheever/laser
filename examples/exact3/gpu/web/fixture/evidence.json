@@ -1,5 +1,5 @@
 {
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-gpu-web-fixture",
   "tools": {
