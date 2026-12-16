@@ -123,3 +123,43 @@ shared/payload.lsrk	31	1	2	refused	-
 shared/payload.lsrk	31	1	0	refused	-
 shared/payload.lsrk	33	0	1	refused	-
 shared/payload.lsrk	34	true	false	refused	-
+shared/slots.lsrk	21	<=	<	refused	-
+shared/slots.lsrk	25	<	<=	refused	-
+shared/slots.lsrk	26	lo>=hi	false	refused	-
+shared/slots.lsrk	26	lo>=hi	true	refused	-
+shared/slots.lsrk	26	>=	>	refused	-
+shared/slots.lsrk	28	<	<=	refused	-
+shared/slots.lsrk	28	rows[mid].look<look	false	refused	-
+shared/slots.lsrk	28	rows[mid].look<look	true	refused	-
+shared/slots.lsrk	38	<=	<	refused	-
+shared/slots.lsrk	40	<	<=	refused	-
+shared/slots.lsrk	40	pos<table.used and rows[pos].look==look	false	refused	-
+shared/slots.lsrk	40	pos<table.used and rows[pos].look==look	true	refused	-
+shared/slots.lsrk	40	==	!=	refused	-
+shared/slots.lsrk	40	and	or	refused	-
+shared/slots.lsrk	44	==	!=	refused	-
+shared/slots.lsrk	44	==	!=	refused	-
+shared/slots.lsrk	44	and	or	refused	-
+shared/slots.lsrk	50	<	<=	refused	-
+shared/slots.lsrk	51	not rc_slot_accept(table:,header:)	false	refused	-
+shared/slots.lsrk	51	not	(removed)	refused	-
+shared/slots.lsrk	51	not rc_slot_accept(table:,header:)	true	refused	-
+shared/slots.lsrk	53	>	>=	refused	-
+shared/slots.lsrk	53	pos>0	false	refused	-
+shared/slots.lsrk	54	<=	<	SURVIVED	This edits a proof annotation only. At entry the cursor equals used, so strict inequality is not provable. The executed loop condition and all writes are unchanged.
+shared/slots.lsrk	56	before.look<look	false	refused	-
+shared/slots.lsrk	56	<	<=	refused	-
+shared/slots.lsrk	56	before.look<look	true	refused	-
+shared/slots.lsrk	57	before.look==look	false	refused	-
+shared/slots.lsrk	57	before.look==look	true	refused	-
+shared/slots.lsrk	57	==	!=	refused	-
+shared/slots.lsrk	60	i>pos	false	refused	-
+shared/slots.lsrk	60	>	>=	refused	-
+shared/slots.lsrk	61	<=	<	SURVIVED	This edits a proof annotation only. At entry the cursor equals used, so strict inequality is not provable. The executed loop condition and all writes are unchanged.
+shared/slots.lsrk	70	not rc_slot_accept(table:,header:)	false	refused	-
+shared/slots.lsrk	70	false	true	refused	-
+shared/slots.lsrk	70	not	(removed)	refused	-
+shared/slots.lsrk	70	not rc_slot_accept(table:,header:)	true	refused	-
+shared/slots.lsrk	71	rc_registration_has(row: header,field: 1)	true	refused	-
+shared/slots.lsrk	71	rc_registration_has(row: header,field: 1)	false	refused	-
+shared/slots.lsrk	73	true	false	refused	-

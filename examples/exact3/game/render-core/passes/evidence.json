@@ -262,7 +262,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -277,8 +277,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "phases::depth_tests": [
-          "seeded_admitted_depth_ties_by_instance",
-          "deferred_negative_zero_precedes_positive_zero"
+          "deferred_negative_zero_precedes_positive_zero",
+          "seeded_admitted_depth_ties_by_instance"
         ],
         "passes": [
           "a_ground_is_shaded_where_a_depth_pass_from_another_camera_saw_a_blocker",
@@ -290,20 +290,20 @@
           "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
           "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
           "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
-          "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
-          "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
           "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
+          "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+          "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
           "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
-          "pixel_clear_named_depth_alias_occludes_the_colour_load",
           "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
+          "pixel_clear_named_depth_alias_occludes_the_colour_load",
           "pixel_clear_scissor_and_viewport_fit_the_offscreen_attachment",
           "seeded_a_blended_pipeline_that_replaces_what_is_there_is_refused",
           "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
           "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
           "seeded_a_producers_pose_written_into_both_generations_is_refused",
-          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused",
+          "seeded_report_binding_validation_is_refused",
           "the_first_pipeline_fixes_the_default_format",
-          "seeded_report_binding_validation_is_refused"
+          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused"
         ],
         "passes::attachments": [
           "a_changed_encoded_pass_is_asked_again_at_its_frame",
@@ -314,9 +314,9 @@
           "pixel_clear_clears_the_bars_once_per_colour_attachment",
           "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
           "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
-          "pixel_clear_prepass_requires_matching_face_coverage",
-          "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
           "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
+          "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+          "pixel_clear_prepass_requires_matching_face_coverage",
           "seeded_rescan_of_the_encoded_pass_is_refused",
           "seeded_retarget_in_place_is_refused",
           "warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
@@ -325,11 +325,11 @@
         "round3": [
           "a_target_name_has_one_size_and_kind_in_a_schedule",
           "an_ordinary_view_does_not_probe_an_attached_pixel_views_configuration",
-          "refused_schedule_preserves_uploads_and_creation_commands",
-          "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
           "every_batch_is_collected_before_preparation",
-          "seeded_conflicting_target_declarations_are_refused",
+          "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
           "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
+          "refused_schedule_preserves_uploads_and_creation_commands",
+          "seeded_conflicting_target_declarations_are_refused",
           "seeded_preparation_before_schedule_or_batch_validation_is_refused"
         ]
       },

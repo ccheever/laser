@@ -7,6 +7,7 @@ import subprocess
 # Leave the status successful and substitute a valid but wrong result.
 # The original positive test must notice the effect, including stale state.
 replacements = {
+    'rc_slot_find': 'out_ret=1u64<<32;',
     'rc_payload_issue': 'out_ret=out_ret.wrapping_add(1);',
     'rc_payload_retire': 'out_ret=false;',
     'rc_payload_vacant': 'out_ret.generation=u32::MAX;',
@@ -72,9 +73,9 @@ def check(work,overlay,log):
         assert rc==0,trace[-1400:]
         if not exe.name.startswith('screen_hud-'):
             for name in replacements:
-                if name.startswith('rc_payload_') != exe.name.startswith('exact_game_render_core-'):
+                if name.startswith(('rc_payload_', 'rc_slot_')) != exe.name.startswith('exact_game_render_core-'):
                     continue
-                if name.startswith('rc_payload_'):
+                if name.startswith(('rc_payload_', 'rc_slot_')):
                     case='records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole'
                 elif name.startswith('rc_deadline_') or name=='rc_hook_install':
                     case='producer_time::ticks_and_deadlines_reach_the_producer_and_report'

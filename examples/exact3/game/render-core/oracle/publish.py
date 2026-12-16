@@ -39,6 +39,7 @@ def publish(work):
     }
     for name in ('rc_deadline_first','rc_deadline_resume','rc_deadline_admit','rc_hook_install'):
         expected[name]='the producer deadline includes tick five only'
+    expected['rc_slot_find']='producer was not synced'
     expected.update(rc_payload_issue='which it does not hold',
                     rc_payload_retire='payload generations exhausted',
                     rc_payload_vacant='payload generations exhausted')
@@ -60,8 +61,12 @@ def publish(work):
             ('archive_sha256','programs','packages','exact_game_post_selected')
         }
         proof.update(cases=results,command='./check.sh at render-core root')
-        if group in ('producer','records'):
-            affected={k:v for k,v in expected.items() if k.startswith('rc_payload_') == (group=='records')}
+        if group in ('producer','records','sync'):
+            def owner(k):
+                if k.startswith('rc_slot_'): return 'sync'
+                if k.startswith('rc_payload_'): return 'records'
+                return 'producer'
+            affected={k:v for k,v in expected.items() if owner(k)==group}
             proof['diagnostics'] = affected
             proof['refused_bypasses'] = {key:integration['refused_bypasses'][key] for key in affected}
             proof['shared'] = joined['shared']

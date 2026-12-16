@@ -339,7 +339,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -356,8 +356,8 @@
         "gpu": [
           "a_keyed_sprite_is_drawn_over_a_look_of_its_layer_that_sorts_before_it",
           "a_look_instance_is_in_the_picture_and_gone_the_tick_it_is_not_declared",
-          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
           "a_sprite_on_an_entity_with_no_transform_is_drawn_at_the_origin",
+          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
           "a_turning_sprite_is_drawn_where_the_report_says_at_the_frames_phase",
           "after_a_lost_device_a_rebuild_draws_the_same_picture",
           "seeded_a_rebuild_that_keeps_its_handles_is_refused",
@@ -380,8 +380,8 @@
           "first_capture_reads_current_upload"
         ],
         "lazy_pipelines": [
-          "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
           "hints_are_ordered_and_leave_unused_handles_pending",
+          "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
           "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
         ],
         "schedule2": [
@@ -407,8 +407,8 @@
           "seeded_multisampled_attachments_kept_after_their_last_view_are_refused",
           "seeded_shared_depth_is_refused_by_both_schedules",
           "seeded_third_camera_matrix_omission_is_refused",
-          "final_retirement_releases_each_fresh_views_named_targets",
           "three_cameras_supply_three_depth_footprints",
+          "final_retirement_releases_each_fresh_views_named_targets",
           "three_passes_keep_each_named_targets_depth"
         ],
         "zero_base": [

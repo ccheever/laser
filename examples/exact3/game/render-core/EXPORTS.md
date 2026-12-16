@@ -64,3 +64,20 @@ match. A subscription never stores a host function address.
 Use rc_payload_named and rc_next_generation in records/records.lsrk
 for the identity check and the full-width successor. Releasing a
 run can trim the mirror. Its generation storage persists.
+
+## shared/slots.lsrk
+
+| Symbol | Contract |
+|---|---|
+| RcSlotTable | renderer u64, slots u64, used u32, external u32. The next slot is the count of committed producers. |
+| RcSlotRoute | look u64, owner u32, reserved u32. Only the used prefix is live. |
+| rc_slots_new | Start with no slots or routes, tied to the supplied renderer. |
+| rc_slot_bind | Supply a mutable prefix with at least one spare row and a registration for the next slot. A duplicate returns its prior owner unchanged. Returns 2^32 on insertion, 2^32 + 1 for foreign or stale headers. |
+| rc_slot_find | Supply at least the live prefix. Return the matching owner or 2^32 for no match. |
+| rc_slot_commit | After validation, advance the cursor once and remember whether any producer requires external arrivals. Reject stale and foreign headers unchanged. |
+
+The table and registration use the same renderer id. Admit producers
+serially, bind their looks in order and commit one producer before
+beginning another. Keys sort as unsigned u64. Never sort the slot
+array itself. Clients lend row storage without retaining pointers
+in K. The host owns the producer implementation at the returned index.

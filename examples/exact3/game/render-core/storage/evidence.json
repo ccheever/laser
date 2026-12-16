@@ -62,7 +62,7 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.K1L9lext/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $CARGO_TARGET_DIR/render.397jp3tT/examples/exact3/game/render-core/storage/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },
@@ -892,10 +892,10 @@
         },
         {
           "fn": "gd_pack",
-          "loc": "line 2358:3 (57885..57908)",
+          "loc": "line 2359:3 (57900..57923)",
           "span": [
-            57885,
-            57908
+            57900,
+            57923
           ],
           "site_id": 571,
           "site_kind": "arith_overflow",
@@ -905,10 +905,10 @@
         },
         {
           "fn": "gd_height",
-          "loc": "line 2375:2 (58305..58322)",
+          "loc": "line 2376:2 (58320..58337)",
           "span": [
-            58305,
-            58322
+            58320,
+            58337
           ],
           "site_id": 574,
           "site_kind": "bounds_check",
@@ -918,10 +918,10 @@
         },
         {
           "fn": "gd_height",
-          "loc": "line 2375:2 (58305..58322)",
+          "loc": "line 2376:2 (58320..58337)",
           "span": [
-            58305,
-            58322
+            58320,
+            58337
           ],
           "site_id": 575,
           "site_kind": "arith_overflow",
@@ -931,10 +931,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2378:2 (58375..58421)",
+          "loc": "line 2379:2 (58390..58436)",
           "span": [
-            58375,
-            58421
+            58390,
+            58436
           ],
           "site_id": 576,
           "site_kind": "bounds_check",
@@ -944,10 +944,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2378:2 (58375..58421)",
+          "loc": "line 2379:2 (58390..58436)",
           "span": [
-            58375,
-            58421
+            58390,
+            58436
           ],
           "site_id": 577,
           "site_kind": "arith_overflow",
@@ -957,10 +957,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2379:2 (58423..58469)",
+          "loc": "line 2380:2 (58438..58484)",
           "span": [
-            58423,
-            58469
+            58438,
+            58484
           ],
           "site_id": 579,
           "site_kind": "bounds_check",
@@ -970,10 +970,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2382:2 (58503..58522)",
+          "loc": "line 2383:2 (58518..58537)",
           "span": [
-            58503,
-            58522
+            58518,
+            58537
           ],
           "site_id": 582,
           "site_kind": "bounds_check",
@@ -983,10 +983,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2382:2 (58503..58522)",
+          "loc": "line 2383:2 (58518..58537)",
           "span": [
-            58503,
-            58522
+            58518,
+            58537
           ],
           "site_id": 583,
           "site_kind": "arith_overflow",
@@ -996,10 +996,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2382:2 (58503..58522)",
+          "loc": "line 2383:2 (58518..58537)",
           "span": [
-            58503,
-            58522
+            58518,
+            58537
           ],
           "site_id": 584,
           "site_kind": "arith_overflow",
@@ -1009,10 +1009,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2383:2 (58524..58550)",
+          "loc": "line 2384:2 (58539..58565)",
           "span": [
-            58524,
-            58550
+            58539,
+            58565
           ],
           "site_id": 585,
           "site_kind": "arith_overflow",
@@ -1022,10 +1022,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2386:2 (58623..58675)",
+          "loc": "line 2387:2 (58638..58690)",
           "span": [
-            58623,
-            58675
+            58638,
+            58690
           ],
           "site_id": 586,
           "site_kind": "bounds_check",
@@ -1035,10 +1035,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2386:2 (58623..58675)",
+          "loc": "line 2387:2 (58638..58690)",
           "span": [
-            58623,
-            58675
+            58638,
+            58690
           ],
           "site_id": 587,
           "site_kind": "arith_overflow",
@@ -1048,10 +1048,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2387:2 (58677..58725)",
+          "loc": "line 2388:2 (58692..58740)",
           "span": [
-            58677,
-            58725
+            58692,
+            58740
           ],
           "site_id": 588,
           "site_kind": "bounds_check",
@@ -1061,10 +1061,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2387:2 (58677..58725)",
+          "loc": "line 2388:2 (58692..58740)",
           "span": [
-            58677,
-            58725
+            58692,
+            58740
           ],
           "site_id": 589,
           "site_kind": "arith_overflow",
@@ -1074,10 +1074,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2391:2 (58820..58849)",
+          "loc": "line 2392:2 (58835..58864)",
           "span": [
-            58820,
-            58849
+            58835,
+            58864
           ],
           "site_id": 590,
           "site_kind": "bounds_check",
@@ -1087,10 +1087,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2391:2 (58820..58849)",
+          "loc": "line 2392:2 (58835..58864)",
           "span": [
-            58820,
-            58849
+            58835,
+            58864
           ],
           "site_id": 591,
           "site_kind": "arith_overflow",
@@ -1100,10 +1100,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2396:3 (58908..58945)",
+          "loc": "line 2397:3 (58923..58960)",
           "span": [
-            58908,
-            58945
+            58923,
+            58960
           ],
           "site_id": 592,
           "site_kind": "bounds_check",
@@ -1113,10 +1113,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2396:3 (58908..58945)",
+          "loc": "line 2397:3 (58923..58960)",
           "span": [
-            58908,
-            58945
+            58923,
+            58960
           ],
           "site_id": 593,
           "site_kind": "arith_overflow",
@@ -1126,10 +1126,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2401:2 (59130..59157)",
+          "loc": "line 2402:2 (59145..59172)",
           "span": [
-            59130,
-            59157
+            59145,
+            59172
           ],
           "site_id": 595,
           "site_kind": "bounds_check",
@@ -1139,10 +1139,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2401:2 (59130..59157)",
+          "loc": "line 2402:2 (59145..59172)",
           "span": [
-            59130,
-            59157
+            59145,
+            59172
           ],
           "site_id": 596,
           "site_kind": "arith_overflow",
@@ -1152,10 +1152,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2402:2 (59159..59180)",
+          "loc": "line 2403:2 (59174..59195)",
           "span": [
-            59159,
-            59180
+            59174,
+            59195
           ],
           "site_id": 597,
           "site_kind": "arith_overflow",
@@ -1165,10 +1165,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2403:2 (59182..59215)",
+          "loc": "line 2404:2 (59197..59230)",
           "span": [
-            59182,
-            59215
+            59197,
+            59230
           ],
           "site_id": 598,
           "site_kind": "bounds_check",
@@ -1178,10 +1178,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2403:2 (59182..59215)",
+          "loc": "line 2404:2 (59197..59230)",
           "span": [
-            59182,
-            59215
+            59197,
+            59230
           ],
           "site_id": 599,
           "site_kind": "arith_overflow",
@@ -1191,10 +1191,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2409:2 (59465..59482)",
+          "loc": "line 2410:2 (59480..59497)",
           "span": [
-            59465,
-            59482
+            59480,
+            59497
           ],
           "site_id": 605,
           "site_kind": "arith_overflow",
@@ -1204,10 +1204,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2420:4 (59740..59767)",
+          "loc": "line 2421:4 (59755..59782)",
           "span": [
-            59740,
-            59767
+            59755,
+            59782
           ],
           "site_id": 608,
           "site_kind": "bounds_check",
@@ -1217,10 +1217,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2420:4 (59740..59767)",
+          "loc": "line 2421:4 (59755..59782)",
           "span": [
-            59740,
-            59767
+            59755,
+            59782
           ],
           "site_id": 609,
           "site_kind": "arith_overflow",
@@ -1230,10 +1230,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2421:4 (59771..59824)",
+          "loc": "line 2422:4 (59786..59839)",
           "span": [
-            59771,
-            59824
+            59786,
+            59839
           ],
           "site_id": 610,
           "site_kind": "bounds_check",
@@ -1243,10 +1243,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2421:4 (59771..59824)",
+          "loc": "line 2422:4 (59786..59839)",
           "span": [
-            59771,
-            59824
+            59786,
+            59839
           ],
           "site_id": 611,
           "site_kind": "arith_overflow",
@@ -1256,10 +1256,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2422:4 (59828..59885)",
+          "loc": "line 2423:4 (59843..59900)",
           "span": [
-            59828,
-            59885
+            59843,
+            59900
           ],
           "site_id": 613,
           "site_kind": "bounds_check",
@@ -1269,10 +1269,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2422:4 (59828..59885)",
+          "loc": "line 2423:4 (59843..59900)",
           "span": [
-            59828,
-            59885
+            59843,
+            59900
           ],
           "site_id": 615,
           "site_kind": "arith_overflow",
@@ -1282,10 +1282,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2426:3 (60020..60040)",
+          "loc": "line 2427:3 (60035..60055)",
           "span": [
-            60020,
-            60040
+            60035,
+            60055
           ],
           "site_id": 620,
           "site_kind": "bounds_check",
@@ -1295,10 +1295,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2426:3 (60020..60040)",
+          "loc": "line 2427:3 (60035..60055)",
           "span": [
-            60020,
-            60040
+            60035,
+            60055
           ],
           "site_id": 621,
           "site_kind": "arith_overflow",
@@ -1308,10 +1308,10 @@
         },
         {
           "fn": "gd_first",
-          "loc": "line 2433:3 (60170..60197)",
+          "loc": "line 2434:3 (60185..60212)",
           "span": [
-            60170,
-            60197
+            60185,
+            60212
           ],
           "site_id": 622,
           "site_kind": "bounds_check",
@@ -1321,10 +1321,10 @@
         },
         {
           "fn": "gd_first",
-          "loc": "line 2433:3 (60170..60197)",
+          "loc": "line 2434:3 (60185..60212)",
           "span": [
-            60170,
-            60197
+            60185,
+            60212
           ],
           "site_id": 623,
           "site_kind": "arith_overflow",
@@ -1334,10 +1334,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2440:2 (60324..60353)",
+          "loc": "line 2441:2 (60339..60368)",
           "span": [
-            60324,
-            60353
+            60339,
+            60368
           ],
           "site_id": 624,
           "site_kind": "bounds_check",
@@ -1347,10 +1347,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2440:2 (60324..60353)",
+          "loc": "line 2441:2 (60339..60368)",
           "span": [
-            60324,
-            60353
+            60339,
+            60368
           ],
           "site_id": 625,
           "site_kind": "arith_overflow",
@@ -1360,10 +1360,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2444:3 (60445..60474)",
+          "loc": "line 2445:3 (60460..60489)",
           "span": [
-            60445,
-            60474
+            60460,
+            60489
           ],
           "site_id": 627,
           "site_kind": "bounds_check",
@@ -1373,10 +1373,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2444:3 (60445..60474)",
+          "loc": "line 2445:3 (60460..60489)",
           "span": [
-            60445,
-            60474
+            60460,
+            60489
           ],
           "site_id": 628,
           "site_kind": "arith_overflow",
@@ -1386,10 +1386,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2446:3 (60505..60549)",
+          "loc": "line 2447:3 (60520..60564)",
           "span": [
-            60505,
-            60549
+            60520,
+            60564
           ],
           "site_id": 629,
           "site_kind": "bounds_check",
@@ -1399,10 +1399,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2446:3 (60505..60549)",
+          "loc": "line 2447:3 (60520..60564)",
           "span": [
-            60505,
-            60549
+            60520,
+            60564
           ],
           "site_id": 630,
           "site_kind": "arith_overflow",
@@ -1412,10 +1412,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2456:3 (60789..60818)",
+          "loc": "line 2457:3 (60804..60833)",
           "span": [
-            60789,
-            60818
+            60804,
+            60833
           ],
           "site_id": 631,
           "site_kind": "arith_overflow",
@@ -1425,10 +1425,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2457:3 (60821..60835)",
+          "loc": "line 2458:3 (60836..60850)",
           "span": [
-            60821,
-            60835
+            60836,
+            60850
           ],
           "site_id": 632,
           "site_kind": "bounds_check",
@@ -1438,10 +1438,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2461:4 (60943..60963)",
+          "loc": "line 2462:4 (60958..60978)",
           "span": [
-            60943,
-            60963
+            60958,
+            60978
           ],
           "site_id": 633,
           "site_kind": "bounds_check",
@@ -1451,10 +1451,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2461:4 (60943..60963)",
+          "loc": "line 2462:4 (60958..60978)",
           "span": [
-            60943,
-            60963
+            60958,
+            60978
           ],
           "site_id": 634,
           "site_kind": "arith_overflow",
@@ -1464,10 +1464,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2464:4 (60998..61018)",
+          "loc": "line 2465:4 (61013..61033)",
           "span": [
-            60998,
-            61018
+            61013,
+            61033
           ],
           "site_id": 635,
           "site_kind": "bounds_check",
@@ -1477,10 +1477,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2464:4 (60998..61018)",
+          "loc": "line 2465:4 (61013..61033)",
           "span": [
-            60998,
-            61018
+            61013,
+            61033
           ],
           "site_id": 636,
           "site_kind": "arith_overflow",
@@ -1490,10 +1490,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2475:3 (61235..61264)",
+          "loc": "line 2476:3 (61250..61279)",
           "span": [
-            61235,
-            61264
+            61250,
+            61279
           ],
           "site_id": 637,
           "site_kind": "arith_overflow",
@@ -1503,10 +1503,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2476:3 (61267..61284)",
+          "loc": "line 2477:3 (61282..61299)",
           "span": [
-            61267,
-            61284
+            61282,
+            61299
           ],
           "site_id": 638,
           "site_kind": "bounds_check",
@@ -1516,10 +1516,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2477:4 (61288..61304)",
+          "loc": "line 2478:4 (61303..61319)",
           "span": [
-            61288,
-            61304
+            61303,
+            61319
           ],
           "site_id": 639,
           "site_kind": "bounds_check",
@@ -1529,10 +1529,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2483:3 (61375..61398)",
+          "loc": "line 2484:3 (61390..61413)",
           "span": [
-            61375,
-            61398
+            61390,
+            61413
           ],
           "site_id": 643,
           "site_kind": "bounds_check",
@@ -1542,10 +1542,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2484:3 (61401..61424)",
+          "loc": "line 2485:3 (61416..61439)",
           "span": [
-            61401,
-            61424
+            61416,
+            61439
           ],
           "site_id": 644,
           "site_kind": "bounds_check",
@@ -1555,10 +1555,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2484:3 (61401..61424)",
+          "loc": "line 2485:3 (61416..61439)",
           "span": [
-            61401,
-            61424
+            61416,
+            61439
           ],
           "site_id": 645,
           "site_kind": "arith_overflow",
@@ -1568,10 +1568,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2490:3 (61530..61540)",
+          "loc": "line 2491:3 (61545..61555)",
           "span": [
-            61530,
-            61540
+            61545,
+            61555
           ],
           "site_id": 647,
           "site_kind": "arith_overflow",
@@ -1581,10 +1581,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2493:3 (61561..61584)",
+          "loc": "line 2494:3 (61576..61599)",
           "span": [
-            61561,
-            61584
+            61576,
+            61599
           ],
           "site_id": 648,
           "site_kind": "bounds_check",
@@ -1594,10 +1594,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2494:2 (61586..61598)",
+          "loc": "line 2495:2 (61601..61613)",
           "span": [
-            61586,
-            61598
+            61601,
+            61613
           ],
           "site_id": 649,
           "site_kind": "bounds_check",
@@ -1607,10 +1607,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2495:2 (61600..61616)",
+          "loc": "line 2496:2 (61615..61631)",
           "span": [
-            61600,
-            61616
+            61615,
+            61631
           ],
           "site_id": 650,
           "site_kind": "bounds_check",
@@ -1620,10 +1620,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2496:2 (61618..61644)",
+          "loc": "line 2497:2 (61633..61659)",
           "span": [
-            61618,
-            61644
+            61633,
+            61659
           ],
           "site_id": 652,
           "site_kind": "bounds_check",
@@ -1633,10 +1633,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2497:2 (61646..61672)",
+          "loc": "line 2498:2 (61661..61687)",
           "span": [
-            61646,
-            61672
+            61661,
+            61687
           ],
           "site_id": 654,
           "site_kind": "bounds_check",
@@ -1646,10 +1646,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2498:2 (61674..61686)",
+          "loc": "line 2499:2 (61689..61701)",
           "span": [
-            61674,
-            61686
+            61689,
+            61701
           ],
           "site_id": 656,
           "site_kind": "bounds_check",
@@ -1659,10 +1659,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2501:2 (61773..61786)",
+          "loc": "line 2502:2 (61788..61801)",
           "span": [
-            61773,
-            61786
+            61788,
+            61801
           ],
           "site_id": 659,
           "site_kind": "arith_overflow",
@@ -1672,10 +1672,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2502:2 (61788..61805)",
+          "loc": "line 2503:2 (61803..61820)",
           "span": [
-            61788,
-            61805
+            61803,
+            61820
           ],
           "site_id": 660,
           "site_kind": "arith_overflow",
@@ -1685,10 +1685,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2511:2 (62060..62076)",
+          "loc": "line 2512:2 (62075..62091)",
           "span": [
-            62060,
-            62076
+            62075,
+            62091
           ],
           "site_id": 663,
           "site_kind": "bounds_check",
@@ -1698,10 +1698,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2511:2 (62060..62076)",
+          "loc": "line 2512:2 (62075..62091)",
           "span": [
-            62060,
-            62076
+            62075,
+            62091
           ],
           "site_id": 664,
           "site_kind": "arith_overflow",
@@ -1711,10 +1711,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2512:2 (62078..62102)",
+          "loc": "line 2513:2 (62093..62117)",
           "span": [
-            62078,
-            62102
+            62093,
+            62117
           ],
           "site_id": 665,
           "site_kind": "bounds_check",
@@ -1724,10 +1724,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2513:2 (62104..62128)",
+          "loc": "line 2514:2 (62119..62143)",
           "span": [
-            62104,
-            62128
+            62119,
+            62143
           ],
           "site_id": 667,
           "site_kind": "bounds_check",
@@ -1737,10 +1737,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2520:4 (62230..62247)",
+          "loc": "line 2521:4 (62245..62262)",
           "span": [
-            62230,
-            62247
+            62245,
+            62262
           ],
           "site_id": 670,
           "site_kind": "bounds_check",
@@ -1750,10 +1750,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2521:4 (62251..62272)",
+          "loc": "line 2522:4 (62266..62287)",
           "span": [
-            62251,
-            62272
+            62266,
+            62287
           ],
           "site_id": 673,
           "site_kind": "bounds_check",
@@ -1763,10 +1763,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2523:4 (62283..62307)",
+          "loc": "line 2524:4 (62298..62322)",
           "span": [
-            62283,
-            62307
+            62298,
+            62322
           ],
           "site_id": 676,
           "site_kind": "bounds_check",
@@ -1776,10 +1776,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2523:4 (62283..62307)",
+          "loc": "line 2524:4 (62298..62322)",
           "span": [
-            62283,
-            62307
+            62298,
+            62322
           ],
           "site_id": 677,
           "site_kind": "arith_overflow",
@@ -1789,10 +1789,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2524:2 (62309..62338)",
+          "loc": "line 2525:2 (62324..62353)",
           "span": [
-            62309,
-            62338
+            62324,
+            62353
           ],
           "site_id": 678,
           "site_kind": "bounds_check",
@@ -1802,10 +1802,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2524:2 (62309..62338)",
+          "loc": "line 2525:2 (62324..62353)",
           "span": [
-            62309,
-            62338
+            62324,
+            62353
           ],
           "site_id": 679,
           "site_kind": "arith_overflow",
@@ -1815,10 +1815,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2526:2 (62406..62429)",
+          "loc": "line 2527:2 (62421..62444)",
           "span": [
-            62406,
-            62429
+            62421,
+            62444
           ],
           "site_id": 681,
           "site_kind": "bounds_check",
@@ -1828,10 +1828,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2527:2 (62431..62443)",
+          "loc": "line 2528:2 (62446..62458)",
           "span": [
-            62431,
-            62443
+            62446,
+            62458
           ],
           "site_id": 682,
           "site_kind": "bounds_check",
@@ -1841,10 +1841,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2529:2 (62455..62468)",
+          "loc": "line 2530:2 (62470..62483)",
           "span": [
-            62455,
-            62468
+            62470,
+            62483
           ],
           "site_id": 684,
           "site_kind": "arith_overflow",
@@ -1854,10 +1854,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2549:3 (63050..63096)",
+          "loc": "line 2550:3 (63065..63111)",
           "span": [
-            63050,
-            63096
+            63065,
+            63111
           ],
           "site_id": 690,
           "site_kind": "arith_overflow",
@@ -1867,10 +1867,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2552:3 (63135..63151)",
+          "loc": "line 2553:3 (63150..63166)",
           "span": [
-            63135,
-            63151
+            63150,
+            63166
           ],
           "site_id": 691,
           "site_kind": "bounds_check",
@@ -1880,10 +1880,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2552:3 (63135..63151)",
+          "loc": "line 2553:3 (63150..63166)",
           "span": [
-            63135,
-            63151
+            63150,
+            63166
           ],
           "site_id": 692,
           "site_kind": "arith_overflow",
@@ -1922,7 +1922,7 @@
       "arms": 3
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -1940,8 +1940,8 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
+          "seeded_repeated_conversion_is_refused",
           "seeded_split_payload_run_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
@@ -1973,8 +1973,8 @@
           "counted::seeded_upload_and_probe_work_is_refused"
         ],
         "order": [
-          "complete_and_partial_chunks_preserve_the_exact_order",
           "prefixes_skip_repeated_records_across_chunks",
+          "complete_and_partial_chunks_preserve_the_exact_order",
           "seeded_full_chunk_search_is_refused"
         ],
         "pose_ends_readback": 2

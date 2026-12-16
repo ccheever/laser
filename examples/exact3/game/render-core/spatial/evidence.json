@@ -281,7 +281,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -317,14 +317,14 @@
           "camera_and_edits_visit_only_their_chunks"
         ],
         "spatial_bound": [
-          "bound_follows_an_unordered_draw",
-          "bound_follows_a_y_ordered_draw"
+          "bound_follows_a_y_ordered_draw",
+          "bound_follows_an_unordered_draw"
         ],
         "spatial_transition": [
-          "late_instance_bound_reaches_the_origin",
           "late_entity_bound_reaches_the_origin",
-          "overflow_flip_keeps_the_previous_scale",
-          "recycled_instance_bound_follows_its_first_place"
+          "late_instance_bound_reaches_the_origin",
+          "recycled_instance_bound_follows_its_first_place",
+          "overflow_flip_keeps_the_previous_scale"
         ]
       },
       "command": "./check.sh at render-core root"

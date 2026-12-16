@@ -766,3 +766,37 @@ make a single loan and release a poor performance unit. Group leasing
 and free-run edits in one call once user references are also available.
 Of 30 sampled edits, 29 failed. Changing the extent comparison to
 strict inequality changes no returned value at equality.
+
+## Slot lookup at 335a4d45
+
+[observed] The dense producer order is independent of look order.
+Insertion shifts a sorted numeric prefix during registration. A
+lookup takes at most 32 halvings. A producer callback still owns
+its payload and its moved Owner values. The shared table occupies
+24 bytes, plus a 24-byte host Vec header and 16 bytes per reserved
+row. The original Rust KeyMap header alone occupies 112 bytes.
+Capacity and node storage matter. Header sizes alone establish no
+total memory advantage.
+
+The [lookup benchmark](oracle/integrated/slot_section.csv) uses
+131,072 queries, half hits and half misses, over 64 routes, with
+setup outside the interval. K was 69.59% slower than the actual
+shipping KeyMap (+40.65 to +70.90%) and 237.76% slower than
+optimized Rust binary search on the same numeric layout (+198.85
+to +253.11%). Compare a batched lookup against the same two controls
+before changing representations. The simple duplicate check during
+registration is linear. This workload tests query cost only.
+
+The first sample refused 35 mutations, timed out once and retained
+four altered invariants. With a bounded search the next sample
+refused 38 changes without a timeout. Both surviving edits change
+proof annotations only. The original and both mutants produced
+the same Wasm SHA256, eb5762ceb2913f51a4336b28361a21466037196ddf9a8052ea18e2cfa3812910.
+Both retain the original runtime predicates. Neither strict
+invariant should be adopted because the cursor starts at the
+upper bound.
+
+The local integration merge at 549c1a092f changed two game/data
+files and the mesh provider. This build uses their unchanged copies.
+The new private reader field and vertex routines are outside the
+renderer entry paths. No other crate's ownership type was replaced.

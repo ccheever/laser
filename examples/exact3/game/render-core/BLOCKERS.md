@@ -632,3 +632,22 @@ while borrowing a view of Sim. A stored request can select such an
 operation. Its external implementation still has to hold the mutable
 payload and furnish that loan. Keep the trait calls in the host until
 those owners have a K contract. See NEEDS.md for dependencies.
+
+### Slot lookup across sibling modules
+
+A local FixedArray[RcSlotRoute,4] declared in a sibling of its
+definition failed with LSR1003, “a local record array needs a locally
+declared row”. Attempting as_mut_slice on that array gave LSR0107.
+The Wasm host and native probe now lend actual rows, with independent
+Map and BTreeMap oracles. In shared/slots.lsrk, passing the editable
+rows from rc_slot_bind directly to the read-only rc_slot_index
+failed with LSR0105, expected SlabView but found Slice. Registration
+checks backwards before moving the suffix. An explicit read-only
+reborrow scoped to one call would allow reuse of the search.
+
+The Slot still contains a Box of an external producer, a device
+shader key, storage with live users and a moved list sorted by
+(Scope, Owner). The private GcOwner declaration does not export a
+retained instance key or ordering and release operations. Copying
+its span to an independently owned table would outlive that loan.
+The live contract is listed in NEEDS.md.

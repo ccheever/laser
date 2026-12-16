@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -311,16 +311,16 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arena": [
-          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::seeded_one_reservation_for_every_view_is_refused"
         ],
         "defects": [
           "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
           "defects::a_restored_simulation_its_host_presented_advances",
-          "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+          "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
           "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
           "defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
           "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
           "defects::one_advance_and_a_frame_of_each_view_draw_two_moving_cameras",
@@ -349,22 +349,22 @@
           "hostless::seeded_a_sync_that_uploads_the_pose_buffer_whole_is_refused",
           "hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
           "hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
-          "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
+          "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
           "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
-          "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes"
+          "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned"
         ],
         "mesh": [
           "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
           "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
           "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
           "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
-          "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
-          "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
+          "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives",
+          "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there"
         ],
         "round2_mesh": [
           "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
-          "round2_mesh::seeded_last_part_bound_is_refused",
           "round2_mesh::model_one_draws_all_256_parts",
+          "round2_mesh::seeded_last_part_bound_is_refused",
           "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
           "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels"
         ],
@@ -374,10 +374,10 @@
           "scheduled_pass_builder_example"
         ],
         "steady_alloc": [
-          "changing_scope_membership_allocates_nothing_after_warmup",
           "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
-          "fixture_tick_and_sync_allocate_nothing_after_warmup",
+          "changing_scope_membership_allocates_nothing_after_warmup",
           "every_transform_changes_without_presentation_allocations",
+          "fixture_tick_and_sync_allocate_nothing_after_warmup",
           "parented_movers_allocate_nothing_after_warmup",
           "resource_driven_present_allocates_nothing_after_warmup",
           "seeded_allocating_hier_sort_is_refused_by_the_same_acceptance",
@@ -399,8 +399,8 @@
           "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 21)",
+          "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 50) - compile",
           "render-core/src/lib.rs - (line 61) - compile fail",

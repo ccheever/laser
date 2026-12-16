@@ -251,3 +251,37 @@ through the existing interface. Retain live owner maps, pose and
 order observations and callbacks until their producers publish them.
 The change removes two sets of host allocation decisions. It frees
 no additional complete row.
+
+## Slot routes
+
+Import RcSlotTable, RcSlotRoute, rc_slots_new, rc_slot_bind,
+rc_slot_find and rc_slot_commit from shared/slots.lsrk.
+
+### sync
+
+In renderer.rs replace producer_of and the independent arrival bit.
+Use rc_slots_new at construction and table.slots as the next dense
+index. Lend one spare route for rc_slot_bind per look. The old owner
+on duplicate selects the refusal's producer name. Call rc_slot_commit
+once per producer. renderer/world.rs and renderer/sync.rs resolve
+look ids through rc_slot_find. The latter reads table.external on
+rebuild. renderer/pose_map.rs still borrows live moved Owner values.
+
+### producer
+
+In rows.rs use rc_slot_find instead of the KeyMap lookup. Pass
+the result to rc_row_extent. In adding.rs use the slot cursor for
+leases. The table has no access to dynamic producer bodies.
+
+### passes
+
+In post.rs use rc_slot_find for membership before forwarding a
+changed look. phases.rs still needs producer callbacks.
+
+### frame, device, assets, keys and records
+
+Use committed slot indices as before in frame.rs, frame/plan.rs,
+frame/report.rs, buffers.rs, gpu/named.rs, gpu/pipelines.rs,
+zero_base.rs, layers.rs, records/geometry.rs, keyed.rs and
+records/seams.rs. Keep the host objects behind these indices.
+The new table replaces the look map and cursor only.

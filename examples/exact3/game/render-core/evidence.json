@@ -344,12 +344,12 @@
       "log": "fitted_camera"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_e46f27a5b1517382 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_e46f27a5b1517382.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_d31f9b85e4d0e764 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_d31f9b85e4d0e764.rlib",
       "exit": 0,
       "log": "log68"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_e46f27a5b1517382.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_d31f9b85e4d0e764.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log69"
     },
@@ -389,12 +389,12 @@
       "log": "log76"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_e46f27a5b1517382 $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_e46f27a5b1517382.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_d31f9b85e4d0e764 $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_d31f9b85e4d0e764.rlib",
       "exit": 0,
       "log": "log77"
     },
     {
-      "command": "$work/adapter-target/debug/build/exact-game-render-core/05f8900ca588316d/out/baked_warnings-05f8900ca588316d --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
+      "command": "$work/adapter-target/debug/build/exact-game-render-core/2fb316ffc97b18f4/out/baked_warnings-2fb316ffc97b18f4 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
       "exit": 0,
       "log": "baked.log"
     },
@@ -449,12 +449,12 @@
       "log": "shelf-laws.log"
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-render-core --test suite -- --exact mesh::seeded_a_pass_that_tests_no_depth_is_refused mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows mesh::ten_pixels_are_what_the_world_and_the_camera_put_there mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives --show-output --test-threads=1",
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite -- --exact mesh::seeded_a_pass_that_tests_no_depth_is_refused mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives mesh::ten_pixels_are_what_the_world_and_the_camera_put_there --show-output --test-threads=1",
       "exit": 0,
       "log": "mesh.log"
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-render-core --test suite -- --exact round2_mesh::a_shared_tint_wakes_and_changes_both_views round2_mesh::seeded_last_part_bound_is_refused round2_mesh::model_one_draws_all_256_parts round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels --show-output --test-threads=1",
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite -- --exact round2_mesh::a_shared_tint_wakes_and_changes_both_views round2_mesh::model_one_draws_all_256_parts round2_mesh::seeded_last_part_bound_is_refused round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels --show-output --test-threads=1",
       "exit": 0,
       "log": "round2_mesh.log"
     },
@@ -693,6 +693,10 @@
         "rc_seat_finish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_single_sample": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_sized": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_slot_bind": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_slot_commit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_slot_find": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_slots_new": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_slots_release": "records_clip_lifecycle_and_refusal_codes",
         "rc_slots_route": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_snippet_blend": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -828,6 +832,7 @@
         "rc_payload_vacant",
         "rc_registration_has",
         "rc_registration_set",
+        "rc_slot_find",
         "rc_splice_time",
         "rc_uniform_publish"
       ],
@@ -835,13 +840,13 @@
         "values": {
           "view": [
             "confirmation_tests::both_interpolation_inputs_are_validated_before_projection",
+            "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases",
             "confirmation_tests::seeded_signed_zero_is_refused",
             "confirmation_tests::seeded_skipped_input_validation_is_refused",
             "tests::lens_shift_interpolates_without_parallax",
             "tests::seeded_shift_as_world_offset_is_refused",
             "zero_shift_tests::seeded_zero_addition_is_refused",
-            "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero",
-            "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases"
+            "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero"
           ],
           "rig": [
             "rig_and_hand_cuts_reach_every_report_phase",
@@ -867,8 +872,8 @@
             "nonfinite_translation_or_scale_leaves_the_target_clear",
             "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
             "the_shader_keeps_the_squared_length_band_of_the_math",
-            "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
-            "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
+            "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu",
+            "seeded_mixing_raw_rotations_changes_the_midpoint_picture"
           ],
           "refusal_wire": [
             "typed_receipt_is_a_code_followed_by_exact_tagged_arguments"
@@ -876,12 +881,12 @@
         },
         "keys": {
           "keys": [
-            "a_keyed_session_creates_each_module_by_its_key",
             "a_registration_outside_the_table_is_refused_by_name",
+            "a_keyed_session_creates_each_module_by_its_key",
             "a_stale_row_is_refused_by_name",
             "a_table_reads_back_as_written_and_refuses_disorder",
-            "keys_are_installed_before_the_first_frame",
             "seeded_text_for_keys_is_refused",
+            "keys_are_installed_before_the_first_frame",
             "text_with_no_selection_is_refused_with_how_to_declare_it",
             "the_pixel_clear_is_keyed_and_refused_by_name"
           ],
@@ -896,11 +901,11 @@
           ],
           "track_text": [
             "a_constant_expression_has_one_value_in_both_halves",
-            "another_crates_definition_is_valid_text",
             "every_literal_in_the_track_text_is_typed",
+            "another_crates_definition_is_valid_text",
             "seeded_a_definition_outside_the_shared_language_is_refused",
-            "seeded_an_untyped_constant_expression_is_refused",
             "seeded_track_text_in_the_prelude_is_refused",
+            "seeded_an_untyped_constant_expression_is_refused",
             "the_track_text_is_valid_after_the_prelude"
           ],
           "baked_probe": 1
@@ -928,14 +933,14 @@
             "camera_and_edits_visit_only_their_chunks"
           ],
           "spatial_bound": [
-            "bound_follows_an_unordered_draw",
-            "bound_follows_a_y_ordered_draw"
+            "bound_follows_a_y_ordered_draw",
+            "bound_follows_an_unordered_draw"
           ],
           "spatial_transition": [
-            "late_instance_bound_reaches_the_origin",
             "late_entity_bound_reaches_the_origin",
-            "overflow_flip_keeps_the_previous_scale",
-            "recycled_instance_bound_follows_its_first_place"
+            "late_instance_bound_reaches_the_origin",
+            "recycled_instance_bound_follows_its_first_place",
+            "overflow_flip_keeps_the_previous_scale"
           ]
         },
         "assets": {
@@ -995,15 +1000,15 @@
             "counted_product_past_u32_is_refused",
             "counted_range_is_refused",
             "counted_record_without_pipeline_is_refused",
-            "empty_stream_keeps_its_record_and_draws_zero_vertices",
             "declined_counted_pipeline_keeps_ordinary_spans",
+            "empty_stream_keeps_its_record_and_draws_zero_vertices",
             "seeded_declined_sample_validation_is_refused",
             "seeded_ignored_count_is_refused"
           ],
           "lifetimes": [
             "allocations_belong_to_their_producer",
-            "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
             "seeded_foreign_allocation_use_is_refused",
+            "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
             "seeded_renderer_identity_bypass_is_refused_on_every_use",
             "seeded_unchecked_allocations_are_refused",
             "tokens_belong_to_the_renderer_lifetime_on_every_use"
@@ -1024,9 +1029,9 @@
             "forgetting_a_view_visits_only_its_records_and_orders",
             "private_overlay_payloads_wake_only_their_view_in_both_directions",
             "seeded_a_set_left_with_one_user_is_refused",
+            "seeded_a_single_view_tracking_geometry_users_is_refused",
             "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
             "seeded_geometry_users_rebuilt_each_frame_are_refused",
-            "seeded_a_single_view_tracking_geometry_users_is_refused",
             "seeded_private_payload_global_wake_is_refused",
             "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
             "seeded_tracking_left_to_the_host_is_refused",
@@ -1043,10 +1048,10 @@
         },
         "producer": {
           "changed_looks": [
-            "seeded_a_changed_look_searched_by_key_is_refused",
-            "seeded_an_entity_record_searched_by_key_is_refused",
             "a_changed_look_in_its_place_is_one_record_write",
-            "seeded_an_unchanged_payload_counted_again_is_refused"
+            "seeded_a_changed_look_searched_by_key_is_refused",
+            "seeded_an_unchanged_payload_counted_again_is_refused",
+            "seeded_an_entity_record_searched_by_key_is_refused"
           ],
           "displayed_tick": [
             "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
@@ -1055,8 +1060,8 @@
             "the_initial_frame_never_reads_a_future_tick"
           ],
           "model_limit": [
-            "the_last_model_draws_and_the_next_is_refused_before_mutation",
-            "seeded_missing_model_limit_is_refused"
+            "seeded_missing_model_limit_is_refused",
+            "the_last_model_draws_and_the_next_is_refused_before_mutation"
           ],
           "pose_reads": [
             "cached_generation_does_not_read_replacement_pose",
@@ -1066,8 +1071,8 @@
             "seeded_generation_bypass_is_refused",
             "seeded_missing_work_is_refused",
             "seeded_unconditional_cache_read_is_refused",
-            "unsubscribed_owner_reads_pending_settlement",
-            "uncached_owner_reads_count_pending_membership"
+            "uncached_owner_reads_count_pending_membership",
+            "unsubscribed_owner_reads_pending_settlement"
           ],
           "producer_time": [
             "ordinary_empty_layout_keeps_one_vertex_buffer_descriptor",
@@ -1099,22 +1104,22 @@
             "a_producer_added_after_the_first_sync_is_refused",
             "a_producer_that_takes_part_in_no_pass_is_refused",
             "a_producer_with_no_name_is_refused",
-            "a_report_of_a_simulation_that_presented_unread_is_refused",
             "a_record_with_a_clip_is_refused",
+            "a_report_of_a_simulation_that_presented_unread_is_refused",
             "a_rewrite_past_the_end_of_its_geometry_is_refused",
             "a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
             "a_view_of_no_size_is_refused",
             "a_view_that_ran_since_the_renderer_read_it_is_refused",
-            "a_view_the_renderer_never_read_is_refused",
-            "a_view_with_no_camera_is_refused"
+            "a_view_with_no_camera_is_refused",
+            "a_view_the_renderer_never_read_is_refused"
           ]
         },
         "device": {
           "gpu": [
             "a_keyed_sprite_is_drawn_over_a_look_of_its_layer_that_sorts_before_it",
             "a_look_instance_is_in_the_picture_and_gone_the_tick_it_is_not_declared",
-            "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
             "a_sprite_on_an_entity_with_no_transform_is_drawn_at_the_origin",
+            "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
             "a_turning_sprite_is_drawn_where_the_report_says_at_the_frames_phase",
             "after_a_lost_device_a_rebuild_draws_the_same_picture",
             "seeded_a_rebuild_that_keeps_its_handles_is_refused",
@@ -1137,8 +1142,8 @@
             "first_capture_reads_current_upload"
           ],
           "lazy_pipelines": [
-            "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
             "hints_are_ordered_and_leave_unused_handles_pending",
+            "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
             "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
           ],
           "schedule2": [
@@ -1164,8 +1169,8 @@
             "seeded_multisampled_attachments_kept_after_their_last_view_are_refused",
             "seeded_shared_depth_is_refused_by_both_schedules",
             "seeded_third_camera_matrix_omission_is_refused",
-            "final_retirement_releases_each_fresh_views_named_targets",
             "three_cameras_supply_three_depth_footprints",
+            "final_retirement_releases_each_fresh_views_named_targets",
             "three_passes_keep_each_named_targets_depth"
           ],
           "zero_base": [
@@ -1174,13 +1179,13 @@
         },
         "arrival": {
           "arrival::tests": [
-            "registration_and_cancellation_visit_only_the_named_scope",
             "cancellation_keeps_the_other_shelf",
+            "registration_and_cancellation_visit_only_the_named_scope",
             "seeded_scope_scan_is_refused"
           ],
           "shelf_waits": [
-            "two_shelves_in_one_producer_and_scope_do_not_coalesce",
-            "removal_sync_cannot_recreate_a_retired_views_wait"
+            "removal_sync_cannot_recreate_a_retired_views_wait",
+            "two_shelves_in_one_producer_and_scope_do_not_coalesce"
           ],
           "shelf_ready::model": [
             "a_new_view_resolves_a_shelf_completed_after_retirement",
@@ -1212,8 +1217,8 @@
             "readiness_visits_only_eight_and_sixty_four_pending_payloads",
             "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
             "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
-            "sprite_and_tile_arrival_law_through_two_events",
-            "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose"
+            "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
+            "sprite_and_tile_arrival_law_through_two_events"
           ],
           "shelf_ready::pictures::constructors": [
             "each_constructor_check_refuses_a_waiting_seed",
@@ -1241,9 +1246,9 @@
             "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
           ],
           "notification_cost": [
-            "key_ordered_movers_receive_no_notifications",
             "seeded_owner_subscription_is_refused",
             "seeded_unchanged_order_lookup_is_refused",
+            "key_ordered_movers_receive_no_notifications",
             "x_only_moves_do_no_record_lookup_or_order_upload",
             "y_moves_reorder_only_subscribed_records"
           ],
@@ -1271,11 +1276,11 @@
             "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
           ],
           "told_pose": [
-            "first_subscribed_record_reads_its_pose",
             "equal_break_does_no_ordinary_sync_or_order_work",
+            "first_subscribed_record_reads_its_pose",
             "repeated_first_pose_reaches_each_subscriber",
-            "only_the_record_that_asks_is_told",
             "seeded_equal_break_notifies_every_subscriber_is_refused",
+            "only_the_record_that_asks_is_told",
             "seeded_equal_break_orders_unmoved_subscribers_is_refused",
             "seeded_missing_break_is_refused",
             "seeded_producer_wide_notification_is_refused",
@@ -1285,8 +1290,8 @@
         },
         "passes": {
           "phases::depth_tests": [
-            "seeded_admitted_depth_ties_by_instance",
-            "deferred_negative_zero_precedes_positive_zero"
+            "deferred_negative_zero_precedes_positive_zero",
+            "seeded_admitted_depth_ties_by_instance"
           ],
           "passes": [
             "a_ground_is_shaded_where_a_depth_pass_from_another_camera_saw_a_blocker",
@@ -1298,20 +1303,20 @@
             "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
             "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
             "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
-            "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
-            "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
             "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
+            "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+            "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
             "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
-            "pixel_clear_named_depth_alias_occludes_the_colour_load",
             "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
+            "pixel_clear_named_depth_alias_occludes_the_colour_load",
             "pixel_clear_scissor_and_viewport_fit_the_offscreen_attachment",
             "seeded_a_blended_pipeline_that_replaces_what_is_there_is_refused",
             "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
             "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
             "seeded_a_producers_pose_written_into_both_generations_is_refused",
-            "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused",
+            "seeded_report_binding_validation_is_refused",
             "the_first_pipeline_fixes_the_default_format",
-            "seeded_report_binding_validation_is_refused"
+            "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused"
           ],
           "passes::attachments": [
             "a_changed_encoded_pass_is_asked_again_at_its_frame",
@@ -1322,9 +1327,9 @@
             "pixel_clear_clears_the_bars_once_per_colour_attachment",
             "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
             "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
-            "pixel_clear_prepass_requires_matching_face_coverage",
-            "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
             "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
+            "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+            "pixel_clear_prepass_requires_matching_face_coverage",
             "seeded_rescan_of_the_encoded_pass_is_refused",
             "seeded_retarget_in_place_is_refused",
             "warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
@@ -1333,26 +1338,26 @@
           "round3": [
             "a_target_name_has_one_size_and_kind_in_a_schedule",
             "an_ordinary_view_does_not_probe_an_attached_pixel_views_configuration",
-            "refused_schedule_preserves_uploads_and_creation_commands",
-            "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
             "every_batch_is_collected_before_preparation",
-            "seeded_conflicting_target_declarations_are_refused",
+            "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
             "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
+            "refused_schedule_preserves_uploads_and_creation_commands",
+            "seeded_conflicting_target_declarations_are_refused",
             "seeded_preparation_before_schedule_or_batch_validation_is_refused"
           ]
         },
         "frame": {
           "arena": [
-            "arena::seeded_an_unreserved_arena_is_refused",
             "arena::a_steady_frame_does_not_reallocate_its_arena",
+            "arena::seeded_an_unreserved_arena_is_refused",
             "arena::seeded_one_reservation_for_every_view_is_refused"
           ],
           "defects": [
             "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-            "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
             "defects::a_restored_simulation_its_host_presented_advances",
-            "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+            "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
             "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+            "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
             "defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
             "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
             "defects::one_advance_and_a_frame_of_each_view_draw_two_moving_cameras",
@@ -1381,22 +1386,22 @@
             "hostless::seeded_a_sync_that_uploads_the_pose_buffer_whole_is_refused",
             "hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
             "hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
-            "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
+            "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
             "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
-            "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes"
+            "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned"
           ],
           "mesh": [
             "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
             "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
             "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
             "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
-            "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
-            "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
+            "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives",
+            "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there"
           ],
           "round2_mesh": [
             "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
-            "round2_mesh::seeded_last_part_bound_is_refused",
             "round2_mesh::model_one_draws_all_256_parts",
+            "round2_mesh::seeded_last_part_bound_is_refused",
             "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
             "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels"
           ],
@@ -1406,10 +1411,10 @@
             "scheduled_pass_builder_example"
           ],
           "steady_alloc": [
-            "changing_scope_membership_allocates_nothing_after_warmup",
             "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
-            "fixture_tick_and_sync_allocate_nothing_after_warmup",
+            "changing_scope_membership_allocates_nothing_after_warmup",
             "every_transform_changes_without_presentation_allocations",
+            "fixture_tick_and_sync_allocate_nothing_after_warmup",
             "parented_movers_allocate_nothing_after_warmup",
             "resource_driven_present_allocates_nothing_after_warmup",
             "seeded_allocating_hier_sort_is_refused_by_the_same_acceptance",
@@ -1431,8 +1436,8 @@
             "render-core/src/adding.rs - adding (line 25) - compile fail",
             "render-core/src/adding.rs - adding (line 19) - compile fail",
             "render-core/src/adding.rs - adding (line 31) - compile fail",
-            "render-core/src/adding.rs - adding (line 8)",
             "render-core/src/lib.rs - (line 21)",
+            "render-core/src/adding.rs - adding (line 8)",
             "render-core/src/lib.rs - (line 42) - compile fail",
             "render-core/src/lib.rs - (line 50) - compile",
             "render-core/src/lib.rs - (line 61) - compile fail",
@@ -1459,8 +1464,8 @@
       "pose_ends_readback": 2,
       "skipped_readbacks": [],
       "order_queries": [
-        "complete_and_partial_chunks_preserve_the_exact_order",
         "prefixes_skip_repeated_records_across_chunks",
+        "complete_and_partial_chunks_preserve_the_exact_order",
         "seeded_full_chunk_search_is_refused"
       ],
       "storage_cases": {
@@ -1468,8 +1473,8 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
+          "seeded_repeated_conversion_is_refused",
           "seeded_split_payload_run_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
@@ -1515,7 +1520,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "trace_summary": {
         "unit": {
           "passed": 51,
@@ -1549,12 +1554,17 @@
           "rc_layout",
           "rc_lit_message",
           "rc_refusal_name",
+          "rc_registration_new",
           "rc_schedule",
           "rc_scheduled_pass_tile",
           "rc_shader_origin",
+          "rc_slot_bind",
+          "rc_slot_commit",
+          "rc_slot_find",
+          "rc_slots_new",
           "rc_validate_tile_rect"
         ],
-        "referenced": 287
+        "referenced": 291
       },
       "diagnostics": {
         "rc_registration_set": "displayed tick and phase: None",
@@ -1566,6 +1576,7 @@
         "rc_deadline_resume": "the producer deadline includes tick five only",
         "rc_deadline_admit": "the producer deadline includes tick five only",
         "rc_hook_install": "the producer deadline includes tick five only",
+        "rc_slot_find": "producer was not synced",
         "rc_payload_issue": "which it does not hold",
         "rc_payload_retire": "payload generations exhausted",
         "rc_payload_vacant": "payload generations exhausted"
@@ -1582,6 +1593,7 @@
       "shared/binding.lsrk",
       "shared/callbacks.lsrk",
       "shared/payload.lsrk",
+      "shared/slots.lsrk",
       "schedule/builders.lsrk",
       "schedule/projection.lsrk",
       "schedule/depth_fit.lsrk",
@@ -1653,12 +1665,12 @@
       "frame/present.lsrk",
       "frame/report.lsrk"
     ],
-    "sha256": "5c2ff7f01c848495ca02d14b5a0e8f819a537fe8fe700f85adecf6ccf4935c2e",
+    "sha256": "b8f6e4667ee47071985f2b28fb16b420c6caaa76f83a2a650b693af2164ddb8a",
     "native64": {
-      "verified_fns": 361,
-      "lean_approved_sites": 1814,
-      "lean_total_sites": 2309,
-      "residual_sites": 495,
+      "verified_fns": 363,
+      "lean_approved_sites": 1825,
+      "lean_total_sites": 2330,
+      "residual_sites": 505,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -1744,6 +1756,10 @@
         "rc_selected_words": 4,
         "rc_shader_line": 1,
         "rc_shader_origin": 3,
+        "rc_slot_bind": 5,
+        "rc_slot_commit": 1,
+        "rc_slot_find": 2,
+        "rc_slot_index": 2,
         "rc_snippet_blend": 14,
         "rc_snippet_pack": 9,
         "rc_splice_time": 5,
@@ -1757,10 +1773,10 @@
       }
     },
     "wasm32": {
-      "verified_fns": 361,
-      "lean_approved_sites": 1814,
-      "lean_total_sites": 2309,
-      "residual_sites": 495,
+      "verified_fns": 363,
+      "lean_approved_sites": 1825,
+      "lean_total_sites": 2330,
+      "residual_sites": 505,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -1846,6 +1862,10 @@
         "rc_selected_words": 4,
         "rc_shader_line": 1,
         "rc_shader_origin": 3,
+        "rc_slot_bind": 5,
+        "rc_slot_commit": 1,
+        "rc_slot_find": 2,
+        "rc_slot_index": 2,
         "rc_snippet_blend": 14,
         "rc_snippet_pack": 9,
         "rc_splice_time": 5,
@@ -1901,7 +1921,7 @@
     },
     "schema": {
       "base_snapshots": {
-        "text.lsrk": "006"
+        "text.lsrk": "007"
       },
       "record_loans": {
         "native_imports": 98,
@@ -2027,6 +2047,8 @@
         "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
         "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
         "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+        "slot_test.lsrk": "e3950eb88ad4c6c056bde6139670c43cc637b64e858de4bcda5b9e7e762bf7fb",
+        "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
         "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
       },
       "commands": [
@@ -2038,13 +2060,17 @@
         "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
         "node $crate/oracle/schedule/wasm.js",
         "node $crate/shared/payload_edges.js",
+        "$LASER test slot_test.lsrk",
+        "$LASER build slot_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+        "node $crate/oracle/schedule/wasm.js",
+        "node $crate/shared/slot_edges.js",
         "$LASER test test.lsrk",
         "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
         "node $crate/oracle/schedule/wasm.js",
         "node $crate/shared/edges.js"
       ],
-      "native": 7,
-      "wasm": 7,
+      "native": 8,
+      "wasm": 8,
       "native_arms": 3
     }
   },
@@ -2101,7 +2127,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2117,13 +2143,13 @@
       "cases": {
         "view": [
           "confirmation_tests::both_interpolation_inputs_are_validated_before_projection",
+          "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases",
           "confirmation_tests::seeded_signed_zero_is_refused",
           "confirmation_tests::seeded_skipped_input_validation_is_refused",
           "tests::lens_shift_interpolates_without_parallax",
           "tests::seeded_shift_as_world_offset_is_refused",
           "zero_shift_tests::seeded_zero_addition_is_refused",
-          "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero",
-          "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases"
+          "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero"
         ],
         "rig": [
           "rig_and_hand_cuts_reach_every_report_phase",
@@ -2149,8 +2175,8 @@
           "nonfinite_translation_or_scale_leaves_the_target_clear",
           "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
           "the_shader_keeps_the_squared_length_band_of_the_math",
-          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
-          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
+          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu",
+          "seeded_mixing_raw_rotations_changes_the_midpoint_picture"
         ],
         "refusal_wire": [
           "typed_receipt_is_a_code_followed_by_exact_tagged_arguments"
@@ -2226,7 +2252,7 @@
       }
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2241,12 +2267,12 @@
       "exact_game_post_selected": 1,
       "cases": {
         "keys": [
-          "a_keyed_session_creates_each_module_by_its_key",
           "a_registration_outside_the_table_is_refused_by_name",
+          "a_keyed_session_creates_each_module_by_its_key",
           "a_stale_row_is_refused_by_name",
           "a_table_reads_back_as_written_and_refuses_disorder",
-          "keys_are_installed_before_the_first_frame",
           "seeded_text_for_keys_is_refused",
+          "keys_are_installed_before_the_first_frame",
           "text_with_no_selection_is_refused_with_how_to_declare_it",
           "the_pixel_clear_is_keyed_and_refused_by_name"
         ],
@@ -2261,11 +2287,11 @@
         ],
         "track_text": [
           "a_constant_expression_has_one_value_in_both_halves",
-          "another_crates_definition_is_valid_text",
           "every_literal_in_the_track_text_is_typed",
+          "another_crates_definition_is_valid_text",
           "seeded_a_definition_outside_the_shared_language_is_refused",
-          "seeded_an_untyped_constant_expression_is_refused",
           "seeded_track_text_in_the_prelude_is_refused",
+          "seeded_an_untyped_constant_expression_is_refused",
           "the_track_text_is_valid_after_the_prelude"
         ],
         "baked_probe": 1
@@ -2328,7 +2354,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2364,14 +2390,14 @@
           "camera_and_edits_visit_only_their_chunks"
         ],
         "spatial_bound": [
-          "bound_follows_an_unordered_draw",
-          "bound_follows_a_y_ordered_draw"
+          "bound_follows_a_y_ordered_draw",
+          "bound_follows_an_unordered_draw"
         ],
         "spatial_transition": [
-          "late_instance_bound_reaches_the_origin",
           "late_entity_bound_reaches_the_origin",
-          "overflow_flip_keeps_the_previous_scale",
-          "recycled_instance_bound_follows_its_first_place"
+          "late_instance_bound_reaches_the_origin",
+          "recycled_instance_bound_follows_its_first_place",
+          "overflow_flip_keeps_the_previous_scale"
         ]
       },
       "command": "./check.sh at render-core root"
@@ -2439,7 +2465,7 @@
       }
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2546,7 +2572,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2584,15 +2610,15 @@
           "counted_product_past_u32_is_refused",
           "counted_range_is_refused",
           "counted_record_without_pipeline_is_refused",
-          "empty_stream_keeps_its_record_and_draws_zero_vertices",
           "declined_counted_pipeline_keeps_ordinary_spans",
+          "empty_stream_keeps_its_record_and_draws_zero_vertices",
           "seeded_declined_sample_validation_is_refused",
           "seeded_ignored_count_is_refused"
         ],
         "lifetimes": [
           "allocations_belong_to_their_producer",
-          "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
           "seeded_foreign_allocation_use_is_refused",
+          "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
           "seeded_renderer_identity_bypass_is_refused_on_every_use",
           "seeded_unchecked_allocations_are_refused",
           "tokens_belong_to_the_renderer_lifetime_on_every_use"
@@ -2613,9 +2639,9 @@
           "forgetting_a_view_visits_only_its_records_and_orders",
           "private_overlay_payloads_wake_only_their_view_in_both_directions",
           "seeded_a_set_left_with_one_user_is_refused",
+          "seeded_a_single_view_tracking_geometry_users_is_refused",
           "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
           "seeded_geometry_users_rebuilt_each_frame_are_refused",
-          "seeded_a_single_view_tracking_geometry_users_is_refused",
           "seeded_private_payload_global_wake_is_refused",
           "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
           "seeded_tracking_left_to_the_host_is_refused",
@@ -2649,6 +2675,8 @@
           "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
           "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
           "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+          "slot_test.lsrk": "e3950eb88ad4c6c056bde6139670c43cc637b64e858de4bcda5b9e7e762bf7fb",
+          "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
           "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
         },
         "commands": [
@@ -2660,13 +2688,17 @@
           "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
           "node $crate/oracle/schedule/wasm.js",
           "node $crate/shared/payload_edges.js",
+          "$LASER test slot_test.lsrk",
+          "$LASER build slot_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/slot_edges.js",
           "$LASER test test.lsrk",
           "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
           "node $crate/oracle/schedule/wasm.js",
           "node $crate/shared/edges.js"
         ],
-        "native": 7,
-        "wasm": 7,
+        "native": 8,
+        "wasm": 8,
         "native_arms": 3
       }
     }
@@ -2674,16 +2706,16 @@
   "producer": {
     "1": {
       "native64": {
-        "verified_fns": 50,
-        "lean_total_sites": 115,
-        "lean_approved_sites": 71,
-        "residual_sites": 44
+        "verified_fns": 52,
+        "lean_total_sites": 136,
+        "lean_approved_sites": 82,
+        "residual_sites": 54
       },
       "wasm32": {
-        "verified_fns": 50,
-        "lean_total_sites": 115,
-        "lean_approved_sites": 71,
-        "residual_sites": 44
+        "verified_fns": 52,
+        "lean_total_sites": 136,
+        "lean_approved_sites": 82,
+        "residual_sites": 54
       }
     },
     "2": {
@@ -2736,7 +2768,7 @@
       }
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2751,10 +2783,10 @@
       "exact_game_post_selected": 1,
       "cases": {
         "changed_looks": [
-          "seeded_a_changed_look_searched_by_key_is_refused",
-          "seeded_an_entity_record_searched_by_key_is_refused",
           "a_changed_look_in_its_place_is_one_record_write",
-          "seeded_an_unchanged_payload_counted_again_is_refused"
+          "seeded_a_changed_look_searched_by_key_is_refused",
+          "seeded_an_unchanged_payload_counted_again_is_refused",
+          "seeded_an_entity_record_searched_by_key_is_refused"
         ],
         "displayed_tick": [
           "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
@@ -2763,8 +2795,8 @@
           "the_initial_frame_never_reads_a_future_tick"
         ],
         "model_limit": [
-          "the_last_model_draws_and_the_next_is_refused_before_mutation",
-          "seeded_missing_model_limit_is_refused"
+          "seeded_missing_model_limit_is_refused",
+          "the_last_model_draws_and_the_next_is_refused_before_mutation"
         ],
         "pose_reads": [
           "cached_generation_does_not_read_replacement_pose",
@@ -2774,8 +2806,8 @@
           "seeded_generation_bypass_is_refused",
           "seeded_missing_work_is_refused",
           "seeded_unconditional_cache_read_is_refused",
-          "unsubscribed_owner_reads_pending_settlement",
-          "uncached_owner_reads_count_pending_membership"
+          "uncached_owner_reads_count_pending_membership",
+          "unsubscribed_owner_reads_pending_settlement"
         ],
         "producer_time": [
           "ordinary_empty_layout_keeps_one_vertex_buffer_descriptor",
@@ -2807,14 +2839,14 @@
           "a_producer_added_after_the_first_sync_is_refused",
           "a_producer_that_takes_part_in_no_pass_is_refused",
           "a_producer_with_no_name_is_refused",
-          "a_report_of_a_simulation_that_presented_unread_is_refused",
           "a_record_with_a_clip_is_refused",
+          "a_report_of_a_simulation_that_presented_unread_is_refused",
           "a_rewrite_past_the_end_of_its_geometry_is_refused",
           "a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
           "a_view_of_no_size_is_refused",
           "a_view_that_ran_since_the_renderer_read_it_is_refused",
-          "a_view_the_renderer_never_read_is_refused",
-          "a_view_with_no_camera_is_refused"
+          "a_view_with_no_camera_is_refused",
+          "a_view_the_renderer_never_read_is_refused"
         ]
       },
       "command": "./check.sh at render-core root",
@@ -2848,6 +2880,8 @@
           "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
           "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
           "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+          "slot_test.lsrk": "e3950eb88ad4c6c056bde6139670c43cc637b64e858de4bcda5b9e7e762bf7fb",
+          "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
           "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
         },
         "commands": [
@@ -2859,13 +2893,17 @@
           "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
           "node $crate/oracle/schedule/wasm.js",
           "node $crate/shared/payload_edges.js",
+          "$LASER test slot_test.lsrk",
+          "$LASER build slot_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/slot_edges.js",
           "$LASER test test.lsrk",
           "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
           "node $crate/oracle/schedule/wasm.js",
           "node $crate/shared/edges.js"
         ],
-        "native": 7,
-        "wasm": 7,
+        "native": 8,
+        "wasm": 8,
         "native_arms": 3
       }
     }
@@ -2935,7 +2973,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2952,8 +2990,8 @@
         "gpu": [
           "a_keyed_sprite_is_drawn_over_a_look_of_its_layer_that_sorts_before_it",
           "a_look_instance_is_in_the_picture_and_gone_the_tick_it_is_not_declared",
-          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
           "a_sprite_on_an_entity_with_no_transform_is_drawn_at_the_origin",
+          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
           "a_turning_sprite_is_drawn_where_the_report_says_at_the_frames_phase",
           "after_a_lost_device_a_rebuild_draws_the_same_picture",
           "seeded_a_rebuild_that_keeps_its_handles_is_refused",
@@ -2976,8 +3014,8 @@
           "first_capture_reads_current_upload"
         ],
         "lazy_pipelines": [
-          "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
           "hints_are_ordered_and_leave_unused_handles_pending",
+          "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
           "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
         ],
         "schedule2": [
@@ -3003,8 +3041,8 @@
           "seeded_multisampled_attachments_kept_after_their_last_view_are_refused",
           "seeded_shared_depth_is_refused_by_both_schedules",
           "seeded_third_camera_matrix_omission_is_refused",
-          "final_retirement_releases_each_fresh_views_named_targets",
           "three_cameras_supply_three_depth_footprints",
+          "final_retirement_releases_each_fresh_views_named_targets",
           "three_passes_keep_each_named_targets_depth"
         ],
         "zero_base": [
@@ -3057,7 +3095,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -3072,13 +3110,13 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arrival::tests": [
-          "registration_and_cancellation_visit_only_the_named_scope",
           "cancellation_keeps_the_other_shelf",
+          "registration_and_cancellation_visit_only_the_named_scope",
           "seeded_scope_scan_is_refused"
         ],
         "shelf_waits": [
-          "two_shelves_in_one_producer_and_scope_do_not_coalesce",
-          "removal_sync_cannot_recreate_a_retired_views_wait"
+          "removal_sync_cannot_recreate_a_retired_views_wait",
+          "two_shelves_in_one_producer_and_scope_do_not_coalesce"
         ],
         "shelf_ready::model": [
           "a_new_view_resolves_a_shelf_completed_after_retirement",
@@ -3110,8 +3148,8 @@
           "readiness_visits_only_eight_and_sixty_four_pending_payloads",
           "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
           "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
-          "sprite_and_tile_arrival_law_through_two_events",
-          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose"
+          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
+          "sprite_and_tile_arrival_law_through_two_events"
         ],
         "shelf_ready::pictures::constructors": [
           "each_constructor_check_refuses_a_waiting_seed",
@@ -3180,7 +3218,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -3208,9 +3246,9 @@
           "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
         ],
         "notification_cost": [
-          "key_ordered_movers_receive_no_notifications",
           "seeded_owner_subscription_is_refused",
           "seeded_unchanged_order_lookup_is_refused",
+          "key_ordered_movers_receive_no_notifications",
           "x_only_moves_do_no_record_lookup_or_order_upload",
           "y_moves_reorder_only_subscribed_records"
         ],
@@ -3238,11 +3276,11 @@
           "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
         ],
         "told_pose": [
-          "first_subscribed_record_reads_its_pose",
           "equal_break_does_no_ordinary_sync_or_order_work",
+          "first_subscribed_record_reads_its_pose",
           "repeated_first_pose_reaches_each_subscriber",
-          "only_the_record_that_asks_is_told",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
+          "only_the_record_that_asks_is_told",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",
           "seeded_missing_break_is_refused",
           "seeded_producer_wide_notification_is_refused",
@@ -3250,7 +3288,47 @@
           "unchanged_teleport_reaches_only_the_subscribed_owner"
         ]
       },
-      "command": "./check.sh at render-core root"
+      "command": "./check.sh at render-core root",
+      "diagnostics": {
+        "rc_slot_find": "producer was not synced"
+      },
+      "refused_bypasses": {
+        "rc_slot_find": "live_gpu_screen_hud_end_to_end_and_seeded_faults"
+      },
+      "shared": {
+        "sources": {
+          "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
+          "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
+          "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
+          "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
+          "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
+          "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+          "slot_test.lsrk": "e3950eb88ad4c6c056bde6139670c43cc637b64e858de4bcda5b9e7e762bf7fb",
+          "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
+          "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
+        },
+        "commands": [
+          "$LASER test callback_test.lsrk",
+          "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/callback_edges.js",
+          "$LASER test payload_test.lsrk",
+          "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/payload_edges.js",
+          "$LASER test slot_test.lsrk",
+          "$LASER build slot_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/slot_edges.js",
+          "$LASER test test.lsrk",
+          "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/edges.js"
+        ],
+        "native": 8,
+        "wasm": 8,
+        "native_arms": 3
+      }
     }
   },
   "passes": {
@@ -3305,7 +3383,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -3320,8 +3398,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "phases::depth_tests": [
-          "seeded_admitted_depth_ties_by_instance",
-          "deferred_negative_zero_precedes_positive_zero"
+          "deferred_negative_zero_precedes_positive_zero",
+          "seeded_admitted_depth_ties_by_instance"
         ],
         "passes": [
           "a_ground_is_shaded_where_a_depth_pass_from_another_camera_saw_a_blocker",
@@ -3333,20 +3411,20 @@
           "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
           "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
           "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
-          "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
-          "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
           "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
+          "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+          "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
           "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
-          "pixel_clear_named_depth_alias_occludes_the_colour_load",
           "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
+          "pixel_clear_named_depth_alias_occludes_the_colour_load",
           "pixel_clear_scissor_and_viewport_fit_the_offscreen_attachment",
           "seeded_a_blended_pipeline_that_replaces_what_is_there_is_refused",
           "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
           "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
           "seeded_a_producers_pose_written_into_both_generations_is_refused",
-          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused",
+          "seeded_report_binding_validation_is_refused",
           "the_first_pipeline_fixes_the_default_format",
-          "seeded_report_binding_validation_is_refused"
+          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused"
         ],
         "passes::attachments": [
           "a_changed_encoded_pass_is_asked_again_at_its_frame",
@@ -3357,9 +3435,9 @@
           "pixel_clear_clears_the_bars_once_per_colour_attachment",
           "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
           "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
-          "pixel_clear_prepass_requires_matching_face_coverage",
-          "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
           "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
+          "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+          "pixel_clear_prepass_requires_matching_face_coverage",
           "seeded_rescan_of_the_encoded_pass_is_refused",
           "seeded_retarget_in_place_is_refused",
           "warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
@@ -3368,11 +3446,11 @@
         "round3": [
           "a_target_name_has_one_size_and_kind_in_a_schedule",
           "an_ordinary_view_does_not_probe_an_attached_pixel_views_configuration",
-          "refused_schedule_preserves_uploads_and_creation_commands",
-          "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
           "every_batch_is_collected_before_preparation",
-          "seeded_conflicting_target_declarations_are_refused",
+          "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
           "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
+          "refused_schedule_preserves_uploads_and_creation_commands",
+          "seeded_conflicting_target_declarations_are_refused",
           "seeded_preparation_before_schedule_or_batch_validation_is_refused"
         ]
       },
@@ -3433,7 +3511,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -3448,16 +3526,16 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arena": [
-          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::seeded_one_reservation_for_every_view_is_refused"
         ],
         "defects": [
           "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
           "defects::a_restored_simulation_its_host_presented_advances",
-          "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+          "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
           "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
           "defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
           "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
           "defects::one_advance_and_a_frame_of_each_view_draw_two_moving_cameras",
@@ -3486,22 +3564,22 @@
           "hostless::seeded_a_sync_that_uploads_the_pose_buffer_whole_is_refused",
           "hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
           "hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
-          "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
+          "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
           "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
-          "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes"
+          "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned"
         ],
         "mesh": [
           "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
           "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
           "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
           "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
-          "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
-          "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
+          "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives",
+          "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there"
         ],
         "round2_mesh": [
           "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
-          "round2_mesh::seeded_last_part_bound_is_refused",
           "round2_mesh::model_one_draws_all_256_parts",
+          "round2_mesh::seeded_last_part_bound_is_refused",
           "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
           "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels"
         ],
@@ -3511,10 +3589,10 @@
           "scheduled_pass_builder_example"
         ],
         "steady_alloc": [
-          "changing_scope_membership_allocates_nothing_after_warmup",
           "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
-          "fixture_tick_and_sync_allocate_nothing_after_warmup",
+          "changing_scope_membership_allocates_nothing_after_warmup",
           "every_transform_changes_without_presentation_allocations",
+          "fixture_tick_and_sync_allocate_nothing_after_warmup",
           "parented_movers_allocate_nothing_after_warmup",
           "resource_driven_present_allocates_nothing_after_warmup",
           "seeded_allocating_hier_sort_is_refused_by_the_same_acceptance",
@@ -3536,8 +3614,8 @@
           "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 21)",
+          "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 50) - compile",
           "render-core/src/lib.rs - (line 61) - compile fail",
@@ -3577,10 +3655,10 @@
         },
         {
           "fn": "gd_pack",
-          "loc": "line 2358:3 (57885..57908)",
+          "loc": "line 2359:3 (57900..57923)",
           "span": [
-            57885,
-            57908
+            57900,
+            57923
           ],
           "site_id": 571,
           "site_kind": "arith_overflow",
@@ -3590,10 +3668,10 @@
         },
         {
           "fn": "gd_height",
-          "loc": "line 2375:2 (58305..58322)",
+          "loc": "line 2376:2 (58320..58337)",
           "span": [
-            58305,
-            58322
+            58320,
+            58337
           ],
           "site_id": 574,
           "site_kind": "bounds_check",
@@ -3603,10 +3681,10 @@
         },
         {
           "fn": "gd_height",
-          "loc": "line 2375:2 (58305..58322)",
+          "loc": "line 2376:2 (58320..58337)",
           "span": [
-            58305,
-            58322
+            58320,
+            58337
           ],
           "site_id": 575,
           "site_kind": "arith_overflow",
@@ -3616,10 +3694,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2378:2 (58375..58421)",
+          "loc": "line 2379:2 (58390..58436)",
           "span": [
-            58375,
-            58421
+            58390,
+            58436
           ],
           "site_id": 576,
           "site_kind": "bounds_check",
@@ -3629,10 +3707,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2378:2 (58375..58421)",
+          "loc": "line 2379:2 (58390..58436)",
           "span": [
-            58375,
-            58421
+            58390,
+            58436
           ],
           "site_id": 577,
           "site_kind": "arith_overflow",
@@ -3642,10 +3720,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2379:2 (58423..58469)",
+          "loc": "line 2380:2 (58438..58484)",
           "span": [
-            58423,
-            58469
+            58438,
+            58484
           ],
           "site_id": 579,
           "site_kind": "bounds_check",
@@ -3655,10 +3733,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2382:2 (58503..58522)",
+          "loc": "line 2383:2 (58518..58537)",
           "span": [
-            58503,
-            58522
+            58518,
+            58537
           ],
           "site_id": 582,
           "site_kind": "bounds_check",
@@ -3668,10 +3746,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2382:2 (58503..58522)",
+          "loc": "line 2383:2 (58518..58537)",
           "span": [
-            58503,
-            58522
+            58518,
+            58537
           ],
           "site_id": 583,
           "site_kind": "arith_overflow",
@@ -3681,10 +3759,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2382:2 (58503..58522)",
+          "loc": "line 2383:2 (58518..58537)",
           "span": [
-            58503,
-            58522
+            58518,
+            58537
           ],
           "site_id": 584,
           "site_kind": "arith_overflow",
@@ -3694,10 +3772,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2383:2 (58524..58550)",
+          "loc": "line 2384:2 (58539..58565)",
           "span": [
-            58524,
-            58550
+            58539,
+            58565
           ],
           "site_id": 585,
           "site_kind": "arith_overflow",
@@ -3707,10 +3785,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2386:2 (58623..58675)",
+          "loc": "line 2387:2 (58638..58690)",
           "span": [
-            58623,
-            58675
+            58638,
+            58690
           ],
           "site_id": 586,
           "site_kind": "bounds_check",
@@ -3720,10 +3798,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2386:2 (58623..58675)",
+          "loc": "line 2387:2 (58638..58690)",
           "span": [
-            58623,
-            58675
+            58638,
+            58690
           ],
           "site_id": 587,
           "site_kind": "arith_overflow",
@@ -3733,10 +3811,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2387:2 (58677..58725)",
+          "loc": "line 2388:2 (58692..58740)",
           "span": [
-            58677,
-            58725
+            58692,
+            58740
           ],
           "site_id": 588,
           "site_kind": "bounds_check",
@@ -3746,10 +3824,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2387:2 (58677..58725)",
+          "loc": "line 2388:2 (58692..58740)",
           "span": [
-            58677,
-            58725
+            58692,
+            58740
           ],
           "site_id": 589,
           "site_kind": "arith_overflow",
@@ -3759,10 +3837,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2391:2 (58820..58849)",
+          "loc": "line 2392:2 (58835..58864)",
           "span": [
-            58820,
-            58849
+            58835,
+            58864
           ],
           "site_id": 590,
           "site_kind": "bounds_check",
@@ -3772,10 +3850,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2391:2 (58820..58849)",
+          "loc": "line 2392:2 (58835..58864)",
           "span": [
-            58820,
-            58849
+            58835,
+            58864
           ],
           "site_id": 591,
           "site_kind": "arith_overflow",
@@ -3785,10 +3863,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2396:3 (58908..58945)",
+          "loc": "line 2397:3 (58923..58960)",
           "span": [
-            58908,
-            58945
+            58923,
+            58960
           ],
           "site_id": 592,
           "site_kind": "bounds_check",
@@ -3798,10 +3876,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2396:3 (58908..58945)",
+          "loc": "line 2397:3 (58923..58960)",
           "span": [
-            58908,
-            58945
+            58923,
+            58960
           ],
           "site_id": 593,
           "site_kind": "arith_overflow",
@@ -3811,10 +3889,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2401:2 (59130..59157)",
+          "loc": "line 2402:2 (59145..59172)",
           "span": [
-            59130,
-            59157
+            59145,
+            59172
           ],
           "site_id": 595,
           "site_kind": "bounds_check",
@@ -3824,10 +3902,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2401:2 (59130..59157)",
+          "loc": "line 2402:2 (59145..59172)",
           "span": [
-            59130,
-            59157
+            59145,
+            59172
           ],
           "site_id": 596,
           "site_kind": "arith_overflow",
@@ -3837,10 +3915,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2402:2 (59159..59180)",
+          "loc": "line 2403:2 (59174..59195)",
           "span": [
-            59159,
-            59180
+            59174,
+            59195
           ],
           "site_id": 597,
           "site_kind": "arith_overflow",
@@ -3850,10 +3928,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2403:2 (59182..59215)",
+          "loc": "line 2404:2 (59197..59230)",
           "span": [
-            59182,
-            59215
+            59197,
+            59230
           ],
           "site_id": 598,
           "site_kind": "bounds_check",
@@ -3863,10 +3941,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2403:2 (59182..59215)",
+          "loc": "line 2404:2 (59197..59230)",
           "span": [
-            59182,
-            59215
+            59197,
+            59230
           ],
           "site_id": 599,
           "site_kind": "arith_overflow",
@@ -3876,10 +3954,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2409:2 (59465..59482)",
+          "loc": "line 2410:2 (59480..59497)",
           "span": [
-            59465,
-            59482
+            59480,
+            59497
           ],
           "site_id": 605,
           "site_kind": "arith_overflow",
@@ -3889,10 +3967,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2420:4 (59740..59767)",
+          "loc": "line 2421:4 (59755..59782)",
           "span": [
-            59740,
-            59767
+            59755,
+            59782
           ],
           "site_id": 608,
           "site_kind": "bounds_check",
@@ -3902,10 +3980,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2420:4 (59740..59767)",
+          "loc": "line 2421:4 (59755..59782)",
           "span": [
-            59740,
-            59767
+            59755,
+            59782
           ],
           "site_id": 609,
           "site_kind": "arith_overflow",
@@ -3915,10 +3993,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2421:4 (59771..59824)",
+          "loc": "line 2422:4 (59786..59839)",
           "span": [
-            59771,
-            59824
+            59786,
+            59839
           ],
           "site_id": 610,
           "site_kind": "bounds_check",
@@ -3928,10 +4006,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2421:4 (59771..59824)",
+          "loc": "line 2422:4 (59786..59839)",
           "span": [
-            59771,
-            59824
+            59786,
+            59839
           ],
           "site_id": 611,
           "site_kind": "arith_overflow",
@@ -3941,10 +4019,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2422:4 (59828..59885)",
+          "loc": "line 2423:4 (59843..59900)",
           "span": [
-            59828,
-            59885
+            59843,
+            59900
           ],
           "site_id": 613,
           "site_kind": "bounds_check",
@@ -3954,10 +4032,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2422:4 (59828..59885)",
+          "loc": "line 2423:4 (59843..59900)",
           "span": [
-            59828,
-            59885
+            59843,
+            59900
           ],
           "site_id": 615,
           "site_kind": "arith_overflow",
@@ -3967,10 +4045,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2426:3 (60020..60040)",
+          "loc": "line 2427:3 (60035..60055)",
           "span": [
-            60020,
-            60040
+            60035,
+            60055
           ],
           "site_id": 620,
           "site_kind": "bounds_check",
@@ -3980,10 +4058,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2426:3 (60020..60040)",
+          "loc": "line 2427:3 (60035..60055)",
           "span": [
-            60020,
-            60040
+            60035,
+            60055
           ],
           "site_id": 621,
           "site_kind": "arith_overflow",
@@ -3993,10 +4071,10 @@
         },
         {
           "fn": "gd_first",
-          "loc": "line 2433:3 (60170..60197)",
+          "loc": "line 2434:3 (60185..60212)",
           "span": [
-            60170,
-            60197
+            60185,
+            60212
           ],
           "site_id": 622,
           "site_kind": "bounds_check",
@@ -4006,10 +4084,10 @@
         },
         {
           "fn": "gd_first",
-          "loc": "line 2433:3 (60170..60197)",
+          "loc": "line 2434:3 (60185..60212)",
           "span": [
-            60170,
-            60197
+            60185,
+            60212
           ],
           "site_id": 623,
           "site_kind": "arith_overflow",
@@ -4019,10 +4097,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2440:2 (60324..60353)",
+          "loc": "line 2441:2 (60339..60368)",
           "span": [
-            60324,
-            60353
+            60339,
+            60368
           ],
           "site_id": 624,
           "site_kind": "bounds_check",
@@ -4032,10 +4110,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2440:2 (60324..60353)",
+          "loc": "line 2441:2 (60339..60368)",
           "span": [
-            60324,
-            60353
+            60339,
+            60368
           ],
           "site_id": 625,
           "site_kind": "arith_overflow",
@@ -4045,10 +4123,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2444:3 (60445..60474)",
+          "loc": "line 2445:3 (60460..60489)",
           "span": [
-            60445,
-            60474
+            60460,
+            60489
           ],
           "site_id": 627,
           "site_kind": "bounds_check",
@@ -4058,10 +4136,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2444:3 (60445..60474)",
+          "loc": "line 2445:3 (60460..60489)",
           "span": [
-            60445,
-            60474
+            60460,
+            60489
           ],
           "site_id": 628,
           "site_kind": "arith_overflow",
@@ -4071,10 +4149,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2446:3 (60505..60549)",
+          "loc": "line 2447:3 (60520..60564)",
           "span": [
-            60505,
-            60549
+            60520,
+            60564
           ],
           "site_id": 629,
           "site_kind": "bounds_check",
@@ -4084,10 +4162,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2446:3 (60505..60549)",
+          "loc": "line 2447:3 (60520..60564)",
           "span": [
-            60505,
-            60549
+            60520,
+            60564
           ],
           "site_id": 630,
           "site_kind": "arith_overflow",
@@ -4097,10 +4175,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2456:3 (60789..60818)",
+          "loc": "line 2457:3 (60804..60833)",
           "span": [
-            60789,
-            60818
+            60804,
+            60833
           ],
           "site_id": 631,
           "site_kind": "arith_overflow",
@@ -4110,10 +4188,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2457:3 (60821..60835)",
+          "loc": "line 2458:3 (60836..60850)",
           "span": [
-            60821,
-            60835
+            60836,
+            60850
           ],
           "site_id": 632,
           "site_kind": "bounds_check",
@@ -4123,10 +4201,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2461:4 (60943..60963)",
+          "loc": "line 2462:4 (60958..60978)",
           "span": [
-            60943,
-            60963
+            60958,
+            60978
           ],
           "site_id": 633,
           "site_kind": "bounds_check",
@@ -4136,10 +4214,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2461:4 (60943..60963)",
+          "loc": "line 2462:4 (60958..60978)",
           "span": [
-            60943,
-            60963
+            60958,
+            60978
           ],
           "site_id": 634,
           "site_kind": "arith_overflow",
@@ -4149,10 +4227,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2464:4 (60998..61018)",
+          "loc": "line 2465:4 (61013..61033)",
           "span": [
-            60998,
-            61018
+            61013,
+            61033
           ],
           "site_id": 635,
           "site_kind": "bounds_check",
@@ -4162,10 +4240,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2464:4 (60998..61018)",
+          "loc": "line 2465:4 (61013..61033)",
           "span": [
-            60998,
-            61018
+            61013,
+            61033
           ],
           "site_id": 636,
           "site_kind": "arith_overflow",
@@ -4175,10 +4253,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2475:3 (61235..61264)",
+          "loc": "line 2476:3 (61250..61279)",
           "span": [
-            61235,
-            61264
+            61250,
+            61279
           ],
           "site_id": 637,
           "site_kind": "arith_overflow",
@@ -4188,10 +4266,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2476:3 (61267..61284)",
+          "loc": "line 2477:3 (61282..61299)",
           "span": [
-            61267,
-            61284
+            61282,
+            61299
           ],
           "site_id": 638,
           "site_kind": "bounds_check",
@@ -4201,10 +4279,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2477:4 (61288..61304)",
+          "loc": "line 2478:4 (61303..61319)",
           "span": [
-            61288,
-            61304
+            61303,
+            61319
           ],
           "site_id": 639,
           "site_kind": "bounds_check",
@@ -4214,10 +4292,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2483:3 (61375..61398)",
+          "loc": "line 2484:3 (61390..61413)",
           "span": [
-            61375,
-            61398
+            61390,
+            61413
           ],
           "site_id": 643,
           "site_kind": "bounds_check",
@@ -4227,10 +4305,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2484:3 (61401..61424)",
+          "loc": "line 2485:3 (61416..61439)",
           "span": [
-            61401,
-            61424
+            61416,
+            61439
           ],
           "site_id": 644,
           "site_kind": "bounds_check",
@@ -4240,10 +4318,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2484:3 (61401..61424)",
+          "loc": "line 2485:3 (61416..61439)",
           "span": [
-            61401,
-            61424
+            61416,
+            61439
           ],
           "site_id": 645,
           "site_kind": "arith_overflow",
@@ -4253,10 +4331,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2490:3 (61530..61540)",
+          "loc": "line 2491:3 (61545..61555)",
           "span": [
-            61530,
-            61540
+            61545,
+            61555
           ],
           "site_id": 647,
           "site_kind": "arith_overflow",
@@ -4266,10 +4344,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2493:3 (61561..61584)",
+          "loc": "line 2494:3 (61576..61599)",
           "span": [
-            61561,
-            61584
+            61576,
+            61599
           ],
           "site_id": 648,
           "site_kind": "bounds_check",
@@ -4279,10 +4357,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2494:2 (61586..61598)",
+          "loc": "line 2495:2 (61601..61613)",
           "span": [
-            61586,
-            61598
+            61601,
+            61613
           ],
           "site_id": 649,
           "site_kind": "bounds_check",
@@ -4292,10 +4370,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2495:2 (61600..61616)",
+          "loc": "line 2496:2 (61615..61631)",
           "span": [
-            61600,
-            61616
+            61615,
+            61631
           ],
           "site_id": 650,
           "site_kind": "bounds_check",
@@ -4305,10 +4383,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2496:2 (61618..61644)",
+          "loc": "line 2497:2 (61633..61659)",
           "span": [
-            61618,
-            61644
+            61633,
+            61659
           ],
           "site_id": 652,
           "site_kind": "bounds_check",
@@ -4318,10 +4396,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2497:2 (61646..61672)",
+          "loc": "line 2498:2 (61661..61687)",
           "span": [
-            61646,
-            61672
+            61661,
+            61687
           ],
           "site_id": 654,
           "site_kind": "bounds_check",
@@ -4331,10 +4409,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2498:2 (61674..61686)",
+          "loc": "line 2499:2 (61689..61701)",
           "span": [
-            61674,
-            61686
+            61689,
+            61701
           ],
           "site_id": 656,
           "site_kind": "bounds_check",
@@ -4344,10 +4422,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2501:2 (61773..61786)",
+          "loc": "line 2502:2 (61788..61801)",
           "span": [
-            61773,
-            61786
+            61788,
+            61801
           ],
           "site_id": 659,
           "site_kind": "arith_overflow",
@@ -4357,10 +4435,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2502:2 (61788..61805)",
+          "loc": "line 2503:2 (61803..61820)",
           "span": [
-            61788,
-            61805
+            61803,
+            61820
           ],
           "site_id": 660,
           "site_kind": "arith_overflow",
@@ -4370,10 +4448,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2511:2 (62060..62076)",
+          "loc": "line 2512:2 (62075..62091)",
           "span": [
-            62060,
-            62076
+            62075,
+            62091
           ],
           "site_id": 663,
           "site_kind": "bounds_check",
@@ -4383,10 +4461,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2511:2 (62060..62076)",
+          "loc": "line 2512:2 (62075..62091)",
           "span": [
-            62060,
-            62076
+            62075,
+            62091
           ],
           "site_id": 664,
           "site_kind": "arith_overflow",
@@ -4396,10 +4474,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2512:2 (62078..62102)",
+          "loc": "line 2513:2 (62093..62117)",
           "span": [
-            62078,
-            62102
+            62093,
+            62117
           ],
           "site_id": 665,
           "site_kind": "bounds_check",
@@ -4409,10 +4487,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2513:2 (62104..62128)",
+          "loc": "line 2514:2 (62119..62143)",
           "span": [
-            62104,
-            62128
+            62119,
+            62143
           ],
           "site_id": 667,
           "site_kind": "bounds_check",
@@ -4422,10 +4500,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2520:4 (62230..62247)",
+          "loc": "line 2521:4 (62245..62262)",
           "span": [
-            62230,
-            62247
+            62245,
+            62262
           ],
           "site_id": 670,
           "site_kind": "bounds_check",
@@ -4435,10 +4513,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2521:4 (62251..62272)",
+          "loc": "line 2522:4 (62266..62287)",
           "span": [
-            62251,
-            62272
+            62266,
+            62287
           ],
           "site_id": 673,
           "site_kind": "bounds_check",
@@ -4448,10 +4526,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2523:4 (62283..62307)",
+          "loc": "line 2524:4 (62298..62322)",
           "span": [
-            62283,
-            62307
+            62298,
+            62322
           ],
           "site_id": 676,
           "site_kind": "bounds_check",
@@ -4461,10 +4539,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2523:4 (62283..62307)",
+          "loc": "line 2524:4 (62298..62322)",
           "span": [
-            62283,
-            62307
+            62298,
+            62322
           ],
           "site_id": 677,
           "site_kind": "arith_overflow",
@@ -4474,10 +4552,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2524:2 (62309..62338)",
+          "loc": "line 2525:2 (62324..62353)",
           "span": [
-            62309,
-            62338
+            62324,
+            62353
           ],
           "site_id": 678,
           "site_kind": "bounds_check",
@@ -4487,10 +4565,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2524:2 (62309..62338)",
+          "loc": "line 2525:2 (62324..62353)",
           "span": [
-            62309,
-            62338
+            62324,
+            62353
           ],
           "site_id": 679,
           "site_kind": "arith_overflow",
@@ -4500,10 +4578,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2526:2 (62406..62429)",
+          "loc": "line 2527:2 (62421..62444)",
           "span": [
-            62406,
-            62429
+            62421,
+            62444
           ],
           "site_id": 681,
           "site_kind": "bounds_check",
@@ -4513,10 +4591,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2527:2 (62431..62443)",
+          "loc": "line 2528:2 (62446..62458)",
           "span": [
-            62431,
-            62443
+            62446,
+            62458
           ],
           "site_id": 682,
           "site_kind": "bounds_check",
@@ -4526,10 +4604,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2529:2 (62455..62468)",
+          "loc": "line 2530:2 (62470..62483)",
           "span": [
-            62455,
-            62468
+            62470,
+            62483
           ],
           "site_id": 684,
           "site_kind": "arith_overflow",
@@ -4539,10 +4617,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2549:3 (63050..63096)",
+          "loc": "line 2550:3 (63065..63111)",
           "span": [
-            63050,
-            63096
+            63065,
+            63111
           ],
           "site_id": 690,
           "site_kind": "arith_overflow",
@@ -4552,10 +4630,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2552:3 (63135..63151)",
+          "loc": "line 2553:3 (63150..63166)",
           "span": [
-            63135,
-            63151
+            63150,
+            63166
           ],
           "site_id": 691,
           "site_kind": "bounds_check",
@@ -4565,10 +4643,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2552:3 (63135..63151)",
+          "loc": "line 2553:3 (63150..63166)",
           "span": [
-            63135,
-            63151
+            63150,
+            63166
           ],
           "site_id": 692,
           "site_kind": "arith_overflow",
@@ -4607,7 +4685,7 @@
       "arms": 3
     },
     "3": {
-      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
+      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -4625,8 +4703,8 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
+          "seeded_repeated_conversion_is_refused",
           "seeded_split_payload_run_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
@@ -4658,8 +4736,8 @@
           "counted::seeded_upload_and_probe_work_is_refused"
         ],
         "order": [
-          "complete_and_partial_chunks_preserve_the_exact_order",
           "prefixes_skip_repeated_records_across_chunks",
+          "complete_and_partial_chunks_preserve_the_exact_order",
           "seeded_full_chunk_search_is_refused"
         ],
         "pose_ends_readback": 2

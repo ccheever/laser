@@ -618,6 +618,17 @@ built on 335a4d45. The installation changed during the later
 schedule checks. The final combined run repeats those checks
 under one pin.
 
+### Renderer slot lookup
+
+The Slot boundary covers 6,892 waiting lines. The adopted
+producer_of index touches 1,974 overlapping lines in four original
+consumers. K now stores the dense cursor, external-arrival flag and
+ordered look routes. Returning a missing producer for a registered
+look prevented the original test producer from syncing. Each slot
+still holds external producers, Store users and device resources.
+The audit that started on 335a4d45 finished using the archived
+compiler for its schedule and adapter work.
+
 ### Repeated checks after each shared change
 
 All entries below use 335a4d45. The default runs each passed 500
@@ -635,3 +646,4 @@ unchanged units.
 | Registered and Uniform | 351 | 1,794 / 2,302 | 508 | 3 | 267 | 11 | 5 | 2,534 / 2,628 |
 | Producer subscriptions | 359 | 1,813 / 2,307 | 494 | 5 | 272 | 14 | 9 | 2,574 / 2,668 |
 | Store and payloads | 361 | 1,814 / 2,309 | 495 | 7 | 276 | 14 | 12 | 2,603 / 2,698 |
+| Slot lookup | 363 | 1,825 / 2,330 | 505 | 8 | 280 | 19 | 13 | 2,641 / 2,738 |
