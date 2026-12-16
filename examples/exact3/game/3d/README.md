@@ -264,6 +264,6 @@ and unchanged provider copies. None contributes to the ported totals.
 
 | Component | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Oracles and replay clients | 8,317 | 3,590 | 6,038 | 181 | 0 |
+| Oracles and replay clients | 8,317 | 3,606 | 6,038 | 181 | 0 |
 | Adapters, templates and observers | 7,081 | 1,642 | 0 | 0 | 0 |
 | Fourteen check scripts | 0 | 0 | 0 | 0 | 106 |

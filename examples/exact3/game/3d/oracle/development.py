@@ -10,12 +10,28 @@ COMMAND = ['cargo', 'test', '--jobs', '1', '--offline', '--locked', '--no-fail-f
            '-p', 'exact-game-3d', '-p', 'exact-game-sky', '--', '--test-threads=2']
 
 
-def outcomes(log, status):
+def identity(name, game):
+    # Rustdoc includes the opening fence's line number, which moves when
+    # an earlier method is replaced. Compare the complete example instead.
+    match = re.fullmatch(r'(.+?\.rs) - (.+?) \(line (\d+)\)(.*)', name)
+    if not match:
+        return name
+    path, item, line, mode = match.groups()
+    lines = (game/path).read_bytes().splitlines(keepends=True)
+    start = int(line) - 1
+    assert lines[start].lstrip().startswith(b'/// ```'), name
+    end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == b'/// ```')
+    digest = hashlib.sha256(b''.join(lines[start:end+1])).hexdigest()
+    return f'{path} - {item}{mode} [{digest}]'
+
+
+def outcomes(log, status, game):
     rows = re.findall(r'(?m)^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; '
                       r'(\d+) ignored; (\d+) measured; (\d+) filtered out;', log)
     assert rows and status in (0, 101), log[-2000:]
     totals = [sum(map(int, column)) for column in zip(*rows)]
-    cases = sorted(re.findall(r'(?m)^test (.+?) \.\.\. (ok|FAILED|ignored)(?:, .*?)?$', log))
+    cases = re.findall(r'(?m)^test (.+?) \.\.\. (ok|FAILED|ignored)(?:, .*?)?$', log)
+    cases = sorted((identity(name, game), result) for name, result in cases)
     assert totals == [sum(v == value for _, v in cases) for value in ('ok', 'FAILED', 'ignored')] + [0, 0]
     assert totals[0] and bool(status) == bool(totals[1]), log[-2000:]
     failed = [name for name, result in cases if result == 'FAILED']
@@ -38,7 +54,7 @@ def compare(run, work, tree, info):
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         raw = p.stdout + p.stderr
         (work / (label + '.log')).write_bytes(raw)
-        return outcomes(raw.decode(), p.returncode)
+        return outcomes(raw.decode(), p.returncode, cwd)
 
     stock, reference = suite('stock', tree/'game')
     trace = work/'calls.tsv'

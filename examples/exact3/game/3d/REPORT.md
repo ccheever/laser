@@ -1984,3 +1984,34 @@ development and release archive hashes and four benchmark receipts.
 The repository check at 17:38 passed in 37.73 seconds. Its 22 self-tests
 passed. The reference check covered 337 LLP documents and 2,306
 references, with zero errors and zero unchecked references.
+
+## Paired development check and audit controls
+
+The two unfiltered development commands on 15 December selected
+399 cases apiece across eight programs. Both exited 101. The first
+comparison stopped at `assert a==b and len(a)==sum(counts[:3])`.
+The three differences were rustdoc locations. Vertex examples moved
+from lines 25 and 34 to 13 and 22, and Spot::illuminance from 37
+to 39. All three passed in both builds. The comparison now reads
+the fenced examples at those locations and requires identical bytes,
+file, item, compile mode and outcome. All 399 outcomes agreed on
+the original logs. Changing the illuminance assertion in scratch
+changed its identity. Three additional controls rejected an unrelated
+failure, a filtered case and disagreement with the summary counts.
+
+The direct early-return sweep now compares the complete generated
+binding list with the K declarations. A separate check requires
+one named Rust caller for each binding seen in the 19 execution
+traces. Reassigning just the model work constructor to a different
+caller in a scratch trace produced this failure.
+
+```text
+missing successful K calls: [('g3_model_work_new', 'cluster-entries.tsv', 'cluster_pixels::room_picture')]
+```
+
+The model shader retry now visits the last representable output size.
+A scratch build with unchecked doubling restored failed as intended.
+
+```text
+error[E0080]: attempt to compute `2147483648_u32 * 2_u32`, which would overflow
+```
