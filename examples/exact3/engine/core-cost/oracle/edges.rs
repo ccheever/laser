@@ -37,6 +37,44 @@ fn main() {
         );
         println!("layout assertion precedes total overflow");
     }
+    for n in [1, 2, 3, (1usize << 32) + 7, usize::MAX] {
+        let row = rows_laws(n);
+        println!("row targets {n} {row:?}");
+        for (subject, op, _) in row {
+            if n == usize::MAX && matches!(op, drive::Op::Insert(usize::MAX)) {
+                continue;
+            }
+            println!("row name {}", rows_name(subject, op, n));
+        }
+    }
+    overflow("matrix zero", || drive::Op::matrix(0).len(), 16);
+    overflow(
+        "position max",
+        || drive::Op::Press(usize::MAX).name(10),
+        "press-middle".to_owned(),
+    );
+    for changed in [false, true] {
+        let b = exact_core_cost::notes::list(32769, changed);
+        println!(
+            "notes bytes {} hash {}",
+            b.len(),
+            b.iter()
+                .fold(0u64, |acc, &c| acc.wrapping_mul(31).wrapping_add(c as u64))
+        );
+    }
+    let anchor = "      for item in list key=item.id:\n        Counter(item=item)\n";
+    for size in [0, (1 << 20) - 13] {
+        let input = format!("{}{anchor}猫", ".".repeat(size));
+        let changed = exact_core_cost::scroll_source(&input);
+        assert!(changed.ends_with("Counter(item=item)\n猫"));
+        println!("edited bytes {}", changed.len());
+    }
+    let long = "猫".repeat(360000);
+    let diagnostics = judge(&long, Law::Flat, &[1., 1., 1., 10000.]);
+    assert!(!diagnostics.is_empty());
+    assert!(diagnostics.iter().all(|line| line.starts_with(&long)));
+    assert!(judge(&long, Law::Flat, &[1.; 4]).is_empty());
+    println!("long verdicts {}", diagnostics.len());
     let mut reads = vec![Reading::default(); 4];
     for (i, r) in reads.iter_mut().enumerate() {
         r.input = f64::NAN;

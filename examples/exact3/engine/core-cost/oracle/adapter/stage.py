@@ -26,11 +26,7 @@ c=block(c,'thread_local! {','/// Run `f`',frag('capture'))
 c=c.replace('LAYOUT_INSNS.with(|c| c.set(c.get() + cost.instructions));','capture(1,cost.instructions);')
 save('calibrate',c)
 save("classes",read("classes").replace("grid::coordinate(core.into(), reference.into())","[Class::Equal,Class::Unit,Class::Differs][crate::k::cc_grid(core.into(),reference.into()).unwrap() as usize]"))
-save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:usize,changed:bool)->Vec<u8>{
-    let mut dst=vec![0;48*n+2];
-    let len=crate::k::ec_bodies(n.try_into().unwrap(),changed as u32,&mut dst).unwrap();
-    assert_ne!(len,u32::MAX); dst.truncate(len as usize); dst
-}'''))
+save("notes",block(read("notes"),'pub fn list','const ONE:',frag("list")))
 # The build script also calls the K source rewriter.
 w=Path(os.environ['CC_WORK'])
 (w/'klink.rs').write_text('#[link(name="ccost",kind="static")] unsafe extern "C" {}\n')

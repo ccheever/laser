@@ -40,10 +40,18 @@ pub(crate) fn why(x: f64, bound: f64) -> String {
     String::from_utf8(d[..n as usize].to_vec()).unwrap()
 }
 fn message(name: &str, l: Law, p: &[u64]) -> String {
-    let mut dst = vec![0; name.len() + 1024];
-    let len = cc_verdict(name.as_bytes(), l as u32, p, &mut dst).unwrap();
+    // K copies the opaque name verbatim. Keep a one-byte placeholder
+    // for a long prefix so an empty result still means no diagnostic.
+    let long = name.len() > 1 << 20;
+    let prefix = if long { &b"_"[..] } else { name.as_bytes() };
+    let mut dst = vec![0; prefix.len() + 1024];
+    let len = cc_verdict(prefix, l as u32, p, &mut dst).unwrap();
     assert_ne!(len, u32::MAX);
     dst.truncate(len as usize);
+    if long && len != 0 {
+        assert_eq!(dst[0], b'_');
+        dst.splice(..1, name.bytes());
+    }
     String::from_utf8(dst).unwrap()
 }
 fn print_reading(name: &str, l: Law, reads: &[f64]) {
