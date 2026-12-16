@@ -63,3 +63,20 @@ over its ceiling for both binaries in one pair and only the adapter in
 a second pair. That test exercises compile_path on Notes. Its unmodified
 threshold is still enforced. The cause of the variation is unresolved.
 Do not infer speed parity from the growth predicate or the suite.
+
+## Verification boundaries
+
+A separate replay with RUST_TREE pointing to an absent directory ran
+the committed cases and cost inputs on all targets. The [joined
+benchmark](oracle/joined-baseline.txt) again peaked at 1,654,784 bytes
+for the single process. Later rounds cost more through the K ABI than
+in Rust. System load and the switch in timing within both series make
+these samples unsuitable for deciding performance parity.
+
+The style comparison uses ordinals assigned by exact equality within
+one matched pair. The K test therefore covers the decision to retry or
+publish and detects unequal ordinals. It cannot establish that layout
+or a property value was computed correctly. A per-source comparison
+also cannot exercise later operations in a Rust case after a failed
+assertion. Do not promote these partial rows without the missing driver
+and runner join.

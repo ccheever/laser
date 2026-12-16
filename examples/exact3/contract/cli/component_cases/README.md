@@ -6,8 +6,8 @@ and assertions stay in Rust. Each replay starts with fresh storage.
 
 | Rust name | K consumer or counterpart | State and release |
 |---|---|---|
-| compiled_components::exact_runner (crate-visible support module) | test_cli_component_cases_* | The runner owns kernel, data, commands and snapshots. Replay borrows observations for one comparison. |
-| reviewed::PROGRAMS | test_cli_component_cases_reviewed_* | Static name and source pairs in the Rust oracle. A case keeps its source alive through both lowering attempts. |
+| compiled_components::exact_runner (crate-visible support module) | `test_cli_component_cases_*` | The runner owns kernel, data, commands and snapshots. Replay borrows observations for one comparison. |
+| reviewed::PROGRAMS | `test_cli_component_cases_parity_*` and `cli_component_request` | Static name and source pairs in the Rust oracle. A case keeps its source alive through both lowering attempts. |
 | reviewed::alias_chain | cli_component_alias_chain | K writes into a synchronous byte loan. The caller releases it after comparison. |
 
 ## Test dependencies and join
@@ -67,7 +67,8 @@ the schedule on the source bytes. They cannot reconstruct the package,
 font or design context of a path compile. Compare every byte of the
 encoded plans, refusals and ordered cost tuples before crediting the
 adapter. The full suite additionally runs the original path compiles.
-The two suites use the same disposable tree. Test files are checked
+The two suites use the same disposable tree. The raw output is stored in
+`oracle/stock.log.gz` and `oracle/adapted.log.gz`. Test files are checked
 against the pin before each run. The main check rejects new named
 failures. A matching stock failure does not earn rung 3.
 
@@ -88,7 +89,9 @@ in vendor/base are verified against the newest published snapshot.
 
 The Rust oracle and supplemental tests occupy 269 lines including
 the 40-line benchmark. The text adapter uses 106 Rust lines and
-68 lines of Python installation code. It reuses the sibling locations
+68 lines of Python installation code. The other Python harness files
+total 659 lines, alongside the 9-line launcher, 8-line Wasm host and
+33 lines of K control tests. It reuses the sibling locations
 forwarder in scratch. The remaining capture, replay and verification
 scripts and private K controls are scaffolding. None of those lines,
 the generated bindings or the vendored base count toward Rust coverage.
