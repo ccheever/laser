@@ -26,6 +26,7 @@ export PORT_DIR="$OUT" PORT_ABI="$OUT/abi/port.rs"
 export PKG_CONFIG_PATH="$(dirname "$OUT")/alsa:${PKG_CONFIG_PATH:-}"
 cd "$OUT/copy/game"
 cargo check --offline --locked --target wasm32-unknown-unknown -p exact-game-os-text
+cargo test --offline --locked --no-fail-fast -p exact-game-os-text --lib --test os_glyphs
 cargo test --offline --locked --no-fail-fast -p exact-game-vector-swarm
 ```
 

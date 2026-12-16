@@ -94,13 +94,17 @@
       "exact-game-os-text": {
         "passed": 4,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       },
       "chronobounce": {
         "passed": 5,
         "failed": 1,
         "ignored": 0,
-        "error": "inished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/f2046468595d34b7/out/game_loop-f2046468595d34b7)\n\nrunning 3 tests\n@done=got_inspect\n@done=got_install\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/bbe5c383ca6a4ca1/out/render_end_to_end-bbe5c383ca6a4ca1)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\n@done=got_inspect\n@done=got_install\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (3997130) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
+        "failures": [
+          "tests/render_end_to_end.rs::chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu"
+        ],
+        "error": "inished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/31546029ca5fbd3f/out/game_loop-31546029ca5fbd3f)\n\nrunning 3 tests\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\n@done=got_inspect\n@done=got_install\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/378e96235ba53a84/out/render_end_to_end-378e96235ba53a84)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\n@done=got_inspect\n@done=got_install\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (1251829) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
       }
     }
   },
@@ -186,6 +190,66 @@
       "code": 101
     },
     {
+      "command": "$OUT/apple-test --answer",
+      "code": 0
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 0
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 101
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 0
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 101
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 0
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 101
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 0
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 101
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 0
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 101
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 0
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 101
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 0
+    },
+    {
+      "command": "$OUT/apple-test --answer",
+      "code": 101
+    },
+    {
       "command": "$OUT/apple-test",
       "code": 0
     },
@@ -238,242 +302,6 @@
       "code": 0
     },
     {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
       "command": "cargo test --no-fail-fast --offline --locked -p exact-game-os-text",
       "code": 0
     },
@@ -490,75 +318,227 @@
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/4e41426d8e80f451/out/exact_game_os_text-4e41426d8e80f451 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/3b591118e2cac411/out/exact_game_os_text-3b591118e2cac411 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/b6af0bfcfb8a43fd/out/os_glyphs-b6af0bfcfb8a43fd --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/733af6b975b72f16/out/os_glyphs-733af6b975b72f16 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/4e41426d8e80f451/out/exact_game_os_text-4e41426d8e80f451 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/3b591118e2cac411/out/exact_game_os_text-3b591118e2cac411 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-run --offline --locked -p exact-game-os-text --test port_answer --message-format=json",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-os-text/9996230ef5379843/out/port_answer-9996230ef5379843 --exact uses_answer --nocapture",
       "code": 101
     },
     {
@@ -634,6 +614,15 @@
       ]
     }
   },
+  "apple_refused_stock_answers": {
+    "got_apple_info": 101,
+    "got_apple_space": 101,
+    "got_apple_face": 101,
+    "got_apple_text": 101,
+    "got_apple_step": 101,
+    "got_apple_glyph": 101,
+    "got_apple_raster": 101
+  },
   "apple_refused_skips": {
     "got_apple_info": {
       "test": "scripted Apple calls",
@@ -664,6 +653,111 @@
       "exit": 101
     }
   },
+  "sweeps": {
+    "decode.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "1deb57f1e69f19d6f09a3b82c55f86014493644d5c7c652713bdfbdbb3269971",
+      "rows": 40,
+      "current": false
+    },
+    "engine.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "1deb57f1e69f19d6f09a3b82c55f86014493644d5c7c652713bdfbdbb3269971",
+      "rows": 40,
+      "current": false
+    },
+    "fallback.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "1deb57f1e69f19d6f09a3b82c55f86014493644d5c7c652713bdfbdbb3269971",
+      "rows": 40,
+      "current": false
+    },
+    "packet.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "1deb57f1e69f19d6f09a3b82c55f86014493644d5c7c652713bdfbdbb3269971",
+      "rows": 40,
+      "current": false
+    },
+    "session.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "1deb57f1e69f19d6f09a3b82c55f86014493644d5c7c652713bdfbdbb3269971",
+      "rows": 40,
+      "current": false
+    },
+    "apple.lsrk": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "739581c79fcb00dd9492e6b8010e1a123aabd007663f89ba4dbc5fad5a771645",
+      "rows": 40,
+      "current": true
+    }
+  },
+  "fixed": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "66f209e0ea3bc24b2b3852ad6f1ec20c30ef6dea936aa94831bd875aba9d6ff3",
+    "stage": "Wasm then three arms",
+    "rejected": [
+      "length",
+      "format",
+      "width",
+      "height",
+      "bearing",
+      "metrics",
+      "glyph",
+      "advance",
+      "font",
+      "scale",
+      "fire",
+      "bolt",
+      "shield",
+      "star",
+      "alpha",
+      "selector",
+      "space",
+      "bridge",
+      "cache",
+      "eviction",
+      "retry",
+      "line-limit",
+      "gap",
+      "rebase",
+      "newline",
+      "scratch",
+      "calls",
+      "dispatch",
+      "capacity",
+      "saturate",
+      "fallback",
+      "format-size",
+      "empty-line",
+      "line-output",
+      "bitmap-pixels",
+      "bitmap-meta",
+      "badge-buffer",
+      "letter-buffer",
+      "release",
+      "android",
+      "face",
+      "resume",
+      "discard-empty",
+      "locked-once",
+      "badge-limit",
+      "exact-cache",
+      "empty-first-line",
+      "apple_utf16",
+      "apple_height",
+      "apple_metrics",
+      "apple_source",
+      "apple_ui",
+      "apple_traits",
+      "apple_name",
+      "apple_slots",
+      "apple_capacity",
+      "apple_origin",
+      "apple_size",
+      "apple_alpha"
+    ],
+    "cached": true
+  },
   "platform_skips": [
     "Real CoreText and CoreGraphics",
     "Metal painter submission and readback"
@@ -671,13 +765,17 @@
   "stock": {
     "passed": 4,
     "failed": 0,
-    "ignored": 0
+    "ignored": 0,
+    "failures": []
   },
   "stock_dependent": {
     "passed": 5,
     "failed": 1,
     "ignored": 0,
-    "error": "result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/75bc351ee894f95f/out/game_loop-75bc351ee894f95f)\n\nrunning 3 tests\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/af26389a4cbb2fb6/out/render_end_to_end-af26389a4cbb2fb6)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (3642668) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
+    "failures": [
+      "tests/render_end_to_end.rs::chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu"
+    ],
+    "error": " result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/game_loop.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/75bc351ee894f95f/out/game_loop-75bc351ee894f95f)\n\nrunning 3 tests\ntest rewind_command_and_rfc8259_hud_json_escaping ... ok\ntest apple_world_mounts_and_handles_fire_rewind_and_reset ... ok\ntest chronobounce_exercises_migration_foresight_rewind_audio_png_and_autosave ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n     Running tests/render_end_to_end.rs ($CARGO_TARGET_DIR/debug/build/chronobounce/af26389a4cbb2fb6/out/render_end_to_end-af26389a4cbb2fb6)\n\nrunning 3 tests\ntest chronobounce_bakes_and_verifies_all_painter_slice2_shaders ... ok\ntest chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu ... FAILED\ntest seeded_chronobounce_refuses_bundle_missing_overlay_selection ... ok\n\nfailures:\n\n---- chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu stdout ----\n\nthread 'chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu' (846825) panicked at fixtures/chronobounce/tests/render_end_to_end.rs:184:10:\nwgpu native comparison device: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    chronobounce_renders_arena_pill_blur_and_exgl_glyphs_on_wgpu\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p chronobounce --test render_end_to_end`\n   Doc-tests chronobounce\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p chronobounce --test render_end_to_end`\n"
   },
   "integration_calls": [
     "got_bitmap_len",
@@ -772,5 +870,25 @@
       "test": "unittests src/lib.rs",
       "exit": 101
     }
+  },
+  "refused_stock_answers": {
+    "got_bitmap_len": 101,
+    "got_decode_bitmap": 101,
+    "got_decode_line": 101,
+    "got_doc_finish": 101,
+    "got_doc_next": 101,
+    "got_encode_bitmap": 101,
+    "got_encode_line": 101,
+    "got_inspect": 101,
+    "got_install": 101,
+    "got_line_words": 101,
+    "got_lookup": 101,
+    "got_raster": 101,
+    "got_scratch": 101,
+    "got_shape": 101,
+    "got_shape_request": 101,
+    "got_shape_space": 101,
+    "got_store": 101,
+    "got_web": 101
   }
 }

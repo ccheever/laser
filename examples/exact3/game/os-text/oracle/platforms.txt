@@ -1,34 +1,33 @@
 cargo check --offline --locked --target wasm32-unknown-unknown -p exact-game-os-text
 exit 0
-    Finished `dev` profile [optimized + debuginfo] target(s) in 1m 55s
+    Finished `dev` profile [optimized + debuginfo] target(s) in 4m 46s
 
-cargo test --offline --locked --no-fail-fast -p exact-game-os-text
+cargo test --offline --locked --no-fail-fast -p exact-game-os-text --lib --test os_glyphs
 exit 0
-    Finished `test` profile [optimized + debuginfo] target(s) in 4.97s
+    Finished `test` profile [optimized + debuginfo] target(s) in 2m 56s
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 cargo test --offline --locked --no-fail-fast -p exact-game-vector-swarm
 exit 101
-    Finished `test` profile [optimized + debuginfo] target(s) in 12.76s
+    Finished `test` profile [optimized + debuginfo] target(s) in 9.41s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 failures:
 
----- vector_swarm_runs_compute_indirect_and_painter_on_wgpu_and_handles_commands stdout ----
-
-thread 'vector_swarm_runs_compute_indirect_and_painter_on_wgpu_and_handles_commands' (4016668) panicked at fixtures/vector-swarm/tests/end_to_end.rs:440:10:
-wgpu native comparison device: "no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in"
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
 ---- seeded_overlap_keeps_the_later_visible_drone_on_top stdout ----
 
-thread 'seeded_overlap_keeps_the_later_visible_drone_on_top' (4016664) panicked at fixtures/vector-swarm/tests/end_to_end.rs:294:81:
+thread 'seeded_overlap_keeps_the_later_visible_drone_on_top' (1529677) panicked at fixtures/vector-swarm/tests/end_to_end.rs:294:81:
 called `Result::unwrap()` on an `Err` value: "no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- vector_swarm_runs_compute_indirect_and_painter_on_wgpu_and_handles_commands stdout ----
+
+thread 'vector_swarm_runs_compute_indirect_and_painter_on_wgpu_and_handles_commands' (1529681) panicked at fixtures/vector-swarm/tests/end_to_end.rs:440:10:
+wgpu native comparison device: "no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in"
 
 ---- vector_swarm_runs_end_to_end_on_vulkan_with_validation_and_resize stdout ----
 
-thread 'vector_swarm_runs_end_to_end_on_vulkan_with_validation_and_resize' (4016669) panicked at fixtures/vector-swarm/tests/end_to_end.rs:741:57:
+thread 'vector_swarm_runs_end_to_end_on_vulkan_with_validation_and_resize' (1529682) panicked at fixtures/vector-swarm/tests/end_to_end.rs:741:57:
 bake Vulkan bundle: "cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1"
 
 
@@ -37,7 +36,7 @@ failures:
     vector_swarm_runs_compute_indirect_and_painter_on_wgpu_and_handles_commands
     vector_swarm_runs_end_to_end_on_vulkan_with_validation_and_resize
 
-test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
 error: test failed, to rerun pass `-p exact-game-vector-swarm --test end_to_end`
    Doc-tests exact_game_vector_swarm
