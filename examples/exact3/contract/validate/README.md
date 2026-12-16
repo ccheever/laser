@@ -133,7 +133,8 @@ own sources, builds with Lean and forced checks, runs the private tests,
 compares the committed Rust vectors byte for byte, requires each answer
 at the vector's smallest workspace (oracle/workspace.txt, which the gate
 regenerates from the reference K and compares) and probes ten other word
-loans per input. A copy that passes all of that then runs the gate's
+loans per input, and runs d at its minimum, one below, half and zero.
+A copy that passes all of that then runs the gate's
 generated differential against stock Rust (20,000 plans
 from seed 1; PORT_MUTATE_INPUTS changes the count). A mutant that times
 out is rebuilt from kmutate's own fault list and rerun once with a
@@ -142,9 +143,10 @@ counts as a survivor. The driver fails on an unexpected survivor or an
 obsolete equivalence claim. It writes fresh results under
 `$CARGO_TARGET_DIR/port-validate/kmutate`.
 
-The per-file TSVs in oracle/kmutate are the latest run on compiler
-335a4d45: 328 faults, 320 refused and 8 survivors, each explained as
-equivalent in mutation-survivors.tsv. An earlier sample's survivors were
+The per-file TSVs in oracle/kmutate are the latest run, on compiler
+3214567e after the arena rewrite, of every file: 328 faults, 320
+refused and 8 survivors, each explained as equivalent in
+mutation-survivors.tsv. An earlier sample's survivors were
 traced to tests and vectors in oracle/kmutate/recheck.tsv (commit
 8bfb84554); that file was dropped because its test names and equivalence
 claims no longer match these sources, and it is kept only in git history.
