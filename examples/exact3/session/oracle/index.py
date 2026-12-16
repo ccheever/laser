@@ -326,6 +326,8 @@ def check(rows,mode,library):
     landed=[name for name in rows if Path(name).is_dir()]
     implementations=[name for name in landed if Path(name,"sources.order").exists()
                      or any(Path(name).glob("*.lsrk"))]
+    if mode=="build":
+        return joined(implementations,build_only=True)["ok"]
     if mode=="shared":
         return subprocess.call(["./shared/check.sh"])==0
     if mode=="joined":

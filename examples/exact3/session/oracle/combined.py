@@ -336,7 +336,8 @@ def link_transport_owner(dest,run,laser,report):
                           "send":hashlib.sha256(send.encode()).hexdigest(),"archive":recipe.splitlines()}
 
 
-def joined(groups,publish=None):
+def joined(groups,publish=None,*,build_only=False):
+    """Compile the same graph in both modes. Keep test evidence separate."""
     laser=os.environ["LASER"]
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
     report=dict(groups=groups,compiler_pin=os.environ["K_PIN"],commands=[],ok=False)
@@ -349,19 +350,25 @@ def joined(groups,publish=None):
                 raise RuntimeError(report["commands"][-1]+"\n"+(p.stdout+p.stderr).replace(tmp,"$BUILD")[-4000:])
             return p.stdout
         try:
-            shutil.copyfile("checks/oracle/wasm.js",dest/"wasm.js")
-            report["shared"]=exercise(run,dest,laser)
-            print("Cross-module record round trips",report["shared"]["tested"],flush=True)
+            if not groups:
+                raise ValueError("no session K implementations found")
+            if not build_only:
+                shutil.copyfile("checks/oracle/wasm.js",dest/"wasm.js")
+                report["shared"]=exercise(run,dest,laser)
+                print("Cross-module record round trips",report["shared"]["tested"],flush=True)
             assemble(groups,dest,report)
-            for arch in ("native64","wasm32"):
-                v=json.loads(run(laser,"verify","session.lsrk","--lean","--target="+arch,"--json"))
-                assert v["ok"] and v["lean_certify_ok"]
-                report[arch]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"])
+            if not build_only:
+                for arch in ("native64","wasm32"):
+                    v=json.loads(run(laser,"verify","session.lsrk","--lean","--target="+arch,"--json"))
+                    assert v["ok"] and v["lean_certify_ok"]
+                    report[arch]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"])
             run(laser,"build","session.lsrk","--lean","--release","--emit-abi",".","--static-lib","libsession.a")
             run(laser,"build","session.lsrk","--lean","--release","--target=wasm32","-o","session.wasm")
             if "transport" in groups:
                 link_transport_owner(dest,run,laser,report)
             report["artifacts"]={name:(dest/name).stat().st_size for name in ("libsession.a","session.wasm")}
+            if not all(report["artifacts"].values()):
+                raise ValueError("empty session build artifact")
             if publish is not None:
                 for name in ("session.rs","libsession.a"):
                     shutil.copyfile(dest/name,publish/name)
@@ -370,5 +377,6 @@ def joined(groups,publish=None):
         except Exception as e:
             report["error"]=str(e).replace(str(dest),"$BUILD")
             print("Join failed",report["error"],flush=True)
-    Path("joined.json").write_text(json.dumps(report,indent=2)+"\n")
+    if not build_only:
+        Path("joined.json").write_text(json.dumps(report,indent=2)+"\n")
     return report
