@@ -4342,3 +4342,20 @@ Arbitrary game factories, typed mutable slots, bake callbacks
 and equality with side effects stay bound to the producer.
 The owner banks, pins and publication point are shared with
 Frames. Keep detached staging independent until commit.
+
+## Tree interpolation replay after the Game Math tie change
+
+### Tree
+
+The combined run at 4fbbad378b reached tree/oracle/run.py line
+57 and stopped before the two Lean checks. I repeated the vendor
+comparison at 657af75642. There is one mismatch.
+
+    AssertionError: tree/vendor/game/math/shader_fns.lsrk
+    tree/vendor/game/math/shader_fns.lsrk ../math/shader_fns.lsrk differ: byte 565, line 19
+
+Refresh that file verbatim from game/math/shader_fns.lsrk. Keep
+the byte comparison and rerun Tree with the updated dependency.
+I tried this in a scratch copy. Both versions of math_cases.between
+produce the same 3,805 bytes across the three interpolation paths.
+The changed min and max tie handling lies outside those paths.
