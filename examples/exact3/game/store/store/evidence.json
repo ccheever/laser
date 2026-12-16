@@ -65,23 +65,23 @@
   "scope": "Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.",
   "rung1": {
     "native64": {
-      "approved": 463,
+      "approved": 465,
       "residual": 157,
-      "functions": 190
+      "functions": 191
     },
     "wasm32": {
-      "approved": 463,
+      "approved": 465,
       "residual": 157,
-      "functions": 190
+      "functions": 191
     }
   },
   "joined": {
-    "declarations": 528,
-    "source_sha256": "30c3cd6490598d1583d76cab7a78e4fbbe7991797ff259fb754e7fe8f743c1f1",
+    "declarations": 529,
+    "source_sha256": "4da179f7146a0deecb826887222b4be23155579c581771fac56aff4ca5ad78ae",
     "native64": {
-      "approved": 523,
+      "approved": 525,
       "residual": 192,
-      "functions": 222
+      "functions": 223
     },
     "imports": [
       "GsSpan",
@@ -1036,6 +1036,7 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_page_bits.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagebytes.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_paged.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pageseq.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagetext.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagewalk.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_permute.lsrk --json --native-timeout-ms 3600000",
@@ -1360,6 +1361,10 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_retired.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_window.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_words.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_cap.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_check.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_full.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_text.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_occupancy.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_payload.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_removal.lsrk --json --native-timeout-ms 3600000",
@@ -1597,17 +1602,10 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit"
-    ],
-    "sections": [
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/base && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/index && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/holds && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/store && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/save && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/marks && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/query && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
-      "cd $LANE_ROOT/laser/examples/exact3/game/store/paged && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json"
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape"
     ]
   }
 }

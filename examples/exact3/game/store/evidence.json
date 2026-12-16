@@ -26,8 +26,8 @@
   "coverage": {
     "by_rung": {
       "0": {
-        "files": 11,
-        "rust_lines": 3169
+        "files": 8,
+        "rust_lines": 2535
       },
       "1": {
         "files": 0,
@@ -38,8 +38,8 @@
         "rust_lines": 0
       },
       "3": {
-        "files": 50,
-        "rust_lines": 15416
+        "files": 53,
+        "rust_lines": 16050
       },
       "4": {
         "files": 0,
@@ -49,8 +49,8 @@
     "statuses": {
       "complete": 3,
       "partial": 27,
-      "replayed": 20,
-      "untouched": 11
+      "replayed": 23,
+      "untouched": 8
     },
     "ledgers": {
       "base/coverage.csv": 7,
@@ -391,13 +391,13 @@
     "paged": {
       "files": 8,
       "rust_lines": 1610,
-      "state": "open",
+      "state": "lead",
       "ready": "yes",
       "coverage": {
         "by_rung": {
           "0": {
-            "files": 5,
-            "rust_lines": 778
+            "files": 2,
+            "rust_lines": 144
           },
           "1": {
             "files": 0,
@@ -408,8 +408,8 @@
             "rust_lines": 0
           },
           "3": {
-            "files": 3,
-            "rust_lines": 832
+            "files": 6,
+            "rust_lines": 1466
           },
           "4": {
             "files": 0,
@@ -417,9 +417,10 @@
           }
         },
         "statuses": {
-          "untouched": 5,
+          "untouched": 2,
           "partial": 2,
-          "complete": 1
+          "complete": 1,
+          "replayed": 3
         },
         "ledgers": {
           "paged/coverage.csv": 8
@@ -428,7 +429,8 @@
       "sources": [
         "paged/cursor.lsrk",
         "paged/difference.lsrk",
-        "paged/directory.lsrk"
+        "paged/directory.lsrk",
+        "paged/schema.lsrk"
       ],
       "check": "passed"
     }
@@ -638,12 +640,12 @@
     }
   },
   "joined": {
-    "declarations": 528,
-    "source_sha256": "30c3cd6490598d1583d76cab7a78e4fbbe7991797ff259fb754e7fe8f743c1f1",
+    "declarations": 529,
+    "source_sha256": "4da179f7146a0deecb826887222b4be23155579c581771fac56aff4ca5ad78ae",
     "native64": {
-      "approved": 523,
+      "approved": 525,
       "residual": 192,
-      "functions": 222
+      "functions": 223
     },
     "imports": [
       "GsSpan",
@@ -677,7 +679,7 @@
     ],
     "built": true
   },
-  "source_sha256": "66c09aa7e74adfe0a5668b6bee6ad7437bc4481021085bcd6ea9408e5e8e88ee",
+  "source_sha256": "e9acda94f0a48e915ca567fd31511e584054d1326dd7c9ec7c8579caf75e3141",
   "replay_imports": [
     "GsSpan",
     "GsEntity",
@@ -759,6 +761,7 @@
       "deriveops": 72,
       "watchops": 6,
       "slotdata": 1040,
+      "pageseq": 5,
       "pagewalk": 47,
       "pagebytes": 42,
       "pagetext": 4,
@@ -771,8 +774,8 @@
       "binding": 11,
       "poisoned": 2
     },
-    "sha256": "2c898057cfcb7c4cff8078b9854a82acde7e50faa2cab69a5f1fa7bfd375b616",
-    "tests": 58,
+    "sha256": "fed9a9be7d71701434e21d1e47084fc6d972247a39943a7f6e463d18c614ec07",
+    "tests": 59,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -994,6 +997,10 @@
       "slot_payload",
       "slot_occupancy",
       "slot_removal",
+      "seq_check",
+      "seq_full",
+      "seq_text",
+      "seq_cap",
       "lend_stale",
       "lend_writer",
       "lend_iter",
@@ -1084,6 +1091,7 @@
       "pagewalk",
       "pagetext",
       "slotdata",
+      "pageseq",
       "lendops",
       "planops",
       "spanruns",
@@ -1123,17 +1131,17 @@
   ],
   "rung1": {
     "native64": {
-      "approved": 463,
+      "approved": 465,
       "residual": 157,
-      "functions": 190
+      "functions": 191
     },
     "wasm32": {
-      "approved": 463,
+      "approved": 465,
       "residual": 157,
-      "functions": 190
+      "functions": 191
     }
   },
-  "wasm_tests": 58,
+  "wasm_tests": 59,
   "page": {
     "rejected": [
       "slab_retain",
@@ -1377,7 +1385,7 @@
       }
     },
     "bypass": {
-      "controls": 24,
+      "controls": 25,
       "rejected": [
         "directory.gs_at",
         "directory.gs_len",
@@ -1512,7 +1520,8 @@
         "store.gs_paged_publish",
         "store.gs_clone_step",
         "store.gs_destroy_step",
-        "store.gs_prepared_contract"
+        "store.gs_prepared_contract",
+        "store.gs_paged_schema"
       ],
       "replaced": [
         "store.gs_listed_slot",
@@ -1527,7 +1536,8 @@
         "store.gs_paged_publish",
         "store.gs_clone_step",
         "store.gs_destroy_step",
-        "store.gs_prepared_contract"
+        "store.gs_prepared_contract",
+        "store.gs_paged_schema"
       ]
     },
     "scope": "Operations identified by group ledgers and bypass entries. Unported Rust bodies remain linked.",
@@ -1545,11 +1555,11 @@
     }
   },
   "totals": {
-    "portable_rows": 9149,
-    "three_arm_tests": 87,
+    "portable_rows": 9154,
+    "three_arm_tests": 88,
     "bounded_three_arm_tests": 36,
-    "wasm_tests": 123,
-    "rejected": 300
+    "wasm_tests": 124,
+    "rejected": 304
   },
   "commands": {
     "setup": [
@@ -1704,6 +1714,7 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_page_bits.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagebytes.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_paged.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pageseq.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagetext.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagewalk.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_permute.lsrk --json --native-timeout-ms 3600000",
@@ -2028,6 +2039,10 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_retired.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_window.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_words.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_cap.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_check.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_full.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_text.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_occupancy.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_payload.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_removal.lsrk --json --native-timeout-ms 3600000",
@@ -2265,7 +2280,10 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit"
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape"
     ],
     "sections": [
       "cd $LANE_ROOT/laser/examples/exact3/game/store/base && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
