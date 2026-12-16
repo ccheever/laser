@@ -100,7 +100,7 @@ No changes to the compiler were needed. The layout unit dependency is
 the lead's vendored copy. The radix tree replaces the ordered set and
 the session directory replaces Rc allocation for K callers. This group
 needs neither libm nor a Rust hash table in production. The Rust bridge
-keeps a map of views only to satisfy existing Rc return signatures.
+keeps a vector of optional views only to satisfy existing Rc return signatures.
 External user implementations of Shaper and CollectShapes and the
 contents of a cache table remain with their providers.
 
@@ -183,7 +183,7 @@ The paragraph allocator uses a cached contiguous end for sequential
 allocations. Its fragmented path orders occupied slots in an Arena
 min-heap, with O(S log S) worst-case work and O(S) temporary storage
 for S slots. The native owner appends a scalar suffix to its arena and updates
-any borrowed-string cache. Repeated isolated holes between live line
+the stable Rust string view. Repeated isolated holes between live line
 records can still require a scan or a larger arena.
 
 ## Retained storage and large loans
@@ -198,11 +198,11 @@ and packed store are gone. Only K maps a public ID to a view slot.
 The adapter retains typed Rc values because the stock trait returns
 them and the unchanged graph drains them as Steps.
 
-Paragraph identity wraps one owner session. A bare From construction
-only installs the UTF-8 and digest in K. Hash queries use the stored
-digest. The first request for a Rust reference copies the bytes back.
-This can temporarily cost a second payload, plus arena spare capacity.
-An explicit capacity reservation initializes the Rust view up front.
+Paragraph identity wraps one owner session. The K owner retains UTF-8
+and a digest. A stable String view costs a second payload, plus spare
+capacity. Construction from a Rust String reuses that allocation for
+the copy returned by K. Construction from a slice pays for this view
+even if callers only read the hash. This removes deferred cache state.
 A shared push detaches once. No reference into an arena escapes a call.
 
 On the first run the old formatter aborted where Rust returned a
@@ -249,7 +249,7 @@ multi-gigabyte allocation. The physical formatter case still allocates
 the entire 430 MB input and verifies the entire Rust result.
 The equivalence file includes two older results outside this sample.
 
-## Final archive
+## December 15 archive
 
 I ran the group gate on Linux x86-64 from a source archive of
 aad4b55c1c, with KPORT and LANE_ROOT unset. The earlier clean build
@@ -274,3 +274,36 @@ The generated comparison covered 1,112,064 scalar values,
 2,048 surrogates, 1,200,000 valid cases and
 1,200,000 malformed strings. See [evidence.json](evidence.json)
 for both pins, commands, digests and per-entry results.
+
+## December 16 ownership review
+
+The full clean-archive baseline at 81acaeefc8 passed with the same
+evidence as the December 15 run on 3214567e. The standalone build
+and benchmark also passed. All subsequent tests use that compiler.
+The lead's shared declarations and source order were unchanged.
+
+For lines, a single K owner call now handles cancellation, holds,
+outstanding readers, unlinking and reclaiming the packed block. The
+typed graph drains the original values once. Previously the adapter
+also looped over the separate packed representation. K calculates
+the remaining native hash budget and compares canonical record words,
+including upper endpoint halves. Rust no longer retains a registry
+of TypeIds. The caller's opaque projection can change on each borrow.
+Rust checks the actual downcast and invokes the selected FnOnce.
+
+For shaping, K compares both full-width range keys and all remaining
+fields, and commits the last cluster of each accepted run window.
+A rejected window leaves the cursor unchanged. The adapter supplies
+nonoverlapping chunks. The borrowed string view uses an eager copy,
+reusing an owned input allocation. The retained owner still cannot
+return a borrowed slice. Minimal failing sources for these two open
+interfaces are in repro/. Both source rows remain partial at rung 3.
+
+The native generator now compares float bits even for NaNs. It found
+the size query returning 0x7fc00000 for 0x7fc12345. The K ABI uses
+the original payload for size, fallback and glyph copies. It sets
+the quiet bit on NaN metric products to match this Rust target.
+This behavior is measured on Linux x86-64. The generator also checks
+both paragraph constructors, changes each glyph component independently,
+compares equality and unused hash credit, and varies each position of
+the ordering key, including endpoints above u32 and shared paragraphs.

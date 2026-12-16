@@ -68,8 +68,8 @@ and reference comparisons with the compiler named in the file.
 The native overlay now keeps the line blocks and both index trees
 in K arenas. K grows them, assigns view slots and owns their reuse.
 The Rust HashMap is gone. K also retains the paragraph bytes and
-rolling hash across calls. Borrowed Rust views are materialized on
-demand and kept coherent on append. Separate K tests cover arena
+rolling hash across calls. The stable Rust view is populated at
+construction and extended from K on append. Separate K tests cover arena
 growth, lookup, release, byte copies, overflow and hash continuity.
 The native refusal driver also checks detachment and a four-byte
 scalar across the paragraph import boundary.
@@ -125,9 +125,9 @@ toolchain to retest. Neither check is skipped by this group.
 ## macOS F5 and Linux F3 • cache and glyph hashing
 
 The cache keeps a K descriptor across callbacks. The K operations
-query presence, commit initialization, compare type tokens and clear
-the slot on close. Rust maps opaque TypeId values to tokens, owns the
-object and checks the concrete borrow after K chooses a match. The
+query presence, commit initialization, gate access to a projected
+borrow and clear the slot on close. Rust holds the object and uses one
+checked downcast for each projection. The TypeId registry is gone. The
 provider can project a different object per call. The cache counter
 test checks callback ordering and mismatch handling. A constructor
 that unwinds leaves the descriptor empty.
@@ -174,6 +174,23 @@ a 36-word offer after freeing two 26-word blocks in 60 words. The split
 test holds a third live block across reuse. Fragmented scans still cost
 linear time, and separate holes around live blocks can require growth.
 
+## December 16 follow-up
+
+The owner now releases packed storage and decides when to retire
+typed records or leave them with external readers. It never schedules
+another graph release for the packed copy. The dispatch checks include
+four equality implementations and the K credit calculation. The
+validation entry takes all four native endpoints and carries cluster
+order between loans. Ordering uses a single K call for both the
+endpoint comparison and the tie break.
+
+An intermediate overlay missed the accepts_glyph substitution. The
+dispatch control rejected it with `AssertionError: ['glyph']`.
+Restoring that route fixed the failure. Bitwise generation also found
+the native font-size mismatch `0x7fc00000 != 0x7fc12345`. K now
+transports payloads through the integer representation and preserves
+the stock multiplication result for signaling NaNs.
+
 ## Remaining scope
 
 The shared layout records and physical loans still have u32 lengths.
@@ -181,8 +198,8 @@ In particular, line storage and paragraph data must fit the arena.
 The generated owner binding limits individual native slice arguments
 to i32::MAX elements. Paragraph import and export use smaller chunks.
 The adapter supplies each packed line offer as one argument. Rust
-retains Rc and Weak views, typed Vec and String values, the TypeId
-registry, checked downcasts, external provider and generic trait
+retains Rc and Weak views, typed Vec and String values,
+checked downcasts, external provider and generic trait
 callbacks, derived value traits and graph retirement. The generated
 owner cannot lend a Rust reference that outlives a call. A named K
 function parameter cannot invoke an arbitrary captured Rust closure.

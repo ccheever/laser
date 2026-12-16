@@ -415,7 +415,74 @@ fn float_matrix() -> usize {
     cases
 }
 
+// Pick a different position in an otherwise equal lexicographic key.
+// Include equal content with independent allocations and a shared clone.
+fn order(s: &str, rng: &mut Rng, case: u32) {
+    let a = ShapeInput {
+        paragraph: ShapeParagraph::from(s),
+        target: 0..s.len(),
+        context: 0..s.len(),
+        font: FontId(rng.next()).at_size(f32::from_bits(rng.bits())),
+        features: FeatureSetId(rng.next()),
+        level: BidiLevel(rng.next() as u8),
+        script: Script(rng.next()),
+        lang: Lang(rng.next()),
+        metric_revision: (rng.next() as u64) << 32 | rng.next() as u64,
+    };
+    let mut b = a.clone();
+    match case % 15 {
+        0 => b.target.start = usize::MAX,
+        1 => b.target.end += 1usize << 32,
+        2 => b.context.start += 1usize << 32,
+        3 => b.context.end = usize::MAX,
+        4 => b.font = FontId(rng.next()),
+        5 => b.font = a.font.at_size(f32::from_bits(rng.bits())),
+        6 => b.features = FeatureSetId(rng.next()),
+        7 => b.level = BidiLevel(rng.next() as u8),
+        8 => b.script = Script(rng.next()),
+        9 => b.lang = Lang(rng.next()),
+        10 => b.metric_revision ^= 1u64 << 50,
+        11 => b.metric_revision ^= 1,
+        12 => b.paragraph.push(rng.scalar()),
+        13 => b.paragraph = ShapeParagraph::from(s.to_string()),
+        _ => (),
+    }
+    let (a, b) = if case % 2 == 0 { (&a, &b) } else { (&b, &a) };
+    let mut ranges = [0; 8];
+    let mut words = [0; 24];
+    for (i, key) in [a, b].into_iter().enumerate() {
+        ranges[4 * i..][..4].copy_from_slice(&[
+            key.target.start as u64,
+            key.target.end as u64,
+            key.context.start as u64,
+            key.context.end as u64,
+        ]);
+        words[12 * i + 4..][..8].copy_from_slice(&[
+            key.font.0,
+            key.font.size().to_bits(),
+            key.features.0,
+            key.level.0.into(),
+            key.script.0,
+            key.lang.0,
+            key.metric_revision as u32,
+            (key.metric_revision >> 32) as u32,
+        ]);
+    }
+    let actual = k::la_text_order_request(
+        if case % 2 == 0 { 9 } else { 17 },
+        &ranges,
+        &words,
+        a.paragraph.as_bytes(),
+        b.paragraph.as_bytes(),
+        a.paragraph.hash(),
+        b.paragraph.hash(),
+    )
+    .unwrap();
+    assert_eq!(actual.cmp(&0), a.cmp(b), "ordering {case}");
+}
+
 fn main() {
+    let mut keys = Rng(20261216);
     let float_cases = float_matrix();
     let seed = 20261215;
     let mut rng = Rng(seed);
@@ -463,6 +530,7 @@ fn main() {
         }
         assert!(bytes(s.as_bytes(), i % 2 == 0));
         assert!(bytes(s.as_bytes(), i % 2 != 0));
+        order(&s, &mut keys, i);
         shape(&s, &mut rng);
         line(&mut rng);
         generated += 1;
@@ -475,6 +543,6 @@ fn main() {
     }
     assert_eq!(invalid, generated);
     println!(
-        "{{\"seed\":{seed},\"float_cases\":{float_cases},\"scalars\":{scalars},\"surrogates\":{surrogates},\"generated_text_shape_line\":{generated},\"invalid_utf8\":{invalid}}}"
+        "{{\"seed\":{seed},\"ordering_seed\":20261216,\"ordering_cases\":{generated},\"float_cases\":{float_cases},\"scalars\":{scalars},\"surrogates\":{surrogates},\"generated_text_shape_line\":{generated},\"invalid_utf8\":{invalid}}}"
     );
 }
