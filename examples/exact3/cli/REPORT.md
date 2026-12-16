@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 19:21 Pacific
+## December 15, 19:25 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -66,7 +66,10 @@ Startup matched 103 paired processes. All 129 cases per backend,
 1,480 Wasm calls and 45 directed changes passed. The expanded Wasm
 suite passed 1,797 calls. See launch/research.md for the two
 equivalent mutations and startup cost. The first joined archive failed
-with missing cache objects. The retry uses a separate cache.
+with missing cache objects. The retry built its archive using a separate cache.
+The joined run through static web matched all 200 named outcomes,
+with 8,051 approved and 4,471 residual sites. The two preflight
+cases and both sets of four web cases passed. Rung 3 stays blocked.
 
 The December 15 release measurement with invocation installed
 matched status and normalized output for 376 executions. Help and
@@ -78,9 +81,9 @@ The raw samples are in oracle/process.json.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 21 | 10,097 | 9 source files and 12 Rust test files |
+| 0 | 18 | 9,649 | 9 source files and 9 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 42 | 8,619 | Twenty-one complete sources, nine partial sources and twelve replayed test files |
+| 2 | 45 | 9,067 | Twenty-one complete sources, nine partial sources and fifteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
