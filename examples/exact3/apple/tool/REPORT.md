@@ -1,30 +1,28 @@
 # Apple tool lead handoff
 
-The crate remains incomplete. The lead owns controls, selection and catalogue. The interface,
-frozen types and writer manifest are in examples/exact3/apple/tool on
-branch lane/apple-tool-lead. The 97 shared records retain their original
-digest. The inventory check matched all 274 files and 117,666 lines
-exactly once across 34 groups in prerequisite order.
+Catalogue is the only retained group. All 33 other groups are open and
+ready in GROUPS.tsv. The 97 shared records and 646 fields still match
+the frozen interface. Aggregate coverage includes landed writer results.
+The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
-| Highest rung | Lead files | Lead Rust lines |
-| --- | ---: | ---: |
-| 0 | 10 | 4,881 |
-| 1 | 0 | 0 |
-| 2 | 15 | 4,795 |
-| 3 | 0 | 0 |
-| 4 | 0 | 0 |
+| Highest rung | Catalogue files | Catalogue lines | All files | All lines |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 5 | 2,129 | 211 | 95,080 |
+| 1 | 0 | 0 | 2 | 850 |
+| 2 | 3 | 1,772 | 61 | 21,736 |
+| 3 | 0 | 0 | 0 | 0 |
+| 4 | 0 | 0 | 0 | 0 |
 
-Seven lead source files are complete at rung 2. They cover control_hooks.rs,
-gesture_hooks.rs, selection/fields.rs, selection/canvas.rs, selection.rs
-plus catalogue_remote.rs and catalogue_store.rs. Catalogue.rs is partial at rung 2. The lead has 25 paths and 9,676 lines across three tables. The
-other 249 paths and 107,990 lines are assigned to 31 open groups, 19
-marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
-Admission can use the haptics completion in PLAN.md. Catalogue can begin
-with its store and the frozen host artifact handoff. Discovery and
-verification still require the catalogue input provider. Prebuilt can
-start on its independent registry, recipe and builder lease. Core can
-start on archive arguments and artifact selection. Swift can start
-on catalogue and argument selection, SDUI and row raster hooks.
+Catalogue store and remote are complete at rung 2. The main catalogue
+file is partial. The lead is publishing the remaining shared interfaces
+and porting compiler input checks. Rung 3 remains open. The stock Swift
+size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
+needs an isolated service. The process test targeting PID 1 stays excluded.
+
+## Historical checks and handoffs
+
+The following entries retain their original merge, compiler and ownership
+context. The aggregate above and aggregate.csv give the current totals.
 
 After merging 549c1a092f, 216 paths and 96,645 lines remain at rung 0.
 Rung 1 has 11 paths and 4,385 lines, one complete and ten partial.
