@@ -22,3 +22,18 @@ below zero on each primary workload and an integrated comparison before
 considering adoption. Record output storage and process peak memory separately.
 Keep shipping Rust while parity is unresolved. This lane excludes independent
 reviews. Astra, Fable and Neon seats remain open.
+
+## Catalogue reassessment
+
+[observed] The Rust selector returns one of 32 distinct byte pairs. Comparing
+both strings for every input resolves a unique handle. The first replay
+approved 3 of 3 production sites and rejected the admission substitution on
+32 inputs. The selector is allocation-free. It adds a u32 lookup at the ABI.
+Using one pair avoids returning two potentially inconsistent selections.
+The scene providers own generation and the adapter only lends constants.
+No change to the language is proposed for this section.
+
+[observed] The first paired run (4096 passes over 64 flags per sample)
+measured +135.8% for the K ABI relative to optimized
+Rust. Combined peak RSS was 3866624 bytes. This loss
+includes call and lookup costs. See benchmark.json for raw samples.

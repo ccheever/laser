@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/images.rs,238,src,untouched,0,,Pending
-apple/tool/src/build/scene_headers.rs,193,src,untouched,0,,Pending
+apple/tool/src/build/scene_headers.rs,193,src,complete,2,sources/scene_headers.lsrk,All 64 catalogue inputs and both header byte strings. Integration pending.
 apple/tool/src/build/vectors.rs,108,src,untouched,0,,Pending
 apple/tool/tests/image_load.rs,932,test,untouched,0,,Pending
 apple/tool/tests/image_resident.rs,244,test,untouched,0,,Pending
