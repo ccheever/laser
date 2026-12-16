@@ -105,3 +105,25 @@ The nine paired samples in bench.json gave medians of 18,971,250 ns and
 This also ran with other lanes busy. The result includes validation and
 the generated ABI on the K side. It says little about live style or host
 latency.
+
+## Fault coverage and remaining weaknesses
+
+The first arithmetic and predicate sample bypassed the multiple-declaration
+refusal. Two private tests now check all seven lookup refusal texts and
+buffers, selection hints and newline bounds. The first schema sample
+bypassed the missing-ID guard, unreachable for a valid table. Isolating
+the checked name write made a missing ID testable. The next sample exposed
+a write after a failed prefix. The writer test now checks no progress
+on that entry. All 36 sampled changes were refused, six in each of six
+files. See oracle/mutations for the substitutions. These are samples.
+The full command separately requires six output or boundary changes to
+cause test failures on the three-arm runner.
+
+The oracle materializes 46 position strings, 119 linked observations
+and 16 style names. Generated inputs make one million calls per parser
+and one million selection calls in the native differential program.
+Only the frozen vectors, schema tests and private cases travel to all
+four targets. The typed host loan is a projection. It does not test a
+second independent client or prove heap ownership for a live session.
+Neither an integrated pass on one target nor a matching stock failure
+would discharge the package gate.

@@ -22,12 +22,12 @@
       "$LASER build inspect.lsrk --release --lean --target=wasm32 -o inspect.wasm"
     ],
     "native64": {
-      "approved": 1018,
-      "residual": 496
+      "approved": 1264,
+      "residual": 648
     },
     "wasm32": {
-      "approved": 1018,
-      "residual": 496
+      "approved": 1264,
+      "residual": 648
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -37,7 +37,20 @@
       "rustc --edition=2021 -O positions.rs -L . -lstatic=inspect -o positions",
       "./positions vectors",
       "./positions fuzz",
+      "rustc --edition=2021 -O $GROUP/oracle/unicode.rs -o unicode",
+      "./unicode",
+      "$LASER test suite.lsrk --json",
+      "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "node $GROUP/oracle/wasm.js suite.wasm",
+      "$LASER test fault.lsrk --json",
+      "$LASER test fault.lsrk --json",
+      "$LASER test fault.lsrk --json",
+      "$LASER test fault.lsrk --json",
+      "$LASER test fault.lsrk --json",
+      "$LASER test fault.lsrk --json",
       "cargo build --locked --offline -p exact-cli --bins --message-format=json",
+      "rustc --edition=2021 -O property.rs -Ldependency=rustlib $CARGO_ARTIFACT_FLAGS",
+      "./property",
       "rustc --edition=2021 -O vectors.rs -L . -lstatic=inspect $CARGO_ARTIFACT_FLAGS",
       "./vectors",
       "./vectors fuzz",
@@ -49,20 +62,27 @@
       "./bypass ses_inspect_describe",
       "./bypass ses_inspect_studio",
       "./bypass ses_style_read",
-      "./bypass ses_inspect_located",
-      "rustc --edition=2021 -O $GROUP/oracle/unicode.rs -o unicode",
-      "./unicode",
-      "$LASER test suite.lsrk --json",
-      "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
-      "node $GROUP/oracle/wasm.js suite.wasm",
-      "$LASER test fault.lsrk --json",
-      "$LASER test fault.lsrk --json",
-      "$LASER test fault.lsrk --json",
-      "$LASER test fault.lsrk --json",
-      "$LASER test fault.lsrk --json"
+      "./bypass ses_inspect_located"
     ],
-    "position_vectors": 90,
+    "position_vectors": 92,
     "generated_per_position_entry": 1000000,
+    "debug_table_verified": true,
+    "wasm": 192,
+    "tests": 192,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "b\"`; near names: \"",
+      "b\"  authored at \"",
+      "b\" keys \"",
+      "line<=4294967295",
+      "node>4294967295",
+      "b\"studio tick\""
+    ],
+    "style_properties": 16,
     "linked_vectors": 119,
     "generated_targets": 1000000,
     "missing_bindings_refused": [
@@ -73,21 +93,6 @@
       "ses_inspect_studio",
       "ses_style_read",
       "ses_inspect_located"
-    ],
-    "debug_table_verified": true,
-    "wasm": 171,
-    "tests": 171,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ],
-    "refused": [
-      "b\"  authored at \"",
-      "b\" keys \"",
-      "line<=4294967295",
-      "node>4294967295",
-      "b\"studio tick\""
     ]
   }
 }
