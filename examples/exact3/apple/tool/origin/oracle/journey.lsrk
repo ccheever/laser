@@ -1,0 +1,103 @@
+from "types.lsrk" import AtSpan
+
+// Test-only replay. Each checkpoint borrows three ordered atom lists from
+// the Rust fixture. Retain the account list, including order and repeats.
+record AtOriginSeen:
+	labels: u32
+	accounts: AtSpan
+	storage: u32
+
+fn at_origin_same_list(rows: Slice[u32], a, b: AtSpan) -> bool:
+	if a.length!=b.length: return false
+	for i in 0..<a.length:
+		if rows[a.start+i]!=rows[b.start+i]: return false
+	return true
+
+fn at_origin_login(bits: u32) -> bool:
+	return (bits&1)!=0 and ((bits&6)==6 or (bits&24)==24)
+
+fn at_origin_checkpoint(rows: Slice[u32], start, index: u32, edit seen: Slice[AtOriginSeen]) -> u32:
+	facets fuel
+	requires index<seen.len
+	var p=start
+	var labels: u32=0
+	var storage: u32=0
+	var accounts=AtSpan(start: 0, length: 0)
+	for group in 0..<3:
+		if p>=rows.len: return 0xffffffff
+		let count=rows[p]
+		p+=1
+		if count>rows.len-p: return 0xffffffff
+		if group==1:
+			accounts=AtSpan(start: p, length: count)
+		else:
+			for i in 0..<count:
+				let token=rows[p+i]
+				if token>31: return 0xffffffff
+				if group==0: labels=labels|(1<<token)
+				else: storage=storage|(1<<token)
+		p+=count
+	seen[index]=AtOriginSeen(labels:, accounts:, storage:)
+	return p
+
+// Symbols in order: Sign in, Sign out, A, B, profile A, alpha, beta.
+// Storage atoms: session, pair zero, pair one, and unknown observations.
+@export_abi
+pub fn at_origin_journey(rows: Slice[u32], refreshes: u64) -> u32:
+	facets fuel
+	var seen: FixedArray[AtOriginSeen, 9]=fixed_new()
+	var p: u32=0
+	var errors: u32=0
+	for i in 0..<9:
+		p=at_origin_checkpoint(rows:, start: p, index: i, edit seen: seen.as_mut_slice())
+		if p==0xffffffff: return p
+		let storage=seen[i].storage
+		if (storage&32)!=0: errors=errors|16
+		if i==2 or i==3 or i==5 or i==6 or i==8:
+			if not at_origin_login(bits: storage): errors=errors|32
+	let cold=seen[0]
+	let signed=seen[1]
+	let a=seen[4]
+	let b=seen[7]
+	let back=seen[8]
+	if (cold.labels&3)!=1: errors=errors|1
+	if cold.accounts.length!=0 or not at_origin_same_list(rows:, a: a.accounts, b: signed.accounts) or not at_origin_same_list(rows:, a: b.accounts, b: seen[6].accounts): errors=errors|2
+	if (signed.labels&52)!=52 or signed.accounts.length!=1: errors=errors|4
+	if (cold.storage&31)!=0 or not at_origin_login(bits: signed.storage): errors=errors|8
+	if p>=rows.len: return 0xffffffff
+	let count=rows[p]
+	p+=1
+	if count>rows.len-p: return 0xffffffff
+	var grants: u32=0
+	var prefix: u32=0
+	for i in 0..<count:
+		let event=rows[p+i]
+		if event==0: continue
+		if event==2: grants+=1
+		if prefix<3:
+			if event==prefix+1: prefix+=1
+			else: prefix=4
+	p+=count
+	if refreshes!=1 or grants!=1 or prefix!=3: errors=errors|64
+	if (seen[2].labels&48)!=48: errors=errors|128
+	var first=false
+	var held=false
+	while p<rows.len:
+		let n=rows[p]
+		p+=1
+		if n>rows.len-p: return 0xffffffff
+		var bits: u32=0
+		for j in 0..<n:
+			let item=rows[p+j]
+			if item>31: return 0xffffffff
+			bits=bits|(1<<item)
+		if not first and (bits&12)!=0:
+			first=true
+			held=(bits&36)==36
+		p+=n
+	if not held: errors=errors|256
+	if (a.labels&33)!=1 or (b.labels&65)!=1: errors=errors|512
+	if (a.storage&31)!=1 or (b.storage&31)!=1: errors=errors|1024
+	if (seen[5].labels&40)!=8 or (seen[6].labels&96)!=64: errors=errors|2048
+	if (back.labels&100)!=36 or back.accounts.length!=2: errors=errors|4096
+	return errors

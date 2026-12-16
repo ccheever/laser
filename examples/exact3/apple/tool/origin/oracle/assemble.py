@@ -5,7 +5,7 @@ from projections import declarations
 
 def join(root, work):
     paths=[root/f for f in (root/'order').read_text().splitlines()]
-    snapshot=root/'../../../base/snapshot/007'
+    snapshot=max((p for p in (root/'../../../base/snapshot').iterdir() if p.name.isdecimal()),key=lambda p:int(p.name))
     for path in paths:
         if path.parent==root/'vendor/base':
             assert path.read_bytes()==(snapshot/path.name).read_bytes()
