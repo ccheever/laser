@@ -957,3 +957,83 @@ test only compared the return code. Checking the unchanged header
 also detects publication to a short destination. The layer tests now
 include absent shelf state with nonempty glyph sizes and an unflipped
 pivot away from the center.
+
+### What the revised checks cover
+
+The ten sample revisions reconstituted all ten test programs and
+packed mutation drivers byte for byte. [The manifest](oracle/completion-manifest.json)
+includes each vendor tree digest, compiler, checker, K module, both
+vector sets and exact trial. Layer and example retries used the
+subsequent tests. No previous count was promoted to the new pin.
+
+Of 367 copied files, 366 are game dependencies and one is base text.
+At 42c52d628e I refreshed core/content/content and fx/owner and
+copied 168 additional provider files including the shared rows.
+These changes left the joined source, archive, binding and Wasm
+identical. Neither refreshed file contributes to the join.
+
+The MIR inspector follows the generated result through unwrap and
+rejects a wildcard discard. The stock variants prepend a generated
+call, leave the entire original body in place and drop the value.
+They compile separately. Synthetic arguments establish no runtime
+equivalence. Runtime evidence comes from Rust comparisons, visits
+after native calls, per-case counts, bypass controls and the focused
+substitutions. An arbitrary conditional fallback in an unprobed
+branch could escape this local use check.
+
+The generated Rust layout checks put G2Held at 56 bytes before the
+instance key. Each pending view adds four bytes. G2Display occupies
+16 bytes. The shader writer borrows up to eight u32 size words.
+These are representation costs. The frame RSS below also includes
+Rust allocations, executable pages and unrelated game state.
+
+All six optimization profiles returned zero sign differences in
+the original anchor and projection loops. The final gate now rejects
+a nonzero difference count, including mixed-zero extrema. On this
+arm64 target a separate optimized Rust probe matched the minimum
+and maximum from g2_projection for all four ordered pairs of zeros.
+The rule is still fixed in the K body. No x86-64 result is inferred
+from the local comparison.
+
+### Measured cost after the source completion pass
+
+The [paired sort measurements](oracle/order-completion.csv) gave
+795,625 ns for Rust, 804,708 ns for K and 810,125 ns for the Rust repeat
+over 524,288 calls per sample. The median paired changes were
+−0.57% [−2.42%, +2.84%] for K and +0.91% [+0.16%, +3.72%] for the repeat.
+All checksums matched. Both sides have a forced call boundary,
+a 65,536-byte input and an eight-byte digest. Neither allocates
+inside the loop. Inlining in shipping Rust may change the result.
+
+The [frame measurements](oracle/frames-completion.csv) compare the
+shipping game release configuration with the same build using the
+mixed implementation without tracing. Executable sizes were
+2,712,880 and 2,849,360 bytes. The benchmarks use three warmup
+triples and 21 recorded triples in rotating order. The 95% intervals
+are from 5,000 paired bootstrap resamples with seed 2031. Each frame
+process runs 10,000 warm CPU frames. Times are medians in ns/frame.
+They exclude setup, GPU submission and encoding. Median peak RSS in
+KiB includes the entire process. The encoded packets matched in every
+run, including warmups. Positive changes indicate a slowdown.
+
+| Workload | Rust | Mixed | Rust repeat | Mixed vs Rust | Repeat vs Rust | Peak RSS KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty | 231.76 | 232.03 | 233.72 | −0.87% [−4.32%, +7.62%] | +1.22% [−4.43%, +8.75%] | 4,112 / 4,128 / 4,128 |
+| 16,384 particles | 650.27 | 711.68 | 662.92 | +7.78% [+5.22%, +11.96%] | +0.93% [−2.86%, +6.16%] | 4,480 / 4,544 / 4,496 |
+| Lantern 50 | 1,488.96 | 1,547.95 | 1,504.60 | +8.28% [−4.18%, +21.06%] | +6.60% [−2.52%, +18.05%] | 7,072 / 7,152 / 7,024 |
+| Lantern 80 | 1,749.79 | 1,617.96 | 1,526.28 | −10.03% [−25.22%, +2.40%] | −11.35% [−23.49%, −1.89%] | 7,040 / 7,104 / 7,056 |
+
+The comparison uses the median of the within-triple ratios. Dividing
+the separate timing medians can give a different answer, particularly
+on the sort workload. Every frame packet matched. Median peak RSS
+increased by 16 to 80 KiB and the mixed executable grew by 136,480
+bytes. No other benchmark or build in this lane ran during timing.
+
+Keep shipping Rust. With 16,384 particles the mixed slowdown was
+7.78% and even the lower limit of the paired interval was 5.22%.
+The other three frame intervals and the sort interval crossed zero.
+The Rust repeat at tick 80 was also faster, so that sample gives no
+reason to credit the apparent improvement to K. The next performance
+investigation should separate the particle history, payload transfer,
+ABI call count and renderer publication costs in full frames. This
+run does not identify the cause of the regression.
