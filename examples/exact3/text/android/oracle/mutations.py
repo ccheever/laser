@@ -26,7 +26,7 @@ def changed(row,occurrence):
 
 def control(out,laser,src):
     # Compiler errors do not count as a detected semantic change.
-    wasm.compile_wasm(out,laser,src,False)
+    wasm.compile_wasm(out,laser,src,False,witnesses=True)
     r=subprocess.run(wasm.command(out),capture_output=True,text=True,timeout=45)
     if r.returncode==0: return False
     assert 'AssertionError' in r.stderr or 'RuntimeError' in r.stderr,r.stderr

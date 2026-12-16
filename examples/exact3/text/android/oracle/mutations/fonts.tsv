@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-fonts.lsrk	16	1	true	false	refused	6	var same=true
-fonts.lsrk	18	1	!=	==	refused	7	if names[pos+2+j]!=as_u32(key[j]):
-fonts.lsrk	19	1	false	true	refused	4	same=false
-fonts.lsrk	21	1	same	false	refused	7	if same: return id
-fonts.lsrk	24	1	not names.push(key.len) or not names.push(weight)	false	refused	4	if not names.push(key.len) or not names.push(weight): return TA_NONE
-fonts.lsrk	26	1	not names.push(as_u32(key[j]))	true	refused	6	if not names.push(as_u32(key[j])): return TA_NONE
-fonts.lsrk	32	1	!=	==	refused	5	if ta_intern(edit names: faces, key: TA_REGULAR, weight: 400)!=0: return false
-fonts.lsrk	34	1	!=	==	refused	7	if ta_intern(edit names: langs, key: b"", weight: 0)!=0: return false
-fonts.lsrk	35	1	true	false	refused	4	return true
-fonts.lsrk	42	1	index==id	false	refused	8	if index==id: return pos
-fonts.lsrk	51	1	pos<names.len	false	SURVIVED	6	while pos<names.len:
-fonts.lsrk	52	1	index>=start	true	SURVIVED	4	if index>=start: break
-fonts.lsrk	57	1	not reply.push(names[i])	true	refused	6	if not reply.push(names[i]): return false
-fonts.lsrk	70	1	<	<=	refused	0	for i in 0..<value.len:
-fonts.lsrk	72	1	true	false	refused	4	return true
-fonts.lsrk	84	1	>	>=	refused	6	if n>rest.len: return false
-fonts.lsrk	84	1	n>rest.len	false	SURVIVED	4	if n>rest.len: return false
-fonts.lsrk	87	1	and	or	refused	4	if i>0 and not stem.push(124): return false
-fonts.lsrk	87	1	not	(removed)	refused	4	if i>0 and not stem.push(124): return false
-fonts.lsrk	94	1	at!=text.len	false	SURVIVED	7	if at!=text.len: return false
-fonts.lsrk	94	1	false	true	SURVIVED	5	if at!=text.len: return false
-fonts.lsrk	98	1	stacks[pos]==id	false	refused	5	if stacks[pos]==id:
-fonts.lsrk	101	1	<	<=	refused	1	for i in 0..<span: stacks.pop()
-fonts.lsrk	107	1	not	(removed)	refused	8	if not stacks.push(id) or not stacks.push(stem.len) or not stacks.push(kind): return false
-fonts.lsrk	108	1	<	<=	refused	1	for i in 0..<stem.len:
-fonts.lsrk	109	1	not stacks.push(as_u32(stem[i]))	false	refused	7	if not stacks.push(as_u32(stem[i])): return false
-fonts.lsrk	109	1	not stacks.push(as_u32(stem[i]))	true	refused	6	if not stacks.push(as_u32(stem[i])): return false
-fonts.lsrk	114	1	false	true	SURVIVED	5	if not ta_append(edit key:, value: b":w"): return false
-fonts.lsrk	116	1	<=	<	refused	5	while d<=weight/10: d=d*10
-fonts.lsrk	118	1	not	(removed)	refused	4	if not key.push(as_u8(48+(weight/d)%10)): return false
-fonts.lsrk	137	1	bold	false	refused	5	if bold: default_weight=700
-fonts.lsrk	142	1	pos<stacks.len	false	refused	6	while pos<stacks.len:
-fonts.lsrk	142	1	<	<=	refused	7	while pos<stacks.len:
-fonts.lsrk	144	1	stacks[pos]==custom.index	true	SURVIVED	4	if stacks[pos]==custom.index:
-fonts.lsrk	148	1	<	<=	refused	0	for i in 0..<n:
-fonts.lsrk	155	1	not found	true	refused	7	if not found:
-fonts.lsrk	156	1	family==1	true	refused	4	if family==1:
-fonts.lsrk	158	1	family==2	true	refused	5	else if family==2:
-fonts.lsrk	158	1	family==2	false	refused	5	else if family==2:
-fonts.lsrk	163	1	!=	==	refused	6	if weight!=400 and not ta_weight(edit key:, weight:): return TA_NONE
+fonts.lsrk	16	1	not names.push(2)	false	refused	7	if not names.push(2): return false
+fonts.lsrk	25	1	not names.push(0)	false	refused	8	if not names.push(0): return false
+fonts.lsrk	27	1	cursor>2+delta	false	refused	10	while cursor>2+delta:
+fonts.lsrk	43	1	true	false	refused	6	return true
+fonts.lsrk	52	1	<	<=	refused	0	for j in 0..<key.len: hash=ta_mix(hash:, byte: as_u32(key[j]))
+fonts.lsrk	54	1	!=	==	refused	7	while names[2+cap+slot]!=0:
+fonts.lsrk	60	1	names[pos+2+j]!=as_u32(key[j])	true	refused	8	if names[pos+2+j]!=as_u32(key[j]):
+fonts.lsrk	60	1	!=	==	refused	13	if names[pos+2+j]!=as_u32(key[j]):
+fonts.lsrk	76	1	faces.len==0	false	refused	7	if faces.len==0:
+fonts.lsrk	90	1	false	true	refused	10	if not reply.push(start): return false
+fonts.lsrk	90	1	not reply.push(start)	true	refused	8	if not reply.push(start): return false
+fonts.lsrk	92	1	<	<=	refused	1	for i in pos..<names.len:
+fonts.lsrk	93	1	not	(removed)	refused	7	if not reply.push(names[i]): return false
+fonts.lsrk	100	1	<	<=	refused	0	for i in 0..<n:
+fonts.lsrk	122	1	false	true	refused	8	if base_validate(part)!=as_u64(n): return false
+fonts.lsrk	122	1	base_validate(part)!=as_u64(n)	false	refused	8	if base_validate(part)!=as_u64(n): return false
+fonts.lsrk	123	1	false	true	refused	7	if i>0 and not stem.push(124): return false
+fonts.lsrk	123	1	i>0 and not stem.push(124)	true	refused	9	if i>0 and not stem.push(124): return false
+fonts.lsrk	123	1	i>0 and not stem.push(124)	false	refused	11	if i>0 and not stem.push(124): return false
+fonts.lsrk	125	1	>=	>	refused	7	if n>=7 and part.eq_at(0,b"family:"):
+fonts.lsrk	130	1	at!=text.len	true	refused	7	if at!=text.len: return false
+fonts.lsrk	134	1	stacks[pos]==id	false	refused	6	if stacks[pos]==id:
+fonts.lsrk	134	1	stacks[pos]==id	true	refused	6	if stacks[pos]==id:
+fonts.lsrk	140	1	true	false	refused	7	if lengths.len==0: return true
+fonts.lsrk	143	1	not	(removed)	refused	11	if not stacks.push(id) or not stacks.push(stem.len) or not stacks.push(kind): return false
+fonts.lsrk	145	1	not stacks.push(as_u32(stem[i]))	true	refused	7	if not stacks.push(as_u32(stem[i])): return false
+fonts.lsrk	150	1	not ta_append(edit key:, value: b":w")	true	refused	7	if not ta_append(edit key:, value: b":w"): return false
+fonts.lsrk	150	1	not	(removed)	refused	12	if not ta_append(edit key:, value: b":w"): return false
+fonts.lsrk	154	1	not key.push(as_u8(48+(weight/d)%10))	true	refused	6	if not key.push(as_u8(48+(weight/d)%10)): return false
+fonts.lsrk	164	1	not custom.present and not generic.present	true	refused	7	if not custom.present and not generic.present:
+fonts.lsrk	164	1	not	(removed)	refused	6	if not custom.present and not generic.present:
+fonts.lsrk	183	1	stack and not ta_append(edit key:, value: b"stack:")	false	refused	9	if stack and not ta_append(edit key:, value: b"stack:"): return TA_NONE
+fonts.lsrk	185	1	not	(removed)	refused	11	if not key.push(as_u8(stacks[pos+3+i])): return TA_NONE
+fonts.lsrk	187	1	<	<=	SURVIVED	20	if weight<100: default_weight=100
+fonts.lsrk	188	1	weight>900	true	refused	7	if weight>900: default_weight=900
+fonts.lsrk	190	1	stacks[pos+2]==2	true	refused	7	if stacks[pos+2]==2: return ta_intern(edit names: faces, key: key.as_slice(), weight: default_weight)
+fonts.lsrk	190	1	stacks[pos+2]==2	false	refused	6	if stacks[pos+2]==2: return ta_intern(edit names: faces, key: key.as_slice(), weight: default_weight)
+fonts.lsrk	195	1	not ta_append(edit key:, value: b"serif")	true	refused	10	if not ta_append(edit key:, value: b"serif"): return TA_NONE
+fonts.lsrk	196	1	==	!=	refused	7	else if family==2:
+fonts.lsrk	201	1	weight!=400 and not ta_weight(edit key:, weight:)	false	refused	7	if weight!=400 and not ta_weight(edit key:, weight:): return TA_NONE
