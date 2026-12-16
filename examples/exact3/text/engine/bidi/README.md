@@ -55,7 +55,7 @@ follow the shared u32 representation. See [BLOCKERS.md](BLOCKERS.md).
 
 Excluding parent files and generated bindings, this directory contains
 427 lines of Rust adapter code and 1045 other Rust harness lines.
-The checks use 597 K test lines, 995 Python lines,
+The checks use 612 K test lines, 1005 Python lines,
 37 JavaScript lines and 11 shell lines.
 These counts are excluded from coverage.
 

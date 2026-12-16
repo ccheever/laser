@@ -18,11 +18,10 @@ def campaign(key,limit):
     shutil.copy(file,local/file.name)
     import runpy,gzip
     sys.path.insert(0,str(root.parent/"oracle"))
-    from groups import fragment as read, members, here
     import section
     section.folder=folder
     plan=runpy.run_path(str(folder/"stage.py"))
-    source="\n".join(read(here/p) for p in plan["support"])+"\n"+"\n".join(read(p) for p in members("bidi"))
+    source=plan["group_source"]()
     if key in owners:
         source=re.sub(r"^@export_abi\n","",source,flags=re.M).replace("pub fn ","fn ")+"\n"+file.read_text()
         tags=["paragraph","visual"] if key=="owner" else ["tailor"]

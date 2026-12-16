@@ -90,3 +90,43 @@ with the adapter and visual order, on a shared host. It measured a median
 42.73 ms for K and 20.29 ms for Rust. The repeat Rust control took
 18.57 ms. The checksums agreed. This smaller workload does not establish
 a speedup on the reviewer's inputs.
+
+## Sweep evidence
+
+Removed the samples from 684b3df7fc and 41df4c82a4. The archived
+five-fault samples from earlier runs have no part in the new totals.
+The projection-only file and projection vectors were unchanged, so
+there was no new sweep for project.lsrk. Its earlier five refusals at
+4d9c73e6fa remain historical results on compiler 3214567e. The
+projection replay and its four targeted changes run in the full check.
+
+The [sample](mutation-sample.tsv) retains each raw outcome. Ten files
+had changed K or relevant vectors, including paragraph replay for
+sequence and bidi. Each used kmutate with a fast replay, at most two
+jobs and 40 faults. [The manifest](mutation-provenance.json) records the
+compiler pin, join, shared and vendored K, tests, scripts and vectors.
+The recording step checks the exact assembled text for each raw report
+against the tree. The full check verifies the hashes.
+
+| First outcome | Count | Follow-up |
+| --- | ---: | --- |
+| Refused | 346 | The unchanged copy passed before each campaign. |
+| Survived | 51 | 45 covered with added tests and 6 explained in [mutation-survivors.tsv](mutation-survivors.tsv). |
+| Timed out | 3 | Two repeated sequence phases and one word binary search. |
+
+The [portable faults](oracle/guard_faults.py) exercise the added tests,
+including both alternatives when a report had multiple identical
+operators. The [native follow-ups](oracle/owner_recheck.py) checked
+12 direction edits, 13 CSS edits and a poisoned-session edit against
+[owner tests](oracle/owner_guards.rs). The last one uses a four-byte
+order arena. Its second store fails and subsequent policy changes must
+be refused. The initial outcomes are preserved even after these
+follow-ups passed.
+
+For the timeouts, the sequence test issues just one W6 visit. An
+unconditional W4 or W5 visit fails to change the separator class. Both
+mutants now fail without waiting for a full sequence. In the search
+mutant the size stays at one because the half-step is zero. The
+[bounded Wasm check](oracle/termination.mjs) checks the unmodified
+one-word result and requires an execution timeout specifically in the
+mutant. Compilation and module setup are outside the timer.

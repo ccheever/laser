@@ -81,12 +81,11 @@ if __name__=="__main__":
     # Compare the actual assembled text around each mutated fragment.
     # Reject mixed versions before replacing any checked-in manifest.
     sys.path.insert(0,str(engine/"oracle"))
-    from groups import fragment,members
     import section
     import gzip
     from sweep import groups,owners
     plan=runpy.run_path(str(folder/"stage.py"))
-    join="\n".join(fragment(engine/p) for p in plan["support"])+"\n"+"\n".join(fragment(p) for p in members("bidi"))
+    join=plan["group_source"]()
     for report in reports:
         work=report.parent
         stem=work.name

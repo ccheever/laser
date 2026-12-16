@@ -11,7 +11,6 @@ folder=Path(__file__).resolve().parent
 sys.path.insert(0,str(folder.parents[1]/"oracle"))
 import section
 from run import commands, compiler_pin, laser, run, rust_pin, scratch, test
-from groups import fragment, here, members
 
 section.folder=folder
 plan=runpy.run_path(str(folder/"stage.py"))
@@ -26,8 +25,8 @@ def main(mode):
     assert version.startswith("rustc 1.100.1 ")
     if mode in ("record","full"): section.record(plan)
     if mode=="record": return
-    source="\n".join(fragment(here/p) for p in plan["support"])+"\n"
-    source+="\n".join(fragment(p) for p in members("bidi"))+"\n"
+    source=plan["group_source"]()+"\n"
+
     if mode=="bench":
         from timing import bench
         return bench(source,plan)

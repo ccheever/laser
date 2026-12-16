@@ -3,7 +3,7 @@ from pathlib import Path
 import sys,os,subprocess,runpy,json,re,hashlib
 folder=Path(__file__).resolve().parent
 sys.path.insert(0,str(folder.parents[1]/"oracle"))
-from groups import here, fragment, members
+from groups import here
 from assemble import scratch
 
 def vendor():
@@ -27,8 +27,8 @@ def vendor():
 def main():
     vendor()
     plan=runpy.run_path(str(folder/"stage.py"))
-    source="\n".join(fragment(here/p) for p in plan["support"])+"\n"
-    source+="\n".join(fragment(p) for p in members("bidi"))+"\n"
+    source=plan["group_source"]()+"\n"
+
     (scratch/"engine.lsrk").write_text(source)
     def run(*args):
         print(*args,flush=True)

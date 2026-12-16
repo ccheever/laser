@@ -6,11 +6,20 @@ support = ["vendor/base/007/text.lsrk"] + support + ["vendor/tables/grapheme.lsr
     *["shared/"+n+".lsrk" for n in ("flow","columns","levels","isolates","breaks","checkpoints","projection")],
     *["bidi/"+p for p in (folder.parent/"native.txt").read_text().splitlines()]]
 
+def group_source():
+    """Keep the group replay in dependency order, including private stream."""
+    from groups import members,fragment,here
+    stream=here/"bidi/stream.lsrk"
+    paths=[here/p for p in support]
+    paths.remove(stream)
+    paths.extend(members("bidi"))
+    paths.append(stream)
+    return "\n".join(fragment(p) for p in paths)
+
 def owners():
     import json, runpy
     from run import run,scratch,here
-    from groups import members,fragment
-    source="\n".join(fragment(here/p) for p in support)+"\n"+"\n".join(fragment(p) for p in members("bidi"))
+    source=group_source()
     build=runpy.run_path(str(folder/"build.py"))["build"]
     proof={"direction":build(run,scratch,source,"te_direction","TeDirectionOwner",folder.parent/"owner.lsrk")}
     proof["css"]=build(run,scratch,source,"te_css","TeCssOwner",folder.parent/"css_owner.lsrk")
